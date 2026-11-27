@@ -14,7 +14,9 @@ namespace Trainoro
     /// back), R rotates the selection in place. Tables are coloured by the space they would get (green optimal, yellow medium,
     /// orange small, red too cramped = cannot be placed) and show that play zone; other items are green / red. Separators are placed
     /// as a line: press, drag along a row, release. Mouse + keyboard for now (left click/drag, R rotate,
-    /// Esc / right click cancel, Del sells); touch comes with BUILD-005.
+    /// Esc / right click cancel, Del sells). Touch (phones): tap to select, drag an item to move it; when buying, the
+    /// ghost starts at the screen centre, a finger on the floor moves it and the UI's ✓ button places it; one finger
+    /// draws separator lines; two fingers always go to the camera.
     /// </summary>
     public class BuildModeController : MonoBehaviour
     {
@@ -30,6 +32,8 @@ namespace Trainoro
         public Material ghostInvalid;
         [Tooltip("Faint zone plates per tier: optimal, medium, small (falls back to the ghost materials).")]
         public Material zoneOptimal, zoneMedium, zoneSmall;
+        [Tooltip("Bright material for the selection frame and pointer.")]
+        public Material selectionMaterial;
 
         public Mode CurrentMode { get; private set; } = Mode.Off;
         public bool IsActive => CurrentMode != Mode.Off;
@@ -41,6 +45,11 @@ namespace Trainoro
         public string InvalidReason { get; private set; }
         /// <summary>Colour used for new placements of colourable items.</summary>
         public int SelectedColor { get; private set; }
+        /// <summary>Touch placing: the ghost stays put between touches and the UI's ✓ button places it.</summary>
+        public bool TouchPlacing => CurrentMode == Mode.Placing && PointerInput.TouchMode && GhostDefinition != null
+                                    && GhostDefinition.category != EquipmentCategory.Separator;
+        /// <summary>True when the ghost is at a valid, affordable spot.</summary>
+        public bool GhostValid => _hasCell && InvalidReason == null;
         /// <summary>True while a placed item is being dragged to a new spot.</summary>
         public bool IsDraggingItem => _dragMove;
         /// <summary>True while dragging out a separator line.</summary>
@@ -78,7 +87,9 @@ namespace Trainoro
         Vector2 _pressPos;
         Vector2Int _grabOffset;
         PlacedItem _movingItem;         // item hidden while its ghost is shown (independent of Selected)
-        const float DragThreshold = 8f; // pixels before a press on an item becomes a drag
+        bool _emptyPress;               // press on the floor in Idle: deselect on release if it didn't become a pan
+        Vector2 _emptyPressPos;
+        bool _ghostDrag;                // touch placing: finger is moving the ghost
         Vector2Int _lineStart;
         List<Vector2Int> _lineCells = new List<Vector2Int>();
         int _lineRotation;
@@ -108,17 +119,40 @@ namespace Trainoro
             StateChanged?.Invoke();
         }
 
-        public void BeginPlace(EquipmentDefinition def)
+        /// <param name="colorIndex">Colour to buy in (−1 keeps the current choice).</param>
+        public void BeginPlace(EquipmentDefinition def, int colorIndex = -1)
         {
             if (Facility == null || def == null) return;
-            if (!Facility.CanBuy(def, _sim.Ledger, out string reason)) { Notice?.Invoke(reason); return; }
+            if (colorIndex >= 0) SelectedColor = colorIndex;
+            if (!Facility.CanBuy(def, _sim.Ledger, out string reason, SelectedColor)) { Notice?.Invoke(reason); return; }
             RestoreMovingItem();
             ClearGhosts();
             Selected = null;
             GhostDefinition = def;
             _rotation = 0;
             CurrentMode = Mode.Placing;
+            if (TouchPlacing) PlaceGhostAtScreenCentre();
             StateChanged?.Invoke();
+        }
+
+        /// <summary>Touch: buys the item at the ghost's spot (the ✓ button).</summary>
+        public void ConfirmPlacement()
+        {
+            if (CurrentMode == Mode.Placing && GhostDefinition != null && GhostDefinition.category != EquipmentCategory.Separator)
+                ConfirmPlace();
+        }
+
+        void PlaceGhostAtScreenCentre()
+        {
+            var cam = Camera.main;
+            if (cam == null || _hall == null) return;
+            var ray = cam.ScreenPointToRay(new Vector2(Screen.width * 0.42f, Screen.height * 0.45f));
+            if (!PointerCell(ray, out var point)) return;
+            var c = _hall.WorldToCell(point, GhostDefinition.FootprintFor(_rotation));
+            _cell = new Vector2Int(Mathf.Clamp(c.x, 0, _hall.gridSize.x - 1), Mathf.Clamp(c.y, 0, _hall.gridSize.y - 1));
+            _hasCell = true;
+            EnsureGhosts(1);
+            EvaluateGhostAt(_ghosts[0], _cell);
         }
 
         public void BeginMoveSelected()
@@ -136,8 +170,10 @@ namespace Trainoro
         public void RecolorSelected(int colorIndex)
         {
             if (Selected == null || Facility == null) return;
-            if (Facility.TryRecolor(Selected.Id, colorIndex))
-                Notice?.Invoke($"{Selected.Definition.displayName} repainted {Selected.Definition.ColorName(Selected.ColorIndex).ToLowerInvariant()}");
+            if (Facility.TryRecolor(Selected.Id, colorIndex, _sim.Ledger, out int cost, out string reason))
+                Notice?.Invoke($"{Selected.Definition.displayName} repainted {Selected.Definition.ColorName(Selected.ColorIndex).ToLowerInvariant()}" +
+                               (cost > 0 ? $" for ${cost:N0}" : " (free)"));
+            else if (reason != null && reason != "Already that colour") Notice?.Invoke(reason);
             StateChanged?.Invoke();
         }
 
@@ -148,7 +184,8 @@ namespace Trainoro
             if (GhostDefinition == null) return;
             _rotation = (_rotation + 1) % 4;
             _grabOffset = Vector2Int.zero; // the footprint changed: centre the ghost on the pointer again
-            _hasCell = false;
+            if (TouchPlacing && _ghosts.Count > 0) EvaluateGhostAt(_ghosts[0], _cell); // ghost stays where it is
+            else _hasCell = false;
         }
 
         /// <summary>Turns the selected item 90° around its centre (free); a notice if it doesn't fit.</summary>
@@ -203,52 +240,87 @@ namespace Trainoro
                 if (kb.deleteKey.wasPressedThisFrame && CurrentMode == Mode.Idle) SellSelected();
             }
 
-            var mouse = Mouse.current;
-            if (mouse == null) return;
-            if (_pressPending && !mouse.leftButton.isPressed) _pressPending = false; // a plain click: selection only
-            if (mouse.rightButton.wasPressedThisFrame && (CurrentMode == Mode.Placing || CurrentMode == Mode.Moving))
+            var ptr = PointerInput.Current;
+            if (!ptr.active) return;
+            var mouse = PointerInput.TouchMode ? null : Mouse.current;
+            if (mouse != null && mouse.rightButton.wasPressedThisFrame && (CurrentMode == Mode.Placing || CurrentMode == Mode.Moving))
             {
                 Cancel();
                 return;
             }
+            if (_pressPending && !ptr.isDown) _pressPending = false; // a plain click / tap: selection only
+            if (_emptyPress && !ptr.isDown)
+            {
+                _emptyPress = false;
+                if ((ptr.position - _emptyPressPos).magnitude <= PointerInput.DragThreshold && Selected != null)
+                {
+                    Selected = null; // tap on the floor (not a pan): deselect
+                    StateChanged?.Invoke();
+                }
+            }
+            if (ptr.touchCount >= 2 && !_dragMove && !_dragging) { _pressPending = false; _ghostDrag = false; return; } // camera gesture
 
-            bool overUi = EventSystem.current != null && EventSystem.current.IsPointerOverGameObject();
             var cam = Camera.main;
             if (cam == null) return;
-            var ray = cam.ScreenPointToRay(mouse.position.ReadValue());
+            bool overUi = PointerInput.IsOverUI(ptr.position);
+            var ray = cam.ScreenPointToRay(ptr.position);
 
             bool lineTool = CurrentMode == Mode.Placing && GhostDefinition != null && GhostDefinition.category == EquipmentCategory.Separator;
 
             if (lineTool && _dragging)
             {
+                PointerInput.ClaimWorldPointer();
                 UpdateLine(ray);
-                if (mouse.leftButton.wasReleasedThisFrame) ConfirmLine();
+                if (!ptr.isDown) ConfirmLine();
                 return;
             }
-
             if (_dragMove)
             {
-                UpdateSingleGhost(ray, overUi);
-                if (!mouse.leftButton.isPressed) ConfirmDragMove();
+                PointerInput.ClaimWorldPointer();
+                UpdateSingleGhost(ray, false);
+                if (!ptr.isDown) ConfirmDragMove();
                 return;
             }
             if (_pressPending)
             {
-                if ((mouse.position.ReadValue() - _pressPos).magnitude > DragThreshold) BeginDrag();
+                PointerInput.ClaimWorldPointer();
+                if ((ptr.position - _pressPos).magnitude > PointerInput.DragThreshold) BeginDrag();
+                return;
+            }
+            if (_ghostDrag)
+            {
+                PointerInput.ClaimWorldPointer();
+                if (PointerCell(ray, out var gp)) _cell = _hall.WorldToCell(gp, GhostDefinition.FootprintFor(_rotation));
+                _hasCell = true;
+                EvaluateGhostAt(_ghosts[0], _cell);
+                if (!ptr.isDown) _ghostDrag = false;
                 return;
             }
 
-            if (GhostDefinition != null) UpdateSingleGhost(ray, overUi);
+            if (GhostDefinition != null)
+            {
+                if (TouchPlacing) { EnsureGhosts(1); if (_hasCell) EvaluateGhostAt(_ghosts[0], _cell); }
+                else if (!PointerInput.TouchMode) UpdateSingleGhost(ray, overUi);
+            }
 
-            if (!mouse.leftButton.wasPressedThisFrame || overUi) return;
+            if (!ptr.pressedThisFrame || overUi) return;
             switch (CurrentMode)
             {
                 case Mode.Placing:
-                    if (lineTool) StartLine(ray);
+                    if (lineTool) { PointerInput.ClaimWorldPointer(); StartLine(ray); }
+                    else if (TouchPlacing)
+                    {
+                        // Finger on the floor: the ghost jumps under it and follows until the finger lifts.
+                        PointerInput.ClaimWorldPointer();
+                        _ghostDrag = true;
+                        if (PointerCell(ray, out var p0)) _cell = _hall.WorldToCell(p0, GhostDefinition.FootprintFor(_rotation));
+                        _hasCell = true;
+                        EvaluateGhostAt(_ghosts[0], _cell);
+                    }
                     else ConfirmPlace();
                     break;
                 case Mode.Moving: ConfirmMove(); break;
-                case Mode.Idle: PressInIdle(ray, mouse.position.ReadValue()); break;
+                case Mode.Idle: PressInIdle(ray, ptr.position); break;
             }
         }
 
@@ -273,7 +345,14 @@ namespace Trainoro
             _cell = _hall.WorldToCell(point, footprint) + (_dragMove ? _grabOffset : Vector2Int.zero);
             _hasCell = true;
             // Re-evaluated every frame (money and layout can change under a still pointer); a few hundred rect tests.
+            EvaluateGhostAt(g, _cell);
+        }
 
+        /// <summary>Validity, space tier, neighbour downgrades, position and colour of a single ghost at a cell.</summary>
+        void EvaluateGhostAt(Ghost g, Vector2Int cell)
+        {
+            ShowGhost(g, true);
+            _cell = cell;
             InvalidReason = CheckGhost(_cell, _rotation);
             int ignore = CurrentMode == Mode.Moving && _movingItem != null ? _movingItem.Id : 0;
             GhostTier = InvalidReason == null && GhostDefinition.HasPlayZone
@@ -288,7 +367,7 @@ namespace Trainoro
             int ignore = CurrentMode == Mode.Moving && _movingItem != null ? _movingItem.Id : 0;
             var error = Facility.Layout.Check(GhostDefinition, cell.x, cell.y, rotation, ignore);
             if (error != PlacementError.None) return HallLayout.Describe(error);
-            if (CurrentMode == Mode.Placing && !Facility.CanBuy(GhostDefinition, _sim.Ledger, out string reason)) return reason;
+            if (CurrentMode == Mode.Placing && !Facility.CanBuy(GhostDefinition, _sim.Ledger, out string reason, SelectedColor)) return reason;
             return null;
         }
 
@@ -301,9 +380,9 @@ namespace Trainoro
                 Notice?.Invoke(reason);
                 return;
             }
-            Notice?.Invoke($"Bought {def.displayName} for ${def.price:N0}");
+            Notice?.Invoke($"Bought {def.displayName} for ${def.PriceFor(SelectedColor):N0}");
             // Keep placing the same item while the player can buy more; otherwise back to idle.
-            if (!Facility.CanBuy(def, _sim.Ledger, out _))
+            if (!Facility.CanBuy(def, _sim.Ledger, out _, SelectedColor))
             {
                 ClearGhosts();
                 CurrentMode = Mode.Idle;
@@ -331,12 +410,19 @@ namespace Trainoro
         void PressInIdle(Ray ray, Vector2 screenPos)
         {
             var hit = PickItem(ray);
+            if (hit == null)
+            {
+                // Floor: deselect on release unless the finger/mouse panned the camera meanwhile.
+                _emptyPress = true;
+                _emptyPressPos = screenPos;
+                return;
+            }
+            PointerInput.ClaimWorldPointer();
             if (hit != Selected)
             {
                 Selected = hit;
                 StateChanged?.Invoke();
             }
-            if (hit == null) return;
             _pressPending = true;
             _pressPos = screenPos;
             // Keep the grab point under the pointer so the item doesn't jump when the drag starts.
@@ -494,13 +580,13 @@ namespace Trainoro
             var footprint = def.FootprintFor(rotation);
             var up = _hall.transform.up;
             g.root.transform.SetPositionAndRotation(_hall.CellToWorld(cell.x, cell.y, footprint), _hall.RotationToWorld(rotation));
-            g.plate.transform.SetPositionAndRotation(_hall.CellToWorld(cell.x, cell.y, footprint) + up * 0.015f, _hall.transform.rotation);
+            g.plate.transform.SetPositionAndRotation(_hall.CellToWorld(cell.x, cell.y, footprint) + up * 0.035f, _hall.transform.rotation);
             g.plate.transform.localScale = new Vector3(footprint.x * HallLayout.CellSize, 0.01f, footprint.y * HallLayout.CellSize);
             if (g.zone != null)
             {
                 // Show the zone the table would get; when too cramped, the minimum it needs.
                 var z = def.ZoneAt(cell.x, cell.y, rotation, tier == SpaceTier.None ? SpaceTier.Small : tier);
-                g.zone.transform.SetPositionAndRotation(_hall.RectToWorld(z) + up * 0.01f, _hall.transform.rotation);
+                g.zone.transform.SetPositionAndRotation(_hall.RectToWorld(z) + up * 0.025f, _hall.transform.rotation);
                 g.zone.transform.localScale = new Vector3(z.w * HallLayout.CellSize, 0.006f, z.h * HallLayout.CellSize);
             }
         }
@@ -562,7 +648,7 @@ namespace Trainoro
             }
             _ghosts.Clear();
             _dragging = false;
-            _dragMove = _pressPending = false;
+            _dragMove = _pressPending = _ghostDrag = false;
             _lineCells = new List<Vector2Int>();
             LineCount = LineValidCount = 0;
             InvalidReason = null;
@@ -583,6 +669,54 @@ namespace Trainoro
         {
             var go = _hall.GetItemView(itemId);
             if (go != null) go.SetActive(visible);
+        }
+
+        // ---------------------------------------------------------------- Selection marker
+
+        GameObject _marker, _markerPin;
+        readonly Transform[] _markerBars = new Transform[4];
+
+        /// <summary>Glowing frame around the selected item's footprint + a bobbing pointer above it (Idle only).</summary>
+        void LateUpdate()
+        {
+            bool show = IsActive && CurrentMode == Mode.Idle && Selected != null && _hall != null && Facility != null
+                        && Facility.Layout.Find(Selected.Id) != null;
+            if (!show) { if (_marker != null && _marker.activeSelf) _marker.SetActive(false); return; }
+            EnsureMarker();
+            if (!_marker.activeSelf) _marker.SetActive(true);
+
+            var r = Selected.Rect;
+            float w = r.w * HallLayout.CellSize + 0.4f, d = r.h * HallLayout.CellSize + 0.4f;
+            const float bar = 0.18f, height = 0.12f;
+            _marker.transform.SetPositionAndRotation(_hall.RectToWorld(r) + _hall.transform.up * 0.04f, _hall.transform.rotation);
+            _markerBars[0].localPosition = new Vector3(0, 0, d * 0.5f);  _markerBars[0].localScale = new Vector3(w + bar, height, bar);
+            _markerBars[1].localPosition = new Vector3(0, 0, -d * 0.5f); _markerBars[1].localScale = new Vector3(w + bar, height, bar);
+            _markerBars[2].localPosition = new Vector3(w * 0.5f, 0, 0);  _markerBars[2].localScale = new Vector3(bar, height, d + bar);
+            _markerBars[3].localPosition = new Vector3(-w * 0.5f, 0, 0); _markerBars[3].localScale = new Vector3(bar, height, d + bar);
+            float t = Time.unscaledTime;
+            _markerPin.transform.localPosition = new Vector3(0, 1.7f + Mathf.Sin(t * 3f) * 0.15f, 0);
+            _markerPin.transform.localRotation = Quaternion.Euler(45f, t * 90f, 45f);
+        }
+
+        void EnsureMarker()
+        {
+            if (_marker != null) return;
+            var mat = selectionMaterial != null ? selectionMaterial : ghostValid;
+            _marker = new GameObject("SelectionMarker");
+            for (int i = 0; i < 4; i++)
+            {
+                var b = Plate($"Bar{i}", mat);
+                b.transform.SetParent(_marker.transform, false);
+                _markerBars[i] = b.transform;
+            }
+            _markerPin = Plate("Pointer", mat);
+            _markerPin.transform.SetParent(_marker.transform, false);
+            _markerPin.transform.localScale = Vector3.one * 0.42f;
+        }
+
+        void OnDestroy()
+        {
+            if (_marker != null) Destroy(_marker);
         }
 
         void OnDisable()

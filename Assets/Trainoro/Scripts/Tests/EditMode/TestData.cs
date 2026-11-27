@@ -65,6 +65,7 @@ namespace Trainoro.Tests
             d.zoneSmall = zones[2];
             d.colorOptions = new List<Material>(Colours);
             d.colorNames = new List<string> { "Blue", "Green", "Black" };
+            d.colorPriceFactors = new List<float> { 1f, 1.1f, 1.2f };
             return d;
         }
 

@@ -7,7 +7,7 @@ _Last updated: 2026-11-27_
 | KI-002 | HUD uses legacy Text font; not touch-optimized | Low | open | UI-003 |
 | KI-003 | Clicking any hall collider (incl. walls) selects the hall; ground excluded by name check | Low | open | Replace with layer-based selection in M2 |
 | KI-004 | Review screenshots stored in `Assets/Screenshots` (imported as assets) | Low | partly fixed | New captures go to `Captures/`; old `Assets/Screenshots` still to clear out |
-| KI-005 | Android Build Support not installed | High (for M5) | open | ENV-001 user action |
+| KI-005 | Android Build Support not installed | High (for M5) | fixed 2026-11-27 | Installed via Unity Hub |
 | KI-006 | Camera has no touch controls | Medium | open | MOB-001 |
 | KI-007 | Economy has no failure pressure (always profitable) | Medium | partly fixed | M3a: unhappy members leave (bad space / greedy prices). Still no wages; M4 |
 | KI-008 | Upgrade-level visuals all visible in edit mode (only applied in Play Mode) | Low | by design | Add editor preview tool if needed |
@@ -24,4 +24,10 @@ _Last updated: 2026-11-27_
 | KI-020 | A maxed hall at 1.5× the fair fee stays at ~63 happiness and full: +50 % income (measured in editor on the user's save) | Low | open | Intended "premium club" reward for now; review in balance pass HAP-004 |
 | KI-021 | Visitors only use capacity not taken by members; a full club gets none | Low | open | By design for now; revisit with M3b table occupancy (time slots) |
 | KI-022 | Build-mode ghost tier + downgrade preview recomputed every frame (≈ tables × items × 3 rect tests) | Low | open | Estimated negligible (≈ 1–2 k rect tests for 80 items); measure in M5 |
+| KI-023 | ~250 draw calls with only the starter court on the phone (measured) — a full hall would be far more; primitives are not batched | High (mobile) | open | Merge equipment meshes (ART-002), GPU instancing / SRP Batcher check for separators, static-batch the shell; measure again (MOB-003) |
+| KI-024 | Phone: zone plate of the starter table renders as a partial green triangle (depth fighting with the floor on Vulkan, visible in a device screenshot) | Low | fix applied 2026-11-27 (plates raised to 2 cm), verify on device | Raise plates (≈ 2 cm) or draw them as a decal/unlit overlay |
+| KI-025 | Phone runs at Unity's default 30 fps cap; real headroom unknown | Low | open | Expose a 30/60 fps setting (MOB-002) and re-measure |
+| KI-026 | Phone: camera and build mode need touch input (mouse/keyboard only); UI buttons work by tapping | High (mobile) | fixed 2026-11-27 | Touch camera + touch placing/editing (needs user device verification) |
+| KI-027 | Unity was killed by systemd-oomd during an IL2CPP Android build when started from VS Code (same process group); 13 GB RAM is tight for Unity + IL2CPP + VS Code | Medium | open | Start Unity from Unity Hub / a terminal; close browsers before builds; consider IL2CPP "Faster (smaller) builds" for dev APKs |
+| KI-028 | Club / Training / Competition tables share one model, so their shop pictures look identical | Low | open | Distinct models or a tier badge on the icon (ART-002) |
 | KI-018 | Separator line preview counts affordability in order; segments blocked mid-line are skipped silently except for the "(n blocked)" toast | Low | open | Polish in UI-003 |

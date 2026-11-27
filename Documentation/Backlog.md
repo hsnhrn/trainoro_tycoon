@@ -3,7 +3,7 @@ _Last updated: 2026-11-27 · P0 = MVP-critical · P1 = MVP-nice / vertical slice
 
 | ID | Item | M | P | Status |
 |---|---|---|---|---|
-| ENV-001 | Install Android Build Support (+JDK/SDK/NDK) — user action | M0 | P0 | todo |
+| ENV-001 | Install Android Build Support (+JDK/SDK/NDK) — user action | M0 | P0 | done 2026-11-27 |
 | ENV-002 | Verify Blender MCP + MPFB bridge start procedure | M0 | P1 | todo |
 | ENV-003 | Decide on git (recommended before M2) | M0 | P1 | done 2026-11-27 (repo + .gitignore) |
 | PROTO-001 | Training hall blockout builder | — | P0 | done |
@@ -35,7 +35,7 @@ _Last updated: 2026-11-27 · P0 = MVP-critical · P1 = MVP-nice / vertical slice
 | UI-002 | Tutorial (basic) | M4 | P0 | todo |
 | MOB-001 | Touch camera & input | M5 | P0 | todo |
 | MOB-002 | Quality tiers, frame rate setting | M5 | P0 | todo |
-| MOB-003 | Android dev build + profiling | M5 | P0 | todo |
+| MOB-003 | Android dev build + profiling | M5 | P0 | in progress — first dev APK on SM-A376B 2026-11-27 (30 fps, ~250 draw calls, 131 MB) |
 | UI-003 | Production UI (prefabs + TMP) | M5 | P1 | todo |
 | ART-001 | Modular hall kit (Blender) | M6 | P1 | todo |
 | ART-002 | Realistic table + net + barrier (Blender) | M6 | P1 | todo |

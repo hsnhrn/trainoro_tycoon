@@ -206,8 +206,100 @@ namespace Trainoro.EditorTools
             }
             catalog.items = items; // the legacy court_ittf kit is no longer sold (saves convert it, DR-012)
             EditorUtility.SetDirty(catalog);
+            GenerateIcons(items);
             AssetDatabase.SaveAssets();
             return catalog;
+        }
+
+        const string IconFolder = "Assets/Trainoro/Art/Icons";
+        const int IconSize = 512;
+
+        /// <summary>
+        /// Renders each item's prefab (3/4 view, transparent background) into Art/Icons/Icon_&lt;id&gt;.png and assigns
+        /// it as the shop picture. Uses a temporary camera and light far below the hall; nothing stays in the scene.
+        /// </summary>
+        static void GenerateIcons(List<EquipmentDefinition> items)
+        {
+            EnsureFolder(IconFolder);
+            var rt = new RenderTexture(IconSize, IconSize, 24, RenderTextureFormat.ARGB32) { antiAliasing = 4 };
+            var camGo = new GameObject("IconCamera");
+            var cam = camGo.AddComponent<Camera>();
+            cam.enabled = false;
+            cam.clearFlags = CameraClearFlags.SolidColor;
+            cam.backgroundColor = new Color(0, 0, 0, 0);
+            cam.allowHDR = false;
+            cam.allowMSAA = true;
+            cam.fieldOfView = 28f;
+            cam.targetTexture = rt;
+            var lightGo = new GameObject("IconLight");
+            var light = lightGo.AddComponent<Light>();
+            light.type = LightType.Directional;
+            light.intensity = 0.9f;
+            light.shadows = LightShadows.None;
+            lightGo.transform.rotation = Quaternion.Euler(45f, -35f, 0f);
+            var origin = new Vector3(0f, -500f, 0f);
+            var tex = new Texture2D(IconSize, IconSize, TextureFormat.RGBA32, false);
+            try
+            {
+                foreach (var def in items)
+                {
+                    if (def == null || def.prefab == null) continue;
+                    int variants = def.IsColorable ? def.colorOptions.Count : 1;
+                    def.colorIcons = new List<Sprite>();
+                    for (int v = 0; v < variants; v++)
+                    {
+                    var go = (GameObject)PrefabUtility.InstantiatePrefab(def.prefab);
+                    go.transform.position = origin;
+                    if (def.IsColorable)
+                        foreach (var c in go.GetComponentsInChildren<ColorableRenderer>(true)) c.Apply(def.colorOptions[v]);
+                    var renderers = go.GetComponentsInChildren<Renderer>();
+                    if (renderers.Length == 0) { Object.DestroyImmediate(go); continue; }
+                    var bounds = renderers[0].bounds;
+                    foreach (var r in renderers) bounds.Encapsulate(r.bounds);
+
+                    var dir = new Vector3(0.75f, 0.85f, -1f).normalized;
+                    float radius = bounds.extents.magnitude;
+                    float dist = radius / Mathf.Sin(cam.fieldOfView * 0.5f * Mathf.Deg2Rad) * 1.02f;
+                    cam.transform.position = bounds.center + dir * dist;
+                    cam.transform.LookAt(bounds.center);
+                    cam.nearClipPlane = Mathf.Max(0.01f, dist - radius * 2f);
+                    cam.farClipPlane = dist + radius * 2f;
+                    cam.Render();
+
+                    var prev = RenderTexture.active;
+                    RenderTexture.active = rt;
+                    tex.ReadPixels(new Rect(0, 0, IconSize, IconSize), 0, 0);
+                    tex.Apply();
+                    RenderTexture.active = prev;
+                    Object.DestroyImmediate(go);
+
+                    string path = def.IsColorable
+                        ? $"{IconFolder}/Icon_{def.id}_{def.ColorName(v).ToLowerInvariant()}.png"
+                        : $"{IconFolder}/Icon_{def.id}.png";
+                    System.IO.File.WriteAllBytes(path, tex.EncodeToPNG());
+                    AssetDatabase.ImportAsset(path, ImportAssetOptions.ForceUpdate);
+                    var importer = (TextureImporter)AssetImporter.GetAtPath(path);
+                    importer.textureType = TextureImporterType.Sprite;
+                    importer.alphaIsTransparency = true;
+                    importer.mipmapEnabled = false;
+                    importer.maxTextureSize = IconSize;
+                    importer.SaveAndReimport();
+                    var sprite = AssetDatabase.LoadAssetAtPath<Sprite>(path);
+                    if (def.IsColorable) def.colorIcons.Add(sprite);
+                    if (v == 0) def.icon = sprite;
+                    }
+                    EditorUtility.SetDirty(def);
+                }
+            }
+            finally
+            {
+                cam.targetTexture = null;
+                Object.DestroyImmediate(camGo);
+                Object.DestroyImmediate(lightGo);
+                Object.DestroyImmediate(tex);
+                rt.Release();
+                Object.DestroyImmediate(rt);
+            }
         }
 
         static EquipmentDefinition Table(string id, string name, string description, int price, int minLevel, float quality,
@@ -224,6 +316,9 @@ namespace Trainoro.EditorTools
             def.zoneSmall = zones[2];
             def.colorOptions = new List<Material>(colours);
             def.colorNames = new List<string>(colourNames);
+            // Blue = base price, Green +10 %, Black +20 % (set once; tune in the asset afterwards).
+            if (def.colorPriceFactors == null || def.colorPriceFactors.Count != colours.Count)
+                def.colorPriceFactors = new List<float> { 1f, 1.1f, 1.2f };
             EditorUtility.SetDirty(def);
             return def;
         }
@@ -336,6 +431,7 @@ namespace Trainoro.EditorTools
             build.zoneOptimal = _mats["ZoneOptimal"];
             build.zoneMedium = _mats["ZoneMedium"];
             build.zoneSmall = _mats["ZoneSmall"];
+            build.selectionMaterial = _mats["SelectionMarker"];
             ui.hall = hall;
             ui.build = build;
             boot.ui = ui;
@@ -679,6 +775,7 @@ namespace Trainoro.EditorTools
                 ["ZoneOptimal"] = Mat("ZoneOptimal", new Color(0.15f, 1f, 0.3f, 0.38f), 0.1f, 0f, true),
                 ["ZoneMedium"] = Mat("ZoneMedium", new Color(1f, 1f, 0.1f, 0.45f), 0.1f, 0f, true),
                 ["ZoneSmall"] = Mat("ZoneSmall", new Color(1f, 0.45f, 0f, 0.5f), 0.1f, 0f, true),
+                ["SelectionMarker"] = Mat("SelectionMarker", new Color(0.2f, 0.95f, 1f), 0.6f, 0f, false, new Color(0.2f, 0.95f, 1f) * 2.2f),
                 ["TableTop_Green"] = Mat("TableTop_Green", new Color(0.05f, 0.3f, 0.16f), 0.35f),
                 ["TableTop_Black"] = Mat("TableTop_Black", new Color(0.03f, 0.03f, 0.035f), 0.4f),
             };

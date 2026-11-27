@@ -158,7 +158,7 @@ namespace Trainoro.Tests
         }
 
         [Test]
-        public void Colour_PersistsThroughSave_AndRecolourIsFree()
+        public void Colour_PersistsThroughSave_CheaperRepaintIsFree()
         {
             var sim = Club(5000, out var hall, level: 2);
             var c = TestData.TableCell(1);
@@ -166,9 +166,10 @@ namespace Trainoro.Tests
             Assert.AreEqual(2, table.ColorIndex);
 
             int money = sim.Ledger.Money;
-            Assert.IsTrue(hall.TryRecolor(table.Id, 1));
+            Assert.IsTrue(hall.TryRecolor(table.Id, 1, sim.Ledger, out int cost, out _)); // black → green: cheaper
+            Assert.AreEqual(0, cost);
             Assert.AreEqual(money, sim.Ledger.Money);
-            Assert.IsFalse(hall.TryRecolor(table.Id, 1)); // same colour: no change
+            Assert.IsFalse(hall.TryRecolor(table.Id, 1, sim.Ledger, out _, out _)); // same colour: no change
 
             var json = SaveService.ToJson(sim.CreateSaveData());
             SaveService.TryFromJson(json, out var data, out _);
@@ -182,7 +183,42 @@ namespace Trainoro.Tests
         {
             var sim = Club(5000, out var hall, level: 2);
             hall.TryBuy(_data.Bench, 0, 9, 0, sim.Ledger, out var bench, out _);
-            Assert.IsFalse(hall.TryRecolor(bench.Id, 1));
+            Assert.IsFalse(hall.TryRecolor(bench.Id, 1, sim.Ledger, out _, out _));
+        }
+
+        [Test]
+        public void ColourPrices_BlueBase_GreenPlus10_BlackPlus20()
+        {
+            Assert.AreEqual(400, _data.Table.PriceFor(0));
+            Assert.AreEqual(440, _data.Table.PriceFor(1));
+            Assert.AreEqual(480, _data.Table.PriceFor(2));
+            Assert.AreEqual(198, _data.Mini.PriceFor(1));
+            Assert.AreEqual(25, _data.Barrier.PriceFor(0)); // not colourable: base price
+
+            var sim = Club(5000, out var hall, level: 2);
+            var c = TestData.TableCell(1);
+            Assert.IsTrue(hall.TryBuy(_data.Table, c.x, c.y, 0, sim.Ledger, out var green, out string r, colorIndex: 1), r);
+            Assert.AreEqual(5000 - 440, sim.Ledger.Money);
+            Assert.IsTrue(hall.TrySell(green.Id, sim.Ledger, out int refund));
+            Assert.AreEqual(220, refund); // half of what that colour cost
+        }
+
+        [Test]
+        public void Repaint_ToDearerColour_CostsTheDifference_AndNeedsTheMoney()
+        {
+            var sim = Club(500, out var hall, level: 1); // starter club table is blue ($400)
+            var table = hall.Layout.Items[0];
+            Assert.IsTrue(hall.TryRecolor(table.Id, 2, sim.Ledger, out int cost, out string reason), reason); // blue → black
+            Assert.AreEqual(80, cost);
+            Assert.AreEqual(420, sim.Ledger.Money);
+
+            Assert.IsTrue(hall.TryRecolor(table.Id, 0, sim.Ledger, out cost, out _)); // back to blue: free
+            Assert.AreEqual(0, cost);
+            sim.Ledger.TrySpend(400, "test");                                       // $20 left
+            Assert.IsFalse(hall.TryRecolor(table.Id, 1, sim.Ledger, out cost, out reason)); // green needs $40
+            StringAssert.Contains("Need $20 more", reason);
+            Assert.AreEqual(0, table.ColorIndex);
+            Assert.AreEqual(20, sim.Ledger.Money);
         }
     }
 }

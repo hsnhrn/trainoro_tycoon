@@ -167,13 +167,14 @@ namespace Trainoro.Simulation
         // ---------------------------------------------------------------- Equipment
 
         /// <summary>Level and money rules for buying (ignores where it goes; space is checked on placement).</summary>
-        public bool CanBuy(EquipmentDefinition def, Ledger ledger, out string reason)
+        public bool CanBuy(EquipmentDefinition def, Ledger ledger, out string reason, int colorIndex = 0)
         {
             if (def == null) { reason = "No item"; return false; }
             if (Level < def.minHallLevel) { reason = $"Requires hall level {def.minHallLevel}"; return false; }
-            if (ledger == null || !ledger.CanAfford(def.price))
+            int price = def.PriceFor(colorIndex);
+            if (ledger == null || !ledger.CanAfford(price))
             {
-                reason = $"Need ${def.price - (ledger?.Money ?? 0):N0} more";
+                reason = $"Need ${price - (ledger?.Money ?? 0):N0} more";
                 return false;
             }
             reason = null;
@@ -183,10 +184,10 @@ namespace Trainoro.Simulation
         public bool TryBuy(EquipmentDefinition def, int x, int y, int rotation, Ledger ledger, out PlacedItem item, out string reason, int colorIndex = 0)
         {
             item = null;
-            if (!CanBuy(def, ledger, out reason)) return false;
+            if (!CanBuy(def, ledger, out reason, colorIndex)) return false;
             var error = Layout.Check(def, x, y, rotation);
             if (error != PlacementError.None) { reason = HallLayout.Describe(error); return false; }
-            if (!ledger.TrySpend(def.price, $"Bought {def.displayName}")) { reason = "Not enough money"; return false; }
+            if (!ledger.TrySpend(def.PriceFor(colorIndex), $"Bought {def.displayName}")) { reason = "Not enough money"; return false; }
             Layout.TryPlace(def, x, y, rotation, out item, out _, colorIndex);
             Changed?.Invoke();
             return true;
@@ -216,10 +217,20 @@ namespace Trainoro.Simulation
             return bought > 0;
         }
 
-        /// <summary>Changes a colourable item's colour (free).</summary>
-        public bool TryRecolor(int itemId, int colorIndex)
+        /// <summary>
+        /// Repaints a colourable item. A dearer colour costs the price difference; a cheaper one is free (no refund).
+        /// </summary>
+        public bool TryRecolor(int itemId, int colorIndex, Ledger ledger, out int cost, out string reason)
         {
-            if (!Layout.TryRecolor(itemId, colorIndex)) return false;
+            cost = 0;
+            reason = null;
+            var item = Layout.Find(itemId);
+            if (item == null || !item.Definition.IsColorable) { reason = "Can't be repainted"; return false; }
+            if (colorIndex == item.ColorIndex) { reason = "Already that colour"; return false; }
+            cost = Math.Max(0, item.Definition.PriceFor(colorIndex) - item.Definition.PriceFor(item.ColorIndex));
+            if (cost > 0 && (ledger == null || !ledger.CanAfford(cost))) { reason = $"Need ${cost - (ledger?.Money ?? 0):N0} more"; return false; }
+            if (!Layout.TryRecolor(itemId, colorIndex)) { reason = "Can't be repainted"; cost = 0; return false; }
+            if (cost > 0) ledger.TrySpend(cost, $"Repainted {item.Definition.displayName}");
             Changed?.Invoke();
             return true;
         }
@@ -237,7 +248,7 @@ namespace Trainoro.Simulation
         {
             refund = 0;
             if (!Layout.Remove(itemId, out var item)) return false;
-            refund = item.Definition.SellValue;
+            refund = item.Definition.SellValueFor(item.ColorIndex);
             ledger.Add(refund, $"Sold {item.Definition.displayName}");
             if (Members > Capacity) Members = Capacity;
             Changed?.Invoke();

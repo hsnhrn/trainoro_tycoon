@@ -49,16 +49,37 @@ namespace Trainoro
         public float comfort;
 
         [Header("Presentation")]
+        [Tooltip("Shop picture (rendered from the prefab by the builder).")]
+        public Sprite icon;
         [Tooltip("Pivot at the footprint centre, on the floor; long side along +X at rotation 0.")]
         public GameObject prefab;
         [Tooltip("Materials the player can choose for ColorableRenderer parts (empty = fixed look).")]
         public List<Material> colorOptions = new List<Material>();
         public List<string> colorNames = new List<string>();
+        [Tooltip("Price multiplier per colour (same order as colorOptions; missing = 1). E.g. Blue 1.0, Green 1.1, Black 1.2.")]
+        public List<float> colorPriceFactors = new List<float>();
+        [Tooltip("Shop picture per colour (rendered by the builder); falls back to icon.")]
+        public List<Sprite> colorIcons = new List<Sprite>();
 
         public bool isTable => category == EquipmentCategory.Table;
         public bool HasPlayZone => isTable && ZoneSize(SpaceTier.Small).x > 0 && ZoneSize(SpaceTier.Small).y > 0;
         public bool IsColorable => colorOptions != null && colorOptions.Count > 1;
         public int SellValue => (int)Math.Floor(price * sellRefund);
+
+        /// <summary>Purchase price in a colour (base price × that colour's factor, rounded).</summary>
+        public int PriceFor(int colorIndex)
+        {
+            float f = colorPriceFactors != null && colorIndex >= 0 && colorIndex < colorPriceFactors.Count && colorPriceFactors[colorIndex] > 0f
+                ? colorPriceFactors[colorIndex] : 1f;
+            return (int)Math.Round(price * f, MidpointRounding.AwayFromZero);
+        }
+
+        /// <summary>Refund when selling an item of this colour.</summary>
+        public int SellValueFor(int colorIndex) => (int)Math.Floor(PriceFor(colorIndex) * sellRefund);
+
+        /// <summary>Shop picture for a colour.</summary>
+        public Sprite IconFor(int colorIndex) =>
+            colorIcons != null && colorIndex >= 0 && colorIndex < colorIcons.Count && colorIcons[colorIndex] != null ? colorIcons[colorIndex] : icon;
 
         /// <summary>Footprint size for a rotation step (0..3, multiples of 90°).</summary>
         public Vector2Int FootprintFor(int rotation) => Rotate(footprint, rotation);

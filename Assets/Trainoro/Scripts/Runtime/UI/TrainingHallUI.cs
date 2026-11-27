@@ -39,6 +39,9 @@ namespace Trainoro
         Button _upgradeBtn;
         Image[] _speedImages;
         float _toastUntil;
+        Text _fpsLabel;
+        OrbitCameraController _orbit;
+        const string FpsPrefKey = "trainoro.targetFps";
 
         // ------------------------------------------------------------------ Lifecycle
 
@@ -60,6 +63,8 @@ namespace Trainoro
             }
 
             EnsureEventSystem();
+            _orbit = FindFirstObjectByType<OrbitCameraController>();
+            ApplyTargetFps(PlayerPrefs.GetInt(FpsPrefKey, 30));
             BuildUI();
 
             _sim.Ledger.MoneyChanged += OnMoneyChanged;
@@ -304,6 +309,8 @@ namespace Trainoro
             BuildTopBar(root);
             BuildPanel(root);
 
+            BuildZoomButtons(root);
+
             _toast = Txt("Toast", root, 26, TextAnchor.MiddleCenter, FontStyle.Bold, Color.white);
             Place(_toast.rectTransform, new Vector2(0.5f, 1f), new Vector2(0.5f, 1f), new Vector2(0, -100), new Vector2(1000, 40));
             _toast.gameObject.AddComponent<Outline>().effectColor = new Color(0, 0, 0, 0.8f);
@@ -347,6 +354,9 @@ namespace Trainoro
                 _speedImages[i] = b.GetComponent<Image>();
             }
 
+            var fps = Btn("Fps", bar, FpsText(), 18, ButtonDark, ToggleFps, out _fpsLabel);
+            Size(fps.gameObject, 110, 40);
+
             var hallBtn = Btn("OpenHall", bar, "Training Hall", 20, ButtonBlue, () =>
             {
                 if (build != null && build.IsActive) build.SetActive(false);
@@ -354,6 +364,35 @@ namespace Trainoro
                 Refresh();
             }, out _);
             Size(hallBtn.gameObject, 170, 40);
+        }
+
+        // ------------------------------------------------------------------ Zoom + frame rate
+
+        void BuildZoomButtons(Transform root)
+        {
+            var col = NewRect("Zoom", root);
+            Place(col, new Vector2(1, 0.5f), new Vector2(1, 0.5f), new Vector2(-24, 40), new Vector2(84, 184));
+            var v = col.gameObject.AddComponent<VerticalLayoutGroup>();
+            v.spacing = 16;
+            v.childControlWidth = v.childControlHeight = true;
+            v.childForceExpandWidth = v.childForceExpandHeight = true;
+            Btn("ZoomIn", col, "+", 40, ButtonDark, () => { if (_orbit != null) _orbit.ZoomBy(0.8f); }, out _);
+            Btn("ZoomOut", col, "−", 40, ButtonDark, () => { if (_orbit != null) _orbit.ZoomBy(1.25f); }, out _);
+        }
+
+        static string FpsText() => $"{(Application.targetFrameRate > 0 ? Application.targetFrameRate : 30)} FPS";
+
+        static void ApplyTargetFps(int fps)
+        {
+            Application.targetFrameRate = fps; // honoured on mobile; desktop editors follow vsync
+            PlayerPrefs.SetInt(FpsPrefKey, fps);
+        }
+
+        void ToggleFps()
+        {
+            ApplyTargetFps(Application.targetFrameRate == 60 ? 30 : 60);
+            if (_fpsLabel != null) _fpsLabel.text = FpsText();
+            Toast($"Frame rate limit: {Application.targetFrameRate} FPS");
         }
 
         void BuildPanel(Transform root)

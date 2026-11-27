@@ -26,6 +26,7 @@ MonoBehaviour:
   capacityFactor: 1
   quality: 1.1
   comfort: 0
+  icon: {fileID: -986604212190790649, guid: 3365fbf7f4d881b479a2a25159bff803, type: 3}
   prefab: {fileID: 5983374777317126732, guid: d63eb89b50a0fbb8a91ae3a82f8f7dbb, type: 3}
   colorOptions:
   - {fileID: 2100000, guid: f6f65bb76dd1b92ad9ebe72c495aec69, type: 2}
@@ -35,3 +36,11 @@ MonoBehaviour:
   - Blue
   - Green
   - Black
+  colorPriceFactors:
+  - 1
+  - 1.1
+  - 1.2
+  colorIcons:
+  - {fileID: -986604212190790649, guid: 3365fbf7f4d881b479a2a25159bff803, type: 3}
+  - {fileID: 1974874585512359019, guid: a9ca692152e28ca3183a62c39f5ae076, type: 3}
+  - {fileID: 362962453388693043, guid: c9869364b8cd6aa03a7b7659d55e7306, type: 3}

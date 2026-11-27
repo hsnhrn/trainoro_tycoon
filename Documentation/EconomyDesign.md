@@ -31,7 +31,7 @@ Capacity = Σ floor(table capacity factor × level members/table). Fair fee = le
 | Scorer's desk | `scorer_desk` | $60 | $30 | 1 × 1 m | – | – | – | 0.5 | 1 |
 | Spectator bench | `bench` | $120 | $60 | 2.5 × 0.5 m | – | – | – | 1 | 2 |
 | Ball basket | `ball_basket` | $150 | $75 | 1 × 1 m | – | – | – | 1 | 3 |
-A full court (club table + 16 separators) costs $800. Colours are free cosmetic choices (blue, green, black).
+A full court (club table + 16 separators) costs $800. Colours: Blue = base price, Green ×1.1, Black ×1.2 (`EquipmentDefinition.colorPriceFactors`); repainting to a dearer colour costs the difference.
 
 ### Happiness, members and visitors (M3a, DR-013) — all values tunable in `HappinessSettings`
 | Factor | Score 0–100 | Weight |
@@ -61,5 +61,6 @@ Every change: update this table, run EditMode balance simulation (M1+), note rea
 |---|---|---|
 | 2026-11-27 | Initial 5-level hall progression | Prototype |
 | 2026-11-27 | Equipment prices: Table court $600 (L1), Spectator bench $120 (L2), Ball basket $150 (L3); sell refund 50 %. Levels now give table *slots*. | M2 placement (DR-011). Prototype values, tune after M3/M4 playtest |
+| 2026-11-27 | Table colours priced: Blue = base, Green ×1.1, Black ×1.2 (Club $400/$440/$480, Training $700/$770/$840, Competition $1,200/$1,320/$1,440, Mini $180/$198/$216); sell refund = half of the colour's price; repainting to a dearer colour costs the difference, to a cheaper one is free | User request (shop shows each colour as its own card). Estimated, not playtested |
 | 2026-11-27 | M3a: no table limit; space tiers; happiness (weights 0.25/0.35/0.20/0.20); player-set fee + visit price (fair = level base × table quality); visitors (demand 0.6–0.8); comfort bench 1 / basket 1 / desk 0.5 | DR-013. Value floor −100 added after measuring that a perfect hall could overcharge with no penalty. All numbers estimated, not playtested |
 | 2026-11-27 | Modular courts: tables $400/$700/$1,200 (quality 1.0/1.1/1.25), mini $180 (half capacity, 0.9), separator $25, scorer desk $60; fee and training quality scale with table quality | DR-012. Estimated (not playtested): a Training table repays its +$300 over a Club table in ~30 days at L2 (+0.1 × $10 × 10 members), a Competition table its +$800 in ~22 days at L3 (+0.25 × $12 × 12); fee rounding to whole dollars blurs small differences. Check in an M4 balance sim |

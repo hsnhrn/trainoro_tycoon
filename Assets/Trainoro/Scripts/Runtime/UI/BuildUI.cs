@@ -1,32 +1,42 @@
 using System.Collections.Generic;
 using Trainoro.Simulation;
 using UnityEngine;
+using UnityEngine.InputSystem;
 using UnityEngine.UI;
 using static Trainoro.UIKit;
 
 namespace Trainoro
 {
     /// <summary>
-    /// Build button + shop panel: catalog grouped into Tables / Separators / Furniture (price, size, stats,
-    /// lock reason), colour swatches for colourable items, and Move / Recolour / Sell for the selected item.
-    /// Runtime-built prototype UI (UI-003 replaces it).
+    /// Build mode UI, touch-friendly, as two separate jobs:
+    /// • SHOP (top-right): shop window with tabs Tables / Separators / Furniture and picture cards (icon, name, price,
+    ///   stats, lock reason) plus table colours. Picking a card starts placing (Rotate / Place / Cancel); cancelling or
+    ///   running out of money returns to normal play.
+    /// • EDIT HALL (bottom-right): select, drag to move, rotate, sell or repaint what is already in the hall; DONE leaves.
+    /// • Action bar (bottom-centre): what is happening + the buttons for it.
+    /// Runtime-built prototype UI (UI-003 replaces it with prefabs).
     /// </summary>
     public class BuildUI : MonoBehaviour
     {
-        class ItemRow
+        class Card
         {
             public EquipmentDefinition def;
-            public Text info;
-            public Button buy;
-            public Text buyLabel;
+            public int colorIndex;          // −1 = not colourable
+            public GameObject go;
+            public CanvasGroup group;
+            public Text price, stats, lockText;
         }
 
-        static readonly (EquipmentCategory cat, string title)[] Sections =
+        static readonly (EquipmentCategory cat, string title)[] Tabs =
         {
             (EquipmentCategory.Table, "Tables"),
             (EquipmentCategory.Separator, "Separators"),
             (EquipmentCategory.Furniture, "Furniture"),
         };
+
+        static readonly Color CardBg = new Color(0.14f, 0.17f, 0.23f, 1f);
+        static readonly Color PlaceGreen = new Color(0.18f, 0.62f, 0.3f);
+        static readonly Color SellRed = new Color(0.7f, 0.2f, 0.18f);
 
         ClubSimulation _sim;
         BuildModeController _build;
@@ -35,14 +45,24 @@ namespace Trainoro
         TrainingHallUI _hallUi;
         FacilityState _watched;
 
-        GameObject _panel, _selectedBox, _selectedSwatchRow;
-        Text _buildLabel, _hint, _selectedTitle, _sellLabel;
-        Image _buildButtonImage;
-        readonly List<ItemRow> _rows = new List<ItemRow>();
-        readonly List<Image> _shopSwatches = new List<Image>();
-        readonly List<Image> _selectedSwatches = new List<Image>();
+        enum Session { None, Shop, Edit }
+
+        GameObject _shop, _bar, _shopButton, _editButton, _doneButton;
+        Session _session;
+        bool _refreshing;
+        GameObject _rotateBtn, _placeBtn, _cancelBtn, _doneLineBtn, _sellBtn, _barSwatchRow;
+        Image _placeImage;
+        Text _barText, _sellLabel;
+        readonly List<Card> _cards = new List<Card>();
+        readonly List<Image> _tabImages = new List<Image>();
+        readonly List<Image> _barSwatches = new List<Image>();
         List<Material> _palette = new List<Material>();
-        string _lastHint;
+        EquipmentCategory _tab = EquipmentCategory.Table;
+        bool _shopOpen;
+        string _lastBarText;
+
+        public bool ShopOpen => _shopOpen;
+        public bool Editing => _session == Session.Edit;
 
         public void Bind(ClubSimulation simulation, BuildModeController build, EquipmentCatalog catalog,
                          TrainingHallView hall, TrainingHallUI hallUi)
@@ -62,7 +82,6 @@ namespace Trainoro
                 enabled = false;
                 return;
             }
-            // Shared palette: the first colourable item's options (all tables use the same colours).
             foreach (var d in _catalog.items)
                 if (d != null && d.IsColorable) { _palette = d.colorOptions; break; }
 
@@ -87,83 +106,183 @@ namespace Trainoro
 
         void Update()
         {
-            if (_panel == null || !_build.IsActive) return;
-            string hint = HintText();
-            if (hint != _lastHint) { _lastHint = hint; _hint.text = hint; }
+            if (_bar == null) return;
+            var kb = Keyboard.current;
+            if (_shopOpen && kb != null && kb.escapeKey.wasPressedThisFrame) { SetShopOpen(false); return; }
+            if (!_build.IsActive || _shopOpen) return;
+            string text = BarText();
+            if (text != _lastBarText) { _lastBarText = text; _barText.text = text; }
+            UpdateBarButtons();
         }
 
-        void OnMoneyChanged(int balance, int delta, string reason) => Refresh();
+        void OnMoneyChanged(int balance, int delta, string reason) { if (_shopOpen) RefreshCards(); }
 
         void OnNotice(string message)
         {
             if (_hallUi != null) _hallUi.Toast(message);
         }
 
+        // ---------------------------------------------------------------- Actions
+
+        /// <summary>Opens the shop (leaves edit mode / cancels placing) or closes it.</summary>
+        public void SetShopOpen(bool open)
+        {
+            if (open)
+            {
+                _refreshing = true; // the restart below raises StateChanged; don't let Refresh end the session meanwhile
+                if (_build.IsActive) _build.SetActive(false); // drop any selection, placing or move
+                _build.SetActive(true);
+                _refreshing = false;
+                _session = Session.Shop;
+            }
+            _shopOpen = open;
+            Refresh();
+        }
+
+        /// <summary>EDIT HALL: move / rotate / sell / repaint what is already placed. No shop in this mode.</summary>
+        public void StartEdit()
+        {
+            _shopOpen = false;
+            _session = Session.Edit;
+            if (_build.IsActive && _build.CurrentMode != BuildModeController.Mode.Idle) _build.Cancel();
+            if (!_build.IsActive) _build.SetActive(true);
+            Refresh();
+        }
+
+        public void Done()
+        {
+            _session = Session.None;
+            _shopOpen = false;
+            _build.SetActive(false);
+            Refresh();
+        }
+
+        void PickCard(EquipmentDefinition def, int colorIndex)
+        {
+            int c = Mathf.Max(0, colorIndex);
+            if (!_hall.State.CanBuy(def, _sim.Ledger, out string reason, c)) { OnNotice(reason); return; }
+            _shopOpen = false;
+            _build.BeginPlace(def, c);
+            Refresh();
+        }
+
+        void SelectTab(EquipmentCategory cat)
+        {
+            _tab = cat;
+            RefreshCards();
+        }
+
         // ---------------------------------------------------------------- Refresh
 
         void Refresh()
         {
-            if (_panel == null) return;
+            if (_bar == null || _refreshing) return;
+            // A shop session ends when placing ends (cancelled / out of money) or the window closes without a pick.
+            if (_session == Session.Shop && !_shopOpen && _build.IsActive && _build.CurrentMode == BuildModeController.Mode.Idle)
+            {
+                _session = Session.None;
+                _refreshing = true;
+                _build.SetActive(false);
+                _refreshing = false;
+            }
             bool active = _build.IsActive;
-            _panel.SetActive(active);
-            _buildLabel.text = active ? "DONE" : "BUILD";
-            _buildButtonImage.color = active ? Accent : ButtonBlue;
-            if (!active) return;
-
-            var f = _hall.State;
-            foreach (var row in _rows)
+            if (!active) { _shopOpen = false; _session = Session.None; }
+            _shopButton.SetActive(!_shopOpen);
+            _editButton.SetActive(!_shopOpen && _session != Session.Edit);
+            _doneButton.SetActive(_session == Session.Edit);
+            _shop.SetActive(_shopOpen);
+            _bar.SetActive(active && !_shopOpen);
+            if (_shopOpen) RefreshCards();
+            if (active && !_shopOpen)
             {
-                var d = row.def;
-                bool can = f.CanBuy(d, _sim.Ledger, out string reason);
-                string size = $"{d.footprint.x * HallLayout.CellSize:0.#}×{d.footprint.y * HallLayout.CellSize:0.#} m";
-                string meta = d.isTable
-                    ? $"${d.price:N0} · {f.TableCapacity(d)} members · quality ×{d.quality:0.00} · space {d.ZoneLabel(SpaceTier.Small)}–{d.ZoneLabel(SpaceTier.Optimal)}"
-                    : d.comfort > 0 ? $"${d.price:N0} · {size} · comfort +{d.comfort:0.#}" : $"${d.price:N0} · {size}";
-                row.info.text = $"<b>{d.displayName}</b>\n<size=14>{meta}</size>" +
-                                (can ? "" : $"\n<size=14><color=#{ColorUtility.ToHtmlStringRGB(Negative)}>{reason}</color></size>");
-                row.buy.interactable = can;
-                bool placingThis = _build.CurrentMode == BuildModeController.Mode.Placing && _build.GhostDefinition == d;
-                row.buyLabel.text = placingThis ? "Placing…" : "Buy";
+                _lastBarText = BarText();
+                _barText.text = _lastBarText;
+                UpdateBarButtons();
             }
-            HighlightSwatches(_shopSwatches, _build.SelectedColor);
-
-            var sel = _build.Selected;
-            bool showSelected = sel != null && _build.CurrentMode == BuildModeController.Mode.Idle;
-            _selectedBox.SetActive(showSelected);
-            if (showSelected)
-            {
-                string colour = sel.Definition.IsColorable ? $" ({sel.Definition.ColorName(sel.ColorIndex)})" : "";
-                _selectedTitle.text = $"Selected: <b>{sel.Definition.displayName}</b>{colour}";
-                _sellLabel.text = $"Sell  +${sel.Definition.SellValue:N0}";
-                _selectedSwatchRow.SetActive(sel.Definition.IsColorable);
-                HighlightSwatches(_selectedSwatches, sel.ColorIndex);
-            }
-
-            _lastHint = HintText();
-            _hint.text = _lastHint;
         }
 
-        string HintText()
+        void RefreshCards()
         {
+            var f = _hall.State;
+            foreach (var c in _cards)
+            {
+                var d = c.def;
+                bool visible = d.category == _tab;
+                c.go.SetActive(visible);
+                if (!visible) continue;
+                int colour = Mathf.Max(0, c.colorIndex);
+                bool can = f.CanBuy(d, _sim.Ledger, out string reason, colour);
+                c.group.alpha = can ? 1f : 0.55f;
+                c.price.text = $"${d.PriceFor(colour):N0}";
+                c.stats.text = CardStats(d, f);
+                c.lockText.text = can ? "" : reason;
+            }
+            for (int i = 0; i < Tabs.Length; i++)
+                _tabImages[i].color = Tabs[i].cat == _tab ? Accent : ButtonDark;
+        }
+
+        static string CardStats(EquipmentDefinition d, FacilityState f)
+        {
+            string size = $"{d.footprint.x * HallLayout.CellSize:0.#}×{d.footprint.y * HallLayout.CellSize:0.#} m";
+            if (d.isTable)
+                return $"{f.TableCapacity(d)} members · quality ×{d.quality:0.00}\nspace {d.ZoneLabel(SpaceTier.Small)} – {d.ZoneLabel(SpaceTier.Optimal)}";
+            if (d.category == EquipmentCategory.Separator) return $"{size}\ndrag to draw a line";
+            return d.comfort > 0 ? $"{size}\ncomfort +{d.comfort:0.#}" : size;
+        }
+
+        void UpdateBarButtons()
+        {
+            var mode = _build.CurrentMode;
+            var def = _build.GhostDefinition;
+            bool placing = mode == BuildModeController.Mode.Placing && def != null;
+            bool line = placing && def.category == EquipmentCategory.Separator;
+            bool idleSel = mode == BuildModeController.Mode.Idle && _build.Selected != null;
+
+            SetActive(_rotateBtn, (placing && !line) || idleSel || mode == BuildModeController.Mode.Moving);
+            SetActive(_placeBtn, _build.TouchPlacing);
+            if (_build.TouchPlacing) _placeImage.color = _build.GhostValid ? PlaceGreen : ButtonDark;
+            SetActive(_cancelBtn, placing && !line);
+            SetActive(_doneLineBtn, line);
+            SetActive(_sellBtn, idleSel);
+            SetActive(_barSwatchRow, idleSel && _build.Selected.Definition.IsColorable);
+            if (idleSel)
+            {
+                _sellLabel.text = $"Sell +${_build.Selected.Definition.SellValueFor(_build.Selected.ColorIndex):N0}";
+                HighlightSwatches(_barSwatches, _build.Selected.ColorIndex);
+            }
+        }
+
+        static void SetActive(GameObject go, bool on) { if (go.activeSelf != on) go.SetActive(on); }
+
+        string BarText()
+        {
+            bool touch = PointerInput.TouchMode;
             string bad = _build.InvalidReason != null
-                ? $"\n<color=#{ColorUtility.ToHtmlStringRGB(Negative)}>{_build.InvalidReason}</color>" : "";
+                ? $"\n<color=#{Hex(Negative)}>{_build.InvalidReason}</color>" : "";
             var def = _build.GhostDefinition;
             switch (_build.CurrentMode)
             {
                 case BuildModeController.Mode.Placing when def != null && def.category == EquipmentCategory.Separator:
                     if (_build.IsDraggingLine)
                         return $"Release to buy {_build.LineValidCount} of {_build.LineCount} × {def.displayName} = ${_build.LineValidCount * def.price:N0}{bad}";
-                    return $"<b>{def.displayName}</b>: click-drag to draw a line · right-click / Esc to stop{bad}";
+                    return $"<b>{def.displayName}</b> ${def.price}: {(touch ? "drag a finger" : "click-drag")} along the floor to draw a line";
                 case BuildModeController.Mode.Placing when def != null:
-                    return $"Placing <b>{def.displayName}</b>: click to place · R rotate · right-click / Esc to stop.{SpaceHint(def)}{bad}";
+                    string what = def.IsColorable ? $"{def.displayName} ({def.ColorName(_build.SelectedColor)})" : def.displayName;
+                    return touch
+                        ? $"<b>{what}</b> ${def.PriceFor(_build.SelectedColor):N0}: touch the floor to move it, then Place.{SpaceHint(def)}{bad}"
+                        : $"<b>{what}</b> ${def.PriceFor(_build.SelectedColor):N0}: click to place · R rotate · right-click / Esc to stop.{SpaceHint(def)}{bad}";
                 case BuildModeController.Mode.Moving when def != null:
-                    return _build.IsDraggingItem
-                        ? $"Moving <b>{def.displayName}</b>: release to drop · R rotate · right-click / Esc to cancel{SpaceHint(def)}{bad}"
-                        : $"Moving <b>{def.displayName}</b>: click to drop · R rotate · right-click / Esc to cancel{SpaceHint(def)}{bad}";
+                    return $"Moving <b>{def.displayName}</b>: release to drop{SpaceHint(def)}{bad}";
                 default:
-                    return _build.Selected != null
-                        ? "Drag the selected item to move it · R rotate · Del sell · Esc deselect. Click another item to select it."
-                        : "Buy an item, or click placed equipment to select it (then drag to move).";
+                    var sel = _build.Selected;
+                    if (sel != null)
+                    {
+                        string colour = sel.Definition.IsColorable ? $" ({sel.Definition.ColorName(sel.ColorIndex)})" : "";
+                        return $"<b>{sel.Definition.displayName}</b>{colour}\n<size=17>Drag it to move · {(touch ? "tap" : "click")} another item to select it</size>";
+                    }
+                    return touch
+                        ? "<b>Edit hall</b>: tap equipment to select it, drag to move it.\n<size=17>One finger on the floor: move view · two fingers: zoom / rotate</size>"
+                        : "<b>Edit hall</b>: click equipment to select it, drag to move it · R rotate · Del sell.";
             }
         }
 
@@ -183,7 +302,7 @@ namespace Trainoro
                 }
             }
             if (_build.GhostDowngrades > 0)
-                line += $"\n<color=#{Hex(Warning)}>Reduces the space of {_build.GhostDowngrades} nearby table{(_build.GhostDowngrades == 1 ? "" : "s")}</color>";
+                line += $"  <color=#{Hex(Warning)}>(squeezes {_build.GhostDowngrades} nearby table{(_build.GhostDowngrades == 1 ? "" : "s")})</color>";
             return line;
         }
 
@@ -202,79 +321,160 @@ namespace Trainoro
         {
             var root = CreateCanvas("BuildCanvas", transform, 11).transform;
 
-            var toggle = Btn("BuildButton", root, "BUILD", 26, ButtonBlue, () => _build.SetActive(!_build.IsActive), out _buildLabel);
-            _buildButtonImage = toggle.GetComponent<Image>();
-            Place((RectTransform)toggle.transform, new Vector2(1, 0), new Vector2(1, 0), new Vector2(-24, 24), new Vector2(200, 64));
+            // Corner buttons: SHOP top-right (buy new), EDIT HALL / DONE bottom-right (change what's placed)
+            var shop = Btn("ShopButton", root, "SHOP", 28, PlaceGreen, () => SetShopOpen(true), out _);
+            _shopButton = shop.gameObject;
+            Place((RectTransform)shop.transform, new Vector2(1, 1), new Vector2(1, 1), new Vector2(-24, -76), new Vector2(220, 76));
+            var edit = Btn("EditButton", root, "EDIT HALL", 26, ButtonBlue, StartEdit, out _);
+            _editButton = edit.gameObject;
+            Place((RectTransform)edit.transform, new Vector2(1, 0), new Vector2(1, 0), new Vector2(-24, 24), new Vector2(220, 80));
+            var done = Btn("DoneButton", root, "DONE", 28, Accent, Done, out _);
+            _doneButton = done.gameObject;
+            Place((RectTransform)done.transform, new Vector2(1, 0), new Vector2(1, 0), new Vector2(-24, 24), new Vector2(220, 80));
 
-            var panelImg = Img("BuildPanel", root, PanelBg);
-            _panel = panelImg.gameObject;
-            var rt = panelImg.rectTransform;
-            rt.anchorMin = rt.anchorMax = rt.pivot = new Vector2(1, 0);
-            rt.anchoredPosition = new Vector2(-24, 100);
-            rt.sizeDelta = new Vector2(500, 0);
-            VerticalPanel(panelImg, 18, 5);
-
-            var title = Txt("Title", rt, 26, TextAnchor.MiddleLeft, FontStyle.Bold, Color.white);
-            title.text = "Build";
-
-            if (_palette.Count > 1)
-            {
-                var swRow = Row("Colours", rt, 8);
-                var label = Txt("Label", swRow.transform, 16, TextAnchor.MiddleLeft, FontStyle.Normal, Muted);
-                label.text = "Table colour";
-                Size(label.gameObject, 110, 34);
-                BuildSwatches(swRow.transform, _shopSwatches, i => _build.SetColor(i));
-            }
-
-            foreach (var (cat, header) in Sections)
-            {
-                bool any = false;
-                foreach (var def in _catalog.items)
-                {
-                    if (def == null || def.category != cat) continue;
-                    if (!any)
-                    {
-                        Separator(rt);
-                        var h = Txt($"Header_{header}", rt, 17, TextAnchor.MiddleLeft, FontStyle.Bold, Accent);
-                        h.text = header.ToUpperInvariant();
-                        any = true;
-                    }
-                    var row = Row($"Item_{def.id}", rt, 10);
-                    var info = Txt("Info", row.transform, 17, TextAnchor.MiddleLeft, FontStyle.Normal, Color.white);
-                    info.gameObject.AddComponent<LayoutElement>().flexibleWidth = 1;
-                    var captured = def;
-                    var buy = Btn("Buy", row.transform, "Buy", 18, ButtonBlue, () => _build.BeginPlace(captured), out var buyLabel);
-                    Size(buy.gameObject, 100, 44);
-                    var colors = buy.colors;
-                    colors.disabledColor = new Color(0.45f, 0.45f, 0.5f, 0.6f);
-                    buy.colors = colors;
-                    _rows.Add(new ItemRow { def = def, info = info, buy = buy, buyLabel = buyLabel });
-                }
-            }
-
-            Separator(rt);
-            var selRt = NewRect("Selected", rt);
-            _selectedBox = selRt.gameObject;
-            var selLayout = _selectedBox.AddComponent<VerticalLayoutGroup>();
-            selLayout.spacing = 6;
-            selLayout.childControlWidth = selLayout.childControlHeight = true;
-            selLayout.childForceExpandWidth = true; selLayout.childForceExpandHeight = false;
-            _selectedTitle = Txt("SelectedTitle", selRt, 18, TextAnchor.MiddleLeft, FontStyle.Normal, Color.white);
-            var actions = Row("Actions", selRt, 10);
-            var sell = Btn("Sell", actions.transform, "Sell", 18, new Color(0.7f, 0.2f, 0.18f), () => _build.SellSelected(), out _sellLabel);
-            Size(sell.gameObject, 170, 44);
-            var recolor = Row("Recolor", selRt, 8);
-            _selectedSwatchRow = recolor.gameObject;
-            var rl = Txt("Label", recolor.transform, 16, TextAnchor.MiddleLeft, FontStyle.Normal, Muted);
-            rl.text = "Repaint (free)";
-            Size(rl.gameObject, 120, 34);
-            BuildSwatches(recolor.transform, _selectedSwatches, i => _build.RecolorSelected(i));
-
-            _hint = Txt("Hint", rt, 15, TextAnchor.UpperLeft, FontStyle.Italic, Muted);
-            _hint.lineSpacing = 1.1f;
+            BuildActionBar(root);
+            BuildShopWindow(root);
         }
 
-        void BuildSwatches(Transform parent, List<Image> into, System.Action<int> onPick)
+        void BuildActionBar(Transform root)
+        {
+            var img = Img("ActionBar", root, PanelBg);
+            _bar = img.gameObject;
+            var rt = img.rectTransform;
+            Place(rt, new Vector2(0.5f, 0), new Vector2(0.5f, 0), new Vector2(-60, 24), new Vector2(1180, 120));
+            var h = _bar.AddComponent<HorizontalLayoutGroup>();
+            h.padding = new RectOffset(20, 16, 10, 10);
+            h.spacing = 12;
+            h.childAlignment = TextAnchor.MiddleLeft;
+            h.childControlWidth = h.childControlHeight = true;
+            h.childForceExpandWidth = h.childForceExpandHeight = false;
+
+            _barText = Txt("Info", rt, 20, TextAnchor.MiddleLeft, FontStyle.Normal, Color.white);
+            var le = _barText.gameObject.AddComponent<LayoutElement>();
+            le.flexibleWidth = 1;
+            le.preferredHeight = 100;
+            _barText.lineSpacing = 1.05f;
+
+            var swRow = Row("Recolor", rt, 8);
+            _barSwatchRow = swRow.gameObject;
+            BuildSwatches(swRow.transform, _barSwatches, i => _build.RecolorSelected(i), 56);
+
+            _rotateBtn = BarButton(rt, "Rotate", "Rotate", ButtonDark, () => _build.Rotate(), 150, out _);
+            var place = Btn("Place", rt, "Place", 24, PlaceGreen, () => _build.ConfirmPlacement(), out _);
+            Size(place.gameObject, 170, 88);
+            _placeBtn = place.gameObject;
+            _placeImage = place.GetComponent<Image>();
+            _cancelBtn = BarButton(rt, "Cancel", "Cancel", ButtonDark, () => _build.Cancel(), 150, out _);
+            _doneLineBtn = BarButton(rt, "DoneLine", "Done", Accent, () => _build.Cancel(), 150, out _);
+            _sellBtn = BarButton(rt, "Sell", "Sell", SellRed, () => _build.SellSelected(), 190, out _sellLabel);
+        }
+
+        static GameObject BarButton(Transform parent, string name, string label, Color color, System.Action onClick, float width, out Text text)
+        {
+            var b = Btn(name, parent, label, 22, color, onClick, out text);
+            Size(b.gameObject, width, 88);
+            return b.gameObject;
+        }
+
+        void BuildShopWindow(Transform root)
+        {
+            var img = Img("ShopWindow", root, PanelBg);
+            _shop = img.gameObject;
+            var rt = img.rectTransform;
+            Place(rt, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(0, -10), new Vector2(1560, 800));
+            var v = _shop.AddComponent<VerticalLayoutGroup>();
+            v.padding = new RectOffset(24, 24, 18, 24);
+            v.spacing = 14;
+            v.childControlWidth = v.childControlHeight = true;
+            v.childForceExpandWidth = true; v.childForceExpandHeight = false;
+
+            // Header: title, colours, close
+            var header = Row("Header", rt, 14);
+            var title = Txt("Title", header.transform, 34, TextAnchor.MiddleLeft, FontStyle.Bold, Color.white);
+            title.text = "Shop";
+            Size(title.gameObject, 160, 64);
+            var spacer = NewRect("Spacer", header.transform);
+            spacer.gameObject.AddComponent<LayoutElement>().flexibleWidth = 1;
+            var close = Btn("Close", header.transform, "X", 26, ButtonDark, () => SetShopOpen(false), out _);
+            Size(close.gameObject, 72, 64);
+
+            // Tabs
+            var tabs = Row("Tabs", rt, 12);
+            foreach (var (cat, label) in Tabs)
+            {
+                var c = cat;
+                var t = Btn($"Tab_{label}", tabs.transform, label, 24, ButtonDark, () => SelectTab(c), out _);
+                Size(t.gameObject, 260, 70);
+                _tabImages.Add(t.GetComponent<Image>());
+            }
+
+            // Scrollable card grid
+            var viewport = NewRect("Viewport", rt);
+            viewport.gameObject.AddComponent<Image>().color = new Color(0, 0, 0, 0.001f);
+            viewport.gameObject.AddComponent<RectMask2D>();
+            viewport.gameObject.AddComponent<LayoutElement>().flexibleHeight = 1;
+            var content = NewRect("Content", viewport);
+            content.anchorMin = new Vector2(0, 1); content.anchorMax = new Vector2(1, 1); content.pivot = new Vector2(0.5f, 1);
+            content.offsetMin = content.offsetMax = Vector2.zero;
+            var grid = content.gameObject.AddComponent<GridLayoutGroup>();
+            grid.cellSize = new Vector2(480, 380);
+            grid.spacing = new Vector2(18, 18);
+            grid.constraint = GridLayoutGroup.Constraint.FixedColumnCount;
+            grid.constraintCount = 3; // tables: one row per model, one card per colour
+            content.gameObject.AddComponent<ContentSizeFitter>().verticalFit = ContentSizeFitter.FitMode.PreferredSize;
+            var scroll = viewport.gameObject.AddComponent<ScrollRect>();
+            scroll.content = content;
+            scroll.horizontal = false;
+            scroll.viewport = viewport;
+            scroll.movementType = ScrollRect.MovementType.Clamped;
+
+            foreach (var d in _catalog.items)
+            {
+                if (d == null) continue;
+                if (d.IsColorable)
+                    for (int i = 0; i < d.colorOptions.Count; i++) _cards.Add(BuildCard(content, d, i));
+                else _cards.Add(BuildCard(content, d, -1));
+            }
+        }
+
+        Card BuildCard(Transform parent, EquipmentDefinition d, int colorIndex)
+        {
+            string suffix = colorIndex >= 0 ? "_" + d.ColorName(colorIndex).ToLowerInvariant() : "";
+            var bg = Img($"Card_{d.id}{suffix}", parent, CardBg);
+            var go = bg.gameObject;
+            var button = go.AddComponent<Button>();
+            button.targetGraphic = bg;
+            var captured = d;
+            button.onClick.AddListener(() => PickCard(captured, colorIndex));
+            var group = go.AddComponent<CanvasGroup>();
+            var v = go.AddComponent<VerticalLayoutGroup>();
+            v.padding = new RectOffset(14, 14, 14, 14);
+            v.spacing = 6;
+            v.childControlWidth = v.childControlHeight = true;
+            v.childForceExpandWidth = true; v.childForceExpandHeight = false;
+
+            var iconBg = Img("IconBg", go.transform, new Color(0.26f, 0.29f, 0.36f));
+            iconBg.gameObject.AddComponent<LayoutElement>().preferredHeight = 200;
+            iconBg.raycastTarget = false;
+            var icon = Img("Icon", iconBg.transform, Color.white);
+            var irt = icon.rectTransform;
+            irt.anchorMin = Vector2.zero; irt.anchorMax = Vector2.one; irt.offsetMin = new Vector2(6, 6); irt.offsetMax = new Vector2(-6, -6);
+            icon.preserveAspect = true;
+            icon.raycastTarget = false;
+            var sprite = d.IconFor(Mathf.Max(0, colorIndex));
+            if (sprite != null) icon.sprite = sprite;
+            else icon.color = new Color(1, 1, 1, 0.08f);
+
+            var name = Txt("Name", go.transform, 26, TextAnchor.MiddleLeft, FontStyle.Bold, Color.white);
+            name.text = colorIndex >= 0 ? $"{d.displayName}  <color=#{Hex(Muted)}>{d.ColorName(colorIndex)}</color>" : d.displayName;
+            var price = Txt("Price", go.transform, 28, TextAnchor.MiddleLeft, FontStyle.Bold, Gold);
+            var stats = Txt("Stats", go.transform, 18, TextAnchor.UpperLeft, FontStyle.Normal, Muted);
+            var lockText = Txt("Lock", go.transform, 18, TextAnchor.UpperLeft, FontStyle.Bold, Negative);
+            foreach (var t in new[] { name, price, stats, lockText }) t.raycastTarget = false;
+            return new Card { def = d, colorIndex = colorIndex, go = go, group = group, price = price, stats = stats, lockText = lockText };
+        }
+
+        void BuildSwatches(Transform parent, List<Image> into, System.Action<int> onPick, float size)
         {
             for (int i = 0; i < _palette.Count; i++)
             {
@@ -283,10 +483,10 @@ namespace Trainoro
                 var color = mat != null && mat.HasProperty("_BaseColor") ? mat.GetColor("_BaseColor") : Color.grey;
                 color.a = 1f;
                 var b = Btn($"Swatch_{i}", parent, "", 12, color, () => onPick(index), out _);
-                Size(b.gameObject, 34, 34);
+                Size(b.gameObject, size, size);
                 var o = b.gameObject.AddComponent<Outline>();
                 o.effectColor = Color.white;
-                o.effectDistance = new Vector2(3, -3);
+                o.effectDistance = new Vector2(4, -4);
                 o.enabled = false;
                 into.Add(b.GetComponent<Image>());
             }

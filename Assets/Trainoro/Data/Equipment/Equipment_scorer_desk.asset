@@ -26,6 +26,9 @@ MonoBehaviour:
   capacityFactor: 1
   quality: 1
   comfort: 0.5
+  icon: {fileID: -6218855700413822115, guid: ef1d67ceb73411f109fd21a694993cdb, type: 3}
   prefab: {fileID: 8750325669050314401, guid: 651f9aa903ebbd1b79c8971e121e842e, type: 3}
   colorOptions: []
   colorNames: []
+  colorPriceFactors: []
+  colorIcons: []

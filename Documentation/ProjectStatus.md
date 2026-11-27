@@ -21,17 +21,16 @@ _Last updated: 2026-11-27 (M3a space tiers & happiness)_
 **User playtest of M3a** (build a cramped layout, change fees, watch happiness) — then **M3b — NPC visuals**: NPC pool + spawn at the entrance, NavMeshSurface (carving already on equipment), members/visitors walk to free tables in pairs, play (placeholder), leave; counts driven by the simulation (members + visitors per day).
 
 ## Blockers / user actions needed
-1. Install **Android Build Support** (+ OpenJDK, SDK & NDK) for Unity 6000.3.29f1 via Unity Hub → needed by M5.
 2. For art milestones (M6): start Blender with the MCP addon and the MPFB Bridge server.
 3. Decide on iOS build route (Mac or cloud build) before Phase 8.
-4. Target Android test device(s): which phone(s)/tablet(s) are available?
+4. Test device: Samsung SM-A376B connected via USB (more devices welcome later).
 
 ## Environment readiness (checked 2026-11-27)
 | Item | Status | Detail | Action |
 |---|---|---|---|
 | Unity Editor | OK | 6000.3.29f1 (Unity 6.3), Linux | — |
 | Packages | OK | URP 17.3.0, Input System 1.20.1, AI Navigation 2.0.16, Test Framework 1.6.0, uGUI 2.0, Timeline, MCP for Unity 10.3.0 | TMP essentials when production UI starts |
-| Unity build modules | **Missing Android** | Only LinuxStandaloneSupport installed | Install Android module (+JDK/SDK/NDK) |
+| Unity build modules | OK | Linux + Android (OpenJDK, SDK, NDK) installed 2026-11-27 | — |
 | iOS | **Not possible on Linux** | Requires macOS + Xcode | Mac or cloud build later |
 | Android tools | Partial | `adb` present; no system Java (Unity ships its own JDK with the module) | Comes with Android module |
 | Unity MCP | **Connected** | HTTP 127.0.0.1:8080; scripts, scenes, menu items, execute_code, screenshots, play mode verified working | — |
@@ -47,6 +46,9 @@ _Last updated: 2026-11-27 (M3a space tiers & happiness)_
 ## Change log
 | Date | Summary |
 |---|---|
+| 2026-11-27 | Selection marker (cyan frame + pointer); shop cards per table colour with own picture + price (Green +10 %, Black +20 %); paid repaint; 74 EditMode tests |
+| 2026-11-27 | Touch controls (pan/pinch/twist/tilt, tap/drag), picture shop window, SHOP (top-right) vs EDIT HALL (bottom-right), zoom buttons, 30/60 FPS toggle, zone plate fix; save folder now `…/DefaultCompany/Trainoro TTC/` |
+| 2026-11-27 | First Android dev build on a real phone (Samsung SM-A376B): runs, 30 fps capped, ~250 draw calls, 131 MB; DevStats logger; app id com.trainoro.ttctycoon (placeholder), landscape |
 | 2026-11-27 | Build mode: click to select, press-and-drag to move (Move button removed), R rotates selection in place |
 | 2026-11-27 | M3a: no table limit, space tiers (green/yellow/orange/red), member & visitor happiness, player-set prices, visitors, save v4, 72 tests |
 | 2026-11-27 | M2.5 Modular courts: free tables, separators (line tool), play zones, colours/tiers/sizes, save v3, 45 tests |

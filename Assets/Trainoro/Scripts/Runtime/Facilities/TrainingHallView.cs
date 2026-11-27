@@ -206,7 +206,7 @@ namespace Trainoro
             }
             plate.GetComponent<Renderer>().sharedMaterial = mat;
             var zone = item.Space == SpaceTier.None ? item.MinZone : item.Zone;
-            plate.transform.SetPositionAndRotation(RectToWorld(zone) + transform.up * 0.008f, transform.rotation);
+            plate.transform.SetPositionAndRotation(RectToWorld(zone) + transform.up * 0.02f, transform.rotation);
             plate.transform.localScale = new Vector3(zone.w * HallLayout.CellSize, 0.004f, zone.h * HallLayout.CellSize);
         }
 
