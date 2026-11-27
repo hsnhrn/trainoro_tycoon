@@ -1,0 +1,113 @@
+using System;
+using System.Collections.Generic;
+using Trainoro.Simulation;
+using UnityEngine;
+using UnityEngine.Serialization;
+
+namespace Trainoro
+{
+    /// <summary>Shop grouping and rule set of an equipment item. Order matters for existing assets (0 = Furniture).</summary>
+    public enum EquipmentCategory { Furniture = 0, Table = 1, Separator = 2 }
+
+    /// <summary>A placeable item the player can buy for a hall (table, separator, bench, ...).</summary>
+    [CreateAssetMenu(menuName = "Trainoro/Equipment Definition", fileName = "Equipment")]
+    public class EquipmentDefinition : ScriptableObject
+    {
+        [Tooltip("Stable save id. Never change it once players have saves.")]
+        public string id;
+        public string displayName = "Item";
+        [TextArea] public string description;
+        public EquipmentCategory category;
+
+        [Header("Economy")]
+        [Min(0)] public int price = 100;
+        [Range(0f, 1f), Tooltip("Share of the price returned when sold.")]
+        public float sellRefund = 0.5f;
+
+        [Header("Placement")]
+        [Tooltip("Physical footprint in 0.5 m grid cells at rotation 0: x along world X, y along world Z.")]
+        public Vector2Int footprint = new Vector2Int(2, 2);
+        [FormerlySerializedAs("playZone")]
+        [Tooltip("Tables only: optimal (green) play area in cells at rotation 0, centred on the footprint.")]
+        public Vector2Int zoneOptimal;
+        [Tooltip("Tables only: medium (yellow) play area. Members are a bit less happy.")]
+        public Vector2Int zoneMedium;
+        [Tooltip("Tables only: smallest (orange) play area. Less is too cramped (red) and cannot be placed. " +
+                 "Nothing physical may be inside it and small zones may not overlap.")]
+        public Vector2Int zoneSmall;
+        [Min(1), Tooltip("Hall level needed to buy this item.")]
+        public int minHallLevel = 1;
+
+        [Header("Table stats")]
+        [Tooltip("Share of the level's members-per-table this table supports (full 1.0, mini 0.5).")]
+        public float capacityFactor = 1f;
+        [Tooltip("Table quality: raises the fair membership fee and training quality.")]
+        public float quality = 1f;
+
+        [Header("Comfort")]
+        [Min(0), Tooltip("Furniture: comfort points for member happiness (bench 1, ball basket 1, ...).")]
+        public float comfort;
+
+        [Header("Presentation")]
+        [Tooltip("Pivot at the footprint centre, on the floor; long side along +X at rotation 0.")]
+        public GameObject prefab;
+        [Tooltip("Materials the player can choose for ColorableRenderer parts (empty = fixed look).")]
+        public List<Material> colorOptions = new List<Material>();
+        public List<string> colorNames = new List<string>();
+
+        public bool isTable => category == EquipmentCategory.Table;
+        public bool HasPlayZone => isTable && ZoneSize(SpaceTier.Small).x > 0 && ZoneSize(SpaceTier.Small).y > 0;
+        public bool IsColorable => colorOptions != null && colorOptions.Count > 1;
+        public int SellValue => (int)Math.Floor(price * sellRefund);
+
+        /// <summary>Footprint size for a rotation step (0..3, multiples of 90°).</summary>
+        public Vector2Int FootprintFor(int rotation) => Rotate(footprint, rotation);
+
+        public GridRect RectAt(int x, int y, int rotation)
+        {
+            var size = FootprintFor(rotation);
+            return new GridRect(x, y, size.x, size.y);
+        }
+
+        /// <summary>Zone size (rotation 0) for a tier. Missing medium/small sizes fall back to the next larger one.</summary>
+        public Vector2Int ZoneSize(SpaceTier tier)
+        {
+            if (!isTable) return Vector2Int.zero;
+            var opt = zoneOptimal;
+            var med = zoneMedium.x > 0 && zoneMedium.y > 0 ? zoneMedium : opt;
+            var small = zoneSmall.x > 0 && zoneSmall.y > 0 ? zoneSmall : med;
+            switch (tier)
+            {
+                case SpaceTier.Optimal: return opt;
+                case SpaceTier.Medium: return med;
+                case SpaceTier.Small: return small;
+                default: return Vector2Int.zero;
+            }
+        }
+
+        /// <summary>Play zone of a tier for a footprint placed at (x, y); empty for items without one.</summary>
+        public GridRect ZoneAt(int x, int y, int rotation, SpaceTier tier)
+        {
+            if (!HasPlayZone || tier == SpaceTier.None) return default;
+            var f = FootprintFor(rotation);
+            var z = Rotate(ZoneSize(tier), rotation);
+            return new GridRect(x - (z.x - f.x) / 2, y - (z.y - f.y) / 2, z.x, z.y);
+        }
+
+        /// <summary>The reserved (small) zone: nothing physical may be inside it.</summary>
+        public GridRect MinZoneAt(int x, int y, int rotation) => ZoneAt(x, y, rotation, SpaceTier.Small);
+
+        /// <summary>"7×4 m" for a tier's zone.</summary>
+        public string ZoneLabel(SpaceTier tier)
+        {
+            var z = ZoneSize(tier);
+            return $"{z.x * HallLayout.CellSize:0.#}×{z.y * HallLayout.CellSize:0.#} m";
+        }
+
+        public string ColorName(int index) =>
+            colorNames != null && index >= 0 && index < colorNames.Count ? colorNames[index] : $"Colour {index + 1}";
+
+        static Vector2Int Rotate(Vector2Int size, int rotation) =>
+            (rotation & 1) == 0 ? size : new Vector2Int(size.y, size.x);
+    }
+}

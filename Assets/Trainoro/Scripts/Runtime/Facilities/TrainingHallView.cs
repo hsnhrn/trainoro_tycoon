@@ -1,0 +1,291 @@
+using System;
+using System.Collections.Generic;
+using Trainoro.Simulation;
+using UnityEngine;
+
+namespace Trainoro
+{
+    /// <summary>
+    /// Scene presence of an upgradeable hall. Holds its authoring data (id, definition, grid, starter layout)
+    /// and shows the bound <see cref="FacilityState"/>: spawns a prefab per placed item, shows children with
+    /// <see cref="UpgradeLevelVisual"/> as levels unlock and scales child lights by the level's lighting multiplier.
+    /// <see cref="GameBootstrap"/> creates the state and binds it.
+    /// </summary>
+    public class TrainingHallView : MonoBehaviour
+    {
+        [Serializable]
+        public class StarterItem
+        {
+            public EquipmentDefinition equipment;
+            public Vector2Int cell;
+            [Range(0, 3)] public int rotation;
+        }
+
+        [Tooltip("Stable save id. Never change it once players have saves.")]
+        public string facilityId = "training_hall";
+        public FacilityDefinition definition;
+        [Min(1)] public int startLevel = 1;
+        [Min(0)] public int startMembers = 3;
+
+        [Header("Placement grid (local space, 0.5 m cells)")]
+        [Tooltip("Local position of the grid's min corner (cell 0,0) on the floor.")]
+        public Vector3 gridOrigin = new Vector3(-10.5f, 0f, -6.5f);
+        public Vector2Int gridSize = new Vector2Int(42, 26);
+        [Tooltip("Cells nothing may be placed on (entrance, walkways).")]
+        public List<GridRect> blockedAreas = new List<GridRect>();
+        [Tooltip("Placed for free when a new game starts.")]
+        public List<StarterItem> starterItems = new List<StarterItem>();
+        [Tooltip("Transparent material for optimal (green) table play zones shown in build mode.")]
+        public Material zoneMaterial;
+        [Tooltip("Transparent materials for medium (yellow) and small (orange) play zones.")]
+        public Material zoneMediumMaterial, zoneSmallMaterial;
+
+        public FacilityState State { get; private set; }
+
+        UpgradeLevelVisual[] _visuals;
+        Light[] _lights;
+        float[] _baseIntensities;
+        int _appliedLevel = -1;
+        Transform _equipmentRoot;
+        readonly Dictionary<int, GameObject> _itemViews = new Dictionary<int, GameObject>();
+        readonly Dictionary<int, GameObject> _zonePlates = new Dictionary<int, GameObject>();
+        bool _zonesVisible;
+
+        public bool IsValid(out string error)
+        {
+            if (string.IsNullOrWhiteSpace(facilityId)) { error = "facilityId is empty"; return false; }
+            if (definition == null || definition.levels == null || definition.levels.Count == 0)
+            { error = "no FacilityDefinition with levels"; return false; }
+            if (gridSize.x <= 0 || gridSize.y <= 0) { error = "grid size must be positive"; return false; }
+            error = null;
+            return true;
+        }
+
+        /// <summary>New-game state: grid with blocked areas and starter items.</summary>
+        public FacilityState CreateState()
+        {
+            var layout = new HallLayout(gridSize.x, gridSize.y);
+            foreach (var b in blockedAreas) layout.Block(b);
+            foreach (var s in starterItems)
+            {
+                if (s.equipment == null) continue;
+                if (!layout.TryPlace(s.equipment, s.cell.x, s.cell.y, s.rotation, out _, out var error))
+                    Debug.LogError($"[Trainoro] {name}: starter {s.equipment.displayName} at {s.cell} invalid ({error}).", this);
+            }
+            return new FacilityState(facilityId, definition, layout, startLevel, startMembers);
+        }
+
+        public void Bind(FacilityState state)
+        {
+            Unbind();
+            State = state;
+            CacheVisuals();
+            _appliedLevel = -1;
+            if (State == null) return;
+
+            State.Changed += OnStateChanged;
+            State.Layout.ItemAdded += SpawnItem;
+            State.Layout.ItemMoved += PlaceItemView;
+            State.Layout.ItemRemoved += DespawnItem;
+            State.Layout.ItemRecolored += ApplyColor;
+            State.Layout.SpaceChanged += RefreshZonePlates;
+            foreach (var item in State.Layout.Items) SpawnItem(item);
+            OnStateChanged();
+        }
+
+        void OnDestroy() => Unbind();
+
+        void Unbind()
+        {
+            if (State == null) return;
+            State.Changed -= OnStateChanged;
+            State.Layout.ItemAdded -= SpawnItem;
+            State.Layout.ItemMoved -= PlaceItemView;
+            State.Layout.ItemRemoved -= DespawnItem;
+            State.Layout.ItemRecolored -= ApplyColor;
+            State.Layout.SpaceChanged -= RefreshZonePlates;
+        }
+
+        // ---------------------------------------------------------------- Grid <-> world
+
+        /// <summary>Min cell for a footprint centred as closely as possible on a world point.</summary>
+        public Vector2Int WorldToCell(Vector3 world, Vector2Int footprint)
+        {
+            var local = transform.InverseTransformPoint(world) - gridOrigin;
+            return new Vector2Int(
+                Mathf.RoundToInt(local.x / HallLayout.CellSize - footprint.x / 2f),
+                Mathf.RoundToInt(local.z / HallLayout.CellSize - footprint.y / 2f));
+        }
+
+        /// <summary>The grid cell under a world point (no footprint centring).</summary>
+        public Vector2Int WorldToCellExact(Vector3 world)
+        {
+            var local = transform.InverseTransformPoint(world) - gridOrigin;
+            return new Vector2Int(Mathf.FloorToInt(local.x / HallLayout.CellSize), Mathf.FloorToInt(local.z / HallLayout.CellSize));
+        }
+
+        /// <summary>World centre of a grid rectangle, on the floor.</summary>
+        public Vector3 RectToWorld(GridRect r) => CellToWorld(r.x, r.y, new Vector2Int(r.w, r.h));
+
+        /// <summary>World position of the centre of a footprint, on the floor.</summary>
+        public Vector3 CellToWorld(int x, int y, Vector2Int footprint)
+        {
+            var local = gridOrigin + new Vector3((x + footprint.x / 2f) * HallLayout.CellSize, 0f,
+                                                 (y + footprint.y / 2f) * HallLayout.CellSize);
+            return transform.TransformPoint(local);
+        }
+
+        public Quaternion RotationToWorld(int rotation) => transform.rotation * Quaternion.Euler(0f, rotation * 90f, 0f);
+
+        /// <summary>Plane of the hall floor, for pointer picking.</summary>
+        public Plane FloorPlane => new Plane(transform.up, transform.TransformPoint(gridOrigin));
+
+        public GameObject GetItemView(int itemId) => _itemViews.TryGetValue(itemId, out var go) ? go : null;
+
+        // ---------------------------------------------------------------- Item views
+
+        void SpawnItem(PlacedItem item)
+        {
+            if (_itemViews.ContainsKey(item.Id)) return;
+            if (item.Definition.prefab == null)
+            {
+                Debug.LogWarning($"[Trainoro] {item.Definition.displayName} has no prefab.", item.Definition);
+                return;
+            }
+            if (_equipmentRoot == null)
+            {
+                _equipmentRoot = new GameObject("Equipment").transform;
+                _equipmentRoot.SetParent(transform, false);
+            }
+            var go = Instantiate(item.Definition.prefab, _equipmentRoot);
+            go.name = $"{item.Definition.id}_{item.Id}";
+            var marker = go.GetComponent<PlacedItemView>();
+            if (marker == null) marker = go.AddComponent<PlacedItemView>();
+            marker.ItemId = item.Id;
+            marker.Hall = this;
+            _itemViews.Add(item.Id, go);
+            ApplyColor(item);
+            PlaceItemView(item);
+        }
+
+        void ApplyColor(PlacedItem item)
+        {
+            if (!_itemViews.TryGetValue(item.Id, out var go) || !item.Definition.IsColorable) return;
+            var mat = item.Definition.colorOptions[item.ColorIndex];
+            foreach (var c in go.GetComponentsInChildren<ColorableRenderer>(true)) c.Apply(mat);
+        }
+
+        // ---------------------------------------------------------------- Play zones (build mode)
+
+        /// <summary>Shows translucent plates for every table's play zone (build mode only).</summary>
+        public void SetZonesVisible(bool visible)
+        {
+            _zonesVisible = visible;
+            if (State == null) return;
+            if (visible) foreach (var item in State.Layout.Items) UpdateZonePlate(item);
+            else
+            {
+                foreach (var plate in _zonePlates.Values) if (plate != null) Destroy(plate);
+                _zonePlates.Clear();
+            }
+        }
+
+        void UpdateZonePlate(PlacedItem item)
+        {
+            if (!_zonesVisible || !item.Definition.HasPlayZone || zoneMaterial == null) return;
+            var mat = ZoneMaterialFor(item.Space);
+            if (!_zonePlates.TryGetValue(item.Id, out var plate) || plate == null)
+            {
+                plate = GameObject.CreatePrimitive(PrimitiveType.Cube);
+                plate.name = $"PlayZone_{item.Id}";
+                Destroy(plate.GetComponent<Collider>());
+                var r = plate.GetComponent<Renderer>();
+                r.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
+                plate.transform.SetParent(transform, true);
+                _zonePlates[item.Id] = plate;
+            }
+            plate.GetComponent<Renderer>().sharedMaterial = mat;
+            var zone = item.Space == SpaceTier.None ? item.MinZone : item.Zone;
+            plate.transform.SetPositionAndRotation(RectToWorld(zone) + transform.up * 0.008f, transform.rotation);
+            plate.transform.localScale = new Vector3(zone.w * HallLayout.CellSize, 0.004f, zone.h * HallLayout.CellSize);
+        }
+
+        Material ZoneMaterialFor(SpaceTier tier)
+        {
+            switch (tier)
+            {
+                case SpaceTier.Medium: return zoneMediumMaterial != null ? zoneMediumMaterial : zoneMaterial;
+                case SpaceTier.Small: return zoneSmallMaterial != null ? zoneSmallMaterial : zoneMaterial;
+                default: return zoneMaterial;
+            }
+        }
+
+        void RefreshZonePlates()
+        {
+            if (!_zonesVisible || State == null) return;
+            foreach (var item in State.Layout.Items) UpdateZonePlate(item);
+        }
+
+        void RemoveZonePlate(PlacedItem item)
+        {
+            if (!_zonePlates.TryGetValue(item.Id, out var plate)) return;
+            _zonePlates.Remove(item.Id);
+            if (plate != null) Destroy(plate);
+        }
+
+        void PlaceItemView(PlacedItem item)
+        {
+            if (!_itemViews.TryGetValue(item.Id, out var go)) return;
+            go.transform.SetPositionAndRotation(
+                CellToWorld(item.X, item.Y, item.Definition.FootprintFor(item.Rotation)),
+                RotationToWorld(item.Rotation));
+            UpdateZonePlate(item);
+        }
+
+        void DespawnItem(PlacedItem item)
+        {
+            RemoveZonePlate(item);
+            if (!_itemViews.TryGetValue(item.Id, out var go)) return;
+            _itemViews.Remove(item.Id);
+            if (go != null) Destroy(go);
+        }
+
+        // ---------------------------------------------------------------- Level visuals
+
+        void CacheVisuals()
+        {
+            if (_visuals != null) return;
+            _visuals = GetComponentsInChildren<UpgradeLevelVisual>(true);
+            _lights = GetComponentsInChildren<Light>(true);
+            _baseIntensities = new float[_lights.Length];
+            for (int i = 0; i < _lights.Length; i++) _baseIntensities[i] = _lights[i].intensity;
+        }
+
+        void OnStateChanged()
+        {
+            if (State.Level == _appliedLevel) return; // Changed fires daily; level visuals only change with level.
+            _appliedLevel = State.Level;
+
+            foreach (var v in _visuals)
+                if (v != null) v.gameObject.SetActive(State.Level >= v.minLevel);
+
+            float mul = State.Current.lightingMultiplier;
+            for (int i = 0; i < _lights.Length; i++)
+                if (_lights[i] != null) _lights[i].intensity = _baseIntensities[i] * mul;
+        }
+
+        void OnDrawGizmosSelected()
+        {
+            Gizmos.matrix = transform.localToWorldMatrix;
+            var size = new Vector3(gridSize.x, 0f, gridSize.y) * HallLayout.CellSize;
+            Gizmos.color = new Color(0.2f, 0.8f, 1f, 0.8f);
+            Gizmos.DrawWireCube(gridOrigin + size / 2f, size);
+            Gizmos.color = new Color(1f, 0.3f, 0.2f, 0.8f);
+            foreach (var b in blockedAreas)
+            {
+                var bs = new Vector3(b.w, 0f, b.h) * HallLayout.CellSize;
+                Gizmos.DrawWireCube(gridOrigin + new Vector3(b.x, 0f, b.y) * HallLayout.CellSize + bs / 2f, bs);
+            }
+        }
+    }
+}

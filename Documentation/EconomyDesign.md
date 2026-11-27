@@ -1,0 +1,65 @@
+# Economy Design
+_Last updated: 2026-11-27 (M3a) · Status: prototype values_
+
+## Sources & sinks
+Sources (MVP): membership fees (player-set), visitor fees (player-set, per visit). Post-MVP: tournament prizes, sponsors, events.
+Sinks (MVP): hall upgrades, equipment purchases, upkeep, coach wages. Post-MVP: maintenance/durability, employees, travel/entry fees.
+
+## Current parameters (prototype)
+Starting money $1,000 · one free starter court · day = 5 s at 1× · member join rate 25 % of free capacity per day × happiness factor (see below) · starting members 3 · starting happiness 70.
+
+| Lvl | Name | Upgrade cost | Days | Members/table | Fair fee/day | Fair visit price | Visitor demand | Upkeep/day |
+|---|---|---|---|---|---|---|---|---|
+| 1 | Community Hall | — | — | 10 | $10 | $15 | 0.60 | $20 |
+| 2 | Club Hall | $1,500 | 2 | 10 | $10 | $15 | 0.65 | $45 |
+| 3 | Training Center | $4,000 | 3 | 12 | $12 | $18 | 0.70 | $80 |
+| 4 | Performance Center | $9,000 | 4 | 14 | $14 | $20 | 0.75 | $130 |
+| 5 | Elite Academy | $20,000 | 5 | 16 | $18 | $25 | 0.80 | $200 |
+No table limit since M3a: the hall's space limits tables (a 22 × 14 m hall fits ~9 full tables at optimal space, more when cramped; estimated from zone sizes). Fair prices are multiplied by the capacity-weighted table quality.
+Total time to max level ≈ 100+ days ≈ 9–10 min at 1× (measured: scripted run reached L5 with injected money; pacing not yet playtested).
+
+### Equipment (M2.5 — modular courts)
+Capacity = Σ floor(table capacity factor × level members/table). Fair fee = level fee × capacity-weighted average table quality (rounded); the player sets the real fee. Training quality = level quality × average table quality.
+
+| Item | id | Price | Sell | Footprint | Space optimal / medium / small | Capacity | Quality | Comfort | Min level |
+|---|---|---|---|---|---|---|---|---|---|
+| Club table | `table_club` | $400 | $200 | 3 × 2 m | 7×4 / 6×3.5 / 5×3 m | 1.0× | 1.00 | – | 1 |
+| Training table | `table_training` | $700 | $350 | 3 × 2 m | 7×4 / 6×3.5 / 5×3 m | 1.0× | 1.10 | – | 2 |
+| Competition table | `table_competition` | $1,200 | $600 | 3 × 2 m | 7×4 / 6×3.5 / 5×3 m | 1.0× | 1.25 | – | 3 |
+| Mini table | `table_mini` | $180 | $90 | 2 × 1 m | 5×3 / 4.5×2.5 / 4×2 m | 0.5× | 0.90 | – | 1 |
+| Separator | `barrier` | $25 | $12 | 1.5 × 0.5 m | – | – | – | – | 1 |
+| Scorer's desk | `scorer_desk` | $60 | $30 | 1 × 1 m | – | – | – | 0.5 | 1 |
+| Spectator bench | `bench` | $120 | $60 | 2.5 × 0.5 m | – | – | – | 1 | 2 |
+| Ball basket | `ball_basket` | $150 | $75 | 1 × 1 m | – | – | – | 1 | 3 |
+A full court (club table + 16 separators) costs $800. Colours are free cosmetic choices (blue, green, black).
+
+### Happiness, members and visitors (M3a, DR-013) — all values tunable in `HappinessSettings`
+| Factor | Score 0–100 | Weight |
+|---|---|---|
+| Space | per table tier: optimal 100 · medium 70 · small 40 (capacity-weighted) | 0.25 |
+| Value for money | 70 + (1 − price/fair) × 150, clamped −100…100 (fair 70, −20 % → 100, +20 % → 40, 2× → −80) | 0.35 |
+| Separators | share of each zone edge with a separator or wall ≤ 1 m outside; ≥ 80 % = 100 (converted court kit = 91 %) | 0.20 |
+| Comfort | 40 + 60 × min(1, comfort points per table) | 0.20 |
+- Happiness moves 25 % of the gap to the target per day; members and visitors differ only in the value factor.
+- **Joins/day** = ceil(free × 0.25 × clamp((H − 50)/30, 0, 1.5)) — none below 50, normal at 80.
+- **Leaves/day** (H < 50) = ceil(members × 0.15 × clamp((50 − H)/30, 0, 1)) — at least 1.
+- **Visitors/day** = floor(free × level demand × clamp(Hv/80, 0, 1.25) × clamp(fair/price, 0.25, 1.5)); each pays the visit price. At Hv ≥ 70, 10 % of visitors sign up (floor).
+- Reference points (EditMode / editor runs): bare starter hall at fair prices = 70; user's day-609 hall (4 optimal enclosed courts, full comfort) = 89.5 target; same hall at 2× fee → 37 (members 56 → 32 in 16 days), at 1.5× → ~63 (stable, full).
+
+## Known balance issues
+- No reason to wait: income only grows; no failure risk → needs wages, reputation, satisfaction.
+- ~~Members join regardless of price/quality~~ → M3a happiness (space, separators, comfort, value). Reputation still to come (M4).
+- Since M2, capacity = tables placed × cap/table (the table above shows capacity with every slot filled). Each extra table costs $600 on top of the upgrade, so time-to-next-level grew by ~8 days per level (estimated, not playtested).
+- Premium pricing: a maxed hall can hold ~1.5× fair price with a full club (+50 % income, measured in editor). Intended reward for now; review in HAP-004.
+- Visitors only fill capacity members leave free; a full club earns nothing from visitors.
+
+## Balance process
+Every change: update this table, run EditMode balance simulation (M1+), note reason in the change log.
+
+## Change log
+| Date | Change | Reason |
+|---|---|---|
+| 2026-11-27 | Initial 5-level hall progression | Prototype |
+| 2026-11-27 | Equipment prices: Table court $600 (L1), Spectator bench $120 (L2), Ball basket $150 (L3); sell refund 50 %. Levels now give table *slots*. | M2 placement (DR-011). Prototype values, tune after M3/M4 playtest |
+| 2026-11-27 | M3a: no table limit; space tiers; happiness (weights 0.25/0.35/0.20/0.20); player-set fee + visit price (fair = level base × table quality); visitors (demand 0.6–0.8); comfort bench 1 / basket 1 / desk 0.5 | DR-013. Value floor −100 added after measuring that a perfect hall could overcharge with no penalty. All numbers estimated, not playtested |
+| 2026-11-27 | Modular courts: tables $400/$700/$1,200 (quality 1.0/1.1/1.25), mini $180 (half capacity, 0.9), separator $25, scorer desk $60; fee and training quality scale with table quality | DR-012. Estimated (not playtested): a Training table repays its +$300 over a Club table in ~30 days at L2 (+0.1 × $10 × 10 members), a Competition table its +$800 in ~22 days at L3 (+0.25 × $12 × 12); fee rounding to whole dollars blurs small differences. Check in an M4 balance sim |

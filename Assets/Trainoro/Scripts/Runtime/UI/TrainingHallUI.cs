@@ -1,0 +1,462 @@
+using System;
+using Trainoro.Simulation;
+using UnityEngine;
+using UnityEngine.EventSystems;
+using UnityEngine.InputSystem;
+using UnityEngine.InputSystem.UI;
+using UnityEngine.UI;
+using static Trainoro.UIKit;
+
+namespace Trainoro
+{
+    /// <summary>
+    /// Builds the tycoon HUD at runtime: top bar (money, day, speed) and the facility panel
+    /// (stats, member / visitor happiness with its causes, prices, upgrade). Click the hall to open the panel, Esc / X to close it.
+    /// </summary>
+    public class TrainingHallUI : MonoBehaviour
+    {
+        [Tooltip("Facility shown first. Set by GameBootstrap if empty.")]
+        public TrainingHallView hall;
+        public bool openOnStart = true;
+
+        [Tooltip("While build mode is active the hall panel hides and ignores clicks.")]
+        public BuildModeController build;
+
+        ClubSimulation _sim;
+        SimulationClock _clock;
+        FacilityState _watched;
+        FacilityState F => hall != null ? hall.State : null;
+
+
+        static readonly float[] Speeds = { 0f, 1f, 2f, 4f };
+        static readonly string[] SpeedLabels = { "II", "1x", "2x", "4x" };
+
+        Text _money, _net, _day, _title, _subtitle, _desc, _statLabels, _statValues, _nextTitle, _nextBody, _upgradeLabel, _toast;
+        Text _memberHappyValue, _visitorHappyValue, _factorLabels, _factorValues, _memberFeeValue, _visitPriceValue;
+        RectTransform _dayFill, _buildFill, _memberHappyFill, _visitorHappyFill;
+        Image _memberHappyImage, _visitorHappyImage;
+        GameObject _panel, _buildBar;
+        Button _upgradeBtn;
+        Image[] _speedImages;
+        float _toastUntil;
+
+        // ------------------------------------------------------------------ Lifecycle
+
+        /// <summary>Injected by <see cref="GameBootstrap"/> before Start.</summary>
+        public void Bind(ClubSimulation simulation, SimulationClock clock, TrainingHallView defaultHall)
+        {
+            _sim = simulation;
+            _clock = clock;
+            if (hall == null || hall.State == null) hall = defaultHall;
+        }
+
+        void Start()
+        {
+            if (_sim == null || _clock == null)
+            {
+                Debug.LogError("[Trainoro] TrainingHallUI was not bound; add a GameBootstrap to the scene.", this);
+                enabled = false;
+                return;
+            }
+
+            EnsureEventSystem();
+            BuildUI();
+
+            _sim.Ledger.MoneyChanged += OnMoneyChanged;
+            _sim.Restored += Refresh;
+            _clock.SpeedChanged += RefreshSpeedButtons;
+            if (build != null) build.StateChanged += OnBuildStateChanged;
+            Watch(F);
+
+            _panel.SetActive(openOnStart && F != null);
+            RefreshSpeedButtons();
+            Refresh();
+        }
+
+        void OnDestroy()
+        {
+            if (_sim != null)
+            {
+                _sim.Ledger.MoneyChanged -= OnMoneyChanged;
+                _sim.Restored -= Refresh;
+            }
+            if (_clock != null) _clock.SpeedChanged -= RefreshSpeedButtons;
+            if (build != null) build.StateChanged -= OnBuildStateChanged;
+            Watch(null);
+        }
+
+        void Update()
+        {
+            _day.text = $"Day {_sim.Day}";
+            SetFill(_dayFill, _clock.DayProgress);
+
+            var f = F;
+            if (f != null && f.IsUpgrading && f.Next != null)
+            {
+                float total = Mathf.Max(1, f.Next.constructionDays);
+                SetFill(_buildFill, (total - f.UpgradeDaysLeft + _clock.DayProgress) / total);
+            }
+
+            if (_toast.enabled)
+            {
+                float a = Mathf.Clamp01(_toastUntil - Time.unscaledTime);
+                var c = _toast.color; c.a = a; _toast.color = c;
+                if (a <= 0f) _toast.enabled = false;
+            }
+
+            HandleInput();
+        }
+
+        void HandleInput()
+        {
+            var kb = Keyboard.current;
+            if (kb != null)
+            {
+                if (kb.escapeKey.wasPressedThisFrame && (build == null || !build.IsActive)) _panel.SetActive(false);
+                if (kb.spaceKey.wasPressedThisFrame) _clock.SetSpeed(_clock.IsPaused ? 1f : 0f);
+            }
+
+            if (build != null && build.IsActive) return;
+
+            var mouse = Mouse.current;
+            if (mouse == null || !mouse.leftButton.wasPressedThisFrame) return;
+            if (EventSystem.current != null && EventSystem.current.IsPointerOverGameObject()) return;
+            var cam = Camera.main;
+            if (cam == null) return;
+
+            if (Physics.Raycast(cam.ScreenPointToRay(mouse.position.ReadValue()), out var hit, 500f)
+                && hit.collider.name != "Ground"
+                && hit.collider.GetComponentInParent<TrainingHallView>() is TrainingHallView clicked
+                && clicked.State != null)
+            {
+                if (clicked != hall) { hall = clicked; Watch(F); }
+                _panel.SetActive(true);
+                Refresh();
+            }
+            else
+            {
+                _panel.SetActive(false);
+            }
+        }
+
+        void Watch(FacilityState f)
+        {
+            if (_watched != null) { _watched.Changed -= Refresh; _watched.LevelCompleted -= OnLevelCompleted; }
+            _watched = f;
+            if (_watched != null) { _watched.Changed += Refresh; _watched.LevelCompleted += OnLevelCompleted; }
+        }
+
+        // ------------------------------------------------------------------ Events
+
+        void OnMoneyChanged(int balance, int delta, string reason) => Refresh();
+
+        void OnBuildStateChanged()
+        {
+            if (build.IsActive) _panel.SetActive(false);
+        }
+
+        /// <summary>Shows a short message under the top bar.</summary>
+        public void Toast(string message)
+        {
+            if (_toast == null) return;
+            _toast.text = message;
+            _toast.enabled = true;
+            _toastUntil = Time.unscaledTime + 3.5f;
+        }
+
+        void OnLevelCompleted(int level)
+        {
+            Toast($"{F.DisplayName} upgraded to {F.Current.title}!");
+        }
+
+        void OnUpgradeClicked()
+        {
+            if (F == null) return;
+            var next = F.Next;
+            if (F.TryUpgrade(_sim.Ledger) && next != null && F.IsUpgrading)
+                Toast($"Construction started: {next.title} ({next.constructionDays} days)");
+        }
+
+        // ------------------------------------------------------------------ Refresh
+
+        void Refresh()
+        {
+            if (_money == null) return;
+
+            int money = _sim.Ledger.Money;
+            _money.text = $"${money:N0}";
+            _money.color = money < 0 ? Negative : Gold;
+
+            if (F == null) { _net.text = ""; return; }
+
+            var cur = F.Current;
+            int net = F.NetPerDay;
+            _net.text = $"{(net >= 0 ? "+" : "-")}${Mathf.Abs(net):N0} / day";
+            _net.color = net >= 0 ? Positive : Negative;
+
+            _title.text = F.DisplayName;
+            _subtitle.text = $"Level {F.Level}/{F.Definition.MaxLevel}  ·  {cur.title}";
+            _desc.text = cur.description;
+
+            _statLabels.text = "Tables · quality\nMembers\nVisitors (last day)\nJoined / left (last day)\nIncome (last day)\nUpkeep\nNet per day";
+            _statValues.text =
+                $"{F.Tables}  ·  ×{F.AverageTableQuality:0.00}\n" +
+                $"{F.Members} / {F.Capacity}\n" +
+                $"{F.LastDayVisitors}\n" +
+                $"<color=#{Hex(Positive)}>+{F.LastDayJoined}</color> / <color=#{Hex(F.LastDayLeft > 0 ? Negative : Muted)}>-{F.LastDayLeft}</color>\n" +
+                $"${F.LastDayIncome:N0}\n" +
+                $"-${cur.upkeepPerDay:N0} / day\n" +
+                $"<color=#{Hex(net >= 0 ? Positive : Negative)}>{(net >= 0 ? "+" : "-")}${Mathf.Abs(net):N0}</color>";
+
+            RefreshHappiness();
+
+            if (F.IsMaxLevel)
+            {
+                _nextTitle.text = "MAX LEVEL";
+                _nextBody.text = "This hall is fully upgraded.";
+                _upgradeBtn.interactable = false;
+                _upgradeLabel.text = "Fully upgraded";
+                _buildBar.SetActive(false);
+                return;
+            }
+
+            var nx = F.Next;
+            _nextTitle.text = F.IsUpgrading ? $"UNDER CONSTRUCTION: {nx.title}" : $"NEXT: {nx.title}";
+            _nextBody.text =
+                $"{nx.unlocks}\n" +
+                $"Members / table {cur.membersPerTable} → {nx.membersPerTable}    Fair fee ${cur.feePerMemberPerDay} → ${nx.feePerMemberPerDay}\n" +
+                $"Upkeep ${cur.upkeepPerDay} → ${nx.upkeepPerDay}    Quality ×{cur.trainingQuality:0.00} → ×{nx.trainingQuality:0.00}\n" +
+                $"Construction time: {nx.constructionDays} day{(nx.constructionDays == 1 ? "" : "s")}";
+
+            bool can = F.CanUpgrade(_sim.Ledger, out string reason);
+            _upgradeBtn.interactable = can;
+            _upgradeLabel.text = F.IsUpgrading
+                ? $"Building… {F.UpgradeDaysLeft} day{(F.UpgradeDaysLeft == 1 ? "" : "s")} left"
+                : can ? $"Upgrade   ${nx.upgradeCost:N0}"
+                      : $"Upgrade   ${nx.upgradeCost:N0}   <size=15>({reason})</size>";
+            _buildBar.SetActive(F.IsUpgrading);
+        }
+
+        void RefreshHappiness()
+        {
+            var b = F.EvaluateHappiness();
+            SetHappiness(_memberHappyFill, _memberHappyImage, _memberHappyValue, F.MemberHappiness, b.memberTarget);
+            SetHappiness(_visitorHappyFill, _visitorHappyImage, _visitorHappyValue, F.VisitorHappiness, b.visitorTarget);
+
+            string spaceTip = b.mediumTables + b.smallTables == 0
+                ? "all tables optimal"
+                : $"{(b.mediumTables > 0 ? $"{b.mediumTables} medium" : "")}{(b.mediumTables > 0 && b.smallTables > 0 ? ", " : "")}{(b.smallTables > 0 ? $"{b.smallTables} small" : "")} space";
+            string sepTip = $"courts {b.separatorCoverage * 100f:0}% enclosed";
+            string comfortTip = b.comfort >= 99.5f ? "well equipped" : "add benches / ball baskets";
+            _factorLabels.text = "Space\nSeparators\nComfort\nMember fee value\nVisit price value";
+            _factorValues.text =
+                $"{Score(b.space)}  <size=14>{spaceTip}</size>\n" +
+                $"{Score(b.separators)}  <size=14>{sepTip}</size>\n" +
+                $"{Score(b.comfort)}  <size=14>{comfortTip}</size>\n" +
+                $"{Score(b.memberValue)}  <size=14>{PriceTip(F.MemberFee, b.fairMemberFee)}</size>\n" +
+                $"{Score(b.visitorValue)}  <size=14>{PriceTip(F.VisitPrice, b.fairVisitPrice)}</size>";
+
+            _memberFeeValue.text = $"${F.MemberFee} / day  <size=14><color=#{Hex(Muted)}>fair ${b.fairMemberFee}</color></size>";
+            _visitPriceValue.text = $"${F.VisitPrice} / visit  <size=14><color=#{Hex(Muted)}>fair ${b.fairVisitPrice}</color></size>";
+        }
+
+        static string Score(float v) => $"<color=#{Hex(HappinessColor(v))}>{v:0}</color>";
+
+        static string PriceTip(int price, int fair)
+        {
+            if (fair <= 0 || price == fair) return "fair price";
+            float pct = (price - fair) * 100f / fair;
+            return pct > 0 ? $"{pct:0}% above fair" : $"{-pct:0}% below fair";
+        }
+
+        static void SetHappiness(RectTransform fill, Image fillImage, Text value, float h, float target)
+        {
+            SetFill(fill, h / 100f);
+            fillImage.color = HappinessColor(h);
+            string arrow = target > h + 0.5f ? " ▲" : target < h - 0.5f ? " ▼" : "";
+            value.text = $"{h:0}{arrow}";
+            value.color = HappinessColor(h);
+        }
+
+        void ChangePrice(bool member, int delta)
+        {
+            if (F == null) return;
+            if (member) F.SetMemberFee(F.MemberFee + delta);
+            else F.SetVisitPrice(F.VisitPrice + delta);
+        }
+
+        void RefreshSpeedButtons()
+        {
+            if (_speedImages == null) return;
+            float speed = _clock != null ? _clock.Speed : 1f;
+            for (int i = 0; i < Speeds.Length; i++)
+                _speedImages[i].color = Mathf.Approximately(speed, Speeds[i]) ? Accent : ButtonDark;
+        }
+
+
+        // ------------------------------------------------------------------ Build UI
+
+        void BuildUI()
+        {
+            var canvas = CreateCanvas("TycoonCanvas", transform, 10);
+            var root = canvas.transform;
+
+            BuildTopBar(root);
+            BuildPanel(root);
+
+            _toast = Txt("Toast", root, 26, TextAnchor.MiddleCenter, FontStyle.Bold, Color.white);
+            Place(_toast.rectTransform, new Vector2(0.5f, 1f), new Vector2(0.5f, 1f), new Vector2(0, -100), new Vector2(1000, 40));
+            _toast.gameObject.AddComponent<Outline>().effectColor = new Color(0, 0, 0, 0.8f);
+            _toast.enabled = false;
+        }
+
+        void BuildTopBar(Transform root)
+        {
+            var bar = Img("TopBar", root, PanelBg).rectTransform;
+            bar.anchorMin = new Vector2(0, 1); bar.anchorMax = new Vector2(1, 1);
+            bar.pivot = new Vector2(0.5f, 1); bar.sizeDelta = new Vector2(0, 60); bar.anchoredPosition = Vector2.zero;
+            var h = bar.gameObject.AddComponent<HorizontalLayoutGroup>();
+            h.padding = new RectOffset(24, 24, 8, 8); h.spacing = 16;
+            h.childAlignment = TextAnchor.MiddleLeft;
+            h.childControlWidth = h.childControlHeight = true;
+            h.childForceExpandWidth = h.childForceExpandHeight = false;
+
+            var brand = Txt("Brand", bar, 24, TextAnchor.MiddleLeft, FontStyle.Bold, Accent);
+            brand.text = "TRAINORO TTC";
+            Size(brand.gameObject, 200, 44);
+
+            _money = Txt("Money", bar, 30, TextAnchor.MiddleLeft, FontStyle.Bold, Gold);
+            Size(_money.gameObject, 200, 44);
+            _net = Txt("Net", bar, 20, TextAnchor.MiddleLeft, FontStyle.Normal, Positive);
+            Size(_net.gameObject, 160, 44);
+
+            _day = Txt("Day", bar, 22, TextAnchor.MiddleRight, FontStyle.Bold, Color.white);
+            Size(_day.gameObject, 110, 44);
+            _dayFill = ProgressBar("DayProgress", bar, 160, 10, Accent, out _);
+
+            var spacer = NewRect("Spacer", bar);
+            spacer.gameObject.AddComponent<LayoutElement>().flexibleWidth = 1;
+
+            _speedImages = new Image[Speeds.Length];
+            for (int i = 0; i < Speeds.Length; i++)
+            {
+                float s = Speeds[i];
+                var b = Btn($"Speed_{SpeedLabels[i]}", bar, SpeedLabels[i], 20, ButtonDark,
+                    () => _clock.SetSpeed(s), out _);
+                Size(b.gameObject, 56, 40);
+                _speedImages[i] = b.GetComponent<Image>();
+            }
+
+            var hallBtn = Btn("OpenHall", bar, "Training Hall", 20, ButtonBlue, () =>
+            {
+                if (build != null && build.IsActive) build.SetActive(false);
+                _panel.SetActive(!_panel.activeSelf);
+                Refresh();
+            }, out _);
+            Size(hallBtn.gameObject, 170, 40);
+        }
+
+        void BuildPanel(Transform root)
+        {
+            var panelImg = Img("HallPanel", root, PanelBg);
+            _panel = panelImg.gameObject;
+            var rt = panelImg.rectTransform;
+            rt.anchorMin = rt.anchorMax = rt.pivot = new Vector2(0, 0);
+            rt.anchoredPosition = new Vector2(24, 24);
+            rt.sizeDelta = new Vector2(480, 0);
+            var v = _panel.AddComponent<VerticalLayoutGroup>();
+            v.padding = new RectOffset(22, 22, 18, 22); v.spacing = 8;
+            v.childControlWidth = v.childControlHeight = true;
+            v.childForceExpandWidth = true; v.childForceExpandHeight = false;
+            _panel.AddComponent<ContentSizeFitter>().verticalFit = ContentSizeFitter.FitMode.PreferredSize;
+
+            // Header
+            var header = NewRect("Header", rt);
+            var hh = header.gameObject.AddComponent<HorizontalLayoutGroup>();
+            hh.childControlWidth = hh.childControlHeight = true;
+            hh.childForceExpandWidth = hh.childForceExpandHeight = false;
+            hh.childAlignment = TextAnchor.MiddleLeft;
+            _title = Txt("Title", header, 30, TextAnchor.MiddleLeft, FontStyle.Bold, Color.white);
+            _title.gameObject.AddComponent<LayoutElement>().flexibleWidth = 1;
+            var close = Btn("Close", header, "X", 20, ButtonDark, () => _panel.SetActive(false), out _);
+            Size(close.gameObject, 36, 36);
+
+            _subtitle = Txt("Subtitle", rt, 20, TextAnchor.UpperLeft, FontStyle.Bold, Accent);
+            _desc = Txt("Description", rt, 15, TextAnchor.UpperLeft, FontStyle.Italic, Muted);
+            Separator(rt);
+
+            // Stats (two columns)
+            var stats = NewRect("Stats", rt);
+            var sh = stats.gameObject.AddComponent<HorizontalLayoutGroup>();
+            sh.childControlWidth = sh.childControlHeight = true;
+            sh.childForceExpandWidth = true; sh.childForceExpandHeight = false;
+            _statLabels = Txt("Labels", stats, 18, TextAnchor.UpperLeft, FontStyle.Normal, Muted);
+            _statValues = Txt("Values", stats, 18, TextAnchor.UpperRight, FontStyle.Bold, Color.white);
+            _statLabels.lineSpacing = _statValues.lineSpacing = 1.1f;
+            Separator(rt);
+
+            // Happiness
+            var hh2 = Txt("HappinessTitle", rt, 17, TextAnchor.MiddleLeft, FontStyle.Bold, Accent);
+            hh2.text = "HAPPINESS";
+            HappinessRow(rt, "Members", out _memberHappyFill, out _memberHappyImage, out _memberHappyValue);
+            HappinessRow(rt, "Visitors", out _visitorHappyFill, out _visitorHappyImage, out _visitorHappyValue);
+            var factors = NewRect("Factors", rt);
+            var fh = factors.gameObject.AddComponent<HorizontalLayoutGroup>();
+            fh.childControlWidth = fh.childControlHeight = true;
+            fh.childForceExpandWidth = true; fh.childForceExpandHeight = false;
+            _factorLabels = Txt("Labels", factors, 16, TextAnchor.UpperLeft, FontStyle.Normal, Muted);
+            _factorValues = Txt("Values", factors, 16, TextAnchor.UpperRight, FontStyle.Bold, Color.white);
+            _factorLabels.lineSpacing = _factorValues.lineSpacing = 1.1f;
+            Separator(rt);
+
+            // Prices
+            PriceRow(rt, "MemberFee", "Member fee", true, out _memberFeeValue);
+            PriceRow(rt, "VisitPrice", "Visit price", false, out _visitPriceValue);
+            Separator(rt);
+
+            _nextTitle = Txt("NextTitle", rt, 19, TextAnchor.UpperLeft, FontStyle.Bold, Color.white);
+            _nextBody = Txt("NextBody", rt, 16, TextAnchor.UpperLeft, FontStyle.Normal, Muted);
+            _nextBody.lineSpacing = 1.15f;
+
+            var buildBarRt = NewRect("BuildProgress", rt);
+            _buildBar = buildBarRt.gameObject;
+            _buildBar.AddComponent<LayoutElement>().preferredHeight = 12;
+            var bg = buildBarRt.gameObject.AddComponent<Image>();
+            bg.color = new Color(1, 1, 1, 0.12f);
+            _buildFill = Img("Fill", buildBarRt, Accent).rectTransform;
+            SetFill(_buildFill, 0f);
+
+            _upgradeBtn = Btn("UpgradeButton", rt, "Upgrade", 22, ButtonBlue, OnUpgradeClicked, out _upgradeLabel);
+            _upgradeBtn.gameObject.AddComponent<LayoutElement>().preferredHeight = 48;
+            var colors = _upgradeBtn.colors;
+            colors.disabledColor = new Color(0.45f, 0.45f, 0.5f, 0.6f);
+            _upgradeBtn.colors = colors;
+        }
+
+        static void HappinessRow(Transform parent, string label, out RectTransform fill, out Image fillImage, out Text value)
+        {
+            var row = Row($"Happiness_{label}", parent, 10);
+            var l = Txt("Label", row.transform, 17, TextAnchor.MiddleLeft, FontStyle.Normal, Color.white);
+            l.text = label;
+            Size(l.gameObject, 90, 24);
+            fill = ProgressBar("Bar", row.transform, 250, 14, Positive, out _);
+            fillImage = fill.GetComponent<Image>();
+            value = Txt("Value", row.transform, 18, TextAnchor.MiddleRight, FontStyle.Bold, Color.white);
+            Size(value.gameObject, 70, 24);
+        }
+
+        void PriceRow(Transform parent, string name, string label, bool member, out Text value)
+        {
+            var row = Row(name, parent, 8);
+            var l = Txt("Label", row.transform, 17, TextAnchor.MiddleLeft, FontStyle.Normal, Muted);
+            l.text = label;
+            Size(l.gameObject, 110, 36);
+            var minus = Btn("Minus", row.transform, "−", 22, ButtonDark, () => ChangePrice(member, -1), out _);
+            Size(minus.gameObject, 40, 36);
+            value = Txt("Value", row.transform, 18, TextAnchor.MiddleCenter, FontStyle.Bold, Color.white);
+            Size(value.gameObject, 180, 36);
+            var plus = Btn("Plus", row.transform, "+", 22, ButtonDark, () => ChangePrice(member, 1), out _);
+            Size(plus.gameObject, 40, 36);
+        }
+    }
+}

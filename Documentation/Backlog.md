@@ -1,0 +1,53 @@
+# Backlog
+_Last updated: 2026-11-27 · P0 = MVP-critical · P1 = MVP-nice / vertical slice · P2 = post-MVP_
+
+| ID | Item | M | P | Status |
+|---|---|---|---|---|
+| ENV-001 | Install Android Build Support (+JDK/SDK/NDK) — user action | M0 | P0 | todo |
+| ENV-002 | Verify Blender MCP + MPFB bridge start procedure | M0 | P1 | todo |
+| ENV-003 | Decide on git (recommended before M2) | M0 | P1 | done 2026-11-27 (repo + .gitignore) |
+| PROTO-001 | Training hall blockout builder | — | P0 | done |
+| PROTO-002 | Hall upgrade levels + HUD prototype | — | P0 | done |
+| CORE-001 | Assembly definitions | M1 | P0 | done 2026-11-27 |
+| CORE-002 | Extract simulation from TrainingHall | M1 | P0 | done 2026-11-27 |
+| CORE-003 | Composition root, remove static singletons | M1 | P0 | done 2026-11-27 |
+| CORE-004 | Save/load service (JSON, versioned) + autosave | M1 | P0 | done 2026-11-27 |
+| TEST-001 | EditMode test suite for simulation & save | M1 | P0 | done 2026-11-27 (21 tests) |
+| BUILD-001 | Placement grid + validation | M2 | P0 | done 2026-11-27 |
+| BUILD-002 | Equipment definitions (table court, bench, ball basket) | M2 | P0 | done 2026-11-27 (robot → BUILD-004) |
+| BUILD-003 | Shop/build UI (buy/place/move/sell) | M2 | P0 | done 2026-11-27 (mouse only) |
+| BUILD-007 | Modular courts: separate tables (3 tiers + mini), separators with line tool, play zones, colours, save v3 conversion | M2.5 | P0 | done 2026-11-27 |
+| BUILD-008 | Hide/merge separators visually (corner posts, auto-joined lines) | M6 | P2 | todo |
+| BUILD-004 | Court equipment slots (ball robot, ball basket inside a court) + training-quality effect (separator enclosure now feeds happiness, M3a) | M4 | P1 | todo |
+| BUILD-005 | Touch placement (drag ghost, tap confirm, rotate button) | M5 | P0 | todo — with MOB-001 |
+| BUILD-006 | Edit-mode preview of starter layout | — | P2 | todo |
+| NPC-001 | Member demand model | M3a | P0 | done 2026-11-27 (happiness-driven join/leave + visitors) |
+| HAP-001 | Space tiers per table (green/yellow/orange/red), no table limit | M3a | P0 | done 2026-11-27 |
+| HAP-002 | Member & visitor happiness (space, separators, comfort, value) + player-set prices | M3a | P0 | done 2026-11-27 |
+| HAP-003 | Happiness history graph + "why are members leaving" alert | M4 | P1 | todo |
+| HAP-004 | Balance pass: premium pricing (1.5× fair stays stable in a maxed hall), visitor share, comfort cap | M4 | P1 | todo |
+| NPC-002 | NPC pool, spawn, NavMesh navigation | M3b | P0 | todo |
+| NPC-003 | Table occupancy & play state (members + visitors) | M3b | P0 | todo |
+| STAFF-001 | Coach hiring, wages, quality effect | M4 | P0 | todo |
+| PLAYER-001 | Club roster & skill progression | M4 | P0 | todo |
+| REP-001 | Reputation → demand | M4 | P0 | todo |
+| UI-001 | Finance/ledger panel | M4 | P0 | todo |
+| UI-002 | Tutorial (basic) | M4 | P0 | todo |
+| MOB-001 | Touch camera & input | M5 | P0 | todo |
+| MOB-002 | Quality tiers, frame rate setting | M5 | P0 | todo |
+| MOB-003 | Android dev build + profiling | M5 | P0 | todo |
+| UI-003 | Production UI (prefabs + TMP) | M5 | P1 | todo |
+| ART-001 | Modular hall kit (Blender) | M6 | P1 | todo |
+| ART-002 | Realistic table + net + barrier (Blender) | M6 | P1 | todo |
+| CHAR-001 | 3–5 MPFB members + 1 coach | M6 | P1 | todo |
+| ANIM-001 | Walk + rally loop animations (licensed) | M6 | P1 | todo |
+| ART-003 | Reception + changing room | M6 | P1 | todo |
+| AUD-001 | SFX (ball, ambience, UI) | M6 | P1 | todo |
+| SYS-001 | Per-member satisfaction & membership types (club-wide happiness done in M3a) | M7 | P2 | todo |
+| SYS-002 | Employees | M7 | P2 | todo |
+| SYS-003 | Equipment durability | M7 | P2 | todo |
+| SYS-004 | Competitions, leagues, tournament sim | M7 | P2 | todo |
+| SYS-005 | Sponsors | M7 | P2 | todo |
+| SYS-006 | Club expansion / additional facilities | M7 | P2 | todo |
+| DEF-001 | First-person walking mode | post-launch | P2 | deferred |
+| DEF-002 | iOS release (needs Mac/cloud) | M9 | P2 | deferred |

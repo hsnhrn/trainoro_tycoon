@@ -1,0 +1,37 @@
+# Art Direction
+_Last updated: 2026-11-27_
+
+## Visual target
+Realistic but clean sports-facility look, readable from an isometric management camera (~15–25 m away) and believable up close (future first-person). Natural daylight plus bright, even sports lighting.
+
+## Readability rules
+- Tables, nets and court boundaries must read instantly at isometric distance.
+- Occupied vs free tables distinguishable (people, later a subtle highlight).
+- Walls/ceiling never block the view: camera-facing walls and the ceiling are see-through from outside (cutaway).
+
+## Palette (current blockout)
+| Role | Colour | Used for |
+|---|---|---|
+| Table top | #0F337A (ITTF blue) | tables |
+| Sports floor | #7A211A (red-brown) | court floor |
+| Barriers | #0D1A42 (navy) | court surrounds |
+| Wainscot | #1C263D | lower walls |
+| Walls | #D6D1C7 | upper walls |
+| Wood | #9E6E42 | border floor, benches, doors |
+| Accent | #FF9426 (ball orange) | UI accent, balls |
+| Club red | #B3121A | banner, highlights |
+
+## Materials
+URP Lit; matte sports floor (smoothness ~0.35), satin table top, painted metal frames. Shared material library in `Assets/Trainoro/Materials`.
+
+## Lighting
+Daylight through a window band + ceiling LED panels per court. Production: baked lightmaps for the hall, light probes for characters.
+
+## Characters
+Realistic MPFB humans, diverse ages (juniors 10–17, adults, seniors), body types and skin tones; sportswear (shirts, shorts, track suits); coaches distinguishable (track jacket, clipboard).
+
+## UI style
+Dark translucent panels, white text, orange accent, green/red for money deltas. Large touch targets.
+
+## Don't
+No real brand logos (table/ball/clothing manufacturers), no copyrighted club crests.

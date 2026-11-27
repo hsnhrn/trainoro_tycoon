@@ -1,0 +1,71 @@
+# Decision Records
+
+## DR-001: Unity 6 + URP + Input System
+- **Date:** 2026-11-27 · **Status:** accepted
+- **Context:** Mobile-first realistic 3D sim; project created from the Unity 6 URP template.
+- **Decision:** Unity 6000.3.29f1, URP 17.3, Input System only.
+- **Consequences:** Mobile/PC render assets available; must keep shaders URP-compatible.
+
+## DR-002: Procedural blockout before Blender art
+- **Date:** 2026-11-27 · **Status:** accepted
+- **Context:** Gameplay not proven; Blender/MPFB servers offline.
+- **Decision:** Build the hall with an editor builder script from primitives, real dimensions.
+- **Consequences:** Fast iteration; modular art kit replaces pieces in M6.
+
+## DR-003: See-through walls and ceiling (inward-facing quads)
+- **Date:** 2026-11-27 · **Status:** accepted (prototype)
+- **Context:** Isometric camera must see inside; realistic light should still be blocked.
+- **Decision:** Walls/ceiling are inward-facing quads with two-sided shadow casting.
+- **Consequences:** No wall thickness; production kit needs a cutaway toggle that also supports first-person.
+
+## DR-004: Runtime-built HUD for the prototype
+- **Date:** 2026-11-27 · **Status:** accepted (temporary)
+- **Decision:** `TrainingHallUI` builds uGUI in code with legacy Text.
+- **Consequences:** Replace with prefabs + TMP (UI-003).
+
+## DR-005: Static singletons in prototype services
+- **Date:** 2026-11-27 · **Status:** superseded by DR-009 (M1, 2026-11-27)
+- **Decision:** `GameClock.Instance`, `Economy.Instance` for speed; to be replaced by a composition root.
+
+## DR-006: Skill global, docs in project
+- **Date:** 2026-11-27 · **Status:** accepted (user decision)
+- **Decision:** `game-development-director` lives in `~/.claude/skills/`; game docs + CLAUDE.md in the Unity project root.
+- **Consequences:** Skill reusable across projects; start sessions in the Unity project folder so CLAUDE.md loads.
+
+## DR-007: No git for now
+- **Date:** 2026-11-27 · **Status:** superseded 2026-11-27 — user initialised a repo; `.gitignore` added (Unity-generated folders, IDE files, builds, signing keys excluded). Claude still does not commit/push unless asked.
+- **Consequences:** No history/rollback; recommend git + Unity .gitignore before larger refactors.
+
+## DR-008: Android first, iOS deferred
+- **Date:** 2026-11-27 · **Status:** accepted
+- **Context:** Development host is Linux; iOS builds require macOS/Xcode.
+- **Decision:** Target Android for all device testing; plan iOS via Mac or cloud build in Phase 8.
+
+## DR-009: M1 architecture — plain-C# simulation, GameBootstrap, JSON saves
+- **Date:** 2026-11-27 · **Status:** accepted
+- **Decision:** Simulation lives in `Trainoro.Simulation` (plain C#: `ClubSimulation`, `Ledger`, `FacilityState`, `SimulationClock`, `SaveData`); scene objects are views (`TrainingHallView`). `GameBootstrap` (composition root, execution order −100) creates services, registers views by stable `facilityId`, loads the save and injects into UI. Saves: `JsonUtility`, `version` field + migration hook, `save_<slot>.json` in `persistentDataPath`, temp-file + `File.Replace` with `.bak` fallback, autosave every in-game day + on pause/quit.
+- **Consequences:** Logic is unit-testable without scenes; adding a facility = new view + stable id. `FacilityState` still references the `FacilityDefinition` ScriptableObject (fine for EditMode tests; revisit if we want engine-free simulation). Renaming `TrainingHall`→`TrainingHallView` kept the script GUID so scene refs survived.
+
+## DR-010: Removed scripts are archived, not deleted
+- **Date:** 2026-11-27 · **Status:** accepted (no git yet)
+- **Decision:** Replaced code is moved to `_Archive/` in the project root (outside `Assets/`, not compiled) instead of deleted. Review screenshots go to `Captures/` (outside `Assets/`).
+
+## DR-011: M2 placement model — hall levels set limits, 0.5 m free grid
+- **Date:** 2026-11-27 · **Status:** accepted (user decision on both points)
+- **Decision:** Hall level = max tables (1/2/3/4/4), which equipment can be bought, fees, upkeep, lighting. Capacity = tables placed × members/table. Placement on a 0.5 m grid (42 × 26 cells for the 22 × 14 m hall, 0.5 m wall margin), 90° rotation, footprints include clearance, no overlaps, entrance kept clear (2 × 2 m blocked zone). New games start with one free court.
+- **Details:** A "Table court" is one item (table + net + barriers + scorer's desk, 9 × 5 m) rather than separate table and barrier pieces. Sell refund 50 %. Moving is free. `HallLayout` (grid rules) is separate from `FacilityState` (money/level rules). Save format v2 adds layouts; v1 saves migrate and keep the starter layout.
+- **Deviation:** Ball robot not in M2 — real robots sit inside a court, which the no-overlap grid can't express. Planned as court equipment slots (BUILD-004, M4, with training quality).
+
+## DR-012: M2.5 modular courts — free tables, separators, table variants
+- **Date:** 2026-11-27 · **Status:** accepted (user request + decisions on all four points)
+- **Decision:** The one-piece "Table court" is replaced by separate pieces: tables (Club / Training / Competition / Mini), 1.5 m separators (drag-to-place lines), scorer's desk, benches, baskets. Each table carries a **play zone** (full 7 × 4 m, mini 5 × 3 m): nothing physical inside, zones never overlap, touching is fine. **Colours** (blue/green/black) are a per-item choice and repainting is free. **Quality** scales the membership fee and training quality (capacity-weighted average); **size** scales capacity (mini = half). Separators are cosmetic until M4 (enclosure bonus, BUILD-004).
+- **Migration:** save v3. Every `court_ittf` in a v2 save becomes a club table (keeping the court's id) and 16 separators at the same place (`CourtKitLayout`); new games start with the same kit as the starter layout.
+- **Consequences:** Players can design any layout; more items per hall (≈ 17 per court) → watch renderer count (KI-013).
+
+## DR-013: M3a — no table limit, space tiers, member & visitor happiness, player-set prices
+- **Date:** 2026-11-27 · **Status:** accepted (user request; user chose player-set fees, visitors now, 7×4 m optimal)
+- **Decision:** Hall levels no longer cap tables (`maxTables` removed); space is the only limit and purchases are charged only on successful placement. Each table has three zones: optimal 7×4 m / medium 6×3.5 m / small 5×3 m (mini 5×3 / 4.5×2.5 / 4×2). The **small** zone is the hard rule (red = rejected; old 7×4 zones contain it, so every saved layout stays valid). A table's tier = largest zone clear of walls, blocked cells, other footprints and other tables' zones *of the same tier* (shared space, symmetric). Ghosts and build-mode zone plates are coloured green/yellow/orange/red.
+- **Happiness:** plain-C# `Happiness` (rules in `HappinessSettings` on the facility definition). Members and visitors each have 0–100 happiness drifting 25 %/day to a target = 0.25 space + 0.35 value + 0.20 separators + 0.20 comfort. Joins need ≥ 50 (normal rate at 80); below 50 at least one member leaves per day (up to 15 %/day). Visitors use free capacity, pay per visit and convert to members at ≥ 70.
+- **Prices:** the player sets the member fee and the visit price ($0–100, steppers in the hall panel); the fair prices are level base × average table quality.
+- **Deviation from plan (found in testing):** planned weights were space 0.30 / value 0.30 and a value score clamped at 0, which let a well-built hall charge $100/day with no one leaving (measured on the user's save: 2× fee → happiness 65, income doubled). Changed to value 0.35, value score floor −100 (2× fair = −80), joins stop at the leave threshold (otherwise leavers were instantly replaced). Result on the same save: 2× fee → happiness 37, 56 → 32 members in 16 days; 1.5× → stable ~63 (premium pricing pays off only in a well-built hall).
+- **Save v4:** prices, happiness, last-day visitors/joined/left; v3 saves load at fair prices and happiness 70.

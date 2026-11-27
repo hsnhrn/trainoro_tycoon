@@ -1,0 +1,109 @@
+using System;
+using System.Collections.Generic;
+using Trainoro.Simulation;
+using UnityEngine;
+using Object = UnityEngine.Object;
+
+namespace Trainoro.Tests
+{
+    /// <summary>Creates in-memory definitions for tests and destroys them afterwards.</summary>
+    public sealed class TestData : IDisposable
+    {
+        public const int GridWidth = 42, GridDepth = 26;
+
+        readonly List<Object> _created = new List<Object>();
+
+        public FacilityDefinition Hall { get; }
+        /// <summary>Club table: 6×4 cells, zones 14×8 / 12×7 / 10×6, $400, quality 1.0, level 1, 3 colours.</summary>
+        public EquipmentDefinition Table { get; }
+        /// <summary>Competition table: like Table but $1,200, quality 1.25, level 3.</summary>
+        public EquipmentDefinition ProTable { get; }
+        /// <summary>Mini table: 4×2 cells, zones 10×6 / 9×5 / 8×4, $180, half capacity, quality 0.9.</summary>
+        public EquipmentDefinition Mini { get; }
+        /// <summary>Separator: 3×1 cells, $25.</summary>
+        public EquipmentDefinition Barrier { get; }
+        /// <summary>5×1 cell bench, $120, level 2, comfort 1.</summary>
+        public EquipmentDefinition Bench { get; }
+        public List<Material> Colours { get; } = new List<Material>();
+
+        public TestData()
+        {
+            Hall = Track(ScriptableObject.CreateInstance<FacilityDefinition>());
+            Hall.ApplyDefaults(); // L1: max 1 table × 10 members, $10 fee, $20 upkeep; join rate 0.25
+            for (int i = 0; i < 3; i++) Colours.Add(Track(new Material(Shader.Find("Hidden/InternalErrorShader"))));
+
+            var full = new[] { new Vector2Int(14, 8), new Vector2Int(12, 7), new Vector2Int(10, 6) };
+            Table = TableDef(CourtKitLayout.TableId, 400, 1, 1f, 1f, new Vector2Int(6, 4), full);
+            ProTable = TableDef("table_competition", 1200, 3, 1.25f, 1f, new Vector2Int(6, 4), full);
+            Mini = TableDef("table_mini", 180, 1, 0.9f, 0.5f, new Vector2Int(4, 2),
+                            new[] { new Vector2Int(10, 6), new Vector2Int(9, 5), new Vector2Int(8, 4) });
+            Barrier = Equipment(CourtKitLayout.SeparatorId, 25, new Vector2Int(3, 1), 1, EquipmentCategory.Separator);
+            Bench = Equipment("bench", 120, new Vector2Int(5, 1), 2, EquipmentCategory.Furniture);
+            Bench.comfort = 1f;
+        }
+
+        public EquipmentDefinition Equipment(string id, int price, Vector2Int footprint, int minLevel, EquipmentCategory category)
+        {
+            var d = Track(ScriptableObject.CreateInstance<EquipmentDefinition>());
+            d.id = id;
+            d.displayName = id;
+            d.price = price;
+            d.footprint = footprint;
+            d.minHallLevel = minLevel;
+            d.category = category;
+            d.sellRefund = 0.5f;
+            return d;
+        }
+
+        EquipmentDefinition TableDef(string id, int price, int minLevel, float quality, float capacity, Vector2Int footprint, Vector2Int[] zones)
+        {
+            var d = Equipment(id, price, footprint, minLevel, EquipmentCategory.Table);
+            d.quality = quality;
+            d.capacityFactor = capacity;
+            d.zoneOptimal = zones[0];
+            d.zoneMedium = zones[1];
+            d.zoneSmall = zones[2];
+            d.colorOptions = new List<Material>(Colours);
+            d.colorNames = new List<string> { "Blue", "Green", "Black" };
+            return d;
+        }
+
+        public EquipmentDefinition Find(string id)
+        {
+            foreach (var d in new[] { Table, ProTable, Mini, Barrier, Bench })
+                if (d.id == id) return d;
+            return null;
+        }
+
+        /// <summary>Cell for table <paramref name="i"/> so its zone tiles the grid: zones at x 0/14/28, y 0/8/16.</summary>
+        public static Vector2Int TableCell(int i) => new Vector2Int((i % 3) * 14 + 4, (i / 3) * 8 + 2);
+
+        /// <summary>Hall grid with <paramref name="tables"/> club tables whose zones tile from the bottom-left.</summary>
+        public HallLayout Layout(int tables = 1)
+        {
+            var layout = new HallLayout(GridWidth, GridDepth);
+            for (int i = 0; i < tables; i++)
+            {
+                var c = TableCell(i);
+                if (!layout.TryPlace(Table, c.x, c.y, 0, out _, out var e))
+                    throw new InvalidOperationException($"Test layout: {e}");
+            }
+            return layout;
+        }
+
+        public FacilityState Facility(int startLevel = 1, int startMembers = 3, int tables = 1, string id = "training_hall") =>
+            new FacilityState(id, Hall, Layout(tables), startLevel, startMembers);
+
+        T Track<T>(T obj) where T : Object
+        {
+            _created.Add(obj);
+            return obj;
+        }
+
+        public void Dispose()
+        {
+            foreach (var o in _created) if (o != null) Object.DestroyImmediate(o);
+            _created.Clear();
+        }
+    }
+}

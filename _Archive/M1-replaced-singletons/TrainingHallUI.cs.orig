@@ -1,0 +1,446 @@
+using System;
+using UnityEngine;
+using UnityEngine.EventSystems;
+using UnityEngine.InputSystem;
+using UnityEngine.InputSystem.UI;
+using UnityEngine.UI;
+
+namespace Trainoro
+{
+    /// <summary>
+    /// Builds the tycoon HUD at runtime: top bar (money, day, speed) and the facility panel
+    /// (stats + upgrade). Click the hall to open the panel, Esc / X to close it.
+    /// </summary>
+    public class TrainingHallUI : MonoBehaviour
+    {
+        public TrainingHall hall;
+        public bool openOnStart = true;
+
+        static readonly Color PanelBg = new Color(0.07f, 0.09f, 0.13f, 0.92f);
+        static readonly Color Accent = new Color(1f, 0.58f, 0.15f);
+        static readonly Color Gold = new Color(1f, 0.84f, 0.35f);
+        static readonly Color Positive = new Color(0.45f, 0.9f, 0.5f);
+        static readonly Color Negative = new Color(1f, 0.4f, 0.38f);
+        static readonly Color Muted = new Color(0.7f, 0.74f, 0.8f);
+        static readonly Color ButtonBlue = new Color(0.18f, 0.45f, 0.88f);
+        static readonly Color ButtonDark = new Color(0.2f, 0.23f, 0.3f);
+
+        static readonly float[] Speeds = { 0f, 1f, 2f, 4f };
+        static readonly string[] SpeedLabels = { "II", "1x", "2x", "4x" };
+
+        Font _font;
+        Text _money, _net, _day, _title, _subtitle, _desc, _statLabels, _statValues, _nextTitle, _nextBody, _upgradeLabel, _toast;
+        RectTransform _dayFill, _buildFill;
+        GameObject _panel, _buildBar;
+        Button _upgradeBtn;
+        Image[] _speedImages;
+        float _toastUntil;
+
+        // ------------------------------------------------------------------ Lifecycle
+
+        void Start()
+        {
+            if (hall == null) hall = FindFirstObjectByType<TrainingHall>();
+            _font = Resources.GetBuiltinResource<Font>("LegacyRuntime.ttf");
+
+            EnsureEventSystem();
+            BuildUI();
+
+            if (Economy.Instance != null) Economy.Instance.MoneyChanged += OnMoneyChanged;
+            if (GameClock.Instance != null) GameClock.Instance.SpeedChanged += RefreshSpeedButtons;
+            if (hall != null)
+            {
+                hall.Changed += Refresh;
+                hall.LevelCompleted += OnLevelCompleted;
+            }
+
+            _panel.SetActive(openOnStart && hall != null);
+            RefreshSpeedButtons();
+            Refresh();
+        }
+
+        void OnDestroy()
+        {
+            if (Economy.Instance != null) Economy.Instance.MoneyChanged -= OnMoneyChanged;
+            if (GameClock.Instance != null) GameClock.Instance.SpeedChanged -= RefreshSpeedButtons;
+            if (hall != null)
+            {
+                hall.Changed -= Refresh;
+                hall.LevelCompleted -= OnLevelCompleted;
+            }
+        }
+
+        void Update()
+        {
+            var clock = GameClock.Instance;
+            if (clock != null)
+            {
+                _day.text = $"Day {clock.Day}";
+                SetFill(_dayFill, clock.DayProgress);
+
+                if (hall != null && hall.IsUpgrading && hall.Next != null)
+                {
+                    float total = Mathf.Max(1, hall.Next.constructionDays);
+                    SetFill(_buildFill, (total - hall.UpgradeDaysLeft + clock.DayProgress) / total);
+                }
+            }
+
+            if (_toast.enabled)
+            {
+                float a = Mathf.Clamp01(_toastUntil - Time.unscaledTime);
+                var c = _toast.color; c.a = a; _toast.color = c;
+                if (a <= 0f) _toast.enabled = false;
+            }
+
+            HandleInput();
+        }
+
+        void HandleInput()
+        {
+            var kb = Keyboard.current;
+            if (kb != null)
+            {
+                if (kb.escapeKey.wasPressedThisFrame) _panel.SetActive(false);
+                if (kb.spaceKey.wasPressedThisFrame && GameClock.Instance != null)
+                    GameClock.Instance.SetSpeed(GameClock.Instance.IsPaused ? 1f : 0f);
+            }
+
+            var mouse = Mouse.current;
+            if (mouse == null || !mouse.leftButton.wasPressedThisFrame) return;
+            if (EventSystem.current != null && EventSystem.current.IsPointerOverGameObject()) return;
+            var cam = Camera.main;
+            if (cam == null) return;
+
+            if (Physics.Raycast(cam.ScreenPointToRay(mouse.position.ReadValue()), out var hit, 500f)
+                && hit.collider.name != "Ground"
+                && hit.collider.GetComponentInParent<TrainingHall>() is TrainingHall clicked)
+            {
+                if (clicked != hall) SetHall(clicked);
+                _panel.SetActive(true);
+                Refresh();
+            }
+            else
+            {
+                _panel.SetActive(false);
+            }
+        }
+
+        void SetHall(TrainingHall h)
+        {
+            if (hall != null) { hall.Changed -= Refresh; hall.LevelCompleted -= OnLevelCompleted; }
+            hall = h;
+            hall.Changed += Refresh;
+            hall.LevelCompleted += OnLevelCompleted;
+        }
+
+        // ------------------------------------------------------------------ Events
+
+        void OnMoneyChanged(int balance, int delta, string reason) => Refresh();
+
+        void OnLevelCompleted(int level)
+        {
+            Toast($"{hall.DisplayName} upgraded to {hall.Current.title}!");
+        }
+
+        void OnUpgradeClicked()
+        {
+            if (hall == null) return;
+            var next = hall.Next;
+            if (hall.TryUpgrade() && next != null && hall.IsUpgrading)
+                Toast($"Construction started: {next.title} ({next.constructionDays} days)");
+        }
+
+        // ------------------------------------------------------------------ Refresh
+
+        void Refresh()
+        {
+            if (_money == null) return;
+
+            int money = Economy.Instance != null ? Economy.Instance.Money : 0;
+            _money.text = $"${money:N0}";
+            _money.color = money < 0 ? Negative : Gold;
+
+            if (hall == null) { _net.text = ""; return; }
+
+            var cur = hall.Current;
+            int net = hall.NetPerDay;
+            _net.text = $"{(net >= 0 ? "+" : "-")}${Mathf.Abs(net):N0} / day";
+            _net.color = net >= 0 ? Positive : Negative;
+
+            _title.text = hall.DisplayName;
+            _subtitle.text = $"Level {hall.Level}/{hall.definition.MaxLevel}  ·  {cur.title}";
+            _desc.text = cur.description;
+
+            _statLabels.text = "Tables\nMembers\nMembership fee\nIncome (last day)\nUpkeep\nNet per day\nTraining quality";
+            _statValues.text =
+                $"{cur.activeTables}\n" +
+                $"{hall.Members} / {hall.Capacity}\n" +
+                $"${cur.feePerMemberPerDay} / member / day\n" +
+                $"${hall.LastDayIncome:N0}\n" +
+                $"-${cur.upkeepPerDay:N0} / day\n" +
+                $"<color=#{ColorUtility.ToHtmlStringRGB(net >= 0 ? Positive : Negative)}>{(net >= 0 ? "+" : "-")}${Mathf.Abs(net):N0}</color>\n" +
+                $"×{cur.trainingQuality:0.00}";
+
+            if (hall.IsMaxLevel)
+            {
+                _nextTitle.text = "MAX LEVEL";
+                _nextBody.text = "This hall is fully upgraded.";
+                _upgradeBtn.interactable = false;
+                _upgradeLabel.text = "Fully upgraded";
+                _buildBar.SetActive(false);
+                return;
+            }
+
+            var nx = hall.Next;
+            _nextTitle.text = hall.IsUpgrading ? $"UNDER CONSTRUCTION: {nx.title}" : $"NEXT: {nx.title}";
+            _nextBody.text =
+                $"{nx.unlocks}\n" +
+                $"Capacity {hall.Capacity} → {nx.Capacity}    Fee ${cur.feePerMemberPerDay} → ${nx.feePerMemberPerDay}\n" +
+                $"Upkeep ${cur.upkeepPerDay} → ${nx.upkeepPerDay}    Quality ×{cur.trainingQuality:0.00} → ×{nx.trainingQuality:0.00}\n" +
+                $"Construction time: {nx.constructionDays} day{(nx.constructionDays == 1 ? "" : "s")}";
+
+            bool can = hall.CanUpgrade(out string reason);
+            _upgradeBtn.interactable = can;
+            _upgradeLabel.text = hall.IsUpgrading
+                ? $"Building… {hall.UpgradeDaysLeft} day{(hall.UpgradeDaysLeft == 1 ? "" : "s")} left"
+                : can ? $"Upgrade   ${nx.upgradeCost:N0}"
+                      : $"Upgrade   ${nx.upgradeCost:N0}   <size=15>({reason})</size>";
+            _buildBar.SetActive(hall.IsUpgrading);
+        }
+
+        void RefreshSpeedButtons()
+        {
+            if (_speedImages == null) return;
+            float speed = GameClock.Instance != null ? GameClock.Instance.speed : 1f;
+            for (int i = 0; i < Speeds.Length; i++)
+                _speedImages[i].color = Mathf.Approximately(speed, Speeds[i]) ? Accent : ButtonDark;
+        }
+
+        void Toast(string message)
+        {
+            _toast.text = message;
+            _toast.enabled = true;
+            _toastUntil = Time.unscaledTime + 3.5f;
+        }
+
+        // ------------------------------------------------------------------ Build UI
+
+        void BuildUI()
+        {
+            var canvasGo = new GameObject("TycoonCanvas", typeof(RectTransform));
+            canvasGo.transform.SetParent(transform, false);
+            var canvas = canvasGo.AddComponent<Canvas>();
+            canvas.renderMode = RenderMode.ScreenSpaceOverlay;
+            canvas.sortingOrder = 10;
+            var scaler = canvasGo.AddComponent<CanvasScaler>();
+            scaler.uiScaleMode = CanvasScaler.ScaleMode.ScaleWithScreenSize;
+            scaler.referenceResolution = new Vector2(1920, 1080);
+            scaler.matchWidthOrHeight = 0.5f;
+            canvasGo.AddComponent<GraphicRaycaster>();
+            var root = canvasGo.transform;
+
+            BuildTopBar(root);
+            BuildPanel(root);
+
+            _toast = Txt("Toast", root, 26, TextAnchor.MiddleCenter, FontStyle.Bold, Color.white);
+            Place(_toast.rectTransform, new Vector2(0.5f, 1f), new Vector2(0.5f, 1f), new Vector2(0, -100), new Vector2(1000, 40));
+            _toast.gameObject.AddComponent<Outline>().effectColor = new Color(0, 0, 0, 0.8f);
+            _toast.enabled = false;
+        }
+
+        void BuildTopBar(Transform root)
+        {
+            var bar = Img("TopBar", root, PanelBg).rectTransform;
+            bar.anchorMin = new Vector2(0, 1); bar.anchorMax = new Vector2(1, 1);
+            bar.pivot = new Vector2(0.5f, 1); bar.sizeDelta = new Vector2(0, 60); bar.anchoredPosition = Vector2.zero;
+            var h = bar.gameObject.AddComponent<HorizontalLayoutGroup>();
+            h.padding = new RectOffset(24, 24, 8, 8); h.spacing = 16;
+            h.childAlignment = TextAnchor.MiddleLeft;
+            h.childControlWidth = h.childControlHeight = true;
+            h.childForceExpandWidth = h.childForceExpandHeight = false;
+
+            var brand = Txt("Brand", bar, 24, TextAnchor.MiddleLeft, FontStyle.Bold, Accent);
+            brand.text = "TRAINORO TTC";
+            Size(brand.gameObject, 200, 44);
+
+            _money = Txt("Money", bar, 30, TextAnchor.MiddleLeft, FontStyle.Bold, Gold);
+            Size(_money.gameObject, 200, 44);
+            _net = Txt("Net", bar, 20, TextAnchor.MiddleLeft, FontStyle.Normal, Positive);
+            Size(_net.gameObject, 160, 44);
+
+            _day = Txt("Day", bar, 22, TextAnchor.MiddleRight, FontStyle.Bold, Color.white);
+            Size(_day.gameObject, 110, 44);
+            _dayFill = ProgressBar("DayProgress", bar, 160, 10, Accent, out _);
+
+            var spacer = Rect("Spacer", bar);
+            spacer.gameObject.AddComponent<LayoutElement>().flexibleWidth = 1;
+
+            _speedImages = new Image[Speeds.Length];
+            for (int i = 0; i < Speeds.Length; i++)
+            {
+                float s = Speeds[i];
+                var b = Btn($"Speed_{SpeedLabels[i]}", bar, SpeedLabels[i], 20, ButtonDark,
+                    () => GameClock.Instance?.SetSpeed(s), out _);
+                Size(b.gameObject, 56, 40);
+                _speedImages[i] = b.GetComponent<Image>();
+            }
+
+            var hallBtn = Btn("OpenHall", bar, "Training Hall", 20, ButtonBlue, () =>
+            {
+                _panel.SetActive(!_panel.activeSelf);
+                Refresh();
+            }, out _);
+            Size(hallBtn.gameObject, 170, 40);
+        }
+
+        void BuildPanel(Transform root)
+        {
+            var panelImg = Img("HallPanel", root, PanelBg);
+            _panel = panelImg.gameObject;
+            var rt = panelImg.rectTransform;
+            rt.anchorMin = rt.anchorMax = rt.pivot = new Vector2(0, 0);
+            rt.anchoredPosition = new Vector2(24, 24);
+            rt.sizeDelta = new Vector2(480, 0);
+            var v = _panel.AddComponent<VerticalLayoutGroup>();
+            v.padding = new RectOffset(22, 22, 18, 22); v.spacing = 8;
+            v.childControlWidth = v.childControlHeight = true;
+            v.childForceExpandWidth = true; v.childForceExpandHeight = false;
+            _panel.AddComponent<ContentSizeFitter>().verticalFit = ContentSizeFitter.FitMode.PreferredSize;
+
+            // Header
+            var header = Rect("Header", rt);
+            var hh = header.gameObject.AddComponent<HorizontalLayoutGroup>();
+            hh.childControlWidth = hh.childControlHeight = true;
+            hh.childForceExpandWidth = hh.childForceExpandHeight = false;
+            hh.childAlignment = TextAnchor.MiddleLeft;
+            _title = Txt("Title", header, 30, TextAnchor.MiddleLeft, FontStyle.Bold, Color.white);
+            _title.gameObject.AddComponent<LayoutElement>().flexibleWidth = 1;
+            var close = Btn("Close", header, "X", 20, ButtonDark, () => _panel.SetActive(false), out _);
+            Size(close.gameObject, 36, 36);
+
+            _subtitle = Txt("Subtitle", rt, 20, TextAnchor.UpperLeft, FontStyle.Bold, Accent);
+            _desc = Txt("Description", rt, 16, TextAnchor.UpperLeft, FontStyle.Italic, Muted);
+            Separator(rt);
+
+            // Stats (two columns)
+            var stats = Rect("Stats", rt);
+            var sh = stats.gameObject.AddComponent<HorizontalLayoutGroup>();
+            sh.childControlWidth = sh.childControlHeight = true;
+            sh.childForceExpandWidth = true; sh.childForceExpandHeight = false;
+            _statLabels = Txt("Labels", stats, 18, TextAnchor.UpperLeft, FontStyle.Normal, Muted);
+            _statValues = Txt("Values", stats, 18, TextAnchor.UpperRight, FontStyle.Bold, Color.white);
+            _statLabels.lineSpacing = _statValues.lineSpacing = 1.15f;
+            Separator(rt);
+
+            _nextTitle = Txt("NextTitle", rt, 19, TextAnchor.UpperLeft, FontStyle.Bold, Color.white);
+            _nextBody = Txt("NextBody", rt, 16, TextAnchor.UpperLeft, FontStyle.Normal, Muted);
+            _nextBody.lineSpacing = 1.15f;
+
+            var buildBarRt = Rect("BuildProgress", rt);
+            _buildBar = buildBarRt.gameObject;
+            _buildBar.AddComponent<LayoutElement>().preferredHeight = 12;
+            var bg = buildBarRt.gameObject.AddComponent<Image>();
+            bg.color = new Color(1, 1, 1, 0.12f);
+            _buildFill = Img("Fill", buildBarRt, Accent).rectTransform;
+            SetFill(_buildFill, 0f);
+
+            _upgradeBtn = Btn("UpgradeButton", rt, "Upgrade", 22, ButtonBlue, OnUpgradeClicked, out _upgradeLabel);
+            _upgradeBtn.gameObject.AddComponent<LayoutElement>().preferredHeight = 52;
+            var colors = _upgradeBtn.colors;
+            colors.disabledColor = new Color(0.45f, 0.45f, 0.5f, 0.6f);
+            _upgradeBtn.colors = colors;
+        }
+
+        // ------------------------------------------------------------------ UI helpers
+
+        static void EnsureEventSystem()
+        {
+            if (FindFirstObjectByType<EventSystem>() != null) return;
+            var es = new GameObject("EventSystem", typeof(EventSystem), typeof(InputSystemUIInputModule));
+            es.transform.SetParent(null);
+        }
+
+        static RectTransform Rect(string name, Transform parent)
+        {
+            var go = new GameObject(name, typeof(RectTransform));
+            go.transform.SetParent(parent, false);
+            return (RectTransform)go.transform;
+        }
+
+        static Image Img(string name, Transform parent, Color color)
+        {
+            var img = Rect(name, parent).gameObject.AddComponent<Image>();
+            img.color = color;
+            return img;
+        }
+
+        Text Txt(string name, Transform parent, int size, TextAnchor anchor, FontStyle style, Color color)
+        {
+            var t = Rect(name, parent).gameObject.AddComponent<Text>();
+            t.font = _font;
+            t.fontSize = size;
+            t.fontStyle = style;
+            t.alignment = anchor;
+            t.color = color;
+            t.supportRichText = true;
+            t.horizontalOverflow = HorizontalWrapMode.Wrap;
+            t.verticalOverflow = VerticalWrapMode.Overflow;
+            t.raycastTarget = false;
+            return t;
+        }
+
+        Button Btn(string name, Transform parent, string label, int fontSize, Color color, Action onClick, out Text labelText)
+        {
+            var img = Img(name, parent, color);
+            var btn = img.gameObject.AddComponent<Button>();
+            btn.targetGraphic = img;
+            btn.onClick.AddListener(() => onClick());
+            labelText = Txt("Label", img.transform, fontSize, TextAnchor.MiddleCenter, FontStyle.Bold, Color.white);
+            labelText.text = label;
+            var lrt = labelText.rectTransform;
+            lrt.anchorMin = Vector2.zero; lrt.anchorMax = Vector2.one;
+            lrt.offsetMin = new Vector2(8, 0); lrt.offsetMax = new Vector2(-8, 0);
+            return btn;
+        }
+
+        RectTransform ProgressBar(string name, Transform parent, float width, float height, Color fillColor, out Image background)
+        {
+            var holder = Rect(name, parent);
+            Size(holder.gameObject, width, height);
+            background = holder.gameObject.AddComponent<Image>();
+            background.color = new Color(1, 1, 1, 0.12f);
+            var fill = Img("Fill", holder, fillColor).rectTransform;
+            SetFill(fill, 0f);
+            return fill;
+        }
+
+        static void SetFill(RectTransform fill, float t)
+        {
+            fill.anchorMin = Vector2.zero;
+            fill.anchorMax = new Vector2(Mathf.Clamp01(t), 1f);
+            fill.offsetMin = fill.offsetMax = Vector2.zero;
+        }
+
+        static void Separator(Transform parent)
+        {
+            var sep = Img("Separator", parent, new Color(1, 1, 1, 0.1f));
+            sep.gameObject.AddComponent<LayoutElement>().preferredHeight = 2;
+        }
+
+        static void Size(GameObject go, float w, float h)
+        {
+            var le = go.GetComponent<LayoutElement>();
+            if (le == null) le = go.AddComponent<LayoutElement>();
+            le.preferredWidth = w;
+            le.preferredHeight = h;
+        }
+
+        static void Place(RectTransform rt, Vector2 anchor, Vector2 pivot, Vector2 pos, Vector2 size)
+        {
+            rt.anchorMin = rt.anchorMax = anchor;
+            rt.pivot = pivot;
+            rt.anchoredPosition = pos;
+            rt.sizeDelta = size;
+        }
+    }
+}

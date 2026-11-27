@@ -1,0 +1,101 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 91b6029338e71249cadfdee6528495ea, type: 3}
+  m_Name: TrainingHallDefinition
+  m_EditorClassIdentifier: Assembly-CSharp::Trainoro.FacilityDefinition
+  facilityName: Training Hall
+  memberJoinRate: 0.25
+  levels:
+  - title: Community Hall
+    description: A rented hall. Every club starts somewhere.
+    upgradeCost: 0
+    constructionDays: 0
+    membersPerTable: 10
+    feePerMemberPerDay: 10
+    visitPricePerVisit: 15
+    visitorDemand: 0.6
+    upkeepPerDay: 20
+    trainingQuality: 1
+    lightingMultiplier: 0.85
+    unlocks: Tables, separators, mini tables
+  - title: Club Hall
+    description: A proper club room with spectator benches.
+    upgradeCost: 1500
+    constructionDays: 2
+    membersPerTable: 10
+    feePerMemberPerDay: 10
+    visitPricePerVisit: 15
+    visitorDemand: 0.65
+    upkeepPerDay: 45
+    trainingQuality: 1.1
+    lightingMultiplier: 0.9
+    unlocks: Training tables, spectator benches, more visitors
+  - title: Training Center
+    description: Proper training equipment and more members per table.
+    upgradeCost: 4000
+    constructionDays: 3
+    membersPerTable: 12
+    feePerMemberPerDay: 12
+    visitPricePerVisit: 18
+    visitorDemand: 0.7
+    upkeepPerDay: 80
+    trainingQuality: 1.25
+    lightingMultiplier: 1
+    unlocks: +2 members per table, competition tables, ball baskets
+  - title: Performance Center
+    description: Squad training with bigger groups per table.
+    upgradeCost: 9000
+    constructionDays: 4
+    membersPerTable: 14
+    feePerMemberPerDay: 14
+    visitPricePerVisit: 20
+    visitorDemand: 0.75
+    upkeepPerDay: 130
+    trainingQuality: 1.5
+    lightingMultiplier: 1.1
+    unlocks: +2 members per table, higher fair fees
+  - title: Elite Academy
+    description: Competition lighting and club branding. Attracts serious players.
+    upgradeCost: 20000
+    constructionDays: 5
+    membersPerTable: 16
+    feePerMemberPerDay: 18
+    visitPricePerVisit: 25
+    visitorDemand: 0.8
+    upkeepPerDay: 200
+    trainingQuality: 1.8
+    lightingMultiplier: 1.3
+    unlocks: Competition lighting, club banner, higher fees
+  happiness:
+    spaceWeight: 0.25
+    valueWeight: 0.35
+    separatorWeight: 0.2
+    comfortWeight: 0.2
+    optimalScore: 100
+    mediumScore: 70
+    smallScore: 40
+    separatorReach: 2
+    fullCoverage: 0.8
+    comfortBase: 40
+    comfortPerTable: 1
+    fairPriceScore: 70
+    priceSensitivity: 150
+    startHappiness: 70
+    dailyDrift: 0.25
+    joinThreshold: 50
+    joinRange: 30
+    maxJoinFactor: 1.5
+    leaveThreshold: 50
+    leaveRange: 30
+    maxLeaveRate: 0.15
+    conversionHappiness: 70
+    conversionRate: 0.1

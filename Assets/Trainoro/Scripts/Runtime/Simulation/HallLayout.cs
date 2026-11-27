@@ -1,0 +1,304 @@
+using System;
+using System.Collections.Generic;
+
+namespace Trainoro.Simulation
+{
+    public enum PlacementError { None, OutOfBounds, Blocked, Overlaps, InPlayZone, UnknownItem }
+
+    /// <summary>How much free space a table has. None = too cramped (cannot be placed).</summary>
+    public enum SpaceTier { None = 0, Small = 1, Medium = 2, Optimal = 3 }
+
+    /// <summary>An item placed on a hall grid.</summary>
+    public sealed class PlacedItem
+    {
+        public int Id { get; }
+        public EquipmentDefinition Definition { get; }
+        public int X { get; internal set; }
+        public int Y { get; internal set; }
+        /// <summary>0..3 in 90° steps.</summary>
+        public int Rotation { get; internal set; }
+        /// <summary>Index into <see cref="EquipmentDefinition.colorOptions"/>.</summary>
+        public int ColorIndex { get; internal set; }
+
+        /// <summary>Tables: space tier reached right now (recomputed on every layout change). None for other items.</summary>
+        public SpaceTier Space { get; internal set; }
+
+        public GridRect Rect => Definition.RectAt(X, Y, Rotation);
+        /// <summary>Reserved (small) play zone: nothing physical may be inside it. Empty for non-tables.</summary>
+        public GridRect MinZone => Definition.MinZoneAt(X, Y, Rotation);
+        /// <summary>Play zone of the tier the table currently reaches (empty for non-tables).</summary>
+        public GridRect Zone => Definition.ZoneAt(X, Y, Rotation, Space);
+
+        internal PlacedItem(int id, EquipmentDefinition definition, int x, int y, int rotation, int colorIndex)
+        {
+            Id = id; Definition = definition; X = x; Y = y; Rotation = rotation; ColorIndex = colorIndex;
+        }
+    }
+
+    /// <summary>
+    /// Occupancy grid of one hall (0.5 m cells). Validates bounds, blocked areas (entrance), physical overlaps
+    /// and table play zones; knows nothing about money or hall levels (see <see cref="FacilityState"/>).
+    /// Hard rules: physical footprints may not overlap each other or any table's small (reserved) zone; small zones
+    /// may not overlap each other; touching edges is fine. Each table then reaches the largest space tier whose zone is
+    /// in the hall, clear of blocked areas and other items' footprints, and clear of other tables' zones of the same
+    /// tier ("the space between tables is shared").
+    /// </summary>
+    public sealed class HallLayout
+    {
+        public const float CellSize = 0.5f;
+
+        public int Width { get; }
+        public int Depth { get; }
+        public IReadOnlyList<PlacedItem> Items => _items;
+        public IReadOnlyList<GridRect> BlockedAreas => _blocked;
+        public int NextId { get; private set; } = 1;
+
+        public event Action<PlacedItem> ItemAdded;
+        public event Action<PlacedItem> ItemMoved;
+        public event Action<PlacedItem> ItemRemoved;
+        public event Action<PlacedItem> ItemRecolored;
+        /// <summary>Raised after tiers were recomputed and at least one table's tier changed.</summary>
+        public event Action SpaceChanged;
+
+        readonly List<PlacedItem> _items = new List<PlacedItem>();
+        readonly List<GridRect> _blocked = new List<GridRect>();
+
+        public HallLayout(int width, int depth)
+        {
+            if (width <= 0 || depth <= 0) throw new ArgumentOutOfRangeException(nameof(width), "Grid must be at least 1x1.");
+            Width = width;
+            Depth = depth;
+        }
+
+        public void Block(GridRect area) => _blocked.Add(area);
+
+        public int TableCount
+        {
+            get
+            {
+                int n = 0;
+                foreach (var i in _items) if (i.Definition.isTable) n++;
+                return n;
+            }
+        }
+
+        public PlacedItem Find(int id)
+        {
+            foreach (var i in _items) if (i.Id == id) return i;
+            return null;
+        }
+
+        /// <summary>Checks an item at a position; <paramref name="ignoreId"/> skips the item being moved.</summary>
+        public PlacementError Check(EquipmentDefinition def, int x, int y, int rotation, int ignoreId = 0) =>
+            Check(def.RectAt(x, y, rotation), def.MinZoneAt(x, y, rotation), ignoreId);
+
+        /// <summary>Checks a physical footprint with an optional play zone (empty rect = none).</summary>
+        public PlacementError Check(GridRect rect, GridRect zone = default, int ignoreId = 0)
+        {
+            bool hasZone = !zone.IsEmpty;
+            if (!rect.IsInside(Width, Depth)) return PlacementError.OutOfBounds;
+            if (hasZone && !zone.IsInside(Width, Depth)) return PlacementError.OutOfBounds;
+            foreach (var b in _blocked)
+                if (rect.Overlaps(b) || zone.Overlaps(b)) return PlacementError.Blocked;
+
+            foreach (var i in _items)
+            {
+                if (i.Id == ignoreId) continue;
+                var other = i.Rect;
+                if (rect.Overlaps(other)) return PlacementError.Overlaps;
+                var otherZone = i.MinZone;
+                if (rect.Overlaps(otherZone)) return PlacementError.InPlayZone;
+                if (hasZone && (zone.Overlaps(other) || zone.Overlaps(otherZone))) return PlacementError.InPlayZone;
+            }
+            return PlacementError.None;
+        }
+
+        public static string Describe(PlacementError e)
+        {
+            switch (e)
+            {
+                case PlacementError.None: return null;
+                case PlacementError.OutOfBounds: return "Doesn't fit inside the hall";
+                case PlacementError.Blocked: return "Keep the entrance clear";
+                case PlacementError.Overlaps: return "Overlaps another item";
+                case PlacementError.InPlayZone: return "Too cramped: tables need at least their small play zone free";
+                default: return "Item not found";
+            }
+        }
+
+        /// <summary>Places an item without cost checks (starter layout, purchases after validation).</summary>
+        public bool TryPlace(EquipmentDefinition def, int x, int y, int rotation, out PlacedItem item, out PlacementError error, int colorIndex = 0)
+        {
+            if (def == null) throw new ArgumentNullException(nameof(def));
+            rotation = NormalizeRotation(rotation);
+            item = null;
+            error = Check(def, x, y, rotation);
+            if (error != PlacementError.None) return false;
+            item = new PlacedItem(NextId++, def, x, y, rotation, ClampColor(def, colorIndex));
+            _items.Add(item);
+            RecomputeSpace();
+            ItemAdded?.Invoke(item);
+            return true;
+        }
+
+        public bool TryMove(int id, int x, int y, int rotation, out PlacementError error)
+        {
+            var item = Find(id);
+            if (item == null) { error = PlacementError.UnknownItem; return false; }
+            rotation = NormalizeRotation(rotation);
+            error = Check(item.Definition, x, y, rotation, id);
+            if (error != PlacementError.None) return false;
+            item.X = x; item.Y = y; item.Rotation = rotation;
+            RecomputeSpace();
+            ItemMoved?.Invoke(item);
+            return true;
+        }
+
+        public bool TryRecolor(int id, int colorIndex)
+        {
+            var item = Find(id);
+            if (item == null || !item.Definition.IsColorable) return false;
+            int c = ClampColor(item.Definition, colorIndex);
+            if (c == item.ColorIndex) return false;
+            item.ColorIndex = c;
+            ItemRecolored?.Invoke(item);
+            return true;
+        }
+
+        public bool Remove(int id, out PlacedItem item)
+        {
+            item = Find(id);
+            if (item == null) return false;
+            _items.Remove(item);
+            RecomputeSpace();
+            ItemRemoved?.Invoke(item);
+            return true;
+        }
+
+        // ---------------------------------------------------------------- Space tiers
+
+        readonly struct Extra
+        {
+            public readonly EquipmentDefinition def;
+            public readonly int x, y, rotation;
+            public Extra(EquipmentDefinition def, int x, int y, int rotation) { this.def = def; this.x = x; this.y = y; this.rotation = rotation; }
+            public bool IsSet => def != null;
+        }
+
+        /// <summary>
+        /// Tier a table would reach at a position (ghost preview). None if the spot is invalid or the item is not a table.
+        /// <paramref name="ignoreId"/> skips the item being moved.
+        /// </summary>
+        public SpaceTier SpaceTierAt(EquipmentDefinition def, int x, int y, int rotation, int ignoreId = 0)
+        {
+            if (def == null || !def.HasPlayZone) return SpaceTier.None;
+            rotation = NormalizeRotation(rotation);
+            if (Check(def, x, y, rotation, ignoreId) != PlacementError.None) return SpaceTier.None;
+            return ComputeTier(def, x, y, rotation, 0, ignoreId, default);
+        }
+
+        /// <summary>Number of placed tables whose tier would drop if this item were placed (or moved) here.</summary>
+        public int PreviewDowngrades(EquipmentDefinition def, int x, int y, int rotation, int ignoreId = 0)
+        {
+            if (def == null) return 0;
+            rotation = NormalizeRotation(rotation);
+            var extra = new Extra(def, x, y, rotation);
+            int n = 0;
+            foreach (var t in _items)
+            {
+                if (t.Id == ignoreId || !t.Definition.HasPlayZone) continue;
+                if (ComputeTier(t.Definition, t.X, t.Y, t.Rotation, t.Id, ignoreId, extra) < t.Space) n++;
+            }
+            return n;
+        }
+
+        /// <summary>Number of tables at each tier (index = (int)SpaceTier).</summary>
+        public int CountTables(SpaceTier tier)
+        {
+            int n = 0;
+            foreach (var i in _items) if (i.Definition.isTable && i.Space == tier) n++;
+            return n;
+        }
+
+        SpaceTier ComputeTier(EquipmentDefinition def, int x, int y, int rotation, int selfId, int ignoreId, Extra extra)
+        {
+            for (var tier = SpaceTier.Optimal; tier >= SpaceTier.Small; tier--)
+            {
+                var zone = def.ZoneAt(x, y, rotation, tier);
+                if (ZoneIsClear(zone, tier, selfId, ignoreId, extra)) return tier;
+            }
+            // The small zone is guaranteed by Check for placed tables; a hypothetical extra item may still break it.
+            return SpaceTier.None;
+        }
+
+        bool ZoneIsClear(GridRect zone, SpaceTier tier, int selfId, int ignoreId, Extra extra)
+        {
+            if (!zone.IsInside(Width, Depth)) return false;
+            foreach (var b in _blocked) if (zone.Overlaps(b)) return false;
+            foreach (var i in _items)
+            {
+                if (i.Id == selfId || i.Id == ignoreId) continue;
+                if (zone.Overlaps(i.Rect)) return false;
+                if (i.Definition.HasPlayZone && zone.Overlaps(i.Definition.ZoneAt(i.X, i.Y, i.Rotation, tier))) return false;
+            }
+            if (extra.IsSet)
+            {
+                if (zone.Overlaps(extra.def.RectAt(extra.x, extra.y, extra.rotation))) return false;
+                if (extra.def.HasPlayZone && zone.Overlaps(extra.def.ZoneAt(extra.x, extra.y, extra.rotation, tier))) return false;
+            }
+            return true;
+        }
+
+        /// <summary>Recomputes every table's tier; raises <see cref="SpaceChanged"/> if any changed.</summary>
+        void RecomputeSpace()
+        {
+            bool changed = false;
+            foreach (var i in _items)
+            {
+                var tier = i.Definition.HasPlayZone ? ComputeTier(i.Definition, i.X, i.Y, i.Rotation, i.Id, 0, default) : SpaceTier.None;
+                if (tier != i.Space) { i.Space = tier; changed = true; }
+            }
+            if (changed) SpaceChanged?.Invoke();
+        }
+
+        // ---------------------------------------------------------------- Save / load
+
+        internal void Clear()
+        {
+            for (int i = _items.Count - 1; i >= 0; i--)
+            {
+                var item = _items[i];
+                _items.RemoveAt(i);
+                ItemRemoved?.Invoke(item);
+            }
+        }
+
+        /// <summary>Re-creates a saved item under its saved id.</summary>
+        internal bool TryRestore(int id, EquipmentDefinition def, int x, int y, int rotation, int colorIndex, out PlacementError error)
+        {
+            rotation = NormalizeRotation(rotation);
+            if (id <= 0 || Find(id) != null) { error = PlacementError.UnknownItem; return false; }
+            error = Check(def, x, y, rotation);
+            if (error != PlacementError.None) return false;
+            var item = new PlacedItem(id, def, x, y, rotation, ClampColor(def, colorIndex));
+            _items.Add(item);
+            if (id >= NextId) NextId = id + 1;
+            RecomputeSpace();
+            ItemAdded?.Invoke(item);
+            return true;
+        }
+
+        internal void EnsureNextId(int next)
+        {
+            if (next > NextId) NextId = next;
+        }
+
+        static int ClampColor(EquipmentDefinition def, int c)
+        {
+            int n = def.colorOptions != null ? def.colorOptions.Count : 0;
+            return n == 0 ? 0 : c < 0 ? 0 : c >= n ? n - 1 : c;
+        }
+
+        static int NormalizeRotation(int r) => ((r % 4) + 4) % 4;
+    }
+}

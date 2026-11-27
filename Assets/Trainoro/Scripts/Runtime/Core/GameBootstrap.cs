@@ -1,0 +1,152 @@
+using System;
+using Trainoro.Persistence;
+using Trainoro.Simulation;
+using UnityEngine;
+
+namespace Trainoro
+{
+    /// <summary>
+    /// Composition root. Creates the simulation, clock and save service, registers every
+    /// facility view in the scene, loads the save, injects services into the UI and drives time.
+    /// No static singletons: everything that needs a service receives it from here.
+    /// </summary>
+    [DefaultExecutionOrder(-100)]
+    public class GameBootstrap : MonoBehaviour
+    {
+        [Header("New game")]
+        [SerializeField] int startingMoney = 1000;
+        [SerializeField, Min(0.1f)] float secondsPerDay = 5f;
+
+        [Header("Saving")]
+        [SerializeField] string saveSlot = "main";
+        [SerializeField] bool loadOnStart = true;
+        [SerializeField] bool autosaveDaily = true;
+
+        [Header("Data")]
+        [Tooltip("Equipment sold in the build shop; also resolves saved equipment ids.")]
+        public EquipmentCatalog catalog;
+
+        [Header("Scene references (auto-found if empty)")]
+        public TrainingHallUI ui;
+        public BuildModeController build;
+        public BuildUI buildUI;
+
+        public ClubSimulation Simulation { get; private set; }
+        public SimulationClock Clock { get; private set; }
+        public SaveService Saves { get; private set; }
+
+        TrainingHallView[] _views;
+
+        void Awake()
+        {
+            if (catalog == null) Debug.LogError("[Trainoro] GameBootstrap has no EquipmentCatalog; saved equipment cannot be restored.", this);
+            Simulation = new ClubSimulation(startingMoney, catalog != null ? catalog.Find : (Func<string, EquipmentDefinition>)null);
+            Clock = new SimulationClock(secondsPerDay);
+            Saves = new SaveService(Application.persistentDataPath);
+
+            _views = FindObjectsByType<TrainingHallView>(FindObjectsSortMode.InstanceID);
+            foreach (var view in _views)
+            {
+                if (!view.IsValid(out string error))
+                {
+                    Debug.LogError($"[Trainoro] {view.name}: {error}; facility skipped.", view);
+                    continue;
+                }
+                var state = view.CreateState();
+                try { Simulation.AddFacility(state); }
+                catch (InvalidOperationException e)
+                {
+                    Debug.LogError($"[Trainoro] {view.name}: {e.Message}", view);
+                    continue;
+                }
+                view.Bind(state);
+            }
+            if (Simulation.Facilities.Count == 0)
+                Debug.LogWarning("[Trainoro] No facilities in scene; the club will not earn money.", this);
+
+            if (loadOnStart) Load();
+
+            Simulation.DayAdvanced += OnDayAdvanced;
+
+            var mainHall = FirstBoundView();
+            if (ui == null) ui = FindFirstObjectByType<TrainingHallUI>();
+            if (build == null) build = FindFirstObjectByType<BuildModeController>();
+            if (buildUI == null) buildUI = FindFirstObjectByType<BuildUI>();
+
+            if (build != null) build.Bind(Simulation, mainHall);
+            if (ui != null)
+            {
+                ui.build = build;
+                ui.Bind(Simulation, Clock, mainHall);
+            }
+            if (buildUI != null) buildUI.Bind(Simulation, build, catalog, mainHall, ui);
+        }
+
+        void OnDestroy()
+        {
+            if (Simulation != null) Simulation.DayAdvanced -= OnDayAdvanced;
+        }
+
+        void Update()
+        {
+            int days = Clock.Tick(Time.deltaTime);
+            for (int i = 0; i < days; i++) Simulation.AdvanceDay();
+        }
+
+        void OnDayAdvanced(int day)
+        {
+            if (autosaveDaily) Save();
+        }
+
+        void OnApplicationPause(bool paused)
+        {
+            if (paused) Save();
+        }
+
+        void OnApplicationQuit() => Save();
+
+        // ---------------------------------------------------------------- Save / load
+
+        public bool Save()
+        {
+            if (Simulation == null) return false;
+            try
+            {
+                Saves.Save(saveSlot, Simulation.CreateSaveData());
+                return true;
+            }
+            catch (Exception e)
+            {
+                Debug.LogError($"[Trainoro] Save failed: {e.Message}", this);
+                return false;
+            }
+        }
+
+        public bool Load()
+        {
+            if (!Saves.Exists(saveSlot)) return false;
+            if (!Saves.TryLoad(saveSlot, out var data, out string error))
+            {
+                Debug.LogWarning($"[Trainoro] Could not load save '{saveSlot}': {error}. Starting a new game.", this);
+                return false;
+            }
+            if (error != null) Debug.LogWarning($"[Trainoro] {error}", this);
+            foreach (var w in Simulation.Restore(data)) Debug.LogWarning($"[Trainoro] {w}", this);
+            Debug.Log($"[Trainoro] Loaded save '{saveSlot}' (day {Simulation.Day}, ${Simulation.Ledger.Money:N0}).", this);
+            return true;
+        }
+
+        [ContextMenu("Delete Save (start fresh next play)")]
+        void DeleteSave()
+        {
+            new SaveService(Application.persistentDataPath).Delete(saveSlot);
+            Debug.Log($"[Trainoro] Deleted save '{saveSlot}'.");
+        }
+
+        TrainingHallView FirstBoundView()
+        {
+            foreach (var v in _views) if (v.State != null) return v;
+            return null;
+        }
+    }
+}

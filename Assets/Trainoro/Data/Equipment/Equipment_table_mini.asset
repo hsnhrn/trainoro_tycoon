@@ -1,0 +1,37 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 2efd9db96d0243dfea815a9a6c1c1f9e, type: 3}
+  m_Name: Equipment_table_mini
+  m_EditorClassIdentifier: Trainoro.Runtime::Trainoro.EquipmentDefinition
+  id: table_mini
+  displayName: Mini table
+  description: "1.8 \xD7 0.9 m table for juniors and beginners. Needs less space."
+  category: 1
+  price: 180
+  sellRefund: 0.5
+  footprint: {x: 4, y: 2}
+  zoneOptimal: {x: 10, y: 6}
+  zoneMedium: {x: 9, y: 5}
+  zoneSmall: {x: 8, y: 4}
+  minHallLevel: 1
+  capacityFactor: 0.5
+  quality: 0.9
+  comfort: 0
+  prefab: {fileID: 4455813778879399938, guid: e0fe237a5b9ba6786a39bfb27e46ed02, type: 3}
+  colorOptions:
+  - {fileID: 2100000, guid: f6f65bb76dd1b92ad9ebe72c495aec69, type: 2}
+  - {fileID: 2100000, guid: c763bda2f17e002649574677441805b6, type: 2}
+  - {fileID: 2100000, guid: de63fd52d3da3d76d94dac382eb22f5e, type: 2}
+  colorNames:
+  - Blue
+  - Green
+  - Black

@@ -1,0 +1,27 @@
+# Known Issues
+_Last updated: 2026-11-27_
+
+| ID | Issue | Severity | Status | Notes |
+|---|---|---|---|---|
+| KI-001 | No save/load — progress lost on exit | High | fixed 2026-11-27 | CORE-004: autosave daily + pause/quit |
+| KI-002 | HUD uses legacy Text font; not touch-optimized | Low | open | UI-003 |
+| KI-003 | Clicking any hall collider (incl. walls) selects the hall; ground excluded by name check | Low | open | Replace with layer-based selection in M2 |
+| KI-004 | Review screenshots stored in `Assets/Screenshots` (imported as assets) | Low | partly fixed | New captures go to `Captures/`; old `Assets/Screenshots` still to clear out |
+| KI-005 | Android Build Support not installed | High (for M5) | open | ENV-001 user action |
+| KI-006 | Camera has no touch controls | Medium | open | MOB-001 |
+| KI-007 | Economy has no failure pressure (always profitable) | Medium | partly fixed | M3a: unhappy members leave (bad space / greedy prices). Still no wages; M4 |
+| KI-008 | Upgrade-level visuals all visible in edit mode (only applied in Play Mode) | Low | by design | Add editor preview tool if needed |
+| KI-009 | No in-game "New game"/slot menu; Play Mode always resumes the `main` save | Low | open | Dev reset via GameBootstrap context menu; real menu with UI-003 |
+| KI-010 | Saves written on main thread each day (small file, measured ~0.3 KB) — cost on device not measured | Low | open | Profile in M5 |
+| KI-011 | Equipment and starter court only appear in Play Mode (spawned from the layout) | Low | open | BUILD-006 editor preview |
+| KI-012 | Build mode is mouse/keyboard only (no touch drag/rotate) | Medium | open | BUILD-005 with MOB-001 |
+| KI-013 | Primitive-built equipment: a full court (table ≈ 40 renderers + 16 separators × 4) ≈ 100 renderers; a 4-court hall ≈ 400+ — draw-call risk on mobile (estimated, not measured) | Medium | open | Merged Blender meshes (ART-002) + GPU instancing for separators; measure in M5 |
+| KI-014 | NavMeshObstacles (carve) are on tables/benches/baskets but there is no NavMeshSurface yet | Low | open | Bake/runtime surface in M3 (NPC-002) |
+| KI-015 | Benches and ball baskets have no gameplay effect | Low | fixed 2026-11-27 | Comfort score (M3a) |
+| KI-016 | Hall-panel click (outside build mode) still uses first physics hit; walls count as "hall" so it works, but items behind walls aren't distinguished | Low | open | Layer-based selection (see KI-003) |
+| KI-017 | Recompiling scripts while in Play Mode wipes the runtime simulation (NullReferenceExceptions every frame until Play is restarted) | Low | open | Editor-only. Happened again 2026-11-27 (M3a edits during the user's Play session; save was intact). Set Preferences → General → Script Changes While Playing = "Recompile After Finished Playing" |
+| KI-019 | Zone plates / ghosts are translucent over a red floor: early colours read wrong (green → olive, yellow → orange) | Low | fixed 2026-11-27 | Stronger, more opaque tier materials; recheck on device (M5) |
+| KI-020 | A maxed hall at 1.5× the fair fee stays at ~63 happiness and full: +50 % income (measured in editor on the user's save) | Low | open | Intended "premium club" reward for now; review in balance pass HAP-004 |
+| KI-021 | Visitors only use capacity not taken by members; a full club gets none | Low | open | By design for now; revisit with M3b table occupancy (time slots) |
+| KI-022 | Build-mode ghost tier + downgrade preview recomputed every frame (≈ tables × items × 3 rect tests) | Low | open | Estimated negligible (≈ 1–2 k rect tests for 80 items); measure in M5 |
+| KI-018 | Separator line preview counts affordability in order; segments blocked mid-line are skipped silently except for the "(n blocked)" toast | Low | open | Polish in UI-003 |

@@ -1,0 +1,787 @@
+using System.Collections.Generic;
+using Trainoro.Simulation;
+using UnityEditor;
+using UnityEditor.SceneManagement;
+using UnityEngine;
+using UnityEngine.Rendering;
+using UnityEngine.SceneManagement;
+
+namespace Trainoro.EditorTools
+{
+    /// <summary>
+    /// Builds the table tennis training hall blockout procedurally, plus the placeable equipment
+    /// (prefabs, EquipmentDefinitions, catalog). Courts are no longer part of the hall: the player
+    /// buys and places them; the hall starts with one starter court.
+    /// Menu: Trainoro/Build Training Hall. Re-running replaces the previous build.
+    /// Walls and ceiling are inward-facing quads (two-sided shadows) so the
+    /// orbit camera can look in from outside while the interior stays lit correctly.
+    /// </summary>
+    public static class TrainingHallBuilder
+    {
+        // ---- Hall dimensions (metres) ----
+        const float HallLength = 22f;   // X
+        const float HallWidth = 14f;    // Z
+        const float HallHeight = 6f;
+        const float SportsFloorLength = 20f;
+        const float SportsFloorWidth = 12f;
+
+        // ---- Court / table (ITTF) ----
+        const float CourtLength = 9f;
+        const float CourtWidth = 5f;
+        const float TableLength = 2.74f;
+        const float TableWidth = 1.525f;
+        const float TableHeight = 0.76f;
+        const float TableThickness = 0.03f;
+        const float NetHeight = 0.1525f;
+        const float NetOverhang = 0.1525f;
+        const float BarrierLength = 1.5f; // 3 grid cells
+        const float BarrierHeight = 0.75f;
+
+        const string MaterialFolder = "Assets/Trainoro/Materials";
+        const string RootName = "TrainingHall";
+        const string VolumeProfilePath = "Assets/Settings/SampleSceneProfile.asset";
+
+        // Hall light positions (one spot per possible court area)
+        static readonly Vector2[] CourtCenters =
+        {
+            new Vector2(-5f, 3f), new Vector2(5f, 3f),
+            new Vector2(-5f, -3f), new Vector2(5f, -3f),
+        };
+
+        static Dictionary<string, Material> _mats;
+
+        [MenuItem("Trainoro/Build Training Hall")]
+        public static void Build()
+        {
+            CreateMaterials();
+
+            var existing = GameObject.Find(RootName);
+            if (existing != null) Undo.DestroyObjectImmediate(existing);
+
+            var root = new GameObject(RootName);
+            Undo.RegisterCreatedObjectUndo(root, "Build Training Hall");
+
+            BuildShell(Child("Shell", root.transform));
+            BuildFurniture(Child("Furniture", root.transform));
+            BuildLighting(Child("Lighting", root.transform));
+            SetupUpgradeVisuals(root.transform);
+
+            var catalog = BuildEquipment();
+            var hall = root.AddComponent<TrainingHallView>();
+            hall.definition = GetOrCreateDefinition();
+            ConfigureHallGrid(hall, catalog);
+
+            SetupEnvironment();
+            SetupCamera();
+            SetupGameSystems(hall, catalog);
+
+            var scene = SceneManager.GetActiveScene();
+            EditorSceneManager.MarkSceneDirty(scene);
+            if (!string.IsNullOrEmpty(scene.path))
+            {
+                EditorSceneManager.SaveScene(scene);
+                AddSceneToBuildSettings(scene.path);
+            }
+            Selection.activeGameObject = root;
+            Debug.Log("[Trainoro] Training hall built.");
+        }
+
+        // ------------------------------------------------------------------ Tycoon setup
+
+        const string DefinitionPath = "Assets/Trainoro/Data/TrainingHallDefinition.asset";
+
+        /// <summary>Which parts of the hall unlock at which level (paths relative to the root).</summary>
+        static void SetupUpgradeVisuals(Transform root)
+        {
+            // Courts, benches and baskets are placed by the player (equipment); only branding is level-gated.
+            Unlock(root, "Furniture/ClubBanner", 5);
+        }
+
+        static void Unlock(Transform root, string path, int level)
+        {
+            var t = root.Find(path);
+            if (t == null) { Debug.LogWarning($"[Trainoro] Upgrade visual not found: {path}"); return; }
+            t.gameObject.AddComponent<UpgradeLevelVisual>().minLevel = level;
+        }
+
+        static FacilityDefinition GetOrCreateDefinition()
+        {
+            var def = AssetDatabase.LoadAssetAtPath<FacilityDefinition>(DefinitionPath);
+            if (def != null)
+            {
+                // M3a: pre-happiness assets have table-slot levels and no visitor prices: refresh to the new defaults.
+                bool stale = def.levels == null || def.levels.Count == 0 || def.happiness == null ||
+                             def.levels.Exists(l => l.visitPricePerVisit <= 0 || l.visitorDemand <= 0f ||
+                                                    (l.unlocks != null && l.unlocks.Contains("table slot")));
+                if (stale)
+                {
+                    def.ApplyDefaults();
+                    EditorUtility.SetDirty(def);
+                    AssetDatabase.SaveAssets();
+                    Debug.Log("[Trainoro] Facility definition refreshed to M3a defaults (no table limit, visitors, happiness).");
+                }
+                return def;
+            }
+            EnsureFolder("Assets/Trainoro/Data");
+            def = ScriptableObject.CreateInstance<FacilityDefinition>();
+            def.ApplyDefaults();
+            AssetDatabase.CreateAsset(def, DefinitionPath);
+            AssetDatabase.SaveAssets();
+            return def;
+        }
+
+        // ------------------------------------------------------------------ Equipment (M2)
+
+        const string PrefabFolder = "Assets/Trainoro/Prefabs/Equipment";
+        const string EquipmentDataFolder = "Assets/Trainoro/Data/Equipment";
+        const string CatalogPath = "Assets/Trainoro/Data/EquipmentCatalog.asset";
+
+        const float MiniTableLength = 1.8f, MiniTableWidth = 0.9f;
+
+        static EquipmentCatalog BuildEquipment()
+        {
+            EnsureFolder(PrefabFolder);
+            EnsureFolder(EquipmentDataFolder);
+
+            var tableFull = SavePrefab("Table_Full", t =>
+            {
+                BuildTable(t, TableLength, TableWidth);
+                AddObstacle(t.gameObject, new Vector3(0, TableHeight / 2f, 0), new Vector3(TableLength, TableHeight, TableWidth));
+            });
+            var tableMini = SavePrefab("Table_Mini", t =>
+            {
+                BuildTable(t, MiniTableLength, MiniTableWidth);
+                AddObstacle(t.gameObject, new Vector3(0, TableHeight / 2f, 0), new Vector3(MiniTableLength, TableHeight, MiniTableWidth));
+            });
+            var barrier = SavePrefab("Barrier", t =>
+            {
+                Barrier(t, "Panel", Vector3.zero, 0f);
+                AddObstacle(t.gameObject, new Vector3(0, BarrierHeight / 2f, 0), new Vector3(BarrierLength, BarrierHeight, 0.1f));
+            });
+            var desk = SavePrefab("ScorerDesk", t =>
+            {
+                var d = Child("Desk", t);
+                BuildScoreboard(d, new Vector2(1f, 1f));
+                d.localPosition = Vector3.zero;
+                d.localRotation = Quaternion.identity;
+                AddObstacle(t.gameObject, new Vector3(0, 0.37f, 0), new Vector3(0.75f, 0.74f, 0.45f));
+            });
+            var bench = SavePrefab("Bench", t =>
+            {
+                BuildBench(t);
+                AddObstacle(t.gameObject, new Vector3(0, 0.22f, 0), new Vector3(2.2f, 0.44f, 0.4f));
+            });
+            var basket = SavePrefab("BallBasket", t =>
+            {
+                BuildBasket(t);
+                AddObstacle(t.gameObject, new Vector3(0, 0.45f, 0), new Vector3(0.5f, 0.9f, 0.5f));
+            });
+
+            var colours = new List<Material> { _mats["TableTop"], _mats["TableTop_Green"], _mats["TableTop_Black"] };
+            var colourNames = new List<string> { "Blue", "Green", "Black" };
+            var full = new Vector2Int(6, 4);   // 3 × 2 m incl. a little clearance
+            // Play zones per space tier (optimal / medium / small), DR-013.
+            var fullZone = new[] { new Vector2Int(14, 8), new Vector2Int(12, 7), new Vector2Int(10, 6) }; // 7×4 / 6×3.5 / 5×3 m
+            var mini = new Vector2Int(4, 2);    // 2 × 1 m
+            var miniZone = new[] { new Vector2Int(10, 6), new Vector2Int(9, 5), new Vector2Int(8, 4) };   // 5×3 / 4.5×2.5 / 4×2 m
+
+            // Footprints in 0.5 m cells. Economy values apply on first creation only; tune them in the assets afterwards.
+            var items = new List<EquipmentDefinition>
+            {
+                Table("table_club", "Club table", "Solid club table for everyday training.", 400, 1, 1f, 1f, full, fullZone, tableFull, colours, colourNames),
+                Table("table_training", "Training table", "Stiffer top and truer bounce: members pay a little more.", 700, 2, 1.1f, 1f, full, fullZone, tableFull, colours, colourNames),
+                Table("table_competition", "Competition table", "ITTF-approved 25 mm top. The best training and fees.", 1200, 3, 1.25f, 1f, full, fullZone, tableFull, colours, colourNames),
+                Table("table_mini", "Mini table", "1.8 × 0.9 m table for juniors and beginners. Needs less space.", 180, 1, 0.9f, 0.5f, mini, miniZone, tableMini, colours, colourNames),
+                Equip("barrier", "Separator", "1.5 m court barrier. Drag to build a line.", 25, new Vector2Int(3, 1), 1, EquipmentCategory.Separator, barrier),
+                Comfort(Equip("scorer_desk", "Scorer's desk", "Umpire desk with a flip scoreboard.", 60, new Vector2Int(2, 2), 1, EquipmentCategory.Furniture, desk), 0.5f),
+                Comfort(Equip("bench", "Spectator bench", "Seating for parents and waiting players.", 120, new Vector2Int(5, 1), 2, EquipmentCategory.Furniture, bench), 1f),
+                Comfort(Equip("ball_basket", "Ball basket", "Multiball basket on a stand.", 150, new Vector2Int(2, 2), 3, EquipmentCategory.Furniture, basket), 1f),
+            };
+
+            var catalog = AssetDatabase.LoadAssetAtPath<EquipmentCatalog>(CatalogPath);
+            if (catalog == null)
+            {
+                catalog = ScriptableObject.CreateInstance<EquipmentCatalog>();
+                AssetDatabase.CreateAsset(catalog, CatalogPath);
+            }
+            catalog.items = items; // the legacy court_ittf kit is no longer sold (saves convert it, DR-012)
+            EditorUtility.SetDirty(catalog);
+            AssetDatabase.SaveAssets();
+            return catalog;
+        }
+
+        static EquipmentDefinition Table(string id, string name, string description, int price, int minLevel, float quality,
+                                         float capacityFactor, Vector2Int footprint, Vector2Int[] zones, GameObject prefab,
+                                         List<Material> colours, List<string> colourNames)
+        {
+            var def = Equip(id, name, description, price, footprint, minLevel, EquipmentCategory.Table, prefab, d =>
+            {
+                d.quality = quality;
+                d.capacityFactor = capacityFactor;
+            });
+            def.zoneOptimal = zones[0];
+            def.zoneMedium = zones[1];
+            def.zoneSmall = zones[2];
+            def.colorOptions = new List<Material>(colours);
+            def.colorNames = new List<string>(colourNames);
+            EditorUtility.SetDirty(def);
+            return def;
+        }
+
+        /// <summary>
+        /// Creates the definition on first build (name, price, level and <paramref name="onCreate"/> values are then
+        /// tuned in the asset); always refreshes structural data: category, footprint, prefab.
+        /// </summary>
+        static EquipmentDefinition Equip(string id, string displayName, string description, int price, Vector2Int footprint,
+                                         int minLevel, EquipmentCategory category, GameObject prefab,
+                                         System.Action<EquipmentDefinition> onCreate = null)
+        {
+            string path = $"{EquipmentDataFolder}/Equipment_{id}.asset";
+            var def = AssetDatabase.LoadAssetAtPath<EquipmentDefinition>(path);
+            if (def == null)
+            {
+                def = ScriptableObject.CreateInstance<EquipmentDefinition>();
+                def.id = id;
+                def.displayName = displayName;
+                def.description = description;
+                def.price = price;
+                def.minHallLevel = minLevel;
+                onCreate?.Invoke(def);
+                AssetDatabase.CreateAsset(def, path);
+            }
+            def.category = category;
+            def.footprint = footprint;
+            def.prefab = prefab;
+            EditorUtility.SetDirty(def);
+            return def;
+        }
+
+        /// <summary>Sets comfort the first time (0 = never tuned); keeps later tuning.</summary>
+        static EquipmentDefinition Comfort(EquipmentDefinition def, float comfort)
+        {
+            if (def.comfort <= 0f) { def.comfort = comfort; EditorUtility.SetDirty(def); }
+            return def;
+        }
+
+        static GameObject SavePrefab(string name, System.Action<Transform> build)
+        {
+            var go = new GameObject(name);
+            build(go.transform);
+            // Placed at runtime and movable: no static batching flags.
+            foreach (var tr in go.GetComponentsInChildren<Transform>(true))
+                GameObjectUtility.SetStaticEditorFlags(tr.gameObject, 0);
+            go.AddComponent<PlacedItemView>();
+            var prefab = PrefabUtility.SaveAsPrefabAsset(go, $"{PrefabFolder}/{name}.prefab");
+            Object.DestroyImmediate(go);
+            return prefab;
+        }
+
+        static void AddObstacle(GameObject go, Vector3 center, Vector3 size)
+        {
+            var o = go.AddComponent<UnityEngine.AI.NavMeshObstacle>();
+            o.shape = UnityEngine.AI.NavMeshObstacleShape.Box;
+            o.center = center;
+            o.size = size;
+            o.carving = true;
+            o.carveOnlyStationary = true;
+        }
+
+        /// <summary>Grid covers the hall floor with a 0.5 m wall margin; the west door keeps a 2 × 2 m clearance.</summary>
+        static void ConfigureHallGrid(TrainingHallView hall, EquipmentCatalog catalog)
+        {
+            hall.gridOrigin = new Vector3(-HallLength / 2f + 0.5f, 0f, -HallWidth / 2f + 0.5f);
+            hall.gridSize = new Vector2Int(Mathf.RoundToInt((HallLength - 1f) / HallLayout.CellSize),
+                                           Mathf.RoundToInt((HallWidth - 1f) / HallLayout.CellSize));
+            int doorZ = Mathf.RoundToInt((HallWidth / 2f - 0.5f) / HallLayout.CellSize); // grid row of z = 0
+            hall.blockedAreas = new List<GridRect> { new GridRect(0, doorZ - 2, 4, 4) };
+            // Starter court in the north-west (x -9.5..-0.5, z 1..6), clear of the entrance: club table + 16 separators.
+            hall.starterItems = new List<TrainingHallView.StarterItem>();
+            foreach (var piece in CourtKitLayout.Expand(2, doorZ + 2, 0))
+                hall.starterItems.Add(new TrainingHallView.StarterItem
+                {
+                    equipment = catalog.Find(piece.equipmentId),
+                    cell = new Vector2Int(piece.x, piece.y),
+                    rotation = piece.rotation,
+                });
+            hall.zoneMaterial = _mats["ZoneOptimal"];
+            hall.zoneMediumMaterial = _mats["ZoneMedium"];
+            hall.zoneSmallMaterial = _mats["ZoneSmall"];
+        }
+
+        static void SetupGameSystems(TrainingHallView hall, EquipmentCatalog catalog)
+        {
+            var systems = GameObject.Find("GameSystems");
+            if (systems == null)
+            {
+                systems = new GameObject("GameSystems");
+                Undo.RegisterCreatedObjectUndo(systems, "Game Systems");
+            }
+            // Pre-M1 scenes carried GameClock/Economy singletons; those scripts no longer exist.
+            int removed = GameObjectUtility.RemoveMonoBehavioursWithMissingScript(systems);
+            if (removed > 0) Debug.Log($"[Trainoro] Removed {removed} missing script(s) from GameSystems.");
+
+            var boot = systems.GetComponent<GameBootstrap>();
+            if (boot == null) boot = systems.AddComponent<GameBootstrap>();
+            var ui = systems.GetComponent<TrainingHallUI>();
+            if (ui == null) ui = systems.AddComponent<TrainingHallUI>();
+            var build = systems.GetComponent<BuildModeController>();
+            if (build == null) build = systems.AddComponent<BuildModeController>();
+            var buildUi = systems.GetComponent<BuildUI>();
+            if (buildUi == null) buildUi = systems.AddComponent<BuildUI>();
+
+            build.ghostValid = _mats["GhostValid"];
+            build.ghostMedium = _mats["GhostMedium"];
+            build.ghostSmall = _mats["GhostSmall"];
+            build.ghostInvalid = _mats["GhostInvalid"];
+            build.zoneOptimal = _mats["ZoneOptimal"];
+            build.zoneMedium = _mats["ZoneMedium"];
+            build.zoneSmall = _mats["ZoneSmall"];
+            ui.hall = hall;
+            ui.build = build;
+            boot.ui = ui;
+            boot.build = build;
+            boot.buildUI = buildUi;
+            boot.catalog = catalog;
+            EditorUtility.SetDirty(boot);
+        }
+
+        // ------------------------------------------------------------------ Shell
+
+        static void BuildShell(Transform shell)
+        {
+            float hx = HallLength / 2f, hz = HallWidth / 2f, h = HallHeight;
+
+            // Exterior ground + wooden base floor + sports floor (split for per-object light limits)
+            Box("Ground", shell, new Vector3(0, -0.11f, 0), new Vector3(60, 0.02f, 60), "Ground");
+            Box("BaseFloor", shell, new Vector3(0, -0.05f, 0), new Vector3(HallLength, 0.1f, HallWidth), "Wood");
+            var floor = Child("SportsFloor", shell);
+            float fx = SportsFloorLength / 4f, fz = SportsFloorWidth / 4f;
+            int n = 0;
+            foreach (var sx in new[] { -1, 1 })
+                foreach (var sz in new[] { -1, 1 })
+                    Box($"FloorTile_{++n}", floor, new Vector3(sx * fx, 0.005f, sz * fz),
+                        new Vector3(SportsFloorLength / 2f, 0.01f, SportsFloorWidth / 2f), "SportsFloor");
+
+            var walls = Child("Walls", shell);
+            // North wall (z+), facing -Z
+            WallQuad("Wall_North", walls, new Vector3(0, h / 2, hz), HallLength, h, Vector3.back, "Wall");
+            WallQuad("Wainscot_North", walls, new Vector3(0, 0.6f, hz - 0.01f), HallLength, 1.2f, Vector3.back, "Wainscot");
+            // East wall (x+), facing -X
+            WallQuad("Wall_East", walls, new Vector3(hx, h / 2, 0), HallWidth, h, Vector3.left, "Wall");
+            WallQuad("Wainscot_East", walls, new Vector3(hx - 0.01f, 0.6f, 0), HallWidth, 1.2f, Vector3.left, "Wainscot");
+
+            // West wall (x-) with door opening at z = 0
+            const float doorW = 2.2f, doorH = 2.5f;
+            float segW = (HallWidth - doorW) / 2f;
+            float segC = doorW / 2f + segW / 2f;
+            WallQuad("Wall_West_A", walls, new Vector3(-hx, h / 2, -segC), segW, h, Vector3.right, "Wall");
+            WallQuad("Wall_West_B", walls, new Vector3(-hx, h / 2, segC), segW, h, Vector3.right, "Wall");
+            WallQuad("Wall_West_Lintel", walls, new Vector3(-hx, doorH + (h - doorH) / 2, 0), doorW, h - doorH, Vector3.right, "Wall");
+            WallQuad("Wainscot_West_A", walls, new Vector3(-hx + 0.01f, 0.6f, -segC), segW, 1.2f, Vector3.right, "Wainscot");
+            WallQuad("Wainscot_West_B", walls, new Vector3(-hx + 0.01f, 0.6f, segC), segW, 1.2f, Vector3.right, "Wainscot");
+            var door = Child("DoorFrame", walls);
+            Box("Jamb_L", door, new Vector3(-hx, doorH / 2, -doorW / 2 - 0.05f), new Vector3(0.2f, doorH, 0.1f), "Metal");
+            Box("Jamb_R", door, new Vector3(-hx, doorH / 2, doorW / 2 + 0.05f), new Vector3(0.2f, doorH, 0.1f), "Metal");
+            Box("Head", door, new Vector3(-hx, doorH + 0.05f, 0), new Vector3(0.2f, 0.1f, doorW + 0.2f), "Metal");
+            var leaf = Box("DoorLeaf", door, Vector3.zero, new Vector3(0.05f, doorH - 0.05f, doorW / 2f - 0.02f), "Wood");
+            // Leaf hinged at the -z jamb, opened ~70 degrees into the hall
+            leaf.transform.localRotation = Quaternion.Euler(0, 70f, 0);
+            Box("DoorLeaf_Closed", door, new Vector3(-hx, (doorH - 0.05f) / 2f, doorW / 4f), new Vector3(0.05f, doorH - 0.05f, doorW / 2f - 0.02f), "Wood");
+            leaf.transform.localPosition = new Vector3(-hx, (doorH - 0.05f) / 2f, -doorW / 2f)
+                                           + leaf.transform.localRotation * new Vector3(0, 0, (doorW / 2f - 0.02f) / 2f);
+
+            // South wall (z-) with window band 1.2 - 4.0 m
+            const float winBottom = 1.2f, winTop = 4.0f;
+            WallQuad("Wall_South_Lower", walls, new Vector3(0, winBottom / 2, -hz), HallLength, winBottom, Vector3.forward, "Wainscot");
+            WallQuad("Wall_South_Upper", walls, new Vector3(0, winTop + (h - winTop) / 2, -hz), HallLength, h - winTop, Vector3.forward, "Wall");
+            var windows = Child("Windows", walls);
+            var glass = WallQuad("Glass", windows, new Vector3(0, (winBottom + winTop) / 2, -hz), HallLength, winTop - winBottom, Vector3.forward, "Glass");
+            glass.GetComponent<MeshRenderer>().shadowCastingMode = ShadowCastingMode.Off;
+            Box("Sill", windows, new Vector3(0, winBottom, -hz + 0.08f), new Vector3(HallLength, 0.04f, 0.18f), "Metal");
+            Box("Transom", windows, new Vector3(0, winTop, -hz), new Vector3(HallLength, 0.08f, 0.1f), "Metal");
+            int mullions = 11;
+            for (int i = 0; i <= mullions; i++)
+            {
+                float x = -hx + i * (HallLength / mullions);
+                Box($"Mullion_{i}", windows, new Vector3(x, (winBottom + winTop) / 2, -hz),
+                    new Vector3(0.1f, winTop - winBottom, 0.1f), "Metal");
+            }
+
+            // Ceiling (faces down) + skirting
+            WallQuad("Ceiling", shell, new Vector3(0, h, 0), HallLength, HallWidth, Vector3.down, "Ceiling");
+        }
+
+        // ------------------------------------------------------------------ Courts
+
+        /// <summary>Table of the given size centred on the origin, long side along X. The top follows the item colour.</summary>
+        static void BuildTable(Transform t, float length, float width)
+        {
+            float hl = length / 2f, hw = width / 2f, top = TableHeight;
+
+            var topGo = Box("Top", t, new Vector3(0, top - TableThickness / 2, 0), new Vector3(length, TableThickness, width), "TableTop");
+            topGo.AddComponent<ColorableRenderer>();
+
+            // Lines (2 cm edges, 3 mm centre), raised 0.2 mm above the top
+            var lines = Child("Lines", t);
+            float ly = top + 0.0012f;
+            const float lh = 0.002f;
+            Box("Side_L", lines, new Vector3(0, ly, hw - 0.01f), new Vector3(length, lh, 0.02f), "White", false);
+            Box("Side_R", lines, new Vector3(0, ly, -hw + 0.01f), new Vector3(length, lh, 0.02f), "White", false);
+            Box("End_A", lines, new Vector3(hl - 0.01f, ly, 0), new Vector3(0.02f, lh, width), "White", false);
+            Box("End_B", lines, new Vector3(-hl + 0.01f, ly, 0), new Vector3(0.02f, lh, width), "White", false);
+            Box("Centre", lines, new Vector3(0, ly, 0), new Vector3(length - 0.04f, lh, 0.003f), "White", false);
+
+            // Undercarriage: apron frame, 8 legs, braces, castors
+            var frame = Child("Undercarriage", t);
+            float apronY = top - TableThickness - 0.03f;
+            Box("Apron_L", frame, new Vector3(0, apronY, hw - 0.12f), new Vector3(length - 0.2f, 0.06f, 0.03f), "Metal", false);
+            Box("Apron_R", frame, new Vector3(0, apronY, -hw + 0.12f), new Vector3(length - 0.2f, 0.06f, 0.03f), "Metal", false);
+            float legH = apronY - 0.08f;
+            int leg = 0;
+            foreach (var x in new[] { -0.42f * length, -0.09f * length, 0.09f * length, 0.42f * length })
+            {
+                foreach (var z in new[] { -hw + 0.15f, hw - 0.15f })
+                {
+                    Box($"Leg_{++leg}", frame, new Vector3(x, 0.08f + legH / 2, z), new Vector3(0.045f, legH, 0.045f), "Metal");
+                    Cylinder($"Castor_{leg}", frame, new Vector3(x, 0.04f, z), new Vector3(0.07f, 0.015f, 0.07f),
+                        Quaternion.Euler(90, 0, 0), "Rubber");
+                }
+                Box($"Brace_{x:0.00}", frame, new Vector3(x, 0.25f, 0), new Vector3(0.03f, 0.03f, width - 0.3f), "Metal", false);
+            }
+
+            // Net assembly at x = 0
+            var net = Child("Net", t);
+            float netZ = hw + NetOverhang;
+            float netW = width + 2 * NetOverhang; // 1.83 m
+            Box("Mesh", net, new Vector3(0, top + NetHeight / 2, 0), new Vector3(0.004f, NetHeight, netW), "Net");
+            Box("TopTape", net, new Vector3(0, top + NetHeight - 0.0075f, 0), new Vector3(0.006f, 0.015f, netW), "White", false);
+            foreach (var s in new[] { -1, 1 })
+            {
+                Box($"Post_{(s > 0 ? "L" : "R")}", net, new Vector3(0, top + NetHeight / 2, s * netZ), new Vector3(0.025f, NetHeight + 0.01f, 0.025f), "Metal", false);
+                Box($"Clamp_{(s > 0 ? "L" : "R")}", net, new Vector3(0, top - 0.02f, s * (hw + 0.04f)), new Vector3(0.05f, 0.06f, 0.1f), "Metal", false);
+            }
+        }
+
+        static void Barrier(Transform parent, string name, Vector3 pos, float yRot)
+        {
+            var b = Child(name, parent);
+            b.localPosition = pos;
+            b.localRotation = Quaternion.Euler(0, yRot, 0);
+            Box("Panel", b, new Vector3(0, BarrierHeight / 2 + 0.02f, 0), new Vector3(BarrierLength - 0.02f, BarrierHeight - 0.04f, 0.03f), "Barrier");
+            Box("Stripe", b, new Vector3(0, BarrierHeight - 0.12f, 0), new Vector3(BarrierLength - 0.04f, 0.04f, 0.032f), "White", false);
+            foreach (var s in new[] { -1, 1 })
+                Box($"Foot_{s}", b, new Vector3(s * (BarrierLength / 2f - 0.15f), 0.015f, 0), new Vector3(0.04f, 0.03f, 0.35f), "Rubber", false);
+        }
+
+        static void BuildScoreboard(Transform t, Vector2 c)
+        {
+            // Umpire-side table on the outer long side, facing the table
+            float outer = Mathf.Sign(c.y);
+            t.localPosition = new Vector3(0, 0, outer * (TableWidth / 2f + 0.9f));
+            t.localRotation = Quaternion.Euler(0, outer > 0 ? 180f : 0f, 0);
+            Box("Desk", t, new Vector3(0, 0.7f, 0), new Vector3(0.7f, 0.03f, 0.4f), "Wood");
+            foreach (var x in new[] { -0.3f, 0.3f })
+                foreach (var z in new[] { -0.15f, 0.15f })
+                    Box($"Leg_{x}_{z}", t, new Vector3(x, 0.345f, z), new Vector3(0.03f, 0.69f, 0.03f), "Metal", false);
+            var board = Child("FlipBoard", t);
+            board.localPosition = new Vector3(0, 0.715f, 0);
+            board.localRotation = Quaternion.Euler(-15f, 0, 0);
+            Box("Body", board, new Vector3(0, 0.13f, 0), new Vector3(0.4f, 0.26f, 0.04f), "Rubber", false);
+            Box("Score_A", board, new Vector3(-0.1f, 0.14f, 0.021f), new Vector3(0.15f, 0.18f, 0.005f), "White", false);
+            Box("Score_B", board, new Vector3(0.1f, 0.14f, 0.021f), new Vector3(0.15f, 0.18f, 0.005f), "Banner", false);
+        }
+
+        // ------------------------------------------------------------------ Furniture
+
+        static void BuildFurniture(Transform f)
+        {
+            // Club banner on the east wall (unlocks at level 5)
+            float hx = HallLength / 2f;
+            var banner = Child("ClubBanner", f);
+            WallQuad("Banner", banner, new Vector3(hx - 0.02f, 4.2f, 0), 6f, 1.6f, Vector3.left, "Banner");
+            WallQuad("Stripe", banner, new Vector3(hx - 0.025f, 3.65f, 0), 6f, 0.12f, Vector3.left, "White");
+        }
+
+        /// <summary>2.2 m bench centred on the origin, long side along X.</summary>
+        static void BuildBench(Transform bench)
+        {
+            Box("Seat", bench, new Vector3(0, 0.44f, 0), new Vector3(2.2f, 0.04f, 0.38f), "Wood");
+            foreach (var lx in new[] { -0.95f, 0.95f })
+                Box($"Leg_{lx}", bench, new Vector3(lx, 0.21f, 0), new Vector3(0.05f, 0.42f, 0.34f), "Metal", false);
+        }
+
+        /// <summary>Ball basket on a stand, centred on the origin.</summary>
+        static void BuildBasket(Transform basket)
+        {
+            Cylinder("Bowl", basket, new Vector3(0, 0.75f, 0), new Vector3(0.45f, 0.12f, 0.45f), Quaternion.identity, "Metal");
+            Box("Pole", basket, new Vector3(0, 0.33f, 0), new Vector3(0.03f, 0.66f, 0.03f), "Metal", false);
+            Cylinder("Foot", basket, new Vector3(0, 0.02f, 0), new Vector3(0.4f, 0.02f, 0.4f), Quaternion.identity, "Rubber", false);
+            Balls(basket, new Vector3(0, 0.86f, 0), 0.19f, 40, 2);
+        }
+
+        static void Balls(Transform parent, Vector3 center, float radius, int count, int seed, bool flat = false)
+        {
+            var g = Child("Balls", parent);
+            var rng = new System.Random(seed);
+            for (int i = 0; i < count; i++)
+            {
+                float a = (float)rng.NextDouble() * Mathf.PI * 2f;
+                float r = Mathf.Sqrt((float)rng.NextDouble()) * radius;
+                float y = flat ? 0f : (float)rng.NextDouble() * 0.05f;
+                var p = center + new Vector3(Mathf.Cos(a) * r, y, Mathf.Sin(a) * r);
+                var ball = Primitive(PrimitiveType.Sphere, $"Ball_{i}", g, p, Vector3.one * 0.04f, Quaternion.identity, "Ball", false);
+                ball.GetComponent<MeshRenderer>().shadowCastingMode = ShadowCastingMode.Off;
+            }
+        }
+
+        // ------------------------------------------------------------------ Lighting
+
+        static void BuildLighting(Transform l)
+        {
+            int i = 0;
+            foreach (var c in CourtCenters)
+            {
+                i++;
+                foreach (var s in new[] { -1, 1 })
+                {
+                    var panel = WallQuad($"LightPanel_{i}_{(s > 0 ? "B" : "A")}", l,
+                        new Vector3(c.x + s * 1.1f, HallHeight - 0.02f, c.y), 1.2f, 0.6f, Vector3.down, "LightPanel");
+                    panel.GetComponent<MeshRenderer>().shadowCastingMode = ShadowCastingMode.Off;
+                    Object.DestroyImmediate(panel.GetComponent<Collider>());
+                }
+
+                var go = new GameObject($"CourtLight_{i}");
+                go.transform.SetParent(l, false);
+                go.transform.localPosition = new Vector3(c.x, HallHeight - 0.1f, c.y);
+                go.transform.localRotation = Quaternion.Euler(90, 0, 0);
+                var light = go.AddComponent<Light>();
+                light.type = LightType.Spot;
+                light.spotAngle = 120f;
+                light.innerSpotAngle = 60f;
+                light.range = 14f;
+                light.intensity = 45f;
+                light.color = new Color(1f, 0.97f, 0.92f);
+                light.shadows = LightShadows.Soft;
+            }
+
+            // Fill light near the aisle to lift wall/ceiling shadows
+            var fill = new GameObject("AisleFill");
+            fill.transform.SetParent(l, false);
+            fill.transform.localPosition = new Vector3(0, HallHeight - 2.5f, 0);
+            var fl = fill.AddComponent<Light>();
+            fl.type = LightType.Point;
+            fl.range = 16f;
+            fl.intensity = 8f;
+            fl.color = new Color(1f, 0.96f, 0.9f);
+            fl.shadows = LightShadows.None;
+        }
+
+        static void SetupEnvironment()
+        {
+            // Sun through the south windows
+            Light sun = null;
+            foreach (var lt in Object.FindObjectsByType<Light>(FindObjectsSortMode.None))
+                if (lt.type == LightType.Directional) { sun = lt; break; }
+            if (sun == null)
+            {
+                var go = new GameObject("Directional Light");
+                Undo.RegisterCreatedObjectUndo(go, "Sun");
+                sun = go.AddComponent<Light>();
+                sun.type = LightType.Directional;
+            }
+            sun.transform.rotation = Quaternion.Euler(32f, 20f, 0f);
+            sun.intensity = 1.6f;
+            sun.color = new Color(1f, 0.95f, 0.85f);
+            sun.shadows = LightShadows.Soft;
+
+            RenderSettings.ambientMode = AmbientMode.Trilight;
+            RenderSettings.ambientSkyColor = new Color(0.42f, 0.44f, 0.48f);
+            RenderSettings.ambientEquatorColor = new Color(0.34f, 0.32f, 0.3f);
+            RenderSettings.ambientGroundColor = new Color(0.2f, 0.14f, 0.12f);
+
+            if (Object.FindFirstObjectByType<Volume>() == null)
+            {
+                var profile = AssetDatabase.LoadAssetAtPath<VolumeProfile>(VolumeProfilePath);
+                if (profile != null)
+                {
+                    var vgo = new GameObject("Global Volume");
+                    Undo.RegisterCreatedObjectUndo(vgo, "Volume");
+                    var vol = vgo.AddComponent<Volume>();
+                    vol.isGlobal = true;
+                    vol.sharedProfile = profile;
+                }
+            }
+        }
+
+        static void SetupCamera()
+        {
+            var cam = Camera.main;
+            if (cam == null)
+            {
+                var go = new GameObject("Main Camera") { tag = "MainCamera" };
+                Undo.RegisterCreatedObjectUndo(go, "Camera");
+                cam = go.AddComponent<Camera>();
+                go.AddComponent<AudioListener>();
+            }
+            cam.fieldOfView = 50f;
+            cam.nearClipPlane = 0.05f;
+
+            var orbit = cam.GetComponent<OrbitCameraController>();
+            if (orbit == null) orbit = Undo.AddComponent<OrbitCameraController>(cam.gameObject);
+            orbit.focusPoint = new Vector3(0, 0.8f, 0);
+            orbit.focusBoundsMin = new Vector2(-HallLength / 2f + 1f, -HallWidth / 2f + 1f);
+            orbit.focusBoundsMax = new Vector2(HallLength / 2f - 1f, HallWidth / 2f - 1f);
+            orbit.yaw = 25f;
+            orbit.pitch = 38f;
+            orbit.distance = 20f;
+            orbit.maxDistance = 32f;
+
+            var rot = Quaternion.Euler(orbit.pitch, orbit.yaw, 0);
+            cam.transform.SetPositionAndRotation(orbit.focusPoint - rot * Vector3.forward * orbit.distance, rot);
+        }
+
+        static void AddSceneToBuildSettings(string path)
+        {
+            var scenes = new List<EditorBuildSettingsScene>(EditorBuildSettings.scenes);
+            if (scenes.Exists(s => s.path == path)) return;
+            scenes.Insert(0, new EditorBuildSettingsScene(path, true));
+            EditorBuildSettings.scenes = scenes.ToArray();
+        }
+
+        // ------------------------------------------------------------------ Materials
+
+        static void CreateMaterials()
+        {
+            EnsureFolder(MaterialFolder);
+            _mats = new Dictionary<string, Material>
+            {
+                ["Ground"] = Mat("Ground", new Color(0.36f, 0.37f, 0.36f), 0.1f),
+                ["Wood"] = Mat("Wood", new Color(0.62f, 0.43f, 0.26f), 0.45f),
+                ["SportsFloor"] = Mat("SportsFloor", new Color(0.48f, 0.13f, 0.1f), 0.35f),
+                ["Wall"] = Mat("Wall", new Color(0.84f, 0.82f, 0.78f), 0.15f),
+                ["Wainscot"] = Mat("Wainscot", new Color(0.11f, 0.15f, 0.24f), 0.25f),
+                ["Ceiling"] = Mat("Ceiling", new Color(0.88f, 0.88f, 0.88f), 0.05f),
+                ["TableTop"] = Mat("TableTop", new Color(0.06f, 0.2f, 0.48f), 0.35f),
+                ["White"] = Mat("White", new Color(0.95f, 0.95f, 0.95f), 0.3f),
+                ["Metal"] = Mat("Metal", new Color(0.16f, 0.16f, 0.17f), 0.55f, 0.85f),
+                ["Rubber"] = Mat("Rubber", new Color(0.05f, 0.05f, 0.055f), 0.2f),
+                ["Net"] = Mat("Net", new Color(0.04f, 0.05f, 0.09f, 0.85f), 0.1f, 0f, true),
+                ["Barrier"] = Mat("Barrier", new Color(0.05f, 0.1f, 0.26f), 0.3f),
+                ["Glass"] = Mat("Glass", new Color(0.75f, 0.88f, 0.95f, 0.18f), 0.95f, 0f, true),
+                ["Ball"] = Mat("Ball", new Color(1f, 0.5f, 0.06f), 0.5f),
+                ["Banner"] = Mat("Banner", new Color(0.7f, 0.07f, 0.09f), 0.2f),
+                ["LightPanel"] = Mat("LightPanel", Color.white, 0.5f, 0f, false, new Color(1f, 0.97f, 0.92f) * 3f),
+                ["GhostValid"] = Mat("GhostValid", new Color(0.2f, 1f, 0.35f, 0.55f), 0.1f, 0f, true),
+                ["GhostInvalid"] = Mat("GhostInvalid", new Color(1f, 0.1f, 0.1f, 0.6f), 0.1f, 0f, true),
+                ["PlayZone"] = Mat("PlayZone", new Color(0.25f, 0.6f, 1f, 0.18f), 0.1f, 0f, true),
+                ["GhostMedium"] = Mat("GhostMedium", new Color(1f, 0.95f, 0.1f, 0.6f), 0.1f, 0f, true),
+                ["GhostSmall"] = Mat("GhostSmall", new Color(1f, 0.5f, 0f, 0.6f), 0.1f, 0f, true),
+                ["ZoneOptimal"] = Mat("ZoneOptimal", new Color(0.15f, 1f, 0.3f, 0.38f), 0.1f, 0f, true),
+                ["ZoneMedium"] = Mat("ZoneMedium", new Color(1f, 1f, 0.1f, 0.45f), 0.1f, 0f, true),
+                ["ZoneSmall"] = Mat("ZoneSmall", new Color(1f, 0.45f, 0f, 0.5f), 0.1f, 0f, true),
+                ["TableTop_Green"] = Mat("TableTop_Green", new Color(0.05f, 0.3f, 0.16f), 0.35f),
+                ["TableTop_Black"] = Mat("TableTop_Black", new Color(0.03f, 0.03f, 0.035f), 0.4f),
+            };
+            AssetDatabase.SaveAssets();
+        }
+
+        static Material Mat(string name, Color color, float smoothness, float metallic = 0f,
+                            bool transparent = false, Color? emission = null)
+        {
+            string path = $"{MaterialFolder}/{name}.mat";
+            var mat = AssetDatabase.LoadAssetAtPath<Material>(path);
+            if (mat == null)
+            {
+                mat = new Material(Shader.Find("Universal Render Pipeline/Lit"));
+                AssetDatabase.CreateAsset(mat, path);
+            }
+            mat.SetColor("_BaseColor", color);
+            mat.SetFloat("_Smoothness", smoothness);
+            mat.SetFloat("_Metallic", metallic);
+
+            if (transparent)
+            {
+                mat.SetFloat("_Surface", 1f);
+                mat.SetFloat("_Blend", 0f);
+                mat.SetFloat("_SrcBlend", (float)BlendMode.SrcAlpha);
+                mat.SetFloat("_DstBlend", (float)BlendMode.OneMinusSrcAlpha);
+                mat.SetFloat("_ZWrite", 0f);
+                mat.EnableKeyword("_SURFACE_TYPE_TRANSPARENT");
+                mat.renderQueue = (int)RenderQueue.Transparent;
+                mat.SetOverrideTag("RenderType", "Transparent");
+            }
+            else
+            {
+                mat.SetFloat("_Surface", 0f);
+                mat.SetFloat("_SrcBlend", (float)BlendMode.One);
+                mat.SetFloat("_DstBlend", (float)BlendMode.Zero);
+                mat.SetFloat("_ZWrite", 1f);
+                mat.DisableKeyword("_SURFACE_TYPE_TRANSPARENT");
+                mat.renderQueue = -1;
+                mat.SetOverrideTag("RenderType", "Opaque");
+            }
+
+            if (emission.HasValue)
+            {
+                mat.EnableKeyword("_EMISSION");
+                mat.SetColor("_EmissionColor", emission.Value);
+                mat.globalIlluminationFlags = MaterialGlobalIlluminationFlags.RealtimeEmissive;
+            }
+            else
+            {
+                mat.DisableKeyword("_EMISSION");
+                mat.SetColor("_EmissionColor", Color.black);
+            }
+            EditorUtility.SetDirty(mat);
+            return mat;
+        }
+
+        static void EnsureFolder(string path)
+        {
+            if (AssetDatabase.IsValidFolder(path)) return;
+            string parent = System.IO.Path.GetDirectoryName(path).Replace('\\', '/');
+            EnsureFolder(parent);
+            AssetDatabase.CreateFolder(parent, System.IO.Path.GetFileName(path));
+        }
+
+        // ------------------------------------------------------------------ Helpers
+
+        static Transform Child(string name, Transform parent)
+        {
+            var go = new GameObject(name);
+            go.transform.SetParent(parent, false);
+            return go.transform;
+        }
+
+        static GameObject Box(string name, Transform parent, Vector3 pos, Vector3 size, string mat, bool collider = true)
+            => Primitive(PrimitiveType.Cube, name, parent, pos, size, Quaternion.identity, mat, collider);
+
+        static GameObject Cylinder(string name, Transform parent, Vector3 pos, Vector3 scale, Quaternion rot, string mat, bool collider = true)
+            => Primitive(PrimitiveType.Cylinder, name, parent, pos, scale, rot, mat, collider);
+
+        /// <summary>Quad whose visible face points along <paramref name="normal"/>. Casts two-sided shadows.</summary>
+        static GameObject WallQuad(string name, Transform parent, Vector3 pos, float width, float height, Vector3 normal, string mat)
+        {
+            Vector3 up = Mathf.Abs(Vector3.Dot(normal, Vector3.up)) > 0.9f ? Vector3.forward : Vector3.up;
+            var go = Primitive(PrimitiveType.Quad, name, parent, pos, new Vector3(width, height, 1f),
+                Quaternion.LookRotation(-normal, up), mat, true);
+            go.GetComponent<MeshRenderer>().shadowCastingMode = ShadowCastingMode.TwoSided;
+            return go;
+        }
+
+        static GameObject Primitive(PrimitiveType type, string name, Transform parent, Vector3 pos, Vector3 scale,
+                                    Quaternion rot, string mat, bool collider)
+        {
+            var go = GameObject.CreatePrimitive(type);
+            go.name = name;
+            go.transform.SetParent(parent, false);
+            go.transform.localPosition = pos;
+            go.transform.localRotation = rot;
+            go.transform.localScale = scale;
+            go.GetComponent<MeshRenderer>().sharedMaterial = _mats[mat];
+            if (!collider) Object.DestroyImmediate(go.GetComponent<Collider>());
+            if (mat != "Ball") GameObjectUtility.SetStaticEditorFlags(go, StaticEditorFlags.BatchingStatic);
+            return go;
+        }
+    }
+}

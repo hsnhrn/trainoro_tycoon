@@ -1,0 +1,31 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 2efd9db96d0243dfea815a9a6c1c1f9e, type: 3}
+  m_Name: Equipment_ball_basket
+  m_EditorClassIdentifier: Trainoro.Runtime::Trainoro.EquipmentDefinition
+  id: ball_basket
+  displayName: Ball basket
+  description: Multiball basket on a stand.
+  category: 0
+  price: 150
+  sellRefund: 0.5
+  footprint: {x: 2, y: 2}
+  zoneOptimal: {x: 0, y: 0}
+  zoneMedium: {x: 0, y: 0}
+  zoneSmall: {x: 0, y: 0}
+  minHallLevel: 3
+  capacityFactor: 1
+  quality: 1
+  comfort: 1
+  prefab: {fileID: 8543882365223588025, guid: b12f1547c6316ae72a4b0bf6128ca9ed, type: 3}
+  colorOptions: []
+  colorNames: []

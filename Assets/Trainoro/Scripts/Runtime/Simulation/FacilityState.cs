@@ -1,0 +1,360 @@
+using System;
+using System.Collections.Generic;
+
+namespace Trainoro.Simulation
+{
+    /// <summary>
+    /// Simulation state of one upgradeable facility: level, placed equipment, members, visitors, happiness, prices.
+    /// Hall level sets members per table, fair prices, upkeep and which equipment can be bought; the number of tables
+    /// is limited only by space. Happiness (space, separators, comfort, value for money) drives joining, leaving and
+    /// visitors. Plain C# so it can be unit-tested and saved.
+    /// </summary>
+    public sealed class FacilityState
+    {
+        /// <summary>Stable save id. Never change it once players have saves.</summary>
+        public string Id { get; }
+        public FacilityDefinition Definition { get; }
+        public HallLayout Layout { get; }
+
+        public int Level { get; private set; }
+        public int Members { get; private set; }
+        public int UpgradeDaysLeft { get; private set; }
+        public int LastDayIncome { get; private set; }
+        public int LastDayUpkeep { get; private set; }
+        public int LastDayVisitors { get; private set; }
+        public int LastDayJoined { get; private set; }
+        public int LastDayLeft { get; private set; }
+
+        /// <summary>Daily membership fee set by the player.</summary>
+        public int MemberFee { get; private set; }
+        /// <summary>Price per drop-in visit set by the player.</summary>
+        public int VisitPrice { get; private set; }
+        public float MemberHappiness { get; private set; }
+        public float VisitorHappiness { get; private set; }
+
+        public const int MaxPrice = 100;
+        HappinessSettings Rules => Definition.happiness ?? (Definition.happiness = new HappinessSettings());
+
+        public bool IsUpgrading => UpgradeDaysLeft > 0;
+        public bool IsMaxLevel => Level >= Definition.MaxLevel;
+        public FacilityLevel Current => Definition.levels[Level - 1];
+        public FacilityLevel Next => IsMaxLevel ? null : Definition.levels[Level];
+        public int Tables => Layout.TableCount;
+
+        /// <summary>Σ floor(table capacity factor × level members-per-table).</summary>
+        public int Capacity
+        {
+            get
+            {
+                int cap = 0;
+                foreach (var i in Layout.Items) cap += TableCapacity(i.Definition);
+                return cap;
+            }
+        }
+
+        /// <summary>Capacity-weighted average table quality (1 with no tables).</summary>
+        public float AverageTableQuality
+        {
+            get
+            {
+                float sum = 0f; int cap = 0;
+                foreach (var i in Layout.Items)
+                {
+                    int c = TableCapacity(i.Definition);
+                    sum += c * i.Definition.quality;
+                    cap += c;
+                }
+                return cap > 0 ? sum / cap : 1f;
+            }
+        }
+
+        /// <summary>Fee members consider fair: level base × table quality.</summary>
+        public int FairMemberFee => RoundPrice(Current.feePerMemberPerDay * AverageTableQuality);
+        /// <summary>Visit price visitors consider fair: level base × table quality.</summary>
+        public int FairVisitPrice => RoundPrice(Current.visitPricePerVisit * AverageTableQuality);
+        public float TrainingQuality => Current.trainingQuality * AverageTableQuality;
+        /// <summary>Estimate for one day at today's members and yesterday's visitors.</summary>
+        public int NetPerDay => Members * MemberFee + LastDayVisitors * VisitPrice - Current.upkeepPerDay;
+
+        /// <summary>Current factor scores and happiness targets (computed on demand).</summary>
+        public HappinessBreakdown EvaluateHappiness()
+        {
+            var b = Happiness.Evaluate(Layout, TableCapacity, Rules);
+            Happiness.ApplyPrices(ref b, MemberFee, FairMemberFee, VisitPrice, FairVisitPrice, Rules);
+            return b;
+        }
+
+        public int TableCapacity(EquipmentDefinition def) =>
+            def != null && def.isTable ? (int)Math.Floor(def.capacityFactor * Current.membersPerTable + 1e-4) : 0;
+        public string DisplayName => Definition.facilityName;
+
+        /// <summary>Raised whenever level, members, layout or upgrade state changes.</summary>
+        public event Action Changed;
+        /// <summary>Raised when a new level finishes construction (argument: new level).</summary>
+        public event Action<int> LevelCompleted;
+
+        /// <param name="layout">Hall grid, already holding any starter items.</param>
+        public FacilityState(string id, FacilityDefinition definition, HallLayout layout, int startLevel = 1, int startMembers = 0)
+        {
+            if (string.IsNullOrWhiteSpace(id)) throw new ArgumentException("Facility id is required.", nameof(id));
+            if (definition == null) throw new ArgumentNullException(nameof(definition));
+            if (definition.levels == null || definition.levels.Count == 0)
+                throw new ArgumentException($"Facility definition '{definition.facilityName}' has no levels.", nameof(definition));
+
+            Id = id;
+            Definition = definition;
+            Layout = layout ?? throw new ArgumentNullException(nameof(layout));
+            Level = Clamp(startLevel, 1, definition.MaxLevel);
+            Members = Clamp(startMembers, 0, Capacity);
+            MemberFee = FairMemberFee;
+            VisitPrice = FairVisitPrice;
+            MemberHappiness = VisitorHappiness = Rules.startHappiness;
+        }
+
+        // ---------------------------------------------------------------- Prices
+
+        public void SetMemberFee(int fee)
+        {
+            fee = Clamp(fee, 0, MaxPrice);
+            if (fee == MemberFee) return;
+            MemberFee = fee;
+            Changed?.Invoke();
+        }
+
+        public void SetVisitPrice(int price)
+        {
+            price = Clamp(price, 0, MaxPrice);
+            if (price == VisitPrice) return;
+            VisitPrice = price;
+            Changed?.Invoke();
+        }
+
+        // ---------------------------------------------------------------- Upgrades
+
+        public bool CanUpgrade(Ledger ledger, out string reason)
+        {
+            if (IsMaxLevel) { reason = "Maximum level reached"; return false; }
+            if (IsUpgrading) { reason = $"Under construction ({UpgradeDaysLeft} days left)"; return false; }
+            if (ledger == null) { reason = "No ledger"; return false; }
+            if (!ledger.CanAfford(Next.upgradeCost))
+            {
+                reason = $"Need ${Next.upgradeCost - ledger.Money:N0} more";
+                return false;
+            }
+            reason = null;
+            return true;
+        }
+
+        public bool TryUpgrade(Ledger ledger)
+        {
+            if (!CanUpgrade(ledger, out _)) return false;
+            var next = Next;
+            if (!ledger.TrySpend(next.upgradeCost, $"Upgrade {DisplayName} to {next.title}")) return false;
+
+            if (next.constructionDays <= 0) CompleteUpgrade();
+            else UpgradeDaysLeft = next.constructionDays;
+            Changed?.Invoke();
+            return true;
+        }
+
+        void CompleteUpgrade()
+        {
+            UpgradeDaysLeft = 0;
+            Level++;
+            LevelCompleted?.Invoke(Level);
+        }
+
+        // ---------------------------------------------------------------- Equipment
+
+        /// <summary>Level and money rules for buying (ignores where it goes; space is checked on placement).</summary>
+        public bool CanBuy(EquipmentDefinition def, Ledger ledger, out string reason)
+        {
+            if (def == null) { reason = "No item"; return false; }
+            if (Level < def.minHallLevel) { reason = $"Requires hall level {def.minHallLevel}"; return false; }
+            if (ledger == null || !ledger.CanAfford(def.price))
+            {
+                reason = $"Need ${def.price - (ledger?.Money ?? 0):N0} more";
+                return false;
+            }
+            reason = null;
+            return true;
+        }
+
+        public bool TryBuy(EquipmentDefinition def, int x, int y, int rotation, Ledger ledger, out PlacedItem item, out string reason, int colorIndex = 0)
+        {
+            item = null;
+            if (!CanBuy(def, ledger, out reason)) return false;
+            var error = Layout.Check(def, x, y, rotation);
+            if (error != PlacementError.None) { reason = HallLayout.Describe(error); return false; }
+            if (!ledger.TrySpend(def.price, $"Bought {def.displayName}")) { reason = "Not enough money"; return false; }
+            Layout.TryPlace(def, x, y, rotation, out item, out _, colorIndex);
+            Changed?.Invoke();
+            return true;
+        }
+
+        /// <summary>
+        /// Buys a row of non-table items (separators). Valid, affordable segments are bought; invalid ones are skipped.
+        /// Stops when money runs out. Returns true if at least one was bought.
+        /// </summary>
+        public bool TryBuyLine(EquipmentDefinition def, IReadOnlyList<UnityEngine.Vector2Int> cells, int rotation, Ledger ledger,
+                               out int bought, out int skipped, out string reason, int colorIndex = 0)
+        {
+            bought = skipped = 0;
+            reason = null;
+            if (def == null || def.isTable) { reason = "Only separators and furniture can be placed in a line"; return false; }
+            if (Level < def.minHallLevel) { reason = $"Requires hall level {def.minHallLevel}"; return false; }
+            foreach (var c in cells)
+            {
+                if (!ledger.CanAfford(def.price)) { reason = "Not enough money for the whole line"; break; }
+                if (Layout.Check(def, c.x, c.y, rotation) != PlacementError.None) { skipped++; continue; }
+                ledger.TrySpend(def.price, $"Bought {def.displayName}");
+                Layout.TryPlace(def, c.x, c.y, rotation, out _, out _, colorIndex);
+                bought++;
+            }
+            if (bought == 0 && reason == null) reason = "No free spot along that line";
+            if (bought > 0) Changed?.Invoke();
+            return bought > 0;
+        }
+
+        /// <summary>Changes a colourable item's colour (free).</summary>
+        public bool TryRecolor(int itemId, int colorIndex)
+        {
+            if (!Layout.TryRecolor(itemId, colorIndex)) return false;
+            Changed?.Invoke();
+            return true;
+        }
+
+        public bool TryMove(int itemId, int x, int y, int rotation, out string reason)
+        {
+            if (!Layout.TryMove(itemId, x, y, rotation, out var error)) { reason = HallLayout.Describe(error); return false; }
+            reason = null;
+            Changed?.Invoke();
+            return true;
+        }
+
+        /// <summary>Sells an item for its refund value. Members above the new capacity leave at once.</summary>
+        public bool TrySell(int itemId, Ledger ledger, out int refund)
+        {
+            refund = 0;
+            if (!Layout.Remove(itemId, out var item)) return false;
+            refund = item.Definition.SellValue;
+            ledger.Add(refund, $"Sold {item.Definition.displayName}");
+            if (Members > Capacity) Members = Capacity;
+            Changed?.Invoke();
+            return true;
+        }
+
+        // ---------------------------------------------------------------- Daily tick
+
+        /// <summary>
+        /// One in-game day: construction, happiness drift, members leaving / joining, visitors (some sign up),
+        /// fees, visit income and upkeep.
+        /// </summary>
+        internal void AdvanceDay(Ledger ledger)
+        {
+            if (IsUpgrading)
+            {
+                UpgradeDaysLeft--;
+                if (UpgradeDaysLeft <= 0) CompleteUpgrade();
+            }
+
+            var rules = Rules;
+            var b = EvaluateHappiness();
+            MemberHappiness = Happiness.Drift(MemberHappiness, b.memberTarget, rules);
+            VisitorHappiness = Happiness.Drift(VisitorHappiness, b.visitorTarget, rules);
+
+            int cap = Capacity;
+            int left = Happiness.Leaves(Members, MemberHappiness, rules);
+            Members -= left;
+            if (Members > cap) { left += Members - cap; Members = cap; }
+
+            int joined = Happiness.Joins(cap - Members, Definition.memberJoinRate, MemberHappiness, rules);
+            Members += joined;
+
+            int visitors = Happiness.Visitors(cap - Members, Current.visitorDemand, VisitorHappiness, VisitPrice, FairVisitPrice);
+            int converted = Happiness.Conversions(visitors, VisitorHappiness, cap - Members, rules);
+            int memberIncome = Members * MemberFee;   // new sign-ups pay from tomorrow; today they paid a visit
+            Members += converted;
+            int visitIncome = visitors * VisitPrice;
+
+            LastDayJoined = joined + converted;
+            LastDayLeft = left;
+            LastDayVisitors = visitors;
+            LastDayIncome = memberIncome + visitIncome;
+            LastDayUpkeep = Current.upkeepPerDay;
+            ledger.Add(memberIncome, $"{DisplayName} membership fees");
+            if (visitIncome != 0) ledger.Add(visitIncome, $"{DisplayName} visitors");
+            ledger.Add(-LastDayUpkeep, $"{DisplayName} upkeep");
+            Changed?.Invoke();
+        }
+
+        // ---------------------------------------------------------------- Save / load
+
+        public FacilitySaveData ToSaveData()
+        {
+            var data = new FacilitySaveData
+            {
+                id = Id,
+                level = Level,
+                members = Members,
+                upgradeDaysLeft = UpgradeDaysLeft,
+                lastDayIncome = LastDayIncome,
+                lastDayUpkeep = LastDayUpkeep,
+                lastDayVisitors = LastDayVisitors,
+                lastDayJoined = LastDayJoined,
+                lastDayLeft = LastDayLeft,
+                memberFee = MemberFee,
+                visitPrice = VisitPrice,
+                memberHappiness = MemberHappiness,
+                visitorHappiness = VisitorHappiness,
+                hasLayout = true,
+                nextItemId = Layout.NextId,
+            };
+            foreach (var i in Layout.Items)
+                data.items.Add(new PlacedItemSaveData { id = i.Id, equipmentId = i.Definition.id, x = i.X, y = i.Y, rotation = i.Rotation, colorIndex = i.ColorIndex });
+            return data;
+        }
+
+        /// <summary>
+        /// Applies saved values, clamped to what the current definition allows. If the save has a layout it
+        /// replaces the current one; otherwise (pre-layout saves) the starter layout is kept.
+        /// </summary>
+        internal void Restore(FacilitySaveData data, Func<string, EquipmentDefinition> equipmentLookup, List<string> warnings)
+        {
+            Level = Clamp(data.level, 1, Definition.MaxLevel);
+            UpgradeDaysLeft = IsMaxLevel ? 0 : Math.Max(0, data.upgradeDaysLeft);
+            LastDayIncome = data.lastDayIncome;
+            LastDayUpkeep = data.lastDayUpkeep;
+
+            if (data.hasLayout)
+            {
+                Layout.Clear();
+                if (data.items != null)
+                {
+                    foreach (var s in data.items)
+                    {
+                        var def = equipmentLookup?.Invoke(s.equipmentId);
+                        if (def == null) { warnings.Add($"{Id}: unknown equipment '{s.equipmentId}' skipped."); continue; }
+                        if (!Layout.TryRestore(s.id, def, s.x, s.y, s.rotation, s.colorIndex, out var error))
+                            warnings.Add($"{Id}: {def.displayName} #{s.id} could not be placed ({error}); skipped.");
+                    }
+                }
+                Layout.EnsureNextId(data.nextItemId);
+            }
+
+            Members = Clamp(data.members, 0, Capacity);
+            // Pre-v4 saves have no prices / happiness (-1): start at fair prices and the default happiness.
+            MemberFee = data.memberFee >= 0 ? Clamp(data.memberFee, 0, MaxPrice) : FairMemberFee;
+            VisitPrice = data.visitPrice >= 0 ? Clamp(data.visitPrice, 0, MaxPrice) : FairVisitPrice;
+            MemberHappiness = data.memberHappiness >= 0f ? Math.Min(100f, data.memberHappiness) : Rules.startHappiness;
+            VisitorHappiness = data.visitorHappiness >= 0f ? Math.Min(100f, data.visitorHappiness) : Rules.startHappiness;
+            LastDayVisitors = Math.Max(0, data.lastDayVisitors);
+            LastDayJoined = Math.Max(0, data.lastDayJoined);
+            LastDayLeft = Math.Max(0, data.lastDayLeft);
+            Changed?.Invoke();
+        }
+
+        static int RoundPrice(float v) => (int)Math.Round(v, MidpointRounding.AwayFromZero);
+        static int Clamp(int v, int min, int max) => v < min ? min : v > max ? max : v;
+    }
+}

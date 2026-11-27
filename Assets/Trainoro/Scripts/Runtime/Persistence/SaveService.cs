@@ -1,0 +1,175 @@
+using System;
+using System.Collections.Generic;
+using System.IO;
+using Trainoro.Simulation;
+using UnityEngine;
+
+namespace Trainoro.Persistence
+{
+    /// <summary>
+    /// JSON save files at <c>{directory}/save_{slot}.json</c>.
+    /// Writes are atomic (temp file, then replace) and keep the previous file as <c>.bak</c>;
+    /// loading falls back to the backup if the main file is missing or corrupt.
+    /// </summary>
+    public sealed class SaveService
+    {
+        public string Directory { get; }
+
+        public SaveService(string directory)
+        {
+            if (string.IsNullOrEmpty(directory)) throw new ArgumentException("Save directory is required.", nameof(directory));
+            Directory = directory;
+        }
+
+        public string GetPath(string slot) => Path.Combine(Directory, $"save_{slot}.json");
+        string BackupPath(string slot) => GetPath(slot) + ".bak";
+        string TempPath(string slot) => GetPath(slot) + ".tmp";
+
+        public bool Exists(string slot) => File.Exists(GetPath(slot)) || File.Exists(BackupPath(slot));
+
+        // ---------------------------------------------------------------- JSON
+
+        public static string ToJson(SaveData data) => JsonUtility.ToJson(data, true);
+
+        /// <summary>Parses and migrates JSON. Returns false with an error for corrupt or unsupported data.</summary>
+        public static bool TryFromJson(string json, out SaveData data, out string error)
+        {
+            data = null;
+            if (string.IsNullOrWhiteSpace(json)) { error = "Save file is empty."; return false; }
+            try
+            {
+                data = JsonUtility.FromJson<SaveData>(json);
+            }
+            catch (Exception e)
+            {
+                error = $"Save file is not valid JSON: {e.Message}";
+                return false;
+            }
+            if (data == null) { error = "Save file could not be parsed."; return false; }
+            return TryMigrate(data, out error);
+        }
+
+        static bool TryMigrate(SaveData data, out string error)
+        {
+            if (data.version < 1) { error = $"Unknown save version {data.version}."; return false; }
+            if (data.version > SaveData.CurrentVersion)
+            {
+                error = $"Save version {data.version} is newer than this game ({SaveData.CurrentVersion}).";
+                return false;
+            }
+            if (data.facilities == null) data.facilities = new List<FacilitySaveData>();
+            foreach (var f in data.facilities)
+                if (f != null && f.items == null) f.items = new List<PlacedItemSaveData>();
+
+            if (data.version == 1)
+            {
+                // v1 had no layouts; hasLayout deserializes as false so the scene's starter layout is kept.
+                data.version = 2;
+            }
+            if (data.version == 2)
+            {
+                foreach (var f in data.facilities) if (f != null) ExpandCourtKits(f);
+                data.version = 3;
+            }
+            if (data.version == 3)
+            {
+                // v3 → v4: prices and happiness did not exist. Fields missing from the JSON keep -1, which
+                // FacilityState.Restore turns into fair prices and the default happiness. Force it in case of odd data.
+                foreach (var f in data.facilities)
+                {
+                    if (f == null) continue;
+                    f.memberFee = f.visitPrice = -1;
+                    f.memberHappiness = f.visitorHappiness = -1f;
+                }
+                data.version = 4;
+            }
+            // Future: if (data.version == 4) { ...; data.version = 5; }
+            error = null;
+            return true;
+        }
+
+        /// <summary>v2 → v3: each one-piece "Table court" becomes a club table + 16 separators at the same place.</summary>
+        static void ExpandCourtKits(FacilitySaveData f)
+        {
+            int nextId = f.nextItemId;
+            foreach (var i in f.items) if (i.id >= nextId) nextId = i.id + 1;
+
+            var converted = new List<PlacedItemSaveData>(f.items.Count);
+            foreach (var item in f.items)
+            {
+                if (item.equipmentId != CourtKitLayout.LegacyKitId) { converted.Add(item); continue; }
+                bool first = true;
+                foreach (var piece in CourtKitLayout.Expand(item.x, item.y, item.rotation))
+                {
+                    converted.Add(new PlacedItemSaveData
+                    {
+                        id = first ? item.id : nextId++, // the table keeps the court's id
+                        equipmentId = piece.equipmentId,
+                        x = piece.x,
+                        y = piece.y,
+                        rotation = piece.rotation,
+                    });
+                    first = false;
+                }
+            }
+            f.items = converted;
+            f.nextItemId = nextId;
+        }
+
+        // ---------------------------------------------------------------- Files
+
+        public void Save(string slot, SaveData data)
+        {
+            if (data == null) throw new ArgumentNullException(nameof(data));
+            System.IO.Directory.CreateDirectory(Directory);
+
+            string path = GetPath(slot), tmp = TempPath(slot), bak = BackupPath(slot);
+            File.WriteAllText(tmp, ToJson(data));
+
+            if (File.Exists(path))
+            {
+                try
+                {
+                    File.Replace(tmp, path, bak);
+                    return;
+                }
+                catch (PlatformNotSupportedException) { }
+                catch (IOException) { }
+                // Fallback where File.Replace is unavailable: keep a backup, then move into place.
+                if (File.Exists(bak)) File.Delete(bak);
+                File.Move(path, bak);
+            }
+            File.Move(tmp, path);
+        }
+
+        /// <summary>Loads a slot, falling back to the backup if the main file is unreadable.</summary>
+        public bool TryLoad(string slot, out SaveData data, out string error)
+        {
+            if (TryLoadFile(GetPath(slot), out data, out error)) return true;
+            string mainError = error;
+            if (TryLoadFile(BackupPath(slot), out data, out _))
+            {
+                error = $"Main save unreadable ({mainError}); loaded backup.";
+                return true;
+            }
+            error = mainError;
+            return false;
+        }
+
+        public void Delete(string slot)
+        {
+            foreach (var p in new[] { GetPath(slot), BackupPath(slot), TempPath(slot) })
+                if (File.Exists(p)) File.Delete(p);
+        }
+
+        static bool TryLoadFile(string path, out SaveData data, out string error)
+        {
+            data = null;
+            if (!File.Exists(path)) { error = "No save file."; return false; }
+            string json;
+            try { json = File.ReadAllText(path); }
+            catch (Exception e) { error = $"Could not read save: {e.Message}"; return false; }
+            return TryFromJson(json, out data, out error);
+        }
+    }
+}
