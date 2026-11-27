@@ -1,0 +1,171 @@
+{
+    "version": 4,
+    "savedAtUtc": "2026-11-27T22:17:06.1863310Z",
+    "day": 50,
+    "money": 6374,
+    "facilities": [
+        {
+            "id": "training_hall",
+            "level": 1,
+            "members": 15,
+            "upgradeDaysLeft": 0,
+            "lastDayIncome": 150,
+            "lastDayUpkeep": 20,
+            "lastDayVisitors": 0,
+            "lastDayJoined": 0,
+            "lastDayLeft": 0,
+            "memberFee": 10,
+            "visitPrice": 15,
+            "memberHappiness": 57.878780364990237,
+            "visitorHappiness": 57.878780364990237,
+            "hasLayout": true,
+            "nextItemId": 19,
+            "items": [
+                {
+                    "id": 1,
+                    "equipmentId": "table_club",
+                    "x": 13,
+                    "y": 7,
+                    "rotation": 0,
+                    "colorIndex": 0
+                },
+                {
+                    "id": 2,
+                    "equipmentId": "barrier",
+                    "x": 2,
+                    "y": 15,
+                    "rotation": 0,
+                    "colorIndex": 0
+                },
+                {
+                    "id": 3,
+                    "equipmentId": "barrier",
+                    "x": 2,
+                    "y": 24,
+                    "rotation": 0,
+                    "colorIndex": 0
+                },
+                {
+                    "id": 4,
+                    "equipmentId": "barrier",
+                    "x": 5,
+                    "y": 15,
+                    "rotation": 0,
+                    "colorIndex": 0
+                },
+                {
+                    "id": 5,
+                    "equipmentId": "barrier",
+                    "x": 5,
+                    "y": 24,
+                    "rotation": 0,
+                    "colorIndex": 0
+                },
+                {
+                    "id": 6,
+                    "equipmentId": "barrier",
+                    "x": 6,
+                    "y": 11,
+                    "rotation": 0,
+                    "colorIndex": 0
+                },
+                {
+                    "id": 7,
+                    "equipmentId": "barrier",
+                    "x": 8,
+                    "y": 24,
+                    "rotation": 0,
+                    "colorIndex": 0
+                },
+                {
+                    "id": 8,
+                    "equipmentId": "barrier",
+                    "x": 24,
+                    "y": 16,
+                    "rotation": 0,
+                    "colorIndex": 0
+                },
+                {
+                    "id": 9,
+                    "equipmentId": "barrier",
+                    "x": 11,
+                    "y": 24,
+                    "rotation": 0,
+                    "colorIndex": 0
+                },
+                {
+                    "id": 10,
+                    "equipmentId": "barrier",
+                    "x": 11,
+                    "y": 18,
+                    "rotation": 0,
+                    "colorIndex": 0
+                },
+                {
+                    "id": 11,
+                    "equipmentId": "barrier",
+                    "x": 14,
+                    "y": 24,
+                    "rotation": 0,
+                    "colorIndex": 0
+                },
+                {
+                    "id": 12,
+                    "equipmentId": "barrier",
+                    "x": 17,
+                    "y": 15,
+                    "rotation": 0,
+                    "colorIndex": 0
+                },
+                {
+                    "id": 13,
+                    "equipmentId": "barrier",
+                    "x": 17,
+                    "y": 24,
+                    "rotation": 0,
+                    "colorIndex": 0
+                },
+                {
+                    "id": 14,
+                    "equipmentId": "barrier",
+                    "x": 2,
+                    "y": 16,
+                    "rotation": 1,
+                    "colorIndex": 0
+                },
+                {
+                    "id": 15,
+                    "equipmentId": "barrier",
+                    "x": 2,
+                    "y": 21,
+                    "rotation": 1,
+                    "colorIndex": 0
+                },
+                {
+                    "id": 16,
+                    "equipmentId": "barrier",
+                    "x": 28,
+                    "y": 20,
+                    "rotation": 1,
+                    "colorIndex": 0
+                },
+                {
+                    "id": 17,
+                    "equipmentId": "barrier",
+                    "x": 19,
+                    "y": 21,
+                    "rotation": 1,
+                    "colorIndex": 0
+                },
+                {
+                    "id": 18,
+                    "equipmentId": "table_mini",
+                    "x": 29,
+                    "y": 8,
+                    "rotation": 3,
+                    "colorIndex": 2
+                }
+            ]
+        }
+    ]
+}

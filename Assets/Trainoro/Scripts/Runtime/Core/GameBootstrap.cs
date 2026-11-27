@@ -30,6 +30,7 @@ namespace Trainoro
         public TrainingHallUI ui;
         public BuildModeController build;
         public BuildUI buildUI;
+        public ClubLifeDirector life;
 
         public ClubSimulation Simulation { get; private set; }
         public SimulationClock Clock { get; private set; }
@@ -80,6 +81,8 @@ namespace Trainoro
                 ui.Bind(Simulation, Clock, mainHall);
             }
             if (buildUI != null) buildUI.Bind(Simulation, build, catalog, mainHall, ui);
+            if (life == null) life = FindFirstObjectByType<ClubLifeDirector>();
+            if (life != null && mainHall != null) life.Bind(Simulation, Clock, mainHall);
         }
 
         void OnDestroy()

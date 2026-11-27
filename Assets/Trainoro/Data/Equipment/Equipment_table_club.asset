@@ -27,7 +27,7 @@ MonoBehaviour:
   quality: 1
   comfort: 0
   icon: {fileID: -7742809575672362298, guid: 121a0fdce2ae7b69181cd98d1c6bebae, type: 3}
-  prefab: {fileID: 5983374777317126732, guid: d63eb89b50a0fbb8a91ae3a82f8f7dbb, type: 3}
+  prefab: {fileID: 1066764057748440132, guid: af1166e98e27ef7989d1c34f9bc83b3b, type: 3}
   colorOptions:
   - {fileID: 2100000, guid: f6f65bb76dd1b92ad9ebe72c495aec69, type: 2}
   - {fileID: 2100000, guid: c763bda2f17e002649574677441805b6, type: 2}

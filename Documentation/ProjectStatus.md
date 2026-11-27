@@ -1,8 +1,8 @@
 # Project Status
-_Last updated: 2026-11-27 (M3a space tiers & happiness)_
+_Last updated: 2026-11-28 (mobile perf, M3b people, table models)_
 
 **Phase:** 2 — Technical foundations
-**Milestone:** M0 partial · M1 done · M2 done · M2.5 done · **M3a — Space tiers & happiness done** · next **M3b — NPC visuals**
+**Milestone:** M0 partial · M1 done · M2 done · M2.5 done · M3a done · **M3b — People done** · next **M4 — Coaches, players, reputation** (or M5 mobile polish)
 
 ## Done
 - 2026-11-27 **M3a — Space tiers & happiness** (DR-013): no table limit (space is the limit; charged only on successful placement); per-table space tiers green/yellow/orange/red with coloured ghosts, zone plates and hints ("reduces the space of 1 nearby table"); member + visitor happiness from space, separators, comfort and value for money; player-set member fee and visit price; drop-in visitors (pay per visit, convert when happy); hall panel shows happiness bars, causes and price steppers. Save v4. **72/72 EditMode tests pass.** Play Mode on the user's day-609 save: loads with all 4 tables optimal, happiness target 89.5; ghosts captured in all four colours; 2× fee → members leave, lowering it → recovery. A balance exploit found in that test (perfect hall could overcharge freely) was fixed. Save backed up to `_Archive/save_main_pre_m3a_backup.json` and restored afterwards.
@@ -18,7 +18,7 @@ _Last updated: 2026-11-27 (M3a space tiers & happiness)_
 - Nothing.
 
 ## Next task
-**User playtest of M3a** (build a cramped layout, change fees, watch happiness) — then **M3b — NPC visuals**: NPC pool + spawn at the entrance, NavMeshSurface (carving already on equipment), members/visitors walk to free tables in pairs, play (placeholder), leave; counts driven by the simulation (members + visitors per day).
+**User playtest on the phone** of the latest APK (shop/edit, touch, people, table models). Then either **M4 — coaches, club players, reputation** (core loop complete) or a 20-minute device soak test (thermal + stuck people, KI-031). Commit the current state first.
 
 ## Blockers / user actions needed
 2. For art milestones (M6): start Blender with the MCP addon and the MPFB Bridge server.
@@ -46,6 +46,9 @@ _Last updated: 2026-11-27 (M3a space tiers & happiness)_
 ## Change log
 | Date | Summary |
 |---|---|
+| 2026-11-28 | Distinct table models (Club / Training / Competition) in hall and shop; 80 EditMode tests; APK rebuilt |
+| 2026-11-27 | M3b people: placeholder members/visitors walk in, play rallies in pairs, wait on benches, mood bubbles, leave; runtime NavMesh; 80 EditMode tests; phone 59.9 fps with ~14 people (measured) |
+| 2026-11-27 | Mobile performance: prefab meshes merged per material, separator shadows off, mobile HDR off, shadow distance 25 m → full hall 1,139 → 336 draw calls, **59.9 fps at 60 cap** on SM-A376B (measured); DevStats CPU/GPU timings + experiments |
 | 2026-11-27 | Selection marker (cyan frame + pointer); shop cards per table colour with own picture + price (Green +10 %, Black +20 %); paid repaint; 74 EditMode tests |
 | 2026-11-27 | Touch controls (pan/pinch/twist/tilt, tap/drag), picture shop window, SHOP (top-right) vs EDIT HALL (bottom-right), zoom buttons, 30/60 FPS toggle, zone plate fix; save folder now `…/DefaultCompany/Trainoro TTC/` |
 | 2026-11-27 | First Android dev build on a real phone (Samsung SM-A376B): runs, 30 fps capped, ~250 draw calls, 131 MB; DevStats logger; app id com.trainoro.ttctycoon (placeholder), landscape |

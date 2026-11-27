@@ -26,8 +26,8 @@ _Last updated: 2026-11-27 · P0 = MVP-critical · P1 = MVP-nice / vertical slice
 | HAP-002 | Member & visitor happiness (space, separators, comfort, value) + player-set prices | M3a | P0 | done 2026-11-27 |
 | HAP-003 | Happiness history graph + "why are members leaving" alert | M4 | P1 | todo |
 | HAP-004 | Balance pass: premium pricing (1.5× fair stays stable in a maxed hall), visitor share, comfort cap | M4 | P1 | todo |
-| NPC-002 | NPC pool, spawn, NavMesh navigation | M3b | P0 | todo |
-| NPC-003 | Table occupancy & play state (members + visitors) | M3b | P0 | todo |
+| NPC-002 | NPC pool, spawn, NavMesh navigation | M3b | P0 | done 2026-11-27 |
+| NPC-003 | Table occupancy & play state (members + visitors), bench waiting, mood bubbles | M3b | P0 | done 2026-11-27 |
 | STAFF-001 | Coach hiring, wages, quality effect | M4 | P0 | todo |
 | PLAYER-001 | Club roster & skill progression | M4 | P0 | todo |
 | REP-001 | Reputation → demand | M4 | P0 | todo |
@@ -35,7 +35,7 @@ _Last updated: 2026-11-27 · P0 = MVP-critical · P1 = MVP-nice / vertical slice
 | UI-002 | Tutorial (basic) | M4 | P0 | todo |
 | MOB-001 | Touch camera & input | M5 | P0 | todo |
 | MOB-002 | Quality tiers, frame rate setting | M5 | P0 | todo |
-| MOB-003 | Android dev build + profiling | M5 | P0 | in progress — first dev APK on SM-A376B 2026-11-27 (30 fps, ~250 draw calls, 131 MB) |
+| MOB-003 | Android dev build + profiling | M5 | P0 | in progress — full hall 60 fps after mesh merge (2026-11-27); thermal 20-min run still to do |
 | UI-003 | Production UI (prefabs + TMP) | M5 | P1 | todo |
 | ART-001 | Modular hall kit (Blender) | M6 | P1 | todo |
 | ART-002 | Realistic table + net + barrier (Blender) | M6 | P1 | todo |

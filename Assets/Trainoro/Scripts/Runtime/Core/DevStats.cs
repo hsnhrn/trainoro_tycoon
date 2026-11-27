@@ -5,17 +5,22 @@ using UnityEngine;
 namespace Trainoro
 {
     /// <summary>
-    /// Development builds on a device only: every few seconds logs frame time (avg / worst), draw calls, batches,
-    /// SetPass calls and memory as one "[DevStats]" line (read with `adb logcat -s Unity`). Not created in the editor
-    /// or in release builds.
+    /// Development builds on a device only: every few seconds logs frame time (avg / worst), CPU main / render-thread
+    /// and GPU milliseconds (FrameTimingManager), draw calls, batches, SetPass calls, shadow casters and memory as one
+    /// "[DevStats]" line (read with `adb logcat -s Unity`). Launch argument <c>-targetFps N</c> overrides the frame
+    /// cap for measurements (e.g. <c>adb shell am start ... -e unity "-targetFps 60"</c>). Cost experiments (dev builds
+    /// only): <c>-exp noAddLights</c> (point/spot lights off), <c>-exp noShadows</c>, <c>-exp noGlass</c> (transparent
+    /// shell off), <c>-exp scale60</c> (render scale 0.6). Not created in the editor or in release builds.
     /// </summary>
     public sealed class DevStats : MonoBehaviour
     {
         const float Interval = 5f;
 
-        ProfilerRecorder _drawCalls, _batches, _setPass, _usedMemory, _gcMemory;
+        ProfilerRecorder _drawCalls, _batches, _setPass, _shadowCasters, _usedMemory, _gcMemory;
         float _timer, _worst;
-        int _frames;
+        int _frames, _timingSamples, _forcedFps;
+        double _cpuMain, _cpuRender, _gpu;
+        readonly FrameTiming[] _timing = new FrameTiming[1];
         readonly StringBuilder _sb = new StringBuilder(160);
 
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.AfterSceneLoad)]
@@ -32,19 +37,77 @@ namespace Trainoro
             _drawCalls = ProfilerRecorder.StartNew(ProfilerCategory.Render, "Draw Calls Count");
             _batches = ProfilerRecorder.StartNew(ProfilerCategory.Render, "Batches Count");
             _setPass = ProfilerRecorder.StartNew(ProfilerCategory.Render, "SetPass Calls Count");
+            _shadowCasters = ProfilerRecorder.StartNew(ProfilerCategory.Render, "Shadow Casters Count");
             _usedMemory = ProfilerRecorder.StartNew(ProfilerCategory.Memory, "Total Used Memory");
             _gcMemory = ProfilerRecorder.StartNew(ProfilerCategory.Memory, "GC Used Memory");
             Debug.Log($"[DevStats] device={SystemInfo.deviceModel} gpu={SystemInfo.graphicsDeviceName} api={SystemInfo.graphicsDeviceType} " +
                       $"screen={Screen.width}x{Screen.height} targetFps={Application.targetFrameRate} quality={QualitySettings.names[QualitySettings.GetQualityLevel()]}");
+            // Options come from the command line or, more reliably on Android, from <persistentDataPath>/devstats_args.txt
+            // (pushed with adb next to the save): e.g. "-targetFps 60 -exp noShadows".
+            var list = new System.Collections.Generic.List<string>(System.Environment.GetCommandLineArgs());
+            try
+            {
+                string file = System.IO.Path.Combine(Application.persistentDataPath, "devstats_args.txt");
+                if (System.IO.File.Exists(file))
+                    list.AddRange(System.IO.File.ReadAllText(file).Split(new[] { ' ', '\n', '\r', '\t' }, System.StringSplitOptions.RemoveEmptyEntries));
+            }
+            catch (System.Exception ex) { Debug.LogWarning("[DevStats] options file: " + ex.Message); }
+            var args = list.ToArray();
+            for (int i = 0; i < args.Length - 1; i++)
+            {
+                if (args[i] == "-targetFps" && int.TryParse(args[i + 1], out int fps)) _forcedFps = fps;
+                if (args[i] == "-exp") _experiments.Add(args[i + 1]);
+            }
+            Debug.Log($"[DevStats] options: targetFps={_forcedFps} experiments={string.Join(",", _experiments)}");
+            if (_experiments.Count > 0) Invoke(nameof(ApplyExperiments), 1f);
+        }
+
+        readonly System.Collections.Generic.List<string> _experiments = new System.Collections.Generic.List<string>();
+
+        /// <summary>Turns one rendering cost off at a time so device measurements show what it costs.</summary>
+        void ApplyExperiments()
+        {
+            var rp = UnityEngine.Rendering.GraphicsSettings.currentRenderPipeline;
+            foreach (var e in _experiments)
+            {
+                switch (e)
+                {
+                    case "noAddLights":
+                        foreach (var l in FindObjectsByType<Light>(FindObjectsSortMode.None))
+                            if (l.type != LightType.Directional) l.enabled = false;
+                        break;
+                    case "noShadows":
+                        foreach (var l in FindObjectsByType<Light>(FindObjectsSortMode.None)) l.shadows = LightShadows.None;
+                        break;
+                    case "noGlass":
+                        foreach (var r in FindObjectsByType<Renderer>(FindObjectsSortMode.None))
+                            if (r.sharedMaterial != null && r.sharedMaterial.renderQueue >= 3000 && r.GetComponentInParent<PlacedItemView>() == null)
+                                r.enabled = false;
+                        break;
+                    case "scale60":
+                        rp?.GetType().GetProperty("renderScale")?.SetValue(rp, 0.6f);
+                        break;
+                }
+            }
+            Debug.Log("[DevStats] experiments: " + string.Join(",", _experiments));
         }
 
         void OnDisable()
         {
-            _drawCalls.Dispose(); _batches.Dispose(); _setPass.Dispose(); _usedMemory.Dispose(); _gcMemory.Dispose();
+            _drawCalls.Dispose(); _batches.Dispose(); _setPass.Dispose(); _shadowCasters.Dispose(); _usedMemory.Dispose(); _gcMemory.Dispose();
         }
 
         void Update()
         {
+            if (_forcedFps > 0 && Application.targetFrameRate != _forcedFps) Application.targetFrameRate = _forcedFps;
+            FrameTimingManager.CaptureFrameTimings();
+            if (FrameTimingManager.GetLatestTimings(1, _timing) > 0)
+            {
+                _cpuMain += _timing[0].cpuMainThreadFrameTime;
+                _cpuRender += _timing[0].cpuRenderThreadFrameTime;
+                _gpu += _timing[0].gpuFrameTime;
+                _timingSamples++;
+            }
             float dt = Time.unscaledDeltaTime;
             _timer += dt;
             _frames++;
@@ -57,10 +120,15 @@ namespace Trainoro
                .Append(" drawCalls=").Append(_drawCalls.LastValue)
                .Append(" batches=").Append(_batches.LastValue)
                .Append(" setPass=").Append(_setPass.LastValue)
+               .Append(" shadowCasters=").Append(_shadowCasters.LastValue)
+               .Append(" cpuMainMs=").Append(_timingSamples > 0 ? (_cpuMain / _timingSamples).ToString("0.0") : "-")
+               .Append(" cpuRenderMs=").Append(_timingSamples > 0 ? (_cpuRender / _timingSamples).ToString("0.0") : "-")
+               .Append(" gpuMs=").Append(_timingSamples > 0 ? (_gpu / _timingSamples).ToString("0.0") : "-")
                .Append(" usedMB=").Append(_usedMemory.LastValue / (1024 * 1024))
                .Append(" gcMB=").Append(_gcMemory.LastValue / (1024 * 1024));
             Debug.Log(_sb.ToString());
             _timer = 0f; _frames = 0; _worst = 0f;
+            _cpuMain = _cpuRender = _gpu = 0; _timingSamples = 0;
         }
     }
 }

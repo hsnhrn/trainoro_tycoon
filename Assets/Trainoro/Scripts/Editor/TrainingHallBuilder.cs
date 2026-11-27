@@ -143,21 +143,32 @@ namespace Trainoro.EditorTools
             EnsureFolder(PrefabFolder);
             EnsureFolder(EquipmentDataFolder);
 
-            var tableFull = SavePrefab("Table_Full", t =>
+            // Three distinct full-size models so the tiers read at a glance (KI-028); mini keeps the rollaway look.
+            var tableClub = SavePrefab("Table_Club", t =>
             {
-                BuildTable(t, TableLength, TableWidth);
+                BuildTable(t, TableLength, TableWidth, TableStyle.Club);
+                AddObstacle(t.gameObject, new Vector3(0, TableHeight / 2f, 0), new Vector3(TableLength, TableHeight, TableWidth));
+            });
+            var tableTraining = SavePrefab("Table_Training", t =>
+            {
+                BuildTable(t, TableLength, TableWidth, TableStyle.Training);
+                AddObstacle(t.gameObject, new Vector3(0, TableHeight / 2f, 0), new Vector3(TableLength, TableHeight, TableWidth));
+            });
+            var tableCompetition = SavePrefab("Table_Competition", t =>
+            {
+                BuildTable(t, TableLength, TableWidth, TableStyle.Competition);
                 AddObstacle(t.gameObject, new Vector3(0, TableHeight / 2f, 0), new Vector3(TableLength, TableHeight, TableWidth));
             });
             var tableMini = SavePrefab("Table_Mini", t =>
             {
-                BuildTable(t, MiniTableLength, MiniTableWidth);
+                BuildTable(t, MiniTableLength, MiniTableWidth, TableStyle.Training);
                 AddObstacle(t.gameObject, new Vector3(0, TableHeight / 2f, 0), new Vector3(MiniTableLength, TableHeight, MiniTableWidth));
             });
             var barrier = SavePrefab("Barrier", t =>
             {
                 Barrier(t, "Panel", Vector3.zero, 0f);
                 AddObstacle(t.gameObject, new Vector3(0, BarrierHeight / 2f, 0), new Vector3(BarrierLength, BarrierHeight, 0.1f));
-            });
+            }, castShadows: false); // thin panels: shadows cost a lot on mobile (16 per court) for little visual gain
             var desk = SavePrefab("ScorerDesk", t =>
             {
                 var d = Child("Desk", t);
@@ -188,9 +199,9 @@ namespace Trainoro.EditorTools
             // Footprints in 0.5 m cells. Economy values apply on first creation only; tune them in the assets afterwards.
             var items = new List<EquipmentDefinition>
             {
-                Table("table_club", "Club table", "Solid club table for everyday training.", 400, 1, 1f, 1f, full, fullZone, tableFull, colours, colourNames),
-                Table("table_training", "Training table", "Stiffer top and truer bounce: members pay a little more.", 700, 2, 1.1f, 1f, full, fullZone, tableFull, colours, colourNames),
-                Table("table_competition", "Competition table", "ITTF-approved 25 mm top. The best training and fees.", 1200, 3, 1.25f, 1f, full, fullZone, tableFull, colours, colourNames),
+                Table("table_club", "Club table", "Solid club table for everyday training.", 400, 1, 1f, 1f, full, fullZone, tableClub, colours, colourNames),
+                Table("table_training", "Training table", "Stiffer top and truer bounce: members pay a little more.", 700, 2, 1.1f, 1f, full, fullZone, tableTraining, colours, colourNames),
+                Table("table_competition", "Competition table", "ITTF-approved 25 mm top. The best training and fees.", 1200, 3, 1.25f, 1f, full, fullZone, tableCompetition, colours, colourNames),
                 Table("table_mini", "Mini table", "1.8 × 0.9 m table for juniors and beginners. Needs less space.", 180, 1, 0.9f, 0.5f, mini, miniZone, tableMini, colours, colourNames),
                 Equip("barrier", "Separator", "1.5 m court barrier. Drag to build a line.", 25, new Vector2Int(3, 1), 1, EquipmentCategory.Separator, barrier),
                 Comfort(Equip("scorer_desk", "Scorer's desk", "Umpire desk with a flip scoreboard.", 60, new Vector2Int(2, 2), 1, EquipmentCategory.Furniture, desk), 0.5f),
@@ -358,10 +369,13 @@ namespace Trainoro.EditorTools
             return def;
         }
 
-        static GameObject SavePrefab(string name, System.Action<Transform> build)
+        const string MeshFolder = "Assets/Trainoro/Art/Meshes";
+
+        static GameObject SavePrefab(string name, System.Action<Transform> build, bool castShadows = true)
         {
             var go = new GameObject(name);
             build(go.transform);
+            MergeByMaterial(go, name, castShadows);
             // Placed at runtime and movable: no static batching flags.
             foreach (var tr in go.GetComponentsInChildren<Transform>(true))
                 GameObjectUtility.SetStaticEditorFlags(tr.gameObject, 0);
@@ -369,6 +383,79 @@ namespace Trainoro.EditorTools
             var prefab = PrefabUtility.SaveAsPrefabAsset(go, $"{PrefabFolder}/{name}.prefab");
             Object.DestroyImmediate(go);
             return prefab;
+        }
+
+        /// <summary>
+        /// Mobile draw calls: replaces the many primitive parts of an equipment prefab by one combined mesh per
+        /// material (saved under Art/Meshes), keeps the colourable part marked, and swaps the per-part colliders for one
+        /// box collider around the whole item (selection raycasts). A table goes from 34 renderers to ~5.
+        /// </summary>
+        static void MergeByMaterial(GameObject root, string name, bool castShadows)
+        {
+            var groups = new Dictionary<Material, List<CombineInstance>>();
+            var colourable = new HashSet<Material>();
+            var toWorld = root.transform.worldToLocalMatrix;
+            bool hadBounds = false;
+            var bounds = new Bounds();
+            foreach (var mf in root.GetComponentsInChildren<MeshFilter>(true))
+            {
+                var mr = mf.GetComponent<MeshRenderer>();
+                if (mr == null || mf.sharedMesh == null) continue;
+                var mat = mr.sharedMaterial;
+                if (mf.GetComponent<ColorableRenderer>() != null) colourable.Add(mat);
+                if (!groups.TryGetValue(mat, out var list)) groups[mat] = list = new List<CombineInstance>();
+                list.Add(new CombineInstance { mesh = mf.sharedMesh, transform = toWorld * mf.transform.localToWorldMatrix });
+                var b = mr.bounds;
+                b = new Bounds(root.transform.InverseTransformPoint(b.center), b.size);
+                if (!hadBounds) { bounds = b; hadBounds = true; } else bounds.Encapsulate(b);
+            }
+            if (groups.Count == 0) return;
+
+            // Remove the old parts (renderers, primitive colliders); keep components on the root (obstacles).
+            for (int i = root.transform.childCount - 1; i >= 0; i--) Object.DestroyImmediate(root.transform.GetChild(i).gameObject);
+            foreach (var c in root.GetComponents<Collider>()) Object.DestroyImmediate(c);
+
+            EnsureFolder(MeshFolder);
+            int n = 0;
+            foreach (var kv in groups)
+            {
+                var mesh = new Mesh { name = $"{name}_{n}" }; // must match the asset file name
+                int verts = 0;
+                foreach (var ci in kv.Value) verts += ci.mesh.vertexCount;
+                if (verts > 65000) mesh.indexFormat = UnityEngine.Rendering.IndexFormat.UInt32;
+                mesh.CombineMeshes(kv.Value.ToArray(), true, true);
+                mesh.RecalculateBounds();
+                string path = $"{MeshFolder}/{name}_{n++}.asset";
+                var existing = AssetDatabase.LoadAssetAtPath<Mesh>(path);
+                if (existing != null) { EditorUtility.CopySerialized(mesh, existing); Object.DestroyImmediate(mesh); mesh = existing; }
+                else AssetDatabase.CreateAsset(mesh, path);
+
+                var part = new GameObject($"Mesh_{kv.Key.name}");
+                part.transform.SetParent(root.transform, false);
+                part.AddComponent<MeshFilter>().sharedMesh = mesh;
+                var r = part.AddComponent<MeshRenderer>();
+                r.sharedMaterial = kv.Key;
+                r.shadowCastingMode = castShadows ? ShadowCastingMode.On : ShadowCastingMode.Off;
+                if (colourable.Contains(kv.Key)) part.AddComponent<ColorableRenderer>();
+            }
+            var box = root.AddComponent<BoxCollider>();
+            box.center = bounds.center;
+            box.size = bounds.size;
+        }
+
+        /// <summary>People are small: agent radius 0.25 m so 0.5 m gaps between items stay walkable.</summary>
+        static void ConfigureNavMeshAgent()
+        {
+            var assets = AssetDatabase.LoadAllAssetsAtPath("ProjectSettings/NavMeshAreas.asset");
+            if (assets == null || assets.Length == 0) return;
+            var so = new SerializedObject(assets[0]);
+            var settings = so.FindProperty("m_Settings");
+            if (settings == null || settings.arraySize == 0) return;
+            var s0 = settings.GetArrayElementAtIndex(0);
+            s0.FindPropertyRelative("agentRadius").floatValue = 0.25f;
+            s0.FindPropertyRelative("agentHeight").floatValue = 1.8f;
+            s0.FindPropertyRelative("agentClimb").floatValue = 0.25f;
+            so.ApplyModifiedPropertiesWithoutUndo();
         }
 
         static void AddObstacle(GameObject go, Vector3 center, Vector3 size)
@@ -423,6 +510,15 @@ namespace Trainoro.EditorTools
             if (build == null) build = systems.AddComponent<BuildModeController>();
             var buildUi = systems.GetComponent<BuildUI>();
             if (buildUi == null) buildUi = systems.AddComponent<BuildUI>();
+            var life = systems.GetComponent<ClubLifeDirector>();
+            if (life == null) life = systems.AddComponent<ClubLifeDirector>();
+            life.skinMaterial = _mats["Skin"];
+            life.memberShirt = _mats["ShirtMember"];
+            life.visitorShirt = _mats["ShirtVisitor"];
+            life.batMaterial = _mats["BatRubber"];
+            life.ballMaterial = _mats["Ball"];
+            EditorUtility.SetDirty(life);
+            ConfigureNavMeshAgent();
 
             build.ghostValid = _mats["GhostValid"];
             build.ghostMedium = _mats["GhostMedium"];
@@ -437,6 +533,7 @@ namespace Trainoro.EditorTools
             boot.ui = ui;
             boot.build = build;
             boot.buildUI = buildUi;
+            boot.life = life;
             boot.catalog = catalog;
             EditorUtility.SetDirty(boot);
         }
@@ -510,11 +607,14 @@ namespace Trainoro.EditorTools
         // ------------------------------------------------------------------ Courts
 
         /// <summary>Table of the given size centred on the origin, long side along X. The top follows the item colour.</summary>
-        static void BuildTable(Transform t, float length, float width)
+        enum TableStyle { Club, Training, Competition }
+
+        static void BuildTable(Transform t, float length, float width, TableStyle style)
         {
             float hl = length / 2f, hw = width / 2f, top = TableHeight;
+            float thickness = style == TableStyle.Competition ? 0.045f : style == TableStyle.Club ? 0.022f : TableThickness;
 
-            var topGo = Box("Top", t, new Vector3(0, top - TableThickness / 2, 0), new Vector3(length, TableThickness, width), "TableTop");
+            var topGo = Box("Top", t, new Vector3(0, top - thickness / 2, 0), new Vector3(length, thickness, width), "TableTop");
             topGo.AddComponent<ColorableRenderer>();
 
             // Lines (2 cm edges, 3 mm centre), raised 0.2 mm above the top
@@ -527,9 +627,50 @@ namespace Trainoro.EditorTools
             Box("End_B", lines, new Vector3(-hl + 0.01f, ly, 0), new Vector3(0.02f, lh, width), "White", false);
             Box("Centre", lines, new Vector3(0, ly, 0), new Vector3(length - 0.04f, lh, 0.003f), "White", false);
 
-            // Undercarriage: apron frame, 8 legs, braces, castors
             var frame = Child("Undercarriage", t);
-            float apronY = top - TableThickness - 0.03f;
+            if (style == TableStyle.Club) BuildClubUndercarriage(frame, length, width, top - thickness);
+            else if (style == TableStyle.Competition) BuildCompetitionUndercarriage(frame, length, width, top - thickness);
+            else BuildRollawayUndercarriage(frame, length, width, top - thickness);
+
+            BuildNet(t, top, hw, style == TableStyle.Competition ? 0.04f : 0.025f);
+        }
+
+        /// <summary>Club: four slim corner legs on flat feet, light apron — simple and cheap-looking.</summary>
+        static void BuildClubUndercarriage(Transform frame, float length, float width, float underTop)
+        {
+            float hl = length / 2f, hw = width / 2f;
+            Box("Apron_L", frame, new Vector3(0, underTop - 0.025f, hw - 0.06f), new Vector3(length - 0.1f, 0.05f, 0.02f), "Metal", false);
+            Box("Apron_R", frame, new Vector3(0, underTop - 0.025f, -hw + 0.06f), new Vector3(length - 0.1f, 0.05f, 0.02f), "Metal", false);
+            float legH = underTop - 0.02f;
+            int leg = 0;
+            foreach (var x in new[] { -hl + 0.12f, hl - 0.12f })
+                foreach (var z in new[] { -hw + 0.12f, hw - 0.12f })
+                {
+                    Box($"Leg_{++leg}", frame, new Vector3(x, 0.02f + legH / 2, z), new Vector3(0.035f, legH, 0.035f), "Metal");
+                    Box($"Foot_{leg}", frame, new Vector3(x, 0.01f, z), new Vector3(0.08f, 0.02f, 0.08f), "Rubber", false);
+                }
+        }
+
+        /// <summary>Competition: red branded skirt along both sides, two dark A-frame leg panels with wide feet.</summary>
+        static void BuildCompetitionUndercarriage(Transform frame, float length, float width, float underTop)
+        {
+            float hw = width / 2f;
+            Box("Skirt_L", frame, new Vector3(0, underTop - 0.07f, hw - 0.02f), new Vector3(length - 0.06f, 0.14f, 0.015f), "Banner", false);
+            Box("Skirt_R", frame, new Vector3(0, underTop - 0.07f, -hw + 0.02f), new Vector3(length - 0.06f, 0.14f, 0.015f), "Banner", false);
+            foreach (var x in new[] { -0.3f * length, 0.3f * length })
+            {
+                float panelH = underTop - 0.1f;
+                Box($"LegPanel_{x:0.00}", frame, new Vector3(x, 0.08f + panelH / 2, 0), new Vector3(0.09f, panelH, width - 0.55f), "Rubber");
+                Box($"Foot_{x:0.00}", frame, new Vector3(x, 0.04f, 0), new Vector3(0.5f, 0.08f, width - 0.25f), "Rubber", false);
+            }
+            Box("Spine", frame, new Vector3(0, 0.45f, 0), new Vector3(0.6f * length, 0.08f, 0.08f), "Metal", false);
+        }
+
+        /// <summary>Training / mini: rollaway frame — 8 legs, cross braces, castors.</summary>
+        static void BuildRollawayUndercarriage(Transform frame, float length, float width, float underTop)
+        {
+            float hw = width / 2f;
+            float apronY = underTop - 0.03f;
             Box("Apron_L", frame, new Vector3(0, apronY, hw - 0.12f), new Vector3(length - 0.2f, 0.06f, 0.03f), "Metal", false);
             Box("Apron_R", frame, new Vector3(0, apronY, -hw + 0.12f), new Vector3(length - 0.2f, 0.06f, 0.03f), "Metal", false);
             float legH = apronY - 0.08f;
@@ -544,8 +685,11 @@ namespace Trainoro.EditorTools
                 }
                 Box($"Brace_{x:0.00}", frame, new Vector3(x, 0.25f, 0), new Vector3(0.03f, 0.03f, width - 0.3f), "Metal", false);
             }
+        }
 
-            // Net assembly at x = 0
+        static void BuildNet(Transform t, float top, float hw, float postSize)
+        {
+            float width = hw * 2f;
             var net = Child("Net", t);
             float netZ = hw + NetOverhang;
             float netW = width + 2 * NetOverhang; // 1.83 m
@@ -553,7 +697,7 @@ namespace Trainoro.EditorTools
             Box("TopTape", net, new Vector3(0, top + NetHeight - 0.0075f, 0), new Vector3(0.006f, 0.015f, netW), "White", false);
             foreach (var s in new[] { -1, 1 })
             {
-                Box($"Post_{(s > 0 ? "L" : "R")}", net, new Vector3(0, top + NetHeight / 2, s * netZ), new Vector3(0.025f, NetHeight + 0.01f, 0.025f), "Metal", false);
+                Box($"Post_{(s > 0 ? "L" : "R")}", net, new Vector3(0, top + NetHeight / 2, s * netZ), new Vector3(postSize, NetHeight + 0.01f, postSize), "Metal", false);
                 Box($"Clamp_{(s > 0 ? "L" : "R")}", net, new Vector3(0, top - 0.02f, s * (hw + 0.04f)), new Vector3(0.05f, 0.06f, 0.1f), "Metal", false);
             }
         }
@@ -775,6 +919,10 @@ namespace Trainoro.EditorTools
                 ["ZoneOptimal"] = Mat("ZoneOptimal", new Color(0.15f, 1f, 0.3f, 0.38f), 0.1f, 0f, true),
                 ["ZoneMedium"] = Mat("ZoneMedium", new Color(1f, 1f, 0.1f, 0.45f), 0.1f, 0f, true),
                 ["ZoneSmall"] = Mat("ZoneSmall", new Color(1f, 0.45f, 0f, 0.5f), 0.1f, 0f, true),
+                ["Skin"] = Mat("Skin", new Color(0.87f, 0.68f, 0.55f), 0.25f),
+                ["ShirtMember"] = Mat("ShirtMember", new Color(0.95f, 0.45f, 0.1f), 0.2f),
+                ["ShirtVisitor"] = Mat("ShirtVisitor", new Color(0.6f, 0.62f, 0.66f), 0.2f),
+                ["BatRubber"] = Mat("BatRubber", new Color(0.75f, 0.08f, 0.08f), 0.3f),
                 ["SelectionMarker"] = Mat("SelectionMarker", new Color(0.2f, 0.95f, 1f), 0.6f, 0f, false, new Color(0.2f, 0.95f, 1f) * 2.2f),
                 ["TableTop_Green"] = Mat("TableTop_Green", new Color(0.05f, 0.3f, 0.16f), 0.35f),
                 ["TableTop_Black"] = Mat("TableTop_Black", new Color(0.03f, 0.03f, 0.035f), 0.4f),
