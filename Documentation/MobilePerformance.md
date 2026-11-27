@@ -25,6 +25,8 @@ _Last updated: 2026-11-27_
 
 | + people (M3b), ~14 in the hall | 60 | **59.9** | **13.2** | 7.2 / 1.9 | ~385 | 78 | 137 |
 
+**20-minute soak (2026-11-28, measured, user playing by hand, 30 fps setting):** 30.0 fps every minute (worst frame 34–44 ms), battery 28.0 → 31.8 °C peak, Android thermal status 0 (none) throughout, Unity memory 141 → 163 MB (step at ~min 4, then flat), 0 errors. Draw calls 105–194 (smaller hall on the phone save).
+
 Cost experiments at 60 fps (same build, `-exp` options): no point/spot lights −1.5 ms GPU; no shadows −0.3 ms GPU / −0.8 ms CPU / −51 draws; no glass ±0; render scale 0.6 −1.6 ms GPU; all off 8.9 ms GPU. Kept everything on (≈3 ms GPU headroom). Runs were ~40 s each — sustained/thermal behaviour over 20 min not yet measured.
 
 ## How to measure (dev builds)
