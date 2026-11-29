@@ -38,6 +38,8 @@ namespace Trainoro
         public List<FacilityLevel> levels = new List<FacilityLevel>();
         [Tooltip("How space, separators, comfort and prices turn into member / visitor happiness.")]
         public Trainoro.Simulation.HappinessSettings happiness = new Trainoro.Simulation.HappinessSettings();
+        [Tooltip("Equipment wear and paid maintenance (ECO-001).")]
+        public Trainoro.Simulation.MaintenanceSettings maintenance = new Trainoro.Simulation.MaintenanceSettings();
 
         public int MaxLevel => levels.Count;
 
@@ -49,6 +51,7 @@ namespace Trainoro
             facilityName = "Training Hall";
             memberJoinRate = 0.25f;
             happiness = new Trainoro.Simulation.HappinessSettings();
+            maintenance = new Trainoro.Simulation.MaintenanceSettings();
             levels = new List<FacilityLevel>
             {
                 new FacilityLevel

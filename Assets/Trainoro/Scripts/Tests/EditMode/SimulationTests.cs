@@ -91,6 +91,7 @@ namespace Trainoro.Tests
         {
             _def.levels[0].visitorDemand = 0f; // members only
             var sim = NewClub(out var hall, 1000, 1, 3);
+            hall.SetMaintenance(false); // fees and upkeep only (maintenance is covered in MaintenanceTests)
             sim.AdvanceDay(); // 5 members × $10 − $20 upkeep = +$30
             Assert.AreEqual(2, sim.Day);
             Assert.AreEqual(50, hall.LastDayIncome);
@@ -102,6 +103,7 @@ namespace Trainoro.Tests
         public void DailyAccounting_UpkeepCanDriveBalanceNegative()
         {
             var sim = NewClub(out var hall, 0, 1, 0);
+            hall.SetMaintenance(false);
             _def.levels[0].visitorDemand = 0f;
             hall.SetMemberFee(0);
             sim.AdvanceDay();

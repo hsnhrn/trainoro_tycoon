@@ -367,8 +367,9 @@ namespace Trainoro.Tests
         /// a performance coach and four squad players). Checks the core loop stays solvent and grows. Numbers are a
         /// regression guard for the prototype tuning, not a design target.
         /// </summary>
-        [Test]
-        public void BalanceRun_150Days_StaysSolvent_AndReputationGrows()
+        [TestCase(false)]
+        [TestCase(true)]
+        public void BalanceRun_150Days_StaysSolvent_AndReputationGrows(bool fullStaff)
         {
             var sim = new ClubSimulation(1000, _data.Find, new ClubSettings(), 42u) { GoalsEnabled = true };
             var hall = _data.Facility(1, 0, 1);
@@ -394,7 +395,9 @@ namespace Trainoro.Tests
                 else if (hall.Level >= 2 && !sim.Club.Coaches.Any(x => x.Role == CoachRole.Performance) && money >= 1500
                          && sim.Club.CoachCandidates.Any(x => x.Role == CoachRole.Performance))
                     sim.TryHireCoach(Candidate(sim, CoachRole.Performance).Id, out _);
-                else if (hall.Level >= 2 && sim.Club.Players.Count < 4 && sim.Club.PlayerCandidates.Count > 0 && money >= 1500)
+                else if (fullStaff && hall.Level >= 4 && sim.Club.Coaches.Count < sim.Club.CoachSlots(hall.Level) && sim.Club.CoachCandidates.Count > 0 && money >= 3000)
+                    sim.TryHireCoach(sim.Club.CoachCandidates.OrderByDescending(x => x.Stars).First().Id, out _);
+                else if (hall.Level >= 2 && sim.Club.Players.Count < (fullStaff && hall.Level >= 4 ? 8 : 4) && sim.Club.PlayerCandidates.Count > 0 && money >= 1500)
                 {
                     var best = sim.Club.PlayerCandidates.OrderByDescending(p => p.Potential).First();
                     sim.TrySignPlayer(best.Id, out _);
@@ -403,9 +406,9 @@ namespace Trainoro.Tests
                 sim.AdvanceDay();
                 lowest = System.Math.Min(lowest, sim.Ledger.Money);
                 if (day % 25 == 0)
-                    TestContext.WriteLine($"day {sim.Day,3}: ${sim.Ledger.Money,6}  L{hall.Level} tables {hall.Tables} members {hall.Members,2}/{hall.Capacity,2} " +
+                    TestContext.WriteLine($"{(fullStaff ? "full" : "lean")} day {sim.Day,3}: ${sim.Ledger.Money,6}  L{hall.Level} tables {hall.Tables} members {hall.Members,2}/{hall.Capacity,2} " +
                                           $"happy {hall.MemberHappiness:0} rep {sim.Club.Reputation:0.0} coaches {sim.Club.Coaches.Count} squad {sim.Club.Players.Count} " +
-                                          $"best skill {(sim.Club.Players.Count > 0 ? sim.Club.Players.Max(p => p.Skill) : 0):0} fee ${hall.MemberFee} net/7d {sim.Ledger.Finance.Total(7).Net}");
+                                          $"best skill {(sim.Club.Players.Count > 0 ? sim.Club.Players.Max(p => p.Skill) : 0):0} fee ${hall.MemberFee} net/7d {sim.Ledger.Finance.Total(7).Net} wages/7d {-sim.Ledger.Finance.Total(7).Get(FinanceCategory.Wages)} maint/7d {-sim.Ledger.Finance.Total(7).Get(FinanceCategory.Maintenance)}");
             }
 
             Assert.GreaterOrEqual(lowest, 0, "money never went negative");

@@ -7,7 +7,7 @@ namespace Trainoro.Simulation
     [Serializable]
     public class SaveData
     {
-        public const int CurrentVersion = 5; // v2: facility layouts · v3: modular courts + colours · v4: prices, happiness, visitors · v5: club (staff, squad, reputation, goals) + finance history
+        public const int CurrentVersion = 6; // v6: equipment condition, maintenance switch, contract renewals · v2: facility layouts · v3: modular courts + colours · v4: prices, happiness, visitors · v5: club (staff, squad, reputation, goals) + finance history
 
         public int version = CurrentVersion;
         public string savedAtUtc;
@@ -43,6 +43,8 @@ namespace Trainoro.Simulation
         public int stars;
         public int wage;
         public int hiredDay;
+        /// <summary>Day the contract is renegotiated (0 = pre-v6: set on load).</summary>
+        public int contractEndDay;
     }
 
     [Serializable]
@@ -56,6 +58,7 @@ namespace Trainoro.Simulation
         public int wage;
         public int signedDay;
         public float lastGain;
+        public int contractEndDay;
     }
 
     [Serializable]
@@ -83,6 +86,9 @@ namespace Trainoro.Simulation
         public int visitPrice = -1;
         public float memberHappiness = -1f;
         public float visitorHappiness = -1f;
+        /// <summary>1 on, 0 off, -1 = pre-v6 (on).</summary>
+        public int maintenance = -1;
+        public int lastDayMaintenance;
         /// <summary>False in v1 saves (no layout stored): the starter layout is kept on load.</summary>
         public bool hasLayout;
         public int nextItemId = 1;
@@ -98,5 +104,7 @@ namespace Trainoro.Simulation
         public int y;
         public int rotation;
         public int colorIndex;
+        /// <summary>-1 = pre-v6 save (full condition).</summary>
+        public float condition = -1f;
     }
 }

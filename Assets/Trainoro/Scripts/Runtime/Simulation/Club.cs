@@ -13,6 +13,8 @@ namespace Trainoro.Simulation
         public int Stars { get; internal set; }
         public int Wage { get; internal set; }
         public int HiredDay { get; internal set; }
+        /// <summary>Day the wage is renegotiated to the market rate.</summary>
+        public int ContractEndDay { get; internal set; }
     }
 
     public sealed class ClubPlayer
@@ -24,9 +26,11 @@ namespace Trainoro.Simulation
         public float Skill { get; internal set; }
         /// <summary>Highest skill this player can reach.</summary>
         public int Potential { get; internal set; }
-        /// <summary>Fixed when signed.</summary>
+        /// <summary>Fixed until <see cref="ContractEndDay"/>, then renegotiated from current skill.</summary>
         public int Wage { get; internal set; }
         public int SignedDay { get; internal set; }
+        /// <summary>Day the wage is renegotiated to the market rate.</summary>
+        public int ContractEndDay { get; internal set; }
         /// <summary>Performance coach currently training this player (0 = trains alone).</summary>
         public int CoachId { get; internal set; }
         /// <summary>Skill gained on the last day.</summary>
@@ -75,6 +79,8 @@ namespace Trainoro.Simulation
 
         /// <summary>Raised on hire, dismissal, signing, release, candidate refresh and after each day.</summary>
         public event Action Changed;
+        /// <summary>A contract was renegotiated: (name, old wage, new wage).</summary>
+        public event Action<string, int, int> ContractRenewed;
 
         readonly List<Coach> _coaches = new List<Coach>();
         readonly List<ClubPlayer> _players = new List<ClubPlayer>();
@@ -161,6 +167,37 @@ namespace Trainoro.Simulation
             return Mathf.Min(max, covered / members * max);
         }
 
+        // ---------------------------------------------------------------- Market wages (ECO-001)
+
+        /// <summary>What a coach of this rating asks today: role wage × (1 + bonus × reputation / 100).</summary>
+        public int MarketWage(CoachRole role, int stars) =>
+            Mathf.RoundToInt(Role(role).WageFor(stars) * (1f + Settings.coachWageBonusAt100 * Mathf.Clamp01(Reputation / 100f)));
+
+        /// <summary>What a player of this skill asks: base + linear + quadratic in skill.</summary>
+        public int MarketWage(float skill)
+        {
+            var s = Settings;
+            return Mathf.RoundToInt(s.playerBaseWage + s.playerWagePerSkill * skill + s.playerWagePerSkillSquared * skill * skill);
+        }
+
+        public int MarketWage(Coach c) => MarketWage(c.Role, c.Stars);
+        public int MarketWage(ClubPlayer p) => MarketWage(p.Skill);
+
+        void RenewContracts(int day)
+        {
+            foreach (var c in _coaches)
+                if (day >= c.ContractEndDay) Renew(c.Name, c.Wage, MarketWage(c), w => c.Wage = w, () => c.ContractEndDay = day + Math.Max(1, Settings.contractDays));
+            foreach (var p in _players)
+                if (day >= p.ContractEndDay) Renew(p.Name, p.Wage, MarketWage(p), w => p.Wage = w, () => p.ContractEndDay = day + Math.Max(1, Settings.contractDays));
+        }
+
+        void Renew(string name, int oldWage, int newWage, Action<int> setWage, Action extend)
+        {
+            setWage(newWage);
+            extend();
+            if (newWage != oldWage) ContractRenewed?.Invoke(name, oldWage, newWage);
+        }
+
         // ---------------------------------------------------------------- Coaches
 
         public int CoachSlots(int hallLevel) => Settings.coachSlotsBase + Math.Max(1, hallLevel);
@@ -197,6 +234,7 @@ namespace Trainoro.Simulation
             if (!ledger.TrySpend(CoachSigningFee(c), $"Signed coach {c.Name}", FinanceCategory.Signings)) { reason = "Not enough money"; return false; }
             _coachCandidates.Remove(c);
             c.HiredDay = day;
+            c.ContractEndDay = day + Math.Max(1, Settings.contractDays);
             _coaches.Add(c);
             AssignTraining();
             Changed?.Invoke();
@@ -238,6 +276,7 @@ namespace Trainoro.Simulation
             if (!ledger.TrySpend(PlayerSigningFee(p), $"Signed player {p.Name}", FinanceCategory.Signings)) { reason = "Not enough money"; return false; }
             _playerCandidates.Remove(p);
             p.SignedDay = day;
+            p.ContractEndDay = day + Math.Max(1, Settings.contractDays);
             _players.Add(p);
             AssignTraining();
             Changed?.Invoke();
@@ -310,7 +349,7 @@ namespace Trainoro.Simulation
         {
             int max = MaxCandidateStars;
             int stars = Rng.Range(Math.Max(1, max - 2), max + 1);
-            return new Coach { Id = _nextId++, Name = NameGenerator.Next(Rng), Role = role, Stars = stars, Wage = Role(role).WageFor(stars) };
+            return new Coach { Id = _nextId++, Name = NameGenerator.Next(Rng), Role = role, Stars = stars, Wage = MarketWage(role, stars) };
         }
 
         ClubPlayer NewPlayer()
@@ -322,7 +361,7 @@ namespace Trainoro.Simulation
             {
                 Id = _nextId++, Name = NameGenerator.Next(Rng), Age = Rng.Range(11, 27), Skill = skill, Potential = potential,
             };
-            p.Wage = Mathf.RoundToInt(Settings.playerBaseWage + Settings.playerWagePerSkill * skill);
+            p.Wage = MarketWage(skill);
             return p;
         }
 
@@ -331,6 +370,7 @@ namespace Trainoro.Simulation
         /// <summary>Wages, training, reputation drift and (weekly) new candidates.</summary>
         internal void AdvanceDay(int day, Ledger ledger, FacilityState hall)
         {
+            RenewContracts(day);
             int coachWages = 0, playerWages = 0;
             foreach (var c in _coaches) coachWages += c.Wage;
             foreach (var p in _players) playerWages += p.Wage;
@@ -387,6 +427,9 @@ namespace Trainoro.Simulation
             if (d.playerCandidates != null) foreach (var p in d.playerCandidates) if (p != null) { _playerCandidates.Add(Load(p)); Track(p.id); }
             _nextId = Math.Max(d.nextId, maxId + 1);
             NextRefreshDay = d.nextRefreshDay;
+            int renew = day + Math.Max(1, Settings.contractDays); // pre-v6 saves: first renegotiation one contract from now
+            foreach (var c in _coaches) if (c.ContractEndDay <= 0) c.ContractEndDay = renew;
+            foreach (var p in _players) if (p.ContractEndDay <= 0) p.ContractEndDay = renew;
             AssignTraining();
             LastReputation = EvaluateReputation(hall);
             if (NextRefreshDay <= 0 || (_coachCandidates.Count == 0 && _playerCandidates.Count == 0 && NextRefreshDay <= day))
@@ -401,17 +444,17 @@ namespace Trainoro.Simulation
             RefreshCandidates(day);
         }
 
-        static CoachSaveData Save(Coach c) => new CoachSaveData { id = c.Id, name = c.Name, role = (int)c.Role, stars = c.Stars, wage = c.Wage, hiredDay = c.HiredDay };
+        static CoachSaveData Save(Coach c) => new CoachSaveData { id = c.Id, name = c.Name, role = (int)c.Role, stars = c.Stars, wage = c.Wage, hiredDay = c.HiredDay, contractEndDay = c.ContractEndDay };
         static Coach Load(CoachSaveData c) => new Coach
         {
             Id = c.id, Name = c.name ?? "Coach", Role = c.role == 1 ? CoachRole.Performance : CoachRole.Club,
-            Stars = Mathf.Clamp(c.stars, 1, 5), Wage = Math.Max(0, c.wage), HiredDay = c.hiredDay,
+            Stars = Mathf.Clamp(c.stars, 1, 5), Wage = Math.Max(0, c.wage), HiredDay = c.hiredDay, ContractEndDay = c.contractEndDay,
         };
-        static PlayerSaveData Save(ClubPlayer p) => new PlayerSaveData { id = p.Id, name = p.Name, age = p.Age, skill = p.Skill, potential = p.Potential, wage = p.Wage, signedDay = p.SignedDay, lastGain = p.LastGain };
+        static PlayerSaveData Save(ClubPlayer p) => new PlayerSaveData { id = p.Id, name = p.Name, age = p.Age, skill = p.Skill, potential = p.Potential, wage = p.Wage, signedDay = p.SignedDay, lastGain = p.LastGain, contractEndDay = p.ContractEndDay };
         static ClubPlayer Load(PlayerSaveData p) => new ClubPlayer
         {
             Id = p.id, Name = p.name ?? "Player", Age = Mathf.Clamp(p.age, 8, 60), Potential = Mathf.Clamp(p.potential, 1, 100),
-            Skill = Mathf.Clamp(p.skill, 0f, Mathf.Clamp(p.potential, 1, 100)), Wage = Math.Max(0, p.wage), SignedDay = p.signedDay, LastGain = p.lastGain,
+            Skill = Mathf.Clamp(p.skill, 0f, Mathf.Clamp(p.potential, 1, 100)), Wage = Math.Max(0, p.wage), SignedDay = p.signedDay, LastGain = p.lastGain, ContractEndDay = p.contractEndDay,
         };
     }
 }

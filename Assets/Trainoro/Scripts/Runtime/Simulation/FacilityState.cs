@@ -24,6 +24,10 @@ namespace Trainoro.Simulation
         public int LastDayVisitors { get; private set; }
         public int LastDayJoined { get; private set; }
         public int LastDayLeft { get; private set; }
+        /// <summary>Repairs paid on the last day (0 with maintenance off).</summary>
+        public int LastDayMaintenance { get; private set; }
+        /// <summary>Paid daily repairs keep equipment at full condition (ECO-001). On by default.</summary>
+        public bool MaintenanceOn { get; private set; } = true;
 
         /// <summary>Daily membership fee set by the player.</summary>
         public int MemberFee { get; private set; }
@@ -37,6 +41,7 @@ namespace Trainoro.Simulation
         /// <summary>Reputation and coaching effects from the club (neutral until the club sets them).</summary>
         public ClubEffects Effects { get; private set; } = ClubEffects.Neutral;
         HappinessSettings Rules => Definition.happiness ?? (Definition.happiness = new HappinessSettings());
+        MaintenanceSettings Upkeep => Definition.maintenance ?? (Definition.maintenance = new MaintenanceSettings());
 
         public bool IsUpgrading => UpgradeDaysLeft > 0;
         public bool IsMaxLevel => Level >= Definition.MaxLevel;
@@ -76,8 +81,82 @@ namespace Trainoro.Simulation
         /// <summary>Visit price visitors consider fair: level base × table quality × reputation.</summary>
         public int FairVisitPrice => RoundPrice(Current.visitPricePerVisit * AverageTableQuality * Effects.priceMultiplier);
         public float TrainingQuality => Current.trainingQuality * AverageTableQuality;
-        /// <summary>Estimate for one day at today's members and yesterday's visitors.</summary>
-        public int NetPerDay => Members * MemberFee + LastDayVisitors * VisitPrice - Current.upkeepPerDay;
+        /// <summary>Estimate for one day at today's members and yesterday's visitors (upkeep and maintenance included, wages not).</summary>
+        public int NetPerDay => Members * MemberFee + LastDayVisitors * VisitPrice - Current.upkeepPerDay - (MaintenanceOn ? EstimatedMaintenance : 0);
+
+        // ---------------------------------------------------------------- Wear & maintenance (ECO-001)
+
+        /// <summary>Capacity-weighted condition of the tables (100 with no tables).</summary>
+        public float AverageTableCondition
+        {
+            get
+            {
+                float sum = 0f; int cap = 0;
+                foreach (var i in Layout.Items)
+                {
+                    int c = TableCapacity(i.Definition);
+                    if (c <= 0) continue;
+                    sum += c * i.Condition;
+                    cap += c;
+                }
+                return cap > 0 ? sum / cap : 100f;
+            }
+        }
+
+        /// <summary>Lowest condition of any item (100 when empty).</summary>
+        public float WorstCondition
+        {
+            get { float w = 100f; foreach (var i in Layout.Items) if (i.Condition < w) w = i.Condition; return w; }
+        }
+
+        float Usage => Capacity > 0 ? Math.Min(1f, (Members + LastDayVisitors) / (float)Capacity) : 0f;
+
+        /// <summary>Condition points an item loses per day at the current use.</summary>
+        public float DailyWear(PlacedItem item)
+        {
+            var m = Upkeep;
+            if (!item.Definition.isTable) return m.otherWearPerDay;
+            return m.tableWearAtFullUse * (m.idleWearShare + (1f - m.idleWearShare) * Usage);
+        }
+
+        float RepairCost(PlacedItem item, float points) =>
+            points * item.Definition.PriceFor(item.ColorIndex) * Upkeep.repairCostPerPoint;
+
+        /// <summary>Daily maintenance bill when everything is in full condition (wear only, no catch-up).</summary>
+        public int EstimatedMaintenance
+        {
+            get
+            {
+                float sum = 0f;
+                foreach (var i in Layout.Items) sum += RepairCost(i, DailyWear(i));
+                return (int)Math.Round(sum, MidpointRounding.AwayFromZero);
+            }
+        }
+
+        public void SetMaintenance(bool on)
+        {
+            if (on == MaintenanceOn) return;
+            MaintenanceOn = on;
+            Changed?.Invoke();
+        }
+
+        /// <summary>Wear every item, then (if maintenance is on) repair it, catching up on older wear; returns the cost.</summary>
+        int WearAndRepair()
+        {
+            var m = Upkeep;
+            float cost = 0f;
+            foreach (var i in Layout.Items)
+            {
+                float wear = DailyWear(i);
+                i.Condition = Math.Max(0f, i.Condition - wear);
+                if (!MaintenanceOn) continue;
+                float points = Math.Min(100f - i.Condition, wear + m.catchUpPerDay);
+                if (points <= 0f) continue;
+                i.Condition += points;
+                cost += RepairCost(i, points);
+            }
+            return (int)Math.Round(cost, MidpointRounding.AwayFromZero);
+        }
 
         /// <summary>Current factor scores and happiness targets (computed on demand).</summary>
         public HappinessBreakdown EvaluateHappiness()
@@ -85,6 +164,7 @@ namespace Trainoro.Simulation
             var b = Happiness.Evaluate(Layout, TableCapacity, Rules);
             Happiness.ApplyPrices(ref b, MemberFee, FairMemberFee, VisitPrice, FairVisitPrice, Rules);
             Happiness.ApplyCoaching(ref b, Effects.coachingBonus);
+            Happiness.ApplyCondition(ref b, AverageTableCondition, Rules);
             return b;
         }
 
@@ -308,6 +388,8 @@ namespace Trainoro.Simulation
             ledger.Add(memberIncome, $"{DisplayName} membership fees", FinanceCategory.MemberFees);
             if (visitIncome != 0) ledger.Add(visitIncome, $"{DisplayName} visitors", FinanceCategory.Visitors);
             ledger.Add(-LastDayUpkeep, $"{DisplayName} upkeep", FinanceCategory.Upkeep);
+            LastDayMaintenance = WearAndRepair();
+            if (LastDayMaintenance != 0) ledger.Add(-LastDayMaintenance, $"{DisplayName} maintenance", FinanceCategory.Maintenance);
             Changed?.Invoke();
         }
 
@@ -326,6 +408,8 @@ namespace Trainoro.Simulation
                 lastDayVisitors = LastDayVisitors,
                 lastDayJoined = LastDayJoined,
                 lastDayLeft = LastDayLeft,
+                lastDayMaintenance = LastDayMaintenance,
+                maintenance = MaintenanceOn ? 1 : 0,
                 memberFee = MemberFee,
                 visitPrice = VisitPrice,
                 memberHappiness = MemberHappiness,
@@ -334,7 +418,7 @@ namespace Trainoro.Simulation
                 nextItemId = Layout.NextId,
             };
             foreach (var i in Layout.Items)
-                data.items.Add(new PlacedItemSaveData { id = i.Id, equipmentId = i.Definition.id, x = i.X, y = i.Y, rotation = i.Rotation, colorIndex = i.ColorIndex });
+                data.items.Add(new PlacedItemSaveData { id = i.Id, equipmentId = i.Definition.id, x = i.X, y = i.Y, rotation = i.Rotation, colorIndex = i.ColorIndex, condition = i.Condition });
             return data;
         }
 
@@ -360,6 +444,8 @@ namespace Trainoro.Simulation
                         if (def == null) { warnings.Add($"{Id}: unknown equipment '{s.equipmentId}' skipped."); continue; }
                         if (!Layout.TryRestore(s.id, def, s.x, s.y, s.rotation, s.colorIndex, out var error))
                             warnings.Add($"{Id}: {def.displayName} #{s.id} could not be placed ({error}); skipped.");
+                        else if (Layout.Find(s.id) is PlacedItem restored)
+                            restored.Condition = s.condition >= 0f ? Math.Min(100f, s.condition) : 100f; // pre-v6: new
                     }
                 }
                 Layout.EnsureNextId(data.nextItemId);
@@ -374,6 +460,8 @@ namespace Trainoro.Simulation
             LastDayVisitors = Math.Max(0, data.lastDayVisitors);
             LastDayJoined = Math.Max(0, data.lastDayJoined);
             LastDayLeft = Math.Max(0, data.lastDayLeft);
+            LastDayMaintenance = Math.Max(0, data.lastDayMaintenance);
+            MaintenanceOn = data.maintenance != 0; // -1 (pre-v6) or 1 = on
             Changed?.Invoke();
         }
 

@@ -59,6 +59,7 @@ namespace Trainoro
             _sim.DayAdvanced += OnDay;
             _sim.Restored += MarkDirty;
             _sim.GoalCompleted += OnGoalCompleted;
+            C.ContractRenewed += OnContractRenewed;
             if (_sim.MainFacility != null) _sim.MainFacility.Changed += MarkGoalDirty;
             if (_hud != null && _hud.build != null) _hud.build.StateChanged += OnBuildStateChanged;
         }
@@ -71,6 +72,7 @@ namespace Trainoro
             _sim.DayAdvanced -= OnDay;
             _sim.Restored -= MarkDirty;
             _sim.GoalCompleted -= OnGoalCompleted;
+            C.ContractRenewed -= OnContractRenewed;
             if (_sim.MainFacility != null) _sim.MainFacility.Changed -= MarkGoalDirty;
             if (_hud != null && _hud.build != null) _hud.build.StateChanged -= OnBuildStateChanged;
         }
@@ -83,6 +85,21 @@ namespace Trainoro
         void OnBuildStateChanged()
         {
             if (_hud.build.IsActive) Close();
+        }
+
+        void OnContractRenewed(string name, int oldWage, int newWage)
+        {
+            if (_hud != null) _hud.Toast($"New contract: {name}  ${oldWage} → ${newWage} / day");
+            MarkDirty();
+        }
+
+        /// <summary>"$40/day" plus, when the market rate differs, what the next contract will cost and when.</summary>
+        string WageText(int wage, int market, int contractEndDay)
+        {
+            int days = Math.Max(0, contractEndDay - _sim.Day);
+            if (market == wage) return $"${wage}/day";
+            var c = market > wage ? Negative : Positive;
+            return $"${wage}/day  <size=13><color=#{Hex(c)}>→ ${market} in {days}d</color></size>";
         }
 
         void OnGoalCompleted(Goal g)
@@ -234,8 +251,8 @@ namespace Trainoro
                 Cell(row, c.Name, 210, 18, FontStyle.Bold, Color.white);
                 Cell(row, C.Role(c.Role).title, 170, 17, FontStyle.Normal, Muted);
                 Stars(row, c.Stars);
-                Cell(row, $"${c.Wage}/day", 100, 17, FontStyle.Normal, Color.white);
-                Cell(row, CoachEffect(c), 300, 15, FontStyle.Normal, Muted);
+                Cell(row, WageText(c.Wage, C.MarketWage(c), c.ContractEndDay), 150, 17, FontStyle.Normal, Color.white);
+                Cell(row, CoachEffect(c), 250, 15, FontStyle.Normal, Muted);
                 Flex(row);
                 int pay = C.CoachSeverance(c);
                 int id = c.Id;
@@ -296,8 +313,8 @@ namespace Trainoro
                 Cell(row, $"<color=#{Hex(Positive)}>+{C.DailyGain(p, quality):0.00}</color>/day", 110, 16, FontStyle.Normal, Color.white);
                 var coach = p.CoachId != 0 ? C.FindCoach(p.CoachId) : null;
                 Cell(row, coach != null ? $"Coach: {coach.Name}" : (p.Skill >= p.Potential - 0.01f ? "At potential" : "Trains alone (slow)"),
-                     220, 15, FontStyle.Normal, coach != null ? Muted : Warning);
-                Cell(row, $"${p.Wage}/day", 80, 16, FontStyle.Normal, Color.white);
+                     150, 15, FontStyle.Normal, coach != null ? Muted : Warning);
+                Cell(row, WageText(p.Wage, C.MarketWage(p), p.ContractEndDay), 160, 16, FontStyle.Normal, Color.white);
                 Flex(row);
                 int id = p.Id;
                 SmallButton(row, "Release", 120, ButtonDark, true, () => { _sim.TryReleasePlayer(id); });

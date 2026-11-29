@@ -1,10 +1,11 @@
 # Project Status
-_Last updated: 2026-11-29 (M4 verified in Unity)_
+_Last updated: 2026-11-29 (ECO-001 running costs)_
 
 **Phase:** 2 — Technical foundations
 **Milestone:** M0 partial · M1–M3b done · **M4 — Coaches, players, reputation done (core loop complete)** · next: phone playtest + ECO-001 balance pass, then M5 polish
 
 ## Done
+- 2026-11-29 **ECO-001 — running costs grow** (DR-016): equipment wear + maintenance switch (on by default, repairs cost 4 % of price per point; worn tables lower happiness), coach/player contracts renegotiated every 90 days at market wages (coaches scale with reputation, players steeply with skill), save v6. Hall panel: maintenance row; club window: next wage + days left; toast on renewal. **111/111 EditMode tests**; Play Mode on the user's save verified wear, penalty, catch-up and renewals.
 - 2026-11-29 **M4 — Club (code)** (DR-015): reputation (0–100, drives joins, visitors, fair prices), club & performance coaches (ratings 1–5, wages, signing/severance, slots by hall level), squad of 8 with skill/potential/age and daily training, weekly candidates, finance history by category (30 days), 9 tutorial goals with rewards, save v5 (v4 migrates). UI: CLUB window (Staff / Squad / Finance / Reputation), reputation + CLUB button in the top bar, goal widget top-centre, coaching/wages in the hall panel. **100/100 EditMode tests pass in Unity**; Play Mode on the user's day-870 save: v4→v5 migration, hire/sign, save reload, 41 game days at 4× with 0 errors, all four tabs screenshotted. 4 bugs found and fixed (see Testing.md).
 - 2026-11-27 **M3a — Space tiers & happiness** (DR-013): no table limit (space is the limit; charged only on successful placement); per-table space tiers green/yellow/orange/red with coloured ghosts, zone plates and hints ("reduces the space of 1 nearby table"); member + visitor happiness from space, separators, comfort and value for money; player-set member fee and visit price; drop-in visitors (pay per visit, convert when happy); hall panel shows happiness bars, causes and price steppers. Save v4. **72/72 EditMode tests pass.** Play Mode on the user's day-609 save: loads with all 4 tables optimal, happiness target 89.5; ghosts captured in all four colours; 2× fee → members leave, lowering it → recovery. A balance exploit found in that test (perfect hall could overcharge freely) was fixed. Save backed up to `_Archive/save_main_pre_m3a_backup.json` and restored afterwards.
 - 2026-11-27 **M2.5 — Modular courts** (DR-012): players build their own courts from separate tables (Club/Training/Competition + Mini; colours blue/green/black; quality scales fees + training quality, mini = half capacity), separators placed by click-drag lines, scorer's desk; play zones keep space around tables. Save v3 converts old one-piece courts into table + 16 separators. **45/45 EditMode tests pass**; verified in Play Mode on the user's own day-320 save (backed up to `_Archive/`, restored afterwards).
@@ -19,8 +20,8 @@ _Last updated: 2026-11-29 (M4 verified in Unity)_
 - Nothing.
 
 ## Next task
-1. **User:** phone build + playtest of M4 (club window by touch, goal flow on a new game), and a hands-on mouse pass.
-2. **ECO-001** balance pass: late-game money sink (wages tiny vs income; a maxed hall earns ~$900–1,300/day with nothing to spend on). Decide direction with the user.
+1. ~~Phone playtest of M4~~ — passed 2026-11-29 (user).
+2. ~~ECO-001~~ done 2026-11-29 — phone check of the new maintenance row and contract info still to do.
 3. Then M5 polish (safe areas, quality tiers) or STAFF-002 (coaches/players visible in the hall).
 4. Commit the current state (user).
 
@@ -50,6 +51,7 @@ _Last updated: 2026-11-29 (M4 verified in Unity)_
 ## Change log
 | Date | Summary |
 |---|---|
+| 2026-11-29 | ECO-001: equipment wear + maintenance, 90-day contract renewals, save v6; 111 EditMode tests |
 | 2026-11-29 | M4 club: reputation, coaches, squad, finance panel, goals, save v5; 100/100 EditMode tests in Unity, 41-day Play Mode run clean |
 | 2026-11-28 | 20-min device soak (SM-A376B): 30 fps steady, 28→31.8 °C, thermal status 0, memory flat 163 MB, 0 errors (measured) |
 | 2026-11-28 | Distinct table models (Club / Training / Competition) in hall and shop; 80 EditMode tests; APK rebuilt |

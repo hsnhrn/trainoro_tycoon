@@ -46,6 +46,10 @@ namespace Trainoro.Simulation
         public int coachSigningDays = 5;
         [Tooltip("Severance when a coach is let go, in days of wage.")]
         public int coachSeveranceDays = 3;
+        [Tooltip("Coach market wage bonus at reputation 100 (1 = double). Famous clubs pay more (ECO-001).")]
+        public float coachWageBonusAt100 = 1f;
+        [Tooltip("Days between contract renegotiations for coaches and players (wage moves to the market rate).")]
+        public int contractDays = 90;
         [Tooltip("Member happiness points added by fully covering all members with 5-star club coaches.")]
         public float maxCoachingBonus = 15f;
 
@@ -53,6 +57,8 @@ namespace Trainoro.Simulation
         public int maxPlayers = 8;
         public float playerBaseWage = 2f;
         public float playerWagePerSkill = 0.12f;
+        [Tooltip("Quadratic part of the player wage: good players get expensive (skill 80 ≈ $50/day).")]
+        public float playerWagePerSkillSquared = 0.006f;
         [Tooltip("Signing fee in days of wage.")]
         public int playerSigningDays = 10;
         [Tooltip("Skill points per day at hall quality 1, coach factor 1, young enough and far from potential.")]

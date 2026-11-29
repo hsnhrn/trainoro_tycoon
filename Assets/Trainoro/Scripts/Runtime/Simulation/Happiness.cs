@@ -38,6 +38,12 @@ namespace Trainoro.Simulation
         [Tooltip("Lowest value score. Negative so that a great hall cannot hide a greedy price (2× fair = −80).")]
         public float minValueScore = -100f;
 
+        [Header("Equipment condition (ECO-001)")]
+        [Tooltip("No penalty while the average table condition is at or above this.")]
+        public float conditionFreeAbove = 80f;
+        [Tooltip("Happiness target points lost per condition point below the threshold (50 % condition = −15).")]
+        public float conditionPenaltyPerPoint = 0.5f;
+
         [Header("Dynamics")]
         public float startHappiness = 70f;
         [Range(0.01f, 1f), Tooltip("Share of the gap to the target closed per day.")]
@@ -66,6 +72,8 @@ namespace Trainoro.Simulation
         public float memberTarget, visitorTarget;
         /// <summary>Points club coaches add to the member target (M4).</summary>
         public float coaching;
+        /// <summary>Capacity-weighted table condition 0–100 and the points it costs both targets (ECO-001).</summary>
+        public float condition, conditionPenalty;
         /// <summary>Capacity-weighted share of table zone perimeters that is enclosed (0–1).</summary>
         public float separatorCoverage;
         public int optimalTables, mediumTables, smallTables;
@@ -187,6 +195,15 @@ namespace Trainoro.Simulation
             if (wsum <= 0f) wsum = 1f;
             b.memberTarget = Mathf.Clamp((env + s.valueWeight * b.memberValue) / wsum, 0f, 100f);
             b.visitorTarget = Mathf.Clamp((env + s.valueWeight * b.visitorValue) / wsum, 0f, 100f);
+        }
+
+        /// <summary>Worn tables lower both targets below <see cref="HappinessSettings.conditionFreeAbove"/>.</summary>
+        public static void ApplyCondition(ref HappinessBreakdown b, float condition, HappinessSettings s)
+        {
+            b.condition = condition;
+            b.conditionPenalty = Mathf.Max(0f, s.conditionFreeAbove - condition) * s.conditionPenaltyPerPoint;
+            b.memberTarget = Mathf.Clamp(b.memberTarget - b.conditionPenalty, 0f, 100f);
+            b.visitorTarget = Mathf.Clamp(b.visitorTarget - b.conditionPenalty, 0f, 100f);
         }
 
         /// <summary>Adds the club-coach bonus to the member target only (visitors don't join sessions).</summary>

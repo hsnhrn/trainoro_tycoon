@@ -16,6 +16,7 @@ namespace Trainoro.Simulation
         Signings = 12,
         Equipment = 13,
         Construction = 14,
+        Maintenance = 15,
     }
 
     /// <summary>Money in and out for one closed day, per category.</summary>
@@ -42,7 +43,7 @@ namespace Trainoro.Simulation
         public static readonly FinanceCategory[] IncomeCategories =
             { FinanceCategory.MemberFees, FinanceCategory.Visitors, FinanceCategory.Sales, FinanceCategory.Rewards };
         public static readonly FinanceCategory[] ExpenseCategories =
-            { FinanceCategory.Upkeep, FinanceCategory.Wages, FinanceCategory.Signings, FinanceCategory.Equipment, FinanceCategory.Construction, FinanceCategory.Other };
+            { FinanceCategory.Upkeep, FinanceCategory.Maintenance, FinanceCategory.Wages, FinanceCategory.Signings, FinanceCategory.Equipment, FinanceCategory.Construction, FinanceCategory.Other };
 
         readonly List<DayFinance> _days = new List<DayFinance>();
         DayFinance _open = new DayFinance();
@@ -95,6 +96,7 @@ namespace Trainoro.Simulation
                 case FinanceCategory.Signings: return "Signing fees";
                 case FinanceCategory.Equipment: return "Equipment";
                 case FinanceCategory.Construction: return "Construction";
+                case FinanceCategory.Maintenance: return "Maintenance";
                 default: return "Other";
             }
         }

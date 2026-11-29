@@ -38,6 +38,8 @@ namespace Trainoro
 
         Text _money, _net, _day, _rep, _title, _subtitle, _desc, _statLabels, _statValues, _nextTitle, _nextBody, _upgradeLabel, _toast;
         Text _memberHappyValue, _visitorHappyValue, _factorLabels, _factorValues, _memberFeeValue, _visitPriceValue;
+        Text _maintLabel, _maintValue;
+        Image _maintImage;
         RectTransform _dayFill, _buildFill, _memberHappyFill, _visitorHappyFill;
         Image _memberHappyImage, _visitorHappyImage;
         GameObject _panel, _buildBar;
@@ -214,14 +216,14 @@ namespace Trainoro
             _subtitle.text = $"Level {F.Level}/{F.Definition.MaxLevel}  ·  {cur.title}";
             _desc.text = cur.description;
 
-            _statLabels.text = "Tables · quality\nMembers\nVisitors (last day)\nJoined / left (last day)\nIncome (last day)\nUpkeep · wages\nNet per day";
+            _statLabels.text = "Tables · quality\nMembers\nVisitors (last day)\nJoined / left (last day)\nIncome (last day)\nUpkeep · repairs · wages\nNet per day";
             _statValues.text =
                 $"{F.Tables}  ·  ×{F.AverageTableQuality:0.00}\n" +
                 $"{F.Members} / {F.Capacity}\n" +
                 $"{F.LastDayVisitors}\n" +
                 $"<color=#{Hex(Positive)}>+{F.LastDayJoined}</color> / <color=#{Hex(F.LastDayLeft > 0 ? Negative : Muted)}>-{F.LastDayLeft}</color>\n" +
                 $"${F.LastDayIncome:N0}\n" +
-                $"-${cur.upkeepPerDay:N0} · -${_sim.Club.DailyWages:N0} / day\n" +
+                $"-${cur.upkeepPerDay:N0} · -${(F.MaintenanceOn ? F.EstimatedMaintenance : 0):N0} · -${_sim.Club.DailyWages:N0}\n" +
                 $"<color=#{Hex(net >= 0 ? Positive : Negative)}>{(net >= 0 ? "+" : "-")}${Mathf.Abs(net):N0}</color>";
 
             RefreshHappiness();
@@ -272,6 +274,14 @@ namespace Trainoro
                 $"{Score(b.memberValue)}  <size=14>{PriceTip(F.MemberFee, b.fairMemberFee)}</size>\n" +
                 $"{Score(b.visitorValue)}  <size=14>{PriceTip(F.VisitPrice, b.fairVisitPrice)}</size>\n" +
                 (b.coaching > 0.05f ? $"<color=#{Hex(Positive)}>+{b.coaching:0}</color>  <size=14>club coaches</size>" : $"<color=#{Hex(Muted)}>+0</color>  <size=14>hire a club coach (CLUB)</size>");
+
+            bool on = F.MaintenanceOn;
+            _maintLabel.text = on ? "ON" : "OFF";
+            _maintImage.color = on ? new Color(0.25f, 0.6f, 0.32f) : ButtonDark;
+            string worn = b.conditionPenalty > 0.05f ? $" <color=#{Hex(Negative)}>−{b.conditionPenalty:0} happiness</color>" : "";
+            _maintValue.text = on
+                ? $"${F.EstimatedMaintenance:N0} / day  <size=14><color=#{Hex(Muted)}>tables {b.condition:0}%</color>{worn}</size>"
+                : $"<color=#{Hex(Warning)}>off: saves ${F.EstimatedMaintenance:N0}/day</color>  <size=14><color=#{Hex(Muted)}>tables {b.condition:0}%</color>{worn}</size>";
 
             string repTip = F.Effects.priceMultiplier > 1.005f ? $" (rep +{(F.Effects.priceMultiplier - 1f) * 100f:0}%)" : "";
             _memberFeeValue.text = $"${F.MemberFee} / day  <size=14><color=#{Hex(Muted)}>fair ${b.fairMemberFee}{repTip}</color></size>";
@@ -351,8 +361,8 @@ namespace Trainoro
             Size(_net.gameObject, 160, 44);
 
             _day = Txt("Day", bar, 22, TextAnchor.MiddleRight, FontStyle.Bold, Color.white);
-            Size(_day.gameObject, 110, 44);
-            _dayFill = ProgressBar("DayProgress", bar, 140, 10, Accent, out _);
+            Size(_day.gameObject, 130, 44);
+            _dayFill = ProgressBar("DayProgress", bar, 120, 10, Accent, out _);
 
             _rep = Txt("Reputation", bar, 20, TextAnchor.MiddleLeft, FontStyle.Normal, Gold);
             Size(_rep.gameObject, 150, 44);
@@ -442,6 +452,7 @@ namespace Trainoro
 
             _subtitle = Txt("Subtitle", rt, 20, TextAnchor.UpperLeft, FontStyle.Bold, Accent);
             _desc = Txt("Description", rt, 15, TextAnchor.UpperLeft, FontStyle.Italic, Muted);
+            _desc.gameObject.SetActive(false); // space for the maintenance row on short phone screens (ECO-001)
             Separator(rt);
 
             // Stats (two columns)
@@ -471,6 +482,7 @@ namespace Trainoro
             // Prices
             PriceRow(rt, "MemberFee", "Member fee", true, out _memberFeeValue);
             PriceRow(rt, "VisitPrice", "Visit price", false, out _visitPriceValue);
+            MaintenanceRow(rt);
             Separator(rt);
 
             _nextTitle = Txt("NextTitle", rt, 19, TextAnchor.UpperLeft, FontStyle.Bold, Color.white);
@@ -502,6 +514,19 @@ namespace Trainoro
             fillImage = fill.GetComponent<Image>();
             value = Txt("Value", row.transform, 18, TextAnchor.MiddleRight, FontStyle.Bold, Color.white);
             Size(value.gameObject, 70, 24);
+        }
+
+        void MaintenanceRow(Transform parent)
+        {
+            var row = Row("Maintenance", parent, 8);
+            var l = Txt("Label", row.transform, 17, TextAnchor.MiddleLeft, FontStyle.Normal, Muted);
+            l.text = "Maintenance";
+            Size(l.gameObject, 110, 36);
+            var btn = Btn("Toggle", row.transform, "ON", 18, ButtonDark, () => { if (F != null) F.SetMaintenance(!F.MaintenanceOn); }, out _maintLabel);
+            Size(btn.gameObject, 88, 36);
+            _maintImage = btn.GetComponent<Image>();
+            _maintValue = Txt("Value", row.transform, 16, TextAnchor.MiddleLeft, FontStyle.Bold, Color.white);
+            Size(_maintValue.gameObject, 220, 36);
         }
 
         void PriceRow(Transform parent, string name, string label, bool member, out Text value)

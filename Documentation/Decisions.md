@@ -85,3 +85,10 @@
 - **UI:** `ClubUI` (code-built like the other HUDs; added at runtime by `GameBootstrap`, no scene change) with Staff / Squad / Finance / Reputation tabs; CLUB button and reputation in the top bar; hall panel shows coaching bonus, wages and the reputation share of the fair fee.
 - **Save v5:** `hasClub`, `club`, `finance`. v4 saves start the club fresh; goals already achieved are marked done without rewards.
 - **Not done:** coaches/players not visible in the hall (STAFF-002); ageing/contracts (PLAYER-002); late-game money sink (ECO-001). Optional `ClubDefinition` asset (Create → Trainoro → Club Definition) for tuning; defaults apply without it.
+
+## DR-016: ECO-001 — running costs grow (wear & maintenance, contract renewals)
+- **Date:** 2026-11-29 · **Status:** accepted (user chose "running costs grow"; values by Claude, estimated)
+- **Decision:** (1) Every placed item has a **condition** 0–100. Tables lose 1 point/day in a full hall (25 % of that when idle), other items 0.1. **Maintenance** (hall panel switch, on by default) repairs the day's wear plus up to 5 points of older wear, at 4 % of the item's price per point: a club table ≈ $16/day at full use, a competition table ≈ $48. Average table condition below 80 % costs 0.5 happiness per point (members and visitors). (2) Coach and player wages are **renegotiated every 90 days** to the market rate: coaches = role wage × (1 + reputation/100), players = $2 + 0.12 × skill + 0.006 × skill² (skill 80 ≈ $50). New hires are priced the same way. A toast announces each change; the club window shows the next wage and days left.
+- **Why:** money piled up late (user save $628k). Costs now scale with table count/quality, reputation and squad skill, so chasing reputation costs money; turning maintenance off is a real trade-off.
+- **Save v6:** item condition, maintenance switch, contract end days; v5 loads with maintenance on, full condition and first renegotiation 90 days after loading.
+- **Not done:** hall upkeep per level unchanged; no big long-term purchases (user may want them later); worn equipment doesn't look worn.

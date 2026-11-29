@@ -92,7 +92,18 @@ namespace Trainoro.Persistence
             }
             if (data.club == null) data.club = new ClubSaveData();
             if (data.finance == null) data.finance = new List<DayFinanceSaveData>();
-            // Future: if (data.version == 5) { ...; data.version = 6; }
+            if (data.version == 5)
+            {
+                // v5 → v6: conditions (-1 → 100), maintenance (-1 → on) and contract days (0 → set on load) use sentinels.
+                foreach (var f in data.facilities)
+                {
+                    if (f == null) continue;
+                    f.maintenance = -1;
+                    foreach (var i in f.items) if (i != null) i.condition = -1f;
+                }
+                data.version = 6;
+            }
+            // Future: if (data.version == 6) { ...; data.version = 7; }
             error = null;
             return true;
         }

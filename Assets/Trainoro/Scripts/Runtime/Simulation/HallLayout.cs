@@ -23,6 +23,9 @@ namespace Trainoro.Simulation
         /// <summary>Tables: space tier reached right now (recomputed on every layout change). None for other items.</summary>
         public SpaceTier Space { get; internal set; }
 
+        /// <summary>Wear state 0–100 (100 = new). Tables wear with use; maintenance repairs it (ECO-001).</summary>
+        public float Condition { get; internal set; } = 100f;
+
         public GridRect Rect => Definition.RectAt(X, Y, Rotation);
         /// <summary>Reserved (small) play zone: nothing physical may be inside it. Empty for non-tables.</summary>
         public GridRect MinZone => Definition.MinZoneAt(X, Y, Rotation);
