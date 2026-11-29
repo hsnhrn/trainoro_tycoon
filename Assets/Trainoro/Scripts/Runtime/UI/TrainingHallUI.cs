@@ -25,9 +25,21 @@ namespace Trainoro
         public ClubUI club;
         [Tooltip("Graphics tier switcher. Set by GameBootstrap.")]
         public GraphicsQuality quality;
+        [Tooltip("People in the hall: a click on a person opens their card instead of the hall panel. Set by GameBootstrap.")]
+        public ClubLifeDirector life;
 
         public bool IsPanelOpen => _panel != null && _panel.activeSelf;
         public void HidePanel() { if (_panel != null) _panel.SetActive(false); }
+
+        /// <summary>Opens the hall panel (e.g. from the "members are leaving" alert).</summary>
+        public void ShowPanel()
+        {
+            if (_panel == null) return;
+            if (build != null && build.IsActive) build.SetActive(false);
+            if (club != null) club.Close();
+            _panel.SetActive(true);
+            Refresh();
+        }
 
         ClubSimulation _sim;
         SimulationClock _clock;
@@ -40,7 +52,7 @@ namespace Trainoro
 
         Text _money, _net, _day, _rep, _title, _subtitle, _desc, _statLabels, _statValues, _nextTitle, _nextBody, _upgradeLabel, _toast;
         Text _memberHappyValue, _visitorHappyValue, _factorLabels, _factorValues, _memberFeeValue, _visitPriceValue;
-        Text _maintLabel, _maintValue;
+        Text _maintLabel, _maintValue, _admitValue;
         Image _maintImage;
         RectTransform _dayFill, _buildFill, _memberHappyFill, _visitorHappyFill;
         Image _memberHappyImage, _visitorHappyImage;
@@ -144,6 +156,7 @@ namespace Trainoro
             if (EventSystem.current != null && EventSystem.current.IsPointerOverGameObject()) return;
             var cam = Camera.main;
             if (cam == null) return;
+            if (life != null && life.PersonAt(mouse.position.ReadValue()) != null) return; // the person card handles it
 
             if (Physics.Raycast(cam.ScreenPointToRay(mouse.position.ReadValue()), out var hit, 500f)
                 && hit.collider.name != "Ground"
@@ -219,15 +232,14 @@ namespace Trainoro
             _net.color = net >= 0 ? Positive : Negative;
 
             _title.text = F.DisplayName;
-            _subtitle.text = $"Level {F.Level}/{F.Definition.MaxLevel}  ·  {cur.title}";
+            _subtitle.text = $"Level {F.Level}/{F.Definition.MaxLevel}  ·  {cur.title}  ·  <size=16>{F.Tables} tables</size>";
             _desc.text = cur.description;
 
-            _statLabels.text = "Tables · quality\nMembers\nVisitors (last day)\nJoined / left (last day)\nIncome (last day)\nUpkeep · repairs · wages\nNet per day";
+            _statLabels.text = "Members · optimal\nVisitors · joined / left\nIncome (last day)\nUpkeep · repairs · wages\nNet per day";
+            string waiting = F.Overflow > 0 ? $"  <color=#{Hex(F.Overflow > F.WaitingPlaces ? Negative : Warning)}>{F.Overflow} wait</color>" : "";
             _statValues.text =
-                $"{F.Tables}  ·  ×{F.AverageTableQuality:0.00}\n" +
-                $"{F.Members} / {F.Capacity}\n" +
-                $"{F.LastDayVisitors}\n" +
-                $"<color=#{Hex(Positive)}>+{F.LastDayJoined}</color> / <color=#{Hex(F.LastDayLeft > 0 ? Negative : Muted)}>-{F.LastDayLeft}</color>\n" +
+                $"{F.Members} · {F.OptimalMembers}{waiting}\n" +
+                $"{F.LastDayVisitors} · <color=#{Hex(Positive)}>+{F.LastDayJoined}</color> / <color=#{Hex(F.LastDayLeft > 0 ? Negative : Muted)}>-{F.LastDayLeft}</color>\n" +
                 $"${F.LastDayIncome:N0}\n" +
                 $"-${cur.upkeepPerDay:N0} · -${(F.MaintenanceOn ? F.EstimatedMaintenance : 0):N0} · -${_sim.Club.DailyWages:N0}\n" +
                 $"<color=#{Hex(net >= 0 ? Positive : Negative)}>{(net >= 0 ? "+" : "-")}${Mathf.Abs(net):N0}</color>";
@@ -272,14 +284,18 @@ namespace Trainoro
                 : $"{(b.mediumTables > 0 ? $"{b.mediumTables} medium" : "")}{(b.mediumTables > 0 && b.smallTables > 0 ? ", " : "")}{(b.smallTables > 0 ? $"{b.smallTables} small" : "")} space";
             string sepTip = $"courts {b.separatorCoverage * 100f:0}% enclosed";
             string comfortTip = b.comfort >= 99.5f ? "well equipped" : "add benches / ball baskets";
-            _factorLabels.text = "Space\nSeparators\nComfort\nMember fee value\nVisit price value\nCoaching (members)";
+            _factorLabels.text = "Space\nSeparators\nComfort\nMember fee value\nVisit price value\nCoaching (members)\nCourt time (waiting)";
             _factorValues.text =
                 $"{Score(b.space)}  <size=14>{spaceTip}</size>\n" +
                 $"{Score(b.separators)}  <size=14>{sepTip}</size>\n" +
                 $"{Score(b.comfort)}  <size=14>{comfortTip}</size>\n" +
                 $"{Score(b.memberValue)}  <size=14>{PriceTip(F.MemberFee, b.fairMemberFee)}</size>\n" +
                 $"{Score(b.visitorValue)}  <size=14>{PriceTip(F.VisitPrice, b.fairVisitPrice)}</size>\n" +
-                (b.coaching > 0.05f ? $"<color=#{Hex(Positive)}>+{b.coaching:0}</color>  <size=14>club coaches</size>" : $"<color=#{Hex(Muted)}>+0</color>  <size=14>hire a club coach (CLUB)</size>");
+                (b.coaching > 0.05f ? $"<color=#{Hex(Positive)}>+{b.coaching:0}</color>  <size=14>club coaches</size>" : $"<color=#{Hex(Muted)}>+0</color>  <size=14>hire a club coach (CLUB)</size>") + "\n" +
+                (b.overflow == 0 ? $"{Score(100f)}  <size=14>nobody waits</size>"
+                                 : $"{Score(b.courtTime)}  <size=14>{b.overflow} wait · {b.waitingPlaces} places</size>");
+            string crowd = F.AdmissionLimit > F.OptimalMembers ? $" <color=#{Hex(Warning)}>+{F.AdmissionLimit - F.OptimalMembers}</color>" : "";
+            _admitValue.text = $"{F.AdmissionLimit}  <size=14><color=#{Hex(Muted)}>optimal {F.OptimalMembers}</color>{crowd}</size>";
 
             bool on = F.MaintenanceOn;
             _maintLabel.text = on ? "ON" : "OFF";
@@ -342,7 +358,7 @@ namespace Trainoro
             BuildSettings(root);
 
             _toast = Txt("Toast", root, 26, TextAnchor.MiddleCenter, FontStyle.Bold, Color.white);
-            Place(_toast.rectTransform, new Vector2(0.5f, 1f), new Vector2(0.5f, 1f), new Vector2(0, -190), new Vector2(1000, 40)); // below the goal widget
+            Place(_toast.rectTransform, new Vector2(0.5f, 1f), new Vector2(0.5f, 1f), new Vector2(0, -250), new Vector2(1000, 40)); // below the goal widget and the alert bar
             _toast.gameObject.AddComponent<Outline>().effectColor = new Color(0, 0, 0, 0.8f);
             _toast.enabled = false;
         }
@@ -369,10 +385,10 @@ namespace Trainoro
 
             _day = Txt("Day", bar, 22, TextAnchor.MiddleRight, FontStyle.Bold, Color.white);
             Size(_day.gameObject, 130, 44);
-            _dayFill = ProgressBar("DayProgress", bar, 120, 10, Accent, out _);
+            _dayFill = ProgressBar("DayProgress", bar, 90, 10, Accent, out _);
 
             _rep = Txt("Reputation", bar, 20, TextAnchor.MiddleLeft, FontStyle.Normal, Gold);
-            Size(_rep.gameObject, 150, 44);
+            Size(_rep.gameObject, 190, 44); // "Rep 72 International" on one line
 
             var spacer = NewRect("Spacer", bar);
             spacer.gameObject.AddComponent<LayoutElement>().flexibleWidth = 1;
@@ -565,6 +581,7 @@ namespace Trainoro
             // Prices
             PriceRow(rt, "MemberFee", "Member fee", true, out _memberFeeValue);
             PriceRow(rt, "VisitPrice", "Visit price", false, out _visitPriceValue);
+            AdmissionRow(rt);
             MaintenanceRow(rt);
             Separator(rt);
 
@@ -597,6 +614,28 @@ namespace Trainoro
             fillImage = fill.GetComponent<Image>();
             value = Txt("Value", row.transform, 18, TextAnchor.MiddleRight, FontStyle.Bold, Color.white);
             Size(value.gameObject, 70, 24);
+        }
+
+        /// <summary>Admission limit stepper (HAP-006): how many members the club accepts.</summary>
+        void AdmissionRow(Transform parent)
+        {
+            var row = Row("Admission", parent, 8);
+            var l = Txt("Label", row.transform, 17, TextAnchor.MiddleLeft, FontStyle.Normal, Muted);
+            l.text = "Admit up to";
+            Size(l.gameObject, 110, 36);
+            var minus = Btn("Minus", row.transform, "−", 22, ButtonDark, () => ChangeAdmission(-1), out _);
+            Size(minus.gameObject, 40, 36);
+            _admitValue = Txt("Value", row.transform, 17, TextAnchor.MiddleCenter, FontStyle.Bold, Color.white);
+            Size(_admitValue.gameObject, 180, 36);
+            var plus = Btn("Plus", row.transform, "+", 22, ButtonDark, () => ChangeAdmission(1), out _);
+            Size(plus.gameObject, 40, 36);
+        }
+
+        void ChangeAdmission(int direction)
+        {
+            if (F == null) return;
+            int step = Mathf.Max(1, Mathf.RoundToInt(F.OptimalMembers * 0.05f));
+            F.SetAdmissionLimit(F.AdmissionLimit + direction * step);
         }
 
         void MaintenanceRow(Transform parent)

@@ -17,6 +17,20 @@ namespace Trainoro
         public bool IsVisitor { get; private set; }
         public Vector3 Destination { get; private set; }
 
+        // ---- Mood (HAP-005): set by the director
+        public MoodRole Role { get; set; }
+        public string DisplayName { get; set; }
+        public MoodReason Reason { get; set; }
+        public Trainoro.Simulation.ClubPlayer Player { get; set; }
+        public Trainoro.Simulation.Coach Coach { get; set; }
+        /// <summary>Member who really quit yesterday / visitor who signed up (L1 / L2).</summary>
+        public bool Quitting { get; set; }
+        /// <summary>Pair or coach walker currently using this pooled figure (cleared on Spawn); old pairs must ignore it.</summary>
+        public object Owner { get; set; }
+        public bool Joining { get; set; }
+        internal float NextReasonTime, NextBubbleTime;
+        public bool BubbleVisible => _bubble != null && _bubble.enabled;
+
         NavMeshAgent _agent;
         Transform _visual, _bat;
         SpriteRenderer _bubble;
@@ -95,7 +109,21 @@ namespace Trainoro
             _face = false;
             _bubble.enabled = false;
             Current = State.Waiting;
+            Role = visitor ? MoodRole.Visitor : MoodRole.Member;
+            DisplayName = null; Player = null; Coach = null; Quitting = Joining = false; Owner = null;
+            Reason = default;
+            NextReasonTime = NextBubbleTime = 0f;
         }
+
+        /// <summary>Changes shirt in place (a visitor who signs up becomes a member).</summary>
+        public void SetShirt(Material shirt)
+        {
+            var body = _visual.Find("Body");
+            if (body != null) body.GetComponent<Renderer>().sharedMaterial = shirt;
+        }
+
+        /// <summary>World point at chest height, for tap picking.</summary>
+        public Vector3 PickPoint => transform.position + Vector3.up * 1.1f;
 
         public void WalkTo(Vector3 target, Action<Person> onArrived, bool leaving = false)
         {
@@ -104,6 +132,7 @@ namespace Trainoro
             _face = false;
             Destination = target;
             _onArrived = onArrived;
+            if (!EnsureOnNavMesh()) { Despawn(); return; } // nowhere walkable nearby (e.g. boxed in by new equipment)
             _agent.isStopped = false;
             _agent.SetDestination(target);
             Current = leaving ? State.Leaving : State.Walking;
@@ -130,7 +159,7 @@ namespace Trainoro
 
         public void PlayFacing(Vector3 lookAt)
         {
-            if (_agent.enabled) _agent.isStopped = true;
+            if (_agent.enabled && _agent.isOnNavMesh) _agent.isStopped = true;
             var dir = lookAt - transform.position;
             dir.y = 0f;
             if (dir.sqrMagnitude > 0.001f) { _faceRotation = Quaternion.LookRotation(dir, Vector3.up); _face = true; }
@@ -149,12 +178,25 @@ namespace Trainoro
             _bubbleUntil = Time.time + seconds;
         }
 
+        /// <summary>
+        /// Puts the agent back on the NavMesh if equipment placed or moved on top of it carved its spot away
+        /// (otherwise every isStopped / SetDestination logs "can only be called on an active agent…").
+        /// </summary>
+        bool EnsureOnNavMesh()
+        {
+            if (!_agent.enabled) return false;
+            if (_agent.isOnNavMesh) return true;
+            if (!NavMesh.SamplePosition(transform.position, out var hit, 3f, NavMesh.AllAreas)) return false;
+            _agent.Warp(hit.position);
+            return _agent.isOnNavMesh;
+        }
+
         public void SetSpeedFactor(float factor)
         {
             if (!_agent.enabled) return;
             _agent.speed = _baseSpeed * Mathf.Max(0.01f, factor);
             bool paused = factor <= 0f;
-            if (Current == State.Walking || Current == State.Leaving) _agent.isStopped = paused;
+            if ((Current == State.Walking || Current == State.Leaving) && EnsureOnNavMesh()) _agent.isStopped = paused;
         }
 
         public void Despawn()
@@ -163,7 +205,7 @@ namespace Trainoro
             _visual.localScale = Vector3.one;
             _visual.localPosition = Vector3.zero;
             _bubble.enabled = false;
-            if (_agent.enabled) _agent.isStopped = true;
+            if (_agent.enabled && _agent.isOnNavMesh) _agent.isStopped = true;
             gameObject.SetActive(false);
             Current = State.Pooled;
         }
@@ -173,7 +215,8 @@ namespace Trainoro
         void Update()
         {
             float t = Time.time;
-            bool moving = _agent.enabled && !_agent.isStopped && _agent.velocity.sqrMagnitude > 0.04f;
+            bool onMesh = _agent.enabled && _agent.isOnNavMesh;
+            bool moving = onMesh && !_agent.isStopped && _agent.velocity.sqrMagnitude > 0.04f;
             if (Current != State.Sitting)
             {
                 float bob = moving ? Mathf.Abs(Mathf.Sin((t + _bobPhase) * 9f)) * 0.06f : 0f;
@@ -189,7 +232,7 @@ namespace Trainoro
 
             // Leaving people only need to reach the doorway (several aim at the same point and would jostle forever).
             float arriveWithin = Current == State.Leaving ? 0.8f : Mathf.Max(0.12f, _agent.stoppingDistance);
-            if ((Current == State.Walking || Current == State.Leaving) && _agent.enabled && !_agent.pathPending
+            if ((Current == State.Walking || Current == State.Leaving) && onMesh && !_agent.pathPending
                 && _agent.remainingDistance <= arriveWithin)
             {
                 var cb = _onArrived;

@@ -29,7 +29,8 @@ namespace Trainoro
                                        int maxPairs = MaxPeople / 2)
         {
             if (tables <= 0 || capacity <= 0) return 0;
-            float fill = Mathf.Clamp01((members + visitorsLastDay * 0.5f) / capacity);
+            // Up to 2× when the club admits more members than the tables serve (HAP-006): the extra people wait.
+            float fill = Mathf.Clamp((members + visitorsLastDay * 0.5f) / capacity, 0f, 2f);
             if (fill <= 0f) return 0;
             float mood = Mathf.Lerp(0.5f, 1.1f, Mathf.Clamp01(memberHappiness / 100f));
             int pairs = Mathf.RoundToInt(tables * 1.25f * fill * mood);
@@ -59,6 +60,25 @@ namespace Trainoro
             float half = (alongX ? table.h : table.w) * cs * 0.5f + CoachGap;
             return centre - (alongX ? Vector2.up : Vector2.right) * half;
         }
+
+        /// <summary>
+        /// Up to four places to stand and wait inside the entrance area (HAP-005): its corners, 0.3 m in, leaving the
+        /// middle lane free for people walking in and out. Hall-local metres.
+        /// </summary>
+        public static List<Vector2> StandingSpots(GridRect entrance)
+        {
+            float cs = HallLayout.CellSize;
+            float x0 = entrance.x * cs + 0.4f, x1 = entrance.XMax * cs - 0.4f;
+            float y0 = entrance.y * cs + 0.3f, y1 = entrance.YMax * cs - 0.3f;
+            return new List<Vector2> { new Vector2(x1, y0), new Vector2(x1, y1), new Vector2(x0, y0), new Vector2(x0, y1) };
+        }
+
+        /// <summary>Seconds until the next bubble for a face (red most often).</summary>
+        public static Vector2 BubbleInterval(Mood mood, MoodSettings s) =>
+            mood == Mood.Unhappy ? s.redInterval : mood == Mood.Neutral ? s.yellowInterval : s.greenInterval;
+
+        /// <summary>A bubble may show if under the cap; a red face may also replace the cap's last slot.</summary>
+        public static bool MayShowBubble(Mood mood, int visible, int max) => visible < max - 1 || (visible < max && mood == Mood.Unhappy);
 
         /// <summary>Share of arriving people who are drop-in visitors.</summary>
         public static float VisitorShare(int members, int visitorsLastDay) =>

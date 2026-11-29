@@ -48,6 +48,9 @@ namespace Trainoro
         [Min(0), Tooltip("Furniture: comfort points for member happiness (bench 1, ball basket 1, ...).")]
         public float comfort;
 
+        [Min(0), Tooltip("Members who can wait here for a free table (bench 4, lounge 8). Covers overflow above the optimal member count.")]
+        public int waitingPlaces;
+
         [Header("Presentation")]
         [Tooltip("Shop picture (rendered from the prefab by the builder).")]
         public Sprite icon;

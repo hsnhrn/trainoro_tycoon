@@ -74,10 +74,24 @@ namespace Trainoro.Simulation
         public float coaching;
         /// <summary>Capacity-weighted table condition 0–100 and the points it costs both targets (ECO-001).</summary>
         public float condition, conditionPenalty;
+        /// <summary>Court time 0–100 (100 = no one waits), its penalty on the member target, and the numbers behind it (HAP-006).</summary>
+        public float courtTime, courtTimePenalty, overflowShare;
+        public int overflow, waitingPlaces;
         /// <summary>Capacity-weighted share of table zone perimeters that is enclosed (0–1).</summary>
         public float separatorCoverage;
         public int optimalTables, mediumTables, smallTables;
         public int fairMemberFee, fairVisitPrice;
+    }
+
+    public enum HappinessCause { None, Price, Space, Separators, Comfort, Condition, VisitPrice, CourtTime }
+
+    /// <summary>The factor costing members the most happiness, with how much and what to do about it (HAP-003).</summary>
+    public struct HappinessProblem
+    {
+        public HappinessCause cause;
+        /// <summary>Points of the member target lost to this cause.</summary>
+        public float impact;
+        public string advice;
     }
 
     /// <summary>Deterministic happiness maths. Pure functions so the rules are easy to test and tune.</summary>
@@ -211,6 +225,125 @@ namespace Trainoro.Simulation
         {
             b.coaching = Mathf.Max(0f, bonus);
             b.memberTarget = Mathf.Clamp(b.memberTarget + b.coaching, 0f, 100f);
+        }
+
+        static readonly HappinessCause[] MemberCauses =
+            { HappinessCause.Price, HappinessCause.Space, HappinessCause.Separators, HappinessCause.Comfort, HappinessCause.Condition, HappinessCause.CourtTime };
+
+        // ---------------------------------------------------------------- Crowding (HAP-006)
+
+        /// <summary>
+        /// 100 with nobody above optimal; otherwise 100 − overflow share × (covered 40 … uncovered 100 per 100 %),
+        /// blended by the share of waiting members who have a waiting place. Floor 0.
+        /// </summary>
+        public static float CourtTimeScore(int members, int optimal, int waitingPlaces, CrowdingSettings c)
+        {
+            int overflow = Math.Max(0, members - optimal);
+            if (overflow == 0) return 100f;
+            float share = optimal > 0 ? overflow / (float)optimal : 2f;
+            float covered = Mathf.Clamp01(waitingPlaces / (float)overflow);
+            float perShare = covered * c.coveredPenalty + (1f - covered) * c.uncoveredPenalty;
+            return Mathf.Max(0f, 100f - share * perShare);
+        }
+
+        /// <summary>Overcrowded members get less court time, so they consider a lower fee fair.</summary>
+        public static float CrowdFeeFactor(int members, int optimal, CrowdingSettings c)
+        {
+            if (members <= optimal || optimal <= 0 || c.courtTimeValueExponent <= 0f) return 1f;
+            return Mathf.Pow(optimal / (float)members, c.courtTimeValueExponent);
+        }
+
+        /// <summary>Lowers the member target by the court-time shortfall (visitors only use free places, so they don't wait).</summary>
+        public static void ApplyCrowding(ref HappinessBreakdown b, int members, int optimal, int waitingPlaces, CrowdingSettings c)
+        {
+            b.overflow = Math.Max(0, members - optimal);
+            b.overflowShare = optimal > 0 ? b.overflow / (float)optimal : (b.overflow > 0 ? 2f : 0f);
+            b.waitingPlaces = waitingPlaces;
+            b.courtTime = CourtTimeScore(members, optimal, waitingPlaces, c);
+            b.courtTimePenalty = (100f - b.courtTime) * c.courtTimeWeight;
+            b.memberTarget = Mathf.Clamp(b.memberTarget - b.courtTimePenalty, 0f, 100f);
+        }
+
+        /// <summary>
+        /// Points of the target lost to one factor: prices only above the fair-price score, space / separators /
+        /// comfort from 100, worn tables by their penalty. <see cref="HappinessCause.VisitPrice"/> is the visitor target.
+        /// </summary>
+        public static float FactorImpact(in HappinessBreakdown b, HappinessCause cause, HappinessSettings s)
+        {
+            float wsum = s.spaceWeight + s.valueWeight + s.separatorWeight + s.comfortWeight;
+            if (wsum <= 0f) wsum = 1f;
+            switch (cause)
+            {
+                case HappinessCause.Price: return s.valueWeight / wsum * Mathf.Max(0f, s.fairPriceScore - b.memberValue);
+                case HappinessCause.VisitPrice: return s.valueWeight / wsum * Mathf.Max(0f, s.fairPriceScore - b.visitorValue);
+                case HappinessCause.Space: return s.spaceWeight / wsum * (100f - b.space);
+                case HappinessCause.Separators: return s.separatorWeight / wsum * (100f - b.separators);
+                case HappinessCause.Comfort: return s.comfortWeight / wsum * (100f - b.comfort);
+                case HappinessCause.Condition: return b.conditionPenalty;
+                case HappinessCause.CourtTime: return b.courtTimePenalty;
+                default: return 0f;
+            }
+        }
+
+        public static string FactorName(HappinessCause cause)
+        {
+            switch (cause)
+            {
+                case HappinessCause.Price: return "The member fee";
+                case HappinessCause.VisitPrice: return "The visit price";
+                case HappinessCause.Space: return "Cramped tables";
+                case HappinessCause.Separators: return "Open courts";
+                case HappinessCause.Comfort: return "Missing benches and baskets";
+                case HappinessCause.Condition: return "Worn tables";
+                case HappinessCause.CourtTime: return "Waiting for court time";
+                default: return "";
+            }
+        }
+
+        /// <summary>
+        /// Biggest avoidable loss in the member target: price above fair (counted from the fair-price score, so a
+        /// fair fee is no problem), space, separators and comfort (from 100), and worn tables (the penalty itself).
+        /// Returns <see cref="HappinessCause.None"/> when nothing costs at least <paramref name="minImpact"/> points.
+        /// </summary>
+        public static HappinessProblem Diagnose(HappinessBreakdown b, int memberFee, HappinessSettings s, float minImpact = 2f)
+        {
+            var best = new HappinessProblem { cause = HappinessCause.None };
+            foreach (var c in MemberCauses)
+            {
+                float impact = FactorImpact(b, c, s);
+                if (impact > best.impact && impact >= minImpact) { best.cause = c; best.impact = impact; }
+            }
+
+            switch (best.cause)
+            {
+                case HappinessCause.Price:
+                    float pct = b.fairMemberFee > 0 ? (memberFee - b.fairMemberFee) * 100f / b.fairMemberFee : 0f;
+                    best.advice = $"Member fee is {pct:0}% above fair (${b.fairMemberFee}): lower it in the Training Hall panel";
+                    break;
+                case HappinessCause.Space:
+                    int cramped = b.mediumTables + b.smallTables;
+                    best.advice = $"{cramped} table{(cramped == 1 ? " is" : "s are")} cramped: give them more room (EDIT HALL)";
+                    break;
+                case HappinessCause.Separators:
+                    best.advice = $"Courts are only {b.separatorCoverage * 100f:0}% enclosed: add separators around the tables (SHOP)";
+                    break;
+                case HappinessCause.Comfort:
+                    best.advice = "Too few benches and ball baskets for the tables (SHOP)";
+                    break;
+                case HappinessCause.Condition:
+                    best.advice = $"Tables are worn ({b.condition:0}%): switch maintenance on in the Training Hall panel";
+                    break;
+                case HappinessCause.CourtTime:
+                    int uncovered = Math.Max(0, b.overflow - b.waitingPlaces);
+                    best.advice = uncovered > 0
+                        ? $"{uncovered} waiting member{(uncovered == 1 ? " has" : "s have")} nowhere to wait: add benches or a lounge, or lower the admission limit"
+                        : $"Overcrowded: {b.overflow} more members than tables allow. Add tables or lower the admission limit";
+                    break;
+                default:
+                    best.advice = null;
+                    break;
+            }
+            return best;
         }
 
         public static float Drift(float current, float target, HappinessSettings s) =>

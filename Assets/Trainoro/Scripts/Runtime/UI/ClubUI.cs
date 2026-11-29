@@ -15,14 +15,31 @@ namespace Trainoro
     /// </summary>
     public class ClubUI : MonoBehaviour
     {
-        public enum Tab { Staff, Squad, Finance, Reputation }
-        static readonly string[] TabNames = { "Staff", "Squad", "Finance", "Reputation" };
+        public enum Tab { Staff, Squad, Finance, Reputation, Trends }
+        static readonly string[] TabNames = { "Staff", "Squad", "Finance", "Reputation", "Trends" };
+
+        [Tooltip("People in the hall (tap → person card). Set by GameBootstrap.")]
+        public ClubLifeDirector life;
+        [Tooltip("Shop / edit for the card's fix button. Set by GameBootstrap.")]
+        public BuildUI buildUI;
 
         ClubSimulation _sim;
         TrainingHallUI _hud;
+
+        // Person card (HAP-005)
+        GameObject _card;
+        Image _cardFace;
+        Text _cardTitle, _cardReason, _cardEffect, _cardFixLabel;
+        Button _cardFix;
+        Person _cardPerson;
+        MoodFix _cardFixKind;
+        float _cardUntil, _cardNextRefresh;
+        const float CardSeconds = 8f;
         Club C => _sim.Club;
 
-        GameObject _window, _goal;
+        GameObject _window, _goal, _alert;
+        Text _alertText;
+        bool _alertWanted, _alertShown;
         RectTransform _content, _goalFill;
         Text _goalTitle, _goalHint, _goalStatus, _subtitle;
         Image[] _tabImages;
@@ -52,8 +69,11 @@ namespace Trainoro
             var canvas = CreateCanvas("ClubCanvas", transform, 20);
             var root = SafeRoot(canvas);
             BuildGoalWidget(root);
+            BuildAlert(root);
             BuildWindow(root);
+            BuildCard(root);
             _window.SetActive(false);
+            if (life != null) life.PersonTapped += OnPersonTapped;
 
             C.Changed += MarkDirty;
             _sim.Ledger.MoneyChanged += OnMoney;
@@ -67,6 +87,7 @@ namespace Trainoro
 
         void OnDestroy()
         {
+            if (life != null) life.PersonTapped -= OnPersonTapped;
             if (_sim == null) return;
             C.Changed -= MarkDirty;
             _sim.Ledger.MoneyChanged -= OnMoney;
@@ -111,10 +132,19 @@ namespace Trainoro
 
         void Update()
         {
+            UpdateCard();
             if (_goalDirty) { _goalDirty = false; RefreshGoal(); }
             // Hidden in build mode, while this window is open and when all goals are done.
             bool show = _sim.CurrentGoal != null && !IsOpen && (_hud == null || _hud.build == null || !_hud.build.IsActive);
             if (show != _goalShown) { _goalShown = show; _goal.SetActive(show); }
+            bool alert = _alertWanted && !IsOpen && (_hud == null || ((_hud.build == null || !_hud.build.IsActive) && !_hud.IsPanelOpen));
+            if (alert != _alertShown) { _alertShown = alert; _alert.SetActive(alert); }
+            if (alert) // sit just below the goal widget (its height changes with the hint text)
+            {
+                var g = (RectTransform)_goal.transform;
+                float y = _goalShown ? g.anchoredPosition.y - g.rect.height - 8f : -70f;
+                ((RectTransform)_alert.transform).anchoredPosition = new Vector2(0f, y);
+            }
             if (!IsOpen) return;
             var kb = Keyboard.current;
             if (kb != null && kb.escapeKey.wasPressedThisFrame) { Close(); return; }
@@ -132,6 +162,7 @@ namespace Trainoro
         public void Open(Tab tab)
         {
             if (_window == null) return;
+            HideCard();
             if (_hud != null && _hud.build != null && _hud.build.IsActive) _hud.build.SetActive(false);
             if (_hud != null) _hud.HidePanel();
             _tab = tab;
@@ -142,6 +173,131 @@ namespace Trainoro
         public void Close()
         {
             if (_window != null) _window.SetActive(false);
+        }
+
+        // ------------------------------------------------------------------ Person card (HAP-005)
+
+        void BuildCard(Transform root)
+        {
+            var img = Img("PersonCard", root, new Color(PanelBg.r, PanelBg.g, PanelBg.b, 0.97f));
+            _card = img.gameObject;
+            var rt = img.rectTransform;
+            rt.anchorMin = rt.anchorMax = rt.pivot = new Vector2(0.5f, 0f);
+            rt.anchoredPosition = new Vector2(0f, 24f);
+            rt.sizeDelta = new Vector2(680f, 0f);
+            var h = _card.AddComponent<HorizontalLayoutGroup>();
+            h.padding = new RectOffset(16, 16, 14, 14); h.spacing = 14;
+            h.childAlignment = TextAnchor.MiddleLeft;
+            h.childControlWidth = h.childControlHeight = true;
+            h.childForceExpandWidth = h.childForceExpandHeight = false;
+            _card.AddComponent<ContentSizeFitter>().verticalFit = ContentSizeFitter.FitMode.PreferredSize;
+
+            _cardFace = Img("Face", rt, Color.white);
+            _cardFace.preserveAspect = true;
+            Size(_cardFace.gameObject, 64, 64);
+
+            var col = NewRect("Text", rt);
+            col.gameObject.AddComponent<LayoutElement>().flexibleWidth = 1;
+            var v = col.gameObject.AddComponent<VerticalLayoutGroup>();
+            v.spacing = 3; v.childControlWidth = v.childControlHeight = true;
+            v.childForceExpandWidth = true; v.childForceExpandHeight = false;
+            _cardTitle = Txt("Title", col, 16, TextAnchor.UpperLeft, FontStyle.Bold, Muted);
+            _cardReason = Txt("Reason", col, 21, TextAnchor.UpperLeft, FontStyle.Bold, Color.white);
+            _cardEffect = Txt("Effect", col, 15, TextAnchor.UpperLeft, FontStyle.Italic, Muted);
+
+            _cardFix = Btn("Fix", rt, "Fix", 17, ButtonBlue, OnCardFix, out _cardFixLabel);
+            var le = _cardFix.gameObject.AddComponent<LayoutElement>();
+            le.preferredWidth = le.minWidth = 150; le.preferredHeight = 56;
+            _card.SetActive(false);
+        }
+
+        void OnPersonTapped(Person p)
+        {
+            if (p == null) { HideCard(); return; }
+            if (IsOpen) return;
+            _cardPerson = p;
+            _cardUntil = Time.unscaledTime + CardSeconds;
+            _cardNextRefresh = 0f;
+            _card.SetActive(true);
+            UpdateCard();
+        }
+
+        void HideCard()
+        {
+            _cardPerson = null;
+            if (_card != null) _card.SetActive(false);
+        }
+
+        void UpdateCard()
+        {
+            if (_cardPerson == null) return;
+            bool building = _hud != null && _hud.build != null && _hud.build.IsActive;
+            if (_cardPerson.Current == Person.State.Pooled || building || Time.unscaledTime > _cardUntil) { HideCard(); return; }
+            if (Time.unscaledTime < _cardNextRefresh) return;
+            _cardNextRefresh = Time.unscaledTime + 0.4f;
+
+            var p = _cardPerson;
+            var r = life != null ? life.ReasonFor(p) : p.Reason;
+            _cardFace.sprite = life != null ? life.SpriteFor(r.mood) : null;
+            _cardTitle.text = $"{RoleName(p.Role)}  ·  {p.DisplayName ?? "Guest"}";
+            _cardReason.text = r.text ?? "…";
+            _cardReason.color = r.mood == Mood.Unhappy ? Negative : r.mood == Mood.Neutral ? Warning : Positive;
+            _cardEffect.text = EffectText(r);
+            _cardFixKind = r.fix;
+            _cardFix.gameObject.SetActive(r.fix != MoodFix.None);
+            _cardFixLabel.text = FixLabel(r.fix);
+        }
+
+        string EffectText(MoodReason r)
+        {
+            var hall = _sim.MainFacility;
+            if (r.factor != HappinessCause.None && hall != null)
+            {
+                float impact = Happiness.FactorImpact(hall.EvaluateHappiness(), r.factor, hall.Definition.happiness ?? new HappinessSettings());
+                string who = r.factor == HappinessCause.VisitPrice ? "visitor" : "member";
+                return impact >= 0.5f
+                    ? $"Why it matters: {Happiness.FactorName(r.factor)} cost every {who} −{impact:0} happiness"
+                    : $"Why it matters: {Happiness.FactorName(r.factor)} — small effect so far";
+            }
+            return r.effect ?? "";
+        }
+
+        static string RoleName(MoodRole role)
+        {
+            switch (role)
+            {
+                case MoodRole.Visitor: return "Visitor";
+                case MoodRole.Squad: return "Squad player";
+                case MoodRole.ClubCoach: return "Club coach";
+                case MoodRole.PerformanceCoach: return "Performance coach";
+                default: return "Member";
+            }
+        }
+
+        static string FixLabel(MoodFix fix)
+        {
+            switch (fix)
+            {
+                case MoodFix.HallPanel: return "Hall panel";
+                case MoodFix.Shop: return "SHOP";
+                case MoodFix.EditHall: return "EDIT HALL";
+                case MoodFix.Club: return "CLUB";
+                default: return "";
+            }
+        }
+
+        void OnCardFix()
+        {
+            var role = _cardPerson != null ? _cardPerson.Role : MoodRole.Member;
+            var fix = _cardFixKind;
+            HideCard();
+            switch (fix)
+            {
+                case MoodFix.HallPanel: if (_hud != null) _hud.ShowPanel(); break;
+                case MoodFix.Shop: if (buildUI != null) buildUI.SetShopOpen(true); break;
+                case MoodFix.EditHall: if (buildUI != null) buildUI.StartEdit(); break;
+                case MoodFix.Club: Open(role == MoodRole.Squad ? Tab.Squad : Tab.Staff); break;
+            }
         }
 
         // ------------------------------------------------------------------ Goal widget
@@ -166,8 +322,33 @@ namespace Trainoro
             _goalHint = Txt("Hint", rt, 15, TextAnchor.UpperLeft, FontStyle.Normal, Muted);
         }
 
+        void BuildAlert(Transform root)
+        {
+            var btn = Btn("MembersAlert", root, "", 17, new Color(0.45f, 0.1f, 0.1f, 0.95f), () => { if (_hud != null) _hud.ShowPanel(); }, out _alertText);
+            _alert = btn.gameObject;
+            var rt = (RectTransform)_alert.transform;
+            rt.anchorMin = rt.anchorMax = rt.pivot = new Vector2(0.5f, 1);
+            rt.sizeDelta = new Vector2(560, 52);
+            _alertText.alignment = TextAnchor.MiddleLeft;
+            _alertText.fontStyle = FontStyle.Normal;
+            _alert.SetActive(false);
+            _alertShown = false;
+        }
+
+        /// <summary>"Members are leaving" bar: the main cause and the fix; tap opens the hall panel (HAP-003).</summary>
+        void RefreshAlert()
+        {
+            var hall = _sim.MainFacility;
+            _alertWanted = hall != null && hall.MembersAtRisk;
+            if (!_alertWanted) return;
+            var problem = hall.DiagnoseMembers();
+            string head = hall.LastDayLeft > 0 ? $"<b>{hall.LastDayLeft} member{(hall.LastDayLeft == 1 ? "" : "s")} left yesterday.</b>" : "<b>Members are getting unhappy.</b>";
+            _alertText.text = $"{head} {(problem.advice ?? "Check the Training Hall panel.")}";
+        }
+
         void RefreshGoal()
         {
+            RefreshAlert();
             if (_goal == null) return;
             var g = _sim.CurrentGoal;
             if (g == null) return;
@@ -199,8 +380,8 @@ namespace Trainoro
             for (int i = 0; i < TabNames.Length; i++)
             {
                 var t = (Tab)i;
-                var b = Btn($"Tab_{TabNames[i]}", header.transform, TabNames[i], 21, ButtonDark, () => { _tab = t; _dirty = true; }, out _);
-                Size(b.gameObject, 170, 48);
+                var b = Btn($"Tab_{TabNames[i]}", header.transform, TabNames[i], 18, ButtonDark, () => { _tab = t; _dirty = true; }, out _);
+                Size(b.gameObject, 150, 48);
                 _tabImages[i] = b.GetComponent<Image>();
             }
             _subtitle = Txt("Subtitle", header.transform, 17, TextAnchor.MiddleRight, FontStyle.Normal, Muted);
@@ -235,6 +416,7 @@ namespace Trainoro
                 case Tab.Staff: BuildStaff(); break;
                 case Tab.Squad: BuildSquad(); break;
                 case Tab.Finance: BuildFinance(); break;
+                case Tab.Trends: BuildTrends(); break;
                 default: BuildReputation(); break;
             }
         }
@@ -409,6 +591,60 @@ namespace Trainoro
             zero.offsetMin = new Vector2(0, -1); zero.offsetMax = new Vector2(0, 1);
         }
 
+        // ------------------------------------------------------------------ Trends (HAP-003)
+
+        void BuildTrends()
+        {
+            var days = _sim.History.Days;
+            var hall = _sim.MainFacility;
+            if (days.Count == 0) { Heading("TRENDS"); Note("Charts appear after the first day."); return; }
+            var last = days[days.Count - 1];
+            int joined = 0, left = 0;
+            for (int i = Math.Max(0, days.Count - 7); i < days.Count; i++) { joined += days[i].Joined; left += days[i].Left; }
+
+            Heading($"MEMBERS  ·  {last.Members} today, optimal {last.Capacity} (line)  ·  last 7 days <color=#{Hex(Positive)}>+{joined}</color> / <color=#{Hex(left > 0 ? Negative : Muted)}>-{left}</color>");
+            float maxRatio = 1f; // scale so overbooked days show above the optimal line (HAP-006)
+            foreach (var d in days) if (d.Capacity > 0) maxRatio = Mathf.Max(maxRatio, d.Members / (float)d.Capacity);
+            BarChart(days, d => d.Capacity > 0 ? d.Members / (float)d.Capacity / maxRatio : 0f,
+                     d => d.Members > d.Capacity ? Orange : d.Left > 0 ? Warning : Accent, threshold: 1f / maxRatio);
+            Heading($"MEMBER HAPPINESS  ·  {last.MemberHappiness:0} today  ·  below 50 members start leaving");
+            BarChart(days, d => d.MemberHappiness / 100f, d => HappinessColor(d.MemberHappiness), threshold: 0.5f);
+            Heading($"REPUTATION  ·  {last.Reputation:0} ({Club.ReputationTitle(last.Reputation)})");
+            BarChart(days, d => d.Reputation / 100f, d => Gold);
+
+            if (hall != null)
+            {
+                var p = hall.DiagnoseMembers();
+                Note(p.cause == HappinessCause.None
+                    ? "Nothing is holding member happiness back much right now."
+                    : $"Biggest drag on member happiness (−{p.impact:0}): {p.advice}.");
+            }
+        }
+
+        /// <summary>One bar per recorded day (oldest left), values 0–1, optional dashed threshold line.</summary>
+        void BarChart(System.Collections.Generic.IReadOnlyList<DayStats> days, Func<DayStats, float> value, Func<DayStats, Color> color, float threshold = -1f)
+        {
+            var chart = NewRect("Chart", _content);
+            chart.gameObject.AddComponent<LayoutElement>().preferredHeight = 96;
+            chart.gameObject.AddComponent<Image>().color = new Color(1, 1, 1, 0.04f);
+            float slot = 1f / ClubHistory.MaxDays;
+            for (int i = 0; i < days.Count; i++)
+            {
+                float v = Mathf.Clamp01(value(days[i]));
+                var bar = Img("Bar", chart, color(days[i])).rectTransform;
+                float x0 = (ClubHistory.MaxDays - days.Count + i) * slot;
+                bar.anchorMin = new Vector2(x0 + slot * 0.15f, 0f);
+                bar.anchorMax = new Vector2(x0 + slot * 0.85f, Mathf.Max(0.02f, v));
+                bar.offsetMin = bar.offsetMax = Vector2.zero;
+            }
+            if (threshold >= 0f)
+            {
+                var line = Img("Threshold", chart, new Color(1f, 0.4f, 0.38f, 0.6f)).rectTransform;
+                line.anchorMin = new Vector2(0f, threshold); line.anchorMax = new Vector2(1f, threshold);
+                line.offsetMin = new Vector2(0f, -1f); line.offsetMax = new Vector2(0f, 1f);
+            }
+        }
+
         // ------------------------------------------------------------------ Reputation
 
         void BuildReputation()
@@ -434,6 +670,7 @@ namespace Trainoro
             PointsRow("Member mood", b.mood, s.maxMoodPoints, "happy members talk; unhappy ones too (negative below 50)");
             PointsRow("Squad skill", b.squad, s.pointsPerSquadSkill * 100f, $"average of your best {s.squadPlayersCounted} players");
             PointsRow("Coaches", b.coaches, s.maxCoachPoints, $"{s.pointsPerCoachStar:0.#} per coach rating point");
+            PointsRow("Overcrowding", b.crowding, 35f, $"members above optimal beyond {s.reputationFreeOverflow * 100f:0}% give the club a bad name");
 
             Gap(6);
             Heading("WHAT IT DOES");

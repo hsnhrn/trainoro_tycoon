@@ -40,6 +40,7 @@ namespace Trainoro.Tests
             Barrier = Equipment(CourtKitLayout.SeparatorId, 25, new Vector2Int(3, 1), 1, EquipmentCategory.Separator);
             Bench = Equipment("bench", 120, new Vector2Int(5, 1), 2, EquipmentCategory.Furniture);
             Bench.comfort = 1f;
+            Bench.waitingPlaces = 4;
         }
 
         public EquipmentDefinition Equipment(string id, int price, Vector2Int footprint, int minLevel, EquipmentCategory category)

@@ -85,6 +85,10 @@ namespace Trainoro.Simulation
         public float maxCoachPoints = 15f;
         [Range(0.01f, 1f), Tooltip("Share of the gap to the target closed per day.")]
         public float reputationDrift = 0.05f;
+        [Tooltip("Overflow share (members above optimal ÷ optimal) the reputation shrugs off (HAP-006).")]
+        public float reputationFreeOverflow = 0.30f;
+        [Tooltip("Reputation-target points lost per percent of overflow above the free share (20 for 10 = −35).")]
+        public float reputationPerOverflowPct = 0.5f;
 
         [Header("Reputation effects at 100 (linear, none at 0)")]
         public float joinBonusAt100 = 0.8f;

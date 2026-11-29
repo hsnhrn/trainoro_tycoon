@@ -18,5 +18,9 @@ namespace Trainoro.Simulation
         };
 
         public static string Next(SimRandom rng) => $"{rng.Pick(First)} {rng.Pick(Last)}";
+
+        /// <summary>A first name for a hall figure (presentation only, not saved).</summary>
+        public static string FirstName(int index) => First[((index % First.Length) + First.Length) % First.Length];
+        public static int FirstNameCount => First.Length;
     }
 }

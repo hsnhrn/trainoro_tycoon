@@ -40,4 +40,8 @@ _Last updated: 2026-11-27_
 | KI-035 | Squad players never age (wages now renegotiate every 90 days) | Low | open | PLAYER-002 |
 | KI-037 | Worn equipment looks new (condition only shown as numbers) | Low | open | ART-003 |
 | KI-038 | Up to 32 people in the hall now (24 members/visitors + 8 staff); phone fps only measured with ~14 | Medium | open | Measure on the SM-A376B; lower MaxStaffShown or use Low quality if needed |
+| KI-039 | Unity's save-on-quit can land after a script restores the save file (seen in testing): restore only after Play Mode has fully stopped | Low | open (test process) | Wait a few seconds after stop, then verify the restored file |
+| KI-040 | Agents off the NavMesh after equipment was placed on them logged "Resume can only be called on an active agent…" | Low | fixed 2026-11-29 | `Person.EnsureOnNavMesh` |
+| KI-041 | Pooled figures could be read through a previous pair (wrong mood reason; stuck guard could despawn a reused figure) | Medium | fixed 2026-11-29 | `Person.Owner` |
+| KI-042 | Recompiling while the user is in Play Mode reloads scripts under the running game (NullReferenceExceptions) | Low | open (process) | Claude checks editor state before compiling; user may set Preferences → Script Changes While Playing → Recompile After Finished Playing |
 | KI-018 | Separator line preview counts affordability in order; segments blocked mid-line are skipped silently except for the "(n blocked)" toast | Low | open | Polish in UI-003 |

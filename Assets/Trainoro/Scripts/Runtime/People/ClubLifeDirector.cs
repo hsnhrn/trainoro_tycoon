@@ -23,6 +23,12 @@ namespace Trainoro
         public Material batMaterial;
         public Material ballMaterial;
 
+        [Header("Personal moods (HAP-005)")]
+        public MoodSettings moods = new MoodSettings();
+
+        /// <summary>A person was tapped (null = tap on the hall away from people).</summary>
+        public event System.Action<Person> PersonTapped;
+
         [Header("Pacing (real seconds)")]
         public Vector2 playSeconds = new Vector2(25f, 45f);
         public float spawnInterval = 2.5f;
@@ -41,6 +47,16 @@ namespace Trainoro
             /// <summary>Squad training session (no moods, longer play, optional coach beside the table).</summary>
             public bool squad;
             public Person coach;
+            /// <summary>Real seconds when they started waiting (bench or standing); −1 = not waiting.</summary>
+            public float waitStart = -1f;
+            public List<StandSpot> standing = new List<StandSpot>();
+            public bool turnedAway;
+        }
+
+        class StandSpot
+        {
+            public Vector3 pos;
+            public Pair taken;
         }
 
         /// <summary>A club coach moving between member tables.</summary>
@@ -63,6 +79,7 @@ namespace Trainoro
             public float rallyT;
             public bool towardsB = true;
             public Vector3 coachSpot;
+            public float coverage = 1f;
             /// <summary>Coach standing beside this table (squad coach or club coach), at most one.</summary>
             public Person coachAt;
         }
@@ -81,11 +98,20 @@ namespace Trainoro
         readonly List<Pair> _pairs = new List<Pair>();
         readonly Dictionary<int, TableSlot> _tables = new Dictionary<int, TableSlot>();
         readonly List<Seat> _seats = new List<Seat>();
-        readonly Dictionary<Person, float> _nextMood = new Dictionary<Person, float>();
         Sprite[] _moodSprites;
         Vector3 _door;
         float _nextSpawn, _nextRefresh, _nextSquadSpawn;
         readonly List<CoachWalker> _walkers = new List<CoachWalker>();
+        readonly List<StandSpot> _standSpots = new List<StandSpot>();
+        Vector3 _insideDoor;
+        float _nextTurnAway;
+        int _pendingQuits, _pendingJoins, _nameSeed;
+        BuildModeController _build;
+        Vector2 _pressPos;
+        bool _pressValid;
+        HappinessBreakdown _breakdown;
+        string _quitAdvice;
+        float _nextBreakdown;
         Material _squadShirt, _coachShirt;
         bool _layoutDirty = true;
         Transform _peopleRoot;
@@ -115,6 +141,10 @@ namespace Trainoro
             _squadShirt = Tinted(memberShirt, new Color(0.2f, 0.45f, 0.95f), "SquadShirt");
             _coachShirt = Tinted(memberShirt, new Color(0.78f, 0.12f, 0.16f), "CoachShirt");
             _moodSprites = new[] { MoodSprite(Mood.Happy), MoodSprite(Mood.Neutral), MoodSprite(Mood.Unhappy) };
+            _build = FindFirstObjectByType<BuildModeController>();
+            _nameSeed = Random.Range(0, 1000);
+            BuildStandSpots();
+            _sim.DayAdvanced += OnDayAdvanced;
 
             var layout = _hall.State.Layout;
             layout.ItemAdded += OnLayoutChanged;
@@ -132,7 +162,7 @@ namespace Trainoro
                 layout.ItemMoved -= OnLayoutChanged;
                 layout.ItemRemoved -= OnLayoutChanged;
             }
-            if (_sim != null) _sim.Restored -= MarkDirty;
+            if (_sim != null) { _sim.Restored -= MarkDirty; _sim.DayAdvanced -= OnDayAdvanced; }
             if (_squadShirt != null) Destroy(_squadShirt);
             if (_coachShirt != null) Destroy(_coachShirt);
         }
@@ -173,6 +203,7 @@ namespace Trainoro
 
         void Update()
         {
+            HandleTap(); // works while paused
             float speed = _clock == null ? 1f : _clock.IsPaused ? 0f : 1f + 0.3f * (_clock.Speed - 1f);
             foreach (var p in _pool) if (p.Current != Person.State.Pooled) p.SetSpeedFactor(speed);
 
@@ -192,6 +223,7 @@ namespace Trainoro
                 _nextSpawn = Time.time + spawnInterval / speed;
             }
             AnimateRallies(speed);
+            ApplyDayEvents();
             UpdateMoods(f);
         }
 
@@ -219,6 +251,7 @@ namespace Trainoro
                 if (moved) foreach (var w in _walkers) if (w.at == slot) w.until = 0f; // walk to the new spot
                 slot.centre = (spotA + spotB) * 0.5f;
                 slot.tier = item.Space;
+                slot.coverage = Happiness.Coverage(_hall.State.Layout, item, _hall.State.Definition.happiness ?? new HappinessSettings());
                 slot.reachable = Reachable(spotA) && Reachable(spotB);
                 if (moved && slot.pair != null) SendHome(slot.pair); // table moved under them: game over
             }
@@ -240,7 +273,7 @@ namespace Trainoro
             _seats.AddRange(keep);
             foreach (var item in layout.Items)
             {
-                if (item.Definition.id != "bench") continue;
+                if (item.Definition.waitingPlaces <= 0) continue; // benches, lounge (HAP-006)
                 var list = ClubLifeModel.BenchSeats(item.Rect, out var facing2);
                 var facing = _hall.transform.TransformDirection(new Vector3(facing2.x, 0, facing2.y));
                 foreach (var p in list)
@@ -281,17 +314,80 @@ namespace Trainoro
             if (b == null) { a.Despawn(); return; }
 
             var pair = new Pair { a = a, b = b, since = Time.time };
+            a.Owner = b.Owner = pair;
             float visitorShare = ClubLifeModel.VisitorShare(f.Members, f.LastDayVisitors);
             bool visitors = Random.value < visitorShare;
             a.Spawn(_door, visitors, visitors ? visitorShirt : memberShirt);
             b.Spawn(_door, visitors, visitors ? visitorShirt : memberShirt);
-            _nextMood[a] = Time.time + Random.Range(moodInterval.x, moodInterval.y);
-            _nextMood[b] = Time.time + Random.Range(moodInterval.x, moodInterval.y);
+            a.Owner = b.Owner = pair;
 
+            Name(a); Name(b);
             var table = FreeTable();
             if (table != null) GoToTable(pair, table);
-            else if (!GoToSeats(pair)) { a.Despawn(); b.Despawn(); return; } // hall full and no bench space: nobody comes
+            else if (!GoToSeats(pair) && !GoToStanding(pair))
+            {
+                // No table, no seat, no standing room: a visitor pair looks in and turns away (W4); members don't come.
+                if (!visitors || Time.time < _nextTurnAway) { a.Despawn(); b.Despawn(); return; }
+                _nextTurnAway = Time.time + 20f;
+                TurnAway(pair);
+            }
             _pairs.Add(pair);
+        }
+
+        void Name(Person p) => p.DisplayName = NameGenerator.FirstName(_nameSeed++);
+
+        void TurnAway(Pair pair)
+        {
+            pair.turnedAway = true;
+            pair.leaving = true;
+            foreach (var p in new[] { pair.a, pair.b })
+                p.WalkTo(_insideDoor, q =>
+                {
+                    q.NextReasonTime = q.NextBubbleTime = 0f; // say why, then go
+                    q.WalkTo(_door, r => r.Despawn(), leaving: true);
+                });
+        }
+
+        // ---------------------------------------------------------------- Standing (W3)
+
+        void BuildStandSpots()
+        {
+            _standSpots.Clear();
+            var entrance = _hall.blockedAreas != null && _hall.blockedAreas.Count > 0
+                ? _hall.blockedAreas[0]
+                : new GridRect(0, _hall.gridSize.y / 2 - 2, 4, 4);
+            var spots = ClubLifeModel.StandingSpots(entrance);
+            for (int i = 0; i < spots.Count && i < moods.maxStanding; i++)
+            {
+                var p = Snap(ToWorld(spots[i]));
+                if (Reachable(p)) _standSpots.Add(new StandSpot { pos = p });
+            }
+            float cs = HallLayout.CellSize;
+            _insideDoor = Snap(ToWorld(new Vector2(entrance.XMax * cs + 0.3f, (entrance.y + entrance.h * 0.5f) * cs)));
+        }
+
+        bool GoToStanding(Pair pair)
+        {
+            StandSpot s1 = null, s2 = null;
+            foreach (var s in _standSpots)
+            {
+                if (s.taken != null) continue;
+                if (s1 == null) s1 = s; else { s2 = s; break; }
+            }
+            if (s1 == null || s2 == null) return false;
+            s1.taken = s2.taken = pair;
+            pair.standing.Add(s1); pair.standing.Add(s2);
+            if (pair.waitStart < 0f) pair.waitStart = Time.time;
+            var look = _hall.transform.position;
+            pair.a.WalkTo(s1.pos, p => p.PlayFacing(look));
+            pair.b.WalkTo(s2.pos, p => p.PlayFacing(look));
+            return true;
+        }
+
+        void ReleaseStanding(Pair pair)
+        {
+            foreach (var s in pair.standing) if (s.taken == pair) s.taken = null;
+            pair.standing.Clear();
         }
 
         Person FreePerson()
@@ -303,6 +399,8 @@ namespace Trainoro
         void GoToTable(Pair pair, TableSlot table)
         {
             ReleaseSeats(pair);
+            ReleaseStanding(pair);
+            pair.waitStart = -1f;
             pair.table = table;
             pair.since = Time.time;
             table.pair = pair;
@@ -324,6 +422,8 @@ namespace Trainoro
             if (s1 == null || s2 == null) return false;
             s1.taken = s2.taken = pair;
             pair.seats.Add(s1); pair.seats.Add(s2);
+            ReleaseStanding(pair);
+            if (pair.waitStart < 0f) pair.waitStart = Time.time;
             pair.a.WalkTo(s1.approach, p => p.Sit(s1.sit, s1.facing));
             pair.b.WalkTo(s2.approach, p => p.Sit(s2.sit, s2.facing));
             return true;
@@ -340,6 +440,7 @@ namespace Trainoro
             if (pair.leaving) return;
             pair.leaving = true;
             ReleaseSeats(pair);
+            ReleaseStanding(pair);
             if (pair.coach != null)
             {
                 if (pair.table != null && pair.table.coachAt == pair.coach) pair.table.coachAt = null;
@@ -359,6 +460,9 @@ namespace Trainoro
             }
         }
 
+        /// <summary>Despawned, or already reused by someone else (pooled figures are shared over time).</summary>
+        static bool Gone(Person p, object owner) => p.Current == Person.State.Pooled || p.Owner != owner;
+
         void UpdatePairs()
         {
             for (int i = _pairs.Count - 1; i >= 0; i--)
@@ -366,11 +470,12 @@ namespace Trainoro
                 var pair = _pairs[i];
                 if (pair.leaving)
                 {
-                    bool coachGone = pair.coach == null || pair.coach.Current == Person.State.Pooled;
-                    if (pair.a.Current == Person.State.Pooled && pair.b.Current == Person.State.Pooled && coachGone) _pairs.RemoveAt(i);
-                    else if (Time.time - pair.since > 180f) // stuck guard
+                    if (Gone(pair.a, pair) && Gone(pair.b, pair) && (pair.coach == null || Gone(pair.coach, pair))) _pairs.RemoveAt(i);
+                    else if (Time.time - pair.since > 180f) // stuck guard: only figures this pair still owns
                     {
-                        pair.a.Despawn(); pair.b.Despawn(); if (pair.coach != null) pair.coach.Despawn();
+                        if (!Gone(pair.a, pair)) pair.a.Despawn();
+                        if (!Gone(pair.b, pair)) pair.b.Despawn();
+                        if (pair.coach != null && !Gone(pair.coach, pair)) pair.coach.Despawn();
                         _pairs.RemoveAt(i);
                     }
                     continue;
@@ -384,10 +489,12 @@ namespace Trainoro
                     else if (pair.playUntil < 0f && Time.time - pair.since > 120f)
                         SendHome(pair); // never got there (blocked): give up
                 }
-                else if (pair.seats.Count > 0)
+                else if (pair.seats.Count > 0 || pair.standing.Count > 0)
                 {
                     var table = FreeTable();
                     if (table != null) GoToTable(pair, table); // a table freed up: stop waiting
+                    else if (pair.standing.Count > 0) GoToSeats(pair); // a bench seat freed up: sit down
+                    else if (pair.waitStart >= 0f && Time.time - pair.waitStart > 150f) SendHome(pair); // gave up
                 }
             }
         }
@@ -422,6 +529,9 @@ namespace Trainoro
             if (b == null) { a.Despawn(); return; }
             b.Spawn(_door, false, lone ? _coachShirt : _squadShirt); // a lone player trains with the coach
             var pair = new Pair { a = a, b = b, since = Time.time, squad = true };
+            a.Owner = b.Owner = pair;
+            AssignSquad(a);
+            if (lone) AssignCoach(b, CoachRole.Performance); else AssignSquad(b);
 
             if (!lone && coachAvailable)
             {
@@ -431,13 +541,43 @@ namespace Trainoro
                 {
                     c.Spawn(_door, false, _coachShirt);
                     c.SetBatVisible(false);
+                    AssignCoach(c, CoachRole.Performance);
                     pair.coach = c;
+                    c.Owner = pair;
                     table.coachAt = c;
                 }
             }
             GoToTable(pair, table);
             if (pair.coach != null) pair.coach.WalkTo(table.coachSpot, p => p.PlayFacing(table.centre));
             _pairs.Add(pair);
+        }
+
+        /// <summary>Gives a squad figure the identity of a squad player not already on show.</summary>
+        void AssignSquad(Person p)
+        {
+            p.Role = MoodRole.Squad;
+            foreach (var pl in _sim.Club.Players)
+                if (!Shown(pl, null)) { p.Player = pl; p.DisplayName = pl.Name; return; }
+            Name(p);
+        }
+
+        void AssignCoach(Person p, CoachRole role)
+        {
+            p.Role = role == CoachRole.Club ? MoodRole.ClubCoach : MoodRole.PerformanceCoach;
+            foreach (var c in _sim.Club.Coaches)
+                if (c.Role == role && !Shown(null, c)) { p.Coach = c; p.DisplayName = c.Name; return; }
+            Name(p);
+        }
+
+        bool Shown(ClubPlayer player, Coach coach)
+        {
+            foreach (var q in _pool)
+            {
+                if (q.Current == Person.State.Pooled) continue;
+                if (player != null && q.Player == player) return true;
+                if (coach != null && q.Coach == coach) return true;
+            }
+            return false;
         }
 
         /// <summary>A club coach standing at <paramref name="table"/> moves on (the squad's own coach takes the spot).</summary>
@@ -458,7 +598,7 @@ namespace Trainoro
             for (int i = _walkers.Count - 1; i >= 0; i--)
             {
                 var w = _walkers[i];
-                if (w.leaving) { if (w.p.Current == Person.State.Pooled) _walkers.RemoveAt(i); continue; }
+                if (w.leaving) { if (Gone(w.p, w)) _walkers.RemoveAt(i); continue; }
                 active++;
             }
             for (int i = _walkers.Count - 1; i >= 0 && active > wanted; i--) // a coach was let go
@@ -478,7 +618,10 @@ namespace Trainoro
                 {
                     p.Spawn(_door, false, _coachShirt);
                     p.SetBatVisible(false);
-                    _walkers.Add(new CoachWalker { p = p });
+                    AssignCoach(p, CoachRole.Club);
+                    var walker = new CoachWalker { p = p };
+                    p.Owner = walker;
+                    _walkers.Add(walker);
                 }
             }
 
@@ -582,21 +725,217 @@ namespace Trainoro
 
         // ---------------------------------------------------------------- Moods
 
+        // ---------------------------------------------------------------- Personal moods (HAP-005)
+
+        public Sprite SpriteFor(Mood mood) => _moodSprites != null ? _moodSprites[(int)mood] : null;
+
+        /// <summary>Each person re-evaluates their own reason on a slow staggered tick; bubbles respect a cap, red first.</summary>
         void UpdateMoods(FacilityState f)
         {
+            float now = Time.time;
+            if (now >= _nextBreakdown)
+            {
+                _breakdown = f.EvaluateHappiness();
+                var problem = f.DiagnoseMembers();
+                _quitAdvice = problem.cause == HappinessCause.None ? null : QuitText(problem.cause);
+                _nextBreakdown = now + 1f;
+            }
+            int visible = 0;
+            foreach (var p in _pool) if (p.Current != Person.State.Pooled && p.BubbleVisible) visible++;
+
             foreach (var pair in _pairs)
             {
-                if (pair.leaving || pair.squad) continue; // moods are member / visitor happiness
-                foreach (var p in new[] { pair.a, pair.b })
-                {
-                    if (!_nextMood.TryGetValue(p, out float next) || Time.time < next) continue;
-                    _nextMood[p] = Time.time + Random.Range(moodInterval.x, moodInterval.y);
-                    float happiness = p.IsVisitor ? f.VisitorHappiness : f.MemberHappiness;
-                    var tier = pair.table != null ? pair.table.tier : SpaceTier.None;
-                    var mood = ClubLifeModel.MoodFor(happiness, tier);
-                    p.ShowMood(_moodSprites[(int)mood], 2.2f);
-                }
+                Tick(pair.a, pair, null, f, now, ref visible);
+                Tick(pair.b, pair, null, f, now, ref visible);
+                if (pair.coach != null) Tick(pair.coach, pair, null, f, now, ref visible);
             }
+            foreach (var w in _walkers) Tick(w.p, null, w, f, now, ref visible);
+        }
+
+        void Tick(Person p, Pair pair, CoachWalker walker, FacilityState f, float now, ref int visible)
+        {
+            if (p == null || p.Current == Person.State.Pooled || p.Owner != ((object)pair ?? walker)) return;
+            if (now >= p.NextReasonTime)
+            {
+                var before = p.Reason.mood;
+                bool hadReason = p.Reason.text != null;
+                p.Reason = Evaluate(p, pair, walker, f);
+                p.NextReasonTime = now + moods.tick * Random.Range(0.8f, 1.2f); // staggered
+                if (hadReason && p.Reason.mood == Mood.Unhappy && before != Mood.Unhappy) p.NextBubbleTime = now; // just got worse: say so
+            }
+            if (p.Reason.silent || now < p.NextBubbleTime) return;
+            if (!ClubLifeModel.MayShowBubble(p.Reason.mood, visible, moods.maxBubbles)) return;
+            p.ShowMood(_moodSprites[(int)p.Reason.mood], p.Reason.mood == Mood.Unhappy ? 3f : 2.2f); // red stays a little longer
+            visible++;
+            var range = ClubLifeModel.BubbleInterval(p.Reason.mood, moods);
+            p.NextBubbleTime = now + Random.Range(range.x, range.y);
+        }
+
+        /// <summary>Current reason for one person (also used by the card when it opens).</summary>
+        public MoodReason ReasonFor(Person p)
+        {
+            if (p.Owner is Pair pair) return Evaluate(p, pair, null, _hall.State);
+            if (p.Owner is CoachWalker w) return Evaluate(p, null, w, _hall.State);
+            return p.Reason;
+        }
+
+        MoodReason Evaluate(Person p, Pair pair, CoachWalker walker, FacilityState f)
+        {
+            var club = _sim.Club;
+            var c = new MoodContext
+            {
+                role = p.Role,
+                condition = 100f, coverage = 1f, tableQuality = 1f, tier = SpaceTier.None,
+                hallHasComfort = _breakdown.comfort > (f.Definition.happiness?.comfortBase ?? 40f) + 0.01f,
+                memberPriceRatio = _breakdown.fairMemberFee > 0 ? f.MemberFee / (float)_breakdown.fairMemberFee : 1f,
+                visitPriceRatio = _breakdown.fairVisitPrice > 0 ? f.VisitPrice / (float)_breakdown.fairVisitPrice : 1f,
+                overflowShare = _breakdown.overflowShare,
+                quitting = p.Quitting, joining = p.Joining, quitAdvice = _quitAdvice,
+                renewInDays = -1,
+            };
+
+            // Where are they?
+            if (walker != null)
+                c.spot = walker.leaving ? MoodSpot.Leaving : p.Current == Person.State.Playing ? MoodSpot.Beside : MoodSpot.Walking;
+            else if (pair == null || pair.turnedAway) c.spot = pair != null && pair.turnedAway && p.Current != Person.State.Leaving ? MoodSpot.TurnedAway : MoodSpot.Leaving;
+            else if (pair.leaving) c.spot = MoodSpot.Leaving;
+            else if (p == pair.coach) c.spot = p.Current == Person.State.Playing ? MoodSpot.Beside : MoodSpot.Walking;
+            else if (pair.table != null) c.spot = (p == pair.a ? pair.arrivedA : pair.arrivedB) ? MoodSpot.Table : MoodSpot.Walking;
+            else if (pair.standing.Count > 0) c.spot = MoodSpot.Standing;
+            else if (pair.seats.Count > 0) c.spot = p.Current == Person.State.Sitting ? MoodSpot.Bench : MoodSpot.Walking;
+            else c.spot = MoodSpot.Walking;
+            if (pair != null && pair.turnedAway) c.spot = MoodSpot.TurnedAway;
+            if (pair != null && pair.waitStart >= 0f) c.waitSeconds = Time.time - pair.waitStart;
+
+            // Their table.
+            if (pair != null && pair.table != null)
+            {
+                var slot = pair.table;
+                c.tier = slot.tier;
+                c.coverage = slot.coverage;
+                var item = f.Layout.Find(slot.itemId);
+                if (item != null) { c.condition = item.Condition; c.tableQuality = item.Definition.quality; }
+                c.coachAtTable = !pair.squad && slot.coachAt != null;
+            }
+
+            // Squad / staff.
+            if (p.Player != null)
+            {
+                var pl = p.Player;
+                var coach = pl.CoachId != 0 ? club.FindCoach(pl.CoachId) : null;
+                c.coached = coach != null;
+                c.coachName = coach?.Name;
+                c.gainPerDay = club.DailyGain(pl, f.TrainingQuality);
+                c.atPotential = pl.Skill >= pl.Potential - 0.01f;
+                c.renewInDays = pl.ContractEndDay - _sim.Day;
+                c.wage = pl.Wage; c.marketWage = club.MarketWage(pl);
+            }
+            else if (p.Coach != null)
+            {
+                c.renewInDays = p.Coach.ContractEndDay - _sim.Day;
+                c.wage = p.Coach.Wage; c.marketWage = club.MarketWage(p.Coach);
+            }
+            if (p.Role == MoodRole.ClubCoach)
+            {
+                int coaches = 0;
+                foreach (var k in club.Coaches) if (k.Role == CoachRole.Club) coaches++;
+                c.members = f.Members;
+                c.coachCapacity = coaches * club.Settings.clubCoach.capacity;
+            }
+            return PersonMoodModel.Evaluate(c, _breakdown, f.Definition.happiness ?? new HappinessSettings(), moods);
+        }
+
+        static string QuitText(HappinessCause cause)
+        {
+            switch (cause)
+            {
+                case HappinessCause.Price: return "the fee is too high";
+                case HappinessCause.Space: return "the tables are too cramped";
+                case HappinessCause.Separators: return "balls fly everywhere, no separators";
+                case HappinessCause.Comfort: return "nowhere to sit, no ball baskets";
+                case HappinessCause.Condition: return "the tables are worn out";
+                default: return null;
+            }
+        }
+
+        // ---------------------------------------------------------------- Quits & sign-ups (L1, L2)
+
+        void OnDayAdvanced(int day)
+        {
+            var f = _hall.State;
+            _pendingQuits = Mathf.Min(3, f.LastDayLeft);
+            var hs = f.Definition.happiness ?? new HappinessSettings();
+            _pendingJoins = f.LastDayJoined > 0 && f.LastDayVisitors > 0 && f.VisitorHappiness >= hs.conversionHappiness ? 1 : 0;
+        }
+
+        void ApplyDayEvents()
+        {
+            while (_pendingQuits > 0)
+            {
+                var pair = FindPair(visitors: false);
+                if (pair == null) { _pendingQuits = 0; break; } // nobody of them in the hall right now
+                pair.a.Quitting = true;
+                pair.a.NextReasonTime = pair.a.NextBubbleTime = 0f;
+                SendHome(pair);
+                _pendingQuits--;
+            }
+            if (_pendingJoins > 0)
+            {
+                var pair = FindPair(visitors: true);
+                if (pair != null)
+                {
+                    pair.a.Joining = true;
+                    pair.a.SetShirt(memberShirt);
+                    pair.a.NextReasonTime = pair.a.NextBubbleTime = 0f;
+                }
+                _pendingJoins = 0;
+            }
+        }
+
+        Pair FindPair(bool visitors)
+        {
+            foreach (var pair in _pairs)
+                if (!pair.leaving && !pair.squad && pair.a.IsVisitor == visitors && !pair.a.Quitting && !pair.a.Joining) return pair;
+            return null;
+        }
+
+        // ---------------------------------------------------------------- Tap a person
+
+        void HandleTap()
+        {
+            var ptr = PointerInput.Current;
+            if (!ptr.active) return;
+            if (ptr.pressedThisFrame)
+            {
+                _pressPos = ptr.position;
+                _pressValid = ptr.touchCount <= 1 && !PointerInput.IsOverUI(ptr.position) && (_build == null || !_build.IsActive);
+            }
+            if (_pressValid && (ptr.touchCount > 1 || (ptr.position - _pressPos).sqrMagnitude > PointerInput.DragThreshold * PointerInput.DragThreshold))
+                _pressValid = false; // a drag or pinch moves the camera instead
+            if (ptr.releasedThisFrame && _pressValid)
+            {
+                _pressValid = false;
+                PersonTapped?.Invoke(PersonAt(_pressPos));
+            }
+        }
+
+        /// <summary>Nearest visible person within the tap radius (screen space, chest height), or null.</summary>
+        public Person PersonAt(Vector2 screen)
+        {
+            var cam = Camera.main;
+            if (cam == null) return null;
+            float radius = moods.tapRadiusDp * Mathf.Max(1f, Screen.dpi > 0 ? Screen.dpi / 160f : 1f);
+            Person best = null;
+            float bestD = radius * radius;
+            foreach (var p in _pool)
+            {
+                if (p.Current == Person.State.Pooled) continue;
+                var sp = cam.WorldToScreenPoint(p.PickPoint);
+                if (sp.z <= 0f) continue;
+                float d = ((Vector2)sp - screen).sqrMagnitude;
+                if (d < bestD) { bestD = d; best = p; }
+            }
+            return best;
         }
 
         /// <summary>Round face icon drawn at runtime (no texture assets): green smile, yellow flat, red frown.</summary>

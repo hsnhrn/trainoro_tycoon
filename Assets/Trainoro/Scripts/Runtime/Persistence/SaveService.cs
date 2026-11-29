@@ -92,6 +92,7 @@ namespace Trainoro.Persistence
             }
             if (data.club == null) data.club = new ClubSaveData();
             if (data.finance == null) data.finance = new List<DayFinanceSaveData>();
+            if (data.history == null) data.history = new List<DayStatsSaveData>();
             if (data.version == 5)
             {
                 // v5 → v6: conditions (-1 → 100), maintenance (-1 → on) and contract days (0 → set on load) use sentinels.
@@ -103,7 +104,13 @@ namespace Trainoro.Persistence
                 }
                 data.version = 6;
             }
-            // Future: if (data.version == 6) { ...; data.version = 7; }
+            if (data.version == 6)
+            {
+                // v6 → v7: no admission limit yet → follow optimal (same game as before).
+                foreach (var f in data.facilities) if (f != null) f.admissionLimit = -1;
+                data.version = 7;
+            }
+            // Future: if (data.version == 7) { ...; data.version = 8; }
             error = null;
             return true;
         }

@@ -19,6 +19,9 @@ namespace Trainoro.Tests
             Assert.Less(unhappy, full);
             Assert.AreEqual(1, ClubLifeModel.DesiredPairs(4, 1, 40, 0, 50f));       // at least one pair when anyone is a member
             Assert.AreEqual(ClubLifeModel.MaxPeople / 2, ClubLifeModel.DesiredPairs(40, 400, 400, 0, 100f)); // pool cap
+            // Overbooked (HAP-006): up to 2× the pairs, the extra ones wait.
+            Assert.AreEqual(11, ClubLifeModel.DesiredPairs(4, 80, 40, 0, 100f)); // 4 × 1.25 × 2 × 1.1 = 11
+            Assert.AreEqual(11, ClubLifeModel.DesiredPairs(4, 200, 40, 0, 100f), "capped at 2× fill");
         }
 
         [Test]

@@ -26,6 +26,7 @@ MonoBehaviour:
   capacityFactor: 1
   quality: 1
   comfort: 0
+  waitingPlaces: 0
   icon: {fileID: -4277253376155815271, guid: 96e42c86091515192be98d69148ae8a6, type: 3}
   prefab: {fileID: 5106809567742167662, guid: 6668450caacb021e2a0a45212fad531e, type: 3}
   colorOptions: []

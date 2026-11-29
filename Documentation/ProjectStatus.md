@@ -1,10 +1,13 @@
 # Project Status
-_Last updated: 2026-11-29 (STAFF-002 staff in the hall)_
+_Last updated: 2026-11-29 (HAP-006 admissions & crowding)_
 
 **Phase:** 2 — Technical foundations
-**Milestone:** M0 partial · M1–M3b done · M4 done (core loop complete) · ECO-001 done · **M5 — Mobile prototype done** (UI-003 moved later) · STAFF-002 done · next: phone check (fps with staff), then M6 art
+**Milestone:** M0 partial · M1–M3b done · M4 done (core loop complete) · ECO-001 done · **M5 — Mobile prototype done** (UI-003 moved later) · STAFF-002 done · HAP-003 done · HAP-005 done · HAP-006 done · next: phone check (fps with staff), then M6 art
 
 ## Done
+- 2026-11-29 **HAP-006 — admissions & crowding** (DR-021, `Feature_Admissions.md`): "Admit up to" stepper (optimal = capacity, up to 2.5×), members above optimal wait for court time (happiness, less with benches / the new **waiting lounge**), pay less (court-time fair fee) and overcrowding lowers reputation; people show it ("Club is overcrowded…"), Trends shows the optimal line. Save v7. **170/170 EditMode tests**; Play Mode on the user's save. Second hall (EXP-001) and sponsors (SPON-001) planned for M7.
+- 2026-11-29 **HAP-005 — personal moods** (DR-020, `Feature_PersonMoods.md`): every person shows their own reason (waiting, standing with no seat, turned away, cramped/open/worn table, coach at table, prices, quitting, joining, squad training, contract talks, coach overload); tap anyone → card with reason, why it matters and a fix button. People stand by the door when benches are full. **155/155 EditMode tests**; Play Mode verified on the user's save; 2 people-system bugs fixed (KI-040, KI-041).
+- 2026-11-29 **HAP-003 — trends + "why are members leaving"** (DR-019): 30-day history (saved), Trends tab with members / happiness / reputation charts, alert bar naming the main cause and fix (tap → hall panel). **129/129 EditMode tests**; Play Mode overcharging test showed the alert and charts.
 - 2026-11-29 **STAFF-002 — staff in the hall** (DR-018): squad players (blue) train in pairs with their performance coach (red, no bat) beside the table; club coaches (red) visit member tables; figures follow hires, signings and dismissals. Legend in the club window. **122/122 EditMode tests**; Play Mode with 3 coaches + 5 players, dismissal, 60 s at 4×: no errors.
 - 2026-11-29 **M5 finish (MOB-002)** (DR-017): SETTINGS panel (replaces the FPS button) with Graphics quality Low/Medium/High and 30/60 FPS, saved; tiers scale the mobile URP asset (restored after Play Mode); all HUDs inside the screen's safe area. **114/114 EditMode tests**; Play Mode verified tier switching and the panel.
 - 2026-11-29 **ECO-001 — running costs grow** (DR-016): equipment wear + maintenance switch (on by default, repairs cost 4 % of price per point; worn tables lower happiness), coach/player contracts renegotiated every 90 days at market wages (coaches scale with reputation, players steeply with skill), save v6. Hall panel: maintenance row; club window: next wage + days left; toast on renewal. **111/111 EditMode tests**; Play Mode on the user's save verified wear, penalty, catch-up and renewals.
@@ -22,8 +25,8 @@ _Last updated: 2026-11-29 (STAFF-002 staff in the hall)_
 - Nothing.
 
 ## Next task
-1. **User (later):** phone check of ECO-001, M5 (SETTINGS, quality tiers, safe area) and STAFF-002 — especially fps with a full hall plus staff (up to 32 people, KI-038).
-2. Next: **M6 — art** (MPFB characters to replace capsules, table/hall detail; needs Blender + MPFB MCP running; consider Git LFS first) or more gameplay (PLAYER-002 ageing/morale, HAP-003 happiness history).
+1. **User (later):** phone check of ECO-001, M5 (SETTINGS, quality tiers, safe area), STAFF-002 and HAP-005 — fps with a full hall plus staff and bubbles (KI-038), tapping people with a finger.
+2. Next: **M6 — art** — blocked until the user starts Blender (MCP add-on connected, port 9876), the MPFB Bridge server (9877) and installs Git LFS (`sudo apt install git-lfs`). Unblocked alternatives: PLAYER-002 (ageing/morale), HAP-004 (premium pricing balance).
 3. Commit (user asks).
 
 ## Blockers / user actions needed
@@ -52,6 +55,9 @@ _Last updated: 2026-11-29 (STAFF-002 staff in the hall)_
 ## Change log
 | Date | Summary |
 |---|---|
+| 2026-11-29 | HAP-006: admission limit, court time, waiting lounge, crowded fee, overcrowding reputation; save v7; 170 EditMode tests |
+| 2026-11-29 | HAP-005: personal moods with reasons, tap-a-person card, standing at the door; 155 EditMode tests |
+| 2026-11-29 | HAP-003: Trends tab, members-leaving alert with cause/fix, 30-day history; 129 EditMode tests |
 | 2026-11-29 | STAFF-002: squad sessions and coaches visible in the hall; 122 EditMode tests |
 | 2026-11-29 | M5 finish: SETTINGS panel, quality tiers, frame rate, safe-area HUD; 114 EditMode tests |
 | 2026-11-29 | ECO-001: equipment wear + maintenance, 90-day contract renewals, save v6; 111 EditMode tests |

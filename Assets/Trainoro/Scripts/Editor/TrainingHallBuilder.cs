@@ -50,6 +50,39 @@ namespace Trainoro.EditorTools
 
         static Dictionary<string, Material> _mats;
 
+        /// <summary>
+        /// Regenerates equipment prefabs, definitions and shop icons only, using the existing material assets as they
+        /// are (the full build rewrites material settings). Adds missing materials for new equipment.
+        /// </summary>
+        [MenuItem("Trainoro/Update Equipment (keeps materials and scene)")]
+        public static void UpdateEquipment()
+        {
+            LoadMaterials();
+            var catalog = BuildEquipment();
+            Debug.Log($"[Trainoro] Equipment updated: {catalog.items.Count} items.");
+        }
+
+        static void LoadMaterials()
+        {
+            EnsureFolder(MaterialFolder);
+            _mats = new Dictionary<string, Material>();
+            foreach (var guid in AssetDatabase.FindAssets("t:Material", new[] { MaterialFolder }))
+            {
+                var mat = AssetDatabase.LoadAssetAtPath<Material>(AssetDatabase.GUIDToAssetPath(guid));
+                if (mat != null) _mats[mat.name] = mat;
+            }
+            foreach (var kv in NewEquipmentMaterials())
+                if (!_mats.ContainsKey(kv.Key)) _mats[kv.Key] = kv.Value();
+            AssetDatabase.SaveAssets();
+        }
+
+        /// <summary>Materials introduced after the first build (created on demand, never overwritten by UpdateEquipment).</summary>
+        static Dictionary<string, System.Func<Material>> NewEquipmentMaterials() => new Dictionary<string, System.Func<Material>>
+        {
+            ["LoungeFabric"] = () => Mat("LoungeFabric", new Color(0.12f, 0.42f, 0.45f), 0.15f),
+            ["Screen"] = () => Mat("Screen", new Color(0.05f, 0.08f, 0.12f), 0.8f, 0f, false, new Color(0.2f, 0.45f, 0.8f) * 0.8f),
+        };
+
         [MenuItem("Trainoro/Build Training Hall")]
         public static void Build()
         {
@@ -187,6 +220,11 @@ namespace Trainoro.EditorTools
                 BuildBasket(t);
                 AddObstacle(t.gameObject, new Vector3(0, 0.45f, 0), new Vector3(0.5f, 0.9f, 0.5f));
             });
+            var lounge = SavePrefab("Lounge", t =>
+            {
+                BuildLounge(t);
+                AddObstacle(t.gameObject, new Vector3(0, 0.4f, 0.1f), new Vector3(3.4f, 0.8f, 0.6f));
+            });
 
             var colours = new List<Material> { _mats["TableTop"], _mats["TableTop_Green"], _mats["TableTop_Black"] };
             var colourNames = new List<string> { "Blue", "Green", "Black" };
@@ -205,8 +243,9 @@ namespace Trainoro.EditorTools
                 Table("table_mini", "Mini table", "1.8 × 0.9 m table for juniors and beginners. Needs less space.", 180, 1, 0.9f, 0.5f, mini, miniZone, tableMini, colours, colourNames),
                 Equip("barrier", "Separator", "1.5 m court barrier. Drag to build a line.", 25, new Vector2Int(3, 1), 1, EquipmentCategory.Separator, barrier),
                 Comfort(Equip("scorer_desk", "Scorer's desk", "Umpire desk with a flip scoreboard.", 60, new Vector2Int(2, 2), 1, EquipmentCategory.Furniture, desk), 0.5f),
-                Comfort(Equip("bench", "Spectator bench", "Seating for parents and waiting players.", 120, new Vector2Int(5, 1), 2, EquipmentCategory.Furniture, bench), 1f),
+                Waiting(Comfort(Equip("bench", "Spectator bench", "Seating for parents and waiting players. 4 waiting places.", 120, new Vector2Int(5, 1), 2, EquipmentCategory.Furniture, bench), 1f), 4),
                 Comfort(Equip("ball_basket", "Ball basket", "Multiball basket on a stand.", 150, new Vector2Int(2, 2), 3, EquipmentCategory.Furniture, basket), 1f),
+                Waiting(Comfort(Equip("lounge", "Waiting lounge", "Sofa and TV corner. 8 waiting places: members above the optimal number wait happier.", 450, new Vector2Int(7, 2), 2, EquipmentCategory.Furniture, lounge), 1.5f), 8),
             };
 
             var catalog = AssetDatabase.LoadAssetAtPath<EquipmentCatalog>(CatalogPath);
@@ -363,6 +402,13 @@ namespace Trainoro.EditorTools
         }
 
         /// <summary>Sets comfort the first time (0 = never tuned); keeps later tuning.</summary>
+        /// <summary>Waiting places for overflow members (HAP-006); set once, tune in the asset afterwards.</summary>
+        static EquipmentDefinition Waiting(EquipmentDefinition def, int places)
+        {
+            if (def.waitingPlaces <= 0) { def.waitingPlaces = places; EditorUtility.SetDirty(def); }
+            return def;
+        }
+
         static EquipmentDefinition Comfort(EquipmentDefinition def, float comfort)
         {
             if (def.comfort <= 0f) { def.comfort = comfort; EditorUtility.SetDirty(def); }
@@ -750,6 +796,24 @@ namespace Trainoro.EditorTools
                 Box($"Leg_{lx}", bench, new Vector3(lx, 0.21f, 0), new Vector3(0.05f, 0.42f, 0.34f), "Metal", false);
         }
 
+        /// <summary>
+        /// Waiting lounge, 3.5 × 1 m, centred on the origin: 2.6 m sofa (seat on the centre line, facing −Z like a bench)
+        /// and a small TV on a stand at the +X end.
+        /// </summary>
+        static void BuildLounge(Transform t)
+        {
+            Box("Seat", t, new Vector3(-0.15f, 0.21f, 0.05f), new Vector3(2.6f, 0.42f, 0.75f), "LoungeFabric");
+            Box("Back", t, new Vector3(-0.15f, 0.55f, 0.36f), new Vector3(2.6f, 0.5f, 0.16f), "LoungeFabric");
+            Box("ArmL", t, new Vector3(-1.5f, 0.32f, 0.08f), new Vector3(0.16f, 0.64f, 0.8f), "LoungeFabric", false);
+            Box("ArmR", t, new Vector3(1.2f, 0.32f, 0.08f), new Vector3(0.16f, 0.64f, 0.8f), "LoungeFabric", false);
+            for (int i = 0; i < 4; i++)
+                Box($"Foot_{i}", t, new Vector3(i < 2 ? -1.5f : 1.2f, 0.03f, i % 2 == 0 ? -0.25f : 0.4f), new Vector3(0.06f, 0.06f, 0.06f), "Metal", false);
+            Box("TvStand", t, new Vector3(1.62f, 0.45f, 0.2f), new Vector3(0.06f, 0.9f, 0.06f), "Metal", false);
+            Box("TvFoot", t, new Vector3(1.62f, 0.02f, 0.2f), new Vector3(0.3f, 0.04f, 0.3f), "Metal", false);
+            var tv = Box("Tv", t, new Vector3(1.62f, 1.0f, 0.2f), new Vector3(0.08f, 0.42f, 0.7f), "Screen", false);
+            tv.transform.localRotation = Quaternion.Euler(0f, -25f, 0f);
+        }
+
         /// <summary>Ball basket on a stand, centred on the origin.</summary>
         static void BuildBasket(Transform basket)
         {
@@ -927,6 +991,7 @@ namespace Trainoro.EditorTools
                 ["TableTop_Green"] = Mat("TableTop_Green", new Color(0.05f, 0.3f, 0.16f), 0.35f),
                 ["TableTop_Black"] = Mat("TableTop_Black", new Color(0.03f, 0.03f, 0.035f), 0.4f),
             };
+            foreach (var kv in NewEquipmentMaterials()) _mats[kv.Key] = kv.Value();
             AssetDatabase.SaveAssets();
         }
 

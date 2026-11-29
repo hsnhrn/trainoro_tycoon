@@ -42,6 +42,37 @@ namespace Trainoro.Simulation
         public ClubEffects Effects { get; private set; } = ClubEffects.Neutral;
         HappinessSettings Rules => Definition.happiness ?? (Definition.happiness = new HappinessSettings());
         MaintenanceSettings Upkeep => Definition.maintenance ?? (Definition.maintenance = new MaintenanceSettings());
+        CrowdingSettings Crowd => Definition.crowding ?? (Definition.crowding = new CrowdingSettings());
+
+        // ---------------------------------------------------------------- Admissions (HAP-006)
+
+        /// <summary>−1 = follow the optimal number automatically (default; old saves).</summary>
+        int _admissionLimit = -1;
+
+        /// <summary>Members the tables serve without waiting (= capacity: Σ tables × members per table).</summary>
+        public int OptimalMembers => Capacity;
+        /// <summary>Highest admission limit the hall allows (maxLimitFactor × optimal).</summary>
+        public int MaxAdmission => (int)Math.Floor(Capacity * Crowd.maxLimitFactor + 1e-4);
+        /// <summary>Members the club accepts; joins stop here. Follows optimal until the player sets another value.</summary>
+        public int AdmissionLimit => _admissionLimit < 0 ? Capacity : Math.Min(_admissionLimit, MaxAdmission);
+        public bool AdmissionFollowsOptimal => _admissionLimit < 0;
+        /// <summary>Members above optimal: they wait for court time.</summary>
+        public int Overflow => Math.Max(0, Members - Capacity);
+        /// <summary>Σ waiting places of benches, lounges… (covers overflow).</summary>
+        public int WaitingPlaces
+        {
+            get { int n = 0; foreach (var i in Layout.Items) n += i.Definition.waitingPlaces; return n; }
+        }
+
+        /// <summary>Sets the admission limit (clamped 0…max). Setting it to optimal makes it follow optimal again. Never removes members.</summary>
+        public void SetAdmissionLimit(int limit)
+        {
+            limit = Clamp(limit, 0, MaxAdmission);
+            int stored = limit == Capacity ? -1 : limit;
+            if (stored == _admissionLimit) return;
+            _admissionLimit = stored;
+            Changed?.Invoke();
+        }
 
         public bool IsUpgrading => UpgradeDaysLeft > 0;
         public bool IsMaxLevel => Level >= Definition.MaxLevel;
@@ -77,7 +108,8 @@ namespace Trainoro.Simulation
         }
 
         /// <summary>Fee members consider fair: level base × table quality × reputation.</summary>
-        public int FairMemberFee => RoundPrice(Current.feePerMemberPerDay * AverageTableQuality * Effects.priceMultiplier);
+        public int FairMemberFee => RoundPrice(Current.feePerMemberPerDay * AverageTableQuality * Effects.priceMultiplier
+                                               * Happiness.CrowdFeeFactor(Members, Capacity, Crowd));
         /// <summary>Visit price visitors consider fair: level base × table quality × reputation.</summary>
         public int FairVisitPrice => RoundPrice(Current.visitPricePerVisit * AverageTableQuality * Effects.priceMultiplier);
         public float TrainingQuality => Current.trainingQuality * AverageTableQuality;
@@ -165,7 +197,21 @@ namespace Trainoro.Simulation
             Happiness.ApplyPrices(ref b, MemberFee, FairMemberFee, VisitPrice, FairVisitPrice, Rules);
             Happiness.ApplyCoaching(ref b, Effects.coachingBonus);
             Happiness.ApplyCondition(ref b, AverageTableCondition, Rules);
+            Happiness.ApplyCrowding(ref b, Members, Capacity, WaitingPlaces, Crowd);
             return b;
+        }
+
+        /// <summary>The biggest cause of lost member happiness and what to do (None when nothing stands out).</summary>
+        public HappinessProblem DiagnoseMembers() => Happiness.Diagnose(EvaluateHappiness(), MemberFee, Rules);
+
+        /// <summary>Members left yesterday, or happiness is low (&lt; 55) and still falling: worth an alert.</summary>
+        public bool MembersAtRisk
+        {
+            get
+            {
+                if (LastDayLeft > 0) return true;
+                return MemberHappiness < Rules.leaveThreshold + 5f && EvaluateHappiness().memberTarget < MemberHappiness - 0.5f;
+            }
         }
 
         /// <summary>Set by the club after each day and whenever coaches or reputation change.</summary>
@@ -199,6 +245,7 @@ namespace Trainoro.Simulation
             Level = Clamp(startLevel, 1, definition.MaxLevel);
             Members = Clamp(startMembers, 0, Capacity);
             MemberFee = FairMemberFee;
+            // (admission limit follows optimal by default)
             VisitPrice = FairVisitPrice;
             MemberHappiness = VisitorHappiness = Rules.startHappiness;
         }
@@ -342,7 +389,7 @@ namespace Trainoro.Simulation
             if (!Layout.Remove(itemId, out var item)) return false;
             refund = item.Definition.SellValueFor(item.ColorIndex);
             ledger.Add(refund, $"Sold {item.Definition.displayName}", FinanceCategory.Sales);
-            if (Members > Capacity) Members = Capacity;
+            if (Members > AdmissionLimit) Members = AdmissionLimit; // fewer tables: members above the limit leave
             Changed?.Invoke();
             return true;
         }
@@ -367,15 +414,17 @@ namespace Trainoro.Simulation
             VisitorHappiness = Happiness.Drift(VisitorHappiness, b.visitorTarget, rules);
 
             int cap = Capacity;
+            int limit = AdmissionLimit;
             int left = Happiness.Leaves(Members, MemberHappiness, rules);
             Members -= left;
-            if (Members > cap) { left += Members - cap; Members = cap; }
+            if (Members > MaxAdmission) { left += Members - MaxAdmission; Members = MaxAdmission; } // structural maximum only
 
-            int joined = Happiness.Joins(cap - Members, Definition.memberJoinRate * Effects.joinMultiplier, MemberHappiness, rules);
+            // Joins fill up to the admission limit (may be above optimal); visitors only use places below optimal.
+            int joined = Happiness.Joins(limit - Members, Definition.memberJoinRate * Effects.joinMultiplier, MemberHappiness, rules);
             Members += joined;
 
             int visitors = Happiness.Visitors(cap - Members, Current.visitorDemand * Effects.visitorMultiplier, VisitorHappiness, VisitPrice, FairVisitPrice);
-            int converted = Happiness.Conversions(visitors, VisitorHappiness, cap - Members, rules);
+            int converted = Happiness.Conversions(visitors, VisitorHappiness, limit - Members, rules);
             int memberIncome = Members * MemberFee;   // new sign-ups pay from tomorrow; today they paid a visit
             Members += converted;
             int visitIncome = visitors * VisitPrice;
@@ -410,6 +459,7 @@ namespace Trainoro.Simulation
                 lastDayLeft = LastDayLeft,
                 lastDayMaintenance = LastDayMaintenance,
                 maintenance = MaintenanceOn ? 1 : 0,
+                admissionLimit = _admissionLimit,
                 memberFee = MemberFee,
                 visitPrice = VisitPrice,
                 memberHappiness = MemberHappiness,
@@ -451,7 +501,8 @@ namespace Trainoro.Simulation
                 Layout.EnsureNextId(data.nextItemId);
             }
 
-            Members = Clamp(data.members, 0, Capacity);
+            _admissionLimit = data.admissionLimit < 0 ? -1 : data.admissionLimit;
+            Members = Clamp(data.members, 0, AdmissionLimit);
             // Pre-v4 saves have no prices / happiness (-1): start at fair prices and the default happiness.
             MemberFee = data.memberFee >= 0 ? Clamp(data.memberFee, 0, MaxPrice) : FairMemberFee;
             VisitPrice = data.visitPrice >= 0 ? Clamp(data.visitPrice, 0, MaxPrice) : FairVisitPrice;

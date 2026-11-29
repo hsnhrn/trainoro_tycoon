@@ -55,6 +55,8 @@ namespace Trainoro.Simulation
     public struct ReputationBreakdown
     {
         public float hallLevel, size, mood, squad, coaches;
+        /// <summary>Negative: an always-full club gets a bad name (HAP-006).</summary>
+        public float crowding;
         public float target;
     }
 
@@ -111,12 +113,14 @@ namespace Trainoro.Simulation
                 float size = Mathf.Clamp01(hall.Members / (float)Math.Max(1, s.membersForFullSize));
                 b.size = s.maxSizePoints * size;
                 b.mood = s.maxMoodPoints * size * Mathf.Clamp((hall.MemberHappiness - 50f) / 50f, -1f, 1f);
+                float overflowPct = hall.Capacity > 0 ? hall.Overflow * 100f / hall.Capacity : 0f;
+                b.crowding = -s.reputationPerOverflowPct * Mathf.Max(0f, overflowPct - s.reputationFreeOverflow * 100f);
             }
             b.squad = s.pointsPerSquadSkill * BestSquadAverage();
             int stars = 0;
             foreach (var c in _coaches) stars += c.Stars;
             b.coaches = Mathf.Min(s.maxCoachPoints, stars * s.pointsPerCoachStar);
-            b.target = Mathf.Clamp(b.hallLevel + b.size + b.mood + b.squad + b.coaches, 0f, 100f);
+            b.target = Mathf.Clamp(b.hallLevel + b.size + b.mood + b.squad + b.coaches + b.crowding, 0f, 100f);
             return b;
         }
 

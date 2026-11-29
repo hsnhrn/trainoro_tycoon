@@ -7,7 +7,7 @@ namespace Trainoro.Simulation
     [Serializable]
     public class SaveData
     {
-        public const int CurrentVersion = 6; // v6: equipment condition, maintenance switch, contract renewals · v2: facility layouts · v3: modular courts + colours · v4: prices, happiness, visitors · v5: club (staff, squad, reputation, goals) + finance history
+        public const int CurrentVersion = 7; // v7: admission limit · v6: equipment condition, maintenance switch, contract renewals · v2: facility layouts · v3: modular courts + colours · v4: prices, happiness, visitors · v5: club (staff, squad, reputation, goals) + finance history
 
         public int version = CurrentVersion;
         public string savedAtUtc;
@@ -18,6 +18,15 @@ namespace Trainoro.Simulation
         public bool hasClub;
         public ClubSaveData club = new ClubSaveData();
         public List<DayFinanceSaveData> finance = new List<DayFinanceSaveData>();
+        /// <summary>Last 30 days for the Trends charts (optional; empty in older saves).</summary>
+        public List<DayStatsSaveData> history = new List<DayStatsSaveData>();
+    }
+
+    [Serializable]
+    public class DayStatsSaveData
+    {
+        public int day, members, capacity, visitors, joined, left;
+        public float memberHappiness, visitorHappiness, reputation;
     }
 
     [Serializable]
@@ -88,6 +97,8 @@ namespace Trainoro.Simulation
         public float visitorHappiness = -1f;
         /// <summary>1 on, 0 off, -1 = pre-v6 (on).</summary>
         public int maintenance = -1;
+        /// <summary>−1 = follows the optimal member count (default; pre-v7 saves).</summary>
+        public int admissionLimit = -1;
         public int lastDayMaintenance;
         /// <summary>False in v1 saves (no layout stored): the starter layout is kept on load.</summary>
         public bool hasLayout;

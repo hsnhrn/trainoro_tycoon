@@ -12,6 +12,8 @@ namespace Trainoro.Simulation
         public int Day { get; private set; } = 1;
         public Ledger Ledger { get; }
         public Club Club { get; }
+        /// <summary>Last 30 days of members, happiness and reputation (HAP-003).</summary>
+        public ClubHistory History { get; } = new ClubHistory();
         public IReadOnlyList<FacilityState> Facilities => _facilities;
         /// <summary>The hall the club trains in (first facility); drives reputation and training.</summary>
         public FacilityState MainFacility => _facilities.Count > 0 ? _facilities[0] : null;
@@ -74,6 +76,7 @@ namespace Trainoro.Simulation
             foreach (var f in _facilities) f.AdvanceDay(Ledger);
             Club.AdvanceDay(Day, Ledger, MainFacility); // wages, training, reputation, candidates
             RefreshEffects();
+            History.Record(Day, MainFacility, Club.Reputation);
             Ledger.Finance.CloseDay(Day);
             CheckGoals();
             DayAdvanced?.Invoke(Day);
@@ -134,6 +137,7 @@ namespace Trainoro.Simulation
                 hasClub = true,
                 club = Club.ToSaveData(),
                 finance = Ledger.Finance.ToSaveData(),
+                history = History.ToSaveData(),
             };
             foreach (var f in _facilities) data.facilities.Add(f.ToSaveData());
             return data;
@@ -182,6 +186,7 @@ namespace Trainoro.Simulation
             if (data.hasClub && data.club != null) Club.Restore(data.club, Day, MainFacility);
             else Club.StartNew(Day, MainFacility);
             Ledger.Finance.Restore(data.finance);
+            History.Restore(data.history);
             RefreshEffects();
         }
     }
