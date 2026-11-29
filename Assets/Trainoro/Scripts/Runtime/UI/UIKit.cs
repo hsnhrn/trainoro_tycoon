@@ -46,6 +46,18 @@ namespace Trainoro
             return canvas;
         }
 
+        /// <summary>Full-screen child of <paramref name="canvas"/> that follows <see cref="Screen.safeArea"/>; build HUDs under it.</summary>
+        public static RectTransform SafeRoot(Canvas canvas)
+        {
+            var existing = canvas.transform.Find("SafeArea");
+            if (existing != null) return (RectTransform)existing;
+            var rt = NewRect("SafeArea", canvas.transform);
+            rt.anchorMin = Vector2.zero; rt.anchorMax = Vector2.one;
+            rt.offsetMin = rt.offsetMax = Vector2.zero;
+            rt.gameObject.AddComponent<SafeAreaFitter>();
+            return rt;
+        }
+
         public static VerticalLayoutGroup VerticalPanel(Image panel, int padding, float spacing)
         {
             var v = panel.gameObject.AddComponent<VerticalLayoutGroup>();

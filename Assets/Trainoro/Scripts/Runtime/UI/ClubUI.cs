@@ -50,8 +50,9 @@ namespace Trainoro
             }
             EnsureEventSystem();
             var canvas = CreateCanvas("ClubCanvas", transform, 20);
-            BuildGoalWidget(canvas.transform);
-            BuildWindow(canvas.transform);
+            var root = SafeRoot(canvas);
+            BuildGoalWidget(root);
+            BuildWindow(root);
             _window.SetActive(false);
 
             C.Changed += MarkDirty;

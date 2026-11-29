@@ -23,6 +23,8 @@ namespace Trainoro
         public BuildModeController build;
         [Tooltip("Club window (staff, squad, finance, reputation). Set by GameBootstrap.")]
         public ClubUI club;
+        [Tooltip("Graphics tier switcher. Set by GameBootstrap.")]
+        public GraphicsQuality quality;
 
         public bool IsPanelOpen => _panel != null && _panel.activeSelf;
         public void HidePanel() { if (_panel != null) _panel.SetActive(false); }
@@ -46,7 +48,9 @@ namespace Trainoro
         Button _upgradeBtn;
         Image[] _speedImages;
         float _toastUntil;
-        Text _fpsLabel;
+        GameObject _settings;
+        Image[] _qualityImages, _fpsImages;
+        Text _qualityHint;
         OrbitCameraController _orbit;
         const string FpsPrefKey = "trainoro.targetFps";
 
@@ -126,12 +130,14 @@ namespace Trainoro
             var kb = Keyboard.current;
             if (kb != null)
             {
+                if (kb.escapeKey.wasPressedThisFrame && _settings != null && _settings.activeSelf) { _settings.SetActive(false); return; }
                 if (kb.escapeKey.wasPressedThisFrame && (build == null || !build.IsActive)) _panel.SetActive(false);
                 if (kb.spaceKey.wasPressedThisFrame) _clock.SetSpeed(_clock.IsPaused ? 1f : 0f);
             }
 
             if (build != null && build.IsActive) return;
             if (club != null && club.IsOpen) return;
+            if (_settings != null && _settings.activeSelf) return;
 
             var mouse = Mouse.current;
             if (mouse == null || !mouse.leftButton.wasPressedThisFrame) return;
@@ -327,12 +333,13 @@ namespace Trainoro
         void BuildUI()
         {
             var canvas = CreateCanvas("TycoonCanvas", transform, 10);
-            var root = canvas.transform;
+            var root = SafeRoot(canvas);
 
             BuildTopBar(root);
             BuildPanel(root);
 
             BuildZoomButtons(root);
+            BuildSettings(root);
 
             _toast = Txt("Toast", root, 26, TextAnchor.MiddleCenter, FontStyle.Bold, Color.white);
             Place(_toast.rectTransform, new Vector2(0.5f, 1f), new Vector2(0.5f, 1f), new Vector2(0, -190), new Vector2(1000, 40)); // below the goal widget
@@ -380,8 +387,8 @@ namespace Trainoro
                 _speedImages[i] = b.GetComponent<Image>();
             }
 
-            var fps = Btn("Fps", bar, FpsText(), 18, ButtonDark, ToggleFps, out _fpsLabel);
-            Size(fps.gameObject, 110, 40);
+            var settings = Btn("Settings", bar, "SETTINGS", 18, ButtonDark, ToggleSettings, out _);
+            Size(settings.gameObject, 120, 40);
 
             var clubBtn = Btn("OpenClub", bar, "CLUB", 20, ButtonBlue, () => { if (club != null) club.Toggle(); }, out _);
             Size(clubBtn.gameObject, 110, 40);
@@ -410,7 +417,6 @@ namespace Trainoro
             Btn("ZoomOut", col, "−", 40, ButtonDark, () => { if (_orbit != null) _orbit.ZoomBy(1.25f); }, out _);
         }
 
-        static string FpsText() => $"{(Application.targetFrameRate > 0 ? Application.targetFrameRate : 30)} FPS";
 
         static void ApplyTargetFps(int fps)
         {
@@ -418,11 +424,88 @@ namespace Trainoro
             PlayerPrefs.SetInt(FpsPrefKey, fps);
         }
 
-        void ToggleFps()
+        // ------------------------------------------------------------------ Settings (MOB-002)
+
+        static readonly int[] FpsOptions = { 30, 60 };
+
+        void ToggleSettings()
         {
-            ApplyTargetFps(Application.targetFrameRate == 60 ? 30 : 60);
-            if (_fpsLabel != null) _fpsLabel.text = FpsText();
-            Toast($"Frame rate limit: {Application.targetFrameRate} FPS");
+            if (_settings == null) return;
+            bool open = !_settings.activeSelf;
+            if (open)
+            {
+                if (build != null && build.IsActive) build.SetActive(false);
+                if (club != null) club.Close();
+            }
+            _settings.SetActive(open);
+            RefreshSettings();
+        }
+
+        void SetQuality(QualityTier t)
+        {
+            if (quality != null) quality.Set(t);
+            RefreshSettings();
+        }
+
+        void SetFps(int fps)
+        {
+            ApplyTargetFps(fps);
+            RefreshSettings();
+        }
+
+        void RefreshSettings()
+        {
+            if (_qualityImages == null) return;
+            var tier = quality != null ? quality.Tier : QualityTier.High;
+            for (int i = 0; i < _qualityImages.Length; i++) _qualityImages[i].color = (int)tier == i ? Accent : ButtonDark;
+            for (int i = 0; i < _fpsImages.Length; i++) _fpsImages[i].color = Application.targetFrameRate == FpsOptions[i] ? Accent : ButtonDark;
+            _qualityHint.text = quality != null ? GraphicsQuality.Describe(tier) : "Not available in this scene";
+        }
+
+        void BuildSettings(Transform root)
+        {
+            var img = Img("SettingsPanel", root, new Color(PanelBg.r, PanelBg.g, PanelBg.b, 1f));
+            _settings = img.gameObject;
+            Place(img.rectTransform, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(700, 0));
+            VerticalPanel(img, 24, 10);
+
+            var header = Row("Header", img.transform, 10);
+            var title = Txt("Title", header.transform, 28, TextAnchor.MiddleLeft, FontStyle.Bold, Color.white);
+            title.text = "SETTINGS";
+            title.gameObject.AddComponent<LayoutElement>().flexibleWidth = 1;
+            var close = Btn("Close", header.transform, "X", 22, ButtonDark, () => _settings.SetActive(false), out _);
+            Size(close.gameObject, 48, 48);
+            Separator(img.transform);
+
+            var ql = Txt("QualityLabel", img.transform, 18, TextAnchor.MiddleLeft, FontStyle.Bold, Accent);
+            ql.text = "GRAPHICS QUALITY";
+            var qRow = Row("Quality", img.transform, 12);
+            string[] names = { "Low", "Medium", "High" };
+            _qualityImages = new Image[names.Length];
+            for (int i = 0; i < names.Length; i++)
+            {
+                var t = (QualityTier)i;
+                var b = Btn($"Quality_{names[i]}", qRow.transform, names[i], 20, ButtonDark, () => SetQuality(t), out _);
+                Size(b.gameObject, 200, 56);
+                _qualityImages[i] = b.GetComponent<Image>();
+            }
+            _qualityHint = Txt("QualityHint", img.transform, 15, TextAnchor.UpperLeft, FontStyle.Italic, Muted);
+            Separator(img.transform);
+
+            var fl = Txt("FpsLabel", img.transform, 18, TextAnchor.MiddleLeft, FontStyle.Bold, Accent);
+            fl.text = "FRAME RATE";
+            var fRow = Row("Fps", img.transform, 12);
+            _fpsImages = new Image[FpsOptions.Length];
+            for (int i = 0; i < FpsOptions.Length; i++)
+            {
+                int fps = FpsOptions[i];
+                var b = Btn($"Fps_{fps}", fRow.transform, $"{fps} FPS", 20, ButtonDark, () => SetFps(fps), out _);
+                Size(b.gameObject, 200, 56);
+                _fpsImages[i] = b.GetComponent<Image>();
+            }
+            var fh = Txt("FpsHint", img.transform, 15, TextAnchor.UpperLeft, FontStyle.Italic, Muted);
+            fh.text = "60 is smoother; 30 saves battery and keeps the phone cooler.";
+            _settings.SetActive(false);
         }
 
         void BuildPanel(Transform root)

@@ -19,7 +19,7 @@ _Last updated: 2026-11-27 · P0 = MVP-critical · P1 = MVP-nice / vertical slice
 | BUILD-007 | Modular courts: separate tables (3 tiers + mini), separators with line tool, play zones, colours, save v3 conversion | M2.5 | P0 | done 2026-11-27 |
 | BUILD-008 | Hide/merge separators visually (corner posts, auto-joined lines) | M6 | P2 | todo |
 | BUILD-004 | Court equipment slots (ball robot, ball basket inside a court) + training-quality effect (separator enclosure now feeds happiness, M3a) | M4 | P1 | todo |
-| BUILD-005 | Touch placement (drag ghost, tap confirm, rotate button) | M5 | P0 | todo — with MOB-001 |
+| BUILD-005 | Touch placement (drag ghost, tap confirm, rotate button) | M5 | P0 | done 2026-11-27 (touch controls build) |
 | BUILD-006 | Edit-mode preview of starter layout | — | P2 | todo |
 | NPC-001 | Member demand model | M3a | P0 | done 2026-11-27 (happiness-driven join/leave + visitors) |
 | HAP-001 | Space tiers per table (green/yellow/orange/red), no table limit | M3a | P0 | done 2026-11-27 |
@@ -38,9 +38,9 @@ _Last updated: 2026-11-27 · P0 = MVP-critical · P1 = MVP-nice / vertical slice
 | ART-003 | Worn equipment looks worn (condition < 60 %) | M6 | P3 | todo |
 | ECO-001 | Late-game money sink: wear + paid maintenance, contract renewals at market wages (DR-016) | M4 balance | P1 | done 2026-11-29 |
 | ECO-002 | Big long-term purchases (second hall, premium facilities) as a further money sink | later | P2 | idea |
-| MOB-001 | Touch camera & input | M5 | P0 | todo |
-| MOB-002 | Quality tiers, frame rate setting | M5 | P0 | todo |
-| MOB-003 | Android dev build + profiling | M5 | P0 | in progress — full hall 60 fps after mesh merge (2026-11-27); thermal 20-min run still to do |
+| MOB-001 | Touch camera & input | M5 | P0 | done 2026-11-27 |
+| MOB-002 | Quality tiers (Low/Medium/High) + frame rate in a SETTINGS panel; UI inside the safe area | M5 | P0 | done 2026-11-29 (device check pending) |
+| MOB-003 | Android dev build + profiling | M5 | P0 | done — 60 fps full hall (2026-11-27), 20-min soak no throttling (2026-11-28) |
 | UI-003 | Production UI (prefabs + TMP) | M5 | P1 | todo |
 | ART-001 | Modular hall kit (Blender) | M6 | P1 | todo |
 | ART-002 | Realistic table + net + barrier (Blender) | M6 | P1 | todo |

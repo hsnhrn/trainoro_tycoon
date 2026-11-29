@@ -319,7 +319,7 @@ namespace Trainoro
 
         void BuildCanvas()
         {
-            var root = CreateCanvas("BuildCanvas", transform, 11).transform;
+            var root = SafeRoot(CreateCanvas("BuildCanvas", transform, 11));
 
             // Corner buttons: SHOP top-right (buy new), EDIT HALL / DONE bottom-right (change what's placed)
             var shop = Btn("ShopButton", root, "SHOP", 28, PlaceGreen, () => SetShopOpen(true), out _);

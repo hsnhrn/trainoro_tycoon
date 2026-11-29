@@ -1,10 +1,11 @@
 # Project Status
-_Last updated: 2026-11-29 (ECO-001 running costs)_
+_Last updated: 2026-11-29 (M5 settings, quality tiers, safe area)_
 
 **Phase:** 2 — Technical foundations
-**Milestone:** M0 partial · M1–M3b done · **M4 — Coaches, players, reputation done (core loop complete)** · next: phone playtest + ECO-001 balance pass, then M5 polish
+**Milestone:** M0 partial · M1–M3b done · M4 done (core loop complete) · ECO-001 done · **M5 — Mobile prototype done** (UI-003 moved later) · next: phone check, then M6 art or STAFF-002
 
 ## Done
+- 2026-11-29 **M5 finish (MOB-002)** (DR-017): SETTINGS panel (replaces the FPS button) with Graphics quality Low/Medium/High and 30/60 FPS, saved; tiers scale the mobile URP asset (restored after Play Mode); all HUDs inside the screen's safe area. **114/114 EditMode tests**; Play Mode verified tier switching and the panel.
 - 2026-11-29 **ECO-001 — running costs grow** (DR-016): equipment wear + maintenance switch (on by default, repairs cost 4 % of price per point; worn tables lower happiness), coach/player contracts renegotiated every 90 days at market wages (coaches scale with reputation, players steeply with skill), save v6. Hall panel: maintenance row; club window: next wage + days left; toast on renewal. **111/111 EditMode tests**; Play Mode on the user's save verified wear, penalty, catch-up and renewals.
 - 2026-11-29 **M4 — Club (code)** (DR-015): reputation (0–100, drives joins, visitors, fair prices), club & performance coaches (ratings 1–5, wages, signing/severance, slots by hall level), squad of 8 with skill/potential/age and daily training, weekly candidates, finance history by category (30 days), 9 tutorial goals with rewards, save v5 (v4 migrates). UI: CLUB window (Staff / Squad / Finance / Reputation), reputation + CLUB button in the top bar, goal widget top-centre, coaching/wages in the hall panel. **100/100 EditMode tests pass in Unity**; Play Mode on the user's day-870 save: v4→v5 migration, hire/sign, save reload, 41 game days at 4× with 0 errors, all four tabs screenshotted. 4 bugs found and fixed (see Testing.md).
 - 2026-11-27 **M3a — Space tiers & happiness** (DR-013): no table limit (space is the limit; charged only on successful placement); per-table space tiers green/yellow/orange/red with coloured ghosts, zone plates and hints ("reduces the space of 1 nearby table"); member + visitor happiness from space, separators, comfort and value for money; player-set member fee and visit price; drop-in visitors (pay per visit, convert when happy); hall panel shows happiness bars, causes and price steppers. Save v4. **72/72 EditMode tests pass.** Play Mode on the user's day-609 save: loads with all 4 tables optimal, happiness target 89.5; ghosts captured in all four colours; 2× fee → members leave, lowering it → recovery. A balance exploit found in that test (perfect hall could overcharge freely) was fixed. Save backed up to `_Archive/save_main_pre_m3a_backup.json` and restored afterwards.
@@ -20,10 +21,9 @@ _Last updated: 2026-11-29 (ECO-001 running costs)_
 - Nothing.
 
 ## Next task
-1. ~~Phone playtest of M4~~ — passed 2026-11-29 (user).
-2. ~~ECO-001~~ done 2026-11-29 — phone check of the new maintenance row and contract info still to do.
-3. Then M5 polish (safe areas, quality tiers) or STAFF-002 (coaches/players visible in the hall).
-4. Commit the current state (user).
+1. **User (later):** phone check of ECO-001 (maintenance row, contract info) and M5 (SETTINGS panel, Low/Medium/High feel and fps, nothing hidden under the camera cut-out).
+2. Next feature: **STAFF-002** (coaches and squad players visible in the hall, placeholders) or start **M6 art** (needs Blender + MPFB MCP running).
+3. Commit (user asks).
 
 ## Blockers / user actions needed
 2. For art milestones (M6): start Blender with the MCP addon and the MPFB Bridge server.
@@ -51,6 +51,7 @@ _Last updated: 2026-11-29 (ECO-001 running costs)_
 ## Change log
 | Date | Summary |
 |---|---|
+| 2026-11-29 | M5 finish: SETTINGS panel, quality tiers, frame rate, safe-area HUD; 114 EditMode tests |
 | 2026-11-29 | ECO-001: equipment wear + maintenance, 90-day contract renewals, save v6; 111 EditMode tests |
 | 2026-11-29 | M4 club: reputation, coaches, squad, finance panel, goals, save v5; 100/100 EditMode tests in Unity, 41-day Play Mode run clean |
 | 2026-11-28 | 20-min device soak (SM-A376B): 30 fps steady, 28→31.8 °C, thermal status 0, memory flat 163 MB, 0 errors (measured) |

@@ -16,7 +16,7 @@ Landscape · touch first (≥ 48 dp targets, thumbs at bottom corners) · respec
 - **Editing placed items (2026-11-27):** click an item to select it (panel: Sell, Repaint); press on an item and drag to move it (ghost keeps the grab point, tier colours, release drops, a red spot snaps back with a notice); R rotates the selection in place (or the ghost while dragging); Esc / right-click cancels a drag; clicking another item switches the selection, clicking the floor deselects; Del sells. No Move button. Same gestures map to touch later (BUILD-005).
 - Members & roster panel, staff hiring panel, finance breakdown (daily ledger).
 - Tutorial overlay with highlighted targets.
-- Settings: quality tier, frame rate (30/60), audio.
+- Settings (SETTINGS button, top bar): graphics quality Low/Medium/High, frame rate 30/60 (done 2026-11-29); audio later.
 
 ## Controls
 | Action | Touch | Mouse/Keyboard |

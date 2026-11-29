@@ -92,3 +92,9 @@
 - **Why:** money piled up late (user save $628k). Costs now scale with table count/quality, reputation and squad skill, so chasing reputation costs money; turning maintenance off is a real trade-off.
 - **Save v6:** item condition, maintenance switch, contract end days; v5 loads with maintenance on, full condition and first renegotiation 90 days after loading.
 - **Not done:** hall upkeep per level unchanged; no big long-term purchases (user may want them later); worn equipment doesn't look worn.
+
+## DR-017: M5 — quality tiers relative to the mobile URP asset; safe-area HUD roots
+- **Date:** 2026-11-29 · **Status:** accepted (Claude; user: "move to next")
+- **Decision:** `GraphicsQuality` (added by GameBootstrap) applies a saved tier: **High** = the active URP asset as authored (mobile: render scale 0.8, shadows 25 m, point/spot lights), **Medium** = scale −0.1 and shadows ≤ 15 m, **Low** = scale −0.2, no shadows, only the directional light. Runtime changes go to the active asset and are restored on destroy so Play Mode never edits the project. A SETTINGS button (replaces the 30/60 FPS toggle) opens Quality + Frame rate; both saved in PlayerPrefs. Every HUD canvas builds under `UIKit.SafeRoot` (`SafeAreaFitter` follows `Screen.safeArea`).
+- **Why:** savings measured earlier on the SM-A376B (lights −1.5 ms GPU, shadows −0.8 ms CPU, scale 0.6 −1.6 ms GPU) give low-end phones a real option without a second asset. No automatic tier detection yet.
+- **Deferred:** UI-003 (prefab + TextMeshPro UI) — large rewrite, not needed for the prototype.

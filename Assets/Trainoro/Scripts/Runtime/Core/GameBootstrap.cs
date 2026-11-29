@@ -95,6 +95,9 @@ namespace Trainoro
             if (clubUI == null && ui != null) clubUI = ui.gameObject.AddComponent<ClubUI>(); // code-built panel, no scene edit needed
             if (clubUI != null) clubUI.Bind(Simulation, ui);
             if (ui != null) ui.club = clubUI;
+            var quality = GetComponent<GraphicsQuality>();
+            if (quality == null) quality = gameObject.AddComponent<GraphicsQuality>(); // applies the saved tier
+            if (ui != null) ui.quality = quality;
         }
 
         void OnDestroy()
