@@ -246,6 +246,7 @@ namespace Trainoro
             int level = _sim.HallLevel;
             Heading($"YOUR COACHES  ({C.Coaches.Count}/{C.CoachSlots(level)} slots — more with hall upgrades)");
             if (C.Coaches.Count == 0) Note("No coaches yet. A club coach makes members happier; a performance coach trains your squad.");
+            else Note("In the hall: coaches wear red. Club coaches visit member tables; performance coaches stand beside the squad's table.");
             foreach (var c in C.Coaches)
             {
                 var row = NewRow();
@@ -305,6 +306,7 @@ namespace Trainoro
             float quality = _sim.MainFacility?.TrainingQuality ?? 1f;
             Heading($"SQUAD  ({C.Players.Count}/{C.Settings.maxPlayers})   ·   hall training quality ×{quality:0.00}");
             if (C.Players.Count == 0) Note("No squad players yet. Skilled players raise the club's reputation, which brings more members and higher fair prices.");
+            else Note("In the hall: squad players wear blue and train in pairs (a lone player trains with the performance coach).");
             foreach (var p in C.Players)
             {
                 var row = NewRow();

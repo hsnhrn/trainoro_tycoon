@@ -1,10 +1,11 @@
 # Project Status
-_Last updated: 2026-11-29 (M5 settings, quality tiers, safe area)_
+_Last updated: 2026-11-29 (STAFF-002 staff in the hall)_
 
 **Phase:** 2 — Technical foundations
-**Milestone:** M0 partial · M1–M3b done · M4 done (core loop complete) · ECO-001 done · **M5 — Mobile prototype done** (UI-003 moved later) · next: phone check, then M6 art or STAFF-002
+**Milestone:** M0 partial · M1–M3b done · M4 done (core loop complete) · ECO-001 done · **M5 — Mobile prototype done** (UI-003 moved later) · STAFF-002 done · next: phone check (fps with staff), then M6 art
 
 ## Done
+- 2026-11-29 **STAFF-002 — staff in the hall** (DR-018): squad players (blue) train in pairs with their performance coach (red, no bat) beside the table; club coaches (red) visit member tables; figures follow hires, signings and dismissals. Legend in the club window. **122/122 EditMode tests**; Play Mode with 3 coaches + 5 players, dismissal, 60 s at 4×: no errors.
 - 2026-11-29 **M5 finish (MOB-002)** (DR-017): SETTINGS panel (replaces the FPS button) with Graphics quality Low/Medium/High and 30/60 FPS, saved; tiers scale the mobile URP asset (restored after Play Mode); all HUDs inside the screen's safe area. **114/114 EditMode tests**; Play Mode verified tier switching and the panel.
 - 2026-11-29 **ECO-001 — running costs grow** (DR-016): equipment wear + maintenance switch (on by default, repairs cost 4 % of price per point; worn tables lower happiness), coach/player contracts renegotiated every 90 days at market wages (coaches scale with reputation, players steeply with skill), save v6. Hall panel: maintenance row; club window: next wage + days left; toast on renewal. **111/111 EditMode tests**; Play Mode on the user's save verified wear, penalty, catch-up and renewals.
 - 2026-11-29 **M4 — Club (code)** (DR-015): reputation (0–100, drives joins, visitors, fair prices), club & performance coaches (ratings 1–5, wages, signing/severance, slots by hall level), squad of 8 with skill/potential/age and daily training, weekly candidates, finance history by category (30 days), 9 tutorial goals with rewards, save v5 (v4 migrates). UI: CLUB window (Staff / Squad / Finance / Reputation), reputation + CLUB button in the top bar, goal widget top-centre, coaching/wages in the hall panel. **100/100 EditMode tests pass in Unity**; Play Mode on the user's day-870 save: v4→v5 migration, hire/sign, save reload, 41 game days at 4× with 0 errors, all four tabs screenshotted. 4 bugs found and fixed (see Testing.md).
@@ -21,8 +22,8 @@ _Last updated: 2026-11-29 (M5 settings, quality tiers, safe area)_
 - Nothing.
 
 ## Next task
-1. **User (later):** phone check of ECO-001 (maintenance row, contract info) and M5 (SETTINGS panel, Low/Medium/High feel and fps, nothing hidden under the camera cut-out).
-2. Next feature: **STAFF-002** (coaches and squad players visible in the hall, placeholders) or start **M6 art** (needs Blender + MPFB MCP running).
+1. **User (later):** phone check of ECO-001, M5 (SETTINGS, quality tiers, safe area) and STAFF-002 — especially fps with a full hall plus staff (up to 32 people, KI-038).
+2. Next: **M6 — art** (MPFB characters to replace capsules, table/hall detail; needs Blender + MPFB MCP running; consider Git LFS first) or more gameplay (PLAYER-002 ageing/morale, HAP-003 happiness history).
 3. Commit (user asks).
 
 ## Blockers / user actions needed
@@ -51,6 +52,7 @@ _Last updated: 2026-11-29 (M5 settings, quality tiers, safe area)_
 ## Change log
 | Date | Summary |
 |---|---|
+| 2026-11-29 | STAFF-002: squad sessions and coaches visible in the hall; 122 EditMode tests |
 | 2026-11-29 | M5 finish: SETTINGS panel, quality tiers, frame rate, safe-area HUD; 114 EditMode tests |
 | 2026-11-29 | ECO-001: equipment wear + maintenance, 90-day contract renewals, save v6; 111 EditMode tests |
 | 2026-11-29 | M4 club: reputation, coaches, squad, finance panel, goals, save v5; 100/100 EditMode tests in Unity, 41-day Play Mode run clean |

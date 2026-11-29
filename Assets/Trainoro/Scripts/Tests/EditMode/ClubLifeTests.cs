@@ -71,5 +71,40 @@ namespace Trainoro.Tests
             Assert.AreEqual(0.7f, seats[2].x - seats[1].x, 1e-4);
             Assert.AreEqual(Vector2.down, facing);
         }
+
+        // ---------------------------------------------------------------- Staff in the hall (STAFF-002)
+
+        [TestCase(0, false, 0)]
+        [TestCase(1, false, 0)]
+        [TestCase(1, true, 1)]
+        [TestCase(2, false, 1)]
+        [TestCase(5, true, 2)]
+        [TestCase(8, true, 2)]
+        public void SquadSessions_OnePerTwoPlayers_MaxTwo(int players, bool coach, int expected)
+        {
+            Assert.AreEqual(expected, ClubLifeModel.SquadSessions(players, coach));
+        }
+
+        [Test]
+        public void VisibleClubCoaches_AtMostTwo()
+        {
+            Assert.AreEqual(0, ClubLifeModel.VisibleClubCoaches(0));
+            Assert.AreEqual(1, ClubLifeModel.VisibleClubCoaches(1));
+            Assert.AreEqual(2, ClubLifeModel.VisibleClubCoaches(5));
+        }
+
+        [Test]
+        public void CoachSpot_BesideTheLongSide_InsideTheSmallZone()
+        {
+            var table = new GridRect(10, 10, 6, 4); // 3 × 2 m footprint, centre (6.5, 6.0) m
+            var spot = ClubLifeModel.CoachSpot(table);
+            Assert.AreEqual(6.5f, spot.x, 1e-4);
+            Assert.AreEqual(6.0f - 1.0f - ClubLifeModel.CoachGap, spot.y, 1e-4);
+            Assert.Less(6.0f - spot.y, 1.5f, "small zone is 3 m deep: half 1.5 m");
+
+            var rotated = ClubLifeModel.CoachSpot(new GridRect(10, 10, 4, 6)); // long side along y
+            Assert.AreEqual(6.0f - 1.0f - ClubLifeModel.CoachGap, rotated.x, 1e-4);
+            Assert.AreEqual(6.5f, rotated.y, 1e-4);
+        }
     }
 }

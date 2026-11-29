@@ -14,6 +14,10 @@ namespace Trainoro
     public static class ClubLifeModel
     {
         public const int MaxPeople = 24;
+        /// <summary>Extra figures reserved for coaches and squad players (STAFF-002), on top of members and visitors.</summary>
+        public const int MaxStaffShown = 8; // 2 squad sessions × (2 players + coach) + 2 club coaches
+        /// <summary>Metres beyond the table footprint's long side where a coach stands (stays inside the small play zone).</summary>
+        public const float CoachGap = 0.2f;
         public const float PlayerGap = 0.55f;   // metres between table end and player
         public const float SeatSpacing = 0.7f;  // metres between seats on a bench
 
@@ -30,6 +34,30 @@ namespace Trainoro
             float mood = Mathf.Lerp(0.5f, 1.1f, Mathf.Clamp01(memberHappiness / 100f));
             int pairs = Mathf.RoundToInt(tables * 1.25f * fill * mood);
             return Mathf.Clamp(pairs, 1, maxPairs);
+        }
+
+        /// <summary>
+        /// Squad training sessions to show (STAFF-002): one per two squad players, at most 2. A lone squad player
+        /// trains with the performance coach as partner; alone without a coach there is no session.
+        /// </summary>
+        public static int SquadSessions(int players, bool hasPerformanceCoach)
+        {
+            if (players <= 0) return 0;
+            if (players == 1) return hasPerformanceCoach ? 1 : 0;
+            return Mathf.Min(2, players / 2);
+        }
+
+        /// <summary>Club coaches walking between member tables (at most 2 so the hall stays readable).</summary>
+        public static int VisibleClubCoaches(int clubCoaches) => Mathf.Clamp(clubCoaches, 0, 2);
+
+        /// <summary>Spot beside the middle of the table's long side, <see cref="CoachGap"/> metres out (hall-local metres).</summary>
+        public static Vector2 CoachSpot(GridRect table)
+        {
+            float cs = HallLayout.CellSize;
+            var centre = new Vector2((table.x + table.w * 0.5f) * cs, (table.y + table.h * 0.5f) * cs);
+            bool alongX = table.w >= table.h;
+            float half = (alongX ? table.h : table.w) * cs * 0.5f + CoachGap;
+            return centre - (alongX ? Vector2.up : Vector2.right) * half;
         }
 
         /// <summary>Share of arriving people who are drop-in visitors.</summary>

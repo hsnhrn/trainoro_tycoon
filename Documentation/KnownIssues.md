@@ -35,8 +35,9 @@ _Last updated: 2026-11-27_
 | KI-031 | Long-run behaviour (stuck agents over 20+ min, many layout edits while people walk) not yet tested; a 120–180 s give-up guard exists | Medium | partly checked 2026-11-28 | 20-min device session: no errors, no thermal throttling; visual stuck check pending user feedback | Soak test in M4 / on device |
 | KI-032 | M4 had to be built while the Unity drive was unmounted; first Unity compile failed (CS1061: `SetEffects` internal, invisible to the test assembly) | — | fixed 2026-11-29 | Made public; 100/100 EditMode tests in Unity; Play Mode verified |
 | KI-036 | MCP screenshots during Play Mode occasionally log "PlayerLoop internal function has been called recursively" and once captured a frame without UI | Low | open (tooling) | Editor-side, from the capture tool; retake the screenshot |
-| KI-033 | Coaches and squad players are numbers only: not shown in the hall | Low | open | STAFF-002 |
+| KI-033 | Coaches and squad players are numbers only: not shown in the hall | Low | fixed 2026-11-29 | STAFF-002: squad sessions + coach figures |
 | KI-034 | Late-game economy too generous | Medium | mitigated 2026-11-29 | ECO-001 (DR-016): maintenance + market-rate contracts. A maxed hall still nets ~$900–1,100/day; tighten hall upkeep if playtests say so |
 | KI-035 | Squad players never age (wages now renegotiate every 90 days) | Low | open | PLAYER-002 |
 | KI-037 | Worn equipment looks new (condition only shown as numbers) | Low | open | ART-003 |
+| KI-038 | Up to 32 people in the hall now (24 members/visitors + 8 staff); phone fps only measured with ~14 | Medium | open | Measure on the SM-A376B; lower MaxStaffShown or use Low quality if needed |
 | KI-018 | Separator line preview counts affordability in order; segments blocked mid-line are skipped silently except for the "(n blocked)" toast | Low | open | Polish in UI-003 |

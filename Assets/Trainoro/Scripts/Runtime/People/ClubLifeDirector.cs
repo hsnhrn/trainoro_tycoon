@@ -11,6 +11,8 @@ namespace Trainoro
     /// play a rally, wait on benches when every table is busy, show mood bubbles and leave. How many pairs are in the
     /// hall follows the simulation (members, visitors, happiness) via <see cref="ClubLifeModel"/>; walking runs at a
     /// natural pace independent of the 5-second game day. Purely visual — nothing is simulated or saved here.
+    /// STAFF-002: squad players (blue) train in pairs with their performance coach (red, no bat) beside the table;
+    /// club coaches (red) walk from one member table to the next and stand beside it for a while.
     /// </summary>
     public class ClubLifeDirector : MonoBehaviour
     {
@@ -36,6 +38,18 @@ namespace Trainoro
             public float playUntil = -1f;
             public float since;
             public bool leaving;
+            /// <summary>Squad training session (no moods, longer play, optional coach beside the table).</summary>
+            public bool squad;
+            public Person coach;
+        }
+
+        /// <summary>A club coach moving between member tables.</summary>
+        class CoachWalker
+        {
+            public Person p;
+            public TableSlot at;
+            public float until;
+            public bool leaving;
         }
 
         class TableSlot
@@ -48,6 +62,9 @@ namespace Trainoro
             public GameObject ball;
             public float rallyT;
             public bool towardsB = true;
+            public Vector3 coachSpot;
+            /// <summary>Coach standing beside this table (squad coach or club coach), at most one.</summary>
+            public Person coachAt;
         }
 
         class Seat
@@ -67,7 +84,9 @@ namespace Trainoro
         readonly Dictionary<Person, float> _nextMood = new Dictionary<Person, float>();
         Sprite[] _moodSprites;
         Vector3 _door;
-        float _nextSpawn, _nextRefresh;
+        float _nextSpawn, _nextRefresh, _nextSquadSpawn;
+        readonly List<CoachWalker> _walkers = new List<CoachWalker>();
+        Material _squadShirt, _coachShirt;
         bool _layoutDirty = true;
         Transform _peopleRoot;
 
@@ -91,8 +110,10 @@ namespace Trainoro
             if (NavMesh.SamplePosition(_door, out var hit, 2f, NavMesh.AllAreas)) _door = hit.position;
             _peopleRoot = new GameObject("People").transform;
             _peopleRoot.SetParent(transform, false);
-            for (int i = 0; i < ClubLifeModel.MaxPeople; i++)
+            for (int i = 0; i < ClubLifeModel.MaxPeople + ClubLifeModel.MaxStaffShown; i++)
                 _pool.Add(Person.Create(_peopleRoot, skinMaterial, memberShirt, batMaterial, i));
+            _squadShirt = Tinted(memberShirt, new Color(0.2f, 0.45f, 0.95f), "SquadShirt");
+            _coachShirt = Tinted(memberShirt, new Color(0.78f, 0.12f, 0.16f), "CoachShirt");
             _moodSprites = new[] { MoodSprite(Mood.Happy), MoodSprite(Mood.Neutral), MoodSprite(Mood.Unhappy) };
 
             var layout = _hall.State.Layout;
@@ -112,6 +133,17 @@ namespace Trainoro
                 layout.ItemRemoved -= OnLayoutChanged;
             }
             if (_sim != null) _sim.Restored -= MarkDirty;
+            if (_squadShirt != null) Destroy(_squadShirt);
+            if (_coachShirt != null) Destroy(_coachShirt);
+        }
+
+        /// <summary>One shared runtime copy per role (2 extra materials in total), so batching stays as before.</summary>
+        static Material Tinted(Material template, Color color, string name)
+        {
+            var m = template != null ? new Material(template) : new Material(Shader.Find("Universal Render Pipeline/Lit"));
+            m.name = name;
+            m.color = color;
+            return m;
         }
 
         void OnLayoutChanged(PlacedItem _) => _layoutDirty = true;
@@ -148,6 +180,8 @@ namespace Trainoro
             if (speed <= 0f) return; // paused: everyone freezes
 
             UpdatePairs();
+            UpdateSquad(speed);
+            UpdateClubCoaches();
             var f = _hall.State;
             int desired = ClubLifeModel.DesiredPairs(f.Tables, f.Members, f.Capacity, f.LastDayVisitors, f.MemberHappiness);
             int active = 0;
@@ -181,6 +215,8 @@ namespace Trainoro
                 }
                 bool moved = (slot.spotA - spotA).sqrMagnitude > 0.01f;
                 slot.spotA = spotA; slot.spotB = spotB;
+                slot.coachSpot = Snap(ToWorld(ClubLifeModel.CoachSpot(item.Rect)));
+                if (moved) foreach (var w in _walkers) if (w.at == slot) w.until = 0f; // walk to the new spot
                 slot.centre = (spotA + spotB) * 0.5f;
                 slot.tier = item.Space;
                 slot.reachable = Reachable(spotA) && Reachable(spotB);
@@ -193,6 +229,7 @@ namespace Trainoro
                 var slot = _tables[id];
                 if (slot.pair != null) SendHome(slot.pair);
                 if (slot.ball != null) Destroy(slot.ball);
+                foreach (var w in _walkers) if (w.at == slot) { w.at = null; w.until = 0f; }
                 _tables.Remove(id);
             }
 
@@ -303,6 +340,12 @@ namespace Trainoro
             if (pair.leaving) return;
             pair.leaving = true;
             ReleaseSeats(pair);
+            if (pair.coach != null)
+            {
+                if (pair.table != null && pair.table.coachAt == pair.coach) pair.table.coachAt = null;
+                pair.coach.StandUp();
+                pair.coach.WalkTo(_door, q => q.Despawn(), leaving: true);
+            }
             if (pair.table != null)
             {
                 if (pair.table.pair == pair) pair.table.pair = null;
@@ -323,14 +366,19 @@ namespace Trainoro
                 var pair = _pairs[i];
                 if (pair.leaving)
                 {
-                    if (pair.a.Current == Person.State.Pooled && pair.b.Current == Person.State.Pooled) _pairs.RemoveAt(i);
-                    else if (Time.time - pair.since > 180f) { pair.a.Despawn(); pair.b.Despawn(); _pairs.RemoveAt(i); } // stuck guard
+                    bool coachGone = pair.coach == null || pair.coach.Current == Person.State.Pooled;
+                    if (pair.a.Current == Person.State.Pooled && pair.b.Current == Person.State.Pooled && coachGone) _pairs.RemoveAt(i);
+                    else if (Time.time - pair.since > 180f) // stuck guard
+                    {
+                        pair.a.Despawn(); pair.b.Despawn(); if (pair.coach != null) pair.coach.Despawn();
+                        _pairs.RemoveAt(i);
+                    }
                     continue;
                 }
                 if (pair.table != null)
                 {
                     if (pair.playUntil < 0f && pair.arrivedA && pair.arrivedB)
-                        pair.playUntil = Time.time + Random.Range(playSeconds.x, playSeconds.y);
+                        pair.playUntil = Time.time + Random.Range(playSeconds.x, playSeconds.y) * (pair.squad ? 1.6f : 1f);
                     else if (pair.playUntil > 0f && Time.time >= pair.playUntil)
                         SendHome(pair);
                     else if (pair.playUntil < 0f && Time.time - pair.since > 120f)
@@ -342,6 +390,138 @@ namespace Trainoro
                     if (table != null) GoToTable(pair, table); // a table freed up: stop waiting
                 }
             }
+        }
+
+        // ---------------------------------------------------------------- Staff (STAFF-002)
+
+        void UpdateSquad(float speed)
+        {
+            var club = _sim.Club;
+            int perf = 0;
+            foreach (var c in club.Coaches) if (c.Role == CoachRole.Performance) perf++;
+            int wanted = ClubLifeModel.SquadSessions(club.Players.Count, perf > 0);
+            int active = 0;
+            foreach (var pr in _pairs) if (pr.squad && !pr.leaving) active++;
+            for (int i = _pairs.Count - 1; i >= 0 && active > wanted; i--) // squad shrank: end sessions
+                if (_pairs[i].squad && !_pairs[i].leaving) { SendHome(_pairs[i]); active--; }
+            if (active >= wanted || Time.time < _nextSquadSpawn) return;
+            _nextSquadSpawn = Time.time + spawnInterval * 2f / Mathf.Max(0.01f, speed);
+            int coachesShown = 0;
+            foreach (var pr in _pairs) if (pr.squad && !pr.leaving && pr.coach != null) coachesShown++;
+            SpawnSquadSession(lone: club.Players.Count == 1, coachAvailable: coachesShown < perf);
+        }
+
+        /// <param name="coachAvailable">A performance coach is not yet shown at another session (one figure per real coach).</param>
+        void SpawnSquadSession(bool lone, bool coachAvailable)
+        {
+            var table = FreeTable();
+            if (table == null) return; // squad doesn't queue on benches
+            var a = FreePerson(); if (a == null) return;
+            a.Spawn(_door, false, _squadShirt);
+            var b = FreePerson();
+            if (b == null) { a.Despawn(); return; }
+            b.Spawn(_door, false, lone ? _coachShirt : _squadShirt); // a lone player trains with the coach
+            var pair = new Pair { a = a, b = b, since = Time.time, squad = true };
+
+            if (!lone && coachAvailable)
+            {
+                ReleaseCoachSpot(table);
+                var c = FreePerson();
+                if (c != null)
+                {
+                    c.Spawn(_door, false, _coachShirt);
+                    c.SetBatVisible(false);
+                    pair.coach = c;
+                    table.coachAt = c;
+                }
+            }
+            GoToTable(pair, table);
+            if (pair.coach != null) pair.coach.WalkTo(table.coachSpot, p => p.PlayFacing(table.centre));
+            _pairs.Add(pair);
+        }
+
+        /// <summary>A club coach standing at <paramref name="table"/> moves on (the squad's own coach takes the spot).</summary>
+        void ReleaseCoachSpot(TableSlot table)
+        {
+            foreach (var w in _walkers)
+                if (w.at == table) { w.at = null; w.until = 0f; }
+            table.coachAt = null;
+        }
+
+        void UpdateClubCoaches()
+        {
+            int clubCoaches = 0;
+            foreach (var c in _sim.Club.Coaches) if (c.Role == CoachRole.Club) clubCoaches++;
+            int wanted = ClubLifeModel.VisibleClubCoaches(clubCoaches);
+
+            int active = 0;
+            for (int i = _walkers.Count - 1; i >= 0; i--)
+            {
+                var w = _walkers[i];
+                if (w.leaving) { if (w.p.Current == Person.State.Pooled) _walkers.RemoveAt(i); continue; }
+                active++;
+            }
+            for (int i = _walkers.Count - 1; i >= 0 && active > wanted; i--) // a coach was let go
+            {
+                var w = _walkers[i];
+                if (w.leaving) continue;
+                LeaveTable(w);
+                w.leaving = true;
+                w.p.StandUp();
+                w.p.WalkTo(_door, q => q.Despawn(), leaving: true);
+                active--;
+            }
+            if (active < wanted)
+            {
+                var p = FreePerson();
+                if (p != null)
+                {
+                    p.Spawn(_door, false, _coachShirt);
+                    p.SetBatVisible(false);
+                    _walkers.Add(new CoachWalker { p = p });
+                }
+            }
+
+            foreach (var w in _walkers)
+            {
+                if (w.leaving) continue;
+                bool stale = w.at == null || w.at.pair == null || w.at.pair.squad || w.at.pair.leaving || w.at.coachAt != w.p;
+                if (!stale && Time.time < w.until) continue;
+                if (stale && w.at == null && Time.time < w.until) continue; // idle: look again shortly
+                var next = MemberTableNeedingCoach(w.at);
+                if (next == null)
+                {
+                    if (stale) { LeaveTable(w); w.until = Time.time + 4f; }
+                    else w.until = Time.time + 8f; // nobody else to visit: stay a bit longer
+                    continue;
+                }
+                LeaveTable(w);
+                w.at = next;
+                next.coachAt = w.p;
+                w.until = Time.time + Random.Range(30f, 50f);
+                var target = next;
+                w.p.StandUp();
+                w.p.WalkTo(target.coachSpot, q => q.PlayFacing(target.centre));
+            }
+        }
+
+        static void LeaveTable(CoachWalker w)
+        {
+            if (w.at != null && w.at.coachAt == w.p) w.at.coachAt = null;
+            w.at = null;
+        }
+
+        /// <summary>A reachable table where members are playing and no coach stands yet (prefers a different table).</summary>
+        TableSlot MemberTableNeedingCoach(TableSlot current)
+        {
+            TableSlot best = null;
+            foreach (var t in _tables.Values)
+            {
+                if (t == current || !t.reachable || t.coachAt != null) continue;
+                if (t.pair == null || t.pair.squad || t.pair.leaving) continue;
+                if (best == null || Random.value < 0.5f) best = t;
+            }
+            return best;
         }
 
         // ---------------------------------------------------------------- Rallies
@@ -406,7 +586,7 @@ namespace Trainoro
         {
             foreach (var pair in _pairs)
             {
-                if (pair.leaving) continue;
+                if (pair.leaving || pair.squad) continue; // moods are member / visitor happiness
                 foreach (var p in new[] { pair.a, pair.b })
                 {
                     if (!_nextMood.TryGetValue(p, out float next) || Time.time < next) continue;

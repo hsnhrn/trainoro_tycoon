@@ -88,6 +88,7 @@ namespace Trainoro
             var body = _visual.Find("Body");
             if (body != null) body.GetComponent<Renderer>().sharedMaterial = shirt;
             gameObject.SetActive(true);
+            _bat.gameObject.SetActive(true);
             _agent.enabled = true;
             _agent.Warp(at);
             _visual.localPosition = Vector3.zero;
@@ -137,6 +138,9 @@ namespace Trainoro
         }
 
         public void Swing() => _swingUntil = Time.time + 0.28f;
+
+        /// <summary>Coaches standing beside a table carry no bat.</summary>
+        public void SetBatVisible(bool visible) => _bat.gameObject.SetActive(visible);
 
         public void ShowMood(Sprite sprite, float seconds)
         {
