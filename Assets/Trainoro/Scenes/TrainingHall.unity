@@ -491,6 +491,7 @@ GameObject:
   m_Component:
   - component: {fileID: 122445970}
   - component: {fileID: 122445971}
+  - component: {fileID: 122445972}
   m_Layer: 0
   m_Name: CourtLight_2
   m_TagString: Untagged
@@ -578,6 +579,35 @@ Light:
   m_LightUnit: 1
   m_LuxAtDistance: 1
   m_EnableSpotReflector: 1
+--- !u!114 &122445972
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 122445969}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 474bcb49853aa07438625e644c072ee6, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Unity.RenderPipelines.Universal.Runtime::UnityEngine.Rendering.Universal.UniversalAdditionalLightData
+  m_UsePipelineSettings: 1
+  m_AdditionalLightsShadowResolutionTier: 2
+  m_CustomShadowLayers: 0
+  m_LightCookieSize: {x: 1, y: 1}
+  m_LightCookieOffset: {x: 0, y: 0}
+  m_SoftShadowQuality: 0
+  m_RenderingLayersMask:
+    serializedVersion: 0
+    m_Bits: 1
+  m_ShadowRenderingLayersMask:
+    serializedVersion: 0
+    m_Bits: 1
+  m_Version: 4
+  m_LightLayerMask: 1
+  m_ShadowLayerMask: 1
+  m_RenderingLayers: 1
+  m_ShadowRenderingLayers: 1
 --- !u!1 &122650292
 GameObject:
   m_ObjectHideFlags: 0
@@ -1380,6 +1410,9 @@ MonoBehaviour:
   hall: {fileID: 1424443542}
   openOnStart: 1
   build: {fileID: 452965742}
+  club: {fileID: 0}
+  quality: {fileID: 0}
+  life: {fileID: 0}
 --- !u!4 &452965739
 Transform:
   m_ObjectHideFlags: 0
@@ -1413,10 +1446,13 @@ MonoBehaviour:
   loadOnStart: 1
   autosaveDaily: 1
   catalog: {fileID: 11400000, guid: 9852cc3948ba2719e82cf3ffb90d925c, type: 2}
+  club: {fileID: 0}
+  goalsEnabled: 1
   ui: {fileID: 452965736}
   build: {fileID: 452965742}
   buildUI: {fileID: 452965741}
   life: {fileID: 452965743}
+  clubUI: {fileID: 0}
 --- !u!114 &452965741
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -1466,6 +1502,29 @@ MonoBehaviour:
   visitorShirt: {fileID: 2100000, guid: 47b0be9067200da51b927c6a493be912, type: 2}
   batMaterial: {fileID: 2100000, guid: 37a47711cb95f706784f63539d100e75, type: 2}
   ballMaterial: {fileID: 2100000, guid: 54e7dcf2c32c0fa04b84fc26668f87b2, type: 2}
+  characterPrefab: {fileID: 5826733635764575807, guid: 9c559dd14455f82329afe6288ef1287d, type: 3}
+  characterController: {fileID: 9100000, guid: d30b43804c4293ec796a00acff08e275, type: 2}
+  characterMember: {fileID: 2100000, guid: bf743a48a10c97a2cb8963b75366275d, type: 2}
+  characterVisitor: {fileID: 2100000, guid: c9c168a802aa74cd1920faaab1fc7e07, type: 2}
+  characterSquad: {fileID: 2100000, guid: 9c24d11a85ec26466b9d9538392ec780, type: 2}
+  characterCoach: {fileID: 2100000, guid: 0b9f61ba3b305be94bef5e92abdb6b44, type: 2}
+  useCharacters: 1
+  moods:
+    longWaitSeconds: 40
+    overcrowdedShare: 0.3
+    conditionYellow: 80
+    conditionRed: 60
+    priceYellow: 0.15
+    priceRed: 0.4
+    greatValue: 0.1
+    enclosureYellow: 0.5
+    redInterval: {x: 6, y: 10}
+    yellowInterval: {x: 10, y: 18}
+    greenInterval: {x: 15, y: 25}
+    maxBubbles: 6
+    tick: 1.5
+    tapRadiusDp: 48
+    maxStanding: 4
   playSeconds: {x: 25, y: 45}
   spawnInterval: 2.5
   moodInterval: {x: 9, y: 18}
@@ -1720,6 +1779,7 @@ GameObject:
   m_Component:
   - component: {fileID: 489264132}
   - component: {fileID: 489264133}
+  - component: {fileID: 489264134}
   m_Layer: 0
   m_Name: CourtLight_1
   m_TagString: Untagged
@@ -1807,6 +1867,35 @@ Light:
   m_LightUnit: 1
   m_LuxAtDistance: 1
   m_EnableSpotReflector: 1
+--- !u!114 &489264134
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 489264131}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 474bcb49853aa07438625e644c072ee6, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Unity.RenderPipelines.Universal.Runtime::UnityEngine.Rendering.Universal.UniversalAdditionalLightData
+  m_UsePipelineSettings: 1
+  m_AdditionalLightsShadowResolutionTier: 2
+  m_CustomShadowLayers: 0
+  m_LightCookieSize: {x: 1, y: 1}
+  m_LightCookieOffset: {x: 0, y: 0}
+  m_SoftShadowQuality: 0
+  m_RenderingLayersMask:
+    serializedVersion: 0
+    m_Bits: 1
+  m_ShadowRenderingLayersMask:
+    serializedVersion: 0
+    m_Bits: 1
+  m_Version: 4
+  m_LightLayerMask: 1
+  m_ShadowLayerMask: 1
+  m_RenderingLayers: 1
+  m_ShadowRenderingLayers: 1
 --- !u!1 &494752782
 GameObject:
   m_ObjectHideFlags: 0
@@ -2024,6 +2113,7 @@ GameObject:
   m_Component:
   - component: {fileID: 516244717}
   - component: {fileID: 516244718}
+  - component: {fileID: 516244719}
   m_Layer: 0
   m_Name: CourtLight_3
   m_TagString: Untagged
@@ -2111,6 +2201,35 @@ Light:
   m_LightUnit: 1
   m_LuxAtDistance: 1
   m_EnableSpotReflector: 1
+--- !u!114 &516244719
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 516244716}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 474bcb49853aa07438625e644c072ee6, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Unity.RenderPipelines.Universal.Runtime::UnityEngine.Rendering.Universal.UniversalAdditionalLightData
+  m_UsePipelineSettings: 1
+  m_AdditionalLightsShadowResolutionTier: 2
+  m_CustomShadowLayers: 0
+  m_LightCookieSize: {x: 1, y: 1}
+  m_LightCookieOffset: {x: 0, y: 0}
+  m_SoftShadowQuality: 0
+  m_RenderingLayersMask:
+    serializedVersion: 0
+    m_Bits: 1
+  m_ShadowRenderingLayersMask:
+    serializedVersion: 0
+    m_Bits: 1
+  m_Version: 4
+  m_LightLayerMask: 1
+  m_ShadowLayerMask: 1
+  m_RenderingLayers: 1
+  m_ShadowRenderingLayers: 1
 --- !u!1 &525087081
 GameObject:
   m_ObjectHideFlags: 0
@@ -2323,6 +2442,7 @@ GameObject:
   m_Component:
   - component: {fileID: 574475732}
   - component: {fileID: 574475733}
+  - component: {fileID: 574475734}
   m_Layer: 0
   m_Name: AisleFill
   m_TagString: Untagged
@@ -2410,6 +2530,35 @@ Light:
   m_LightUnit: 1
   m_LuxAtDistance: 1
   m_EnableSpotReflector: 1
+--- !u!114 &574475734
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 574475731}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 474bcb49853aa07438625e644c072ee6, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Unity.RenderPipelines.Universal.Runtime::UnityEngine.Rendering.Universal.UniversalAdditionalLightData
+  m_UsePipelineSettings: 1
+  m_AdditionalLightsShadowResolutionTier: 2
+  m_CustomShadowLayers: 0
+  m_LightCookieSize: {x: 1, y: 1}
+  m_LightCookieOffset: {x: 0, y: 0}
+  m_SoftShadowQuality: 0
+  m_RenderingLayersMask:
+    serializedVersion: 0
+    m_Bits: 1
+  m_ShadowRenderingLayersMask:
+    serializedVersion: 0
+    m_Bits: 1
+  m_Version: 4
+  m_LightLayerMask: 1
+  m_ShadowLayerMask: 1
+  m_RenderingLayers: 1
+  m_ShadowRenderingLayers: 1
 --- !u!1 &597189633
 GameObject:
   m_ObjectHideFlags: 0
@@ -2918,6 +3067,7 @@ GameObject:
   m_Component:
   - component: {fileID: 828740588}
   - component: {fileID: 828740589}
+  - component: {fileID: 828740590}
   m_Layer: 0
   m_Name: CourtLight_4
   m_TagString: Untagged
@@ -3005,6 +3155,35 @@ Light:
   m_LightUnit: 1
   m_LuxAtDistance: 1
   m_EnableSpotReflector: 1
+--- !u!114 &828740590
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 828740587}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 474bcb49853aa07438625e644c072ee6, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Unity.RenderPipelines.Universal.Runtime::UnityEngine.Rendering.Universal.UniversalAdditionalLightData
+  m_UsePipelineSettings: 1
+  m_AdditionalLightsShadowResolutionTier: 2
+  m_CustomShadowLayers: 0
+  m_LightCookieSize: {x: 1, y: 1}
+  m_LightCookieOffset: {x: 0, y: 0}
+  m_SoftShadowQuality: 0
+  m_RenderingLayersMask:
+    serializedVersion: 0
+    m_Bits: 1
+  m_ShadowRenderingLayersMask:
+    serializedVersion: 0
+    m_Bits: 1
+  m_Version: 4
+  m_LightLayerMask: 1
+  m_ShadowLayerMask: 1
+  m_RenderingLayers: 1
+  m_ShadowRenderingLayers: 1
 --- !u!1 &857384624
 GameObject:
   m_ObjectHideFlags: 0

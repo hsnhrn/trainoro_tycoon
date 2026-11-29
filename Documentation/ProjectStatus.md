@@ -1,10 +1,12 @@
 # Project Status
-_Last updated: 2026-11-29 (HAP-006 admissions & crowding)_
+_Last updated: 2026-11-30 (M6 step 4: animated characters in the hall)_
 
 **Phase:** 2 — Technical foundations
-**Milestone:** M0 partial · M1–M3b done · M4 done (core loop complete) · ECO-001 done · **M5 — Mobile prototype done** (UI-003 moved later) · STAFF-002 done · HAP-003 done · HAP-005 done · HAP-006 done · next: phone check (fps with staff), then M6 art
+**Milestone:** M0 partial · M1–M3b done · M4 done (core loop complete) · ECO-001 done · **M5 — Mobile prototype done** (UI-003 moved later) · STAFF-002 done · HAP-003 done · HAP-005 done · HAP-006 done · **M6 in progress** (steps 1–4 done)
 
 ## Done
+- 2026-11-30 **M6 steps 3–4 — animated people** (DR-023): MPFB member (9.2 k tris, 1 atlas) with role-coloured clothing replaces the capsules for everyone; Quaternius UAL1 (CC0) idle/walk/sit/talk + own TT_Rally_Forehand synced to ball hits; bat in hand. Play Mode with 20 people, 0 errors, 170/170 tests. Phone fps not measured yet.
+- 2026-11-29 **M6 steps 1–2 — realistic equipment** (DR-022, visual bar approved by the user): 4 tables + separator, bench, ball basket, scorer's desk, lounge modelled in Blender (headless, scripted in `ArtSource/Equipment/scripts/`), QA'd, exported to `Art/Models/Equipment/`, used by the builder via **Trainoro → Update Equipment** (keeps materials). Fixed a builder bug that left stale meshes (KI-043). 170/170 tests.
 - 2026-11-29 **HAP-006 — admissions & crowding** (DR-021, `Feature_Admissions.md`): "Admit up to" stepper (optimal = capacity, up to 2.5×), members above optimal wait for court time (happiness, less with benches / the new **waiting lounge**), pay less (court-time fair fee) and overcrowding lowers reputation; people show it ("Club is overcrowded…"), Trends shows the optimal line. Save v7. **170/170 EditMode tests**; Play Mode on the user's save. Second hall (EXP-001) and sponsors (SPON-001) planned for M7.
 - 2026-11-29 **HAP-005 — personal moods** (DR-020, `Feature_PersonMoods.md`): every person shows their own reason (waiting, standing with no seat, turned away, cramped/open/worn table, coach at table, prices, quitting, joining, squad training, contract talks, coach overload); tap anyone → card with reason, why it matters and a fix button. People stand by the door when benches are full. **155/155 EditMode tests**; Play Mode verified on the user's save; 2 people-system bugs fixed (KI-040, KI-041).
 - 2026-11-29 **HAP-003 — trends + "why are members leaving"** (DR-019): 30-day history (saved), Trends tab with members / happiness / reputation charts, alert bar naming the main cause and fix (tap → hall panel). **129/129 EditMode tests**; Play Mode overcharging test showed the alert and charts.
@@ -22,11 +24,11 @@ _Last updated: 2026-11-29 (HAP-006 admissions & crowding)_
 - 2026-11-27 Pre-production docs, MVP, roadmap, backlog, readiness report (this folder). Global skill `game-development-director` created.
 
 ## In progress
-- Nothing.
+- **M6 — Vertical slice (art)**: steps 1–4 done (equipment, first character, animations). Next: step 5 character variants (3–5 members incl. men, full shirts instead of the crop top, coach track jacket), then hall kit, reception/changing room, lighting/SFX, device baseline.
 
 ## Next task
 1. **User (later):** phone check of ECO-001, M5 (SETTINGS, quality tiers, safe area), STAFF-002 and HAP-005 — fps with a full hall plus staff and bubbles (KI-038), tapping people with a finger.
-2. Next: **M6 — art** — blocked until the user starts Blender (MCP add-on connected, port 9876), the MPFB Bridge server (9877) and installs Git LFS (`sudo apt install git-lfs`). Unblocked alternatives: PLAYER-002 (ageing/morale), HAP-004 (premium pricing balance).
+2. Next: **M6 step 5 — character variants** (Blender running with MCP connected). Phone fps check with 32 skinned people is the main risk to measure soon.
 3. Commit (user asks).
 
 ## Blockers / user actions needed
@@ -55,6 +57,8 @@ _Last updated: 2026-11-29 (HAP-006 admissions & crowding)_
 ## Change log
 | Date | Summary |
 |---|---|
+| 2026-11-30 | M6 steps 3–4: MPFB member with role colours + CC0/own animations replace the capsules |
+| 2026-11-29 | M6 steps 1–2: Blender tables and equipment in the game (approved look); builder mesh fix |
 | 2026-11-29 | HAP-006: admission limit, court time, waiting lounge, crowded fee, overcrowding reputation; save v7; 170 EditMode tests |
 | 2026-11-29 | HAP-005: personal moods with reasons, tap-a-person card, standing at the door; 155 EditMode tests |
 | 2026-11-29 | HAP-003: Trends tab, members-leaving alert with cause/fix, 30-day history; 129 EditMode tests |

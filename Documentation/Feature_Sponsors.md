@@ -1,0 +1,56 @@
+# Feature: Sponsors (SPON-001)
+_Phase: 3 · Milestone: M7 (pulled forward on user request) · Status: draft (plan for user review)_
+
+## Player goal
+Turn a good reputation into income. Companies offer sponsorship contracts that pay every day, and better offers come with a better reputation. They expect the club to stay reputable: if reputation falls below their minimum (for example through overcrowding, unhappy members or a weak squad), they warn you and then leave. This closes the loop from your admissions idea: **overcrowding → reputation down → sponsors leave → less money**.
+
+## Rules / behaviour
+- **Offers** arrive with the weekly candidate refresh: 2 offers, drawn from the tiers the club's reputation reaches.
+
+| Tier | Needs reputation | Example sponsor (fictional) | Pays / day | Signing bonus | Contract |
+|---|---|---|---|---|---|
+| Local | 10 | "Riverside Sports Shop" | $30–60 | 5 days' pay | 60 days |
+| Regional | 25 | "Harbor Savings Bank" | $80–140 | 5 days | 90 days |
+| National | 45 | "Volt Energy Drinks" | $200–320 | 7 days | 120 days |
+| International | 70 | "Apex Table Tennis Gear" | $400–600 | 10 days | 120 days |
+
+- **Slots:** 1 sponsor at Local, 2 from Regional, 3 from National reputation, so slots grow with the club's name.
+- **Minimum reputation:** each contract keeps the tier's threshold. Below it, the sponsor gives a **14-day warning** (alert bar + card). If reputation hasn't recovered by then, they leave. There's no penalty beyond the lost income.
+- **Bonus target (optional, one per contract):** for example "Reach 60 members", "A squad player at skill 50" or "Reputation 50". It pays a one-off bonus of 10 days' pay when met during the contract.
+- **Renewal:** at the end the sponsor offers to renew at the current tier's rate. You accept or let it lapse.
+- **Brand names are fictional**, generated from word lists. No real companies.
+- **Money size (estimated):** at reputation 60 two national sponsors add about $500/day. That's a third on top of a well-run L4–L5 hall's fees, so reputation is worth defending.
+
+## UI touchpoints
+- Club window: new **Sponsors** tab with current contracts (pay, days left, minimum reputation, bonus target, warning state) and offers (accept with the signing bonus, or ignore).
+- Finance: new income category **Sponsors**.
+- Alert bar: "Harbor Savings Bank will leave in 9 days: reputation 22 is below their minimum 25".
+- Hall: the existing club banner shows the main sponsor's name and colour (placeholder text banner) — optional, see Q3.
+- Goals: one new goal "Sign your first sponsor" (reward $300).
+
+## Data
+`SponsorSettings` on `ClubSettings`: tiers (min reputation, pay range, bonus days, contract days), slots per tier, warning days 14, offer count 2, name word lists. Save v8: contracts + offers + RNG (already saved).
+
+## Edge cases
+- Reputation drops below several sponsors' minimums at once: each warns separately.
+- Offers older than the next weekly refresh disappear.
+- Old saves: no sponsors, offers start at the next refresh.
+- Balance: sponsor pay must not make overcrowding worth it. The balance run checks that the ×2 policy (reputation collapses) ends with less sponsor money than the optimal policy.
+
+## Acceptance criteria
+- [ ] AC1: Offers only from tiers the reputation reaches; slots enforced; signing pays the bonus once.
+- [ ] AC2: Daily pay in Finance "Sponsors"; contract ends after its days; renewal offer.
+- [ ] AC3: Below minimum → 14-day warning → leave unless recovered; recovery cancels the warning.
+- [ ] AC4: Bonus target pays once when met.
+- [ ] AC5: Balance: optimal vs ×2 overcrowding — overcrowding loses its sponsors.
+- [ ] AC6: Save v8 round trip; v7 migrates.
+
+## Test plan
+EditMode: offers per tier, slots, signing, daily pay, expiry, warning/leave/recover, bonus, save, balance. Play Mode: sign on the user's save, push reputation down by overcrowding → warning → leave.
+
+## Risks / open questions
+- **Q1: Amounts.** Is "two national sponsors ≈ +⅓ income" the right weight? Recommended as a start; tune after a playtest.
+- **Q2: Warning time:** 14 game days (≈ 70 s at 1×) before a sponsor leaves? Recommended.
+- **Q3: Sponsor banner in the hall** (name on the existing banner, placeholder)? Recommended: yes, small and cheap.
+- **Q4: Bonus targets:** include them now (more goals to chase) or keep contracts plain? Recommended: include.
+- Estimate: about one working session.

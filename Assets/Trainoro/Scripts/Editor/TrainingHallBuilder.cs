@@ -177,52 +177,56 @@ namespace Trainoro.EditorTools
             EnsureFolder(EquipmentDataFolder);
 
             // Three distinct full-size models so the tiers read at a glance (KI-028); mini keeps the rollaway look.
+            // M6 (ART-002): Blender models when present in Art/Models/Equipment, else the procedural blockout.
             var tableClub = SavePrefab("Table_Club", t =>
             {
-                BuildTable(t, TableLength, TableWidth, TableStyle.Club);
+                if (!TryBuildFromModel(t, "Table_Club")) BuildTable(t, TableLength, TableWidth, TableStyle.Club);
                 AddObstacle(t.gameObject, new Vector3(0, TableHeight / 2f, 0), new Vector3(TableLength, TableHeight, TableWidth));
             });
             var tableTraining = SavePrefab("Table_Training", t =>
             {
-                BuildTable(t, TableLength, TableWidth, TableStyle.Training);
+                if (!TryBuildFromModel(t, "Table_Training")) BuildTable(t, TableLength, TableWidth, TableStyle.Training);
                 AddObstacle(t.gameObject, new Vector3(0, TableHeight / 2f, 0), new Vector3(TableLength, TableHeight, TableWidth));
             });
             var tableCompetition = SavePrefab("Table_Competition", t =>
             {
-                BuildTable(t, TableLength, TableWidth, TableStyle.Competition);
+                if (!TryBuildFromModel(t, "Table_Competition")) BuildTable(t, TableLength, TableWidth, TableStyle.Competition);
                 AddObstacle(t.gameObject, new Vector3(0, TableHeight / 2f, 0), new Vector3(TableLength, TableHeight, TableWidth));
             });
             var tableMini = SavePrefab("Table_Mini", t =>
             {
-                BuildTable(t, MiniTableLength, MiniTableWidth, TableStyle.Training);
+                if (!TryBuildFromModel(t, "Table_Mini")) BuildTable(t, MiniTableLength, MiniTableWidth, TableStyle.Training);
                 AddObstacle(t.gameObject, new Vector3(0, TableHeight / 2f, 0), new Vector3(MiniTableLength, TableHeight, MiniTableWidth));
             });
             var barrier = SavePrefab("Barrier", t =>
             {
-                Barrier(t, "Panel", Vector3.zero, 0f);
+                if (!TryBuildFromModel(t, "Barrier")) Barrier(t, "Panel", Vector3.zero, 0f);
                 AddObstacle(t.gameObject, new Vector3(0, BarrierHeight / 2f, 0), new Vector3(BarrierLength, BarrierHeight, 0.1f));
             }, castShadows: false); // thin panels: shadows cost a lot on mobile (16 per court) for little visual gain
             var desk = SavePrefab("ScorerDesk", t =>
             {
-                var d = Child("Desk", t);
-                BuildScoreboard(d, new Vector2(1f, 1f));
-                d.localPosition = Vector3.zero;
-                d.localRotation = Quaternion.identity;
+                if (!TryBuildFromModel(t, "ScorerDesk", yaw: 0f))
+                {
+                    var d = Child("Desk", t);
+                    BuildScoreboard(d, new Vector2(1f, 1f));
+                    d.localPosition = Vector3.zero;
+                    d.localRotation = Quaternion.identity;
+                }
                 AddObstacle(t.gameObject, new Vector3(0, 0.37f, 0), new Vector3(0.75f, 0.74f, 0.45f));
             });
             var bench = SavePrefab("Bench", t =>
             {
-                BuildBench(t);
+                if (!TryBuildFromModel(t, "Bench")) BuildBench(t);
                 AddObstacle(t.gameObject, new Vector3(0, 0.22f, 0), new Vector3(2.2f, 0.44f, 0.4f));
             });
             var basket = SavePrefab("BallBasket", t =>
             {
-                BuildBasket(t);
+                if (!TryBuildFromModel(t, "BallBasket")) BuildBasket(t);
                 AddObstacle(t.gameObject, new Vector3(0, 0.45f, 0), new Vector3(0.5f, 0.9f, 0.5f));
             });
             var lounge = SavePrefab("Lounge", t =>
             {
-                BuildLounge(t);
+                if (!TryBuildFromModel(t, "Lounge")) BuildLounge(t);
                 AddObstacle(t.gameObject, new Vector3(0, 0.4f, 0.1f), new Vector3(3.4f, 0.8f, 0.6f));
             });
 
@@ -402,6 +406,40 @@ namespace Trainoro.EditorTools
         }
 
         /// <summary>Sets comfort the first time (0 = never tuned); keeps later tuning.</summary>
+        const string ModelFolder = "Assets/Trainoro/Art/Models/Equipment";
+        static readonly string[] ModelMaterialKeys = { "TableTop", "White", "Metal", "Rubber", "Net", "Wood", "LoungeFabric", "Screen", "Barrier", "Ball", "Banner" };
+
+        /// <summary>
+        /// Instantiates the Blender model (one child mesh per material, named &lt;Model&gt;_&lt;Material&gt;) under
+        /// <paramref name="t"/> and maps each part to the shared project material by its name suffix; the TableTop part
+        /// stays colourable. Returns false when the model doesn't exist yet (procedural fallback).
+        /// </summary>
+        /// <param name="yaw">Turn around Y. Blender's Unity FBX export arrives rotated 180° (Blender +Y → Unity −Z), so the
+        /// default 180 makes Blender +X/+Y = Unity +X/+Z (lounge back at +Z like the blockout). The scorer's desk was
+        /// modelled facing −Y, which already matches the blockout desk facing +Z, so it passes 0.</param>
+        static bool TryBuildFromModel(Transform t, string modelName, float yaw = 180f)
+        {
+            var model = AssetDatabase.LoadAssetAtPath<GameObject>($"{ModelFolder}/{modelName}.fbx");
+            if (model == null) return false;
+            var inst = (GameObject)Object.Instantiate(model, t);
+            inst.name = modelName + "_Model";
+            inst.transform.localPosition = Vector3.zero;
+            inst.transform.localRotation = Quaternion.Euler(0f, yaw, 0f);
+            foreach (var r in inst.GetComponentsInChildren<MeshRenderer>(true))
+            {
+                string key = null;
+                foreach (var k in ModelMaterialKeys) if (r.name.EndsWith("_" + k)) key = k;
+                if (key == null || !_mats.TryGetValue(key, out var mat))
+                {
+                    Debug.LogWarning($"[Trainoro] {modelName}: part '{r.name}' has no known material suffix; kept as is.");
+                    continue;
+                }
+                r.sharedMaterial = mat;
+                if (key == "TableTop") r.gameObject.AddComponent<ColorableRenderer>();
+            }
+            return true;
+        }
+
         /// <summary>Waiting places for overflow members (HAP-006); set once, tune in the asset afterwards.</summary>
         static EquipmentDefinition Waiting(EquipmentDefinition def, int places)
         {
@@ -465,16 +503,22 @@ namespace Trainoro.EditorTools
             int n = 0;
             foreach (var kv in groups)
             {
-                var mesh = new Mesh { name = $"{name}_{n}" }; // must match the asset file name
+                string path = $"{MeshFolder}/{name}_{n++}.asset";
+                // Rebuild an existing asset in place through the Mesh API: CopySerialized only replaced the saved data and
+                // left the editor's GPU copy stale (seen in M6: new table models drew the old procedural shapes).
+                var mesh = AssetDatabase.LoadAssetAtPath<Mesh>(path);
+                bool isNew = mesh == null;
+                if (isNew) mesh = new Mesh();
+                mesh.Clear();
+                mesh.name = System.IO.Path.GetFileNameWithoutExtension(path); // must match the asset file name
                 int verts = 0;
                 foreach (var ci in kv.Value) verts += ci.mesh.vertexCount;
-                if (verts > 65000) mesh.indexFormat = UnityEngine.Rendering.IndexFormat.UInt32;
+                mesh.indexFormat = verts > 65000 ? UnityEngine.Rendering.IndexFormat.UInt32 : UnityEngine.Rendering.IndexFormat.UInt16;
                 mesh.CombineMeshes(kv.Value.ToArray(), true, true);
                 mesh.RecalculateBounds();
-                string path = $"{MeshFolder}/{name}_{n++}.asset";
-                var existing = AssetDatabase.LoadAssetAtPath<Mesh>(path);
-                if (existing != null) { EditorUtility.CopySerialized(mesh, existing); Object.DestroyImmediate(mesh); mesh = existing; }
-                else AssetDatabase.CreateAsset(mesh, path);
+                mesh.UploadMeshData(false);
+                if (isNew) AssetDatabase.CreateAsset(mesh, path);
+                else EditorUtility.SetDirty(mesh);
 
                 var part = new GameObject($"Mesh_{kv.Key.name}");
                 part.transform.SetParent(root.transform, false);
@@ -490,6 +534,18 @@ namespace Trainoro.EditorTools
         }
 
         /// <summary>People are small: agent radius 0.25 m so 0.5 m gaps between items stay walkable.</summary>
+        /// <summary>M6: skinned members (CharacterBuilder output). Missing art leaves the fields empty → capsules.</summary>
+        public static void AssignCharacters(ClubLifeDirector life)
+        {
+            const string dir = "Assets/Trainoro/Art/Characters/Member_A/";
+            life.characterPrefab = AssetDatabase.LoadAssetAtPath<GameObject>("Assets/Trainoro/Prefabs/Characters/Member_A.prefab");
+            life.characterController = AssetDatabase.LoadAssetAtPath<RuntimeAnimatorController>("Assets/Trainoro/Art/Animations/People.controller");
+            life.characterMember = AssetDatabase.LoadAssetAtPath<Material>(dir + "Member_A_Member.mat");
+            life.characterVisitor = AssetDatabase.LoadAssetAtPath<Material>(dir + "Member_A_Visitor.mat");
+            life.characterSquad = AssetDatabase.LoadAssetAtPath<Material>(dir + "Member_A_Squad.mat");
+            life.characterCoach = AssetDatabase.LoadAssetAtPath<Material>(dir + "Member_A_Coach.mat");
+        }
+
         static void ConfigureNavMeshAgent()
         {
             var assets = AssetDatabase.LoadAllAssetsAtPath("ProjectSettings/NavMeshAreas.asset");
@@ -563,6 +619,7 @@ namespace Trainoro.EditorTools
             life.visitorShirt = _mats["ShirtVisitor"];
             life.batMaterial = _mats["BatRubber"];
             life.ballMaterial = _mats["Ball"];
+            AssignCharacters(life);
             EditorUtility.SetDirty(life);
             ConfigureNavMeshAgent();
 

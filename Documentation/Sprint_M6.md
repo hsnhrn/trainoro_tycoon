@@ -1,0 +1,41 @@
+# Sprint plan: M6 — Vertical slice (art)
+_Created 2026-11-29 · Status: in progress — decisions D1–D3 made (DR-022): CC0 + hand-keyed animation, CC0 SFX, small reception/changing room; D4 at step 1_
+
+**Goal (Roadmap):** the hall looks like a real club: realistic table/net/barriers, modular hall kit, 3–5 MPFB members + 1 coach with walk/play animations, reception + changing room, baked lighting, SFX, polished UI. **Exit:** visual bar approved by the user; phone performance baseline recorded (measured on the SM-A376B).
+
+**Rule:** one asset fully through the pipeline first (Blender → Unity → phone), user approves the look, then the rest. Gameplay code stays; art replaces placeholders behind the same prefabs/ids (equipment ids, `Person` API).
+
+## Order
+| # | Item | Tool | Depends on | Output | Check |
+|---|---|---|---|---|---|
+| 0 | **Setup** (user): Blender running with MCP connected; MPFB Bridge server; Git LFS installed. Me: `ArtSource/` layout, `.gitattributes` (FBX/PNG/blend via LFS), import presets | — | — | pipeline ready | MCP status ok, `git lfs version` |
+| 1 | **ART-002 table + net + post set** (ITTF 2.74 × 1.525 × 0.76 m, net 15.25 cm), 3 table styles via materials, mini table, LOD0/LOD1 | Blender (MCP, or headless fallback) | 0 (headless works now) | FBX → `Prefabs/Equipment/Table_*` (same ids) | look in hall + phone fps; **user approves the visual bar** |
+| 2 | **ART-002b barrier/separator, bench, ball basket, lounge, scorer's desk** | Blender | 1 approved | FBX → same prefabs | draw calls vs today (336 full hall) |
+| 3 | **CHAR-001: 1 member end-to-end** (MPFB → game rig → Blender cleanup → Unity Humanoid), replaces the capsule for members only | MPFB + Blender + Unity | 0, ANIM decision | `Characters/Member_A` | 32 people on the phone: fps measured |
+| 4 | **ANIM-001**: idle, walk, sit, rally forehand loop, coach clap/point | see decision D1 | 3 | AnimatorController shared by all | Play Mode + phone |
+| 5 | **CHAR-001 variants**: 3–5 members (ages, bodies, skin tones, clothes), coach (track jacket), squad kit colours | MPFB | 3–4 approved | variation set | triangle/material budget |
+| 6 | **ART-001 modular hall kit**: walls, window band, doors, floor lines, ceiling lights, cut-away for the camera | Blender | 1 | kit prefabs; builder places them | screenshots + draw calls |
+| 7 | **ART-003 reception + changing room** (new rooms off the entrance; people pass through) | Blender + Unity | 6, decision D3 | rooms + NavMesh | Play Mode walk-through |
+| 8 | **Lighting bake** (lightmaps, light probes for characters), **AUD-001 SFX** (ball, footsteps, ambience, UI clicks), **UI polish** | Unity | 6–7, D2 | baked scene, audio mixer | phone fps/thermal |
+| 9 | **Device baseline**: 20-min soak, fps, memory, thermal, APK size | Unity + phone | all | MobilePerformance.md | measured |
+
+## Progress
+- 2026-11-29 Step 1 (tables): modelled headless in Blender 5.2.3 from a script (reproducible), QA clean, review renders `ArtSource/Equipment/review/`, exported to `Assets/Trainoro/Art/Models/Equipment/`. Builder now prefers these models (procedural fallback) via **Trainoro → Update Equipment**; import preset `ArtModelImporter`. In the hall since 2026-11-29 (`Captures/m6_tables_hall_fixed.png`, `m6_table_closeup.png`): blue/green/black tops with lines, net, posts, legs; colour choice and repaint unchanged; 0 console errors; 170/170 tests. Two bugs found on the way (KI-043 stale merged meshes, KI-044 flipped top). **User approved the visual bar (D4) 2026-11-29.** Phone check still to do.
+- 2026-11-29 Step 2 (other equipment) done: separator, bench, ball basket, scorer's desk, lounge from `build_equipment.py`; QA fixes (welded corners, overlaps; ball basket rebuilt as an open bowl); separator kept at 3 materials for draw calls; facing matched to the blockout (builder yaw). In the hall: `Captures/m6_equipment_hall.png`, `m6_equipment_closeup.png`. - 2026-11-30 Step 3 (first member) done in Blender + Unity: MPFB via Blender MCP Python API (the MPFB MCP server is not needed); 31,364 → 9,164 tris, 12 → 1 material (1024² atlas baked in Cycles), weights limited to 4; Humanoid avatar valid (52 bones). In the hall: `Captures/m6_member_a_closeup.png`, `m6_member_a_hall.png`. Readability: slimmer than the capsules — put role colours on the clothing in the variants. - 2026-11-30 Step 4 started: hand-keyed **TT_Rally_Forehand** (1.6 s loop at 25 fps, matches the game's rally rhythm: ready → backswing with torso turn → contact → follow-through) on Member_A's game_engine rig, saved in `ArtSource/Characters/Member_A.blend`. CC0 walk/idle/sit: Quaternius Universal Animation Library ([quaternius.com](https://quaternius.com/packs/universalanimationlibrary.html), CC0) — automated download refused (OpenGameArt 403, itch.io needs a browser) → **user downloads the Standard zip into `ArtSource/Animations/Downloads/`**.
+- 2026-11-30 Step 4 done (in the editor): UAL1 Standard (CC0, verified licence) imported as Humanoid (43 clips, no root motion); `People.controller` (Idle, Walk, Sit, Play = TT_Rally_Forehand, Talk, Celebrate, PickUp) built by **Trainoro → Build Character Assets** together with 4 role materials (member orange, visitor grey, squad blue, coach red; only the sportswear is recoloured). `Person` now uses the character (capsule fallback via `useCharacters` / missing art): bat in the right hand, animation chosen from what the person does, walk speed follows the agent, the forehand is re-synced to each ball hit, coaches beside a table play Talk. Fixed on the way: UAL clips played turned 180° (their original root faces −Z) → body-based root orientation for the pack only. Play Mode: 20 people walking/playing/sitting/coaching, facing checked numerically, 0 console errors; `Captures/m6_anim_play_a.png`, `m6_anim_coach.png`, `m6_anim_sit.png`. 170/170 tests. **Not yet:** phone fps with 32 skinned figures (estimated ~300 k skinned tris, needs measuring), looks of the crop-top outfit (replace in step 5), open fingers around the bat.
+
+## Budgets (estimates until measured)
+Table ≤ 3 k tris (LOD0), equipment ≤ 1–2 k each; character 5–10 k tris LOD0, 1–2 materials, ≤ 1024² textures; hall kit total ≤ 60 k tris; keep the full-hall draw calls near today's ~340.
+
+## Decisions needed from the user
+- **D1 animations:** (a) Mixamo — free, game use allowed, needs your Adobe account to download (you download, I import); (b) CC0 packs (e.g. Quaternius universal animations) — I can fetch, no account, generic moves; (c) hand-keyed in Blender — I make the table-tennis-specific loops (forehand, ready stance, ball pickup). **Recommended: (b) for walk/idle/sit + (c) for the table-tennis loops.**
+- **D2 sound effects:** (a) CC0 libraries (Kenney, CC0 on freesound) — free; (b) AI-generated via fal.ai — costs credits (needs your approval each time). **Recommended: (a).**
+- **D3 reception + changing room:** extend the building beyond today's 22 × 14 m hall (entrance side), people walk through them, no new gameplay yet. **Recommended: yes, small (≈ 6 × 14 m strip).**
+- **D4 visual bar:** approve the first table (step 1) from screenshots + phone before the rest is built.
+
+## Setup the user needs to do (once)
+1. **Blender:** start `…/AI_Tools/Blender/blender-5.2.3-linux-x64/blender`, 3D Viewport sidebar (N) → **MCP for Blender → Connect** (port 9876).
+2. **MPFB:** in Blender, enable the **MPFB Bridge** add-on and start its command server (add-on preferences, port 9877).
+3. **Git LFS:** `sudo apt install git-lfs && git lfs install` (then I add `.gitattributes`; large art goes to LFS instead of normal git history).
+
+Until then I can start step 1 with headless Blender (no live viewport, renders to PNG for review).

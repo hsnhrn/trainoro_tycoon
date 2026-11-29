@@ -44,4 +44,6 @@ _Last updated: 2026-11-27_
 | KI-040 | Agents off the NavMesh after equipment was placed on them logged "Resume can only be called on an active agent…" | Low | fixed 2026-11-29 | `Person.EnsureOnNavMesh` |
 | KI-041 | Pooled figures could be read through a previous pair (wrong mood reason; stuck guard could despawn a reused figure) | Medium | fixed 2026-11-29 | `Person.Owner` |
 | KI-042 | Recompiling while the user is in Play Mode reloads scripts under the running game (NullReferenceExceptions) | Low | open (process) | Claude checks editor state before compiling; user may set Preferences → Script Changes While Playing → Recompile After Finished Playing |
+| KI-043 | Builder overwrote existing mesh assets with CopySerialized: saved data changed but the editor's GPU copy stayed stale (new table models drew the old procedural shapes) | Medium | fixed 2026-11-29 | MergeByMaterial rebuilds the mesh in place via the Mesh API + UploadMeshData |
+| KI-044 | Blender part meshes are open shells (lines cut out of the top): recalculating normals flipped the top inward | Low | fixed 2026-11-29 | build_tables.py keeps primitive normals (no recalc) |
 | KI-018 | Separator line preview counts affordability in order; segments blocked mid-line are skipped silently except for the "(n blocked)" toast | Low | open | Polish in UI-003 |

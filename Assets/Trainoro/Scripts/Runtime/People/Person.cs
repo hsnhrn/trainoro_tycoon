@@ -38,20 +38,59 @@ namespace Trainoro
         float _bubbleUntil, _swingUntil, _bobPhase, _baseSpeed = 1.3f;
         Quaternion _faceRotation;
         bool _face;
+        // M6 skinned character (null = capsule placeholder)
+        CharacterKit _kit;
+        Animator _anim;
+        Renderer _body;
+        int _animState = -1;
+        bool IsCharacter => _anim != null;
 
-        /// <summary>Builds the figure from primitives with shared materials (no colliders).</summary>
-        public static Person Create(Transform parent, Material skin, Material shirt, Material bat, int index)
+        /// <summary>
+        /// Builds the figure: the skinned character from <paramref name="kit"/> when given (M6), otherwise the capsule
+        /// placeholder from primitives. Shared materials, no colliders, no shadows.
+        /// </summary>
+        public static Person Create(Transform parent, Material skin, Material shirt, Material bat, int index, CharacterKit kit = null)
         {
             var root = new GameObject($"Person_{index}");
             root.transform.SetParent(parent, false);
             var visual = new GameObject("Visual").transform;
             visual.SetParent(root.transform, false);
-            Part(PrimitiveType.Capsule, "Body", visual, new Vector3(0, 0.78f, 0), new Vector3(0.42f, 0.74f, 0.3f), shirt);
-            Part(PrimitiveType.Sphere, "Head", visual, new Vector3(0, 1.62f, 0), new Vector3(0.27f, 0.29f, 0.27f), skin);
             var batPivot = new GameObject("BatPivot").transform;
-            batPivot.SetParent(visual, false);
-            batPivot.localPosition = new Vector3(0.27f, 1.0f, 0.1f);
-            Part(PrimitiveType.Cube, "Bat", batPivot, new Vector3(0, 0, 0.14f), new Vector3(0.16f, 0.02f, 0.22f), bat);
+            Animator anim = null;
+            Renderer body = null;
+            if (kit != null && kit.Valid)
+            {
+                var ch = Instantiate(kit.prefab, visual, false);
+                ch.name = "Body";
+                foreach (var c in ch.GetComponentsInChildren<Collider>(true)) Destroy(c);
+                anim = ch.GetComponent<Animator>();
+                if (anim == null) anim = ch.AddComponent<Animator>();
+                anim.runtimeAnimatorController = kit.controller;
+                anim.applyRootMotion = false;
+                anim.cullingMode = AnimatorCullingMode.CullUpdateTransforms; // off-screen people skip the pose update
+                foreach (var r in ch.GetComponentsInChildren<Renderer>(true))
+                {
+                    r.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
+                    if (r is SkinnedMeshRenderer) body = r;
+                }
+                var hand = anim.isHuman ? anim.GetBoneTransform(HumanBodyBones.RightHand) : null;
+                batPivot.SetParent(hand != null ? hand : visual, false);
+                // Hand bone: +Y runs along the fingers, Z is the palm normal. Handle in the palm, blade past the fingertips,
+                // blade face parallel to the palm (shakehand grip, simplified; reads as a bat at game distance).
+                batPivot.localPosition = hand != null ? new Vector3(0f, 0.06f, 0f) : new Vector3(0.27f, 1.0f, 0.1f);
+                batPivot.localRotation = Quaternion.identity;
+                Part(PrimitiveType.Cube, "Handle", batPivot, Vector3.zero, new Vector3(0.028f, 0.1f, 0.024f), bat);
+                Part(PrimitiveType.Cube, "Bat", batPivot, new Vector3(0, 0.13f, 0), new Vector3(0.15f, 0.16f, 0.012f), bat);
+            }
+            else
+            {
+                Part(PrimitiveType.Capsule, "Body", visual, new Vector3(0, 0.78f, 0), new Vector3(0.42f, 0.74f, 0.3f), shirt);
+                Part(PrimitiveType.Sphere, "Head", visual, new Vector3(0, 1.62f, 0), new Vector3(0.27f, 0.29f, 0.27f), skin);
+                batPivot.SetParent(visual, false);
+                batPivot.localPosition = new Vector3(0.27f, 1.0f, 0.1f);
+                Part(PrimitiveType.Cube, "Bat", batPivot, new Vector3(0, 0, 0.14f), new Vector3(0.16f, 0.02f, 0.22f), bat);
+                body = visual.Find("Body").GetComponent<Renderer>();
+            }
 
             var bubbleGo = new GameObject("Mood");
             bubbleGo.transform.SetParent(root.transform, false);
@@ -74,6 +113,10 @@ namespace Trainoro
             p._agent = agent;
             p._visual = visual;
             p._bat = batPivot;
+            p._kit = kit != null && kit.Valid ? kit : null;
+            p._anim = anim;
+            p._body = body;
+            if (anim != null) p.SetShirt(shirt);
             p._bubble = bubble;
             p._bobPhase = index * 0.7f;
             root.SetActive(false);
@@ -99,9 +142,9 @@ namespace Trainoro
         public void Spawn(Vector3 at, bool visitor, Material shirt)
         {
             IsVisitor = visitor;
-            var body = _visual.Find("Body");
-            if (body != null) body.GetComponent<Renderer>().sharedMaterial = shirt;
+            SetShirt(shirt);
             gameObject.SetActive(true);
+            _animState = -1;
             _bat.gameObject.SetActive(true);
             _agent.enabled = true;
             _agent.Warp(at);
@@ -118,8 +161,9 @@ namespace Trainoro
         /// <summary>Changes shirt in place (a visitor who signs up becomes a member).</summary>
         public void SetShirt(Material shirt)
         {
-            var body = _visual.Find("Body");
-            if (body != null) body.GetComponent<Renderer>().sharedMaterial = shirt;
+            if (_body == null) return;
+            var m = _kit != null ? _kit.For(shirt) : shirt;
+            if (m != null) _body.sharedMaterial = m;
         }
 
         /// <summary>World point at chest height, for tap picking.</summary>
@@ -144,8 +188,11 @@ namespace Trainoro
             _agent.enabled = false;
             transform.position = seat;
             if (facing.sqrMagnitude > 0.001f) transform.rotation = Quaternion.LookRotation(facing, Vector3.up);
-            _visual.localPosition = new Vector3(0, 0.02f, 0);
-            _visual.localScale = new Vector3(1f, 0.78f, 1f); // knees bent: shorter
+            if (!IsCharacter)
+            {
+                _visual.localPosition = new Vector3(0, 0.02f, 0);
+                _visual.localScale = new Vector3(1f, 0.78f, 1f); // knees bent: shorter
+            }
             Current = State.Sitting;
         }
 
@@ -166,7 +213,13 @@ namespace Trainoro
             Current = State.Playing;
         }
 
-        public void Swing() => _swingUntil = Time.time + 0.28f;
+        public void Swing()
+        {
+            _swingUntil = Time.time + 0.28f;
+            // The forehand loop matches the rally rhythm (1.6 s per own hit); re-sync it so contact lands on the hit.
+            if (IsCharacter && Current == State.Playing && _animState == CharacterKit.Play)
+                _anim.CrossFade(CharacterKit.Play, 0.06f, 0, _kit.contactTime - 0.03f);
+        }
 
         /// <summary>Coaches standing beside a table carry no bat.</summary>
         public void SetBatVisible(bool visible) => _bat.gameObject.SetActive(visible);
@@ -217,16 +270,20 @@ namespace Trainoro
             float t = Time.time;
             bool onMesh = _agent.enabled && _agent.isOnNavMesh;
             bool moving = onMesh && !_agent.isStopped && _agent.velocity.sqrMagnitude > 0.04f;
-            if (Current != State.Sitting)
+            if (IsCharacter) Animate(onMesh, moving);
+            else if (Current != State.Sitting)
             {
                 float bob = moving ? Mathf.Abs(Mathf.Sin((t + _bobPhase) * 9f)) * 0.06f : 0f;
                 _visual.localPosition = new Vector3(0, bob, 0);
             }
             if (_face) transform.rotation = Quaternion.Slerp(transform.rotation, _faceRotation, 10f * Time.deltaTime);
 
-            // Bat: idle low, quick forward swing when hitting.
-            float swing = t < _swingUntil ? Mathf.Sin((1f - (_swingUntil - t) / 0.28f) * Mathf.PI) : 0f;
-            _bat.localRotation = Quaternion.Euler(-20f + swing * -70f, swing * 40f, 0f);
+            // Bat (capsule only): idle low, quick forward swing when hitting. The character swings in its animation.
+            if (!IsCharacter)
+            {
+                float swing = t < _swingUntil ? Mathf.Sin((1f - (_swingUntil - t) / 0.28f) * Mathf.PI) : 0f;
+                _bat.localRotation = Quaternion.Euler(-20f + swing * -70f, swing * 40f, 0f);
+            }
 
             if (_bubble.enabled && t > _bubbleUntil) _bubble.enabled = false;
 
@@ -240,6 +297,23 @@ namespace Trainoro
                 Current = Current == State.Leaving ? State.Leaving : State.Waiting;
                 cb?.Invoke(this);
             }
+        }
+
+        /// <summary>Picks the animation from what the person is doing; cross-fades only on change.</summary>
+        void Animate(bool onMesh, bool moving)
+        {
+            int want;
+            if (Current == State.Sitting) want = CharacterKit.Sit;
+            else if (Current == State.Playing) want = _bat.gameObject.activeSelf ? CharacterKit.Play : CharacterKit.Talk;
+            else if (moving) want = CharacterKit.Walk;
+            else want = CharacterKit.Idle;
+            if (want == CharacterKit.Walk)
+                _anim.SetFloat(CharacterKit.WalkSpeed, Mathf.Clamp(_agent.velocity.magnitude / _kit.walkClipSpeed, 0.3f, 2f));
+            if (want == _animState) return;
+            // a fresh figure snaps into its pose; changes blend
+            if (_animState < 0) _anim.Play(want, 0, UnityEngine.Random.value);
+            else _anim.CrossFade(want, want == CharacterKit.Walk || _animState == CharacterKit.Walk ? 0.15f : 0.25f);
+            _animState = want;
         }
 
         void LateUpdate()

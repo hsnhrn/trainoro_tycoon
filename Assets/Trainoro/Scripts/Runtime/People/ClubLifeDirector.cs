@@ -23,6 +23,13 @@ namespace Trainoro
         public Material batMaterial;
         public Material ballMaterial;
 
+        [Header("Characters (M6, set by the builder; empty = capsules)")]
+        public GameObject characterPrefab;
+        public RuntimeAnimatorController characterController;
+        public Material characterMember, characterVisitor, characterSquad, characterCoach;
+        [Tooltip("Off = capsule placeholders (e.g. for a performance comparison).")]
+        public bool useCharacters = true;
+
         [Header("Personal moods (HAP-005)")]
         public MoodSettings moods = new MoodSettings();
 
@@ -136,10 +143,11 @@ namespace Trainoro
             if (NavMesh.SamplePosition(_door, out var hit, 2f, NavMesh.AllAreas)) _door = hit.position;
             _peopleRoot = new GameObject("People").transform;
             _peopleRoot.SetParent(transform, false);
-            for (int i = 0; i < ClubLifeModel.MaxPeople + ClubLifeModel.MaxStaffShown; i++)
-                _pool.Add(Person.Create(_peopleRoot, skinMaterial, memberShirt, batMaterial, i));
             _squadShirt = Tinted(memberShirt, new Color(0.2f, 0.45f, 0.95f), "SquadShirt");
             _coachShirt = Tinted(memberShirt, new Color(0.78f, 0.12f, 0.16f), "CoachShirt");
+            var kit = BuildCharacterKit();
+            for (int i = 0; i < ClubLifeModel.MaxPeople + ClubLifeModel.MaxStaffShown; i++)
+                _pool.Add(Person.Create(_peopleRoot, skinMaterial, memberShirt, batMaterial, i, kit));
             _moodSprites = new[] { MoodSprite(Mood.Happy), MoodSprite(Mood.Neutral), MoodSprite(Mood.Unhappy) };
             _build = FindFirstObjectByType<BuildModeController>();
             _nameSeed = Random.Range(0, 1000);
@@ -165,6 +173,19 @@ namespace Trainoro
             if (_sim != null) { _sim.Restored -= MarkDirty; _sim.DayAdvanced -= OnDayAdvanced; }
             if (_squadShirt != null) Destroy(_squadShirt);
             if (_coachShirt != null) Destroy(_coachShirt);
+        }
+
+        /// <summary>Character kit when the art is assigned (null → capsules). Each role keeps one shared material.</summary>
+        CharacterKit BuildCharacterKit()
+        {
+            if (!useCharacters || characterPrefab == null || characterController == null) return null;
+            var kit = new CharacterKit { prefab = characterPrefab, controller = characterController };
+            void Map(Material shirt, Material character) { if (shirt != null && character != null) kit.materialFor[shirt] = character; }
+            Map(memberShirt, characterMember);
+            Map(visitorShirt, characterVisitor);
+            Map(_squadShirt, characterSquad);
+            Map(_coachShirt, characterCoach);
+            return kit;
         }
 
         /// <summary>One shared runtime copy per role (2 extra materials in total), so batching stays as before.</summary>

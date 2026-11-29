@@ -29,7 +29,7 @@ _Last updated: 2026-11-27 · P0 = MVP-critical · P1 = MVP-nice / vertical slice
 | HAP-005 | Personal moods with reasons: each person's face from their own situation, tap → card with reason, effect and fix (spec: Feature_PersonMoods.md) | M4+ | P1 | done 2026-11-29 (phone tap feel + fps pending) |
 | HAP-006 | Admissions & crowding: player-set admission limit, optimal = capacity, court-time happiness factor, waiting places (benches 4, lounge 8), crowded fair fee, reputation penalty (spec: Feature_Admissions.md) | M4+ | P1 | done 2026-11-29 |
 | EXP-001 | **Second hall** (user wants it): new building/facility, members split across halls, camera switching, construction cost — the real fix for heavy overbooking | M7 | P1 | todo (planned with user first) |
-| SPON-001 | **Sponsors** (user wants them): income by reputation tier, lost when reputation drops (e.g. overcrowding) | M7 | P1 | todo (planned with user first) |
+| SPON-001 | **Sponsors** (user wants them): offers by reputation tier, daily pay, minimum reputation with warning, bonus targets (spec: Feature_Sponsors.md) | M7 (pulled forward) | P1 | planned 2026-11-29 (awaiting user answers Q1–Q4) |
 | NPC-002 | NPC pool, spawn, NavMesh navigation | M3b | P0 | done 2026-11-27 |
 | NPC-003 | Table occupancy & play state (members + visitors), bench waiting, mood bubbles | M3b | P0 | done 2026-11-27 |
 | STAFF-001 | Coach hiring, wages, quality effect | M4 | P0 | done 2026-11-29 |
