@@ -83,7 +83,16 @@ namespace Trainoro.Persistence
                 }
                 data.version = 4;
             }
-            // Future: if (data.version == 4) { ...; data.version = 5; }
+            if (data.version == 4)
+            {
+                // v4 → v5: no club yet. hasClub stays false, so the club starts fresh (reputation 0, new candidates)
+                // and goals already achieved are marked done without rewards.
+                data.hasClub = false;
+                data.version = 5;
+            }
+            if (data.club == null) data.club = new ClubSaveData();
+            if (data.finance == null) data.finance = new List<DayFinanceSaveData>();
+            // Future: if (data.version == 5) { ...; data.version = 6; }
             error = null;
             return true;
         }

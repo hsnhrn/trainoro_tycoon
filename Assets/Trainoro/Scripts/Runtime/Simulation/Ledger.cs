@@ -2,10 +2,11 @@ using System;
 
 namespace Trainoro.Simulation
 {
-    /// <summary>The club's money. Plain C#; owned by <see cref="ClubSimulation"/>.</summary>
+    /// <summary>The club's money. Plain C#; owned by <see cref="ClubSimulation"/>. Every movement is also filed in <see cref="Finance"/>.</summary>
     public sealed class Ledger
     {
         public int Money { get; private set; }
+        public FinanceHistory Finance { get; } = new FinanceHistory();
 
         /// <summary>(newBalance, delta, reason)</summary>
         public event Action<int, int, string> MoneyChanged;
@@ -18,17 +19,17 @@ namespace Trainoro.Simulation
         public bool CanAfford(int amount) => Money >= amount;
 
         /// <summary>Spends money only if the balance covers it. Negative amounts are rejected.</summary>
-        public bool TrySpend(int amount, string reason)
+        public bool TrySpend(int amount, string reason, FinanceCategory category = FinanceCategory.Other)
         {
             if (amount < 0 || !CanAfford(amount)) return false;
-            Apply(-amount, reason);
+            Apply(-amount, reason, category);
             return true;
         }
 
         /// <summary>Adds (or, if negative, deducts) money. Balance may go negative for running costs.</summary>
-        public void Add(int amount, string reason)
+        public void Add(int amount, string reason, FinanceCategory category = FinanceCategory.Other)
         {
-            if (amount != 0) Apply(amount, reason);
+            if (amount != 0) Apply(amount, reason, category);
         }
 
         /// <summary>Sets the balance from a save file.</summary>
@@ -38,9 +39,10 @@ namespace Trainoro.Simulation
             MoneyChanged?.Invoke(Money, 0, "Loaded");
         }
 
-        void Apply(int delta, string reason)
+        void Apply(int delta, string reason, FinanceCategory category)
         {
             Money += delta;
+            Finance.Record(delta, category);
             MoneyChanged?.Invoke(Money, delta, reason);
         }
     }

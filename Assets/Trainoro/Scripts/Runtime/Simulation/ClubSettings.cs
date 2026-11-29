@@ -1,0 +1,97 @@
+using System;
+using UnityEngine;
+
+namespace Trainoro.Simulation
+{
+    public enum CoachRole { Club = 0, Performance = 1 }
+
+    /// <summary>Wages, limits and effect of one coach role.</summary>
+    [Serializable]
+    public class CoachRoleSettings
+    {
+        public string title = "Club coach";
+        [TextArea] public string description;
+        public int minHallLevel = 1;
+        public int baseWage = 18;
+        public int wagePerStar = 10;
+        [Tooltip("Members (club coach) or squad players (performance coach) one coach looks after.")]
+        public int capacity = 25;
+
+        public int WageFor(int stars) => baseWage + wagePerStar * stars;
+    }
+
+    /// <summary>
+    /// Tunable rules for staff, squad players and reputation (M4). Lives on <c>ClubDefinition</c>; tests use the
+    /// defaults. Reputation and all its effects are neutral at 0, so a new club behaves exactly as in M3.
+    /// </summary>
+    [Serializable]
+    public class ClubSettings
+    {
+        [Header("Coaches")]
+        public CoachRoleSettings clubCoach = new CoachRoleSettings
+        {
+            title = "Club coach",
+            description = "Runs group sessions for members. Happier members.",
+            minHallLevel = 1, baseWage = 18, wagePerStar = 10, capacity = 25,
+        };
+        public CoachRoleSettings performanceCoach = new CoachRoleSettings
+        {
+            title = "Performance coach",
+            description = "Trains up to 4 squad players. Faster skill growth.",
+            minHallLevel = 2, baseWage = 25, wagePerStar = 15, capacity = 4,
+        };
+        [Tooltip("Coach slots = base + hall level.")]
+        public int coachSlotsBase = 1;
+        [Tooltip("Signing fee in days of wage.")]
+        public int coachSigningDays = 5;
+        [Tooltip("Severance when a coach is let go, in days of wage.")]
+        public int coachSeveranceDays = 3;
+        [Tooltip("Member happiness points added by fully covering all members with 5-star club coaches.")]
+        public float maxCoachingBonus = 15f;
+
+        [Header("Squad players")]
+        public int maxPlayers = 8;
+        public float playerBaseWage = 2f;
+        public float playerWagePerSkill = 0.12f;
+        [Tooltip("Signing fee in days of wage.")]
+        public int playerSigningDays = 10;
+        [Tooltip("Skill points per day at hall quality 1, coach factor 1, young enough and far from potential.")]
+        public float baseSkillGain = 0.3f;
+        [Tooltip("Training factor without a performance coach.")]
+        public float selfTrainingFactor = 0.4f;
+        public float coachFactorBase = 0.6f;
+        public float coachFactorPerStar = 0.2f;
+        [Tooltip("Gain slows when skill is within this many points of potential.")]
+        public float potentialSlowdown = 25f;
+
+        [Header("Reputation target (0–100)")]
+        public float pointsPerHallLevel = 6f;
+        public float maxSizePoints = 15f;
+        [Tooltip("Members for the full size points (also scales the mood points).")]
+        public int membersForFullSize = 40;
+        [Tooltip("Points at 100 member happiness (negative at 0); 0 at 50.")]
+        public float maxMoodPoints = 15f;
+        [Tooltip("Reputation points per skill point of the best squad players' average.")]
+        public float pointsPerSquadSkill = 0.35f;
+        [Tooltip("How many of the best players count for the squad average (missing players count as 0).")]
+        public int squadPlayersCounted = 4;
+        public float pointsPerCoachStar = 1.5f;
+        public float maxCoachPoints = 15f;
+        [Range(0.01f, 1f), Tooltip("Share of the gap to the target closed per day.")]
+        public float reputationDrift = 0.05f;
+
+        [Header("Reputation effects at 100 (linear, none at 0)")]
+        public float joinBonusAt100 = 0.8f;
+        public float visitorBonusAt100 = 0.6f;
+        [Tooltip("Fair member fee / visit price bonus.")]
+        public float priceBonusAt100 = 0.5f;
+
+        [Header("Candidates")]
+        public int candidateRefreshDays = 7;
+        public int clubCoachCandidates = 2;
+        public int performanceCoachCandidates = 2;
+        public int playerCandidates = 3;
+        [Tooltip("Best coach stars available = 1 + reputation / this.")]
+        public float reputationPerCoachStar = 20f;
+    }
+}

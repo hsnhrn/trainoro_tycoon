@@ -33,4 +33,9 @@ _Last updated: 2026-11-27_
 | KI-029 | People are capsule placeholders; no walk/play animation clips (bob + bat swing only); stand in place at tables | Low | open | MPFB characters + animations in M6 (CHAR-001, ANIM-001) |
 | KI-030 | A table inside a fully enclosed court (no gap in the separators) is never used by people | Low | open | By design (unreachable); consider a hint in Edit hall |
 | KI-031 | Long-run behaviour (stuck agents over 20+ min, many layout edits while people walk) not yet tested; a 120–180 s give-up guard exists | Medium | partly checked 2026-11-28 | 20-min device session: no errors, no thermal throttling; visual stuck check pending user feedback | Soak test in M4 / on device |
+| KI-032 | M4 had to be built while the Unity drive was unmounted; first Unity compile failed (CS1061: `SetEffects` internal, invisible to the test assembly) | — | fixed 2026-11-29 | Made public; 100/100 EditMode tests in Unity; Play Mode verified |
+| KI-036 | MCP screenshots during Play Mode occasionally log "PlayerLoop internal function has been called recursively" and once captured a frame without UI | Low | open (tooling) | Editor-side, from the capture tool; retake the screenshot |
+| KI-033 | Coaches and squad players are numbers only: not shown in the hall | Low | open | STAFF-002 |
+| KI-034 | Late-game economy too generous: wages ($3–100/day) are small next to ~$1,300/day income at L4; money grows without limit | Medium | open | ECO-001 balance pass |
+| KI-035 | Squad players never age and keep their signing wage | Low | open | PLAYER-002 |
 | KI-018 | Separator line preview counts affordability in order; segments blocked mid-line are skipped silently except for the "(n blocked)" toast | Low | open | Polish in UI-003 |

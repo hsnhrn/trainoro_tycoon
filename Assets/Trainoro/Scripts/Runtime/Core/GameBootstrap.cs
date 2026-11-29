@@ -25,12 +25,17 @@ namespace Trainoro
         [Header("Data")]
         [Tooltip("Equipment sold in the build shop; also resolves saved equipment ids.")]
         public EquipmentCatalog catalog;
+        [Tooltip("Staff, squad and reputation rules. Defaults apply if empty.")]
+        public ClubDefinition club;
+        [Tooltip("Tutorial goals with small cash rewards.")]
+        [SerializeField] bool goalsEnabled = true;
 
         [Header("Scene references (auto-found if empty)")]
         public TrainingHallUI ui;
         public BuildModeController build;
         public BuildUI buildUI;
         public ClubLifeDirector life;
+        public ClubUI clubUI;
 
         public ClubSimulation Simulation { get; private set; }
         public SimulationClock Clock { get; private set; }
@@ -41,7 +46,8 @@ namespace Trainoro
         void Awake()
         {
             if (catalog == null) Debug.LogError("[Trainoro] GameBootstrap has no EquipmentCatalog; saved equipment cannot be restored.", this);
-            Simulation = new ClubSimulation(startingMoney, catalog != null ? catalog.Find : (Func<string, EquipmentDefinition>)null);
+            Simulation = new ClubSimulation(startingMoney, catalog != null ? catalog.Find : (Func<string, EquipmentDefinition>)null,
+                                            club != null ? club.settings : null, SimRandom.SeedFromTime());
             Clock = new SimulationClock(secondsPerDay);
             Saves = new SaveService(Application.persistentDataPath);
 
@@ -65,7 +71,9 @@ namespace Trainoro
             if (Simulation.Facilities.Count == 0)
                 Debug.LogWarning("[Trainoro] No facilities in scene; the club will not earn money.", this);
 
-            if (loadOnStart) Load();
+            if (!(loadOnStart && Load())) Simulation.EnsureStarted();
+            Simulation.GoalsEnabled = goalsEnabled;
+            Simulation.CheckGoals();
 
             Simulation.DayAdvanced += OnDayAdvanced;
 
@@ -83,6 +91,10 @@ namespace Trainoro
             if (buildUI != null) buildUI.Bind(Simulation, build, catalog, mainHall, ui);
             if (life == null) life = FindFirstObjectByType<ClubLifeDirector>();
             if (life != null && mainHall != null) life.Bind(Simulation, Clock, mainHall);
+            if (clubUI == null) clubUI = FindFirstObjectByType<ClubUI>();
+            if (clubUI == null && ui != null) clubUI = ui.gameObject.AddComponent<ClubUI>(); // code-built panel, no scene edit needed
+            if (clubUI != null) clubUI.Bind(Simulation, ui);
+            if (ui != null) ui.club = clubUI;
         }
 
         void OnDestroy()

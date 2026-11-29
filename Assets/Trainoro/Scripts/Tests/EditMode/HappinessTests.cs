@@ -188,7 +188,7 @@ namespace Trainoro.Tests
                               "\"hasLayout\":true,\"nextItemId\":2,\"items\":[" +
                               "{\"id\":1,\"equipmentId\":\"table_competition\",\"x\":4,\"y\":2,\"rotation\":0,\"colorIndex\":1}]}]}";
             Assert.IsTrue(SaveService.TryFromJson(v3, out var data, out string error), error);
-            Assert.AreEqual(4, data.version);
+            Assert.AreEqual(SaveData.CurrentVersion, data.version); // v3 → v4 → v5
             var sim = new ClubSimulation(0, _data.Find);
             var hall = _data.Facility(1, 0, 0);
             sim.AddFacility(hall);

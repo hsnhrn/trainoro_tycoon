@@ -7,13 +7,63 @@ namespace Trainoro.Simulation
     [Serializable]
     public class SaveData
     {
-        public const int CurrentVersion = 4; // v2: facility layouts · v3: modular courts + colours · v4: prices, happiness, visitors
+        public const int CurrentVersion = 5; // v2: facility layouts · v3: modular courts + colours · v4: prices, happiness, visitors · v5: club (staff, squad, reputation, goals) + finance history
 
         public int version = CurrentVersion;
         public string savedAtUtc;
         public int day = 1;
         public int money;
         public List<FacilitySaveData> facilities = new List<FacilitySaveData>();
+        /// <summary>False in pre-v5 saves: the club starts fresh (reputation 0, new candidates).</summary>
+        public bool hasClub;
+        public ClubSaveData club = new ClubSaveData();
+        public List<DayFinanceSaveData> finance = new List<DayFinanceSaveData>();
+    }
+
+    [Serializable]
+    public class ClubSaveData
+    {
+        public float reputation;
+        public uint rngState;
+        public int nextId = 1;
+        public int nextRefreshDay;
+        public int goalIndex;
+        public List<CoachSaveData> coaches = new List<CoachSaveData>();
+        public List<CoachSaveData> coachCandidates = new List<CoachSaveData>();
+        public List<PlayerSaveData> players = new List<PlayerSaveData>();
+        public List<PlayerSaveData> playerCandidates = new List<PlayerSaveData>();
+    }
+
+    [Serializable]
+    public class CoachSaveData
+    {
+        public int id;
+        public string name;
+        public int role;
+        public int stars;
+        public int wage;
+        public int hiredDay;
+    }
+
+    [Serializable]
+    public class PlayerSaveData
+    {
+        public int id;
+        public string name;
+        public int age;
+        public float skill;
+        public int potential;
+        public int wage;
+        public int signedDay;
+        public float lastGain;
+    }
+
+    [Serializable]
+    public class DayFinanceSaveData
+    {
+        public int day;
+        /// <summary>Indexed by <see cref="FinanceCategory"/>.</summary>
+        public int[] amounts;
     }
 
     [Serializable]

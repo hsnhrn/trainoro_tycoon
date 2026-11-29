@@ -28,11 +28,14 @@ _Last updated: 2026-11-27 · P0 = MVP-critical · P1 = MVP-nice / vertical slice
 | HAP-004 | Balance pass: premium pricing (1.5× fair stays stable in a maxed hall), visitor share, comfort cap | M4 | P1 | todo |
 | NPC-002 | NPC pool, spawn, NavMesh navigation | M3b | P0 | done 2026-11-27 |
 | NPC-003 | Table occupancy & play state (members + visitors), bench waiting, mood bubbles | M3b | P0 | done 2026-11-27 |
-| STAFF-001 | Coach hiring, wages, quality effect | M4 | P0 | todo |
-| PLAYER-001 | Club roster & skill progression | M4 | P0 | todo |
-| REP-001 | Reputation → demand | M4 | P0 | todo |
-| UI-001 | Finance/ledger panel | M4 | P0 | todo |
-| UI-002 | Tutorial (basic) | M4 | P0 | todo |
+| STAFF-001 | Coach hiring, wages, quality effect | M4 | P0 | done 2026-11-29 |
+| PLAYER-001 | Club roster & skill progression | M4 | P0 | done 2026-11-29 |
+| REP-001 | Reputation → demand | M4 | P0 | done 2026-11-29 |
+| UI-001 | Finance/ledger panel | M4 | P0 | done 2026-11-29 |
+| UI-002 | Tutorial (basic): 9 ordered goals with cash rewards | M4 | P0 | done 2026-11-29 |
+| STAFF-002 | Coaches and squad players visible in the hall (distinct shirts, coach beside a table) | M4/M6 | P2 | todo |
+| PLAYER-002 | Player ageing, contract renewals (wage rises with skill), morale | post-M4 | P2 | todo |
+| ECO-001 | Late-game money sink: wages/upkeep scale too little vs income (balance run: $141k by day 150) | M4 balance | P1 | todo |
 | MOB-001 | Touch camera & input | M5 | P0 | todo |
 | MOB-002 | Quality tiers, frame rate setting | M5 | P0 | todo |
 | MOB-003 | Android dev build + profiling | M5 | P0 | in progress — full hall 60 fps after mesh merge (2026-11-27); thermal 20-min run still to do |

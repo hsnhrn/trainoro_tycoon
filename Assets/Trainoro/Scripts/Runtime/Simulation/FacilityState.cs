@@ -33,6 +33,9 @@ namespace Trainoro.Simulation
         public float VisitorHappiness { get; private set; }
 
         public const int MaxPrice = 100;
+
+        /// <summary>Reputation and coaching effects from the club (neutral until the club sets them).</summary>
+        public ClubEffects Effects { get; private set; } = ClubEffects.Neutral;
         HappinessSettings Rules => Definition.happiness ?? (Definition.happiness = new HappinessSettings());
 
         public bool IsUpgrading => UpgradeDaysLeft > 0;
@@ -68,10 +71,10 @@ namespace Trainoro.Simulation
             }
         }
 
-        /// <summary>Fee members consider fair: level base × table quality.</summary>
-        public int FairMemberFee => RoundPrice(Current.feePerMemberPerDay * AverageTableQuality);
-        /// <summary>Visit price visitors consider fair: level base × table quality.</summary>
-        public int FairVisitPrice => RoundPrice(Current.visitPricePerVisit * AverageTableQuality);
+        /// <summary>Fee members consider fair: level base × table quality × reputation.</summary>
+        public int FairMemberFee => RoundPrice(Current.feePerMemberPerDay * AverageTableQuality * Effects.priceMultiplier);
+        /// <summary>Visit price visitors consider fair: level base × table quality × reputation.</summary>
+        public int FairVisitPrice => RoundPrice(Current.visitPricePerVisit * AverageTableQuality * Effects.priceMultiplier);
         public float TrainingQuality => Current.trainingQuality * AverageTableQuality;
         /// <summary>Estimate for one day at today's members and yesterday's visitors.</summary>
         public int NetPerDay => Members * MemberFee + LastDayVisitors * VisitPrice - Current.upkeepPerDay;
@@ -81,7 +84,16 @@ namespace Trainoro.Simulation
         {
             var b = Happiness.Evaluate(Layout, TableCapacity, Rules);
             Happiness.ApplyPrices(ref b, MemberFee, FairMemberFee, VisitPrice, FairVisitPrice, Rules);
+            Happiness.ApplyCoaching(ref b, Effects.coachingBonus);
             return b;
+        }
+
+        /// <summary>Set by the club after each day and whenever coaches or reputation change.</summary>
+        public void SetEffects(ClubEffects effects)
+        {
+            if (effects.SameAs(Effects)) return;
+            Effects = effects;
+            Changed?.Invoke();
         }
 
         public int TableCapacity(EquipmentDefinition def) =>
@@ -149,7 +161,7 @@ namespace Trainoro.Simulation
         {
             if (!CanUpgrade(ledger, out _)) return false;
             var next = Next;
-            if (!ledger.TrySpend(next.upgradeCost, $"Upgrade {DisplayName} to {next.title}")) return false;
+            if (!ledger.TrySpend(next.upgradeCost, $"Upgrade {DisplayName} to {next.title}", FinanceCategory.Construction)) return false;
 
             if (next.constructionDays <= 0) CompleteUpgrade();
             else UpgradeDaysLeft = next.constructionDays;
@@ -187,7 +199,7 @@ namespace Trainoro.Simulation
             if (!CanBuy(def, ledger, out reason, colorIndex)) return false;
             var error = Layout.Check(def, x, y, rotation);
             if (error != PlacementError.None) { reason = HallLayout.Describe(error); return false; }
-            if (!ledger.TrySpend(def.PriceFor(colorIndex), $"Bought {def.displayName}")) { reason = "Not enough money"; return false; }
+            if (!ledger.TrySpend(def.PriceFor(colorIndex), $"Bought {def.displayName}", FinanceCategory.Equipment)) { reason = "Not enough money"; return false; }
             Layout.TryPlace(def, x, y, rotation, out item, out _, colorIndex);
             Changed?.Invoke();
             return true;
@@ -208,7 +220,7 @@ namespace Trainoro.Simulation
             {
                 if (!ledger.CanAfford(def.price)) { reason = "Not enough money for the whole line"; break; }
                 if (Layout.Check(def, c.x, c.y, rotation) != PlacementError.None) { skipped++; continue; }
-                ledger.TrySpend(def.price, $"Bought {def.displayName}");
+                ledger.TrySpend(def.price, $"Bought {def.displayName}", FinanceCategory.Equipment);
                 Layout.TryPlace(def, c.x, c.y, rotation, out _, out _, colorIndex);
                 bought++;
             }
@@ -230,7 +242,7 @@ namespace Trainoro.Simulation
             cost = Math.Max(0, item.Definition.PriceFor(colorIndex) - item.Definition.PriceFor(item.ColorIndex));
             if (cost > 0 && (ledger == null || !ledger.CanAfford(cost))) { reason = $"Need ${cost - (ledger?.Money ?? 0):N0} more"; return false; }
             if (!Layout.TryRecolor(itemId, colorIndex)) { reason = "Can't be repainted"; cost = 0; return false; }
-            if (cost > 0) ledger.TrySpend(cost, $"Repainted {item.Definition.displayName}");
+            if (cost > 0) ledger.TrySpend(cost, $"Repainted {item.Definition.displayName}", FinanceCategory.Equipment);
             Changed?.Invoke();
             return true;
         }
@@ -249,7 +261,7 @@ namespace Trainoro.Simulation
             refund = 0;
             if (!Layout.Remove(itemId, out var item)) return false;
             refund = item.Definition.SellValueFor(item.ColorIndex);
-            ledger.Add(refund, $"Sold {item.Definition.displayName}");
+            ledger.Add(refund, $"Sold {item.Definition.displayName}", FinanceCategory.Sales);
             if (Members > Capacity) Members = Capacity;
             Changed?.Invoke();
             return true;
@@ -279,10 +291,10 @@ namespace Trainoro.Simulation
             Members -= left;
             if (Members > cap) { left += Members - cap; Members = cap; }
 
-            int joined = Happiness.Joins(cap - Members, Definition.memberJoinRate, MemberHappiness, rules);
+            int joined = Happiness.Joins(cap - Members, Definition.memberJoinRate * Effects.joinMultiplier, MemberHappiness, rules);
             Members += joined;
 
-            int visitors = Happiness.Visitors(cap - Members, Current.visitorDemand, VisitorHappiness, VisitPrice, FairVisitPrice);
+            int visitors = Happiness.Visitors(cap - Members, Current.visitorDemand * Effects.visitorMultiplier, VisitorHappiness, VisitPrice, FairVisitPrice);
             int converted = Happiness.Conversions(visitors, VisitorHappiness, cap - Members, rules);
             int memberIncome = Members * MemberFee;   // new sign-ups pay from tomorrow; today they paid a visit
             Members += converted;
@@ -293,9 +305,9 @@ namespace Trainoro.Simulation
             LastDayVisitors = visitors;
             LastDayIncome = memberIncome + visitIncome;
             LastDayUpkeep = Current.upkeepPerDay;
-            ledger.Add(memberIncome, $"{DisplayName} membership fees");
-            if (visitIncome != 0) ledger.Add(visitIncome, $"{DisplayName} visitors");
-            ledger.Add(-LastDayUpkeep, $"{DisplayName} upkeep");
+            ledger.Add(memberIncome, $"{DisplayName} membership fees", FinanceCategory.MemberFees);
+            if (visitIncome != 0) ledger.Add(visitIncome, $"{DisplayName} visitors", FinanceCategory.Visitors);
+            ledger.Add(-LastDayUpkeep, $"{DisplayName} upkeep", FinanceCategory.Upkeep);
             Changed?.Invoke();
         }
 

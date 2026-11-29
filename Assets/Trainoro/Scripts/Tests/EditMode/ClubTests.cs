@@ -1,0 +1,419 @@
+using System.Linq;
+using NUnit.Framework;
+using Trainoro.Persistence;
+using Trainoro.Simulation;
+
+namespace Trainoro.Tests
+{
+    /// <summary>M4: coaches, squad players, training, reputation, finance history, goals and the v5 save.</summary>
+    public class ClubTests
+    {
+        TestData _data;
+
+        [SetUp]
+        public void SetUp() => _data = new TestData();
+
+        [TearDown]
+        public void TearDown() => _data.Dispose();
+
+        ClubSimulation NewClub(out FacilityState hall, int money = 5000, int level = 1, int members = 3, int tables = 1, uint seed = 7u)
+        {
+            var sim = new ClubSimulation(money, _data.Find, new ClubSettings(), seed);
+            hall = _data.Facility(level, members, tables);
+            sim.AddFacility(hall);
+            sim.EnsureStarted();
+            return sim;
+        }
+
+        static Coach Candidate(ClubSimulation sim, CoachRole role) => sim.Club.CoachCandidates.First(c => c.Role == role);
+
+        // ---------------------------------------------------------------- Start
+
+        [Test]
+        public void NewClub_HasNeutralReputation_AndFirstCandidates()
+        {
+            var sim = NewClub(out var hall);
+            Assert.AreEqual(0f, sim.Club.Reputation);
+            Assert.AreEqual(1f, hall.Effects.priceMultiplier);
+            Assert.AreEqual(0f, hall.Effects.coachingBonus);
+            Assert.AreEqual(2, sim.Club.CoachCandidates.Count(c => c.Role == CoachRole.Club));
+            Assert.AreEqual(2, sim.Club.CoachCandidates.Count(c => c.Role == CoachRole.Performance));
+            Assert.AreEqual(3, sim.Club.PlayerCandidates.Count);
+            Assert.IsTrue(sim.Club.CoachCandidates.All(c => c.Stars == 1), "Reputation 0 → only 1-rated coaches on the market");
+            Assert.AreEqual(8, sim.Club.NextRefreshDay); // day 1 + 7
+        }
+
+        [Test]
+        public void SameSeed_GivesSameCandidates()
+        {
+            var a = NewClub(out _, seed: 99u);
+            var b = NewClub(out _, seed: 99u);
+            CollectionAssert.AreEqual(a.Club.PlayerCandidates.Select(p => $"{p.Name}/{p.Skill}/{p.Potential}/{p.Age}").ToList(),
+                                      b.Club.PlayerCandidates.Select(p => $"{p.Name}/{p.Skill}/{p.Potential}/{p.Age}").ToList());
+        }
+
+        // ---------------------------------------------------------------- Coaches
+
+        [Test]
+        public void HireCoach_ChargesSigningFee_AndWagesDaily()
+        {
+            var sim = NewClub(out _, money: 1000);
+            var c = Candidate(sim, CoachRole.Club); // 1 star: $18 + $10 = $28/day, signing 5 days = $140
+            Assert.AreEqual(28, c.Wage);
+            Assert.IsTrue(sim.TryHireCoach(c.Id, out string reason), reason);
+            Assert.AreEqual(860, sim.Ledger.Money);
+            Assert.AreEqual(-140, sim.Ledger.Finance.Open.Get(FinanceCategory.Signings));
+            Assert.IsFalse(sim.Club.CoachCandidates.Contains(c));
+            Assert.AreEqual(1, sim.Club.Coaches.Count);
+
+            sim.AdvanceDay();
+            Assert.AreEqual(-28, sim.Ledger.Finance.LastDay.Get(FinanceCategory.Wages));
+            Assert.AreEqual(28, sim.Club.DailyWages);
+        }
+
+        [Test]
+        public void PerformanceCoach_NeedsHallLevel2()
+        {
+            var sim = NewClub(out _, level: 1);
+            var c = Candidate(sim, CoachRole.Performance);
+            Assert.IsFalse(sim.TryHireCoach(c.Id, out string reason));
+            StringAssert.Contains("hall level 2", reason);
+            Assert.AreEqual(5000, sim.Ledger.Money);
+        }
+
+        [Test]
+        public void Hire_RefusedWhenSlotsFullOrUnaffordable_NotCharged()
+        {
+            var sim = NewClub(out _, money: 100);
+            var c = Candidate(sim, CoachRole.Club);
+            Assert.IsFalse(sim.TryHireCoach(c.Id, out string reason));
+            StringAssert.StartsWith("Need $", reason);
+            Assert.AreEqual(100, sim.Ledger.Money);
+
+            sim = NewClub(out _, money: 5000, level: 1); // L1: 1 + 1 = 2 slots
+            foreach (var cc in sim.Club.CoachCandidates.Where(x => x.Role == CoachRole.Club).ToList())
+                Assert.IsTrue(sim.TryHireCoach(cc.Id, out _));
+            sim.Club.RefreshCandidates(sim.Day);
+            Assert.IsFalse(sim.TryHireCoach(Candidate(sim, CoachRole.Club).Id, out reason));
+            StringAssert.Contains("slots", reason);
+        }
+
+        [Test]
+        public void Dismiss_PaysSeverance_RefusedIfUnaffordable()
+        {
+            var sim = NewClub(out _, money: 168); // signing $140 leaves $28 < severance $84
+            var c = Candidate(sim, CoachRole.Club);
+            Assert.IsTrue(sim.TryHireCoach(c.Id, out _));
+            Assert.IsFalse(sim.TryDismissCoach(c.Id, out string reason));
+            StringAssert.Contains("Severance", reason);
+            sim.Ledger.Add(100, "test");
+            Assert.IsTrue(sim.TryDismissCoach(c.Id, out reason), reason);
+            Assert.AreEqual(128 - 84, sim.Ledger.Money);
+            Assert.AreEqual(0, sim.Club.Coaches.Count);
+        }
+
+        [Test]
+        public void ClubCoach_BonusScalesWithStarsAndCoverage_AndRaisesMemberTarget()
+        {
+            var sim = NewClub(out var hall, members: 10);
+            float before = hall.EvaluateHappiness().memberTarget;
+            Assert.IsTrue(sim.TryHireCoach(Candidate(sim, CoachRole.Club).Id, out _));
+            // 1 star covers 25 ≥ 10 members: 1/5 × 15 = 3 points.
+            Assert.AreEqual(3f, sim.Club.CoachingBonus(10), 1e-4);
+            Assert.AreEqual(3f, hall.Effects.coachingBonus, 1e-4);
+            Assert.AreEqual(before + 3f, hall.EvaluateHappiness().memberTarget, 1e-3);
+            Assert.AreEqual(1.5f, sim.Club.CoachingBonus(50), 1e-4); // only half covered
+        }
+
+        // ---------------------------------------------------------------- Squad & training
+
+        [Test]
+        public void SignPlayer_FeeIsTenDaysWage_SquadCapped()
+        {
+            var sim = NewClub(out _, money: 100000);
+            var p = sim.Club.PlayerCandidates[0];
+            int fee = p.Wage * 10;
+            Assert.IsTrue(sim.TrySignPlayer(p.Id, out string reason), reason);
+            Assert.AreEqual(100000 - fee, sim.Ledger.Money);
+            for (int i = 0; sim.Club.Players.Count < 8 && i < 10; i++)
+            {
+                if (sim.Club.PlayerCandidates.Count == 0) sim.Club.RefreshCandidates(sim.Day);
+                sim.TrySignPlayer(sim.Club.PlayerCandidates[0].Id, out _);
+            }
+            Assert.AreEqual(8, sim.Club.Players.Count);
+            if (sim.Club.PlayerCandidates.Count == 0) sim.Club.RefreshCandidates(sim.Day);
+            Assert.IsFalse(sim.TrySignPlayer(sim.Club.PlayerCandidates[0].Id, out reason));
+            StringAssert.Contains("Squad full", reason);
+            Assert.IsTrue(sim.TryReleasePlayer(sim.Club.Players[0].Id));
+            Assert.AreEqual(7, sim.Club.Players.Count);
+        }
+
+        [Test]
+        public void Training_FasterWithCoach_NeverAbovePotential()
+        {
+            var sim = NewClub(out var hall, money: 100000, level: 2);
+            var club = sim.Club;
+            var p = club.PlayerCandidates[0];
+            Assert.IsTrue(sim.TrySignPlayer(p.Id, out _));
+            float alone = club.DailyGain(p, hall.TrainingQuality);
+            Assert.IsTrue(sim.TryHireCoach(Candidate(sim, CoachRole.Performance).Id, out string reason), reason);
+            Assert.AreNotEqual(0, p.CoachId);
+            float coached = club.DailyGain(p, hall.TrainingQuality);
+            Assert.AreEqual(0.8f / 0.4f, coached / alone, 1e-3); // 1-star coach 0.6 + 0.2 vs alone 0.4
+
+            float start = p.Skill;
+            sim.AdvanceDay();
+            Assert.AreEqual(start + coached, p.Skill, 1e-3);
+            for (int i = 0; i < 2000; i++) sim.AdvanceDay();
+            Assert.AreEqual(p.Potential, p.Skill, 1e-3);
+        }
+
+        [Test]
+        public void PerformanceCoach_TrainsAtMostFourPlayers()
+        {
+            var sim = NewClub(out _, money: 100000, level: 2);
+            for (int i = 0; i < 5; i++)
+            {
+                if (sim.Club.PlayerCandidates.Count == 0) sim.Club.RefreshCandidates(sim.Day);
+                Assert.IsTrue(sim.TrySignPlayer(sim.Club.PlayerCandidates[0].Id, out _));
+            }
+            var coach = Candidate(sim, CoachRole.Performance);
+            Assert.IsTrue(sim.TryHireCoach(coach.Id, out _));
+            Assert.AreEqual(4, sim.Club.Players.Count(p => p.CoachId == coach.Id));
+            Assert.AreEqual(0, sim.Club.Players[4].CoachId);
+            Assert.IsTrue(sim.TryHireCoach(Candidate(sim, CoachRole.Performance).Id, out _));
+            Assert.IsTrue(sim.Club.Players.All(p => p.CoachId != 0));
+        }
+
+        // ---------------------------------------------------------------- Reputation
+
+        [Test]
+        public void Reputation_TargetBreakdown_AndDailyDrift()
+        {
+            var sim = NewClub(out var hall, members: 10);
+            var b = sim.Club.EvaluateReputation(hall);
+            Assert.AreEqual(6f, b.hallLevel, 1e-4);           // L1 × 6
+            Assert.AreEqual(15f * 10 / 40f, b.size, 1e-4);     // 3.75
+            Assert.AreEqual(1.5f, b.mood, 1e-3);              // 15 × size 0.25 × (70 − 50) / 50
+            Assert.AreEqual(0f, b.squad);
+            Assert.AreEqual(0f, b.coaches);
+
+            sim.AdvanceDay();
+            var after = sim.Club.LastReputation;
+            Assert.AreEqual(after.target * 0.05f, sim.Club.Reputation, 1e-3);
+        }
+
+        [Test]
+        public void ReputationEffects_RaiseJoinsVisitorsAndFairPrices()
+        {
+            var e = new Club(new ClubSettings(), 1u).EffectsFor(10); // reputation 0
+            Assert.AreEqual(1f, e.joinMultiplier);
+            Assert.AreEqual(1f, e.visitorMultiplier);
+            Assert.AreEqual(1f, e.priceMultiplier);
+
+            var sim = NewClub(out var hall);
+            int fairBefore = hall.FairMemberFee; // $10
+            hall.SetEffects(new ClubEffects { joinMultiplier = 1.4f, visitorMultiplier = 1.3f, priceMultiplier = 1.25f });
+            Assert.AreEqual(10, fairBefore);
+            Assert.AreEqual(13, hall.FairMemberFee);   // 12.5 → 13
+            Assert.AreEqual(19, hall.FairVisitPrice);  // 15 × 1.25 = 18.75
+        }
+
+        [Test]
+        public void SquadSkillAndCoaches_RaiseReputationTarget()
+        {
+            var sim = NewClub(out var hall, money: 100000, level: 2);
+            float before = sim.Club.EvaluateReputation(hall).target;
+            var p = sim.Club.PlayerCandidates[0];
+            sim.TrySignPlayer(p.Id, out _);
+            var b = sim.Club.EvaluateReputation(hall);
+            Assert.AreEqual(0.35f * p.Skill / 4f, b.squad, 1e-3);
+            sim.TryHireCoach(Candidate(sim, CoachRole.Club).Id, out _);
+            Assert.AreEqual(1.5f, sim.Club.EvaluateReputation(hall).coaches, 1e-4);
+            Assert.Greater(sim.Club.EvaluateReputation(hall).target, before);
+        }
+
+        [Test]
+        public void Candidates_RefreshWeekly()
+        {
+            var sim = NewClub(out _);
+            var first = sim.Club.PlayerCandidates[0];
+            for (int i = 0; i < 6; i++) sim.AdvanceDay(); // day 7
+            Assert.AreSame(first, sim.Club.PlayerCandidates[0]);
+            sim.AdvanceDay(); // day 8
+            Assert.IsFalse(sim.Club.PlayerCandidates.Contains(first));
+            Assert.AreEqual(15, sim.Club.NextRefreshDay);
+        }
+
+        // ---------------------------------------------------------------- Finance
+
+        [Test]
+        public void Finance_RecordsCategoriesPerDay_KeepsThirtyDays()
+        {
+            var sim = NewClub(out var hall, money: 5000, members: 10);
+            Assert.IsTrue(hall.TryBuy(_data.Mini, 30, 2, 0, sim.Ledger, out _, out string reason), reason);
+            sim.AdvanceDay();
+            var d = sim.Ledger.Finance.LastDay;
+            Assert.AreEqual(2, d.Day);
+            Assert.AreEqual(-180, d.Get(FinanceCategory.Equipment));
+            Assert.AreEqual(-20, d.Get(FinanceCategory.Upkeep));
+            Assert.Greater(d.Get(FinanceCategory.MemberFees), 0);
+            Assert.AreEqual(d.Income - d.Expenses, d.Net);
+            for (int i = 0; i < 40; i++) sim.AdvanceDay();
+            Assert.AreEqual(FinanceHistory.MaxDays, sim.Ledger.Finance.Days.Count);
+            Assert.AreEqual(7, sim.Ledger.Finance.Total(7).Day);
+            Assert.AreEqual(-140, sim.Ledger.Finance.Total(7).Get(FinanceCategory.Upkeep));
+        }
+
+        // ---------------------------------------------------------------- Goals
+
+        [Test]
+        public void Goals_OffByDefault_WhenOnCompleteInOrderAndPayOnce()
+        {
+            var sim = NewClub(out var hall, money: 1000, members: 9);
+            sim.CheckGoals();
+            Assert.AreEqual(0, sim.Club.GoalIndex);
+            Assert.AreEqual(1000, sim.Ledger.Money);
+
+            sim.GoalsEnabled = true;
+            sim.CheckGoals(); // goal 1: 8 members (has 9) → +$100; goal 2 needs 2 tables
+            Assert.AreEqual(1, sim.Club.GoalIndex);
+            Assert.AreEqual(1100, sim.Ledger.Money);
+            Assert.AreEqual(100, sim.Ledger.Finance.Open.Get(FinanceCategory.Rewards));
+            sim.CheckGoals();
+            Assert.AreEqual(1100, sim.Ledger.Money);
+
+            var cell = TestData.TableCell(1);
+            Assert.IsTrue(hall.TryBuy(_data.Table, cell.x, cell.y, 0, sim.Ledger, out _, out _)); // facility Changed → goal check
+            Assert.AreEqual(2, sim.Club.GoalIndex);
+            Assert.AreEqual(1100 - 400 + 150, sim.Ledger.Money);
+        }
+
+        [Test]
+        public void Goals_SigningPlayer_CompletesGoalImmediately()
+        {
+            // Found in Play Mode: the fee is paid before the player joins, so the goal waited for the next day.
+            var sim = NewClub(out _, money: 100000, level: 2, members: 10, tables: 2);
+            sim.GoalsEnabled = true;
+            sim.CheckGoals();
+            Assert.AreEqual(3, sim.Club.GoalIndex); // members, 2 tables, Club Hall
+            Assert.IsTrue(sim.TryHireCoach(Candidate(sim, CoachRole.Club).Id, out _));
+            Assert.AreEqual(4, sim.Club.GoalIndex);
+            Assert.IsTrue(sim.TrySignPlayer(sim.Club.PlayerCandidates[0].Id, out _));
+            Assert.AreEqual(5, sim.Club.GoalIndex);
+        }
+
+        // ---------------------------------------------------------------- Save
+
+        [Test]
+        public void Save_RoundTrip_RestoresClubFinanceAndRandomState()
+        {
+            var sim = NewClub(out _, money: 100000, level: 2, members: 10);
+            sim.TrySignPlayer(sim.Club.PlayerCandidates[0].Id, out _);
+            sim.TryHireCoach(Candidate(sim, CoachRole.Performance).Id, out _);
+            sim.GoalsEnabled = true;
+            for (int i = 0; i < 10; i++) sim.AdvanceDay();
+
+            string json = SaveService.ToJson(sim.CreateSaveData());
+            Assert.IsTrue(SaveService.TryFromJson(json, out var data, out string error), error);
+
+            var copy = new ClubSimulation(0, _data.Find, new ClubSettings(), 1u);
+            copy.AddFacility(_data.Facility(1, 0, 1));
+            CollectionAssert.IsEmpty(copy.Restore(data));
+
+            Assert.AreEqual(sim.Club.Reputation, copy.Club.Reputation, 1e-4);
+            Assert.AreEqual(sim.Club.GoalIndex, copy.Club.GoalIndex);
+            Assert.AreEqual(sim.Club.Players[0].Name, copy.Club.Players[0].Name);
+            Assert.AreEqual(sim.Club.Players[0].Skill, copy.Club.Players[0].Skill, 1e-4);
+            Assert.AreEqual(sim.Club.Coaches[0].Id, copy.Club.Players[0].CoachId);
+            Assert.AreEqual(sim.Club.PlayerCandidates.Count, copy.Club.PlayerCandidates.Count);
+            Assert.AreEqual(sim.Ledger.Finance.Days.Count, copy.Ledger.Finance.Days.Count);
+            Assert.AreEqual(sim.Ledger.Finance.LastDay.Net, copy.Ledger.Finance.LastDay.Net);
+            Assert.AreEqual(sim.Club.NextRefreshDay, copy.Club.NextRefreshDay);
+
+            // Same RNG state → the next scouting reports match.
+            sim.Club.RefreshCandidates(sim.Day);
+            copy.Club.RefreshCandidates(copy.Day);
+            Assert.AreEqual(sim.Club.PlayerCandidates[0].Name, copy.Club.PlayerCandidates[0].Name);
+            Assert.AreEqual(sim.Club.PlayerCandidates[0].Id, copy.Club.PlayerCandidates[0].Id);
+        }
+
+        [Test]
+        public void V4Save_StartsClubFresh_MarksAchievedGoalsWithoutRewards()
+        {
+            const string v4 = "{\"version\":4,\"day\":300,\"money\":5000,\"facilities\":[{\"id\":\"training_hall\",\"level\":2,\"members\":15," +
+                              "\"hasLayout\":true,\"nextItemId\":3,\"memberFee\":10,\"visitPrice\":15,\"memberHappiness\":75,\"visitorHappiness\":75,\"items\":[" +
+                              "{\"id\":1,\"equipmentId\":\"table_club\",\"x\":4,\"y\":2,\"rotation\":0,\"colorIndex\":0}," +
+                              "{\"id\":2,\"equipmentId\":\"table_club\",\"x\":18,\"y\":2,\"rotation\":0,\"colorIndex\":0}]}]}";
+            Assert.IsTrue(SaveService.TryFromJson(v4, out var data, out string error), error);
+            Assert.AreEqual(SaveData.CurrentVersion, data.version);
+            Assert.IsFalse(data.hasClub);
+
+            var sim = new ClubSimulation(0, _data.Find, new ClubSettings(), 3u) { GoalsEnabled = true };
+            var hall = _data.Facility(1, 0, 0);
+            sim.AddFacility(hall);
+            CollectionAssert.IsEmpty(sim.Restore(data));
+            Assert.AreEqual(2, hall.Tables);
+            Assert.AreEqual(0f, sim.Club.Reputation);
+            Assert.AreEqual(3, sim.Club.PlayerCandidates.Count);
+            Assert.AreEqual(3, sim.Club.GoalIndex, "members, second table and Club Hall were already achieved");
+            Assert.AreEqual(5000, sim.Ledger.Money, "no rewards for old achievements");
+        }
+
+        // ---------------------------------------------------------------- Balance
+
+        /// <summary>
+        /// Scripted 150-day run with a sensible strategy (fair prices, tables when affordable, upgrades, a club coach,
+        /// a performance coach and four squad players). Checks the core loop stays solvent and grows. Numbers are a
+        /// regression guard for the prototype tuning, not a design target.
+        /// </summary>
+        [Test]
+        public void BalanceRun_150Days_StaysSolvent_AndReputationGrows()
+        {
+            var sim = new ClubSimulation(1000, _data.Find, new ClubSettings(), 42u) { GoalsEnabled = true };
+            var hall = _data.Facility(1, 0, 1);
+            sim.AddFacility(hall);
+            sim.EnsureStarted();
+            int lowest = sim.Ledger.Money;
+
+            for (int day = 1; day <= 150; day++)
+            {
+                hall.SetMemberFee(hall.FairMemberFee);
+                hall.SetVisitPrice(hall.FairVisitPrice);
+                int money = sim.Ledger.Money;
+                int tables = hall.Tables;
+                if (tables < 6 && hall.Members >= hall.Capacity - 2 && money >= 400 + 300)
+                {
+                    var c = TestData.TableCell(tables);
+                    hall.TryBuy(_data.Table, c.x, c.y, 0, sim.Ledger, out _, out _);
+                }
+                else if (!hall.IsUpgrading && !hall.IsMaxLevel && hall.Level < 4 && tables >= hall.Level + 1 && money >= hall.Next.upgradeCost + 500)
+                    hall.TryUpgrade(sim.Ledger);
+                else if (hall.Members >= 15 && !sim.Club.Coaches.Any(x => x.Role == CoachRole.Club) && money >= 800)
+                    sim.TryHireCoach(Candidate(sim, CoachRole.Club).Id, out _);
+                else if (hall.Level >= 2 && !sim.Club.Coaches.Any(x => x.Role == CoachRole.Performance) && money >= 1500
+                         && sim.Club.CoachCandidates.Any(x => x.Role == CoachRole.Performance))
+                    sim.TryHireCoach(Candidate(sim, CoachRole.Performance).Id, out _);
+                else if (hall.Level >= 2 && sim.Club.Players.Count < 4 && sim.Club.PlayerCandidates.Count > 0 && money >= 1500)
+                {
+                    var best = sim.Club.PlayerCandidates.OrderByDescending(p => p.Potential).First();
+                    sim.TrySignPlayer(best.Id, out _);
+                }
+
+                sim.AdvanceDay();
+                lowest = System.Math.Min(lowest, sim.Ledger.Money);
+                if (day % 25 == 0)
+                    TestContext.WriteLine($"day {sim.Day,3}: ${sim.Ledger.Money,6}  L{hall.Level} tables {hall.Tables} members {hall.Members,2}/{hall.Capacity,2} " +
+                                          $"happy {hall.MemberHappiness:0} rep {sim.Club.Reputation:0.0} coaches {sim.Club.Coaches.Count} squad {sim.Club.Players.Count} " +
+                                          $"best skill {(sim.Club.Players.Count > 0 ? sim.Club.Players.Max(p => p.Skill) : 0):0} fee ${hall.MemberFee} net/7d {sim.Ledger.Finance.Total(7).Net}");
+            }
+
+            Assert.GreaterOrEqual(lowest, 0, "money never went negative");
+            Assert.GreaterOrEqual(hall.Level, 3);
+            Assert.GreaterOrEqual(hall.Members, 40);
+            Assert.GreaterOrEqual(sim.Club.Reputation, 25f);
+            Assert.Greater(sim.Ledger.Finance.Total(7).Net, 0, "profitable at the end");
+            Assert.GreaterOrEqual(sim.Club.GoalIndex, 7);
+        }
+    }
+}

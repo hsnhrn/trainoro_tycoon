@@ -64,6 +64,8 @@ namespace Trainoro.Simulation
     {
         public float space, separators, comfort, memberValue, visitorValue;
         public float memberTarget, visitorTarget;
+        /// <summary>Points club coaches add to the member target (M4).</summary>
+        public float coaching;
         /// <summary>Capacity-weighted share of table zone perimeters that is enclosed (0–1).</summary>
         public float separatorCoverage;
         public int optimalTables, mediumTables, smallTables;
@@ -185,6 +187,13 @@ namespace Trainoro.Simulation
             if (wsum <= 0f) wsum = 1f;
             b.memberTarget = Mathf.Clamp((env + s.valueWeight * b.memberValue) / wsum, 0f, 100f);
             b.visitorTarget = Mathf.Clamp((env + s.valueWeight * b.visitorValue) / wsum, 0f, 100f);
+        }
+
+        /// <summary>Adds the club-coach bonus to the member target only (visitors don't join sessions).</summary>
+        public static void ApplyCoaching(ref HappinessBreakdown b, float bonus)
+        {
+            b.coaching = Mathf.Max(0f, bonus);
+            b.memberTarget = Mathf.Clamp(b.memberTarget + b.coaching, 0f, 100f);
         }
 
         public static float Drift(float current, float target, HappinessSettings s) =>

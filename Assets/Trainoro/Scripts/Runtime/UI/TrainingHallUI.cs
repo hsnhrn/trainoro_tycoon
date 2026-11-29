@@ -21,6 +21,11 @@ namespace Trainoro
 
         [Tooltip("While build mode is active the hall panel hides and ignores clicks.")]
         public BuildModeController build;
+        [Tooltip("Club window (staff, squad, finance, reputation). Set by GameBootstrap.")]
+        public ClubUI club;
+
+        public bool IsPanelOpen => _panel != null && _panel.activeSelf;
+        public void HidePanel() { if (_panel != null) _panel.SetActive(false); }
 
         ClubSimulation _sim;
         SimulationClock _clock;
@@ -31,7 +36,7 @@ namespace Trainoro
         static readonly float[] Speeds = { 0f, 1f, 2f, 4f };
         static readonly string[] SpeedLabels = { "II", "1x", "2x", "4x" };
 
-        Text _money, _net, _day, _title, _subtitle, _desc, _statLabels, _statValues, _nextTitle, _nextBody, _upgradeLabel, _toast;
+        Text _money, _net, _day, _rep, _title, _subtitle, _desc, _statLabels, _statValues, _nextTitle, _nextBody, _upgradeLabel, _toast;
         Text _memberHappyValue, _visitorHappyValue, _factorLabels, _factorValues, _memberFeeValue, _visitPriceValue;
         RectTransform _dayFill, _buildFill, _memberHappyFill, _visitorHappyFill;
         Image _memberHappyImage, _visitorHappyImage;
@@ -69,6 +74,7 @@ namespace Trainoro
 
             _sim.Ledger.MoneyChanged += OnMoneyChanged;
             _sim.Restored += Refresh;
+            _sim.Club.Changed += Refresh;
             _clock.SpeedChanged += RefreshSpeedButtons;
             if (build != null) build.StateChanged += OnBuildStateChanged;
             Watch(F);
@@ -84,6 +90,7 @@ namespace Trainoro
             {
                 _sim.Ledger.MoneyChanged -= OnMoneyChanged;
                 _sim.Restored -= Refresh;
+                _sim.Club.Changed -= Refresh;
             }
             if (_clock != null) _clock.SpeedChanged -= RefreshSpeedButtons;
             if (build != null) build.StateChanged -= OnBuildStateChanged;
@@ -122,6 +129,7 @@ namespace Trainoro
             }
 
             if (build != null && build.IsActive) return;
+            if (club != null && club.IsOpen) return;
 
             var mouse = Mouse.current;
             if (mouse == null || !mouse.leftButton.wasPressedThisFrame) return;
@@ -192,10 +200,13 @@ namespace Trainoro
             _money.text = $"${money:N0}";
             _money.color = money < 0 ? Negative : Gold;
 
+            float rep = _sim.Club.Reputation;
+            _rep.text = $"Rep <b>{rep:0}</b> <size=16>{Club.ReputationTitle(rep)}</size>";
+
             if (F == null) { _net.text = ""; return; }
 
             var cur = F.Current;
-            int net = F.NetPerDay;
+            int net = F.NetPerDay - _sim.Club.DailyWages;
             _net.text = $"{(net >= 0 ? "+" : "-")}${Mathf.Abs(net):N0} / day";
             _net.color = net >= 0 ? Positive : Negative;
 
@@ -203,14 +214,14 @@ namespace Trainoro
             _subtitle.text = $"Level {F.Level}/{F.Definition.MaxLevel}  ·  {cur.title}";
             _desc.text = cur.description;
 
-            _statLabels.text = "Tables · quality\nMembers\nVisitors (last day)\nJoined / left (last day)\nIncome (last day)\nUpkeep\nNet per day";
+            _statLabels.text = "Tables · quality\nMembers\nVisitors (last day)\nJoined / left (last day)\nIncome (last day)\nUpkeep · wages\nNet per day";
             _statValues.text =
                 $"{F.Tables}  ·  ×{F.AverageTableQuality:0.00}\n" +
                 $"{F.Members} / {F.Capacity}\n" +
                 $"{F.LastDayVisitors}\n" +
                 $"<color=#{Hex(Positive)}>+{F.LastDayJoined}</color> / <color=#{Hex(F.LastDayLeft > 0 ? Negative : Muted)}>-{F.LastDayLeft}</color>\n" +
                 $"${F.LastDayIncome:N0}\n" +
-                $"-${cur.upkeepPerDay:N0} / day\n" +
+                $"-${cur.upkeepPerDay:N0} · -${_sim.Club.DailyWages:N0} / day\n" +
                 $"<color=#{Hex(net >= 0 ? Positive : Negative)}>{(net >= 0 ? "+" : "-")}${Mathf.Abs(net):N0}</color>";
 
             RefreshHappiness();
@@ -253,15 +264,17 @@ namespace Trainoro
                 : $"{(b.mediumTables > 0 ? $"{b.mediumTables} medium" : "")}{(b.mediumTables > 0 && b.smallTables > 0 ? ", " : "")}{(b.smallTables > 0 ? $"{b.smallTables} small" : "")} space";
             string sepTip = $"courts {b.separatorCoverage * 100f:0}% enclosed";
             string comfortTip = b.comfort >= 99.5f ? "well equipped" : "add benches / ball baskets";
-            _factorLabels.text = "Space\nSeparators\nComfort\nMember fee value\nVisit price value";
+            _factorLabels.text = "Space\nSeparators\nComfort\nMember fee value\nVisit price value\nCoaching (members)";
             _factorValues.text =
                 $"{Score(b.space)}  <size=14>{spaceTip}</size>\n" +
                 $"{Score(b.separators)}  <size=14>{sepTip}</size>\n" +
                 $"{Score(b.comfort)}  <size=14>{comfortTip}</size>\n" +
                 $"{Score(b.memberValue)}  <size=14>{PriceTip(F.MemberFee, b.fairMemberFee)}</size>\n" +
-                $"{Score(b.visitorValue)}  <size=14>{PriceTip(F.VisitPrice, b.fairVisitPrice)}</size>";
+                $"{Score(b.visitorValue)}  <size=14>{PriceTip(F.VisitPrice, b.fairVisitPrice)}</size>\n" +
+                (b.coaching > 0.05f ? $"<color=#{Hex(Positive)}>+{b.coaching:0}</color>  <size=14>club coaches</size>" : $"<color=#{Hex(Muted)}>+0</color>  <size=14>hire a club coach (CLUB)</size>");
 
-            _memberFeeValue.text = $"${F.MemberFee} / day  <size=14><color=#{Hex(Muted)}>fair ${b.fairMemberFee}</color></size>";
+            string repTip = F.Effects.priceMultiplier > 1.005f ? $" (rep +{(F.Effects.priceMultiplier - 1f) * 100f:0}%)" : "";
+            _memberFeeValue.text = $"${F.MemberFee} / day  <size=14><color=#{Hex(Muted)}>fair ${b.fairMemberFee}{repTip}</color></size>";
             _visitPriceValue.text = $"${F.VisitPrice} / visit  <size=14><color=#{Hex(Muted)}>fair ${b.fairVisitPrice}</color></size>";
         }
 
@@ -312,7 +325,7 @@ namespace Trainoro
             BuildZoomButtons(root);
 
             _toast = Txt("Toast", root, 26, TextAnchor.MiddleCenter, FontStyle.Bold, Color.white);
-            Place(_toast.rectTransform, new Vector2(0.5f, 1f), new Vector2(0.5f, 1f), new Vector2(0, -100), new Vector2(1000, 40));
+            Place(_toast.rectTransform, new Vector2(0.5f, 1f), new Vector2(0.5f, 1f), new Vector2(0, -190), new Vector2(1000, 40)); // below the goal widget
             _toast.gameObject.AddComponent<Outline>().effectColor = new Color(0, 0, 0, 0.8f);
             _toast.enabled = false;
         }
@@ -339,7 +352,10 @@ namespace Trainoro
 
             _day = Txt("Day", bar, 22, TextAnchor.MiddleRight, FontStyle.Bold, Color.white);
             Size(_day.gameObject, 110, 44);
-            _dayFill = ProgressBar("DayProgress", bar, 160, 10, Accent, out _);
+            _dayFill = ProgressBar("DayProgress", bar, 140, 10, Accent, out _);
+
+            _rep = Txt("Reputation", bar, 20, TextAnchor.MiddleLeft, FontStyle.Normal, Gold);
+            Size(_rep.gameObject, 150, 44);
 
             var spacer = NewRect("Spacer", bar);
             spacer.gameObject.AddComponent<LayoutElement>().flexibleWidth = 1;
@@ -357,9 +373,13 @@ namespace Trainoro
             var fps = Btn("Fps", bar, FpsText(), 18, ButtonDark, ToggleFps, out _fpsLabel);
             Size(fps.gameObject, 110, 40);
 
+            var clubBtn = Btn("OpenClub", bar, "CLUB", 20, ButtonBlue, () => { if (club != null) club.Toggle(); }, out _);
+            Size(clubBtn.gameObject, 110, 40);
+
             var hallBtn = Btn("OpenHall", bar, "Training Hall", 20, ButtonBlue, () =>
             {
                 if (build != null && build.IsActive) build.SetActive(false);
+                if (club != null) club.Close();
                 _panel.SetActive(!_panel.activeSelf);
                 Refresh();
             }, out _);

@@ -53,6 +53,15 @@ A full court (club table + 16 separators) costs $800. Colours: Blue = base price
 - Premium pricing: a maxed hall can hold ~1.5× fair price with a full club (+50 % income, measured in editor). Intended reward for now; review in HAP-004.
 - Visitors only fill capacity members leave free; a full club earns nothing from visitors.
 
+### Club: staff, squad, reputation (M4, DR-015)
+- **Reputation 0–100** (new clubs 0) moves 5 %/day toward a target = 6 × hall level + size (15 at 40 members) + mood (±15 × size share, 0 at happiness 50) + 0.35 × average skill of the best 4 squad players + 1.5 per coach rating point (max 15). Titles: Unknown < 10, Local < 25, Regional < 45, National < 70, International.
+- **Effects** (linear, none at 0): joins × (1 + 0.8 r), visitors × (1 + 0.6 r), fair fee and visit price × (1 + 0.5 r), with r = reputation/100. Best coach rating on the market = 1 + reputation/20.
+- **Club coach:** $18 + $10/rating per day, covers 25 members; member happiness target + (covered share × rating/5 × 15). **Performance coach** (hall L2+): $25 + $15/rating, trains 4 squad players. Signing fee 5 days of wage, severance 3 days. Coach slots = 1 + hall level.
+- **Squad:** max 8. Wage = $2 + 0.12 × skill (fixed at signing), signing fee 10 days. Skill/day = 0.3 × hall training quality × (coach 0.6 + 0.2 × rating, or 0.4 alone) × min(1, (potential − skill)/25) × age (≤17 1.3, ≤23 1.0, ≤28 0.8, else 0.6).
+- **Candidates** refresh every 7 days: 2 club + 2 performance coaches, 3 players (skill 8…20 + 0.45 × rep, potential + 10…25 + 0.3 × rep, max 98).
+- **Goals** (tutorial): 9 steps, rewards $100–$1,000 (total $3,300).
+- **Balance run** (EditMode, estimated not playtested; fair prices, max 6 tables, up to L4, 1 club + 1 performance coach, 4 players): day 26 $3.5k L2 41 members rep 19 · day 51 $11.6k L4 83 members rep 42 · day 151 $141k rep 58, best player skill 42, net ≈ $1,300/day. Solvent throughout. Finding: staff costs barely matter late; money needs a sink (ECO-001).
+
 ## Balance process
 Every change: update this table, run EditMode balance simulation (M1+), note reason in the change log.
 
@@ -62,5 +71,6 @@ Every change: update this table, run EditMode balance simulation (M1+), note rea
 | 2026-11-27 | Initial 5-level hall progression | Prototype |
 | 2026-11-27 | Equipment prices: Table court $600 (L1), Spectator bench $120 (L2), Ball basket $150 (L3); sell refund 50 %. Levels now give table *slots*. | M2 placement (DR-011). Prototype values, tune after M3/M4 playtest |
 | 2026-11-27 | Table colours priced: Blue = base, Green ×1.1, Black ×1.2 (Club $400/$440/$480, Training $700/$770/$840, Competition $1,200/$1,320/$1,440, Mini $180/$198/$216); sell refund = half of the colour's price; repainting to a dearer colour costs the difference, to a cheaper one is free | User request (shop shows each colour as its own card). Estimated, not playtested |
+| 2026-11-29 | M4 club: reputation, coaches, squad, goals (values above) | DR-015. Estimated; balance run shows late-game money surplus (ECO-001) |
 | 2026-11-27 | M3a: no table limit; space tiers; happiness (weights 0.25/0.35/0.20/0.20); player-set fee + visit price (fair = level base × table quality); visitors (demand 0.6–0.8); comfort bench 1 / basket 1 / desk 0.5 | DR-013. Value floor −100 added after measuring that a perfect hall could overcharge with no penalty. All numbers estimated, not playtested |
 | 2026-11-27 | Modular courts: tables $400/$700/$1,200 (quality 1.0/1.1/1.25), mini $180 (half capacity, 0.9), separator $25, scorer desk $60; fee and training quality scale with table quality | DR-012. Estimated (not playtested): a Training table repays its +$300 over a Club table in ~30 days at L2 (+0.1 × $10 × 10 members), a Competition table its +$800 in ~22 days at L3 (+0.25 × $12 × 12); fee rounding to whole dollars blurs small differences. Check in an M4 balance sim |

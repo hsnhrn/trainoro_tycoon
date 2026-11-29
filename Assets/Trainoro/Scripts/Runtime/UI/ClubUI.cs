@@ -1,0 +1,535 @@
+using System;
+using Trainoro.Simulation;
+using UnityEngine;
+using UnityEngine.InputSystem;
+using UnityEngine.UI;
+using static Trainoro.UIKit;
+
+namespace Trainoro
+{
+    /// <summary>
+    /// Club window (M4): Staff (hire / let go coaches), Squad (sign / release players, training), Finance (income and
+    /// costs per category) and Reputation (target breakdown and effects). Also shows the current tutorial goal
+    /// under the top bar. Built in code like the other prototype HUDs; content is rebuilt only when something changed
+    /// and the window is open.
+    /// </summary>
+    public class ClubUI : MonoBehaviour
+    {
+        public enum Tab { Staff, Squad, Finance, Reputation }
+        static readonly string[] TabNames = { "Staff", "Squad", "Finance", "Reputation" };
+
+        ClubSimulation _sim;
+        TrainingHallUI _hud;
+        Club C => _sim.Club;
+
+        GameObject _window, _goal;
+        RectTransform _content, _goalFill;
+        Text _goalTitle, _goalHint, _goalStatus, _subtitle;
+        Image[] _tabImages;
+        Tab _tab;
+        bool _dirty = true, _goalDirty = true, _goalShown = true;
+
+        const float RowHeight = 46f;
+
+        public bool IsOpen => _window != null && _window.activeSelf;
+
+        /// <summary>Injected by <see cref="GameBootstrap"/> before Start.</summary>
+        public void Bind(ClubSimulation simulation, TrainingHallUI hud)
+        {
+            _sim = simulation;
+            _hud = hud;
+        }
+
+        void Start()
+        {
+            if (_sim == null)
+            {
+                Debug.LogError("[Trainoro] ClubUI was not bound; add a GameBootstrap to the scene.", this);
+                enabled = false;
+                return;
+            }
+            EnsureEventSystem();
+            var canvas = CreateCanvas("ClubCanvas", transform, 20);
+            BuildGoalWidget(canvas.transform);
+            BuildWindow(canvas.transform);
+            _window.SetActive(false);
+
+            C.Changed += MarkDirty;
+            _sim.Ledger.MoneyChanged += OnMoney;
+            _sim.DayAdvanced += OnDay;
+            _sim.Restored += MarkDirty;
+            _sim.GoalCompleted += OnGoalCompleted;
+            if (_sim.MainFacility != null) _sim.MainFacility.Changed += MarkGoalDirty;
+            if (_hud != null && _hud.build != null) _hud.build.StateChanged += OnBuildStateChanged;
+        }
+
+        void OnDestroy()
+        {
+            if (_sim == null) return;
+            C.Changed -= MarkDirty;
+            _sim.Ledger.MoneyChanged -= OnMoney;
+            _sim.DayAdvanced -= OnDay;
+            _sim.Restored -= MarkDirty;
+            _sim.GoalCompleted -= OnGoalCompleted;
+            if (_sim.MainFacility != null) _sim.MainFacility.Changed -= MarkGoalDirty;
+            if (_hud != null && _hud.build != null) _hud.build.StateChanged -= OnBuildStateChanged;
+        }
+
+        void MarkDirty() { _dirty = true; _goalDirty = true; }
+        void MarkGoalDirty() => _goalDirty = true;
+        void OnMoney(int balance, int delta, string reason) => MarkDirty();
+        void OnDay(int day) => MarkDirty();
+
+        void OnBuildStateChanged()
+        {
+            if (_hud.build.IsActive) Close();
+        }
+
+        void OnGoalCompleted(Goal g)
+        {
+            if (_hud != null) _hud.Toast($"Goal complete: {g.Title}   +${g.Reward:N0}");
+            MarkDirty();
+        }
+
+        void Update()
+        {
+            if (_goalDirty) { _goalDirty = false; RefreshGoal(); }
+            // Hidden in build mode, while this window is open and when all goals are done.
+            bool show = _sim.CurrentGoal != null && !IsOpen && (_hud == null || _hud.build == null || !_hud.build.IsActive);
+            if (show != _goalShown) { _goalShown = show; _goal.SetActive(show); }
+            if (!IsOpen) return;
+            var kb = Keyboard.current;
+            if (kb != null && kb.escapeKey.wasPressedThisFrame) { Close(); return; }
+            if (_dirty) { _dirty = false; Rebuild(); }
+        }
+
+        // ------------------------------------------------------------------ Open / close
+
+        public void Toggle()
+        {
+            if (IsOpen) Close();
+            else Open(_tab);
+        }
+
+        public void Open(Tab tab)
+        {
+            if (_window == null) return;
+            if (_hud != null && _hud.build != null && _hud.build.IsActive) _hud.build.SetActive(false);
+            if (_hud != null) _hud.HidePanel();
+            _tab = tab;
+            _window.SetActive(true);
+            _dirty = true;
+        }
+
+        public void Close()
+        {
+            if (_window != null) _window.SetActive(false);
+        }
+
+        // ------------------------------------------------------------------ Goal widget
+
+        void BuildGoalWidget(Transform root)
+        {
+            var img = Img("GoalWidget", root, PanelBg);
+            _goal = img.gameObject;
+            var rt = img.rectTransform;
+            // Top centre: clear of the hall panel (left), SHOP / zoom (right) and the toast (below).
+            rt.anchorMin = rt.anchorMax = rt.pivot = new Vector2(0.5f, 1);
+            rt.anchoredPosition = new Vector2(0, -70);
+            rt.sizeDelta = new Vector2(560, 0);
+            VerticalPanel(img, 14, 4);
+
+            var head = Row("Head", rt, 8);
+            _goalTitle = Txt("Title", head.transform, 19, TextAnchor.MiddleLeft, FontStyle.Bold, Color.white);
+            _goalTitle.gameObject.AddComponent<LayoutElement>().flexibleWidth = 1;
+            _goalStatus = Txt("Status", head.transform, 17, TextAnchor.MiddleRight, FontStyle.Bold, Gold);
+            Size(_goalStatus.gameObject, 120, 26);
+            _goalFill = ProgressBar("Progress", rt, 530, 8, Accent, out _);
+            _goalHint = Txt("Hint", rt, 15, TextAnchor.UpperLeft, FontStyle.Normal, Muted);
+        }
+
+        void RefreshGoal()
+        {
+            if (_goal == null) return;
+            var g = _sim.CurrentGoal;
+            if (g == null) return;
+            _goalTitle.text = $"<color=#{Hex(Accent)}>GOAL {C.GoalIndex + 1}/{Goals.All.Count}</color>  {g.Title}";
+            _goalStatus.text = g.Status(_sim);
+            SetFill(_goalFill, g.Progress(_sim));
+            _goalHint.text = $"{g.Hint}  <color=#{Hex(Gold)}>Reward ${g.Reward:N0}</color>";
+        }
+
+        // ------------------------------------------------------------------ Window
+
+        void BuildWindow(Transform root)
+        {
+            // Opaque: with linear colour space the 92 % panel colour lets the bright hall show through behind dense lists.
+            var img = Img("ClubWindow", root, new Color(PanelBg.r, PanelBg.g, PanelBg.b, 1f));
+            _window = img.gameObject;
+            var rt = img.rectTransform;
+            Place(rt, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(0, -20), new Vector2(1240, 820));
+            var v = _window.AddComponent<VerticalLayoutGroup>();
+            v.padding = new RectOffset(24, 24, 18, 22); v.spacing = 12;
+            v.childControlWidth = v.childControlHeight = true;
+            v.childForceExpandWidth = true; v.childForceExpandHeight = false;
+
+            var header = Row("Header", rt, 12);
+            var title = Txt("Title", header.transform, 30, TextAnchor.MiddleLeft, FontStyle.Bold, Color.white);
+            title.text = "CLUB";
+            Size(title.gameObject, 110, 44);
+            _tabImages = new Image[TabNames.Length];
+            for (int i = 0; i < TabNames.Length; i++)
+            {
+                var t = (Tab)i;
+                var b = Btn($"Tab_{TabNames[i]}", header.transform, TabNames[i], 21, ButtonDark, () => { _tab = t; _dirty = true; }, out _);
+                Size(b.gameObject, 170, 48);
+                _tabImages[i] = b.GetComponent<Image>();
+            }
+            _subtitle = Txt("Subtitle", header.transform, 17, TextAnchor.MiddleRight, FontStyle.Normal, Muted);
+            _subtitle.gameObject.AddComponent<LayoutElement>().flexibleWidth = 1;
+            var close = Btn("Close", header.transform, "X", 22, ButtonDark, Close, out _);
+            Size(close.gameObject, 48, 48);
+            Separator(rt);
+
+            _content = NewRect("Content", rt);
+            var le = _content.gameObject.AddComponent<LayoutElement>();
+            le.flexibleHeight = 1;
+            var cv = _content.gameObject.AddComponent<VerticalLayoutGroup>();
+            cv.spacing = 6;
+            cv.childControlWidth = cv.childControlHeight = true;
+            cv.childForceExpandWidth = true; cv.childForceExpandHeight = false;
+        }
+
+        void Rebuild()
+        {
+            for (int i = 0; i < _tabImages.Length; i++) _tabImages[i].color = (int)_tab == i ? Accent : ButtonDark;
+            for (int i = _content.childCount - 1; i >= 0; i--)
+            {
+                var child = _content.GetChild(i).gameObject;
+                child.SetActive(false);
+                Destroy(child);
+            }
+            int money = _sim.Ledger.Money;
+            _subtitle.text = $"Reputation <color=#{Hex(Gold)}>{C.Reputation:0}</color> ({Club.ReputationTitle(C.Reputation)})   ·   " +
+                             $"Wages ${C.DailyWages:N0}/day   ·   <color=#{Hex(money < 0 ? Negative : Gold)}>${money:N0}</color>";
+            switch (_tab)
+            {
+                case Tab.Staff: BuildStaff(); break;
+                case Tab.Squad: BuildSquad(); break;
+                case Tab.Finance: BuildFinance(); break;
+                default: BuildReputation(); break;
+            }
+        }
+
+        // ------------------------------------------------------------------ Staff
+
+        void BuildStaff()
+        {
+            int level = _sim.HallLevel;
+            Heading($"YOUR COACHES  ({C.Coaches.Count}/{C.CoachSlots(level)} slots — more with hall upgrades)");
+            if (C.Coaches.Count == 0) Note("No coaches yet. A club coach makes members happier; a performance coach trains your squad.");
+            foreach (var c in C.Coaches)
+            {
+                var row = NewRow();
+                Cell(row, c.Name, 210, 18, FontStyle.Bold, Color.white);
+                Cell(row, C.Role(c.Role).title, 170, 17, FontStyle.Normal, Muted);
+                Stars(row, c.Stars);
+                Cell(row, $"${c.Wage}/day", 100, 17, FontStyle.Normal, Color.white);
+                Cell(row, CoachEffect(c), 300, 15, FontStyle.Normal, Muted);
+                Flex(row);
+                int pay = C.CoachSeverance(c);
+                int id = c.Id;
+                SmallButton(row, $"Let go  ${pay:N0}", 170, ButtonDark, _sim.Ledger.CanAfford(pay), () =>
+                {
+                    if (!_sim.TryDismissCoach(id, out string reason)) Toast(reason);
+                });
+            }
+
+            Gap(10);
+            int days = Math.Max(0, C.NextRefreshDay - _sim.Day);
+            Heading($"AVAILABLE COACHES  (new candidates in {days} day{(days == 1 ? "" : "s")} · best rating now {C.MaxCandidateStars}/5, higher with reputation)");
+            if (C.CoachCandidates.Count == 0) Note("Everyone has been hired. New candidates arrive next week.");
+            foreach (var c in C.CoachCandidates)
+            {
+                var row = NewRow();
+                Cell(row, c.Name, 210, 18, FontStyle.Bold, Color.white);
+                Cell(row, C.Role(c.Role).title, 170, 17, FontStyle.Normal, Muted);
+                Stars(row, c.Stars);
+                Cell(row, $"${c.Wage}/day", 100, 17, FontStyle.Normal, Color.white);
+                bool can = C.CanHire(c, level, _sim.Ledger, out string reason);
+                Cell(row, can ? C.Role(c.Role).description : reason, 300, 15, FontStyle.Normal, can ? Muted : Warning);
+                Flex(row);
+                int id = c.Id;
+                SmallButton(row, $"Hire  ${C.CoachSigningFee(c):N0}", 170, ButtonBlue, can, () =>
+                {
+                    if (_sim.TryHireCoach(id, out string r)) Toast($"Hired {c.Name}");
+                    else Toast(r);
+                });
+            }
+        }
+
+        string CoachEffect(Coach c)
+        {
+            if (c.Role == CoachRole.Performance)
+            {
+                int n = 0;
+                foreach (var p in C.Players) if (p.CoachId == c.Id) n++;
+                return $"Training {n}/{C.Settings.performanceCoach.capacity} players (×{C.Settings.coachFactorBase + C.Settings.coachFactorPerStar * c.Stars:0.0} speed)";
+            }
+            int members = _sim.MainFacility?.Members ?? 0;
+            return $"Covers {C.Settings.clubCoach.capacity} members · club bonus +{C.CoachingBonus(members):0} happiness";
+        }
+
+        // ------------------------------------------------------------------ Squad
+
+        void BuildSquad()
+        {
+            float quality = _sim.MainFacility?.TrainingQuality ?? 1f;
+            Heading($"SQUAD  ({C.Players.Count}/{C.Settings.maxPlayers})   ·   hall training quality ×{quality:0.00}");
+            if (C.Players.Count == 0) Note("No squad players yet. Skilled players raise the club's reputation, which brings more members and higher fair prices.");
+            foreach (var p in C.Players)
+            {
+                var row = NewRow();
+                Cell(row, p.Name, 200, 18, FontStyle.Bold, Color.white);
+                Cell(row, $"Age {p.Age}", 70, 16, FontStyle.Normal, Muted);
+                SkillBar(row, p.Skill, p.Potential);
+                Cell(row, $"<color=#{Hex(Positive)}>+{C.DailyGain(p, quality):0.00}</color>/day", 110, 16, FontStyle.Normal, Color.white);
+                var coach = p.CoachId != 0 ? C.FindCoach(p.CoachId) : null;
+                Cell(row, coach != null ? $"Coach: {coach.Name}" : (p.Skill >= p.Potential - 0.01f ? "At potential" : "Trains alone (slow)"),
+                     220, 15, FontStyle.Normal, coach != null ? Muted : Warning);
+                Cell(row, $"${p.Wage}/day", 80, 16, FontStyle.Normal, Color.white);
+                Flex(row);
+                int id = p.Id;
+                SmallButton(row, "Release", 120, ButtonDark, true, () => { _sim.TryReleasePlayer(id); });
+            }
+
+            Gap(10);
+            int days = Math.Max(0, C.NextRefreshDay - _sim.Day);
+            Heading($"SCOUTED PLAYERS  (new in {days} day{(days == 1 ? "" : "s")} · better prospects with reputation)");
+            if (C.PlayerCandidates.Count == 0) Note("All prospects signed. The scout reports again next week.");
+            foreach (var p in C.PlayerCandidates)
+            {
+                var row = NewRow();
+                Cell(row, p.Name, 200, 18, FontStyle.Bold, Color.white);
+                Cell(row, $"Age {p.Age}", 70, 16, FontStyle.Normal, Muted);
+                SkillBar(row, p.Skill, p.Potential);
+                Cell(row, $"${p.Wage}/day", 80, 16, FontStyle.Normal, Color.white);
+                bool can = C.CanSign(p, _sim.Ledger, out string reason);
+                Cell(row, can ? "" : reason, 270, 15, FontStyle.Normal, Warning);
+                Flex(row);
+                int id = p.Id;
+                SmallButton(row, $"Sign  ${C.PlayerSigningFee(p):N0}", 170, ButtonBlue, can, () =>
+                {
+                    if (_sim.TrySignPlayer(id, out string r)) Toast($"Signed {p.Name}");
+                    else Toast(r);
+                });
+            }
+        }
+
+        // ------------------------------------------------------------------ Finance
+
+        void BuildFinance()
+        {
+            var fin = _sim.Ledger.Finance;
+            var last = fin.LastDay ?? new DayFinance();
+            var week = fin.Total(7);
+            Heading($"INCOME & COSTS   (last day · last {Math.Max(1, week.Day)} days)");
+
+            var head = NewRow();
+            Cell(head, "", 300, 16, FontStyle.Bold, Muted);
+            Cell(head, "Last day", 160, 16, FontStyle.Bold, Muted, TextAnchor.MiddleRight);
+            Cell(head, "Last 7 days", 180, 16, FontStyle.Bold, Muted, TextAnchor.MiddleRight);
+            foreach (var cat in FinanceHistory.IncomeCategories) MoneyRow(FinanceHistory.Label(cat), last.Get(cat), week.Get(cat), false);
+            foreach (var cat in FinanceHistory.ExpenseCategories) MoneyRow(FinanceHistory.Label(cat), last.Get(cat), week.Get(cat), false);
+            MoneyRow("Net", last.Net, week.Net, true);
+
+            Gap(8);
+            Heading("NET PER DAY  (last 30 days)");
+            NetChart(fin);
+            var hall = _sim.MainFacility;
+            if (hall != null)
+                Note($"Running costs now: upkeep ${hall.Current.upkeepPerDay:N0} + wages ${C.DailyWages:N0} per day. Purchases count on the day they are made.");
+        }
+
+        void MoneyRow(string label, int lastDay, int week, bool total)
+        {
+            if (!total && lastDay == 0 && week == 0) return;
+            var row = NewRow(total ? RowHeight : 32f);
+            var style = total ? FontStyle.Bold : FontStyle.Normal;
+            Cell(row, label, 300, total ? 19 : 17, style, total ? Color.white : Muted);
+            Cell(row, Signed(lastDay), 160, total ? 19 : 17, style, lastDay >= 0 ? Positive : Negative, TextAnchor.MiddleRight);
+            Cell(row, Signed(week), 180, total ? 19 : 17, style, week >= 0 ? Positive : Negative, TextAnchor.MiddleRight);
+        }
+
+        static string Signed(int v) => v == 0 ? "$0" : $"{(v > 0 ? "+" : "-")}${Mathf.Abs(v):N0}";
+
+        void NetChart(FinanceHistory fin)
+        {
+            var chart = NewRect("NetChart", _content);
+            chart.gameObject.AddComponent<LayoutElement>().preferredHeight = 120;
+            var bg = chart.gameObject.AddComponent<Image>();
+            bg.color = new Color(1, 1, 1, 0.04f);
+            var days = fin.Days;
+            if (days.Count == 0) return;
+            int max = 1;
+            foreach (var d in days) max = Math.Max(max, Mathf.Abs(d.Net));
+            float slot = 1f / FinanceHistory.MaxDays;
+            for (int i = 0; i < days.Count; i++)
+            {
+                int net = days[i].Net;
+                float h = 0.5f * Mathf.Abs(net) / max;
+                var bar = Img("Bar", chart, net >= 0 ? Positive : Negative).rectTransform;
+                float x0 = (FinanceHistory.MaxDays - days.Count + i) * slot;
+                bar.anchorMin = new Vector2(x0 + slot * 0.15f, net >= 0 ? 0.5f : 0.5f - h);
+                bar.anchorMax = new Vector2(x0 + slot * 0.85f, net >= 0 ? 0.5f + h : 0.5f);
+                bar.offsetMin = bar.offsetMax = Vector2.zero;
+            }
+            var zero = Img("Zero", chart, new Color(1, 1, 1, 0.25f)).rectTransform;
+            zero.anchorMin = new Vector2(0, 0.5f); zero.anchorMax = new Vector2(1, 0.5f);
+            zero.offsetMin = new Vector2(0, -1); zero.offsetMax = new Vector2(0, 1);
+        }
+
+        // ------------------------------------------------------------------ Reputation
+
+        void BuildReputation()
+        {
+            float rep = C.Reputation;
+            var b = C.EvaluateReputation(_sim.MainFacility);
+            Heading("REPUTATION");
+            var top = NewRow(56f);
+            var big = Cell(top, $"{rep:0}", 110, 44, FontStyle.Bold, Gold);
+            big.alignment = TextAnchor.MiddleLeft;
+            Cell(top, Club.ReputationTitle(rep), 220, 24, FontStyle.Bold, Color.white);
+            var fill = ProgressBar("Bar", top.transform, 520, 16, Gold, out _);
+            SetFill(fill, rep / 100f);
+            string arrow = b.target > rep + 0.5f ? "rising" : b.target < rep - 0.5f ? "falling" : "steady";
+            Cell(top, $"target {b.target:0} ({arrow})", 220, 18, FontStyle.Normal, Muted, TextAnchor.MiddleRight);
+            Note($"Reputation moves {C.Settings.reputationDrift * 100f:0}% of the way to its target each day.");
+
+            Gap(6);
+            Heading("WHAT BUILDS IT");
+            var s = C.Settings;
+            PointsRow("Hall level", b.hallLevel, s.pointsPerHallLevel * 5, $"{s.pointsPerHallLevel:0} per level");
+            PointsRow("Club size", b.size, s.maxSizePoints, $"full at {s.membersForFullSize} members");
+            PointsRow("Member mood", b.mood, s.maxMoodPoints, "happy members talk; unhappy ones too (negative below 50)");
+            PointsRow("Squad skill", b.squad, s.pointsPerSquadSkill * 100f, $"average of your best {s.squadPlayersCounted} players");
+            PointsRow("Coaches", b.coaches, s.maxCoachPoints, $"{s.pointsPerCoachStar:0.#} per coach rating point");
+
+            Gap(6);
+            Heading("WHAT IT DOES");
+            var e = C.EffectsFor(_sim.MainFacility?.Members ?? 0);
+            Note($"+{(e.joinMultiplier - 1f) * 100f:0}% new members per day   ·   +{(e.visitorMultiplier - 1f) * 100f:0}% visitors   ·   " +
+                 $"+{(e.priceMultiplier - 1f) * 100f:0}% fair fee and visit price   ·   coaches up to {C.MaxCandidateStars}/5 on the market   ·   better scouted players");
+            Note("Fair prices rise with reputation, so members accept a higher fee: check the Training Hall panel.");
+        }
+
+        void PointsRow(string label, float points, float max, string hint)
+        {
+            var row = NewRow(36f);
+            Cell(row, label, 200, 17, FontStyle.Normal, Color.white);
+            var fill = ProgressBar("Bar", row.transform, 300, 12, points >= 0 ? Accent : Negative, out _);
+            SetFill(fill, max > 0 ? Mathf.Abs(points) / max : 0f);
+            Cell(row, $"{(points >= 0 ? "+" : "")}{points:0.0}", 90, 17, FontStyle.Bold, points >= 0 ? Color.white : Negative, TextAnchor.MiddleRight);
+            Cell(row, hint, 520, 15, FontStyle.Normal, Muted);
+        }
+
+        // ------------------------------------------------------------------ Row helpers
+
+        void Toast(string message) { if (_hud != null && !string.IsNullOrEmpty(message)) _hud.Toast(message); }
+
+        void Heading(string text)
+        {
+            var t = Txt("Heading", _content, 17, TextAnchor.MiddleLeft, FontStyle.Bold, Accent);
+            t.text = text;
+            t.gameObject.AddComponent<LayoutElement>().preferredHeight = 30;
+        }
+
+        void Note(string text)
+        {
+            var t = Txt("Note", _content, 15, TextAnchor.UpperLeft, FontStyle.Italic, Muted);
+            t.text = text;
+        }
+
+        void Gap(float h) => NewRect("Space", _content).gameObject.AddComponent<LayoutElement>().preferredHeight = h;
+
+        HorizontalLayoutGroup NewRow(float height = RowHeight)
+        {
+            var row = Row("Row", _content, 12);
+            var le = row.gameObject.AddComponent<LayoutElement>();
+            le.preferredHeight = height;
+            le.flexibleHeight = 0; // a force-expanding HorizontalLayoutGroup reports flexible 1, which would stretch rows to fill the window
+            row.childControlHeight = true;
+            row.childForceExpandHeight = true;
+            return row;
+        }
+
+        static Text Cell(HorizontalLayoutGroup row, string text, float width, int size, FontStyle style, Color color,
+                         TextAnchor anchor = TextAnchor.MiddleLeft)
+        {
+            var t = Txt("Cell", row.transform, size, anchor, style, color);
+            t.text = text;
+            t.horizontalOverflow = HorizontalWrapMode.Wrap;
+            var le = t.gameObject.AddComponent<LayoutElement>();
+            le.preferredWidth = width;
+            le.minWidth = width;
+            return t;
+        }
+
+        static void Flex(HorizontalLayoutGroup row) => NewRect("Flex", row.transform).gameObject.AddComponent<LayoutElement>().flexibleWidth = 1;
+
+        static void SmallButton(HorizontalLayoutGroup row, string label, float width, Color color, bool interactable, Action onClick)
+        {
+            var b = Btn("Button", row.transform, label, 17, color, onClick, out _);
+            var le = b.gameObject.AddComponent<LayoutElement>();
+            le.preferredWidth = le.minWidth = width;
+            b.interactable = interactable;
+            var colors = b.colors;
+            colors.disabledColor = new Color(0.45f, 0.45f, 0.5f, 0.5f);
+            b.colors = colors;
+        }
+
+        /// <summary>Rating as a 5-segment gold bar plus "n/5" (the legacy font has no star glyph).</summary>
+        static void Stars(HorizontalLayoutGroup row, int stars)
+        {
+            var holder = NewRect("Stars", row.transform);
+            var le = holder.gameObject.AddComponent<LayoutElement>();
+            le.preferredWidth = le.minWidth = 130;
+            var h = holder.gameObject.AddComponent<HorizontalLayoutGroup>();
+            h.spacing = 4; h.childAlignment = TextAnchor.MiddleLeft;
+            h.childControlWidth = h.childControlHeight = true;
+            h.childForceExpandWidth = h.childForceExpandHeight = false;
+            for (int i = 0; i < 5; i++)
+            {
+                var seg = Img("Seg", holder, i < stars ? Gold : new Color(1, 1, 1, 0.15f));
+                Size(seg.gameObject, 14, 14);
+            }
+            var t = Txt("Value", holder, 16, TextAnchor.MiddleLeft, FontStyle.Bold, Gold);
+            t.text = $"{stars}/5";
+            Size(t.gameObject, 40, 24);
+        }
+
+        static void SkillBar(HorizontalLayoutGroup row, float skill, int potential)
+        {
+            var holder = NewRect("Skill", row.transform);
+            var le = holder.gameObject.AddComponent<LayoutElement>();
+            le.preferredWidth = le.minWidth = 250;
+            var h = holder.gameObject.AddComponent<HorizontalLayoutGroup>();
+            h.spacing = 8; h.childAlignment = TextAnchor.MiddleLeft;
+            h.childControlWidth = h.childControlHeight = true;
+            h.childForceExpandWidth = h.childForceExpandHeight = false;
+            var t = Txt("Value", holder, 18, TextAnchor.MiddleRight, FontStyle.Bold, Color.white);
+            t.text = $"{skill:0}";
+            Size(t.gameObject, 36, 24);
+            var bar = NewRect("Bar", holder);
+            Size(bar.gameObject, 140, 12);
+            bar.gameObject.AddComponent<Image>().color = new Color(1, 1, 1, 0.12f);
+            var pot = Img("Potential", bar, new Color(UIKit.Accent.r, UIKit.Accent.g, UIKit.Accent.b, 0.3f)).rectTransform;
+            SetFill(pot, potential / 100f);
+            var fill = Img("Fill", bar, Accent).rectTransform;
+            SetFill(fill, skill / 100f);
+            var pt = Txt("Potential", holder, 14, TextAnchor.MiddleLeft, FontStyle.Normal, Muted);
+            pt.text = $"/{potential}";
+            Size(pt.gameObject, 44, 24);
+        }
+    }
+}
