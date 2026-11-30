@@ -1,0 +1,34 @@
+{
+  "name": "Member_A_v2",
+  "macro": {
+    "gender": 0,
+    "age": 0.5,
+    "muscle": 0.62,
+    "weight": 0.45,
+    "height": 0.52,
+    "proportions": 0.6,
+    "race": {
+      "african": 0.2,
+      "asian": 0.4,
+      "caucasian": 0.4
+    }
+  },
+  "skin": "young_asian_female",
+  "hair": "ponytail01",
+  "clothes": "female_casualsuit02",
+  "shoes": "shoes01",
+  "eyes": "low-poly",
+  "eyebrows": "eyebrow005",
+  "shirt_vertex_range": [
+    1565,
+    2876
+  ],
+  "budgets": {
+    "skin": 5200,
+    "hair": 1300,
+    "clothes": 1600,
+    "shoes": 700
+  },
+  "hair_width": 1.02,
+  "clothes_diffuse": "textures/clean/female_casualsuit02_diffuse.png"
+}

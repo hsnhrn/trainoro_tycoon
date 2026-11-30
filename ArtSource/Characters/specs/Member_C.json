@@ -1,0 +1,35 @@
+{
+  "name": "Member_C",
+  "macro": {
+    "gender": 1,
+    "age": 0.73,
+    "muscle": 0.45,
+    "weight": 0.7,
+    "height": 0.5,
+    "proportions": 0.6,
+    "race": {
+      "african": 0.05,
+      "asian": 0.05,
+      "caucasian": 0.9
+    }
+  },
+  "skin": "middleage_caucasian_male",
+  "hair": "short01",
+  "clothes": "male_casualsuit06",
+  "shoes": "shoes05",
+  "eyes": "low-poly",
+  "eyebrows": "eyebrow009",
+  "shirt_vertex_range": [
+    0,
+    2822
+  ],
+  "budgets": {
+    "skin": 5200,
+    "hair": 1300,
+    "clothes": 1600,
+    "shoes": 700
+  },
+  "grey_hair": true,
+  "brow_depth_m": -0.0014,
+  "clothes_diffuse": "textures/clean/male_casualsuit06_diffuse.png"
+}

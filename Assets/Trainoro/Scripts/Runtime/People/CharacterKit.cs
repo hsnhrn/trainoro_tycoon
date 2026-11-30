@@ -3,22 +3,55 @@ using UnityEngine;
 
 namespace Trainoro
 {
-    /// <summary>
-    /// M6: the skinned character that replaces the capsule figures (one prefab, role-coloured materials, one shared
-    /// AnimatorController). Built once by <see cref="ClubLifeDirector"/>; <see cref="Person"/> falls back to the capsule
-    /// when no kit is given (tests, missing art).
-    /// </summary>
-    public sealed class CharacterKit
+    /// <summary>One character body (prefab) and its role-coloured materials.</summary>
+    public sealed class CharacterBody
     {
         public GameObject prefab;
-        public RuntimeAnimatorController controller;
-        /// <summary>Capsule shirt material → character material of the same role (member, visitor, squad, coach).</summary>
+        /// <summary>Coach look (track jacket): preferred for coach figures, never picked for members unless nothing else is free.</summary>
+        public bool coach;
+        /// <summary>Capsule shirt material → this body's material of the same role (member, visitor, squad, coach).</summary>
         public readonly Dictionary<Material, Material> materialFor = new Dictionary<Material, Material>();
-
-        public bool Valid => prefab != null && controller != null;
 
         public Material For(Material shirt) =>
             shirt != null && materialFor.TryGetValue(shirt, out var m) ? m : null;
+    }
+
+    /// <summary>
+    /// M6: the skinned characters that replace the capsule figures (several bodies, role-coloured materials, one
+    /// shared AnimatorController). Built once by <see cref="ClubLifeDirector"/>; <see cref="Person"/> falls back to the
+    /// capsule when no kit is given (tests, missing art). Every pooled figure keeps one body for its lifetime
+    /// (bodies differ in proportions, so they can't be swapped on one skeleton).
+    /// </summary>
+    public sealed class CharacterKit
+    {
+        public RuntimeAnimatorController controller;
+        public readonly List<CharacterBody> members = new List<CharacterBody>();
+        public readonly List<CharacterBody> coaches = new List<CharacterBody>();
+
+        public bool Valid => controller != null && (members.Count > 0 || coaches.Count > 0);
+
+        /// <summary>Every 5th pool slot gets a coach body (6 of 32): enough for the coaches shown at once (≤ 8 staff incl. squad).</summary>
+        public const int CoachSlotEvery = 5;
+
+        public static bool IsCoachSlot(int poolIndex) => poolIndex % CoachSlotEvery == CoachSlotEvery - 1;
+
+        /// <summary>
+        /// Body for a pool slot: coach slots cycle the coach bodies, the other slots cycle the member bodies in order
+        /// (neighbouring figures, which tend to arrive as a pair, look different). Null when the kit has no bodies.
+        /// </summary>
+        public CharacterBody BodyFor(int poolIndex)
+        {
+            if (poolIndex < 0) poolIndex = 0;
+            bool coachSlot = IsCoachSlot(poolIndex) && coaches.Count > 0;
+            if (coachSlot || members.Count == 0)
+            {
+                if (coaches.Count == 0) return null;
+                return coaches[(poolIndex / CoachSlotEvery) % coaches.Count];
+            }
+            int memberSlot = poolIndex - (poolIndex + 1) / CoachSlotEvery; // index among the non-coach slots
+            if (coaches.Count == 0) memberSlot = poolIndex;
+            return members[memberSlot % members.Count];
+        }
 
         // Animator state names (People.controller, CharacterBuilder).
         public static readonly int Idle = Animator.StringToHash("Idle");

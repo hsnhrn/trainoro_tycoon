@@ -1,0 +1,35 @@
+{
+  "name": "Coach_A",
+  "macro": {
+    "gender": 1,
+    "age": 0.66,
+    "muscle": 0.55,
+    "weight": 0.55,
+    "height": 0.55,
+    "proportions": 0.6,
+    "race": {
+      "african": 0.05,
+      "asian": 0.9,
+      "caucasian": 0.05
+    }
+  },
+  "skin": "middleage_asian_male",
+  "hair": "short03",
+  "clothes": "male_casualsuit05",
+  "shoes": "shoes06",
+  "eyes": "low-poly",
+  "eyebrows": "eyebrow003",
+  "budgets": {
+    "skin": 5200,
+    "hair": 1300,
+    "clothes": 1600,
+    "shoes": 700
+  },
+  "lighten_jacket": true,
+  "shirt_component_sizes": [
+    277,
+    1659,
+    373
+  ],
+  "clothes_diffuse": "textures/clean/male_casualsuit05_diffuse.png"
+}

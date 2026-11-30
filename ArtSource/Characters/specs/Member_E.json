@@ -1,0 +1,33 @@
+{
+  "name": "Member_E",
+  "macro": {
+    "gender": 0,
+    "age": 0.62,
+    "muscle": 0.5,
+    "weight": 0.55,
+    "height": 0.5,
+    "proportions": 0.6,
+    "race": {
+      "african": 0.9,
+      "asian": 0.05,
+      "caucasian": 0.05
+    }
+  },
+  "skin": "middleage_african_female",
+  "hair": "afro01",
+  "clothes": "female_casualsuit01",
+  "shoes": "shoes05",
+  "eyes": "low-poly",
+  "eyebrows": "eyebrow006",
+  "shirt_vertex_range": [
+    0,
+    1311
+  ],
+  "budgets": {
+    "skin": 5200,
+    "hair": 1300,
+    "clothes": 1600,
+    "shoes": 700
+  },
+  "clothes_diffuse": "textures/clean/female_casualsuit01_diffuse.png"
+}

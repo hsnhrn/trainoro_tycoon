@@ -1502,12 +1502,44 @@ MonoBehaviour:
   visitorShirt: {fileID: 2100000, guid: 47b0be9067200da51b927c6a493be912, type: 2}
   batMaterial: {fileID: 2100000, guid: 37a47711cb95f706784f63539d100e75, type: 2}
   ballMaterial: {fileID: 2100000, guid: 54e7dcf2c32c0fa04b84fc26668f87b2, type: 2}
-  characterPrefab: {fileID: 5826733635764575807, guid: 9c559dd14455f82329afe6288ef1287d, type: 3}
+  characters:
+  - prefab: {fileID: 3293962097821542333, guid: 3128841b403be4e3facb945e6739ed01, type: 3}
+    coachBody: 0
+    member: {fileID: 2100000, guid: c368f16a09673e5528a6df36c9fcfacb, type: 2}
+    visitor: {fileID: 2100000, guid: a0245f9c6690e44609516cf7152a6215, type: 2}
+    squad: {fileID: 2100000, guid: b88c1d814824d6060a804e59cf9d9fc7, type: 2}
+    coach: {fileID: 2100000, guid: 9a484d839cf46dc27b75b18eba3c53c9, type: 2}
+  - prefab: {fileID: 6330485595220813446, guid: 7914edba28e131dc6827ac34d2d5a63b, type: 3}
+    coachBody: 0
+    member: {fileID: 2100000, guid: 293d93b3350fc58ba967397d426bb6c3, type: 2}
+    visitor: {fileID: 2100000, guid: 89b8f479d3cd4398c988111ea0073c8e, type: 2}
+    squad: {fileID: 2100000, guid: cbbec263df62e6fb4914cfd0d5cdf450, type: 2}
+    coach: {fileID: 2100000, guid: af0e56d1afa6c876a92eb7e566ec0db8, type: 2}
+  - prefab: {fileID: 4707726866493949330, guid: 838c123d917171cafb6c389e79eda46d, type: 3}
+    coachBody: 0
+    member: {fileID: 2100000, guid: 4406187abe6252b62b3493314e878f9b, type: 2}
+    visitor: {fileID: 2100000, guid: bb6cbd70319494e05a60b09fe4771e3d, type: 2}
+    squad: {fileID: 2100000, guid: 4fe2b6dfd04c0979ea8737eeaad2b686, type: 2}
+    coach: {fileID: 2100000, guid: eefa9e58dd69dcfbc96ea3bf3fe8d37e, type: 2}
+  - prefab: {fileID: 4948531503639581193, guid: 7b67cb27d1f44da60b8defd22c4c1c7a, type: 3}
+    coachBody: 0
+    member: {fileID: 2100000, guid: e5efe1b9fa2dca5a59105a5ef65aad43, type: 2}
+    visitor: {fileID: 2100000, guid: 298b2ae74f2142212ad31201ad9b9c83, type: 2}
+    squad: {fileID: 2100000, guid: 3eaa4fb96d79e0a4e902abc83536c2a5, type: 2}
+    coach: {fileID: 2100000, guid: eab8d6c49d83355739f22ed6fe28213d, type: 2}
+  - prefab: {fileID: 2304803591358948445, guid: a77168c7651a4fb8e8160a45c503f332, type: 3}
+    coachBody: 0
+    member: {fileID: 2100000, guid: 22c935db2e4d19f82b98c1a29d55098b, type: 2}
+    visitor: {fileID: 2100000, guid: 181fa31f7a4360b1d8b5093a6fa852c0, type: 2}
+    squad: {fileID: 2100000, guid: e6d2ecdd1baec6144ab105e2f0741d84, type: 2}
+    coach: {fileID: 2100000, guid: f9611c2f1a7df399592e0b1b862b3186, type: 2}
+  - prefab: {fileID: 8425869934776562284, guid: ea39dd9852d5f15678690aa961bbc609, type: 3}
+    coachBody: 1
+    member: {fileID: 2100000, guid: b8b67b2b7aa532d53a89530d4009a589, type: 2}
+    visitor: {fileID: 2100000, guid: e3a555de4ad58dbc5b8ab653fa401609, type: 2}
+    squad: {fileID: 2100000, guid: 8f1bf089e0e983b10ac0ef97718843e8, type: 2}
+    coach: {fileID: 2100000, guid: 84973d3a533649e44a21ff8ff23f4e24, type: 2}
   characterController: {fileID: 9100000, guid: d30b43804c4293ec796a00acff08e275, type: 2}
-  characterMember: {fileID: 2100000, guid: bf743a48a10c97a2cb8963b75366275d, type: 2}
-  characterVisitor: {fileID: 2100000, guid: c9c168a802aa74cd1920faaab1fc7e07, type: 2}
-  characterSquad: {fileID: 2100000, guid: 9c24d11a85ec26466b9d9538392ec780, type: 2}
-  characterCoach: {fileID: 2100000, guid: 0b9f61ba3b305be94bef5e92abdb6b44, type: 2}
   useCharacters: 1
   moods:
     longWaitSeconds: 40

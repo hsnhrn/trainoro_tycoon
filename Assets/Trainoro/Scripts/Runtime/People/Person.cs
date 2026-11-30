@@ -40,10 +40,13 @@ namespace Trainoro
         bool _face;
         // M6 skinned character (null = capsule placeholder)
         CharacterKit _kit;
+        CharacterBody _character;
         Animator _anim;
         Renderer _body;
         int _animState = -1;
         bool IsCharacter => _anim != null;
+        /// <summary>This figure wears the coach look (track jacket); the director prefers it for coaches.</summary>
+        public bool IsCoachBody => _character != null && _character.coach;
 
         /// <summary>
         /// Builds the figure: the skinned character from <paramref name="kit"/> when given (M6), otherwise the capsule
@@ -58,9 +61,10 @@ namespace Trainoro
             var batPivot = new GameObject("BatPivot").transform;
             Animator anim = null;
             Renderer body = null;
-            if (kit != null && kit.Valid)
+            var character = kit != null && kit.Valid ? kit.BodyFor(index) : null;
+            if (character != null && character.prefab != null)
             {
-                var ch = Instantiate(kit.prefab, visual, false);
+                var ch = Instantiate(character.prefab, visual, false);
                 ch.name = "Body";
                 foreach (var c in ch.GetComponentsInChildren<Collider>(true)) Destroy(c);
                 anim = ch.GetComponent<Animator>();
@@ -113,7 +117,8 @@ namespace Trainoro
             p._agent = agent;
             p._visual = visual;
             p._bat = batPivot;
-            p._kit = kit != null && kit.Valid ? kit : null;
+            p._kit = anim != null ? kit : null;
+            p._character = anim != null ? character : null;
             p._anim = anim;
             p._body = body;
             if (anim != null) p.SetShirt(shirt);
@@ -162,7 +167,7 @@ namespace Trainoro
         public void SetShirt(Material shirt)
         {
             if (_body == null) return;
-            var m = _kit != null ? _kit.For(shirt) : shirt;
+            var m = _character != null ? _character.For(shirt) : shirt;
             if (m != null) _body.sharedMaterial = m;
         }
 

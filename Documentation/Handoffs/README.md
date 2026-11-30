@@ -1,0 +1,43 @@
+# Handoffs (Claude ↔ Codex)
+
+**Codex** makes assets and graphics; **Claude** writes the code, leads the work, reviews Codex's output and integrates it into Unity. Rules for Codex: [AGENTS.md](../../AGENTS.md).
+
+## Flow
+1. **Claude** writes `Documentation/Handoffs/<ID>_<Name>.md` from the template below (`Status: Ready`) and gives the user a ready-to-paste prompt for Codex.
+2. **User** pastes the prompt into Codex.
+3. **Codex** does the work under `ArtSource/` only, fills in **Result**, and sets `Status: Done (Codex), awaiting Claude review`.
+4. **User** tells Claude that Codex is done.
+5. **Claude** reviews: reads Result, re-runs QA and looks at the renders. It writes **Review** and sets `Reviewed` (or `Changes requested` with a follow-up prompt for Codex).
+6. **Claude** integrates: copies exports into `Assets/`, sets up import/prefabs/code, tests in Play Mode and updates the docs. Status `Integrated`.
+
+Status values: `Ready` · `In progress (Codex)` · `Done (Codex), awaiting Claude review` · `Changes requested` · `Reviewed` · `Integrated`.
+
+## Current handoffs
+| ID | Task | Status |
+|---|---|---|
+| [CHAR-002](CHAR-002_CharacterVariants.md) | Scripted character pipeline + 6 characters | Integrated |
+| [CHAR-002b](CHAR-002b_RemoveBranding.md) | Remove MakeHuman logo/wordmark from the shirts | Integrated |
+
+## Template
+```markdown
+# <ID>: <Title>
+Status: Ready · Owner: Codex · Written by Claude <date>
+
+## Goal
+What the player will see and why it matters (1–3 sentences).
+
+## Inputs
+Existing files, tools, reference assets.
+
+## Outputs (exact paths, all under ArtSource/)
+
+## Specs and budgets
+Sizes, triangles, materials, textures, naming, pivots, skeleton.
+
+## Done when
+Checks that must pass (QA script, renders, numbers).
+
+## Result (Codex fills in)
+
+## Review (Claude fills in)
+```

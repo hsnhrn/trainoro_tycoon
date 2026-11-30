@@ -23,10 +23,19 @@ namespace Trainoro
         public Material batMaterial;
         public Material ballMaterial;
 
+        /// <summary>One character body with its four role materials (set by the builder).</summary>
+        [System.Serializable]
+        public class CharacterBodyAsset
+        {
+            public GameObject prefab;
+            [Tooltip("Coach look: preferred for coach figures, not used for members/visitors/squad.")]
+            public bool coachBody;
+            public Material member, visitor, squad, coach;
+        }
+
         [Header("Characters (M6, set by the builder; empty = capsules)")]
-        public GameObject characterPrefab;
+        public CharacterBodyAsset[] characters = new CharacterBodyAsset[0];
         public RuntimeAnimatorController characterController;
-        public Material characterMember, characterVisitor, characterSquad, characterCoach;
         [Tooltip("Off = capsule placeholders (e.g. for a performance comparison).")]
         public bool useCharacters = true;
 
@@ -178,14 +187,20 @@ namespace Trainoro
         /// <summary>Character kit when the art is assigned (null → capsules). Each role keeps one shared material.</summary>
         CharacterKit BuildCharacterKit()
         {
-            if (!useCharacters || characterPrefab == null || characterController == null) return null;
-            var kit = new CharacterKit { prefab = characterPrefab, controller = characterController };
-            void Map(Material shirt, Material character) { if (shirt != null && character != null) kit.materialFor[shirt] = character; }
-            Map(memberShirt, characterMember);
-            Map(visitorShirt, characterVisitor);
-            Map(_squadShirt, characterSquad);
-            Map(_coachShirt, characterCoach);
-            return kit;
+            if (!useCharacters || characterController == null || characters == null) return null;
+            var kit = new CharacterKit { controller = characterController };
+            foreach (var c in characters)
+            {
+                if (c == null || c.prefab == null) continue;
+                var body = new CharacterBody { prefab = c.prefab, coach = c.coachBody };
+                void Map(Material shirt, Material mat) { if (shirt != null && mat != null) body.materialFor[shirt] = mat; }
+                Map(memberShirt, c.member);
+                Map(visitorShirt, c.visitor);
+                Map(_squadShirt, c.squad);
+                Map(_coachShirt, c.coach);
+                (c.coachBody ? kit.coaches : kit.members).Add(body);
+            }
+            return kit.Valid ? kit : null;
         }
 
         /// <summary>One shared runtime copy per role (2 extra materials in total), so batching stays as before.</summary>
@@ -411,10 +426,17 @@ namespace Trainoro
             pair.standing.Clear();
         }
 
-        Person FreePerson()
+        /// <summary>A pooled figure; coaches prefer a coach body and everyone else a member body (any body if none free).</summary>
+        Person FreePerson(bool coach = false)
         {
-            foreach (var p in _pool) if (p.Current == Person.State.Pooled) return p;
-            return null;
+            Person any = null;
+            foreach (var p in _pool)
+            {
+                if (p.Current != Person.State.Pooled) continue;
+                if (p.IsCoachBody == coach) return p;
+                if (any == null) any = p;
+            }
+            return any;
         }
 
         void GoToTable(Pair pair, TableSlot table)
@@ -546,7 +568,7 @@ namespace Trainoro
             if (table == null) return; // squad doesn't queue on benches
             var a = FreePerson(); if (a == null) return;
             a.Spawn(_door, false, _squadShirt);
-            var b = FreePerson();
+            var b = FreePerson(coach: lone);
             if (b == null) { a.Despawn(); return; }
             b.Spawn(_door, false, lone ? _coachShirt : _squadShirt); // a lone player trains with the coach
             var pair = new Pair { a = a, b = b, since = Time.time, squad = true };
@@ -557,7 +579,7 @@ namespace Trainoro
             if (!lone && coachAvailable)
             {
                 ReleaseCoachSpot(table);
-                var c = FreePerson();
+                var c = FreePerson(coach: true);
                 if (c != null)
                 {
                     c.Spawn(_door, false, _coachShirt);
@@ -634,7 +656,7 @@ namespace Trainoro
             }
             if (active < wanted)
             {
-                var p = FreePerson();
+                var p = FreePerson(coach: true);
                 if (p != null)
                 {
                     p.Spawn(_door, false, _coachShirt);

@@ -6,14 +6,24 @@ using UnityEngine;
 namespace Trainoro.EditorTools
 {
     /// <summary>
-    /// M6 step 4: role-coloured materials for the MPFB characters and the shared people AnimatorController.
-    /// Role colours keep the hall readable (DR-014 / DR-018): members orange, visitors grey, squad blue, coaches red.
-    /// Only the blue sportswear fabric in the atlas is recoloured; skin, hair, leggings and shoes stay as baked.
+    /// M6 characters: imports the bodies Codex exports to <c>ArtSource/Characters/export/&lt;Name&gt;/</c> (CHAR-002),
+    /// makes each body's material, its four role-coloured materials and its prefab, and builds the shared people
+    /// AnimatorController. Role colours keep the hall readable (DR-014 / DR-018 / DR-023): members orange, visitors
+    /// grey, squad blue, coaches red. Only the garment in <c>&lt;Name&gt;_ClothMask.png</c> is recoloured (white = tint);
+    /// bodies without a mask fall back to the old "blue fabric in the top-right quarter" rule (Member_A).
     /// </summary>
     public static class CharacterBuilder
     {
         const string CharacterFolder = "Assets/Trainoro/Art/Characters";
+        const string PrefabFolder = "Assets/Trainoro/Prefabs/Characters";
+        const string ExportFolder = "ArtSource/Characters/export";
+        const string TemplateMaterial = "Assets/Trainoro/Art/Characters/Member_A/Member_A.mat"; // URP Lit, alpha clip (hair), two-sided
         const string ControllerPath = "Assets/Trainoro/Art/Animations/People.controller";
+
+        /// <summary>Bodies used in the hall (CHAR-002). "Coach…" bodies are reserved for coaches. Member_A (crop top) is retired.</summary>
+        public static readonly string[] Bodies = { "Member_A_v2", "Member_B", "Member_C", "Member_D", "Member_E", "Coach_A" };
+
+        public static bool IsCoachBody(string name) => name.StartsWith("Coach");
 
         public static readonly (string role, Color colour)[] Roles =
         {
@@ -26,39 +36,93 @@ namespace Trainoro.EditorTools
         [MenuItem("Trainoro/Build Character Assets")]
         public static void Build()
         {
-            BuildRoleMaterials("Member_A");
+            ImportExports();
+            foreach (var name in Bodies)
+            {
+                if (!File.Exists($"{CharacterFolder}/{name}/{name}.fbx")) { Debug.LogWarning($"[Trainoro] {name}.fbx missing, skipped"); continue; }
+                BuildBaseMaterial(name);
+                BuildRoleMaterials(name);
+                BuildPrefab(name);
+            }
             BuildController();
             AssetDatabase.SaveAssets();
-            Debug.Log("[Trainoro] Character assets built (role materials + People.controller).");
+            Debug.Log("[Trainoro] Character assets built (bodies, role materials, prefabs, People.controller).");
+        }
+
+        /// <summary>Copies newer FBX / atlas / mask files from ArtSource exports into Assets (Codex never writes into Assets).</summary>
+        public static void ImportExports()
+        {
+            foreach (var name in Bodies)
+            {
+                string src = $"{ExportFolder}/{name}", dst = $"{CharacterFolder}/{name}";
+                if (!Directory.Exists(src)) continue;
+                Directory.CreateDirectory(dst);
+                foreach (var file in new[] { $"{name}.fbx", $"{name}_Atlas.png", $"{name}_ClothMask.png" })
+                {
+                    string s = $"{src}/{file}", d = $"{dst}/{file}";
+                    if (!File.Exists(s)) continue;
+                    if (File.Exists(d) && File.GetLastWriteTimeUtc(d) >= File.GetLastWriteTimeUtc(s)) continue;
+                    File.Copy(s, d, true);
+                }
+            }
+            AssetDatabase.Refresh();
+        }
+
+        static void BuildBaseMaterial(string name)
+        {
+            string dir = $"{CharacterFolder}/{name}";
+            string path = $"{dir}/{name}.mat";
+            var atlas = AssetDatabase.LoadAssetAtPath<Texture2D>($"{dir}/{name}_Atlas.png");
+            var mat = AssetDatabase.LoadAssetAtPath<Material>(path);
+            if (mat == null)
+            {
+                var template = AssetDatabase.LoadAssetAtPath<Material>(TemplateMaterial);
+                mat = template != null ? new Material(template) : new Material(Shader.Find("Universal Render Pipeline/Lit"));
+                AssetDatabase.CreateAsset(mat, path);
+            }
+            SetAtlas(mat, atlas);
+        }
+
+        static void SetAtlas(Material mat, Texture2D atlas)
+        {
+            mat.SetTexture("_BaseMap", atlas);
+            if (mat.HasProperty("_MainTex")) mat.SetTexture("_MainTex", atlas);
+            EditorUtility.SetDirty(mat);
         }
 
         /// <summary>Writes &lt;name&gt;_Atlas_&lt;Role&gt;.png and &lt;name&gt;_&lt;Role&gt;.mat next to the base atlas.</summary>
         public static void BuildRoleMaterials(string character)
         {
             string dir = $"{CharacterFolder}/{character}";
-            string basePng = $"{dir}/{character}_Atlas.png";
-            var src = new Texture2D(2, 2, TextureFormat.RGBA32, false);
-            src.LoadImage(File.ReadAllBytes(basePng));
+            var src = LoadPng($"{dir}/{character}_Atlas.png");
             var basePixels = src.GetPixels32();
             int w = src.width, h = src.height;
+            float[] mask = LoadMask($"{dir}/{character}_ClothMask.png", w, h);
             var baseMat = AssetDatabase.LoadAssetAtPath<Material>($"{dir}/{character}.mat");
 
             foreach (var (role, colour) in Roles)
             {
                 var px = (Color32[])basePixels.Clone();
                 Color.RGBToHSV(colour, out float th, out float ts, out float tv);
-                // Sportswear lives in the top-right quarter of the atlas (u 0.5–1, v 0.5–1; see build notes in Sprint_M6.md).
-                for (int y = h / 2; y < h; y++)
-                    for (int x = w / 2; x < w; x++)
+                for (int y = 0; y < h; y++)
+                    for (int x = 0; x < w; x++)
                     {
                         int i = y * w + x;
+                        float weight;
+                        if (mask != null) weight = mask[i];
+                        else
+                        {
+                            // Legacy (Member_A): blue sportswear in the top-right quarter of the atlas.
+                            if (x < w / 2 || y < h / 2) continue;
+                            Color.RGBToHSV(px[i], out float hh0, out float ss0, out _);
+                            weight = hh0 > 0.53f && hh0 < 0.72f && ss0 > 0.25f ? 1f : 0f;
+                        }
+                        if (weight <= 0.004f) continue;
                         Color c = px[i];
-                        if (c.a < 0.5f) continue;
-                        Color.RGBToHSV(c, out float hh, out float ss, out float vv);
-                        bool blueFabric = hh > 0.53f && hh < 0.72f && ss > 0.25f;
-                        if (!blueFabric) continue;
+                        Color.RGBToHSV(c, out _, out float ss, out float vv);
                         // keep the fabric's shading (value), take the role's hue / saturation
                         var n = Color.HSVToRGB(th, Mathf.Lerp(ss, ts, 0.85f), Mathf.Clamp01(vv * (0.55f + tv * 0.6f)));
+                        n = Color.Lerp(c, n, weight);
                         n.a = c.a;
                         px[i] = n;
                     }
@@ -77,10 +141,49 @@ namespace Trainoro.EditorTools
                     mat = baseMat != null ? new Material(baseMat) : new Material(Shader.Find("Universal Render Pipeline/Lit"));
                     AssetDatabase.CreateAsset(mat, matPath);
                 }
-                mat.SetTexture("_BaseMap", AssetDatabase.LoadAssetAtPath<Texture2D>(png));
-                EditorUtility.SetDirty(mat);
+                SetAtlas(mat, AssetDatabase.LoadAssetAtPath<Texture2D>(png));
             }
             Object.DestroyImmediate(src);
+        }
+
+        static Texture2D LoadPng(string path)
+        {
+            var t = new Texture2D(2, 2, TextureFormat.RGBA32, false);
+            t.LoadImage(File.ReadAllBytes(path));
+            return t;
+        }
+
+        /// <summary>Mask weights 0–1 per atlas pixel, or null when there is no mask (or its size doesn't match the atlas).</summary>
+        static float[] LoadMask(string path, int w, int h)
+        {
+            if (!File.Exists(path)) return null;
+            var t = LoadPng(path);
+            float[] m = null;
+            if (t.width == w && t.height == h)
+            {
+                bool alphaOnly = t.format == TextureFormat.Alpha8;
+                var px = t.GetPixels32();
+                m = new float[px.Length];
+                for (int i = 0; i < px.Length; i++) m[i] = (alphaOnly ? px[i].a : px[i].r) / 255f;
+            }
+            else Debug.LogWarning($"[Trainoro] {path} is {t.width}×{t.height}, atlas {w}×{h}: mask ignored");
+            Object.DestroyImmediate(t);
+            return m;
+        }
+
+        static void BuildPrefab(string name)
+        {
+            var model = AssetDatabase.LoadAssetAtPath<GameObject>($"{CharacterFolder}/{name}/{name}.fbx");
+            var mat = AssetDatabase.LoadAssetAtPath<Material>($"{CharacterFolder}/{name}/{name}.mat");
+            Directory.CreateDirectory(PrefabFolder);
+            var go = (GameObject)PrefabUtility.InstantiatePrefab(model);
+            foreach (var r in go.GetComponentsInChildren<Renderer>(true))
+            {
+                r.sharedMaterial = mat;
+                r.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
+            }
+            PrefabUtility.SaveAsPrefabAsset(go, $"{PrefabFolder}/{name}.prefab");
+            Object.DestroyImmediate(go);
         }
 
         /// <summary>One shared controller; states are driven from code with CrossFade (no transition graph to maintain).</summary>

@@ -534,16 +534,27 @@ namespace Trainoro.EditorTools
         }
 
         /// <summary>People are small: agent radius 0.25 m so 0.5 m gaps between items stay walkable.</summary>
-        /// <summary>M6: skinned members (CharacterBuilder output). Missing art leaves the fields empty → capsules.</summary>
+        /// <summary>M6: skinned bodies (CharacterBuilder output, CHAR-002). Missing art leaves the list empty → capsules.</summary>
         public static void AssignCharacters(ClubLifeDirector life)
         {
-            const string dir = "Assets/Trainoro/Art/Characters/Member_A/";
-            life.characterPrefab = AssetDatabase.LoadAssetAtPath<GameObject>("Assets/Trainoro/Prefabs/Characters/Member_A.prefab");
+            var list = new System.Collections.Generic.List<ClubLifeDirector.CharacterBodyAsset>();
+            foreach (var name in CharacterBuilder.Bodies)
+            {
+                string dir = $"Assets/Trainoro/Art/Characters/{name}/{name}_";
+                var prefab = AssetDatabase.LoadAssetAtPath<GameObject>($"Assets/Trainoro/Prefabs/Characters/{name}.prefab");
+                if (prefab == null) continue;
+                list.Add(new ClubLifeDirector.CharacterBodyAsset
+                {
+                    prefab = prefab,
+                    coachBody = CharacterBuilder.IsCoachBody(name),
+                    member = AssetDatabase.LoadAssetAtPath<Material>(dir + "Member.mat"),
+                    visitor = AssetDatabase.LoadAssetAtPath<Material>(dir + "Visitor.mat"),
+                    squad = AssetDatabase.LoadAssetAtPath<Material>(dir + "Squad.mat"),
+                    coach = AssetDatabase.LoadAssetAtPath<Material>(dir + "Coach.mat"),
+                });
+            }
+            life.characters = list.ToArray();
             life.characterController = AssetDatabase.LoadAssetAtPath<RuntimeAnimatorController>("Assets/Trainoro/Art/Animations/People.controller");
-            life.characterMember = AssetDatabase.LoadAssetAtPath<Material>(dir + "Member_A_Member.mat");
-            life.characterVisitor = AssetDatabase.LoadAssetAtPath<Material>(dir + "Member_A_Visitor.mat");
-            life.characterSquad = AssetDatabase.LoadAssetAtPath<Material>(dir + "Member_A_Squad.mat");
-            life.characterCoach = AssetDatabase.LoadAssetAtPath<Material>(dir + "Member_A_Coach.mat");
         }
 
         static void ConfigureNavMeshAgent()

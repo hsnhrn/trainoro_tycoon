@@ -1,10 +1,11 @@
 # Project Status
-_Last updated: 2026-11-30 (M6 step 4: animated characters in the hall)_
+_Last updated: 2026-11-30 (M6 step 5: six club characters via Codex)_
 
 **Phase:** 2 — Technical foundations
 **Milestone:** M0 partial · M1–M3b done · M4 done (core loop complete) · ECO-001 done · **M5 — Mobile prototype done** (UI-003 moved later) · STAFF-002 done · HAP-003 done · HAP-005 done · HAP-006 done · **M6 in progress** (steps 1–4 done)
 
 ## Done
+- 2026-11-30 **M6 step 5 — six club characters** (CHAR-002/002b by Codex, reviewed and integrated by Claude): men and women aged ~15–55, coach in a jacket, full shirts without branding; role colour through per-character shirt masks; each person keeps one body, coaches use Coach_A. Play Mode 0 errors, 175/175 tests. Phone check pending.
 - 2026-11-30 **M6 steps 3–4 — animated people** (DR-023): MPFB member (9.2 k tris, 1 atlas) with role-coloured clothing replaces the capsules for everyone; Quaternius UAL1 (CC0) idle/walk/sit/talk + own TT_Rally_Forehand synced to ball hits; bat in hand. Play Mode with 20 people, 0 errors, 170/170 tests. Phone fps not measured yet.
 - 2026-11-29 **M6 steps 1–2 — realistic equipment** (DR-022, visual bar approved by the user): 4 tables + separator, bench, ball basket, scorer's desk, lounge modelled in Blender (headless, scripted in `ArtSource/Equipment/scripts/`), QA'd, exported to `Art/Models/Equipment/`, used by the builder via **Trainoro → Update Equipment** (keeps materials). Fixed a builder bug that left stale meshes (KI-043). 170/170 tests.
 - 2026-11-29 **HAP-006 — admissions & crowding** (DR-021, `Feature_Admissions.md`): "Admit up to" stepper (optimal = capacity, up to 2.5×), members above optimal wait for court time (happiness, less with benches / the new **waiting lounge**), pay less (court-time fair fee) and overcrowding lowers reputation; people show it ("Club is overcrowded…"), Trends shows the optimal line. Save v7. **170/170 EditMode tests**; Play Mode on the user's save. Second hall (EXP-001) and sponsors (SPON-001) planned for M7.
@@ -24,11 +25,11 @@ _Last updated: 2026-11-30 (M6 step 4: animated characters in the hall)_
 - 2026-11-27 Pre-production docs, MVP, roadmap, backlog, readiness report (this folder). Global skill `game-development-director` created.
 
 ## In progress
-- **M6 — Vertical slice (art)**: steps 1–4 done (equipment, first character, animations). Next: step 5 character variants (3–5 members incl. men, full shirts instead of the crop top, coach track jacket), then hall kit, reception/changing room, lighting/SFX, device baseline.
+- **M6 — Vertical slice (art)**: steps 1–5 done (equipment, characters, animations; step 5 via Codex). Next: step 6 hall kit (Codex art + Claude builder), reception/changing room, lighting/SFX, device baseline.
 
 ## Next task
 1. **User (later):** phone check of ECO-001, M5 (SETTINGS, quality tiers, safe area), STAFF-002 and HAP-005 — fps with a full hall plus staff and bubbles (KI-038), tapping people with a finger.
-2. Next: **M6 step 5 — character variants** (Blender running with MCP connected). Phone fps check with 32 skinned people is the main risk to measure soon.
+2. Phone check of the M6 characters **done 2026-11-30**: 60 fps steady, GPU 13.9 ms, Unity 209 MB (MobilePerformance.md). Next: **M6 step 6 hall kit**: Claude writes the Codex handoff.
 3. Commit (user asks).
 
 ## Blockers / user actions needed
@@ -57,6 +58,7 @@ _Last updated: 2026-11-30 (M6 step 4: animated characters in the hall)_
 ## Change log
 | Date | Summary |
 |---|---|
+| 2026-11-30 | M6 step 5: six characters made by Codex (first handoff), reviewed and integrated |
 | 2026-11-30 | M6 steps 3–4: MPFB member with role colours + CC0/own animations replace the capsules |
 | 2026-11-29 | M6 steps 1–2: Blender tables and equipment in the game (approved look); builder mesh fix |
 | 2026-11-29 | HAP-006: admission limit, court time, waiting lounge, crowded fee, overcrowding reputation; save v7; 170 EditMode tests |

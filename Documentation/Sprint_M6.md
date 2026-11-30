@@ -39,3 +39,8 @@ Table ≤ 3 k tris (LOD0), equipment ≤ 1–2 k each; character 5–10 k tris L
 3. **Git LFS:** `sudo apt install git-lfs && git lfs install` (then I add `.gitattributes`; large art goes to LFS instead of normal git history).
 
 Until then I can start step 1 with headless Blender (no live viewport, renders to PNG for review).
+- 2026-11-30 Step 5 done (in the editor): **first Claude↔Codex handoff** (`AGENTS.md`, `Documentation/Handoffs/`).
+  - **Codex (CHAR-002, CHAR-002b):** built a scripted MPFB pipeline and 6 characters with shirt masks, then removed the MakeHuman logo/wordmark from the shirts.
+  - **Claude:** reviewed (re-ran QA, checked atlases/renders) and integrated: CharacterBuilder imports from `ArtSource/Characters/export/`, mask-weighted role tint, prefabs. Each pooled person keeps one body; every 5th is Coach_A (coaches prefer it).
+  - **Checks:** Play Mode 0 errors (`Captures/m6_char002_hall.png`); 175/175 tests.
+  - **Risk to measure on the phone:** 24 role atlases (estimated 11–24 MB) + up to 32 skinned figures.

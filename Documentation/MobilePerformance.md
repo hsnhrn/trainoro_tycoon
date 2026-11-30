@@ -24,6 +24,10 @@ _Last updated: 2026-11-27_
 \* GPU time at the 30 fps cap is inflated by the phone lowering GPU clocks; not comparable with the 60 fps row. A pre-merge 60 fps run was not measured.
 
 | + people (M3b), ~14 in the hall | 60 | **59.9** | **13.2** | 7.2 / 1.9 | ~385 | 78 | 137 |
+| + M6 art at 60 fps (2026-11-30, same session) | 60 | **59.9** | **13.8–13.9** | 8.4–8.7 / 1.5–1.6 | 261–266 | 79 | 209 |
+| + M6 art: 6 skinned characters (CHAR-002, 9–9.2 k tris each), 24 role atlases, Blender equipment (2026-11-30, user's hall, 30 fps setting) | 30 | **30.0** (worst 36–37 ms) | 22.4–23.1* | 11.3–12.0 / 1.8–1.9 | 266–268 | 83 | **206–207** (PSS 454 MB, Graphics 146 MB) |
+
+M6 reading (measured via `DevStats` logcat, `dumpsys meminfo`, SurfaceFlinger frame timestamps: 30.0 fps, median frame 33.4 ms, p95 42 ms; skin 33 °C, thermal status 0). Unity memory is **+45–70 MB** over the capsule builds (137–163 MB), in line with the role-atlas estimate. **60 fps (same session, measured):** 59.9 fps steady (worst frame 17–18 ms; SurfaceFlinger median 16.7 ms), GPU 13.8–13.9 ms, CPU main 8.4–8.7 / render 1.5–1.6 ms, draw calls 261–266, Unity 209 MB, skin 33 °C, thermal status 0. Compared with the capsule build (13.2 ms GPU, 7.2 ms CPU): skinned characters cost about **+0.7 ms GPU, +1.4 ms CPU**. GPU headroom at 60 fps is about 2.8 ms. Short run (~20 s); a 20-min soak at 60 fps is still to do (M6 step 9).
 
 **20-minute soak (2026-11-28, measured, user playing by hand, 30 fps setting):** 30.0 fps every minute (worst frame 34–44 ms), battery 28.0 → 31.8 °C peak, Android thermal status 0 (none) throughout, Unity memory 141 → 163 MB (step at ~min 4, then flat), 0 errors. Draw calls 105–194 (smaller hall on the phone save).
 
