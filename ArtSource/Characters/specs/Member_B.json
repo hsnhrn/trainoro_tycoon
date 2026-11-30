@@ -29,5 +29,21 @@
     "clothes": 1600,
     "shoes": 700
   },
-  "clothes_diffuse": "textures/clean/male_casualsuit04_diffuse.png"
+  "clothes_diffuse": "textures/clean/male_casualsuit04_diffuse.png",
+  "outfit": {
+    "top": "sports_shirt",
+    "bottom": "shorts",
+    "bottom_color": [
+      38,
+      42,
+      47
+    ],
+    "hem_fraction": 0.43
+  },
+  "scalp_root_rgb": [
+    60,
+    42,
+    31
+  ],
+  "hide_covered_skin": true
 }

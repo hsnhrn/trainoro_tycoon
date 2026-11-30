@@ -30,6 +30,8 @@ namespace Trainoro
             public GameObject prefab;
             [Tooltip("Coach look: preferred for coach figures, not used for members/visitors/squad.")]
             public bool coachBody;
+            [Tooltip("Coach bodies only: the coach type it dresses (performance = tracksuit, club = polo).")]
+            public CoachRole coachRole;
             public Material member, visitor, squad, coach;
         }
 
@@ -192,7 +194,7 @@ namespace Trainoro
             foreach (var c in characters)
             {
                 if (c == null || c.prefab == null) continue;
-                var body = new CharacterBody { prefab = c.prefab, coach = c.coachBody };
+                var body = new CharacterBody { prefab = c.prefab, coach = c.coachBody, coachRole = c.coachRole };
                 void Map(Material shirt, Material mat) { if (shirt != null && mat != null) body.materialFor[shirt] = mat; }
                 Map(memberShirt, c.member);
                 Map(visitorShirt, c.visitor);
@@ -310,7 +312,8 @@ namespace Trainoro
             foreach (var item in layout.Items)
             {
                 if (item.Definition.waitingPlaces <= 0) continue; // benches, lounge (HAP-006)
-                var list = ClubLifeModel.BenchSeats(item.Rect, out var facing2);
+                var d = item.Definition;
+                var list = ClubLifeModel.BenchSeats(item.Rect, item.Rotation, d.seatForward, d.seatAlongOffset, d.seatLength, out var facing2);
                 var facing = _hall.transform.TransformDirection(new Vector3(facing2.x, 0, facing2.y));
                 foreach (var p in list)
                 {
@@ -426,17 +429,24 @@ namespace Trainoro
             pair.standing.Clear();
         }
 
-        /// <summary>A pooled figure; coaches prefer a coach body and everyone else a member body (any body if none free).</summary>
-        Person FreePerson(bool coach = false)
+        /// <summary>
+        /// A pooled figure. Coaches prefer a body dressed for their coach type, then any coach body; everyone else a member
+        /// body; any free body as the last resort.
+        /// </summary>
+        Person FreePerson(bool coach = false, CoachRole role = CoachRole.Club)
         {
-            Person any = null;
+            Person rightKind = null, any = null;
             foreach (var p in _pool)
             {
                 if (p.Current != Person.State.Pooled) continue;
-                if (p.IsCoachBody == coach) return p;
+                if (p.IsCoachBody == coach)
+                {
+                    if (!coach || p.CoachBodyRole == role) return p;
+                    if (rightKind == null) rightKind = p;
+                }
                 if (any == null) any = p;
             }
-            return any;
+            return rightKind ?? any;
         }
 
         void GoToTable(Pair pair, TableSlot table)
@@ -568,7 +578,7 @@ namespace Trainoro
             if (table == null) return; // squad doesn't queue on benches
             var a = FreePerson(); if (a == null) return;
             a.Spawn(_door, false, _squadShirt);
-            var b = FreePerson(coach: lone);
+            var b = FreePerson(coach: lone, CoachRole.Performance);
             if (b == null) { a.Despawn(); return; }
             b.Spawn(_door, false, lone ? _coachShirt : _squadShirt); // a lone player trains with the coach
             var pair = new Pair { a = a, b = b, since = Time.time, squad = true };
@@ -579,7 +589,7 @@ namespace Trainoro
             if (!lone && coachAvailable)
             {
                 ReleaseCoachSpot(table);
-                var c = FreePerson(coach: true);
+                var c = FreePerson(coach: true, CoachRole.Performance);
                 if (c != null)
                 {
                     c.Spawn(_door, false, _coachShirt);
@@ -656,7 +666,7 @@ namespace Trainoro
             }
             if (active < wanted)
             {
-                var p = FreePerson(coach: true);
+                var p = FreePerson(coach: true, CoachRole.Club);
                 if (p != null)
                 {
                     p.Spawn(_door, false, _coachShirt);

@@ -53,6 +53,21 @@ namespace Trainoro.Tests
         }
 
         [Test]
+        public void TwoCoachBodies_ShareTheCoachSlotsEvenly()
+        {
+            var kit = Kit(5, 2);
+            var uses = new Dictionary<CharacterBody, int>();
+            for (int i = 0; i < Pool; i++)
+            {
+                var b = kit.BodyFor(i);
+                if (!b.coach) continue;
+                uses[b] = uses.TryGetValue(b, out var n) ? n + 1 : 1;
+            }
+            Assert.AreEqual(2, uses.Count);
+            foreach (var n in uses.Values) Assert.AreEqual(Pool / CharacterKit.CoachSlotEvery / 2, n);
+        }
+
+        [Test]
         public void NoCoachBodies_EverySlotGetsAMember()
         {
             var kit = Kit(3, 0);

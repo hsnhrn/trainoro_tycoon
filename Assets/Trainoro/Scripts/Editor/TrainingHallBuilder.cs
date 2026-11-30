@@ -16,7 +16,7 @@ namespace Trainoro.EditorTools
     /// Walls and ceiling are inward-facing quads (two-sided shadows) so the
     /// orbit camera can look in from outside while the interior stays lit correctly.
     /// </summary>
-    public static class TrainingHallBuilder
+    public static partial class TrainingHallBuilder
     {
         // ---- Hall dimensions (metres) ----
         const float HallLength = 22f;   // X
@@ -97,6 +97,7 @@ namespace Trainoro.EditorTools
             BuildShell(Child("Shell", root.transform));
             BuildFurniture(Child("Furniture", root.transform));
             BuildLighting(Child("Lighting", root.transform));
+            ApplyHallKit(root.transform); // M6 ART-001: modular walls/ceiling over the blockout colliders (no-op without the kit)
             SetupUpgradeVisuals(root.transform);
 
             var catalog = BuildEquipment();
@@ -249,7 +250,7 @@ namespace Trainoro.EditorTools
                 Comfort(Equip("scorer_desk", "Scorer's desk", "Umpire desk with a flip scoreboard.", 60, new Vector2Int(2, 2), 1, EquipmentCategory.Furniture, desk), 0.5f),
                 Waiting(Comfort(Equip("bench", "Spectator bench", "Seating for parents and waiting players. 4 waiting places.", 120, new Vector2Int(5, 1), 2, EquipmentCategory.Furniture, bench), 1f), 4),
                 Comfort(Equip("ball_basket", "Ball basket", "Multiball basket on a stand.", 150, new Vector2Int(2, 2), 3, EquipmentCategory.Furniture, basket), 1f),
-                Waiting(Comfort(Equip("lounge", "Waiting lounge", "Sofa and TV corner. 8 waiting places: members above the optimal number wait happier.", 450, new Vector2Int(7, 2), 2, EquipmentCategory.Furniture, lounge), 1.5f), 8),
+                Seats(Waiting(Comfort(Equip("lounge", "Waiting lounge", "Sofa and TV corner. 8 waiting places: members above the optimal number wait happier.", 450, new Vector2Int(7, 2), 2, EquipmentCategory.Furniture, lounge), 1.5f), 8), 0.3f, 0.15f, 2.6f),
             };
 
             var catalog = AssetDatabase.LoadAssetAtPath<EquipmentCatalog>(CatalogPath);
@@ -441,6 +442,21 @@ namespace Trainoro.EditorTools
         }
 
         /// <summary>Waiting places for overflow members (HAP-006); set once, tune in the asset afterwards.</summary>
+        /// <summary>
+        /// Where people sit (M6 sofa fix): the sitting pose puts the feet ~0.2 m in front of the seat point, so deep seats
+        /// move it forward. Lounge: 0.3 m forward, 2.6 m of cushions centred 0.15 m from the footprint centre (TV at the other
+        /// end; the model is turned 180° by the builder). Set once, tune in the asset afterwards.
+        /// </summary>
+        static EquipmentDefinition Seats(EquipmentDefinition def, float forward, float alongOffset, float length)
+        {
+            if (def.seatForward == 0f && def.seatAlongOffset == 0f && def.seatLength == 0f)
+            {
+                def.seatForward = forward; def.seatAlongOffset = alongOffset; def.seatLength = length;
+                EditorUtility.SetDirty(def);
+            }
+            return def;
+        }
+
         static EquipmentDefinition Waiting(EquipmentDefinition def, int places)
         {
             if (def.waitingPlaces <= 0) { def.waitingPlaces = places; EditorUtility.SetDirty(def); }
@@ -474,7 +490,7 @@ namespace Trainoro.EditorTools
         /// material (saved under Art/Meshes), keeps the colourable part marked, and swaps the per-part colliders for one
         /// box collider around the whole item (selection raycasts). A table goes from 34 renderers to ~5.
         /// </summary>
-        static void MergeByMaterial(GameObject root, string name, bool castShadows)
+        static void MergeByMaterial(GameObject root, string name, bool castShadows, bool addCollider = true)
         {
             var groups = new Dictionary<Material, List<CombineInstance>>();
             var colourable = new HashSet<Material>();
@@ -528,6 +544,7 @@ namespace Trainoro.EditorTools
                 r.shadowCastingMode = castShadows ? ShadowCastingMode.On : ShadowCastingMode.Off;
                 if (colourable.Contains(kv.Key)) part.AddComponent<ColorableRenderer>();
             }
+            if (!addCollider) return;
             var box = root.AddComponent<BoxCollider>();
             box.center = bounds.center;
             box.size = bounds.size;
@@ -547,6 +564,7 @@ namespace Trainoro.EditorTools
                 {
                     prefab = prefab,
                     coachBody = CharacterBuilder.IsCoachBody(name),
+                    coachRole = CharacterBuilder.CoachRoleOf(name),
                     member = AssetDatabase.LoadAssetAtPath<Material>(dir + "Member.mat"),
                     visitor = AssetDatabase.LoadAssetAtPath<Material>(dir + "Visitor.mat"),
                     squad = AssetDatabase.LoadAssetAtPath<Material>(dir + "Squad.mat"),

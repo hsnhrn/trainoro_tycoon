@@ -28,6 +28,9 @@ MonoBehaviour:
   quality: 1
   comfort: 1.5
   waitingPlaces: 8
+  seatForward: 0.3
+  seatAlongOffset: 0.15
+  seatLength: 2.6
   icon: {fileID: 2171171670625317995, guid: d797e67f2ffae3e8592368a9f1bc7d4b, type: 3}
   prefab: {fileID: 3848488010101910440, guid: 3f9efe50dd0af3ca58019f0379d11e2d, type: 3}
   colorOptions: []

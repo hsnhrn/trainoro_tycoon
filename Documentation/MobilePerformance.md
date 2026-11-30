@@ -24,6 +24,7 @@ _Last updated: 2026-11-27_
 \* GPU time at the 30 fps cap is inflated by the phone lowering GPU clocks; not comparable with the 60 fps row. A pre-merge 60 fps run was not measured.
 
 | + people (M3b), ~14 in the hall | 60 | **59.9** | **13.2** | 7.2 / 1.9 | ~385 | 78 | 137 |
+| + hall kit (walls only, merged), sportswear, 7 bodies / 28 role atlases (2026-11-30 17:54, user's phone save, 60 fps setting, ~35 s) | 60 | **59.9** (worst 17 ms) | **12.8–13.1** | 8.0–9.0 / 1.1–1.2 | 211–217 | 52 | **195–196** (PSS 460 MB, Graphics 153 MB) |
 | + M6 art at 60 fps (2026-11-30, same session) | 60 | **59.9** | **13.8–13.9** | 8.4–8.7 / 1.5–1.6 | 261–266 | 79 | 209 |
 | + M6 art: 6 skinned characters (CHAR-002, 9–9.2 k tris each), 24 role atlases, Blender equipment (2026-11-30, user's hall, 30 fps setting) | 30 | **30.0** (worst 36–37 ms) | 22.4–23.1* | 11.3–12.0 / 1.8–1.9 | 266–268 | 83 | **206–207** (PSS 454 MB, Graphics 146 MB) |
 

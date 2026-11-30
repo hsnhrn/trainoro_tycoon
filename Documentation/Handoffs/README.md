@@ -17,6 +17,9 @@ Status values: `Ready` · `In progress (Codex)` · `Done (Codex), awaiting Claud
 |---|---|---|
 | [CHAR-002](CHAR-002_CharacterVariants.md) | Scripted character pipeline + 6 characters | Integrated |
 | [CHAR-002b](CHAR-002b_RemoveBranding.md) | Remove MakeHuman logo/wordmark from the shirts | Integrated |
+| [ART-001](ART-001_HallKit.md) | Modular sports-hall kit: walls, windows, door, ceiling lights, textures | Integrated |
+| [CHAR-003](CHAR-003_SportsAndStaffClothes.md) | Sportswear for members, tracksuit / polo for the two coach types | Integrated |
+| [CHAR-004](CHAR-004_ClothAndHairFixes.md) | Fix skin showing through clothes (walk/idle poses) and scalp under hair | Integrated |
 
 ## Template
 ```markdown

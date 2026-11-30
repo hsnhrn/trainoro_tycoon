@@ -30,5 +30,23 @@
     "shoes": 700
   },
   "eye_depth_m": 0.0007,
-  "clothes_diffuse": "textures/clean/female_casualsuit02_diffuse.png"
+  "clothes_diffuse": "textures/clean/female_casualsuit02_diffuse.png",
+  "outfit": {
+    "top": "sports_shirt",
+    "bottom": "shorts",
+    "bottom_color": [
+      43,
+      49,
+      59
+    ],
+    "hem_fraction": 0.43,
+    "neck_ease_m": 0.012
+  },
+  "seat_upper_cuffs": true,
+  "scalp_root_rgb": [
+    34,
+    26,
+    26
+  ],
+  "hide_covered_skin": true
 }

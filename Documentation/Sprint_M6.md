@@ -44,3 +44,10 @@ Until then I can start step 1 with headless Blender (no live viewport, renders t
   - **Claude:** reviewed (re-ran QA, checked atlases/renders) and integrated: CharacterBuilder imports from `ArtSource/Characters/export/`, mask-weighted role tint, prefabs. Each pooled person keeps one body; every 5th is Coach_A (coaches prefer it).
   - **Checks:** Play Mode 0 errors (`Captures/m6_char002_hall.png`); 175/175 tests.
   - **Risk to measure on the phone:** 24 role atlases (estimated 11–24 MB) + up to 32 skinned figures.
+- 2026-11-30 Step 6 done (in the editor): **ART-001 hall kit by Codex** (8 modules, 4 textures, 2.6k tris for the whole hall), reviewed and integrated by Claude.
+  - **Integration:** `HallKitBuilder` / **Trainoro → Update Hall Shell**. Facing is measured from the mesh normals, modules are merged per material, walls/ceiling cast two-sided shadows (no sun through culled backs), the blockout stays as invisible colliders (NavMesh, door, picking unchanged).
+  - **Checks:** Play Mode, people enter through the new doors, 0 errors; 175/175 tests.
+  - **Next:** phone fps.
+  - **User change:** ceiling tiles and the 16 hanging lights removed (they blocked the camera view). Hall open at the top, walls only: 2,070 tris in 5 merged meshes.
+- 2026-11-30 User feedback after the phone test ("looking good"): sofa sitters' feet were in the sofa → fixed (KI-045, 180/180 tests). Sportswear + distinct staff outfits requested → **CHAR-003 handed to Codex** (members in sports shirt/shorts/track pants + trainers; Coach_A performance coach in a tracksuit; new Coach_B club coach in a polo + track pants). Claude integrates (club coaches prefer Coach_B, performance coaches Coach_A).
+- 2026-11-30 **CHAR-003 integrated:** members in sportswear, Coach_A (performance coach, jacket + track pants) and new Coach_B (club coach, polo + track pants); club coaches use Coach_B, performance coaches Coach_A. 181/181 tests, Play Mode 0 errors (`Captures/m6_char003_hall.png`). Unity was killed four times today by the Linux out-of-memory killer (KI-046, dev PC memory, not the game).

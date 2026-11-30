@@ -21,9 +21,13 @@ namespace Trainoro.EditorTools
         const string ControllerPath = "Assets/Trainoro/Art/Animations/People.controller";
 
         /// <summary>Bodies used in the hall (CHAR-002). "Coach…" bodies are reserved for coaches. Member_A (crop top) is retired.</summary>
-        public static readonly string[] Bodies = { "Member_A_v2", "Member_B", "Member_C", "Member_D", "Member_E", "Coach_A" };
+        public static readonly string[] Bodies = { "Member_A_v2", "Member_B", "Member_C", "Member_D", "Member_E", "Coach_A", "Coach_B" };
 
         public static bool IsCoachBody(string name) => name.StartsWith("Coach");
+
+        /// <summary>CHAR-003: Coach_A wears the tracksuit (performance coach), Coach_B the polo (club coach).</summary>
+        public static Trainoro.Simulation.CoachRole CoachRoleOf(string name) =>
+            name == "Coach_B" ? Trainoro.Simulation.CoachRole.Club : Trainoro.Simulation.CoachRole.Performance;
 
         public static readonly (string role, Color colour)[] Roles =
         {
@@ -40,12 +44,21 @@ namespace Trainoro.EditorTools
             foreach (var name in Bodies)
             {
                 if (!File.Exists($"{CharacterFolder}/{name}/{name}.fbx")) { Debug.LogWarning($"[Trainoro] {name}.fbx missing, skipped"); continue; }
+                PrepareAtlas($"{CharacterFolder}/{name}/{name}_Atlas.png");
                 BuildBaseMaterial(name);
                 BuildRoleMaterials(name);
                 BuildPrefab(name);
             }
             BuildController();
             AssetDatabase.SaveAssets();
+            // Keep the open scene's people pointing at the rebuilt assets.
+            var life = Object.FindFirstObjectByType<ClubLifeDirector>();
+            if (life != null && !EditorApplication.isPlayingOrWillChangePlaymode)
+            {
+                TrainingHallBuilder.AssignCharacters(life);
+                EditorUtility.SetDirty(life);
+                UnityEditor.SceneManagement.EditorSceneManager.MarkSceneDirty(life.gameObject.scene);
+            }
             Debug.Log("[Trainoro] Character assets built (bodies, role materials, prefabs, People.controller).");
         }
 
@@ -66,6 +79,79 @@ namespace Trainoro.EditorTools
                 }
             }
             AssetDatabase.Refresh();
+        }
+
+        /// <summary>
+        /// Atlas UV rectangles (u0, v0, w, h) whose cards are alpha-tested: hair (bottom-left quarter) and eyebrows
+        /// (CHAR-002 layout). Everything else is solid cloth / skin / shoes / eyes.
+        /// </summary>
+        static readonly Rect[] AlphaRects = { new Rect(0f, 0f, 0.5f, 0.5f), new Rect(0.875f, 0.25f, 0.125f, 0.125f) };
+
+        /// <summary>
+        /// M6 fix (KI-047): the baked atlas is transparent between its UV islands. Mip levels mixed that transparency into
+        /// the island edges, the 0.5 alpha cutoff then cut holes along every seam (torn-looking shirts with skin showing
+        /// through) once the camera was a few metres away. Here: (1) solid alpha everywhere except the hair / eyebrow
+        /// rectangles, (2) the islands' colours are pushed out into the empty space (edge padding), so filtering at
+        /// any distance only blends with matching colour. Idempotent; rewrites the copy under Assets, never ArtSource.
+        /// </summary>
+        public static void PrepareAtlas(string path)
+        {
+            if (!File.Exists(path)) return;
+            var tex = LoadPng(path);
+            int w = tex.width, h = tex.height;
+            var px = tex.GetPixels32();
+            Object.DestroyImmediate(tex);
+
+            var filled = new bool[px.Length];
+            for (int i = 0; i < px.Length; i++) filled[i] = px[i].a > 0;
+
+            // Edge padding: grow every island outward by averaging filled neighbours, 32 rings (beyond the smallest mip
+            // that still matters on the phone).
+            var next = new bool[px.Length];
+            for (int pass = 0; pass < 32; pass++)
+            {
+                bool grew = false;
+                System.Array.Copy(filled, next, filled.Length);
+                for (int y = 0; y < h; y++)
+                    for (int x = 0; x < w; x++)
+                    {
+                        int i = y * w + x;
+                        if (filled[i]) continue;
+                        int r = 0, g = 0, b = 0, n = 0;
+                        for (int dy = -1; dy <= 1; dy++)
+                            for (int dx = -1; dx <= 1; dx++)
+                            {
+                                int xx = x + dx, yy = y + dy;
+                                if ((dx == 0 && dy == 0) || xx < 0 || yy < 0 || xx >= w || yy >= h) continue;
+                                int j = yy * w + xx;
+                                if (!filled[j]) continue;
+                                r += px[j].r; g += px[j].g; b += px[j].b; n++;
+                            }
+                        if (n == 0) continue;
+                        px[i] = new Color32((byte)(r / n), (byte)(g / n), (byte)(b / n), 0);
+                        next[i] = true;
+                        grew = true;
+                    }
+                System.Array.Copy(next, filled, filled.Length);
+                if (!grew) break;
+            }
+
+            // Solid alpha outside the alpha-tested rectangles.
+            for (int y = 0; y < h; y++)
+                for (int x = 0; x < w; x++)
+                {
+                    float u = (x + 0.5f) / w, v = (y + 0.5f) / h;
+                    bool cards = false;
+                    foreach (var rc in AlphaRects) if (rc.Contains(new Vector2(u, v))) cards = true;
+                    if (!cards) px[y * w + x].a = 255;
+                }
+
+            var outTex = new Texture2D(w, h, TextureFormat.RGBA32, false);
+            outTex.SetPixels32(px);
+            outTex.Apply();
+            File.WriteAllBytes(path, outTex.EncodeToPNG());
+            Object.DestroyImmediate(outTex);
+            AssetDatabase.ImportAsset(path, ImportAssetOptions.ForceUpdate);
         }
 
         static void BuildBaseMaterial(string name)
@@ -98,6 +184,7 @@ namespace Trainoro.EditorTools
             var basePixels = src.GetPixels32();
             int w = src.width, h = src.height;
             float[] mask = LoadMask($"{dir}/{character}_ClothMask.png", w, h);
+            if (mask != null) GrowMaskIntoPadding(mask, $"{ExportFolder}/{character}/{character}_Atlas.png", w, h);
             var baseMat = AssetDatabase.LoadAssetAtPath<Material>($"{dir}/{character}.mat");
 
             foreach (var (role, colour) in Roles)
@@ -171,6 +258,49 @@ namespace Trainoro.EditorTools
             return m;
         }
 
+        /// <summary>
+        /// The atlas padding (PrepareAtlas) extends each island's colour; the role tint has to extend with it, or the
+        /// padded edge of a shirt keeps its untinted colour and shows as a light seam at a distance. Grows the mask only
+        /// into pixels that were empty in the original export (never onto neighbouring trims / other garments).
+        /// </summary>
+        static void GrowMaskIntoPadding(float[] mask, string rawAtlasPath, int w, int h)
+        {
+            if (!File.Exists(rawAtlasPath)) return;
+            var raw = LoadPng(rawAtlasPath);
+            if (raw.width != w || raw.height != h) { Object.DestroyImmediate(raw); return; }
+            var rp = raw.GetPixels32();
+            Object.DestroyImmediate(raw);
+            var known = new bool[mask.Length];
+            for (int i = 0; i < mask.Length; i++) known[i] = rp[i].a > 0;
+            var next = new bool[mask.Length];
+            for (int pass = 0; pass < 32; pass++)
+            {
+                bool grew = false;
+                System.Array.Copy(known, next, known.Length);
+                for (int y = 0; y < h; y++)
+                    for (int x = 0; x < w; x++)
+                    {
+                        int i = y * w + x;
+                        if (known[i]) continue;
+                        float best = -1f;
+                        for (int dy = -1; dy <= 1; dy++)
+                            for (int dx = -1; dx <= 1; dx++)
+                            {
+                                int xx = x + dx, yy = y + dy;
+                                if ((dx == 0 && dy == 0) || xx < 0 || yy < 0 || xx >= w || yy >= h) continue;
+                                int j = yy * w + xx;
+                                if (known[j] && mask[j] > best) best = mask[j];
+                            }
+                        if (best < 0f) continue;
+                        mask[i] = best;
+                        next[i] = true;
+                        grew = true;
+                    }
+                System.Array.Copy(next, known, known.Length);
+                if (!grew) break;
+            }
+        }
+
         static void BuildPrefab(string name)
         {
             var model = AssetDatabase.LoadAssetAtPath<GameObject>($"{CharacterFolder}/{name}/{name}.fbx");
@@ -191,11 +321,15 @@ namespace Trainoro.EditorTools
         {
             var ual = "Assets/Trainoro/Art/Animations/UAL1/UAL1_Standard.fbx";
             var own = "Assets/Trainoro/Art/Animations/Own/Member_A@TT_Rally_Forehand.fbx";
-            AssetDatabase.DeleteAsset(ControllerPath);
-            var ctrl = AnimatorController.CreateAnimatorControllerAtPath(ControllerPath);
+            // Rebuild in place: deleting and recreating the asset gave it a new GUID, which broke the scene's reference
+            // (people fell back to capsules; KI-048).
+            var ctrl = AssetDatabase.LoadAssetAtPath<AnimatorController>(ControllerPath);
+            if (ctrl == null) ctrl = AnimatorController.CreateAnimatorControllerAtPath(ControllerPath);
+            foreach (var prm in ctrl.parameters) ctrl.RemoveParameter(prm);
             ctrl.AddParameter("WalkSpeed", AnimatorControllerParameterType.Float);
-            ctrl.parameters[0].defaultFloat = 1f;
+            var ps = ctrl.parameters; ps[0].defaultFloat = 1f; ctrl.parameters = ps;
             var sm = ctrl.layers[0].stateMachine;
+            foreach (var old in sm.states) sm.RemoveState(old.state);
             void State(string name, string file, string clip, bool walk = false)
             {
                 var motion = Clip(file, clip);

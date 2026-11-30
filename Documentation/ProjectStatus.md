@@ -1,10 +1,12 @@
 # Project Status
-_Last updated: 2026-11-30 (M6 step 5: six club characters via Codex)_
+_Last updated: 2026-11-30 (M6 step 6: modular hall kit via Codex)_
 
 **Phase:** 2 — Technical foundations
 **Milestone:** M0 partial · M1–M3b done · M4 done (core loop complete) · ECO-001 done · **M5 — Mobile prototype done** (UI-003 moved later) · STAFF-002 done · HAP-003 done · HAP-005 done · HAP-006 done · **M6 in progress** (steps 1–4 done)
 
 ## Done
+- 2026-11-30 **Sportswear + staff outfits** (CHAR-003 by Codex, integrated by Claude): members in sports shirts, shorts / track pants and trainers; performance coach Coach_A in jacket + track pants; new club coach Coach_B in polo + track pants. Sofa sitting fixed (KI-045). 181/181 tests, Play Mode 0 errors.
+- 2026-11-30 **M6 step 6 — modular hall kit** (ART-001 by Codex, integrated by Claude): textured block walls with padded wainscot, window wall, double doors, open at the top (ceiling and hanging lights removed at the user's request: they blocked the camera view); same layout, colliders and camera see-through; 2.1k tris in 5 merged meshes. Play Mode 0 errors, 175/175 tests. Phone fps pending.
 - 2026-11-30 **M6 step 5 — six club characters** (CHAR-002/002b by Codex, reviewed and integrated by Claude): men and women aged ~15–55, coach in a jacket, full shirts without branding; role colour through per-character shirt masks; each person keeps one body, coaches use Coach_A. Play Mode 0 errors, 175/175 tests. Phone check pending.
 - 2026-11-30 **M6 steps 3–4 — animated people** (DR-023): MPFB member (9.2 k tris, 1 atlas) with role-coloured clothing replaces the capsules for everyone; Quaternius UAL1 (CC0) idle/walk/sit/talk + own TT_Rally_Forehand synced to ball hits; bat in hand. Play Mode with 20 people, 0 errors, 170/170 tests. Phone fps not measured yet.
 - 2026-11-29 **M6 steps 1–2 — realistic equipment** (DR-022, visual bar approved by the user): 4 tables + separator, bench, ball basket, scorer's desk, lounge modelled in Blender (headless, scripted in `ArtSource/Equipment/scripts/`), QA'd, exported to `Art/Models/Equipment/`, used by the builder via **Trainoro → Update Equipment** (keeps materials). Fixed a builder bug that left stale meshes (KI-043). 170/170 tests.
@@ -25,7 +27,7 @@ _Last updated: 2026-11-30 (M6 step 5: six club characters via Codex)_
 - 2026-11-27 Pre-production docs, MVP, roadmap, backlog, readiness report (this folder). Global skill `game-development-director` created.
 
 ## In progress
-- **M6 — Vertical slice (art)**: steps 1–5 done (equipment, characters, animations; step 5 via Codex). Next: step 6 hall kit (Codex art + Claude builder), reception/changing room, lighting/SFX, device baseline.
+- **M6 — Vertical slice (art)**: steps 1–6 done (equipment, characters, animations, hall kit; 5–6 via Codex). Sofa sitting fixed (KI-045). CHAR-003 sportswear + staff outfits done (Codex + Claude; club coaches Coach_B, performance coaches Coach_A). Phone check 2026-11-30 (measured): 60 fps steady, GPU 12.9 ms, 211–217 draw calls, Unity 195 MB. User found torn-looking clothes / scalp showing: texture side fixed (KI-047, KI-048), mesh side fixed by Codex (CHAR-004: hidden body removed, scalps painted), and characters no longer receive the low-res sun shadows that looked like tears (KI-049). Verified in Play Mode; phone check pending. Then step 7 reception/changing room, lighting/SFX, device baseline.
 
 ## Next task
 1. **User (later):** phone check of ECO-001, M5 (SETTINGS, quality tiers, safe area), STAFF-002 and HAP-005 — fps with a full hall plus staff and bubbles (KI-038), tapping people with a finger.
@@ -58,6 +60,7 @@ _Last updated: 2026-11-30 (M6 step 5: six club characters via Codex)_
 ## Change log
 | Date | Summary |
 |---|---|
+| 2026-11-30 | M6 step 6: modular hall kit made by Codex, integrated by Claude |
 | 2026-11-30 | M6 step 5: six characters made by Codex (first handoff), reviewed and integrated |
 | 2026-11-30 | M6 steps 3–4: MPFB member with role colours + CC0/own animations replace the capsules |
 | 2026-11-29 | M6 steps 1–2: Blender tables and equipment in the game (approved look); builder mesh fix |

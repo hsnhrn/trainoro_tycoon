@@ -16,7 +16,7 @@
   "skin": "young_asian_female",
   "hair": "ponytail01",
   "clothes": "female_casualsuit02",
-  "shoes": "shoes01",
+  "shoes": "shoes05",
   "eyes": "low-poly",
   "eyebrows": "eyebrow005",
   "shirt_vertex_range": [
@@ -30,5 +30,21 @@
     "shoes": 700
   },
   "hair_width": 1.02,
-  "clothes_diffuse": "textures/clean/female_casualsuit02_diffuse.png"
+  "clothes_diffuse": "textures/clean/female_casualsuit02_diffuse.png",
+  "outfit": {
+    "top": "sports_shirt",
+    "bottom": "shorts",
+    "bottom_color": [
+      24,
+      31,
+      46
+    ],
+    "hem_fraction": 0.43
+  },
+  "scalp_root_rgb": [
+    65,
+    38,
+    25
+  ],
+  "hide_covered_skin": true
 }

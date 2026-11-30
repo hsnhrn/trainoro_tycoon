@@ -51,6 +51,14 @@ namespace Trainoro
         [Min(0), Tooltip("Members who can wait here for a free table (bench 4, lounge 8). Covers overflow above the optimal member count.")]
         public int waitingPlaces;
 
+        [Header("Seats (people in the hall)")]
+        [Tooltip("How far in front of the footprint's centre line people sit, in metres (sofa 0.3: deep seat; bench 0).")]
+        public float seatForward;
+        [Tooltip("Centre of the seating stretch along the item's length, from the footprint centre, in metres (sofa: next to the TV).")]
+        public float seatAlongOffset;
+        [Min(0), Tooltip("Length of the seating stretch in metres (0 = the whole footprint).")]
+        public float seatLength;
+
         [Header("Presentation")]
         [Tooltip("Shop picture (rendered from the prefab by the builder).")]
         public Sprite icon;

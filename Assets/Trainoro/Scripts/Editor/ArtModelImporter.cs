@@ -25,7 +25,7 @@ namespace Trainoro.EditorTools
             mi.importCameras = false;
             mi.importLights = false;
             mi.importBlendShapes = false;
-            if (assetPath.StartsWith(Folder + "Equipment/"))
+            if (assetPath.StartsWith(Folder + "Equipment/") || assetPath.StartsWith(Folder + "Hall/"))
             {
                 mi.animationType = ModelImporterAnimationType.None;
                 mi.importAnimation = false;
@@ -99,6 +99,10 @@ namespace Trainoro.EditorTools
             ti.maxTextureSize = 1024;
             ti.alphaIsTransparency = true;
             ti.mipmapEnabled = true;
+            // Hair / eyebrow cards are alpha-tested (cutoff 0.5): keep their coverage in the small mips the game camera
+            // uses, otherwise hair thins out at a distance and the scalp shows through (M6 fix, KI-047).
+            ti.mipMapsPreserveCoverage = true;
+            ti.alphaTestReferenceValue = 0.5f;
             ti.textureCompression = TextureImporterCompression.Compressed;
         }
     }

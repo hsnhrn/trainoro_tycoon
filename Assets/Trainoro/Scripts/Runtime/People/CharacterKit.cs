@@ -9,6 +9,8 @@ namespace Trainoro
         public GameObject prefab;
         /// <summary>Coach look (track jacket): preferred for coach figures, never picked for members unless nothing else is free.</summary>
         public bool coach;
+        /// <summary>Which coach this body dresses (CHAR-003: Coach_A performance coach in a tracksuit, Coach_B club coach in a polo).</summary>
+        public Trainoro.Simulation.CoachRole coachRole;
         /// <summary>Capsule shirt material → this body's material of the same role (member, visitor, squad, coach).</summary>
         public readonly Dictionary<Material, Material> materialFor = new Dictionary<Material, Material>();
 

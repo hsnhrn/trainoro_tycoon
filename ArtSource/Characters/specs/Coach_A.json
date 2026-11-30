@@ -25,11 +25,26 @@
     "clothes": 1600,
     "shoes": 700
   },
-  "lighten_jacket": true,
   "shirt_component_sizes": [
     277,
     1659,
     373
   ],
-  "clothes_diffuse": "textures/clean/male_casualsuit05_diffuse.png"
+  "clothes_diffuse": "textures/clean/male_casualsuit05_diffuse.png",
+  "outfit": {
+    "top": "jacket",
+    "bottom": "track_pants",
+    "bottom_color": [
+      29,
+      38,
+      55
+    ],
+    "hem_fraction": 0.43
+  },
+  "scalp_root_rgb": [
+    65,
+    39,
+    30
+  ],
+  "hide_covered_skin": true
 }

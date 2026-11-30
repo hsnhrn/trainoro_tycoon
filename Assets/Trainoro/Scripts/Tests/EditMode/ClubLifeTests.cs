@@ -75,6 +75,37 @@ namespace Trainoro.Tests
             Assert.AreEqual(Vector2.down, facing);
         }
 
+        [TestCase(0, 0f, -1f)]
+        [TestCase(1, -1f, 0f)]
+        [TestCase(2, 0f, 1f)]
+        [TestCase(3, 1f, 0f)]
+        public void BenchSeats_FacingFollowsTheItemRotation(int rotation, float fx, float fy)
+        {
+            var rect = rotation % 2 == 0 ? new GridRect(0, 0, 5, 1) : new GridRect(0, 0, 1, 5);
+            ClubLifeModel.BenchSeats(rect, rotation, 0f, 0f, 0f, out var facing);
+            Assert.AreEqual(fx, facing.x, 1e-4);
+            Assert.AreEqual(fy, facing.y, 1e-4);
+        }
+
+        [Test]
+        public void SofaSeats_SitForward_AndStayOnTheCushions()
+        {
+            // Lounge 3.5 × 1 m (7 × 2 cells): 0.3 m forward, 2.6 m of cushions centred 0.15 m off the footprint centre.
+            var rect = new GridRect(0, 0, 7, 2);
+            var seats = ClubLifeModel.BenchSeats(rect, 0, 0.3f, 0.15f, 2.6f, out var facing);
+            Assert.AreEqual(3, seats.Count);                         // (2.6 − 0.3) / 0.7 = 3.3 → 3
+            foreach (var s in seats) Assert.AreEqual(0.5f - 0.3f, s.y, 1e-4); // centre line 0.5 m, front is −y
+            Assert.AreEqual(1.75f + 0.15f, seats[1].x, 1e-4);          // middle seat at the cushions' centre
+            Assert.Greater(seats[0].x, 1.75f - 1.3f);                  // none past the cushions (TV end)
+            Assert.Less(seats[2].x, 1.75f + 0.15f + 1.3f);
+
+            // Turned 180°: seats mirror to the other side of the centre line and face the other way.
+            var turned = ClubLifeModel.BenchSeats(rect, 2, 0.3f, 0.15f, 2.6f, out var facing2);
+            Assert.AreEqual(Vector2.up, facing2);
+            Assert.AreEqual(0.5f + 0.3f, turned[1].y, 1e-4);
+            Assert.AreEqual(1.75f - 0.15f, turned[1].x, 1e-4);
+        }
+
         // ---------------------------------------------------------------- Staff in the hall (STAFF-002)
 
         [TestCase(0, false, 0)]

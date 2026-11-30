@@ -29,5 +29,22 @@
     "clothes": 1600,
     "shoes": 700
   },
-  "clothes_diffuse": "textures/clean/female_casualsuit01_diffuse.png"
+  "clothes_diffuse": "textures/clean/female_casualsuit01_diffuse.png",
+  "outfit": {
+    "top": "sports_shirt",
+    "bottom": "track_pants",
+    "bottom_color": [
+      28,
+      33,
+      37
+    ],
+    "hem_fraction": 0.43
+  },
+  "sock_shaft_factor": 0.25,
+  "scalp_root_rgb": [
+    18,
+    16,
+    15
+  ],
+  "hide_covered_skin": true
 }

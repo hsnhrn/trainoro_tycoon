@@ -1,4 +1,4 @@
-"""Build one CHAR-002 variant in a fresh Blender process with MPFB preferences."""
+"""Build one CHAR-003 sportswear variant in a fresh Blender process with MPFB preferences."""
 import argparse
 import importlib.util
 import json
@@ -11,6 +11,9 @@ import bpy
 import numpy as np
 import OpenImageIO as oiio
 from mathutils.bvhtree import BVHTree
+sys.path.insert(0,str(Path(__file__).resolve().parent))
+import make_sportswear
+import cloth_hair_fixes
 
 ASSETS = Path("/media/hsn548/F2BAA4BCBAA47F2B/AI_Tools/makehuman_system_assets_cc0")
 HELPERS = Path.home() / ".claude/plugins/cache/blender-agent-skills/blender-agent-skills/1.1.0/skills"
@@ -124,6 +127,20 @@ def export_part(source, rig, collection, part, settings, materials):
             if any(inside) != all(inside):
                 raise ValueError("Spec shirt range crosses a face")
             face.material_index = int(all(inside))
+    if part=='clothes' and 'shirt_component_sizes' in settings:
+        bm=bmesh.new();bm.from_mesh(mesh);layer=bm.faces.layers.int.new('garment_layer')
+        for shell in shells(bm):
+            val=1 if len(shell)==1659 else (2 if len(shell) in settings['shirt_component_sizes'] else 0)
+            for v in shell:
+                for f in v.link_faces:f[layer]=val
+        bm.to_mesh(mesh);bm.free()
+    if settings.get('outfit') and part in ('clothes','shoes'):
+        if part=='clothes':make_sportswear.alter(obj,rig,settings)
+        texture_path=make_sportswear.texture(obj,settings,write_png,shoes=part=='shoes')
+        for slot in mesh.materials:
+            for node in slot.node_tree.nodes:
+                if node.type=='TEX_IMAGE':node.image=bpy.data.images.load(str(texture_path),check_existing=True)
+    if part=='skin':cloth_hair_fixes.mark_source_scalp(obj)
     # Keep only deform weights, after the mask modifiers have consumed helper groups.
     for group in list(obj.vertex_groups):
         if group.name not in rig.data.bones:
@@ -144,6 +161,10 @@ def export_part(source, rig, collection, part, settings, materials):
     bmesh.ops.delete(bm, geom=[v for v in bm.verts if not v.link_faces], context="VERTS")
     bm.to_mesh(mesh)
     bm.free()
+    if part=='clothes' and settings.get('outfit'):
+        settings['_lining_faces_removed']=cloth_hair_fixes.hide_jacket_lining(obj) if settings['name']=='Coach_A' else 0
+        make_sportswear.remove_coplanar_internals(obj)
+        make_sportswear.transfer_weights(obj,settings['_body_weight_source'])
     source_uv = mesh.uv_layers.active
     source_uv.name = "Original"
     coords = np.empty((len(mesh.loops), 2), np.float32)
@@ -151,6 +172,12 @@ def export_part(source, rig, collection, part, settings, materials):
     x, y, w, h = RECTS[part]
     atlas = mesh.uv_layers.new(name="Atlas")
     atlas.uv.foreach_set("vector", (((x+4, y+4) + coords * (w-8, h-8)) / 1024).astype("f").ravel())
+    if part=='clothes' and settings.get('outfit'):
+        # Tinted top retains the whole top-right quarter; trousers use the free bottom-right rectangle.
+        for f in mesh.polygons:
+            if f.material_index==0:
+                for i in f.loop_indices:
+                    p=coords[i];atlas.data[i].uv=((516+p[0]*504)/1024,(4+p[1]*248)/1024)
     mesh.uv_layers.active = atlas
     atlas.active_render = True
     return obj
@@ -175,6 +202,8 @@ def fit_layers(copies, settings):
         rim = [v for v in shell if v.is_boundary]
         if not rim:
             continue
+        if settings.get('outfit',{}).get('bottom')=='shorts' and max(v.co.z for v in rim)<settings['_height']*.6:
+            continue  # Preserve the conservative skin cutoff under the new short hems.
         nearest = [(fabric.find_nearest(v.co), v) for v in rim]
         (point, _, _, distance), vertex = min(nearest, key=lambda r: r[0][3])
         if .0016 < distance < .045:
@@ -185,19 +214,22 @@ def fit_layers(copies, settings):
                 v.co += weight * delta
     bm.to_mesh(body.data)
     bm.free()
+    if settings.get('outfit'):
+        make_sportswear.seat_short_cuffs(body,suit,settings)
+        make_sportswear.seat_upper_cuffs(body,suit,settings)
     # Ease the sock shaft toward the ankle under full-length trousers.
     if suit.data.vertices and min(v.co.z for v in suit.data.vertices) < .25:
         for v in shoes.data.vertices:
             if v.co.z > .075:
-                v.co.z = .075 + .42 * (v.co.z - .075)
+                v.co.z = .075 + settings.get('sock_shaft_factor',.42) * (v.co.z - .075)
         shoes.data.update()
     skin = surface(body)
     # Seat the hairline just above the scalp.
     for v in hair.data.vertices:
         location, normal, _, distance = skin.find_nearest(v.co)
         signed = (v.co - location).dot(normal)
-        if distance < .012 and signed < .0038:
-            v.co += normal * min(.006, .0038 - signed)
+        if distance < .012 and signed < settings.get('hair_clearance_m',.0038):
+            v.co += normal * min(settings.get('hair_max_offset_m',.006),settings.get('hair_clearance_m',.0038)-signed)
     hair.data.update()
 
     # Layered MakeHuman hair uses overlapping cards with the strand pattern in
@@ -228,6 +260,7 @@ def fit_layers(copies, settings):
     bm.free()
     for v in mesh.vertices:
         v.co.x *= settings.get("hair_width", 1)
+        if v.co.y<-.02:v.co.y+=settings.get("hair_front_offset_m",0)*min(1,(-v.co.y-.02)/.06)
     for obj, key in ((brows, "brow_depth_m"), (eyes, "eye_depth_m")):
         for v in obj.data.vertices:
             v.co.y += settings.get(key, 0)
@@ -293,6 +326,9 @@ def run(spec, save, export_dir):
     review.mkdir(exist_ok=True)
     bpy.ops.object.select_all(action="SELECT")
     bpy.ops.object.delete()
+    runtime=save.parent/'work/mpfb';runtime.mkdir(parents=True,exist_ok=True)
+    prefs=bpy.context.preferences.addons.get('bl_ext.user_default.mpfb')
+    if prefs:prefs.preferences.mpfb_user_data=str(runtime)
     addon_utils.enable("bl_ext.user_default.mpfb", default_set=False)
     from bl_ext.user_default.mpfb.services.humanservice import HumanService
     from bl_ext.user_default.mpfb.services.targetservice import TargetService
@@ -311,6 +347,19 @@ def run(spec, save, export_dir):
             str(ASSETS / kind / asset / (asset+".mhclo")), body, asset_type=kind.capitalize(),
             subdiv_levels=0, material_type="MAKESKIN")
     bpy.context.view_layer.update()
+    # Full source skin for new garment weights, before applying clothing deletion masks.
+    full=body.copy();full.data=body.data.copy();bpy.context.collection.objects.link(full);activate(full)
+    if full.data.shape_keys:bpy.ops.object.shape_key_remove(all=True,apply_mix=True)
+    full.data.calc_loop_triangles();body_group=full.vertex_groups['body'].index
+    bodyids={v.index for v in full.data.vertices if any(g.group==body_group and g.weight>.5 for g in v.groups)}
+    coords=[v.co.copy() for v in full.data.vertices]
+    triangles=[tuple(t.vertices) for t in full.data.loop_triangles if all(i in bodyids for i in t.vertices)]
+    weights=[{full.vertex_groups[g.group].name:g.weight for g in v.groups if full.vertex_groups[g.group].name in original.data.bones} for v in full.data.vertices]
+    settings['_body_weight_source']=(BVHTree.FromPolygons(coords,triangles,all_triangles=True),coords,triangles,weights)
+    bpy.data.objects.remove(full,do_unlink=True)
+    settings['_height']=max(v.co.z for v in body.data.vertices)
+    settings['_neck_z']=original.data.bones['neck_01'].head_local.z
+    if settings.get('outfit'):make_sportswear.restore_legs(body,settings)
     collection = bpy.data.collections.new(name + "_Export")
     bpy.context.scene.collection.children.link(collection)
     rig = original.copy()
@@ -327,6 +376,9 @@ def run(spec, save, export_dir):
         copy = export_part(obj, rig, collection, part, settings, mats)
         copies.append(copy)
     fit_layers(copies, settings)
+    fixes=cloth_hair_fixes.hide_body(copies[0],copies[4],settings)
+    fixes.update(cloth_hair_fixes.paint_scalp(copies[0],settings,write_png))
+    fixes['lining_faces_removed']=settings.get('_lining_faces_removed',0)
     counts = {key: len(obj.data.polygons) for key, obj in zip(parts, copies)}
     for obj in sources:
         obj.hide_set(True)
@@ -345,10 +397,19 @@ def run(spec, save, export_dir):
     zmin = min((mesh.matrix_world @ v.co).z for v in mesh.data.vertices)
     rig.location.z -= zmin
     bpy.context.view_layer.update()
+    import fit_cloth_poses
+    fixes['pose_clearance']=fit_cloth_poses.fit(mesh,rig,settings)
+    extra=fixes['pose_clearance']['extra_hidden_skin_faces_removed'];counts['skin']-=extra;fixes['body_faces_removed']+=extra;fixes['body_faces_after']-=extra
+    enclosed=cloth_hair_fixes.remove_enclosed_skin_faces(mesh)
+    counts['skin']-=enclosed;fixes['body_faces_removed']+=enclosed;fixes['body_faces_after']-=enclosed;fixes['additional_enclosed_transition_faces_removed']=enclosed
+    redundant=cloth_hair_fixes.remove_hidden_skin_overlaps(mesh)
+    counts['skin']-=redundant;fixes['body_faces_removed']+=redundant;fixes['body_faces_after']-=redundant;fixes['redundant_cuff_faces_removed']=redundant
     atlas = export_dir / (name+"_Atlas.png")
     mask = export_dir / (name+"_ClothMask.png")
     check = review / (name+"_mask_check.png")
+    mask_bytes=mask.read_bytes() if mask.exists() else None
     pixels = bake(mesh, mats, atlas, mask, check)
+    if mask_bytes is not None:mask.write_bytes(mask_bytes)  # Same garment UVs and tint membership; preserve exact prior role mask.
     if not pixels:
         raise ValueError("The shirt mask is empty")
     mesh.data.uv_layers.remove(mesh.data.uv_layers["Original"])
@@ -372,14 +433,31 @@ def run(spec, save, export_dir):
     result = exporter.run(preset="unity_skeletal", objects=[name], out=str(fbx), no_anim=True)
     if not result["ok"]:
         raise RuntimeError(result)
-    return dict(name=name, tris=counts, total=sum(counts.values()), materials=len(mesh.material_slots),
+    sys.path.insert(0,str(HELPERS/'blender-asset-qa/scripts'))
+    import qa_check
+    qa=qa_check.run(objects=[mesh.name],profile='game')
+    (review/(name+'_qa.json')).write_text(json.dumps(qa,indent=2))
+    weight_error=max(abs(sum(g.weight for g in v.groups)-1) for v in mesh.data.vertices)
+    result=dict(name=name, tris=counts, total=sum(counts.values()), materials=len(mesh.material_slots),
                 bones=len(rig.data.bones), max_weights=max(len(v.groups) for v in mesh.data.vertices),
                 height_m=mesh.dimensions.z, mask_pixels=pixels,
-                files=[str(p) for p in (save, fbx, atlas, mask, check)])
+                files=[str(p) for p in (save, fbx, atlas, mask, check)],
+                fixes=fixes,weight_sum_max_error=weight_error,qa_pass=qa['pass'],qa_errors=qa['errors'],qa_warnings=qa['warnings'])
+    (review/(name+'_build.json')).write_text(json.dumps(result,indent=2))
+    assert result['total']<=10000 and result['materials']==1 and result['bones']==53
+    assert result['max_weights']<=4 and weight_error<1e-5
+    assert qa['pass'],qa['errors']
+    return result
 
 
 if __name__ == "__main__":
-    parser = argparse.ArgumentParser()
-    for option in ("spec", "save", "export_dir"):
-        parser.add_argument("--"+option, required=True)
-    print("@@JSON@@" + json.dumps(run(**vars(parser.parse_args(sys.argv[sys.argv.index("--")+1:])))))
+    try:
+        parser=argparse.ArgumentParser()
+        for option in ('spec','save','export_dir'):parser.add_argument('--'+option,required=True)
+        print('@@JSON@@'+json.dumps(run(**vars(parser.parse_args(sys.argv[sys.argv.index('--')+1:])))))
+        sys.stdout.flush();sys.stderr.flush()
+        import os
+        os._exit(0)
+    except Exception:
+        import traceback,os
+        traceback.print_exc();sys.stdout.flush();sys.stderr.flush();os._exit(1)

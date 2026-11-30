@@ -1,0 +1,54 @@
+{
+  "name": "Coach_B",
+  "macro": {
+    "gender": 0,
+    "age": 0.58,
+    "muscle": 0.55,
+    "weight": 0.5,
+    "height": 0.52,
+    "proportions": 0.6,
+    "race": {
+      "african": 0.05,
+      "asian": 0.05,
+      "caucasian": 0.9
+    }
+  },
+  "skin": "middleage_caucasian_female",
+  "hair": "braid01",
+  "clothes": "female_casualsuit01",
+  "shoes": "shoes05",
+  "eyes": "low-poly",
+  "eyebrows": "eyebrow007",
+  "shirt_vertex_range": [
+    0,
+    1311
+  ],
+  "budgets": {
+    "skin": 5200,
+    "hair": 1300,
+    "clothes": 1600,
+    "shoes": 700
+  },
+  "clothes_diffuse": "textures/clean/female_casualsuit01_diffuse.png",
+  "outfit": {
+    "top": "polo",
+    "bottom": "track_pants",
+    "bottom_color": [
+      24,
+      30,
+      42
+    ],
+    "hem_fraction": 0.43
+  },
+  "eye_depth_m": 0.0015,
+  "hair_clearance_m": 0.006,
+  "hair_max_offset_m": 0.01,
+  "sock_shaft_factor": 0.25,
+  "hair_front_offset_m": -0.006,
+  "scalp_root_rgb": [
+    22,
+    18,
+    18
+  ],
+  "hide_covered_skin": true
+}

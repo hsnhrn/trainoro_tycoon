@@ -31,5 +31,21 @@
   },
   "grey_hair": true,
   "brow_depth_m": -0.0014,
-  "clothes_diffuse": "textures/clean/male_casualsuit06_diffuse.png"
+  "clothes_diffuse": "textures/clean/male_casualsuit06_diffuse.png",
+  "outfit": {
+    "top": "sports_shirt",
+    "bottom": "track_pants",
+    "bottom_color": [
+      24,
+      32,
+      45
+    ],
+    "hem_fraction": 0.43
+  },
+  "scalp_root_rgb": [
+    65,
+    66,
+    65
+  ],
+  "hide_covered_skin": true
 }

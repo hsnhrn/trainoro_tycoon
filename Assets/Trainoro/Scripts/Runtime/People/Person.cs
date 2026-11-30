@@ -47,6 +47,8 @@ namespace Trainoro
         bool IsCharacter => _anim != null;
         /// <summary>This figure wears the coach look (track jacket); the director prefers it for coaches.</summary>
         public bool IsCoachBody => _character != null && _character.coach;
+        /// <summary>Coach type this body is dressed for (meaningful only when <see cref="IsCoachBody"/>).</summary>
+        public Trainoro.Simulation.CoachRole CoachBodyRole => _character != null ? _character.coachRole : default;
 
         /// <summary>
         /// Builds the figure: the skinned character from <paramref name="kit"/> when given (M6), otherwise the capsule
@@ -75,6 +77,9 @@ namespace Trainoro
                 foreach (var r in ch.GetComponentsInChildren<Renderer>(true))
                 {
                     r.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
+                    // Low-res (mobile) sun-shadow edges from walls / doorway made jagged patches on backs and shoulders
+                    // that looked like torn clothes (KI-049): people are lit, not shadowed.
+                    r.receiveShadows = false;
                     if (r is SkinnedMeshRenderer) body = r;
                 }
                 var hand = anim.isHuman ? anim.GetBoneTransform(HumanBodyBones.RightHand) : null;

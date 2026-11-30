@@ -104,20 +104,36 @@ namespace Trainoro
             b = centre + axis * half;
         }
 
-        /// <summary>Seat positions along a bench (sitting point) and the side people face.</summary>
-        public static List<Vector2> BenchSeats(GridRect bench, out Vector2 facing)
+        /// <summary>Seat positions along a bench (sitting point) and the side people face (unrotated, whole length).</summary>
+        public static List<Vector2> BenchSeats(GridRect bench, out Vector2 facing) => BenchSeats(bench, 0, 0f, 0f, 0f, out facing);
+
+        /// <summary>
+        /// Seat positions (sitting point, hall metres) on a seat item and the side people face. At rotation 0 the item's
+        /// length runs along +X and its front faces −Y (grid down); each quarter turn rotates like the view (yaw +90°).
+        /// <paramref name="forward"/> moves the seats towards the front (deep seats: the sitting pose's feet are ~0.2 m in
+        /// front of the seat point and must clear the furniture); <paramref name="alongOffset"/> / <paramref name="seatLength"/>
+        /// limit the seats to part of the length (sofa next to a TV). 0 = whole length.
+        /// </summary>
+        public static List<Vector2> BenchSeats(GridRect bench, int rotation, float forward, float alongOffset, float seatLength, out Vector2 facing)
         {
             float cs = HallLayout.CellSize;
             var centre = new Vector2((bench.x + bench.w * 0.5f) * cs, (bench.y + bench.h * 0.5f) * cs);
-            bool alongX = bench.w >= bench.h;
-            float length = (alongX ? bench.w : bench.h) * cs;
+            int r = ((rotation % 4) + 4) % 4;
+            var axis = Turn(Vector2.right, r);
+            facing = Turn(Vector2.down, r);
+            float length = seatLength > 0f ? seatLength : Mathf.Max(bench.w, bench.h) * cs;
             int count = Mathf.Max(1, Mathf.FloorToInt((length - 0.3f) / SeatSpacing));
-            var axis = alongX ? Vector2.right : Vector2.up;
-            facing = alongX ? Vector2.down : Vector2.left;
             var seats = new List<Vector2>(count);
-            float start = -(count - 1) * SeatSpacing * 0.5f;
-            for (int i = 0; i < count; i++) seats.Add(centre + axis * (start + i * SeatSpacing));
+            float start = alongOffset - (count - 1) * SeatSpacing * 0.5f;
+            for (int i = 0; i < count; i++) seats.Add(centre + facing * forward + axis * (start + i * SeatSpacing));
             return seats;
+        }
+
+        /// <summary>Quarter turns as the view's yaw (+90° about Y): (x, y) → (y, −x) per turn on the hall grid.</summary>
+        static Vector2 Turn(Vector2 v, int quarterTurns)
+        {
+            for (int i = 0; i < quarterTurns; i++) v = new Vector2(v.y, -v.x);
+            return v;
         }
     }
 }
