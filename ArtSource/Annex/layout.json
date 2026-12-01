@@ -1,0 +1,251 @@
+{
+  "coordinate_system": {
+    "axes": "X east, Z north, Y up",
+    "floor_y": 0,
+    "front": "local Blender -Y",
+    "wall_uv0": "metres",
+    "floor_uv": "game x/2,z/2; 2m repeat"
+  },
+  "items": [
+    {
+      "model": "Annex_Wall_Window",
+      "x": -17,
+      "z": -6,
+      "front": "+x"
+    },
+    {
+      "model": "Annex_Entrance",
+      "x": -17,
+      "z": -4,
+      "front": "+x"
+    },
+    {
+      "model": "Annex_Wall_Plain",
+      "x": -17,
+      "z": -2,
+      "front": "+x"
+    },
+    {
+      "model": "Annex_Wall_Plain",
+      "x": -17,
+      "z": 0,
+      "front": "+x"
+    },
+    {
+      "model": "Annex_Wall_Window",
+      "x": -17,
+      "z": 2,
+      "front": "+x"
+    },
+    {
+      "model": "Annex_Wall_Window",
+      "x": -17,
+      "z": 4,
+      "front": "+x"
+    },
+    {
+      "model": "Annex_Wall_Plain",
+      "x": -17,
+      "z": 6,
+      "front": "+x"
+    },
+    {
+      "model": "Annex_Wall_Plain",
+      "x": -16,
+      "z": 7,
+      "front": "-z"
+    },
+    {
+      "model": "Annex_Wall_Window",
+      "x": -16,
+      "z": -7,
+      "front": "+z"
+    },
+    {
+      "model": "Annex_Partition",
+      "x": -16,
+      "z": 1,
+      "front": "-z"
+    },
+    {
+      "model": "Annex_Wall_Window",
+      "x": -14,
+      "z": 7,
+      "front": "-z"
+    },
+    {
+      "model": "Annex_Wall_Plain",
+      "x": -14,
+      "z": -7,
+      "front": "+z"
+    },
+    {
+      "model": "Annex_Partition_Door",
+      "x": -14,
+      "z": 1,
+      "front": "-z"
+    },
+    {
+      "model": "Annex_Wall_Plain",
+      "x": -12,
+      "z": 7,
+      "front": "-z"
+    },
+    {
+      "model": "Annex_Wall_Plain",
+      "x": -12,
+      "z": -7,
+      "front": "+z"
+    },
+    {
+      "model": "Annex_Partition",
+      "x": -12,
+      "z": 1,
+      "front": "-z"
+    },
+    {
+      "model": "Annex_Corner",
+      "x": -17,
+      "z": -7,
+      "front": "+z"
+    },
+    {
+      "model": "Annex_Corner",
+      "x": -17,
+      "z": 7,
+      "front": "+x"
+    },
+    {
+      "model": "ReceptionDesk",
+      "x": -13.6,
+      "z": -5.7,
+      "front": "+z"
+    },
+    {
+      "model": "WaitingChairs",
+      "x": -11.45,
+      "z": -3.45,
+      "front": "-x"
+    },
+    {
+      "model": "TrophyCabinet",
+      "x": -11.25,
+      "z": -5.65,
+      "front": "-x"
+    },
+    {
+      "model": "NoticeBoard",
+      "x": -14.4,
+      "z": -6.98,
+      "front": "+z"
+    },
+    {
+      "model": "Sign_Reception",
+      "x": -12,
+      "z": -6.98,
+      "front": "+z"
+    },
+    {
+      "model": "PlantPot",
+      "x": -16.5,
+      "z": -6.5,
+      "front": "+z"
+    },
+    {
+      "model": "DoorMat",
+      "x": -16.35,
+      "z": -4.14,
+      "front": "+x"
+    },
+    {
+      "model": "LockerBank",
+      "x": -16.7,
+      "z": 5.7,
+      "front": "+x"
+    },
+    {
+      "model": "LockerBank",
+      "x": -15.6,
+      "z": 6.7,
+      "front": "-z"
+    },
+    {
+      "model": "LockerBank",
+      "x": -12.5,
+      "z": 6.7,
+      "front": "-z"
+    },
+    {
+      "model": "ChangingBench",
+      "x": -15.3,
+      "z": 3.9,
+      "front": "+x"
+    },
+    {
+      "model": "ChangingBench",
+      "x": -12.7,
+      "z": 3.9,
+      "front": "-x"
+    },
+    {
+      "model": "CoatRail",
+      "x": -11.02,
+      "z": 4,
+      "front": "-x"
+    },
+    {
+      "model": "Sign_Changing",
+      "x": -15.1,
+      "z": 1.11,
+      "front": "+z"
+    }
+  ],
+  "walking_paths": [
+    {
+      "name": "entrance_to_hall",
+      "width": 1.5,
+      "points": [
+        [
+          -17,
+          -4.14
+        ],
+        [
+          -15.25,
+          -4.14
+        ],
+        [
+          -13.0,
+          -1.0
+        ],
+        [
+          -11,
+          0
+        ]
+      ]
+    },
+    {
+      "name": "foyer_to_changing",
+      "width": 1.5,
+      "points": [
+        [
+          -13,
+          -1
+        ],
+        [
+          -14,
+          -0.2
+        ],
+        [
+          -14,
+          1
+        ]
+      ],
+      "door_clear_width": 0.9
+    }
+  ],
+  "notes": [
+    "Mounting props have floor-level pivots; do not add height offset.",
+    "No annex wall at x=-11 and no ceiling. Hall geometry is preview only.",
+    "Partition doorway narrows to the specified 0.9m. Entrance leaves 71 (approximately 70) and 90 degrees inward."
+  ]
+}

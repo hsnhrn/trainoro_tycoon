@@ -20,6 +20,7 @@ Status values: `Ready` · `In progress (Codex)` · `Done (Codex), awaiting Claud
 | [ART-001](ART-001_HallKit.md) | Modular sports-hall kit: walls, windows, door, ceiling lights, textures | Integrated |
 | [CHAR-003](CHAR-003_SportsAndStaffClothes.md) | Sportswear for members, tracksuit / polo for the two coach types | Integrated |
 | [CHAR-004](CHAR-004_ClothAndHairFixes.md) | Fix skin showing through clothes (walk/idle poses) and scalp under hair | Integrated |
+| [ART-003](ART-003_ReceptionAndChangingRoom.md) | Entrance annex: reception / foyer + changing room, props, layout.json | Integrated |
 
 ## Template
 ```markdown

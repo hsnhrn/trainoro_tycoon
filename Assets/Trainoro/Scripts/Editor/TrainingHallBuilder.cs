@@ -108,6 +108,7 @@ namespace Trainoro.EditorTools
             SetupEnvironment();
             SetupCamera();
             SetupGameSystems(hall, catalog);
+            ApplyAnnex(root.transform); // M6 ART-003: entrance annex west of the hall (no-op without the kit)
 
             var scene = SceneManager.GetActiveScene();
             EditorSceneManager.MarkSceneDirty(scene);

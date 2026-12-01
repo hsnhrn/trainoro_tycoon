@@ -1,10 +1,11 @@
 # Project Status
-_Last updated: 2026-11-30 (M6 step 6: modular hall kit via Codex)_
+_Last updated: 2026-12-01 (M6 step 7: entrance annex integrated)_
 
 **Phase:** 2 — Technical foundations
-**Milestone:** M0 partial · M1–M3b done · M4 done (core loop complete) · ECO-001 done · **M5 — Mobile prototype done** (UI-003 moved later) · STAFF-002 done · HAP-003 done · HAP-005 done · HAP-006 done · **M6 in progress** (steps 1–4 done)
+**Milestone:** M0 partial · M1–M3b done · M4 done (core loop complete) · ECO-001 done · **M5 — Mobile prototype done** (UI-003 moved later) · STAFF-002 done · HAP-003 done · HAP-005 done · HAP-006 done · **M6 in progress** (steps 1–7 done)
 
 ## Done
+- 2026-12-01 **M6 step 7 — entrance annex** (ART-003 by Codex, reviewed and integrated by Claude): glass entrance, reception / foyer (desk, waiting chairs, trophy cabinet, notice board, plant) and changing room (lockers, benches, coat rail) west of the hall, built from Codex's `layout.json` (`AnnexBuilder`). People now walk in through the glass doors and leave the same way; hall door fully open. 7.2k tris in 14 merged meshes. Play Mode 0 errors, 181/181 tests. Phone (measured, ~45 s): 59.9 fps, GPU 12.5–13.9 ms, 230–281 draw calls, Unity 217 MB, 0 errors, thermal 0.
 - 2026-11-30 **Sportswear + staff outfits** (CHAR-003 by Codex, integrated by Claude): members in sports shirts, shorts / track pants and trainers; performance coach Coach_A in jacket + track pants; new club coach Coach_B in polo + track pants. Sofa sitting fixed (KI-045). 181/181 tests, Play Mode 0 errors.
 - 2026-11-30 **M6 step 6 — modular hall kit** (ART-001 by Codex, integrated by Claude): textured block walls with padded wainscot, window wall, double doors, open at the top (ceiling and hanging lights removed at the user's request: they blocked the camera view); same layout, colliders and camera see-through; 2.1k tris in 5 merged meshes. Play Mode 0 errors, 175/175 tests. Phone fps pending.
 - 2026-11-30 **M6 step 5 — six club characters** (CHAR-002/002b by Codex, reviewed and integrated by Claude): men and women aged ~15–55, coach in a jacket, full shirts without branding; role colour through per-character shirt masks; each person keeps one body, coaches use Coach_A. Play Mode 0 errors, 175/175 tests. Phone check pending.
@@ -27,7 +28,7 @@ _Last updated: 2026-11-30 (M6 step 6: modular hall kit via Codex)_
 - 2026-11-27 Pre-production docs, MVP, roadmap, backlog, readiness report (this folder). Global skill `game-development-director` created.
 
 ## In progress
-- **M6 — Vertical slice (art)**: steps 1–6 done (equipment, characters, animations, hall kit; 5–6 via Codex). Sofa sitting fixed (KI-045). CHAR-003 sportswear + staff outfits done (Codex + Claude; club coaches Coach_B, performance coaches Coach_A). Phone check 2026-11-30 (measured): 60 fps steady, GPU 12.9 ms, 211–217 draw calls, Unity 195 MB. User found torn-looking clothes / scalp showing: texture side fixed (KI-047, KI-048), mesh side fixed by Codex (CHAR-004: hidden body removed, scalps painted), and characters no longer receive the low-res sun shadows that looked like tears (KI-049). Verified in Play Mode; phone check pending. Then step 7 reception/changing room, lighting/SFX, device baseline.
+- **M6 — Vertical slice (art)**: steps 1–7 done (equipment, characters, animations, hall kit, entrance annex; 5–7 via Codex). Sofa sitting fixed (KI-045). CHAR-003 sportswear + staff outfits done (Codex + Claude; club coaches Coach_B, performance coaches Coach_A). Phone check 2026-11-30 (measured): 60 fps steady, GPU 12.9 ms, 211–217 draw calls, Unity 195 MB. User found torn-looking clothes / scalp showing: texture side fixed (KI-047, KI-048), mesh side fixed by Codex (CHAR-004: hidden body removed, scalps painted), and characters no longer receive the low-res sun shadows that looked like tears (KI-049). Verified in Play Mode; phone check pending. Step 7 reception/changing room **done 2026-12-01** ([ART-003](Handoffs/ART-003_ReceptionAndChangingRoom.md)): built from `layout.json`; people enter and leave through the annex entrance. Changing-room visits (members using lockers/benches) are not coded yet. Then lighting/SFX, device baseline.
 
 ## Next task
 1. **User (later):** phone check of ECO-001, M5 (SETTINGS, quality tiers, safe area), STAFF-002 and HAP-005 — fps with a full hall plus staff and bubbles (KI-038), tapping people with a finger.

@@ -117,7 +117,8 @@ namespace Trainoro
         readonly Dictionary<int, TableSlot> _tables = new Dictionary<int, TableSlot>();
         readonly List<Seat> _seats = new List<Seat>();
         Sprite[] _moodSprites;
-        Vector3 _door;
+        Vector3 _door;      // just inside the hall door (reachability checks)
+        Vector3 _entrance;  // where people appear and leave: the annex entrance (M6 ART-003), else the hall door
         float _nextSpawn, _nextRefresh, _nextSquadSpawn;
         readonly List<CoachWalker> _walkers = new List<CoachWalker>();
         readonly List<StandSpot> _standSpots = new List<StandSpot>();
@@ -152,6 +153,7 @@ namespace Trainoro
             BakeNavMesh();
             _door = _hall.transform.TransformPoint(_hall.gridOrigin + new Vector3(0.6f, 0f, _hall.gridSize.y * HallLayout.CellSize * 0.5f));
             if (NavMesh.SamplePosition(_door, out var hit, 2f, NavMesh.AllAreas)) _door = hit.position;
+            _entrance = FindEntrance();
             _peopleRoot = new GameObject("People").transform;
             _peopleRoot.SetParent(transform, false);
             _squadShirt = Tinted(memberShirt, new Color(0.2f, 0.45f, 0.95f), "SquadShirt");
@@ -217,6 +219,23 @@ namespace Trainoro
         void OnLayoutChanged(PlacedItem _) => _layoutDirty = true;
         void MarkDirty() => _layoutDirty = true;
 
+        const string AnnexEntrancePath = "Annex/EntrancePoint";
+        const float AnnexWestX = -17f; // annex west wall (hall-local), see AnnexBuilder
+
+        /// <summary>
+        /// The annex entrance if it's built and connected to the hall door on the NavMesh; otherwise the hall door
+        /// (scenes without the annex, or a blocked route).
+        /// </summary>
+        Vector3 FindEntrance()
+        {
+            var point = _hall.transform.Find(AnnexEntrancePath);
+            if (point == null || !NavMesh.SamplePosition(point.position, out var hit, 1f, NavMesh.AllAreas)) return _door;
+            if (NavMesh.CalculatePath(hit.position, _door, NavMesh.AllAreas, _path) && _path.status == NavMeshPathStatus.PathComplete)
+                return hit.position;
+            Debug.LogWarning("[Trainoro] Annex entrance isn't connected to the hall door on the NavMesh: people use the hall door.");
+            return _door;
+        }
+
         /// <summary>Walkable area from the hall shell only (equipment carves itself out with NavMeshObstacles).</summary>
         void BakeNavMesh()
         {
@@ -229,6 +248,13 @@ namespace Trainoro
             _surface.size = new Vector3(_hall.gridSize.x * HallLayout.CellSize + 0.6f, 3f, _hall.gridSize.y * HallLayout.CellSize + 0.6f);
             _surface.useGeometry = NavMeshCollectGeometry.PhysicsColliders;
             _surface.layerMask = ~0;
+            // The entrance annex (west of the hall) is walkable too: stretch the volume over it.
+            if (_hall.transform.Find(AnnexEntrancePath) != null)
+            {
+                float maxX = _surface.center.x + _surface.size.x / 2f, minX = AnnexWestX - 0.3f;
+                _surface.center = new Vector3((minX + maxX) / 2f, _surface.center.y, _surface.center.z);
+                _surface.size = new Vector3(maxX - minX, _surface.size.y, _surface.size.z);
+            }
             // Only the shell: temporarily hide placed equipment so it isn't baked in (it carves at runtime instead).
             var equipment = _hall.transform.Find("Equipment");
             bool was = equipment != null && equipment.gameObject.activeSelf;
@@ -348,7 +374,7 @@ namespace Trainoro
         void SpawnPair(FacilityState f)
         {
             var a = FreePerson(); if (a == null) return;
-            a.Spawn(_door, false, memberShirt); // reserve before picking the second
+            a.Spawn(_entrance, false, memberShirt); // reserve before picking the second
             var b = FreePerson();
             if (b == null) { a.Despawn(); return; }
 
@@ -356,8 +382,8 @@ namespace Trainoro
             a.Owner = b.Owner = pair;
             float visitorShare = ClubLifeModel.VisitorShare(f.Members, f.LastDayVisitors);
             bool visitors = Random.value < visitorShare;
-            a.Spawn(_door, visitors, visitors ? visitorShirt : memberShirt);
-            b.Spawn(_door, visitors, visitors ? visitorShirt : memberShirt);
+            a.Spawn(_entrance, visitors, visitors ? visitorShirt : memberShirt);
+            b.Spawn(_entrance, visitors, visitors ? visitorShirt : memberShirt);
             a.Owner = b.Owner = pair;
 
             Name(a); Name(b);
@@ -383,7 +409,7 @@ namespace Trainoro
                 p.WalkTo(_insideDoor, q =>
                 {
                     q.NextReasonTime = q.NextBubbleTime = 0f; // say why, then go
-                    q.WalkTo(_door, r => r.Despawn(), leaving: true);
+                    q.WalkTo(_entrance, r => r.Despawn(), leaving: true);
                 });
         }
 
@@ -498,7 +524,7 @@ namespace Trainoro
             {
                 if (pair.table != null && pair.table.coachAt == pair.coach) pair.table.coachAt = null;
                 pair.coach.StandUp();
-                pair.coach.WalkTo(_door, q => q.Despawn(), leaving: true);
+                pair.coach.WalkTo(_entrance, q => q.Despawn(), leaving: true);
             }
             if (pair.table != null)
             {
@@ -509,7 +535,7 @@ namespace Trainoro
             foreach (var p in new[] { pair.a, pair.b })
             {
                 p.StandUp();
-                p.WalkTo(_door, q => q.Despawn(), leaving: true);
+                p.WalkTo(_entrance, q => q.Despawn(), leaving: true);
             }
         }
 
@@ -577,10 +603,10 @@ namespace Trainoro
             var table = FreeTable();
             if (table == null) return; // squad doesn't queue on benches
             var a = FreePerson(); if (a == null) return;
-            a.Spawn(_door, false, _squadShirt);
+            a.Spawn(_entrance, false, _squadShirt);
             var b = FreePerson(coach: lone, CoachRole.Performance);
             if (b == null) { a.Despawn(); return; }
-            b.Spawn(_door, false, lone ? _coachShirt : _squadShirt); // a lone player trains with the coach
+            b.Spawn(_entrance, false, lone ? _coachShirt : _squadShirt); // a lone player trains with the coach
             var pair = new Pair { a = a, b = b, since = Time.time, squad = true };
             a.Owner = b.Owner = pair;
             AssignSquad(a);
@@ -592,7 +618,7 @@ namespace Trainoro
                 var c = FreePerson(coach: true, CoachRole.Performance);
                 if (c != null)
                 {
-                    c.Spawn(_door, false, _coachShirt);
+                    c.Spawn(_entrance, false, _coachShirt);
                     c.SetBatVisible(false);
                     AssignCoach(c, CoachRole.Performance);
                     pair.coach = c;
@@ -661,7 +687,7 @@ namespace Trainoro
                 LeaveTable(w);
                 w.leaving = true;
                 w.p.StandUp();
-                w.p.WalkTo(_door, q => q.Despawn(), leaving: true);
+                w.p.WalkTo(_entrance, q => q.Despawn(), leaving: true);
                 active--;
             }
             if (active < wanted)
@@ -669,7 +695,7 @@ namespace Trainoro
                 var p = FreePerson(coach: true, CoachRole.Club);
                 if (p != null)
                 {
-                    p.Spawn(_door, false, _coachShirt);
+                    p.Spawn(_entrance, false, _coachShirt);
                     p.SetBatVisible(false);
                     AssignCoach(p, CoachRole.Club);
                     var walker = new CoachWalker { p = p };
