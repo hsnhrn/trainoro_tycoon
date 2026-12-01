@@ -130,3 +130,8 @@ _2026-11-30_ · **Context:** the capsule people (DR-014) are replaced by the MPF
 - **Date:** 2026-12-01 · **Status:** accepted (Claude, routine; follows DR-022)
 - **Decision:** People appear and leave at `Annex/EntrancePoint` on the entrance door mat. Reachability and slot checks still use the point inside the hall door. If the annex is missing or not connected on the NavMesh, people use the hall door as before. The annex is built from `ArtSource/Annex/layout.json` as delivered: no placement copies in code. Walking uses invisible box colliders, not the visual meshes. The hall door's closed leaf is removed in Unity, and the ART-001 source is not edited.
 - **Why:** this keeps the hall's slot / crowding logic unchanged, and art can be re-laid out by Codex without code changes. Cost: arrivals take ~7 s longer (≈ 8.6 m walk).
+
+## DR-025: M6 changing room — a visual stop on the way, not a mechanic
+- **Date:** 2026-12-01 · **Status:** accepted (Claude, routine; DR-022 keeps the annex visual only)
+- **Decision:** A changing-room visit is an *errand* on `Person`: planned before the next walk, done first (walk → sit / stand at the spot for a few seconds, scaled by game speed), then the person walks on to whatever the director last asked for. The director never waits for it. Chances and durations live in `ChangingRoomSettings` on `ClubLifeDirector`; spots come from markers the annex builder places from Codex's layout. No effect on money, happiness or crowding; moods treat a person in the changing room as walking, not waiting.
+- **Why:** the table / bench / standing logic stays untouched (errands can't strand a pair), it's tunable in the inspector, and a changed layout from Codex needs no code. Cost: arrivals take ~10–20 s longer to reach their table.

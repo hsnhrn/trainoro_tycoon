@@ -38,6 +38,27 @@ namespace Trainoro
         float _bubbleUntil, _swingUntil, _bobPhase, _baseSpeed = 1.3f;
         Quaternion _faceRotation;
         bool _face;
+
+        // ---- Changing-room stop (M6 step 8): an errand done before the next walk the director asks for.
+        /// <summary>A short stop on the way (changing room): sit on <see cref="spot"/> or stand there facing <see cref="facing"/>.</summary>
+        public sealed class Errand
+        {
+            public Vector3 approach, spot, facing;
+            public bool sit;
+            public float seconds;
+            /// <summary>Frees the spot (called once when the errand ends, is cancelled or the figure despawns).</summary>
+            public Action release;
+        }
+        enum ErrandPhase { None, Pending, Going, Doing }
+        Errand _errand;
+        ErrandPhase _errandPhase;
+        float _errandLeft, _errandSince, _speedFactor = 1f;
+        Vector3 _nextTarget;
+        Action<Person> _nextArrived;
+        bool _nextLeaving, _hasNext, _batBeforeErrand;
+        const float ErrandGiveUpSeconds = 45f;
+        /// <summary>Planned, on the way to, or busy with a changing-room stop.</summary>
+        public bool OnErrand => _errandPhase != ErrandPhase.None;
         // M6 skinned character (null = capsule placeholder)
         CharacterKit _kit;
         CharacterBody _character;
@@ -151,6 +172,7 @@ namespace Trainoro
 
         public void Spawn(Vector3 at, bool visitor, Material shirt)
         {
+            CancelErrand();
             IsVisitor = visitor;
             SetShirt(shirt);
             gameObject.SetActive(true);
@@ -179,7 +201,81 @@ namespace Trainoro
         /// <summary>World point at chest height, for tap picking.</summary>
         public Vector3 PickPoint => transform.position + Vector3.up * 1.1f;
 
+        /// <summary>
+        /// Walks to <paramref name="target"/>. With an errand planned, the person first does the errand and then walks on;
+        /// a new target given meanwhile replaces the one after the errand.
+        /// </summary>
         public void WalkTo(Vector3 target, Action<Person> onArrived, bool leaving = false)
+        {
+            if (OnErrand)
+            {
+                _nextTarget = target; _nextArrived = onArrived; _nextLeaving = leaving; _hasNext = true;
+                if (_errandPhase == ErrandPhase.Pending)
+                {
+                    _errandPhase = ErrandPhase.Going;
+                    _errandSince = Time.time;
+                    Walk(_errand.approach, ArrivedAtErrand, false);
+                }
+                return;
+            }
+            Walk(target, onArrived, leaving);
+        }
+
+        /// <summary>Plans a stop before the next walk. False if one is already planned (or the figure isn't in use).</summary>
+        public bool PlanErrand(Errand errand)
+        {
+            if (errand == null || OnErrand || Current == State.Pooled) return false;
+            _errand = errand;
+            _errandPhase = ErrandPhase.Pending;
+            _hasNext = false;
+            return true;
+        }
+
+        /// <summary>Drops the errand (spot freed). A person busy with it stands up; the walk after it is forgotten.</summary>
+        public void CancelErrand()
+        {
+            if (!OnErrand) return;
+            var release = _errand.release;
+            bool busy = _errandPhase == ErrandPhase.Doing;
+            if (busy) _bat.gameObject.SetActive(_batBeforeErrand);
+            _errand = null;
+            _errandPhase = ErrandPhase.None;
+            _hasNext = false;
+            _nextArrived = null;
+            release?.Invoke();
+            if (busy) GetUp();
+        }
+
+        void ArrivedAtErrand(Person _)
+        {
+            _errandPhase = ErrandPhase.Doing;
+            _errandLeft = _errand.seconds;
+            _batBeforeErrand = _bat.gameObject.activeSelf; // hands are busy: bat away while changing
+            _bat.gameObject.SetActive(false);
+            if (_errand.sit) { Sit(_errand.spot, _errand.facing); return; }
+            if (_agent.enabled && _agent.isOnNavMesh) _agent.isStopped = true;
+            var dir = new Vector3(_errand.facing.x, 0f, _errand.facing.z);
+            if (dir.sqrMagnitude > 0.001f) { _faceRotation = Quaternion.LookRotation(dir, Vector3.up); _face = true; }
+            Current = State.Waiting;
+        }
+
+        void FinishErrand()
+        {
+            if (_errandPhase == ErrandPhase.Doing) _bat.gameObject.SetActive(_batBeforeErrand);
+            var release = _errand.release;
+            _errand = null;
+            _errandPhase = ErrandPhase.None;
+            release?.Invoke();
+            GetUp();
+            _face = false;
+            if (!_hasNext) return;
+            _hasNext = false;
+            var cb = _nextArrived;
+            _nextArrived = null;
+            Walk(_nextTarget, cb, _nextLeaving);
+        }
+
+        void Walk(Vector3 target, Action<Person> onArrived, bool leaving)
         {
             if (!_agent.enabled) { _agent.enabled = true; _agent.Warp(transform.position); }
             _visual.localPosition = Vector3.zero;
@@ -206,7 +302,14 @@ namespace Trainoro
             Current = State.Sitting;
         }
 
+        /// <summary>Stands up from a bench. Ignored while on the way to or busy with an errand (it ends by itself).</summary>
         public void StandUp()
+        {
+            if (_errandPhase == ErrandPhase.Going || _errandPhase == ErrandPhase.Doing) return;
+            GetUp();
+        }
+
+        void GetUp()
         {
             _visual.localScale = Vector3.one;
             _visual.localPosition = Vector3.zero;
@@ -256,6 +359,7 @@ namespace Trainoro
 
         public void SetSpeedFactor(float factor)
         {
+            _speedFactor = Mathf.Max(0f, factor); // errands keep their clock while sitting (agent off)
             if (!_agent.enabled) return;
             _agent.speed = _baseSpeed * Mathf.Max(0.01f, factor);
             bool paused = factor <= 0f;
@@ -264,6 +368,7 @@ namespace Trainoro
 
         public void Despawn()
         {
+            CancelErrand();
             _onArrived = null;
             _visual.localScale = Vector3.one;
             _visual.localPosition = Vector3.zero;
@@ -297,6 +402,13 @@ namespace Trainoro
 
             if (_bubble.enabled && t > _bubbleUntil) _bubble.enabled = false;
 
+            if (_errandPhase == ErrandPhase.Doing)
+            {
+                _errandLeft -= Time.deltaTime * _speedFactor;
+                if (_errandLeft <= 0f) FinishErrand();
+            }
+            else if (_errandPhase == ErrandPhase.Going && t - _errandSince > ErrandGiveUpSeconds) FinishErrand(); // couldn't get there
+
             // Leaving people only need to reach the doorway (several aim at the same point and would jostle forever).
             float arriveWithin = Current == State.Leaving ? 0.8f : Mathf.Max(0.12f, _agent.stoppingDistance);
             if ((Current == State.Walking || Current == State.Leaving) && onMesh && !_agent.pathPending
@@ -313,7 +425,9 @@ namespace Trainoro
         void Animate(bool onMesh, bool moving)
         {
             int want;
-            if (Current == State.Sitting) want = CharacterKit.Sit;
+            if (_errandPhase == ErrandPhase.Doing && HasState(_errand.sit ? CharacterKit.ChangeShoes : CharacterKit.Locker))
+                want = _errand.sit ? CharacterKit.ChangeShoes : CharacterKit.Locker; // changing room (ANIM-001)
+            else if (Current == State.Sitting) want = CharacterKit.Sit;
             else if (Current == State.Playing) want = _bat.gameObject.activeSelf ? CharacterKit.Play : CharacterKit.Talk;
             else if (moving) want = CharacterKit.Walk;
             else want = CharacterKit.Idle;
@@ -325,6 +439,8 @@ namespace Trainoro
             else _anim.CrossFade(want, want == CharacterKit.Walk || _animState == CharacterKit.Walk ? 0.15f : 0.25f);
             _animState = want;
         }
+
+        bool HasState(int hash) => _anim.HasState(0, hash);
 
         void LateUpdate()
         {

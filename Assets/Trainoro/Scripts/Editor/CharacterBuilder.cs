@@ -49,6 +49,7 @@ namespace Trainoro.EditorTools
                 BuildRoleMaterials(name);
                 BuildPrefab(name);
             }
+            ImportOwnClips();
             BuildController();
             AssetDatabase.SaveAssets();
             // Keep the open scene's people pointing at the rebuilt assets.
@@ -317,6 +318,56 @@ namespace Trainoro.EditorTools
         }
 
         /// <summary>One shared controller; states are driven from code with CrossFade (no transition graph to maintain).</summary>
+        // ANIM-001 (Codex): own changing-room loops, exported to ArtSource/Animations/Own/export/.
+        const string OwnClipSource = "ArtSource/Animations/Own/export";
+        const string OwnClipFolder = "Assets/Trainoro/Art/Animations/Own";
+        static readonly string[] OwnClips = { "TT_Locker_Use", "TT_Bench_ChangeShoes" };
+
+        [MenuItem("Trainoro/Update People Animations (keeps bodies and scene)")]
+        public static void UpdateAnimations()
+        {
+            ImportOwnClips();
+            BuildController();
+            AssetDatabase.SaveAssets();
+            Debug.Log("[Trainoro] People animations updated (own clips imported, People.controller rebuilt in place).");
+        }
+
+        /// <summary>
+        /// Copies newer own clips into Assets and imports them like TT_Rally_Forehand: Humanoid (avatar from the file),
+        /// one looping clip per file, root kept as authored (no root motion; the seated hip offset stays as keyed).
+        /// </summary>
+        public static void ImportOwnClips()
+        {
+            foreach (var clip in OwnClips)
+            {
+                string src = $"{OwnClipSource}/Member_A@{clip}.fbx", dst = $"{OwnClipFolder}/Member_A@{clip}.fbx";
+                if (!File.Exists(src)) continue;
+                bool copied = false;
+                if (!File.Exists(dst) || File.GetLastWriteTimeUtc(dst) < File.GetLastWriteTimeUtc(src)) { File.Copy(src, dst, true); copied = true; }
+                if (copied) AssetDatabase.ImportAsset(dst, ImportAssetOptions.ForceSynchronousImport);
+                if (!(AssetImporter.GetAtPath(dst) is ModelImporter mi)) continue;
+                mi.animationType = ModelImporterAnimationType.Human;
+                mi.avatarSetup = ModelImporterAvatarSetup.CreateFromThisModel;
+                mi.importAnimation = true;
+                mi.materialImportMode = ModelImporterMaterialImportMode.None;
+                var takes = mi.importedTakeInfos;
+                if (takes == null || takes.Length == 0) { Debug.LogWarning($"[Trainoro] {dst}: no animation take"); continue; }
+                var take = takes[0];
+                mi.clipAnimations = new[]
+                {
+                    new ModelImporterClipAnimation
+                    {
+                        name = clip, takeName = take.name,
+                        firstFrame = take.startTime * take.sampleRate, lastFrame = take.stopTime * take.sampleRate,
+                        loopTime = true, loopPose = true,
+                        lockRootRotation = true, lockRootHeightY = true, lockRootPositionXZ = true,
+                        keepOriginalOrientation = true, keepOriginalPositionY = true, keepOriginalPositionXZ = true,
+                    },
+                };
+                mi.SaveAndReimport();
+            }
+        }
+
         public static void BuildController()
         {
             var ual = "Assets/Trainoro/Art/Animations/UAL1/UAL1_Standard.fbx";
@@ -347,6 +398,9 @@ namespace Trainoro.EditorTools
             State("Talk", ual, "Idle_Talking_Loop");
             State("Celebrate", ual, "Dance_Loop");
             State("PickUp", ual, "PickUp_Table");
+            // ANIM-001: changing-room stops (missing clips → no state; Person falls back to Idle / Sit).
+            if (File.Exists($"{OwnClipFolder}/Member_A@TT_Locker_Use.fbx")) State("Locker", $"{OwnClipFolder}/Member_A@TT_Locker_Use.fbx", "TT_Locker_Use");
+            if (File.Exists($"{OwnClipFolder}/Member_A@TT_Bench_ChangeShoes.fbx")) State("ChangeShoes", $"{OwnClipFolder}/Member_A@TT_Bench_ChangeShoes.fbx", "TT_Bench_ChangeShoes");
             EditorUtility.SetDirty(ctrl);
         }
 

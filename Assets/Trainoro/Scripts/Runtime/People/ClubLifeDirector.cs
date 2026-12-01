@@ -47,6 +47,9 @@ namespace Trainoro
         /// <summary>A person was tapped (null = tap on the hall away from people).</summary>
         public event System.Action<Person> PersonTapped;
 
+        [Header("Changing room (M6 step 8)")]
+        public ChangingRoomSettings changing = new ChangingRoomSettings();
+
         [Header("Pacing (real seconds)")]
         public Vector2 playSeconds = new Vector2(25f, 45f);
         public float spawnInterval = 2.5f;
@@ -102,6 +105,14 @@ namespace Trainoro
             public Person coachAt;
         }
 
+        /// <summary>A changing-room bench seat or locker spot (markers under Annex/ChangingRoom).</summary>
+        class ChangeSpot
+        {
+            public Vector3 approach, spot, facing;
+            public bool bench;
+            public Person taken;
+        }
+
         class Seat
         {
             public Vector3 sit, approach, facing;
@@ -123,6 +134,8 @@ namespace Trainoro
         readonly List<CoachWalker> _walkers = new List<CoachWalker>();
         readonly List<StandSpot> _standSpots = new List<StandSpot>();
         Vector3 _insideDoor;
+        readonly List<ChangeSpot> _changeSpots = new List<ChangeSpot>();
+        readonly List<bool> _spotIsBench = new List<bool>(), _spotIsFree = new List<bool>();
         float _nextTurnAway;
         int _pendingQuits, _pendingJoins, _nameSeed;
         BuildModeController _build;
@@ -165,6 +178,7 @@ namespace Trainoro
             _build = FindFirstObjectByType<BuildModeController>();
             _nameSeed = Random.Range(0, 1000);
             BuildStandSpots();
+            BuildChangingSpots();
             _sim.DayAdvanced += OnDayAdvanced;
 
             var layout = _hall.State.Layout;
@@ -387,6 +401,7 @@ namespace Trainoro
             a.Owner = b.Owner = pair;
 
             Name(a); Name(b);
+            TryChangingStop(a, arriving: true); TryChangingStop(b, arriving: true); // before the first walk
             var table = FreeTable();
             if (table != null) GoToTable(pair, table);
             else if (!GoToSeats(pair) && !GoToStanding(pair))
@@ -394,6 +409,7 @@ namespace Trainoro
                 // No table, no seat, no standing room: a visitor pair looks in and turns away (W4); members don't come.
                 if (!visitors || Time.time < _nextTurnAway) { a.Despawn(); b.Despawn(); return; }
                 _nextTurnAway = Time.time + 20f;
+                a.CancelErrand(); b.CancelErrand(); // they don't stay
                 TurnAway(pair);
             }
             _pairs.Add(pair);
@@ -412,6 +428,57 @@ namespace Trainoro
                     q.WalkTo(_entrance, r => r.Despawn(), leaving: true);
                 });
         }
+
+        // ---------------------------------------------------------------- Changing room (M6 step 8)
+
+        const string ChangingSpotsPath = "Annex/ChangingRoom";
+
+        /// <summary>
+        /// Bench seats ("Seat_*": marker at the sitting point, forward = the way the person faces) and locker spots
+        /// ("Locker_*": marker where the person stands, forward = towards the locker), placed by the annex builder.
+        /// No annex → no stops.
+        /// </summary>
+        void BuildChangingSpots()
+        {
+            _changeSpots.Clear();
+            var root = _hall.transform.Find(ChangingSpotsPath);
+            if (root == null) return;
+            foreach (Transform t in root)
+            {
+                bool bench = t.name.StartsWith("Seat");
+                var facing = t.forward; facing.y = 0f;
+                if (facing.sqrMagnitude < 0.001f) continue;
+                facing.Normalize();
+                var approach = Snap(bench ? t.position + facing * 0.45f : t.position);
+                if (!Reachable(approach)) continue;
+                _changeSpots.Add(new ChangeSpot { approach = approach, spot = bench ? t.position : approach, facing = facing, bench = bench });
+            }
+        }
+
+        /// <summary>
+        /// Maybe sends <paramref name="p"/> to a free changing-room spot before their next walk (see
+        /// <see cref="ChangingRoomModel"/>). Call before the walk is given. Purely visual.
+        /// </summary>
+        void TryChangingStop(Person p, bool arriving)
+        {
+            if (_changeSpots.Count == 0 || p.OnErrand) return;
+            if (!ChangingRoomModel.WantsToChange(p.Role, arriving, Random.value, changing)) return;
+            _spotIsBench.Clear(); _spotIsFree.Clear();
+            foreach (var s in _changeSpots) { _spotIsBench.Add(s.bench); _spotIsFree.Add(s.taken == null); }
+            int i = ChangingRoomModel.PickSpot(_spotIsBench, _spotIsFree, Random.value, Random.value, changing);
+            if (i < 0) return; // full: go straight on
+            var spot = _changeSpots[i];
+            var errand = new Person.Errand
+            {
+                approach = spot.approach, spot = spot.spot, facing = spot.facing, sit = spot.bench,
+                seconds = ChangingRoomModel.Seconds(spot.bench, Random.value, changing),
+            };
+            errand.release = () => { if (spot.taken == p) spot.taken = null; };
+            if (p.PlanErrand(errand)) spot.taken = p;
+        }
+
+        /// <summary>Changing-room spots in use or reserved by someone on the way (for checks).</summary>
+        public int PeopleChanging { get { int n = 0; foreach (var s in _changeSpots) if (s.taken != null) n++; return n; } }
 
         // ---------------------------------------------------------------- Standing (W3)
 
@@ -535,6 +602,7 @@ namespace Trainoro
             foreach (var p in new[] { pair.a, pair.b })
             {
                 p.StandUp();
+                if (!pair.turnedAway) TryChangingStop(p, arriving: false);
                 p.WalkTo(_entrance, q => q.Despawn(), leaving: true);
             }
         }
@@ -611,6 +679,7 @@ namespace Trainoro
             a.Owner = b.Owner = pair;
             AssignSquad(a);
             if (lone) AssignCoach(b, CoachRole.Performance); else AssignSquad(b);
+            TryChangingStop(a, arriving: true); TryChangingStop(b, arriving: true); // coaches skip it (settings)
 
             if (!lone && coachAvailable)
             {
@@ -883,6 +952,7 @@ namespace Trainoro
             else if (pair.standing.Count > 0) c.spot = MoodSpot.Standing;
             else if (pair.seats.Count > 0) c.spot = p.Current == Person.State.Sitting ? MoodSpot.Bench : MoodSpot.Walking;
             else c.spot = MoodSpot.Walking;
+            if (p.OnErrand && c.spot != MoodSpot.Leaving) c.spot = MoodSpot.Walking; // changing, not waiting
             if (pair != null && pair.turnedAway) c.spot = MoodSpot.TurnedAway;
             if (pair != null && pair.waitStart >= 0f) c.waitSeconds = Time.time - pair.waitStart;
 

@@ -61,6 +61,9 @@ namespace Trainoro
         public static readonly int Sit = Animator.StringToHash("Sit");
         public static readonly int Play = Animator.StringToHash("Play");
         public static readonly int Talk = Animator.StringToHash("Talk");
+        /// <summary>ANIM-001 changing-room loops (optional states: an older controller without them falls back).</summary>
+        public static readonly int Locker = Animator.StringToHash("Locker");
+        public static readonly int ChangeShoes = Animator.StringToHash("ChangeShoes");
         public static readonly int WalkSpeed = Animator.StringToHash("WalkSpeed");
 
         /// <summary>Walk_Loop covers about this many metres per second at speed 1 (tuned by eye against foot sliding).</summary>

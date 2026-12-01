@@ -80,6 +80,7 @@ namespace Trainoro.EditorTools
             var annex = Child(AnnexRootName, root);
             var visual = Child("Visual", annex);
             var colliders = Child("Colliders", annex);
+            var changing = Child("ChangingRoom", annex);
 
             // Every Codex model shares one export convention, so its front (Blender −Y) is measured once on a wall face.
             var front = Quaternion.Inverse(FaceRotation(models["Annex_Wall_Plain"], "_Wall", Vector3.forward)) * Vector3.forward;
@@ -91,6 +92,7 @@ namespace Trainoro.EditorTools
                 var pos = new Vector3(item.x, 0f, item.z);
                 PlaceAnnex(model, visual, pos, rot, item.model);
                 if (AnnexSolidProps.Contains(item.model)) AnnexPropCollider(colliders, model, pos, rot, item.model);
+                if (item.model == "ChangingBench" || item.model == "LockerBank") ChangingSpots(changing, item.model, pos, want);
             }
 
             BuildHallSideSkin(visual);
@@ -199,6 +201,38 @@ namespace Trainoro.EditorTools
                 foreach (var k in AnnexMaterialKeys) if (r.name.EndsWith("_" + k)) { key = k; break; }
                 if (key != null && _mats.TryGetValue(key, out var mat)) r.sharedMaterial = mat;
                 else Debug.LogWarning($"[Trainoro] Annex {name}: part '{r.name}' has no known material suffix.");
+            }
+        }
+
+        /// <summary>
+        /// Changing-room markers read by <c>ClubLifeDirector</c> (M6 step 8). Benches: two seats in front, one behind (no backrest, 1.6 m
+        /// long), marker on the bench's centre line (the seat point; the pose's feet land ~0.2 m in front, at the edge),
+        /// forward = the way the person faces. Lockers: two standing spots 0.7 m in front of the bank (front 0.28 m from
+        /// its pivot), forward = towards the locker.
+        /// </summary>
+        static void ChangingSpots(Transform parent, string model, Vector3 pos, Vector3 front)
+        {
+            var along = Vector3.Cross(Vector3.up, front).normalized;
+            void Marker(string name, Vector3 at, Vector3 facing)
+            {
+                // Two banks meeting in a corner would put spots on top of each other: keep the first.
+                if (name == "Locker")
+                    foreach (Transform o in parent)
+                        if (o.name.StartsWith("Locker") && (o.localPosition - at).sqrMagnitude < 0.55f * 0.55f) return;
+                var t = Child($"{name}_{parent.childCount}", parent);
+                t.localPosition = at;
+                t.localRotation = Quaternion.LookRotation(facing, Vector3.up);
+            }
+            if (model == "ChangingBench")
+            {
+                // Front side: two seats; back side: one in the middle, staggered so back-to-back sitters don't overlap.
+                foreach (var off in new[] { -0.4f, 0.4f }) Marker("Seat", pos + along * off, front);
+                Marker("Seat", pos, -front);
+            }
+            else
+            {
+                foreach (var off in new[] { -0.3f, 0.3f })
+                    Marker("Locker", pos + front * 0.7f + along * off, -front);
             }
         }
 
