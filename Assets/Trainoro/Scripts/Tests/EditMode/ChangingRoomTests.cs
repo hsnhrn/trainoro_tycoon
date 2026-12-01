@@ -8,26 +8,43 @@ namespace Trainoro.Tests
     {
         static ChangingRoomSettings S() => new ChangingRoomSettings
         {
-            arriveChance = 0.75f, leaveChance = 0.45f, visitorFactor = 0.6f, coachesUse = false, benchShare = 0.55f,
+            arriveChance = 1f, leaveChance = 0.7f, visitorFactor = 0.6f, coachesUse = false, benchShare = 0.55f,
             benchSeconds = new Vector2(8f, 14f), lockerSeconds = new Vector2(5f, 9f),
         };
 
         [Test]
-        public void Members_ChangeOnArrival_ByChance_AndLessOftenWhenLeaving()
+        public void EveryPlayer_ChangesOnArrival_FewerBeforeGoingHome()
         {
             var s = S();
-            Assert.IsTrue(ChangingRoomModel.WantsToChange(MoodRole.Member, true, 0.74f, s));
-            Assert.IsFalse(ChangingRoomModel.WantsToChange(MoodRole.Member, true, 0.75f, s));
-            Assert.IsTrue(ChangingRoomModel.WantsToChange(MoodRole.Squad, false, 0.44f, s));
-            Assert.IsFalse(ChangingRoomModel.WantsToChange(MoodRole.Squad, false, 0.5f, s), "fewer change before going home");
+            Assert.IsTrue(ChangingRoomModel.WantsToChange(MoodRole.Member, true, 0.999f, s), "street clothes: everyone changes");
+            Assert.IsTrue(ChangingRoomModel.WantsToChange(MoodRole.Visitor, true, 0.999f, s));
+            Assert.IsTrue(ChangingRoomModel.WantsToChange(MoodRole.Squad, false, 0.69f, s));
+            Assert.IsFalse(ChangingRoomModel.WantsToChange(MoodRole.Squad, false, 0.7f, s), "some go home in sportswear");
         }
 
         [Test]
-        public void Visitors_ChangeLessOften()
+        public void Visitors_ChangeBackLessOften()
         {
-            var s = S(); // 0.75 × 0.6 = 0.45
-            Assert.IsTrue(ChangingRoomModel.WantsToChange(MoodRole.Visitor, true, 0.44f, s));
-            Assert.IsFalse(ChangingRoomModel.WantsToChange(MoodRole.Visitor, true, 0.5f, s));
+            var s = S(); // 0.7 × 0.6 = 0.42
+            Assert.IsTrue(ChangingRoomModel.WantsToChange(MoodRole.Visitor, false, 0.41f, s));
+            Assert.IsFalse(ChangingRoomModel.WantsToChange(MoodRole.Visitor, false, 0.45f, s));
+        }
+
+        [Test]
+        public void Arrival_ChangesWhenFree_QueuesFairly_OrHasNoRoom()
+        {
+            Assert.AreEqual(ArrivalPlan.Change, ChangingRoomModel.PlanArrival(2, 5, 0));
+            Assert.AreEqual(ArrivalPlan.Queue, ChangingRoomModel.PlanArrival(2, 5, 1), "someone is already waiting: join the queue");
+            Assert.AreEqual(ArrivalPlan.Queue, ChangingRoomModel.PlanArrival(0, 1, 0));
+            Assert.AreEqual(ArrivalPlan.NoRoom, ChangingRoomModel.PlanArrival(0, 0, 3));
+        }
+
+        [Test]
+        public void Pairs_ComeIn_OnlyIfBothHaveAPlace()
+        {
+            Assert.IsTrue(ChangingRoomModel.CanAdmit(2, 1, 1));
+            Assert.IsTrue(ChangingRoomModel.CanAdmit(2, 0, 2));
+            Assert.IsFalse(ChangingRoomModel.CanAdmit(2, 0, 1), "they wait outside until there's room for both");
         }
 
         [Test]

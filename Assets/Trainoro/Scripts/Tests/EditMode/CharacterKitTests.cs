@@ -88,5 +88,31 @@ namespace Trainoro.Tests
             Assert.IsFalse(kit.Valid);
             Assert.IsNull(kit.BodyFor(0));
         }
+
+        [Test]
+        public void Members_And_Visitors_WearKits_SquadAndCoaches_KeepTheirRole()
+        {
+            var shader = Shader.Find("Hidden/InternalErrorShader");
+            Material M(string n) => new Material(shader) { name = n };
+            Material member = M("member"), visitor = M("visitor"), squad = M("squad"), coach = M("coach");
+            var body = new CharacterBody();
+            body.materialFor[squad] = M("body_squad");
+            body.materialFor[coach] = M("body_coach");
+            body.materialFor[member] = M("body_member");
+            var kits = new[] { M("kit_a"), M("kit_b"), M("kit_c") };
+            body.kits.AddRange(kits);
+            body.kitShirts.Add(member);
+            body.kitShirts.Add(visitor);
+
+            var seen = new HashSet<Material>();
+            for (int i = -4; i < 12; i++) { var m = body.Resolve(member, i); Assert.Contains(m, kits); seen.Add(m); }
+            Assert.AreEqual(3, seen.Count, "every kit colour gets used");
+            Assert.AreSame(body.Resolve(member, 7), body.Resolve(visitor, 7), "a visitor who joins keeps the same kit");
+            Assert.AreSame(body.materialFor[squad], body.Resolve(squad, 1), "squad: one uniform");
+            Assert.AreSame(body.materialFor[coach], body.Resolve(coach, 1));
+
+            body.kits.Clear();
+            Assert.AreSame(body.materialFor[member], body.Resolve(member, 1), "no kits: role material as before");
+        }
     }
 }

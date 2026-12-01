@@ -33,6 +33,8 @@ namespace Trainoro
             [Tooltip("Coach bodies only: the coach type it dresses (performance = tracksuit, club = polo).")]
             public CoachRole coachRole;
             public Material member, visitor, squad, coach;
+            [Tooltip("DR-026: sportswear colours; members and visitors each get one of these.")]
+            public Material[] kits = new Material[0];
         }
 
         [Header("Characters (M6, set by the builder; empty = capsules)")]
@@ -68,6 +70,8 @@ namespace Trainoro
             /// <summary>Squad training session (no moods, longer play, optional coach beside the table).</summary>
             public bool squad;
             public Person coach;
+            /// <summary>Squad session with a performance coach who comes in once both players are at the table (KI-051).</summary>
+            public bool coachDue;
             /// <summary>Real seconds when they started waiting (bench or standing); −1 = not waiting.</summary>
             public float waitStart = -1f;
             public List<StandSpot> standing = new List<StandSpot>();
@@ -87,6 +91,10 @@ namespace Trainoro
             public TableSlot at;
             public float until;
             public bool leaving;
+            // KI-051: what the coach does while no table has players to coach.
+            public bool idle;
+            public Seat restSeat;   // sitting on a hall bench seat
+            public Seat talkSeat;   // talking to the person waiting on this seat
         }
 
         class TableSlot
@@ -113,10 +121,20 @@ namespace Trainoro
             public Person taken;
         }
 
+        /// <summary>A place to wait in the foyer for a free changing spot (markers under Annex/Foyer, DR-027).</summary>
+        class FoyerSpot
+        {
+            public Vector3 approach, spot, facing;
+            public bool seat;
+            public Person taken;
+        }
+
         class Seat
         {
             public Vector3 sit, approach, facing;
             public Pair taken;
+            /// <summary>A club coach resting here (KI-051); the seat isn't free for pairs meanwhile.</summary>
+            public Person coach;
         }
 
         ClubSimulation _sim;
@@ -135,6 +153,8 @@ namespace Trainoro
         readonly List<StandSpot> _standSpots = new List<StandSpot>();
         Vector3 _insideDoor;
         readonly List<ChangeSpot> _changeSpots = new List<ChangeSpot>();
+        readonly List<FoyerSpot> _foyerSpots = new List<FoyerSpot>();
+        readonly List<Person> _changeQueue = new List<Person>(); // first come, first served
         readonly List<bool> _spotIsBench = new List<bool>(), _spotIsFree = new List<bool>();
         float _nextTurnAway;
         int _pendingQuits, _pendingJoins, _nameSeed;
@@ -216,6 +236,9 @@ namespace Trainoro
                 Map(visitorShirt, c.visitor);
                 Map(_squadShirt, c.squad);
                 Map(_coachShirt, c.coach);
+                if (c.kits != null) foreach (var k in c.kits) if (k != null) body.kits.Add(k);
+                if (memberShirt != null) body.kitShirts.Add(memberShirt);
+                if (visitorShirt != null) body.kitShirts.Add(visitorShirt);
                 (c.coachBody ? kit.coaches : kit.members).Add(body);
             }
             return kit.Valid ? kit : null;
@@ -288,6 +311,7 @@ namespace Trainoro
             if (_layoutDirty || Time.time >= _nextRefresh) { RefreshSlots(); _nextRefresh = Time.time + 2f; }
             if (speed <= 0f) return; // paused: everyone freezes
 
+            ServeChangingQueue();
             UpdatePairs();
             UpdateSquad(speed);
             UpdateClubCoaches();
@@ -346,7 +370,7 @@ namespace Trainoro
 
             // Seats: rebuild when benches change (people sitting keep their seat object).
             var keep = new List<Seat>();
-            foreach (var s in _seats) if (s.taken != null) keep.Add(s);
+            foreach (var s in _seats) if (s.taken != null || s.coach != null) keep.Add(s);
             _seats.Clear();
             _seats.AddRange(keep);
             foreach (var item in layout.Items)
@@ -387,6 +411,7 @@ namespace Trainoro
 
         void SpawnPair(FacilityState f)
         {
+            if (!ChangingRoomAdmits(2)) return; // street clothes: wait outside until both can change or queue (DR-027)
             var a = FreePerson(); if (a == null) return;
             a.Spawn(_entrance, false, memberShirt); // reserve before picking the second
             var b = FreePerson();
@@ -432,6 +457,7 @@ namespace Trainoro
         // ---------------------------------------------------------------- Changing room (M6 step 8)
 
         const string ChangingSpotsPath = "Annex/ChangingRoom";
+        const string FoyerSpotsPath = "Annex/Foyer";
 
         /// <summary>
         /// Bench seats ("Seat_*": marker at the sitting point, forward = the way the person faces) and locker spots
@@ -441,6 +467,19 @@ namespace Trainoro
         void BuildChangingSpots()
         {
             _changeSpots.Clear();
+            _foyerSpots.Clear();
+            var foyer = _hall.transform.Find(FoyerSpotsPath);
+            if (foyer != null)
+                foreach (Transform t in foyer)
+                {
+                    bool seat = t.name.StartsWith("Wait_Seat");
+                    var facing = t.forward; facing.y = 0f;
+                    if (facing.sqrMagnitude < 0.001f) continue;
+                    facing.Normalize();
+                    var approach = Snap(seat ? t.position + facing * 0.45f : t.position);
+                    if (!Reachable(approach)) continue;
+                    _foyerSpots.Add(new FoyerSpot { approach = approach, spot = seat ? t.position : approach, facing = facing, seat = seat });
+                }
             var root = _hall.transform.Find(ChangingSpotsPath);
             if (root == null) return;
             foreach (Transform t in root)
@@ -463,19 +502,86 @@ namespace Trainoro
         {
             if (_changeSpots.Count == 0 || p.OnErrand) return;
             if (!ChangingRoomModel.WantsToChange(p.Role, arriving, Random.value, changing)) return;
+            if (!arriving)
+            {
+                // Going home: change back only if a spot is free right now (nobody queues to leave).
+                if (_changeQueue.Count > 0) return;
+                var back = ReserveChangingSpot(p);
+                if (back != null && !p.PlanErrand(back)) back.release();
+                return;
+            }
+            switch (ChangingRoomModel.PlanArrival(FreeChangingSpots(), FreeFoyerSpots(), _changeQueue.Count))
+            {
+                case ArrivalPlan.Change:
+                    var e = ReserveChangingSpot(p);
+                    if (e != null && !p.PlanErrand(e)) e.release();
+                    break;
+                case ArrivalPlan.Queue:
+                    var w = ReserveFoyerSpot(p);
+                    if (w == null) break;
+                    if (p.PlanErrand(w)) _changeQueue.Add(p); else w.release();
+                    break;
+                // NoRoom: admission (ChangingRoomAdmits) normally prevents it; they go on as they are.
+            }
+        }
+
+        /// <summary>Reserves a free changing spot for <paramref name="p"/> and returns the errand to go there (null if full).</summary>
+        Person.Errand ReserveChangingSpot(Person p)
+        {
             _spotIsBench.Clear(); _spotIsFree.Clear();
             foreach (var s in _changeSpots) { _spotIsBench.Add(s.bench); _spotIsFree.Add(s.taken == null); }
             int i = ChangingRoomModel.PickSpot(_spotIsBench, _spotIsFree, Random.value, Random.value, changing);
-            if (i < 0) return; // full: go straight on
+            if (i < 0) return null;
             var spot = _changeSpots[i];
+            spot.taken = p;
             var errand = new Person.Errand
             {
                 approach = spot.approach, spot = spot.spot, facing = spot.facing, sit = spot.bench,
                 seconds = ChangingRoomModel.Seconds(spot.bench, Random.value, changing),
             };
             errand.release = () => { if (spot.taken == p) spot.taken = null; };
-            if (p.PlanErrand(errand)) spot.taken = p;
+            return errand;
         }
+
+        /// <summary>Reserves a foyer place (chairs first) to wait for a changing spot; null if the foyer is full.</summary>
+        Person.Errand ReserveFoyerSpot(Person p)
+        {
+            FoyerSpot spot = null;
+            foreach (var s in _foyerSpots) if (s.taken == null && (spot == null || (s.seat && !spot.seat))) spot = s;
+            if (spot == null) return null;
+            spot.taken = p;
+            var errand = new Person.Errand
+            {
+                approach = spot.approach, spot = spot.spot, facing = spot.facing, sit = spot.seat,
+                changing = false, seconds = float.PositiveInfinity, // until a changing spot frees up
+            };
+            errand.release = () => { if (spot.taken == p) spot.taken = null; };
+            return errand;
+        }
+
+        /// <summary>Moves the people waiting in the foyer into changing spots as they free up, in arrival order.</summary>
+        void ServeChangingQueue()
+        {
+            for (int i = 0; i < _changeQueue.Count;)
+            {
+                var p = _changeQueue[i];
+                if (p.Current == Person.State.Pooled || !p.InQueue) { _changeQueue.RemoveAt(i); continue; } // left / cancelled
+                var e = ReserveChangingSpot(p);
+                if (e == null) return; // still full
+                if (!p.ReplaceErrand(e)) e.release();
+                _changeQueue.RemoveAt(i);
+            }
+        }
+
+        int FreeChangingSpots() { int n = 0; foreach (var s in _changeSpots) if (s.taken == null) n++; return n; }
+        int FreeFoyerSpots() { int n = 0; foreach (var s in _foyerSpots) if (s.taken == null) n++; return n; }
+
+        /// <summary>Room to change or queue for <paramref name="people"/> arrivals (always true without a changing room).</summary>
+        bool ChangingRoomAdmits(int people) =>
+            _changeSpots.Count == 0 || changing.arriveChance <= 0f || ChangingRoomModel.CanAdmit(people, FreeChangingSpots(), FreeFoyerSpots());
+
+        /// <summary>People waiting in the foyer for a changing spot.</summary>
+        public int PeopleQueueing => _changeQueue.Count;
 
         /// <summary>Changing-room spots in use or reserved by someone on the way (for checks).</summary>
         public int PeopleChanging { get { int n = 0; foreach (var s in _changeSpots) if (s.taken != null) n++; return n; } }
@@ -511,8 +617,8 @@ namespace Trainoro
             pair.standing.Add(s1); pair.standing.Add(s2);
             if (pair.waitStart < 0f) pair.waitStart = Time.time;
             var look = _hall.transform.position;
-            pair.a.WalkTo(s1.pos, p => p.PlayFacing(look));
-            pair.b.WalkTo(s2.pos, p => p.PlayFacing(look));
+            pair.a.WalkTo(s1.pos, p => p.StandFacing(look)); // waiting, not playing (KI-052)
+            pair.b.WalkTo(s2.pos, p => p.StandFacing(look));
             return true;
         }
 
@@ -553,8 +659,18 @@ namespace Trainoro
             pair.arrivedA = pair.arrivedB = false;
             pair.playUntil = -1f;
             pair.a.StandUp(); pair.b.StandUp();
-            pair.a.WalkTo(table.spotA, _ => { pair.arrivedA = true; pair.a.PlayFacing(table.centre); });
-            pair.b.WalkTo(table.spotB, _ => { pair.arrivedB = true; pair.b.PlayFacing(table.centre); });
+            // KI-052: whoever gets there first waits at the table (partner may still be changing); the rally starts
+            // only when both are in place.
+            pair.a.WalkTo(table.spotA, _ => { pair.arrivedA = true; StartRallyWhenBoth(pair, table); });
+            pair.b.WalkTo(table.spotB, _ => { pair.arrivedB = true; StartRallyWhenBoth(pair, table); });
+        }
+
+        void StartRallyWhenBoth(Pair pair, TableSlot table)
+        {
+            if (pair.table != table || pair.leaving) return;
+            if (pair.arrivedA && pair.arrivedB) { pair.a.PlayFacing(table.centre); pair.b.PlayFacing(table.centre); return; }
+            if (pair.arrivedA) pair.a.StandFacing(table.centre);
+            if (pair.arrivedB) pair.b.StandFacing(table.centre);
         }
 
         bool GoToSeats(Pair pair)
@@ -562,7 +678,7 @@ namespace Trainoro
             Seat s1 = null, s2 = null;
             foreach (var s in _seats)
             {
-                if (s.taken != null) continue;
+                if (s.taken != null || s.coach != null) continue;
                 if (s1 == null) s1 = s; else { s2 = s; break; }
             }
             if (s1 == null || s2 == null) return false;
@@ -587,7 +703,7 @@ namespace Trainoro
             pair.leaving = true;
             ReleaseSeats(pair);
             ReleaseStanding(pair);
-            if (pair.coach != null)
+            if (pair.coach != null && !Gone(pair.coach, pair))
             {
                 if (pair.table != null && pair.table.coachAt == pair.coach) pair.table.coachAt = null;
                 pair.coach.StandUp();
@@ -601,6 +717,7 @@ namespace Trainoro
             }
             foreach (var p in new[] { pair.a, pair.b })
             {
+                if (Gone(p, pair)) continue; // already despawned / reused by someone else
                 p.StandUp();
                 if (!pair.turnedAway) TryChangingStop(p, arriving: false);
                 p.WalkTo(_entrance, q => q.Despawn(), leaving: true);
@@ -627,8 +744,16 @@ namespace Trainoro
                     }
                     continue;
                 }
+                if (Gone(pair.a, pair) || Gone(pair.b, pair)) { SendHome(pair); continue; } // KI-052: partner vanished: don't play alone
+                if (pair.a.OnErrand || pair.b.OnErrand)
+                {
+                    // Changing or queueing for the changing room: give-up timers wait (DR-027).
+                    pair.since = Time.time;
+                    if (pair.waitStart >= 0f) pair.waitStart = Time.time;
+                }
                 if (pair.table != null)
                 {
+                    if (pair.coachDue && pair.arrivedA && pair.arrivedB) BringSquadCoach(pair);
                     if (pair.playUntil < 0f && pair.arrivedA && pair.arrivedB)
                         pair.playUntil = Time.time + Random.Range(playSeconds.x, playSeconds.y) * (pair.squad ? 1.6f : 1f);
                     else if (pair.playUntil > 0f && Time.time >= pair.playUntil)
@@ -661,7 +786,7 @@ namespace Trainoro
             if (active >= wanted || Time.time < _nextSquadSpawn) return;
             _nextSquadSpawn = Time.time + spawnInterval * 2f / Mathf.Max(0.01f, speed);
             int coachesShown = 0;
-            foreach (var pr in _pairs) if (pr.squad && !pr.leaving && pr.coach != null) coachesShown++;
+            foreach (var pr in _pairs) if (pr.squad && !pr.leaving && (pr.coach != null || pr.coachDue)) coachesShown++;
             SpawnSquadSession(lone: club.Players.Count == 1, coachAvailable: coachesShown < perf);
         }
 
@@ -670,6 +795,7 @@ namespace Trainoro
         {
             var table = FreeTable();
             if (table == null) return; // squad doesn't queue on benches
+            if (!ChangingRoomAdmits(2)) return;
             var a = FreePerson(); if (a == null) return;
             a.Spawn(_entrance, false, _squadShirt);
             var b = FreePerson(coach: lone, CoachRole.Performance);
@@ -681,23 +807,27 @@ namespace Trainoro
             if (lone) AssignCoach(b, CoachRole.Performance); else AssignSquad(b);
             TryChangingStop(a, arriving: true); TryChangingStop(b, arriving: true); // coaches skip it (settings)
 
-            if (!lone && coachAvailable)
-            {
-                ReleaseCoachSpot(table);
-                var c = FreePerson(coach: true, CoachRole.Performance);
-                if (c != null)
-                {
-                    c.Spawn(_entrance, false, _coachShirt);
-                    c.SetBatVisible(false);
-                    AssignCoach(c, CoachRole.Performance);
-                    pair.coach = c;
-                    c.Owner = pair;
-                    table.coachAt = c;
-                }
-            }
+            pair.coachDue = !lone && coachAvailable; // the coach comes once both players are at the table
             GoToTable(pair, table);
-            if (pair.coach != null) pair.coach.WalkTo(table.coachSpot, p => p.PlayFacing(table.centre));
             _pairs.Add(pair);
+        }
+
+        /// <summary>The squad's performance coach walks in once both players are at their table (KI-051).</summary>
+        void BringSquadCoach(Pair pair)
+        {
+            pair.coachDue = false;
+            var table = pair.table;
+            if (table == null) return;
+            var c = FreePerson(coach: true, CoachRole.Performance);
+            if (c == null) return;
+            ReleaseCoachSpot(table);
+            c.Spawn(_entrance, false, _coachShirt);
+            c.SetBatVisible(false);
+            AssignCoach(c, CoachRole.Performance);
+            pair.coach = c;
+            c.Owner = pair;
+            table.coachAt = c;
+            c.WalkTo(table.coachSpot, p => p.PlayFacing(table.centre));
         }
 
         /// <summary>Gives a squad figure the identity of a squad player not already on show.</summary>
@@ -754,6 +884,7 @@ namespace Trainoro
                 var w = _walkers[i];
                 if (w.leaving) continue;
                 LeaveTable(w);
+                EndIdle(w);
                 w.leaving = true;
                 w.p.StandUp();
                 w.p.WalkTo(_entrance, q => q.Despawn(), leaving: true);
@@ -776,17 +907,19 @@ namespace Trainoro
             foreach (var w in _walkers)
             {
                 if (w.leaving) continue;
-                bool stale = w.at == null || w.at.pair == null || w.at.pair.squad || w.at.pair.leaving || w.at.coachAt != w.p;
-                if (!stale && Time.time < w.until) continue;
-                if (stale && w.at == null && Time.time < w.until) continue; // idle: look again shortly
+                bool coaching = w.at != null && w.at.coachAt == w.p && TableActive(w.at);
+                if (coaching && Time.time < w.until) continue;
+                if (!coaching && w.at != null) LeaveTable(w); // players gone (or never arrived): don't stand there alone
                 var next = MemberTableNeedingCoach(w.at);
                 if (next == null)
                 {
-                    if (stale) { LeaveTable(w); w.until = Time.time + 4f; }
-                    else w.until = Time.time + 8f; // nobody else to visit: stay a bit longer
+                    if (coaching) { w.until = Time.time + 8f; continue; } // nobody else to visit: stay a bit longer
+                    bool talkOver = w.talkSeat != null && w.talkSeat.taken == null; // the person got a table
+                    if (!w.idle || Time.time >= w.until || talkOver) StartIdle(w);
                     continue;
                 }
                 LeaveTable(w);
+                EndIdle(w);
                 w.at = next;
                 next.coachAt = w.p;
                 w.until = Time.time + Random.Range(30f, 50f);
@@ -802,17 +935,81 @@ namespace Trainoro
             w.at = null;
         }
 
+        /// <summary>Both members of a (non-squad) pair are at this table: worth coaching (KI-051).</summary>
+        static bool TableActive(TableSlot t) =>
+            t.pair != null && CoachIdleModel.TableNeedsCoaching(true, t.pair.squad, t.pair.leaving, t.pair.arrivedA, t.pair.arrivedB);
+
         /// <summary>A reachable table where members are playing and no coach stands yet (prefers a different table).</summary>
         TableSlot MemberTableNeedingCoach(TableSlot current)
         {
             TableSlot best = null;
             foreach (var t in _tables.Values)
             {
-                if (t == current || !t.reachable || t.coachAt != null) continue;
-                if (t.pair == null || t.pair.squad || t.pair.leaving) continue;
+                if (t == current || !t.reachable || t.coachAt != null || !TableActive(t)) continue;
                 if (best == null || Random.value < 0.5f) best = t;
             }
             return best;
+        }
+
+        /// <summary>
+        /// No table to coach (KI-051): talk to someone waiting on a bench, rest on a free seat, or stand aside near the door
+        /// for 15–25 s. A table with players always takes priority (checked every frame).
+        /// </summary>
+        void StartIdle(CoachWalker w)
+        {
+            EndIdle(w);
+            w.idle = true;
+            w.until = Time.time + Random.Range(15f, 25f);
+            int waiting = 0, free = 0;
+            foreach (var s in _seats)
+            {
+                if (s.taken != null && !s.taken.leaving) waiting++;
+                else if (s.taken == null && s.coach == null) free++;
+            }
+            var p = w.p;
+            switch (CoachIdleModel.Choose(waiting, free, Random.value))
+            {
+                case CoachIdle.Talk:
+                {
+                    Seat target = null;
+                    int k = 0;
+                    foreach (var s in _seats)
+                        if (s.taken != null && !s.taken.leaving && Random.Range(0, ++k) == 0) target = s; // random waiting person
+                    if (target == null) break;
+                    w.talkSeat = target;
+                    var stand = Snap(target.sit + target.facing * 1.0f); // in front of them
+                    var face = target.sit;
+                    p.WalkTo(stand, q => q.PlayFacing(face)); // no bat: the Talk animation
+                    return;
+                }
+                case CoachIdle.Rest:
+                {
+                    Seat target = null;
+                    int k = 0;
+                    foreach (var s in _seats)
+                        if (s.taken == null && s.coach == null && Random.Range(0, ++k) == 0) target = s;
+                    if (target == null) break;
+                    w.restSeat = target;
+                    target.coach = p;
+                    p.WalkTo(target.approach, q => q.Sit(target.sit, target.facing));
+                    return;
+                }
+            }
+            // Stand aside: just inside the door, out of the way, looking into the hall.
+            var aside = Snap(_insideDoor + new Vector3(Random.Range(0.5f, 1.5f), 0f, Random.Range(-2.5f, 2.5f)));
+            var look = _hall.transform.position;
+            p.WalkTo(aside, q => q.StandFacing(look));
+        }
+
+        /// <summary>Ends an idle spell: frees the seat it rested on and stands up.</summary>
+        void EndIdle(CoachWalker w)
+        {
+            if (!w.idle) return;
+            if (w.restSeat != null && w.restSeat.coach == w.p) w.restSeat.coach = null;
+            w.restSeat = null;
+            w.talkSeat = null;
+            w.idle = false;
+            w.p.StandUp();
         }
 
         // ---------------------------------------------------------------- Rallies
@@ -952,7 +1149,8 @@ namespace Trainoro
             else if (pair.standing.Count > 0) c.spot = MoodSpot.Standing;
             else if (pair.seats.Count > 0) c.spot = p.Current == Person.State.Sitting ? MoodSpot.Bench : MoodSpot.Walking;
             else c.spot = MoodSpot.Walking;
-            if (p.OnErrand && c.spot != MoodSpot.Leaving) c.spot = MoodSpot.Walking; // changing, not waiting
+            if (p.OnErrand && c.spot != MoodSpot.Leaving) // changing: on the way; queueing for it: waiting
+                c.spot = p.InQueue ? (p.Current == Person.State.Sitting ? MoodSpot.Bench : MoodSpot.Standing) : MoodSpot.Walking;
             if (pair != null && pair.turnedAway) c.spot = MoodSpot.TurnedAway;
             if (pair != null && pair.waitStart >= 0f) c.waitSeconds = Time.time - pair.waitStart;
 

@@ -3,15 +3,18 @@ using UnityEngine;
 
 namespace Trainoro
 {
+    /// <summary>What an arriving player does about changing (DR-027).</summary>
+    public enum ArrivalPlan { Change, Queue, NoRoom }
+
     /// <summary>Tuning for changing-room visits (M6 step 8). Real seconds at 1× speed.</summary>
     [System.Serializable]
     public class ChangingRoomSettings
     {
-        [Tooltip("Share of members / squad players who change after coming in.")]
-        [Range(0f, 1f)] public float arriveChance = 0.75f;
-        [Tooltip("Share who change again before going home.")]
-        [Range(0f, 1f)] public float leaveChance = 0.45f;
-        [Tooltip("Visitors (guests) change less often: multiplies both chances.")]
+        [Tooltip("Share of players who change after coming in (DR-027: they arrive in street clothes, so everyone).")]
+        [Range(0f, 1f)] public float arriveChance = 1f;
+        [Tooltip("Share who change back before going home (only if a spot is free; nobody queues to leave).")]
+        [Range(0f, 1f)] public float leaveChance = 0.7f;
+        [Tooltip("Visitors (guests) change back less often before leaving: multiplies the leave chance.")]
         [Range(0f, 1f)] public float visitorFactor = 0.6f;
         [Tooltip("Coaches have their own room: they don't use the members' changing room.")]
         public bool coachesUse = false;
@@ -33,10 +36,26 @@ namespace Trainoro
             if (s == null) return false;
             bool coach = role == MoodRole.ClubCoach || role == MoodRole.PerformanceCoach;
             if (coach && !s.coachesUse) return false;
-            float chance = arriving ? s.arriveChance : s.leaveChance;
-            if (role == MoodRole.Visitor) chance *= s.visitorFactor;
+            float chance = arriving ? s.arriveChance : s.leaveChance * (role == MoodRole.Visitor ? s.visitorFactor : 1f);
             return roll < chance;
         }
+
+        /// <summary>
+        /// Arriving: change now if a spot is free and nobody is queueing (first come, first served); otherwise wait in the
+        /// foyer; with the foyer full too there's no room.
+        /// </summary>
+        public static ArrivalPlan PlanArrival(int freeChangingSpots, int freeFoyerSpots, int queueLength)
+        {
+            if (freeChangingSpots > 0 && queueLength == 0) return ArrivalPlan.Change;
+            return freeFoyerSpots > 0 ? ArrivalPlan.Queue : ArrivalPlan.NoRoom;
+        }
+
+        /// <summary>
+        /// A group of <paramref name="people"/> may come in only if each of them gets a changing spot or a foyer place;
+        /// otherwise they stay outside for now (the director tries again later).
+        /// </summary>
+        public static bool CanAdmit(int people, int freeChangingSpots, int freeFoyerSpots) =>
+            people <= freeChangingSpots + freeFoyerSpots;
 
         /// <summary>How long the stop lasts, before the game-speed factor.</summary>
         public static float Seconds(bool bench, float roll, ChangingRoomSettings s)

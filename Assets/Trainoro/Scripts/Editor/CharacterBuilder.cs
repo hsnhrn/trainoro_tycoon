@@ -177,61 +177,83 @@ namespace Trainoro.EditorTools
             EditorUtility.SetDirty(mat);
         }
 
-        /// <summary>Writes &lt;name&gt;_Atlas_&lt;Role&gt;.png and &lt;name&gt;_&lt;Role&gt;.mat next to the base atlas.</summary>
+        /// <summary>
+        /// DR-026: sportswear colours for members and visitors (one picked per person), sRGB. No squad blue / coach red, so
+        /// the squad's uniform and the staff stay distinct.
+        /// </summary>
+        public static readonly (string name, Color colour)[] Kits =
+        {
+            ("Orange", new Color(0.95f, 0.45f, 0.10f)), ("Navy", new Color(0.12f, 0.18f, 0.40f)),
+            ("Sky", new Color(0.40f, 0.68f, 0.92f)), ("Teal", new Color(0.00f, 0.55f, 0.55f)),
+            ("Green", new Color(0.15f, 0.62f, 0.25f)), ("Yellow", new Color(0.98f, 0.82f, 0.12f)),
+            ("Purple", new Color(0.45f, 0.22f, 0.65f)), ("Black", new Color(0.08f, 0.08f, 0.09f)),
+            ("White", new Color(0.95f, 0.95f, 0.95f)), ("Pink", new Color(0.95f, 0.40f, 0.62f)),
+        };
+
+        const string CharacterShader = "Trainoro/Character";
+
+        /// <summary>
+        /// DR-026: the role materials (&lt;name&gt;_&lt;Role&gt;.mat, kept in place so scene references survive) and the kit
+        /// materials (&lt;name&gt;_Kit_&lt;Colour&gt;.mat) all use <c>Trainoro/Character</c>: the one body atlas plus a grown
+        /// cloth mask, recoloured in the shader. Replaces the old baked per-role atlases (deleted here), so more colours
+        /// cost no texture memory. Bodies without a mask (legacy Member_A) are skipped.
+        /// </summary>
         public static void BuildRoleMaterials(string character)
         {
             string dir = $"{CharacterFolder}/{character}";
+            var shader = Shader.Find(CharacterShader);
+            if (shader == null) { Debug.LogError($"[Trainoro] Shader {CharacterShader} not found"); return; }
             var src = LoadPng($"{dir}/{character}_Atlas.png");
-            var basePixels = src.GetPixels32();
             int w = src.width, h = src.height;
-            float[] mask = LoadMask($"{dir}/{character}_ClothMask.png", w, h);
-            if (mask != null) GrowMaskIntoPadding(mask, $"{ExportFolder}/{character}/{character}_Atlas.png", w, h);
-            var baseMat = AssetDatabase.LoadAssetAtPath<Material>($"{dir}/{character}.mat");
-
-            foreach (var (role, colour) in Roles)
-            {
-                var px = (Color32[])basePixels.Clone();
-                Color.RGBToHSV(colour, out float th, out float ts, out float tv);
-                for (int y = 0; y < h; y++)
-                    for (int x = 0; x < w; x++)
-                    {
-                        int i = y * w + x;
-                        float weight;
-                        if (mask != null) weight = mask[i];
-                        else
-                        {
-                            // Legacy (Member_A): blue sportswear in the top-right quarter of the atlas.
-                            if (x < w / 2 || y < h / 2) continue;
-                            Color.RGBToHSV(px[i], out float hh0, out float ss0, out _);
-                            weight = hh0 > 0.53f && hh0 < 0.72f && ss0 > 0.25f ? 1f : 0f;
-                        }
-                        if (weight <= 0.004f) continue;
-                        Color c = px[i];
-                        Color.RGBToHSV(c, out _, out float ss, out float vv);
-                        // keep the fabric's shading (value), take the role's hue / saturation
-                        var n = Color.HSVToRGB(th, Mathf.Lerp(ss, ts, 0.85f), Mathf.Clamp01(vv * (0.55f + tv * 0.6f)));
-                        n = Color.Lerp(c, n, weight);
-                        n.a = c.a;
-                        px[i] = n;
-                    }
-                var tex = new Texture2D(w, h, TextureFormat.RGBA32, false);
-                tex.SetPixels32(px);
-                tex.Apply();
-                string png = $"{dir}/{character}_Atlas_{role}.png";
-                File.WriteAllBytes(png, tex.EncodeToPNG());
-                Object.DestroyImmediate(tex);
-                AssetDatabase.ImportAsset(png, ImportAssetOptions.ForceUpdate);
-
-                string matPath = $"{dir}/{character}_{role}.mat";
-                var mat = AssetDatabase.LoadAssetAtPath<Material>(matPath);
-                if (mat == null)
-                {
-                    mat = baseMat != null ? new Material(baseMat) : new Material(Shader.Find("Universal Render Pipeline/Lit"));
-                    AssetDatabase.CreateAsset(mat, matPath);
-                }
-                SetAtlas(mat, AssetDatabase.LoadAssetAtPath<Texture2D>(png));
-            }
             Object.DestroyImmediate(src);
+            float[] mask = LoadMask($"{dir}/{character}_ClothMask.png", w, h);
+            if (mask == null) { Debug.LogWarning($"[Trainoro] {character}: no cloth mask, kit colours skipped"); return; }
+            GrowMaskIntoPadding(mask, $"{ExportFolder}/{character}/{character}_Atlas.png", w, h);
+
+            // Grown mask, R = main colour area (G = second colour, for CHAR-005 designs; empty for now).
+            string maskPng = $"{dir}/{character}_ClothMaskGrown.png";
+            var mt = new Texture2D(w, h, TextureFormat.RGBA32, false);
+            var mp = new Color32[w * h];
+            for (int i = 0; i < mp.Length; i++) mp[i] = new Color32((byte)Mathf.RoundToInt(Mathf.Clamp01(mask[i]) * 255f), 0, 0, 255);
+            mt.SetPixels32(mp);
+            mt.Apply();
+            File.WriteAllBytes(maskPng, mt.EncodeToPNG());
+            Object.DestroyImmediate(mt);
+            AssetDatabase.ImportAsset(maskPng, ImportAssetOptions.ForceUpdate);
+            if (AssetImporter.GetAtPath(maskPng) is TextureImporter ti && (ti.sRGBTexture || ti.maxTextureSize != 1024))
+            {
+                ti.sRGBTexture = false;
+                ti.maxTextureSize = 1024;
+                ti.alphaSource = TextureImporterAlphaSource.None;
+                ti.SaveAndReimport();
+            }
+            var atlas = AssetDatabase.LoadAssetAtPath<Texture2D>($"{dir}/{character}_Atlas.png");
+            var maskTex = AssetDatabase.LoadAssetAtPath<Texture2D>(maskPng);
+
+            void Make(string path, Color colour)
+            {
+                var mat = AssetDatabase.LoadAssetAtPath<Material>(path);
+                if (mat == null) { mat = new Material(shader); AssetDatabase.CreateAsset(mat, path); }
+                else if (mat.shader != shader) mat.shader = shader;
+                mat.SetTexture("_BaseMap", atlas);
+                mat.SetTexture("_ClothMask", maskTex);
+                mat.SetColor("_BaseColor", Color.white);
+                mat.SetColor("_ClothColor", colour);
+                mat.SetColor("_ClothColor2", Color.white);
+                mat.SetFloat("_Cutoff", 0.5f);
+                mat.renderQueue = (int)UnityEngine.Rendering.RenderQueue.AlphaTest;
+                mat.shaderKeywords = new string[0];
+                EditorUtility.SetDirty(mat);
+            }
+            foreach (var (role, colour) in Roles) Make($"{dir}/{character}_{role}.mat", colour);
+            foreach (var (kit, colour) in Kits) Make($"{dir}/{character}_Kit_{kit}.mat", colour);
+
+            // The old baked role atlases are no longer used.
+            foreach (var (role, _) in Roles)
+            {
+                string old = $"{dir}/{character}_Atlas_{role}.png";
+                if (File.Exists(old)) AssetDatabase.DeleteAsset(old);
+            }
         }
 
         static Texture2D LoadPng(string path)

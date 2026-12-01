@@ -135,3 +135,24 @@ _2026-11-30_ · **Context:** the capsule people (DR-014) are replaced by the MPF
 - **Date:** 2026-12-01 · **Status:** accepted (Claude, routine; DR-022 keeps the annex visual only)
 - **Decision:** A changing-room visit is an *errand* on `Person`: planned before the next walk, done first (walk → sit / stand at the spot for a few seconds, scaled by game speed), then the person walks on to whatever the director last asked for. The director never waits for it. Chances and durations live in `ChangingRoomSettings` on `ClubLifeDirector`; spots come from markers the annex builder places from Codex's layout. No effect on money, happiness or crowding; moods treat a person in the changing room as walking, not waiting.
 - **Why:** the table / bench / standing logic stays untouched (errands can't strand a pair), it's tunable in the inspector, and a changed layout from Codex needs no code. Cost: arrivals take ~10–20 s longer to reach their table.
+
+## DR-026: Varied sportswear; roles by tap, not by shirt colour
+- **Date:** 2026-12-01 · **Status:** accepted (user: "tap to see")
+- **Decision:**
+  - Members and visitors each wear their own kit colour (10 colours, `CharacterBuilder.Kits`), picked once per visit. The squad wears one uniform (blue for now; its own design later, possibly from the Trainoro app). Coaches keep their staff outfits.
+  - Whether someone is a member or a visitor shows on the person card, not on the shirt.
+  - Colours come from a new shader, `Trainoro/Character`: one body atlas plus a cloth mask, recoloured on the GPU. It replaces the baked per-role atlases, which are deleted. A new colour is just a material.
+  - The mask's G channel is reserved for two-tone designs (CHAR-005).
+- **Why:** the user wanted variety, not orange everywhere. Shader tinting adds colours without texture memory (it removes 3 atlases per body). Replaces the "role = shirt colour" part of DR-014 / DR-023 for members and visitors.
+
+## DR-027: People change on arrival; the foyer is the queue
+- **Date:** 2026-12-01 · **Status:** accepted (user: "wait in the foyer")
+- **Decision:**
+  - Every arriving player (members, visitors, squad) changes before playing: `arriveChance` 1.0.
+  - If no changing spot is free, or someone is already waiting, they wait in the foyer, first come first served: 3 waiting-chair seats, then 5 standing spots. They move into a spot as soon as one frees up.
+  - A pair only comes in when both have a changing spot or a foyer place; otherwise they arrive later.
+  - Going home, 70 % change back (visitors × 0.6), but only if a spot is free right now. Nobody queues to leave.
+  - Give-up timers pause while someone is changing or queueing. Queueing counts as waiting for moods (bench / standing); changing counts as walking.
+  - Visual until CHAR-005 delivers street clothes: then the outfit switches when the change finishes.
+- **Why:** the user asked for people to arrive in street clothes and change. Queueing keeps it believable when the club is busy, without blocking the entrance.
+

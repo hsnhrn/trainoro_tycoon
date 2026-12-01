@@ -45,6 +45,9 @@ namespace Trainoro
         {
             public Vector3 approach, spot, facing;
             public bool sit;
+            /// <summary>Changing (locker / shoes animation, bat away). False = just waiting, e.g. in the foyer queue.</summary>
+            public bool changing = true;
+            /// <summary>Real seconds at 1× speed; infinity = until <see cref="ReplaceErrand"/> (queue).</summary>
             public float seconds;
             /// <summary>Frees the spot (called once when the errand ends, is cancelled or the figure despawns).</summary>
             public Action release;
@@ -56,9 +59,12 @@ namespace Trainoro
         Vector3 _nextTarget;
         Action<Person> _nextArrived;
         bool _nextLeaving, _hasNext, _batBeforeErrand;
+        int _kitIndex;
         const float ErrandGiveUpSeconds = 45f;
         /// <summary>Planned, on the way to, or busy with a changing-room stop.</summary>
         public bool OnErrand => _errandPhase != ErrandPhase.None;
+        /// <summary>Waiting in the foyer for a free changing spot (DR-027).</summary>
+        public bool InQueue => _errand != null && !_errand.changing;
         // M6 skinned character (null = capsule placeholder)
         CharacterKit _kit;
         CharacterBody _character;
@@ -173,6 +179,7 @@ namespace Trainoro
         public void Spawn(Vector3 at, bool visitor, Material shirt)
         {
             CancelErrand();
+            _kitIndex = UnityEngine.Random.Range(0, 1 << 16); // own kit colour for this visit (DR-026)
             IsVisitor = visitor;
             SetShirt(shirt);
             gameObject.SetActive(true);
@@ -194,7 +201,7 @@ namespace Trainoro
         public void SetShirt(Material shirt)
         {
             if (_body == null) return;
-            var m = _character != null ? _character.For(shirt) : shirt;
+            var m = _character != null ? _character.Resolve(shirt, _kitIndex) : shirt; // a visitor who joins keeps their kit
             if (m != null) _body.sharedMaterial = m;
         }
 
@@ -231,13 +238,35 @@ namespace Trainoro
             return true;
         }
 
+        /// <summary>
+        /// Swaps the current errand for <paramref name="errand"/> (queue → changing spot): frees the old spot, gets up and
+        /// walks to the new one; the walk planned after it is kept.
+        /// </summary>
+        public bool ReplaceErrand(Errand errand)
+        {
+            if (errand == null || !OnErrand) return false;
+            var release = _errand.release;
+            bool busy = _errandPhase == ErrandPhase.Doing;
+            bool pending = _errandPhase == ErrandPhase.Pending;
+            if (busy && _errand.changing) _bat.gameObject.SetActive(_batBeforeErrand);
+            _errand = errand;
+            release?.Invoke();
+            if (pending) return true; // not walking yet: the next WalkTo starts it
+            if (busy) GetUp();
+            _face = false;
+            _errandPhase = ErrandPhase.Going;
+            _errandSince = Time.time;
+            Walk(_errand.approach, ArrivedAtErrand, false);
+            return true;
+        }
+
         /// <summary>Drops the errand (spot freed). A person busy with it stands up; the walk after it is forgotten.</summary>
         public void CancelErrand()
         {
             if (!OnErrand) return;
             var release = _errand.release;
             bool busy = _errandPhase == ErrandPhase.Doing;
-            if (busy) _bat.gameObject.SetActive(_batBeforeErrand);
+            if (busy && _errand.changing) _bat.gameObject.SetActive(_batBeforeErrand);
             _errand = null;
             _errandPhase = ErrandPhase.None;
             _hasNext = false;
@@ -250,8 +279,11 @@ namespace Trainoro
         {
             _errandPhase = ErrandPhase.Doing;
             _errandLeft = _errand.seconds;
-            _batBeforeErrand = _bat.gameObject.activeSelf; // hands are busy: bat away while changing
-            _bat.gameObject.SetActive(false);
+            if (_errand.changing)
+            {
+                _batBeforeErrand = _bat.gameObject.activeSelf; // hands are busy: bat away while changing
+                _bat.gameObject.SetActive(false);
+            }
             if (_errand.sit) { Sit(_errand.spot, _errand.facing); return; }
             if (_agent.enabled && _agent.isOnNavMesh) _agent.isStopped = true;
             var dir = new Vector3(_errand.facing.x, 0f, _errand.facing.z);
@@ -261,7 +293,7 @@ namespace Trainoro
 
         void FinishErrand()
         {
-            if (_errandPhase == ErrandPhase.Doing) _bat.gameObject.SetActive(_batBeforeErrand);
+            if (_errandPhase == ErrandPhase.Doing && _errand.changing) _bat.gameObject.SetActive(_batBeforeErrand);
             var release = _errand.release;
             _errand = null;
             _errandPhase = ErrandPhase.None;
@@ -314,6 +346,16 @@ namespace Trainoro
             _visual.localScale = Vector3.one;
             _visual.localPosition = Vector3.zero;
             if (!_agent.enabled) { _agent.enabled = true; _agent.Warp(transform.position); }
+            Current = State.Waiting;
+        }
+
+        /// <summary>Stands still (idle animation) facing <paramref name="lookAt"/>, e.g. a coach waiting aside.</summary>
+        public void StandFacing(Vector3 lookAt)
+        {
+            if (_agent.enabled && _agent.isOnNavMesh) _agent.isStopped = true;
+            var dir = lookAt - transform.position;
+            dir.y = 0f;
+            if (dir.sqrMagnitude > 0.001f) { _faceRotation = Quaternion.LookRotation(dir, Vector3.up); _face = true; }
             Current = State.Waiting;
         }
 
@@ -425,7 +467,7 @@ namespace Trainoro
         void Animate(bool onMesh, bool moving)
         {
             int want;
-            if (_errandPhase == ErrandPhase.Doing && HasState(_errand.sit ? CharacterKit.ChangeShoes : CharacterKit.Locker))
+            if (_errandPhase == ErrandPhase.Doing && _errand.changing && HasState(_errand.sit ? CharacterKit.ChangeShoes : CharacterKit.Locker))
                 want = _errand.sit ? CharacterKit.ChangeShoes : CharacterKit.Locker; // changing room (ANIM-001)
             else if (Current == State.Sitting) want = CharacterKit.Sit;
             else if (Current == State.Playing) want = _bat.gameObject.activeSelf ? CharacterKit.Play : CharacterKit.Talk;

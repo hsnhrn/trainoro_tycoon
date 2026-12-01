@@ -16,6 +16,22 @@ namespace Trainoro
 
         public Material For(Material shirt) =>
             shirt != null && materialFor.TryGetValue(shirt, out var m) ? m : null;
+
+        /// <summary>DR-026: sportswear colours for members and visitors (same body atlas, different tint).</summary>
+        public readonly List<Material> kits = new List<Material>();
+        /// <summary>Capsule shirts (member, visitor) that mean "wear your own kit" instead of a role colour.</summary>
+        public readonly HashSet<Material> kitShirts = new HashSet<Material>();
+
+        /// <summary>
+        /// The body material for a role shirt: members and visitors wear their own kit colour (<paramref name="kitIndex"/>,
+        /// any int, picked once per person); squad and coaches keep their role material.
+        /// </summary>
+        public Material Resolve(Material shirt, int kitIndex)
+        {
+            if (shirt != null && kitShirts.Contains(shirt) && kits.Count > 0)
+                return kits[((kitIndex % kits.Count) + kits.Count) % kits.Count];
+            return For(shirt);
+        }
     }
 
     /// <summary>

@@ -570,6 +570,8 @@ namespace Trainoro.EditorTools
                     visitor = AssetDatabase.LoadAssetAtPath<Material>(dir + "Visitor.mat"),
                     squad = AssetDatabase.LoadAssetAtPath<Material>(dir + "Squad.mat"),
                     coach = AssetDatabase.LoadAssetAtPath<Material>(dir + "Coach.mat"),
+                    kits = System.Array.FindAll(System.Array.ConvertAll(CharacterBuilder.Kits,
+                        k => AssetDatabase.LoadAssetAtPath<Material>(dir + "Kit_" + k.name + ".mat")), m => m != null),
                 });
             }
             life.characters = list.ToArray();

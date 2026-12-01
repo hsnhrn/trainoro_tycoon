@@ -81,6 +81,7 @@ namespace Trainoro.EditorTools
             var visual = Child("Visual", annex);
             var colliders = Child("Colliders", annex);
             var changing = Child("ChangingRoom", annex);
+            var foyer = Child("Foyer", annex);
 
             // Every Codex model shares one export convention, so its front (Blender −Y) is measured once on a wall face.
             var front = Quaternion.Inverse(FaceRotation(models["Annex_Wall_Plain"], "_Wall", Vector3.forward)) * Vector3.forward;
@@ -93,8 +94,10 @@ namespace Trainoro.EditorTools
                 PlaceAnnex(model, visual, pos, rot, item.model);
                 if (AnnexSolidProps.Contains(item.model)) AnnexPropCollider(colliders, model, pos, rot, item.model);
                 if (item.model == "ChangingBench" || item.model == "LockerBank") ChangingSpots(changing, item.model, pos, want);
+                if (item.model == "WaitingChairs") WaitingChairSeats(foyer, pos, want);
             }
 
+            FoyerStandingSpots(foyer);
             BuildHallSideSkin(visual);
             BuildAnnexColliders(colliders);
 
@@ -233,6 +236,35 @@ namespace Trainoro.EditorTools
             {
                 foreach (var off in new[] { -0.3f, 0.3f })
                     Marker("Locker", pos + front * 0.7f + along * off, -front);
+            }
+        }
+
+        /// <summary>
+        /// Foyer queue for the changing room (DR-027): the three seats of the waiting chairs (1.7 m beam, seat point on the
+        /// centre line, facing the chairs' front).
+        /// </summary>
+        static void WaitingChairSeats(Transform parent, Vector3 pos, Vector3 front)
+        {
+            var along = Vector3.Cross(Vector3.up, front).normalized;
+            foreach (var off in new[] { -0.57f, 0f, 0.57f })
+            {
+                var t = Child($"Wait_Seat_{parent.childCount}", parent);
+                t.localPosition = pos + along * off;
+                t.localRotation = Quaternion.LookRotation(front, Vector3.up);
+            }
+        }
+
+        /// <summary>
+        /// Foyer queue standing spots: along the plain west wall north of the entrance (z −2.6 … +0.2), 0.55 m off the
+        /// wall, facing into the foyer. Kept clear of ART-003's walking strips (entrance → hall door ≥ 1.4 m away).
+        /// </summary>
+        static void FoyerStandingSpots(Transform parent)
+        {
+            foreach (var z in new[] { -2.6f, -1.9f, -1.2f, -0.5f, 0.2f })
+            {
+                var t = Child($"Wait_Stand_{parent.childCount}", parent);
+                t.localPosition = new Vector3(AnnexXMin + 0.55f, 0f, z);
+                t.localRotation = Quaternion.LookRotation(Vector3.right, Vector3.up);
             }
         }
 
