@@ -1,0 +1,96 @@
+{
+  "street": {
+    "Member_A_v2": {
+      "top": [
+        142,
+        93,
+        76
+      ],
+      "bottom": [
+        38,
+        57,
+        79
+      ],
+      "fabric": "ribbed rose tee and indigo jeans"
+    },
+    "Member_B": {
+      "top": [
+        57,
+        91,
+        78
+      ],
+      "bottom": [
+        128,
+        111,
+        85
+      ],
+      "fabric": "forest tee and sand chinos"
+    },
+    "Member_C": {
+      "top": [
+        116,
+        66,
+        51
+      ],
+      "bottom": [
+        52,
+        60,
+        67
+      ],
+      "fabric": "rust knit and charcoal trousers"
+    },
+    "Member_D": {
+      "top": [
+        92,
+        89,
+        143
+      ],
+      "bottom": [
+        43,
+        57,
+        72
+      ],
+      "fabric": "lavender tee and dark jeans"
+    },
+    "Member_E": {
+      "top": [
+        177,
+        137,
+        68
+      ],
+      "bottom": [
+        49,
+        62,
+        54
+      ],
+      "fabric": "ochre knit and olive trousers"
+    }
+  },
+  "designs": [
+    "classic short sleeve",
+    "folded polo collar and side panels",
+    "raglan and chest band"
+  ],
+  "padding_px": 6,
+  "leg_rings": 18,
+  "leg_clearance_m": 0.045,
+  "leg_bottom_fraction": 0.068,
+  "leg_top_fraction": 0.465,
+  "leg_max_triangles": 1000,
+  "gusset_skin_weight_bodies": [
+    "Member_D"
+  ],
+  "inner_thigh_patch_bodies": [
+    "Member_D"
+  ],
+  "reinforcement": {
+    "Member_D": {
+      "center": [
+        -0.0204226691,
+        -0.019546587,
+        0.6710154414
+      ],
+      "radius_m": 0.012
+    }
+  }
+}

@@ -3,6 +3,9 @@ using UnityEngine;
 
 namespace Trainoro
 {
+    /// <summary>CHAR-005: what a member body has on. Street on the way in, sportswear after the changing room (DR-027).</summary>
+    public enum Outfit { Street, Sport }
+
     /// <summary>One character body (prefab) and its role-coloured materials.</summary>
     public sealed class CharacterBody
     {
@@ -31,6 +34,19 @@ namespace Trainoro
             if (shirt != null && kitShirts.Contains(shirt) && kits.Count > 0)
                 return kits[((kitIndex % kits.Count) + kits.Count) % kits.Count];
             return For(shirt);
+        }
+
+        /// <summary>Sport designs in the body's FBX (CHAR-005: Sport1–3).</summary>
+        public const int Designs = 3;
+
+        /// <summary>
+        /// Sport design (1–<see cref="Designs"/>) for a visit: members and visitors pick one with <paramref name="roll"/>
+        /// in [0, 1); squad and coaches all wear design 1 (squad uniform: its own artwork later).
+        /// </summary>
+        public int DesignFor(Material shirt, float roll)
+        {
+            if (shirt == null || !kitShirts.Contains(shirt)) return 1;
+            return 1 + Mathf.Min(Designs - 1, Mathf.FloorToInt(Mathf.Clamp01(roll) * Designs));
         }
     }
 

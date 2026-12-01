@@ -29,12 +29,12 @@ namespace Trainoro.EditorTools
         public static Trainoro.Simulation.CoachRole CoachRoleOf(string name) =>
             name == "Coach_B" ? Trainoro.Simulation.CoachRole.Club : Trainoro.Simulation.CoachRole.Performance;
 
-        public static readonly (string role, Color colour)[] Roles =
+        public static readonly (string role, Color colour, Color second)[] Roles =
         {
-            ("Member", new Color(0.95f, 0.45f, 0.1f)),
-            ("Visitor", new Color(0.6f, 0.62f, 0.66f)),
-            ("Squad", new Color(0.2f, 0.45f, 0.95f)),
-            ("Coach", new Color(0.78f, 0.12f, 0.16f)),
+            ("Member", new Color(0.95f, 0.45f, 0.1f), Color.white),
+            ("Visitor", new Color(0.6f, 0.62f, 0.66f), Color.white),
+            ("Squad", new Color(0.2f, 0.45f, 0.95f), Color.white),
+            ("Coach", new Color(0.78f, 0.12f, 0.16f), Color.white),
         };
 
         [MenuItem("Trainoro/Build Character Assets")]
@@ -45,8 +45,9 @@ namespace Trainoro.EditorTools
             {
                 if (!File.Exists($"{CharacterFolder}/{name}/{name}.fbx")) { Debug.LogWarning($"[Trainoro] {name}.fbx missing, skipped"); continue; }
                 PrepareAtlas($"{CharacterFolder}/{name}/{name}_Atlas.png");
+                if (HasOutfits(name)) PadOutfits(name);
                 BuildBaseMaterial(name);
-                BuildRoleMaterials(name);
+                if (HasOutfits(name)) BuildOutfitMaterials(name); else BuildRoleMaterials(name);
                 BuildPrefab(name);
             }
             ImportOwnClips();
@@ -71,7 +72,7 @@ namespace Trainoro.EditorTools
                 string src = $"{ExportFolder}/{name}", dst = $"{CharacterFolder}/{name}";
                 if (!Directory.Exists(src)) continue;
                 Directory.CreateDirectory(dst);
-                foreach (var file in new[] { $"{name}.fbx", $"{name}_Atlas.png", $"{name}_ClothMask.png" })
+                foreach (var file in new[] { $"{name}.fbx", $"{name}_Atlas.png", $"{name}_ClothMask.png", $"{name}_Outfits.png", $"{name}_OutfitsMask.png" })
                 {
                     string s = $"{src}/{file}", d = $"{dst}/{file}";
                     if (!File.Exists(s)) continue;
@@ -181,13 +182,19 @@ namespace Trainoro.EditorTools
         /// DR-026: sportswear colours for members and visitors (one picked per person), sRGB. No squad blue / coach red, so
         /// the squad's uniform and the staff stay distinct.
         /// </summary>
-        public static readonly (string name, Color colour)[] Kits =
+        /// Second colour = trim / panels of the CHAR-005 two-tone designs (Sport2 / Sport3).
+        public static readonly (string name, Color colour, Color second)[] Kits =
         {
-            ("Orange", new Color(0.95f, 0.45f, 0.10f)), ("Navy", new Color(0.12f, 0.18f, 0.40f)),
-            ("Sky", new Color(0.40f, 0.68f, 0.92f)), ("Teal", new Color(0.00f, 0.55f, 0.55f)),
-            ("Green", new Color(0.15f, 0.62f, 0.25f)), ("Yellow", new Color(0.98f, 0.82f, 0.12f)),
-            ("Purple", new Color(0.45f, 0.22f, 0.65f)), ("Black", new Color(0.08f, 0.08f, 0.09f)),
-            ("White", new Color(0.95f, 0.95f, 0.95f)), ("Pink", new Color(0.95f, 0.40f, 0.62f)),
+            ("Orange", new Color(0.95f, 0.45f, 0.10f), new Color(0.12f, 0.12f, 0.14f)),
+            ("Navy", new Color(0.12f, 0.18f, 0.40f), new Color(0.95f, 0.95f, 0.95f)),
+            ("Sky", new Color(0.40f, 0.68f, 0.92f), new Color(0.12f, 0.18f, 0.40f)),
+            ("Teal", new Color(0.00f, 0.55f, 0.55f), new Color(0.95f, 0.55f, 0.15f)),
+            ("Green", new Color(0.15f, 0.62f, 0.25f), new Color(0.95f, 0.95f, 0.95f)),
+            ("Yellow", new Color(0.98f, 0.82f, 0.12f), new Color(0.08f, 0.08f, 0.09f)),
+            ("Purple", new Color(0.45f, 0.22f, 0.65f), new Color(0.98f, 0.82f, 0.12f)),
+            ("Black", new Color(0.08f, 0.08f, 0.09f), new Color(0.85f, 0.15f, 0.20f)),
+            ("White", new Color(0.95f, 0.95f, 0.95f), new Color(0.12f, 0.18f, 0.40f)),
+            ("Pink", new Color(0.95f, 0.40f, 0.62f), new Color(0.95f, 0.95f, 0.95f)),
         };
 
         const string CharacterShader = "Trainoro/Character";
@@ -245,15 +252,137 @@ namespace Trainoro.EditorTools
                 mat.shaderKeywords = new string[0];
                 EditorUtility.SetDirty(mat);
             }
-            foreach (var (role, colour) in Roles) Make($"{dir}/{character}_{role}.mat", colour);
-            foreach (var (kit, colour) in Kits) Make($"{dir}/{character}_Kit_{kit}.mat", colour);
+            foreach (var (role, colour, _) in Roles) Make($"{dir}/{character}_{role}.mat", colour);
+            foreach (var (kit, colour, _) in Kits) Make($"{dir}/{character}_Kit_{kit}.mat", colour);
 
             // The old baked role atlases are no longer used.
-            foreach (var (role, _) in Roles)
+            foreach (var (role, _, _) in Roles)
             {
                 string old = $"{dir}/{character}_Atlas_{role}.png";
                 if (File.Exists(old)) AssetDatabase.DeleteAsset(old);
             }
+        }
+
+        /// <summary>CHAR-005 body: separate outfit meshes with their own atlas and RG mask.</summary>
+        public static bool HasOutfits(string name) =>
+            File.Exists($"{CharacterFolder}/{name}/{name}_Outfits.png") && File.Exists($"{CharacterFolder}/{name}/{name}_OutfitsMask.png");
+
+        static readonly string[] OutfitMeshes = { "_Outfit_Street", "_Outfit_Sport1", "_Outfit_Sport2", "_Outfit_Sport3" };
+
+        /// <summary>
+        /// CHAR-005 (DR-026/027): the body mesh gets &lt;name&gt;_Body.mat (body atlas, no tint); the four outfits share one
+        /// material per person. The role (&lt;name&gt;_&lt;Role&gt;.mat) and kit (&lt;name&gt;_Kit_&lt;Colour&gt;.mat) materials are
+        /// kept in place (scene references survive) and now use the outfits atlas + RG mask: R main colour, G second
+        /// colour. Street has an empty mask, so any of them shows it in its own colours. Codex pads atlas and mask together.
+        /// </summary>
+        public static void BuildOutfitMaterials(string character)
+        {
+            string dir = $"{CharacterFolder}/{character}";
+            var shader = Shader.Find(CharacterShader);
+            if (shader == null) { Debug.LogError($"[Trainoro] Shader {CharacterShader} not found"); return; }
+            string atlasPath = $"{dir}/{character}_Outfits.png", maskPath = $"{dir}/{character}_OutfitsMask.png";
+            SetTextureImport(atlasPath, srgb: true);
+            SetTextureImport(maskPath, srgb: false);
+            var bodyAtlas = AssetDatabase.LoadAssetAtPath<Texture2D>($"{dir}/{character}_Atlas.png");
+            var atlas = AssetDatabase.LoadAssetAtPath<Texture2D>(atlasPath);
+            var mask = AssetDatabase.LoadAssetAtPath<Texture2D>(maskPath);
+
+            Material Make(string path, Texture2D baseMap, Texture2D clothMask, Color colour, Color second)
+            {
+                var mat = AssetDatabase.LoadAssetAtPath<Material>(path);
+                if (mat == null) { mat = new Material(shader); AssetDatabase.CreateAsset(mat, path); }
+                else if (mat.shader != shader) mat.shader = shader;
+                mat.SetTexture("_BaseMap", baseMap);
+                mat.SetTexture("_ClothMask", clothMask);
+                mat.SetColor("_BaseColor", Color.white);
+                mat.SetColor("_ClothColor", colour);
+                mat.SetColor("_ClothColor2", second);
+                mat.SetFloat("_Cutoff", 0.5f);
+                mat.renderQueue = (int)UnityEngine.Rendering.RenderQueue.AlphaTest;
+                mat.shaderKeywords = new string[0];
+                EditorUtility.SetDirty(mat);
+                return mat;
+            }
+            Make($"{dir}/{character}_Body.mat", bodyAtlas, null, Color.white, Color.white);
+            foreach (var (role, colour, second) in Roles) Make($"{dir}/{character}_{role}.mat", atlas, mask, colour, second);
+            foreach (var (kit, colour, second) in Kits) Make($"{dir}/{character}_Kit_{kit}.mat", atlas, mask, colour, second);
+
+            // The old single-mesh mask (other UV layout) is no longer used for this body.
+            string grown = $"{dir}/{character}_ClothMaskGrown.png";
+            if (File.Exists(grown)) AssetDatabase.DeleteAsset(grown);
+        }
+
+        /// <summary>
+        /// KI-047 for the outfits atlas: Codex pads islands by 6 px on a black background, which the phone's lower mips
+        /// blend into garment edges (dark seams). Grows the islands' colour 32 rings into the black, and the RG mask with
+        /// it (max of neighbours, like <see cref="GrowMaskIntoPadding"/>). Empty = exactly black in the atlas (no fabric
+        /// is pure black). Rewrites the Assets copies only; idempotent (a padded atlas has no black left).
+        /// </summary>
+        public static void PadOutfits(string name)
+        {
+            string dir = $"{CharacterFolder}/{name}";
+            string atlasPath = $"{dir}/{name}_Outfits.png", maskPath = $"{dir}/{name}_OutfitsMask.png";
+            var at = LoadPng(atlasPath); var mt = LoadPng(maskPath);
+            int w = at.width, h = at.height;
+            var px = at.GetPixels32(); var mp = mt.GetPixels32();
+            bool sameSize = mt.width == w && mt.height == h;
+            Object.DestroyImmediate(at); Object.DestroyImmediate(mt);
+            if (!sameSize) { Debug.LogWarning($"[Trainoro] {name}: outfits mask size differs, not padded"); return; }
+            var filled = new bool[px.Length];
+            int empty = 0;
+            for (int i = 0; i < px.Length; i++) { filled[i] = px[i].r + px[i].g + px[i].b > 0; if (!filled[i]) empty++; }
+            if (empty == 0) return;
+            var next = new bool[px.Length];
+            for (int pass = 0; pass < 32; pass++)
+            {
+                bool grew = false;
+                System.Array.Copy(filled, next, filled.Length);
+                for (int y = 0; y < h; y++)
+                    for (int x = 0; x < w; x++)
+                    {
+                        int i = y * w + x;
+                        if (filled[i]) continue;
+                        int r = 0, g = 0, b = 0, n = 0, mr = 0, mg = 0;
+                        for (int dy = -1; dy <= 1; dy++)
+                            for (int dx = -1; dx <= 1; dx++)
+                            {
+                                int xx = x + dx, yy = y + dy;
+                                if ((dx == 0 && dy == 0) || xx < 0 || yy < 0 || xx >= w || yy >= h) continue;
+                                int j = yy * w + xx;
+                                if (!filled[j]) continue;
+                                r += px[j].r; g += px[j].g; b += px[j].b; n++;
+                                mr = Mathf.Max(mr, mp[j].r); mg = Mathf.Max(mg, mp[j].g);
+                            }
+                        if (n == 0) continue;
+                        px[i] = new Color32((byte)Mathf.Max(1, r / n), (byte)(g / n), (byte)(b / n), 255);
+                        mp[i] = new Color32((byte)mr, (byte)mg, 0, 255);
+                        next[i] = true;
+                        grew = true;
+                    }
+                System.Array.Copy(next, filled, filled.Length);
+                if (!grew) break;
+            }
+            void Write(string path, Color32[] data)
+            {
+                var t = new Texture2D(w, h, TextureFormat.RGBA32, false);
+                t.SetPixels32(data);
+                t.Apply();
+                File.WriteAllBytes(path, t.EncodeToPNG());
+                Object.DestroyImmediate(t);
+                AssetDatabase.ImportAsset(path, ImportAssetOptions.ForceUpdate);
+            }
+            Write(atlasPath, px);
+            Write(maskPath, mp);
+        }
+
+        static void SetTextureImport(string path, bool srgb)
+        {
+            if (!(AssetImporter.GetAtPath(path) is TextureImporter ti)) return;
+            if (ti.sRGBTexture == srgb && ti.maxTextureSize == 1024 && ti.alphaSource == TextureImporterAlphaSource.None) return;
+            ti.sRGBTexture = srgb;
+            ti.maxTextureSize = 1024;
+            ti.alphaSource = TextureImporterAlphaSource.None; // outfits are opaque; mask uses R/G only
+            ti.SaveAndReimport();
         }
 
         static Texture2D LoadPng(string path)
@@ -330,9 +459,14 @@ namespace Trainoro.EditorTools
             var mat = AssetDatabase.LoadAssetAtPath<Material>($"{CharacterFolder}/{name}/{name}.mat");
             Directory.CreateDirectory(PrefabFolder);
             var go = (GameObject)PrefabUtility.InstantiatePrefab(model);
+            bool outfits = HasOutfits(name);
+            var bodyMat = outfits ? AssetDatabase.LoadAssetAtPath<Material>($"{CharacterFolder}/{name}/{name}_Body.mat") : mat;
+            var outfitMat = outfits ? AssetDatabase.LoadAssetAtPath<Material>($"{CharacterFolder}/{name}/{name}_Member.mat") : mat;
             foreach (var r in go.GetComponentsInChildren<Renderer>(true))
             {
-                r.sharedMaterial = mat;
+                int outfit = System.Array.FindIndex(OutfitMeshes, o => r.name.EndsWith(o));
+                r.sharedMaterial = outfit >= 0 ? outfitMat : bodyMat;
+                if (outfit >= 0) r.enabled = outfit == 1; // Person switches them (street / sport design)
                 r.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
             }
             PrefabUtility.SaveAsPrefabAsset(go, $"{PrefabFolder}/{name}.prefab");

@@ -24,11 +24,11 @@ Material:
     serializedVersion: 3
     m_TexEnvs:
     - _BaseMap:
-        m_Texture: {fileID: 2800000, guid: b3d98b26a5c7af8fa854efbf983056a4, type: 3}
+        m_Texture: {fileID: 2800000, guid: d15827ee6a47bc1dc88e25d02c516db5, type: 3}
         m_Scale: {x: 1, y: 1}
         m_Offset: {x: 0, y: 0}
     - _ClothMask:
-        m_Texture: {fileID: 2800000, guid: 42749e226c6be820aa0bdcba03da1dd7, type: 3}
+        m_Texture: {fileID: 2800000, guid: 8c926f12417021ba2b88a913603f90ad, type: 3}
         m_Scale: {x: 1, y: 1}
         m_Offset: {x: 0, y: 0}
     m_Ints: []
@@ -37,6 +37,6 @@ Material:
     m_Colors:
     - _BaseColor: {r: 1, g: 1, b: 1, a: 1}
     - _ClothColor: {r: 0.95, g: 0.45, b: 0.1, a: 1}
-    - _ClothColor2: {r: 1, g: 1, b: 1, a: 1}
+    - _ClothColor2: {r: 0.12, g: 0.12, b: 0.14, a: 1}
   m_BuildTextureStacks: []
   m_AllowLocking: 1

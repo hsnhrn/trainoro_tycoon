@@ -48,18 +48,62 @@ PrefabInstance:
       propertyPath: m_LocalEulerAnglesHint.z
       value: 0
       objectReference: {fileID: 0}
+    - target: {fileID: -5661621885660989747, guid: 04686bffca1e502b79f750a88d9518b3, type: 3}
+      propertyPath: m_CastShadows
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: -5661621885660989747, guid: 04686bffca1e502b79f750a88d9518b3, type: 3}
+      propertyPath: 'm_Materials.Array.data[0]'
+      value: 
+      objectReference: {fileID: 2100000, guid: 293d93b3350fc58ba967397d426bb6c3, type: 2}
+    - target: {fileID: -550653006785118146, guid: 04686bffca1e502b79f750a88d9518b3, type: 3}
+      propertyPath: m_Enabled
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: -550653006785118146, guid: 04686bffca1e502b79f750a88d9518b3, type: 3}
+      propertyPath: m_CastShadows
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: -550653006785118146, guid: 04686bffca1e502b79f750a88d9518b3, type: 3}
+      propertyPath: 'm_Materials.Array.data[0]'
+      value: 
+      objectReference: {fileID: 2100000, guid: 293d93b3350fc58ba967397d426bb6c3, type: 2}
     - target: {fileID: 919132149155446097, guid: 04686bffca1e502b79f750a88d9518b3, type: 3}
       propertyPath: m_Name
       value: Member_B
       objectReference: {fileID: 0}
-    - target: {fileID: 7474358666170886855, guid: 04686bffca1e502b79f750a88d9518b3, type: 3}
+    - target: {fileID: 2377171120897890788, guid: 04686bffca1e502b79f750a88d9518b3, type: 3}
+      propertyPath: m_Enabled
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 2377171120897890788, guid: 04686bffca1e502b79f750a88d9518b3, type: 3}
       propertyPath: m_CastShadows
       value: 0
       objectReference: {fileID: 0}
-    - target: {fileID: 7474358666170886855, guid: 04686bffca1e502b79f750a88d9518b3, type: 3}
+    - target: {fileID: 2377171120897890788, guid: 04686bffca1e502b79f750a88d9518b3, type: 3}
       propertyPath: 'm_Materials.Array.data[0]'
       value: 
-      objectReference: {fileID: 2100000, guid: 8b0c55387b392a2dd90b8bd62c47c8cc, type: 2}
+      objectReference: {fileID: 2100000, guid: 293d93b3350fc58ba967397d426bb6c3, type: 2}
+    - target: {fileID: 3637808995403693437, guid: 04686bffca1e502b79f750a88d9518b3, type: 3}
+      propertyPath: m_CastShadows
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 3637808995403693437, guid: 04686bffca1e502b79f750a88d9518b3, type: 3}
+      propertyPath: 'm_Materials.Array.data[0]'
+      value: 
+      objectReference: {fileID: 2100000, guid: 50f62502ce0c39496ac09b9eb789a153, type: 2}
+    - target: {fileID: 5550786112551708003, guid: 04686bffca1e502b79f750a88d9518b3, type: 3}
+      propertyPath: m_Enabled
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 5550786112551708003, guid: 04686bffca1e502b79f750a88d9518b3, type: 3}
+      propertyPath: m_CastShadows
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 5550786112551708003, guid: 04686bffca1e502b79f750a88d9518b3, type: 3}
+      propertyPath: 'm_Materials.Array.data[0]'
+      value: 
+      objectReference: {fileID: 2100000, guid: 293d93b3350fc58ba967397d426bb6c3, type: 2}
     m_RemovedComponents: []
     m_RemovedGameObjects: []
     m_AddedGameObjects: []

@@ -1,16 +1,23 @@
 # Project Status
-_Last updated: 2026-12-01 (coach fix KI-051, change on arrival + foyer queue, varied kit colours; CHAR-005 to Codex)_
+_Last updated: 2026-12-01 (CHAR-005 integrated: street clothes → changing room → one of 3 two-tone sport designs)_
 
 **Phase:** 2 — Technical foundations
 **Milestone:** M0 partial · M1–M3b done · M4 done (core loop complete) · ECO-001 done · **M5 — Mobile prototype done** (UI-003 moved later) · STAFF-002 done · HAP-003 done · HAP-005 done · HAP-006 done · **M6 in progress** (steps 1–7 done)
 
 ## Done
+- 2026-12-01 **Street clothes and sport designs** ([CHAR-005](Handoffs/CHAR-005_StreetClothesAndKits.md) by Codex, one rework round, reviewed and integrated by Claude):
+  - **Bodies:** the 5 member bodies are now a body mesh + 4 outfits on one skeleton: street clothes (4 zip jackets, 1 jumper, with jeans / chinos) and 3 sport designs (plain, shoulder panels, raglan + chest band).
+  - **Changing:** arrivals who will change (or queue in the foyer) come in wearing street clothes and switch halfway through their changing stop (at the latest when they give up). Changing on the way out puts the street clothes back on.
+  - **Designs and colours:** members and visitors pick 1 of 3 designs × 10 two-tone colour pairs. The squad wears design 1 in blue; coaches are unchanged.
+  - **Rendering:** 2 materials per member (body + outfit, all `Trainoro/Character`), so draw calls per member go from 1 to 2. The outfit atlas + mask are padded 32 px in Unity (KI-047).
+  - **Verified:** 192/192 EditMode tests. Play Mode tracker: arrivals in street clothes, all changed within ~20 s, nobody playing in street clothes, 0 errors. In-game screenshots of the designs and of the street look.
+  - **Phone check pending.**
 - 2026-12-01 **Nobody plays alone** (KI-052): the first to reach a table waits there until the partner arrives (the rally starts with both); people waiting at the entrance standing spots stand instead of swinging; a pair whose partner vanished goes home at once. Play Mode ~135 s with fast turnover: 0 lone players, 0 errors.
 - 2026-12-01 **Coaches, changing, kit colours** (Claude, user bug report):
   - Coaches only coach tables where both players are present. Otherwise they talk to someone waiting, rest on a seat, or stand aside (KI-051). The squad coach comes once the players are at the table.
   - Every player changes on arrival. When the room is full, they wait in the foyer (3 chairs + 5 standing spots, first come first served), and pairs only come in when both have a place (DR-027).
   - Members and visitors wear 10 kit colours via the new `Trainoro/Character` shader; the baked role atlases are gone. The squad has one blue uniform, and coaches are unchanged (DR-026).
-  - Play Mode 0 errors; 191/191 tests. Street clothes and more designs handed to Codex ([CHAR-005](Handoffs/CHAR-005_StreetClothesAndKits.md), Ready). Phone check pending.
+  - Play Mode 0 errors; 191/191 tests. Street clothes and more designs handed to Codex ([CHAR-005](Handoffs/CHAR-005_StreetClothesAndKits.md)): delivered and reviewed. Sport1–3 accepted; Street changes requested (ballooned trousers on A/B/D, T-shirt tops). Unity integration (outfit switching) can proceed against the current FBX layout. Phone check pending.
 - 2026-12-01 **Changing-room animations** (ANIM-001 by Codex, reviewed and integrated by Claude): people at a locker reach into it (TT_Locker_Use, 5 s loop), people on a changing bench tie their shoes (TT_Bench_ChangeShoes, 7 s loop); bat put away meanwhile. Humanoid, retargeted to every body. Play Mode 0 errors, 186/186 tests. Phone (measured, ~45 s): 59.9 fps, GPU 13.2–14.2 ms, Unity 216 MB, 0 errors, thermal 0.
 - 2026-12-01 **M6 step 8 — changing room in use** (Claude): after coming in, members and squad players (75 %) and visitors (45 %) first stop at a locker (5–9 s) or sit on a changing bench (8–14 s); before going home 45 % stop again. Coaches skip it. 11 spots from the annex layout (6 bench seats, 5 locker spots), never shared; full room = walk straight on. Visual only (DR-025). Play Mode ~200 s: 0 errors, no stuck spots; 186/186 tests. Current animations: sit / idle facing the locker; own clips handed to Codex (ANIM-001).
 - 2026-12-01 **M6 step 7 — entrance annex** (ART-003 by Codex, reviewed and integrated by Claude): glass entrance, reception / foyer (desk, waiting chairs, trophy cabinet, notice board, plant) and changing room (lockers, benches, coat rail) west of the hall, built from Codex's `layout.json` (`AnnexBuilder`). People now walk in through the glass doors and leave the same way; hall door fully open. 7.2k tris in 14 merged meshes. Play Mode 0 errors, 181/181 tests. Phone (measured, ~45 s): 59.9 fps, GPU 12.5–13.9 ms, 230–281 draw calls, Unity 217 MB, 0 errors, thermal 0.

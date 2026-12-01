@@ -506,27 +506,28 @@ namespace Trainoro
             {
                 // Going home: change back only if a spot is free right now (nobody queues to leave).
                 if (_changeQueue.Count > 0) return;
-                var back = ReserveChangingSpot(p);
+                var back = ReserveChangingSpot(p, Outfit.Street);
                 if (back != null && !p.PlanErrand(back)) back.release();
                 return;
             }
             switch (ChangingRoomModel.PlanArrival(FreeChangingSpots(), FreeFoyerSpots(), _changeQueue.Count))
             {
                 case ArrivalPlan.Change:
-                    var e = ReserveChangingSpot(p);
-                    if (e != null && !p.PlanErrand(e)) e.release();
+                    var e = ReserveChangingSpot(p, Outfit.Sport);
+                    if (e == null) break;
+                    if (p.PlanErrand(e)) p.Wear(Outfit.Street); else e.release(); // CHAR-005: in street clothes until changed
                     break;
                 case ArrivalPlan.Queue:
                     var w = ReserveFoyerSpot(p);
                     if (w == null) break;
-                    if (p.PlanErrand(w)) _changeQueue.Add(p); else w.release();
+                    if (p.PlanErrand(w)) { _changeQueue.Add(p); p.Wear(Outfit.Street); } else w.release();
                     break;
                 // NoRoom: admission (ChangingRoomAdmits) normally prevents it; they go on as they are.
             }
         }
 
         /// <summary>Reserves a free changing spot for <paramref name="p"/> and returns the errand to go there (null if full).</summary>
-        Person.Errand ReserveChangingSpot(Person p)
+        Person.Errand ReserveChangingSpot(Person p, Outfit changeTo)
         {
             _spotIsBench.Clear(); _spotIsFree.Clear();
             foreach (var s in _changeSpots) { _spotIsBench.Add(s.bench); _spotIsFree.Add(s.taken == null); }
@@ -538,6 +539,7 @@ namespace Trainoro
             {
                 approach = spot.approach, spot = spot.spot, facing = spot.facing, sit = spot.bench,
                 seconds = ChangingRoomModel.Seconds(spot.bench, Random.value, changing),
+                changeTo = changeTo,
             };
             errand.release = () => { if (spot.taken == p) spot.taken = null; };
             return errand;
@@ -566,7 +568,7 @@ namespace Trainoro
             {
                 var p = _changeQueue[i];
                 if (p.Current == Person.State.Pooled || !p.InQueue) { _changeQueue.RemoveAt(i); continue; } // left / cancelled
-                var e = ReserveChangingSpot(p);
+                var e = ReserveChangingSpot(p, Outfit.Sport);
                 if (e == null) return; // still full
                 if (!p.ReplaceErrand(e)) e.release();
                 _changeQueue.RemoveAt(i);

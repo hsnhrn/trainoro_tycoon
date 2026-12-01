@@ -47,6 +47,8 @@ namespace Trainoro
             public bool sit;
             /// <summary>Changing (locker / shoes animation, bat away). False = just waiting, e.g. in the foyer queue.</summary>
             public bool changing = true;
+            /// <summary>Clothes put on during the stop (halfway; at the latest when it ends). Null = no change (queue).</summary>
+            public Outfit? changeTo;
             /// <summary>Real seconds at 1× speed; infinity = until <see cref="ReplaceErrand"/> (queue).</summary>
             public float seconds;
             /// <summary>Frees the spot (called once when the errand ends, is cancelled or the figure despawns).</summary>
@@ -59,7 +61,15 @@ namespace Trainoro
         Vector3 _nextTarget;
         Action<Person> _nextArrived;
         bool _nextLeaving, _hasNext, _batBeforeErrand;
-        int _kitIndex;
+        int _kitIndex, _design = 1;
+        bool _errandDressed;
+        Outfit _wearing = Outfit.Sport;
+        /// <summary>CHAR-005 outfit renderers: [0] street, [1..3] sport designs. Null for bodies without outfits (coaches, capsule).</summary>
+        Renderer[] _outfits;
+        /// <summary>What the figure has on (bodies without outfits always count as sportswear).</summary>
+        public Outfit Wearing => _wearing;
+        /// <summary>Sport design 1–3 worn this visit (CHAR-005).</summary>
+        public int Design => _design;
         const float ErrandGiveUpSeconds = 45f;
         /// <summary>Planned, on the way to, or busy with a changing-room stop.</summary>
         public bool OnErrand => _errandPhase != ErrandPhase.None;
@@ -90,6 +100,7 @@ namespace Trainoro
             var batPivot = new GameObject("BatPivot").transform;
             Animator anim = null;
             Renderer body = null;
+            Renderer[] outfits = null;
             var character = kit != null && kit.Valid ? kit.BodyFor(index) : null;
             if (character != null && character.prefab != null)
             {
@@ -109,6 +120,7 @@ namespace Trainoro
                     r.receiveShadows = false;
                     if (r is SkinnedMeshRenderer) body = r;
                 }
+                outfits = FindOutfits(ch.transform, ref body);
                 var hand = anim.isHuman ? anim.GetBoneTransform(HumanBodyBones.RightHand) : null;
                 batPivot.SetParent(hand != null ? hand : visual, false);
                 // Hand bone: +Y runs along the fingers, Z is the palm normal. Handle in the palm, blade past the fingertips,
@@ -153,11 +165,41 @@ namespace Trainoro
             p._character = anim != null ? character : null;
             p._anim = anim;
             p._body = body;
+            p._outfits = outfits;
             if (anim != null) p.SetShirt(shirt);
             p._bubble = bubble;
             p._bobPhase = index * 0.7f;
             root.SetActive(false);
             return p;
+        }
+
+        /// <summary>
+        /// CHAR-005 bodies: "&lt;Name&gt;_Body" plus "&lt;Name&gt;_Outfit_Street / Sport1..3" on one skeleton. Returns the outfit
+        /// renderers (street first) and points <paramref name="body"/> at the body mesh; null for one-mesh bodies.
+        /// </summary>
+        static Renderer[] FindOutfits(Transform root, ref Renderer body)
+        {
+            var found = new Renderer[OutfitNames.Length];
+            Renderer bodyMesh = null;
+            foreach (var r in root.GetComponentsInChildren<Renderer>(true))
+            {
+                if (r.name.EndsWith("_Body")) { bodyMesh = r; continue; }
+                for (int i = 0; i < OutfitNames.Length; i++) if (r.name.EndsWith(OutfitNames[i])) found[i] = r;
+            }
+            foreach (var r in found) if (r == null) return null;
+            if (bodyMesh != null) body = bodyMesh;
+            return found;
+        }
+
+        static readonly string[] OutfitNames = { "_Outfit_Street", "_Outfit_Sport1", "_Outfit_Sport2", "_Outfit_Sport3" };
+
+        /// <summary>Puts on street clothes or this visit's sport design (no-op for bodies without outfits).</summary>
+        public void Wear(Outfit outfit)
+        {
+            _wearing = outfit;
+            if (_outfits == null) return;
+            int on = outfit == Outfit.Street ? 0 : Mathf.Clamp(_design, 1, _outfits.Length - 1);
+            for (int i = 0; i < _outfits.Length; i++) _outfits[i].enabled = i == on;
         }
 
         static void Part(PrimitiveType type, string name, Transform parent, Vector3 pos, Vector3 scale, Material mat)
@@ -180,8 +222,10 @@ namespace Trainoro
         {
             CancelErrand();
             _kitIndex = UnityEngine.Random.Range(0, 1 << 16); // own kit colour for this visit (DR-026)
+            _design = _character != null ? _character.DesignFor(shirt, UnityEngine.Random.value) : 1;
             IsVisitor = visitor;
             SetShirt(shirt);
+            Wear(Outfit.Sport); // the director dresses arrivals in street clothes when they will change (DR-027)
             gameObject.SetActive(true);
             _animState = -1;
             _bat.gameObject.SetActive(true);
@@ -202,7 +246,9 @@ namespace Trainoro
         {
             if (_body == null) return;
             var m = _character != null ? _character.Resolve(shirt, _kitIndex) : shirt; // a visitor who joins keeps their kit
-            if (m != null) _body.sharedMaterial = m;
+            if (m == null) return;
+            if (_outfits == null) { _body.sharedMaterial = m; return; }
+            foreach (var r in _outfits) r.sharedMaterial = m; // street ignores the tint (mask empty)
         }
 
         /// <summary>World point at chest height, for tap picking.</summary>
@@ -279,6 +325,7 @@ namespace Trainoro
         {
             _errandPhase = ErrandPhase.Doing;
             _errandLeft = _errand.seconds;
+            _errandDressed = false;
             if (_errand.changing)
             {
                 _batBeforeErrand = _bat.gameObject.activeSelf; // hands are busy: bat away while changing
@@ -293,6 +340,7 @@ namespace Trainoro
 
         void FinishErrand()
         {
+            if (_errand.changeTo.HasValue) Wear(_errand.changeTo.Value); // also when they gave up on reaching the spot
             if (_errandPhase == ErrandPhase.Doing && _errand.changing) _bat.gameObject.SetActive(_batBeforeErrand);
             var release = _errand.release;
             _errand = null;
@@ -448,6 +496,11 @@ namespace Trainoro
             {
                 _errandLeft -= Time.deltaTime * _speedFactor;
                 if (_errandLeft <= 0f) FinishErrand();
+                else if (!_errandDressed && _errand.changeTo.HasValue && _errandLeft <= _errand.seconds * 0.5f)
+                {
+                    _errandDressed = true; // halfway through: changed
+                    Wear(_errand.changeTo.Value);
+                }
             }
             else if (_errandPhase == ErrandPhase.Going && t - _errandSince > ErrandGiveUpSeconds) FinishErrand(); // couldn't get there
 

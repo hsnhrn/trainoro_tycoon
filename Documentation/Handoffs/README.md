@@ -22,7 +22,7 @@ Status values: `Ready` · `In progress (Codex)` · `Done (Codex), awaiting Claud
 | [CHAR-004](CHAR-004_ClothAndHairFixes.md) | Fix skin showing through clothes (walk/idle poses) and scalp under hair | Integrated |
 | [ART-003](ART-003_ReceptionAndChangingRoom.md) | Entrance annex: reception / foyer + changing room, props, layout.json | Integrated |
 | [ANIM-001](ANIM-001_ChangingRoomAnimations.md) | Changing-room clips: using a locker, changing shoes on a bench | Integrated |
-| [CHAR-005](CHAR-005_StreetClothesAndKits.md) | Street clothes + 3 sportswear designs (two-tone masks) for the 5 member bodies | Ready |
+| [CHAR-005](CHAR-005_StreetClothesAndKits.md) | Street clothes + 3 sportswear designs (two-tone masks) for the 5 member bodies | Integrated |
 
 ## Template
 ```markdown

@@ -114,5 +114,27 @@ namespace Trainoro.Tests
             body.kits.Clear();
             Assert.AreSame(body.materialFor[member], body.Resolve(member, 1), "no kits: role material as before");
         }
+
+        [Test]
+        public void SportDesign_MembersAndVisitorsVary_SquadAndCoachesWearDesignOne()
+        {
+            var shader = Shader.Find("Hidden/InternalErrorShader");
+            Material member = new Material(shader), visitor = new Material(shader), squad = new Material(shader);
+            var body = new CharacterBody();
+            body.kitShirts.Add(member);
+            body.kitShirts.Add(visitor);
+
+            var seen = new HashSet<int>();
+            foreach (float roll in new[] { 0f, 0.2f, 0.34f, 0.5f, 0.67f, 0.9f, 0.9999f, 1f })
+            {
+                int d = body.DesignFor(member, roll);
+                Assert.That(d, Is.InRange(1, CharacterBody.Designs), $"roll {roll}");
+                seen.Add(d);
+                Assert.AreEqual(d, body.DesignFor(visitor, roll));
+            }
+            Assert.AreEqual(CharacterBody.Designs, seen.Count, "every design gets used");
+            Assert.AreEqual(1, body.DesignFor(squad, 0.9f), "squad: one uniform");
+            Assert.AreEqual(1, body.DesignFor(null, 0.9f));
+        }
     }
 }

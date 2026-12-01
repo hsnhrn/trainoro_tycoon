@@ -1,0 +1,65 @@
+{
+  "description": "Unedited pre-CHAR-005 body sources and FBX rig baselines. Created by the CHAR-004 pipeline from CC0 MPFB assets.",
+  "files": {
+    "Member_A_v2.fbx": {
+      "bytes": 951628,
+      "sha256": "01ca2bcd1258affa08dbe0069f1043cc1568d595d361bc9b25e178dc82630e28"
+    },
+    "Member_A_v2.blend": {
+      "bytes": 2839293,
+      "sha256": "b54b5825fdceedbab517dd1b53e0044bc7b1b13d43189c26b552fc1fca8721a6"
+    },
+    "Member_D_Atlas.png": {
+      "bytes": 570667,
+      "sha256": "71668e3b48955913c992ffd951b5e674512e867afe383042369e4f6311a02574"
+    },
+    "Member_C.fbx": {
+      "bytes": 929164,
+      "sha256": "77db3811f87b4ddec0faf65249558181920f52e41d831f3b5453ac2c901cde97"
+    },
+    "Member_D.fbx": {
+      "bytes": 928044,
+      "sha256": "614dcfce6ddf2cee00e338b498dfbaac3d1595f5031629e02d4a827e5cd91021"
+    },
+    "Member_B_Atlas.png": {
+      "bytes": 530688,
+      "sha256": "02105222809c6c7b253131b967556a4e97ddbc503c3bc5deae811d9a534fa5d5"
+    },
+    "Member_C_Atlas.png": {
+      "bytes": 501297,
+      "sha256": "ebb34590c6a35e003da19f41081300cf3a85796e202f34ba0cdfd90695e99c96"
+    },
+    "Member_B.fbx": {
+      "bytes": 887612,
+      "sha256": "5682cbaf4d099f064716f5c5960f2fbf2fce35f01d289bd4541f1282035c61a0"
+    },
+    "Member_E.fbx": {
+      "bytes": 944908,
+      "sha256": "e791e7f2dc983078fd5c88dd6c9540174dbed3a3730b8f4403adca803fb337d5"
+    },
+    "Member_C.blend": {
+      "bytes": 3278187,
+      "sha256": "40273ca0ff8c5ebad4dedf55a47f1e237d3d597a99fcac233d4943272f894542"
+    },
+    "Member_E_Atlas.png": {
+      "bytes": 669383,
+      "sha256": "7b63773ef2f3ef703f062c085632e2e89e94b5fc3605e73b27c905078a84f8bd"
+    },
+    "Member_D.blend": {
+      "bytes": 3508570,
+      "sha256": "6bd5de102c5c8de7fd39344ee64140381a3c3a4e08d1cc64d2701a7594ecb3f0"
+    },
+    "Member_E.blend": {
+      "bytes": 2898053,
+      "sha256": "9cad572b059f19b646d9077c44938e6c561b35f539cb516e607d0ec5d1243d68"
+    },
+    "Member_A_v2_Atlas.png": {
+      "bytes": 662732,
+      "sha256": "5e610ddc6c665db6f4060d40edea44b702e283d71f820d640d0b995103e2b06e"
+    },
+    "Member_B.blend": {
+      "bytes": 2904754,
+      "sha256": "b18fac536b1d0b60dca4420af33c7742f38fec74ce4388ba1567c56c9cfd0f20"
+    }
+  }
+}
