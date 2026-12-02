@@ -78,6 +78,8 @@ namespace Trainoro.Simulation
 
         /// <summary>−1 = follow the optimal number automatically (default; old saves).</summary>
         int _admissionLimit = -1;
+        /// <summary>HAP-004: fractional members lost to overpricing, carried to the next day (deterministic, no "at least one").</summary>
+        float _priceChurnCarry, _priceJoinCarry;
 
         /// <summary>Members the tables serve without waiting (= capacity: Σ tables × members per table).</summary>
         public int OptimalMembers => Capacity;
@@ -447,15 +449,36 @@ namespace Trainoro.Simulation
             int limit = JoinLimit; // LOC-001: a saturated locality stops joins before the admission limit
             int left = Happiness.Leaves(Members, MemberHappiness, rules);
             Members -= left;
+            // HAP-004: even happy members compare prices; a fee well above fair loses a few every day.
+            _priceChurnCarry += Members * Happiness.PriceChurnShare(MemberFee, FairMemberFee, rules);
+            int priceLeft = Math.Min(Members, (int)Math.Floor(_priceChurnCarry));
+            _priceChurnCarry -= priceLeft;
+            if (Happiness.PriceChurnShare(MemberFee, FairMemberFee, rules) <= 0f) _priceChurnCarry = 0f;
+            Members -= priceLeft;
+            left += priceLeft;
             if (Members > MaxAdmission) { left += Members - MaxAdmission; Members = MaxAdmission; } // structural maximum only
 
             // Joins fill up to the admission limit (may be above optimal); visitors only use places below optimal.
-            int joined = Happiness.Joins(limit - Members, Definition.memberJoinRate * Effects.joinMultiplier, MemberHappiness, rules);
+            float priceJoin = Happiness.PriceJoinFactor(MemberFee, FairMemberFee, rules);
+            int joined;
+            if (priceJoin >= 1f)
+            {
+                joined = Happiness.Joins(limit - Members, Definition.memberJoinRate * Effects.joinMultiplier, MemberHappiness, rules);
+                _priceJoinCarry = 0f;
+            }
+            else
+            {
+                // HAP-004: overpriced: few newcomers, counted with a carry (no "at least one a day" refilling the hall).
+                _priceJoinCarry += Happiness.JoinsExpected(limit - Members, Definition.memberJoinRate * Effects.joinMultiplier * priceJoin, MemberHappiness, rules);
+                joined = Math.Max(0, Math.Min(limit - Members, (int)Math.Floor(_priceJoinCarry)));
+                _priceJoinCarry -= joined;
+            }
             Members += joined;
 
             // LOC-001: drop-ins come from the locality's interested people who aren't members yet (a full locality sends none).
             int visitorRoom = PotentialMembers == int.MaxValue ? cap - Members : Math.Min(cap - Members, Math.Max(0, PotentialMembers - Members));
-            int visitors = Happiness.Visitors(visitorRoom, Current.visitorDemand * Effects.visitorMultiplier, VisitorHappiness, VisitPrice, FairVisitPrice);
+            int visitors = Happiness.Visitors(visitorRoom, Current.visitorDemand * Effects.visitorMultiplier * rules.visitorFill, VisitorHappiness, VisitPrice, FairVisitPrice);
+            visitors = Math.Min(visitors, Happiness.VisitorCap(Members, rules)); // HAP-004: drop-ins come where people play
             int converted = Happiness.Conversions(visitors, VisitorHappiness, limit - Members, rules);
             int memberIncome = Members * MemberFee;   // new sign-ups pay from tomorrow; today they paid a visit
             Members += converted;

@@ -266,3 +266,23 @@ _2026-11-30_ · **Context:** the capsule people (DR-014) are replaced by the MPF
   - Demand per locality turns expansion into a choice of *where*.
   - Measured balance (EditMode): a small-town hall ($31,100 with 4 tables) fills to 40 members and pays back in 79 days; a second hall in an already-served village never does.
 
+## DR-034: Members are the main income: price-sensitive members, fewer drop-ins (HAP-004)
+- **Date:** 2026-12-02 · **Status:** accepted (user chose "members main income")
+- **Problem:**
+  - KI-020: a perfect hall at 1.5× the fair fee stayed full (happiness 63 > leave threshold 50): +50 % income.
+  - Drop-ins also earned more per free place than members (L5: ~$25–30 vs ~$22). Pricing members out therefore still paid, and the user's own club ran 16 members + 48 visitors a day.
+- **Decision** (`HappinessSettings`):
+  - **Price churn:** above fair × 1.2, members leave even when happy: 0.35 × (fee/fair − 1.2) per day, with the fraction carried over (1.5× = 10.5 %/day).
+  - **Price-sensitive joins:** joins × (fair/fee)²; above fair they're counted with a carry, so there's no "at least one a day" refilling the hall.
+  - **Drop-ins come where people play:** visitors ≤ 4 + 1 per member a day.
+  - **Fewer drop-ins:** `visitorFill` 0.5, so half the level's visitor demand turns up.
+- **Result** (EditMode `PricingTests`, perfect 1-table L5 hall, income over 30 days):
+  - fair: $10,560 (16 members);
+  - 1.2×: $12,480 (premium stays full);
+  - 1.5×: $9,502 (6 members; was +50 %);
+  - 2×: $3,480.
+- **The user's club** (copy of the day-2792 save, 60 days, measured in the editor):
+  - today's setup (admit 16, fee $17): $772/day, down from $1,472;
+  - admit 64 at the fair fee: $1,728/day; at 1.2×: $2,048/day.
+- **Why:** the user wants members to be the main income. Overpricing now costs members, and a drop-in crowd only comes with members.
+

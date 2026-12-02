@@ -5,6 +5,15 @@ _Last updated: 2026-12-02 (M6 UI polish: TextMeshPro text, min size 18, wrap bug
 **Milestone:** M0 partial · M1–M3b done · M4 done (core loop complete) · ECO-001 done · **M5 — Mobile prototype done** (UI-003 moved later) · STAFF-002 done · HAP-003 done · HAP-005 done · HAP-006 done · **M6 — Vertical slice done 2026-12-02** (visual bar approved on the phone) · **M7 in progress**: SPON-001 sponsors done
 
 ## Done
+- 2026-12-02 **New game menu (KI-009) + pricing balance (HAP-004)** (Claude).
+  - **Start screen:** Continue (club summary: day, money, reputation, members) or New game; the clock is paused until you choose. A new club only gets START.
+  - **New game:** asks first, keeps the old club as `save_main_previous.json`, then reloads into a fresh club ($1,000, one table). Also in SETTINGS → GAME → New game…
+  - **Pricing (DR-034, the user chose "members main income"):** overpricing loses members even in a perfect hall (1.5×: −10 % instead of +50 %); joins fall with price; drop-ins ≤ 4 + 1 per member, at half demand.
+  - **Your club** (copy of the day-2792 save, simulated): admit 16 at $17 → $772/day (was $1,472). Fill to 64 at the fair fee → $1,728, or at 1.2× → $2,048.
+  - **Verified:**
+    - 234/234 EditMode tests (4 new; the visitor test now expects 2 visitors, as intended);
+    - Play Mode on the user's save (backed up, restored): start screen → Continue → SETTINGS → New game → confirm → day 1 / $1,000 / 1 table, backup written; 0 errors;
+    - one engine assertion after the reload (KI-054).
 - 2026-12-02 **M6 leftovers** (Claude).
   - **KI-050 doorway:** every walking agent had the same avoidance priority, so two people meeting in the 0.9 m changing-room door each waited for the other. Priorities are now distinct (20–79). Play Mode, 3 min at 4×: 37 passes through the door, nobody stood still in it.
   - **Unused sounds wired:**
@@ -162,6 +171,7 @@ _Last updated: 2026-12-02 (M6 UI polish: TextMeshPro text, min size 18, wrap bug
 ## Change log
 | Date | Summary |
 |---|---|
+| 2026-12-02 | Start screen / New game (KI-009); price-sensitive members + fewer drop-ins (HAP-004, DR-034); 234 EditMode tests |
 | 2026-12-02 | KI-050 doorway fixed (avoidance priorities); Back / Confirm / ball-floor sounds wired; 230 EditMode tests |
 | 2026-12-02 | BUILD-008 separator joints/corners + ART-003 worn look; 230 EditMode tests |
 | 2026-12-02 | LOC-001 A1: localities + demand, buy/rent/sell halls, club-wide reputation, coach lending + morale, save v9; 227 EditMode tests |

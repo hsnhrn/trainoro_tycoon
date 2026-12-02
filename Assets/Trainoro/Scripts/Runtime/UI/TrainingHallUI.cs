@@ -559,6 +559,15 @@ namespace Trainoro
             }
             var sh = Txt("SoundHint", img.transform, 15, TextAnchor.UpperLeft, FontStyle.Italic, Muted);
             sh.text = "Tap a player or a table to hear them play.";
+            Separator(img.transform);
+
+            // KI-009: start over (asks first; the current club is kept as a backup).
+            var gRow = Row("Game", img.transform, 12);
+            var gl = SingleLine(Txt("GameLabel", gRow.transform, 18, TextAnchor.MiddleLeft, FontStyle.Bold, Accent));
+            gl.text = "GAME";
+            gl.gameObject.AddComponent<LayoutElement>().flexibleWidth = 1;
+            var ng = Btn("NewGame", gRow.transform, "New game…", 20, ButtonDark, () => { _settings.SetActive(false); StartScreenUI.Instance?.ShowConfirm(); }, out _);
+            Size(ng.gameObject, 200, 56);
             _settings.SetActive(false);
         }
 

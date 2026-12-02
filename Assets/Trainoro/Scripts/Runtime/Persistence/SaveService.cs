@@ -194,6 +194,23 @@ namespace Trainoro.Persistence
             return false;
         }
 
+        /// <summary>Where <see cref="Archive"/> keeps the replaced club (one copy per slot).</summary>
+        public string ArchivePath(string slot) => Path.Combine(Directory, $"save_{slot}_previous.json");
+
+        /// <summary>
+        /// New game (KI-009): keeps a copy of the slot as <c>save_{slot}_previous.json</c> (replacing an older copy), then
+        /// deletes the slot. Returns false when there was nothing to archive.
+        /// </summary>
+        public bool Archive(string slot)
+        {
+            string source = File.Exists(GetPath(slot)) ? GetPath(slot) : File.Exists(BackupPath(slot)) ? BackupPath(slot) : null;
+            if (source == null) return false;
+            System.IO.Directory.CreateDirectory(Directory);
+            File.Copy(source, ArchivePath(slot), true);
+            Delete(slot);
+            return true;
+        }
+
         public void Delete(string slot)
         {
             foreach (var p in new[] { GetPath(slot), BackupPath(slot), TempPath(slot) })

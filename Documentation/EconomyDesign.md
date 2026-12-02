@@ -48,6 +48,8 @@ A full court (club table + 16 separators) costs $800. Colours: Blue = base price
 
 - **Sponsors** (DR-032): tiers by reputation 10/25/45/70; pay $30–60 / 80–140 / 200–320 / 400–600 per day; slots 1/2/3/3; signing bonus 5–10 days' pay; bonus target 10 days' pay; 14-day warning below the minimum. Balance run (L3 hall, 120 days, measured in EditMode): optimal $21,360 / 30 days, of which sponsors $6,240 (29 %), reputation 38.6; ×2 overcrowding $15,120, sponsors $0, reputation 0.8.
 
+- **Pricing and visitors** (DR-034, 2026-12-02): price churn 0.35 × (fee/fair − 1.2) a day; joins × (fair/fee)²; visitors ≤ 4 + 1 per member, half demand. Perfect hall over 30 days: fair $10,560, 1.2× $12,480, 1.5× $9,502, 2× $3,480. The user's day-2792 club: admit 16 at $17 → $772/day; full 64 at fair → $1,728; at 1.2× → $2,048.
+
 ## Known balance issues
 - No reason to wait: income only grows; no failure risk → needs wages, reputation, satisfaction.
 - ~~Members join regardless of price/quality~~ → M3a happiness (space, separators, comfort, value). Reputation still to come (M4).
@@ -73,6 +75,7 @@ Every change: update this table, run EditMode balance simulation (M1+), note rea
 ## Change log
 | Date | Change | Reason |
 |---|---|---|
+| 2026-12-02 | Price-sensitive members + fewer drop-ins (HAP-004) | DR-034: 1.5× fair paid +50 %; drop-ins out-earned members; the user chose members as the main income |
 | 2026-12-02 | Sponsors (SPON-001) | DR-032. Reputation becomes money; overcrowding now also costs sponsor income. Tune after a playtest (Q1) |
 | 2026-11-27 | Initial 5-level hall progression | Prototype |
 | 2026-11-27 | Equipment prices: Table court $600 (L1), Spectator bench $120 (L2), Ball basket $150 (L3); sell refund 50 %. Levels now give table *slots*. | M2 placement (DR-011). Prototype values, tune after M3/M4 playtest |

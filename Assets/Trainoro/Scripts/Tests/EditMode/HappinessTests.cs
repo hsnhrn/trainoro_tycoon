@@ -162,11 +162,11 @@ namespace Trainoro.Tests
             var sim = Club(out var hall, members: 0, money: 0);
             hall.SetMaintenance(false); // fees and visits only (maintenance is covered in MaintenanceTests)
             sim.AdvanceDay();
-            // happiness 70: 2 members join (10 × 0.25 × 0.67 → 2); 8 free × 0.6 × 0.875 = 4.2 → 4 visitors
+            // happiness 70: 2 members join (10 × 0.25 × 0.67 → 2); 8 free × 0.6 demand × 0.5 fill (HAP-004) × 0.875 = 2.1 → 2 visitors
             Assert.AreEqual(2, hall.Members);
-            Assert.AreEqual(4, hall.LastDayVisitors);
-            Assert.AreEqual(2 * 10 + 4 * 15, hall.LastDayIncome);
-            Assert.AreEqual(80 - 20, sim.Ledger.Money);
+            Assert.AreEqual(2, hall.LastDayVisitors);
+            Assert.AreEqual(2 * 10 + 2 * 15, hall.LastDayIncome);
+            Assert.AreEqual(50 - 20, sim.Ledger.Money);
         }
 
         [Test]

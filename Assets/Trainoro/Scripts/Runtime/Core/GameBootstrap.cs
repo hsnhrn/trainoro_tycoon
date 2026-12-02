@@ -2,6 +2,7 @@ using System;
 using Trainoro.Persistence;
 using Trainoro.Simulation;
 using UnityEngine;
+using UnityEngine.SceneManagement;
 
 namespace Trainoro
 {
@@ -21,6 +22,8 @@ namespace Trainoro
         [SerializeField] string saveSlot = "main";
         [SerializeField] bool loadOnStart = true;
         [SerializeField] bool autosaveDaily = true;
+        [Tooltip("Show Continue / New game when the game starts (KI-009).")]
+        [SerializeField] bool showStartScreen = true;
 
         [Header("Data")]
         [Tooltip("Equipment sold in the build shop; also resolves saved equipment ids.")]
@@ -40,8 +43,14 @@ namespace Trainoro
         public ClubSimulation Simulation { get; private set; }
         public SimulationClock Clock { get; private set; }
         public SaveService Saves { get; private set; }
+        /// <summary>True when this session continues a saved club (false: a brand-new club).</summary>
+        public bool LoadedSave { get; private set; }
+        public int StartingMoney => startingMoney;
 
         TrainingHallView[] _views;
+        bool _resetting;
+        /// <summary>Set before a New-game reload: the fresh club starts straight away, without the start screen.</summary>
+        static bool _skipStartScreenOnce;
 
         void Awake()
         {
@@ -71,7 +80,8 @@ namespace Trainoro
             if (Simulation.Facilities.Count == 0)
                 Debug.LogWarning("[Trainoro] No facilities in scene; the club will not earn money.", this);
 
-            if (!(loadOnStart && Load())) Simulation.EnsureStarted();
+            LoadedSave = loadOnStart && Load();
+            if (!LoadedSave) Simulation.EnsureStarted();
             Simulation.GoalsEnabled = goalsEnabled;
             Simulation.CheckGoals();
 
@@ -99,6 +109,27 @@ namespace Trainoro
             var quality = GetComponent<GraphicsQuality>();
             if (quality == null) quality = gameObject.AddComponent<GraphicsQuality>(); // applies the saved tier
             if (ui != null) ui.quality = quality;
+
+            // KI-009: Continue / New game. The clock waits until the player chooses.
+            bool showStart = showStartScreen && !_skipStartScreenOnce;
+            _skipStartScreenOnce = false;
+            var start = gameObject.AddComponent<StartScreenUI>();
+            start.Bind(this, showStart);
+        }
+
+        /// <summary>
+        /// New game (KI-009): keeps the current club as <c>save_main_previous.json</c>, deletes the slot and reloads
+        /// the scene, which starts a fresh club with the starter court.
+        /// </summary>
+        public void StartNewGame()
+        {
+            if (_resetting) return;
+            _resetting = true; // no autosave / quit save may write the old club back
+            try { Saves.Archive(saveSlot); }
+            catch (Exception e) { Debug.LogError($"[Trainoro] Could not archive the save: {e.Message}", this); }
+            Debug.Log($"[Trainoro] New game: previous club kept at {Saves.ArchivePath(saveSlot)}.", this);
+            _skipStartScreenOnce = true;
+            SceneManager.LoadScene(SceneManager.GetActiveScene().buildIndex >= 0 ? SceneManager.GetActiveScene().buildIndex : 0);
         }
 
         void OnDestroy()
@@ -128,7 +159,7 @@ namespace Trainoro
 
         public bool Save()
         {
-            if (Simulation == null) return false;
+            if (Simulation == null || _resetting) return false;
             try
             {
                 Saves.Save(saveSlot, Simulation.CreateSaveData());

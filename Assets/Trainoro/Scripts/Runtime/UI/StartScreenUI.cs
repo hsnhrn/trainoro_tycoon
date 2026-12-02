@@ -1,0 +1,140 @@
+using Trainoro.Simulation;
+using TMPro;
+using UnityEngine;
+using UnityEngine.UI;
+using static Trainoro.UIKit;
+
+namespace Trainoro
+{
+    /// <summary>
+    /// KI-009: the start screen (Continue / New game) and the New-game confirmation, also reachable from SETTINGS.
+    /// The game clock is paused while the start screen is up. Code-built like the other HUDs.
+    /// </summary>
+    public class StartScreenUI : MonoBehaviour
+    {
+        GameBootstrap _boot;
+        GameObject _start, _confirm;
+        TMP_Text _confirmBody;
+        float _speedBefore = 1f;
+
+        public static StartScreenUI Instance { get; private set; }
+
+        public bool IsOpen => (_start != null && _start.activeSelf) || (_confirm != null && _confirm.activeSelf);
+
+        public void Bind(GameBootstrap boot, bool showStart)
+        {
+            _boot = boot;
+            Instance = this;
+            EnsureEventSystem();
+            var canvas = CreateCanvas("StartCanvas", transform, 60);
+            var root = SafeRoot(canvas);
+            BuildStart(root);
+            BuildConfirm(root);
+            _confirm.SetActive(false);
+            _start.SetActive(showStart);
+            if (showStart) Pause();
+        }
+
+        void OnDestroy() { if (Instance == this) Instance = null; }
+
+        void Pause()
+        {
+            _speedBefore = _boot.Clock.IsPaused ? 1f : _boot.Clock.Speed;
+            _boot.Clock.SetSpeed(0f);
+        }
+
+        void Resume() => _boot.Clock.SetSpeed(_speedBefore);
+
+        // ---------------------------------------------------------------- Start screen
+
+        void BuildStart(Transform root)
+        {
+            var shade = Img("StartScreen", root, new Color(0.03f, 0.04f, 0.07f, 0.86f));
+            _start = shade.gameObject;
+            var srt = shade.rectTransform;
+            srt.anchorMin = Vector2.zero; srt.anchorMax = Vector2.one; srt.offsetMin = srt.offsetMax = Vector2.zero; // blocks the hall behind it
+
+            var panel = Img("Panel", shade.transform, new Color(PanelBg.r, PanelBg.g, PanelBg.b, 1f));
+            Place(panel.rectTransform, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(760, 0));
+            VerticalPanel(panel, 36, 16);
+
+            var title = SingleLine(Txt("Title", panel.transform, 56, TextAnchor.MiddleCenter, FontStyle.Bold, Accent));
+            title.text = "TRAINORO TTC";
+            Size(title.gameObject, 680, 70);
+            var sub = Txt("Subtitle", panel.transform, 22, TextAnchor.MiddleCenter, FontStyle.Italic, Muted);
+            sub.text = "Table Tennis Club Tycoon";
+            Separator(panel.transform);
+
+            var sim = _boot.Simulation;
+            var info = Txt("Club", panel.transform, 22, TextAnchor.MiddleCenter, FontStyle.Normal, Color.white);
+            info.text = _boot.LoadedSave ? ClubSummary(sim) : "Welcome! Build your own table tennis club, from one table to an academy.";
+
+            var row = Row("Buttons", panel.transform, 20);
+            row.childAlignment = TextAnchor.MiddleCenter;
+            if (_boot.LoadedSave)
+            {
+                var cont = Btn("Continue", row.transform, "CONTINUE", 28, Accent, Continue, out _, Sfx.UiConfirm);
+                Size(cont.gameObject, 300, 80);
+                var fresh = Btn("NewGame", row.transform, "NEW GAME", 24, ButtonDark, ShowConfirm, out _);
+                Size(fresh.gameObject, 240, 80);
+            }
+            else
+            {
+                var go = Btn("Start", row.transform, "START", 28, Accent, Continue, out _, Sfx.UiConfirm);
+                Size(go.gameObject, 300, 80);
+            }
+        }
+
+        /// <summary>"Day 2624 · $1,675,984 · Reputation 76 (International) · 16 members".</summary>
+        public static string ClubSummary(ClubSimulation sim)
+        {
+            int members = 0;
+            foreach (var f in sim.Facilities) members += f.Members;
+            return $"Your club: day {sim.Day:N0}  ·  <color=#{Hex(Gold)}>${sim.Ledger.Money:N0}</color>  ·  " +
+                   $"reputation {sim.Club.Reputation:0} ({Club.ReputationTitle(sim.Club.Reputation)})  ·  {members} member{(members == 1 ? "" : "s")}";
+        }
+
+        void Continue()
+        {
+            _start.SetActive(false);
+            Resume();
+        }
+
+        // ---------------------------------------------------------------- New game confirmation
+
+        void BuildConfirm(Transform root)
+        {
+            var shade = Img("NewGameConfirm", root, new Color(0f, 0f, 0f, 0.6f));
+            _confirm = shade.gameObject;
+            var srt = shade.rectTransform;
+            srt.anchorMin = Vector2.zero; srt.anchorMax = Vector2.one; srt.offsetMin = srt.offsetMax = Vector2.zero;
+
+            var panel = Img("Panel", shade.transform, new Color(PanelBg.r, PanelBg.g, PanelBg.b, 1f));
+            Place(panel.rectTransform, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(700, 0));
+            VerticalPanel(panel, 30, 14);
+            var title = SingleLine(Txt("Title", panel.transform, 30, TextAnchor.MiddleLeft, FontStyle.Bold, Color.white));
+            title.text = "Start a new club?";
+            _confirmBody = Txt("Body", panel.transform, 20, TextAnchor.UpperLeft, FontStyle.Normal, Muted);
+
+            var row = Row("Buttons", panel.transform, 16);
+            row.childAlignment = TextAnchor.MiddleRight;
+            NewRect("Spacer", row.transform).gameObject.AddComponent<LayoutElement>().flexibleWidth = 1;
+            var cancel = Btn("Cancel", row.transform, "Cancel", 22, ButtonDark, HideConfirm, out _, Sfx.UiBack);
+            Size(cancel.gameObject, 180, 64);
+            var ok = Btn("ConfirmNewGame", row.transform, "New game", 22, Negative * 0.85f, () => _boot.StartNewGame(), out _, Sfx.UiConfirm);
+            Size(ok.gameObject, 200, 64);
+        }
+
+        /// <summary>Asks before replacing the club (from the start screen or SETTINGS).</summary>
+        public void ShowConfirm()
+        {
+            var sim = _boot.Simulation;
+            _confirmBody.text = $"Your current club is replaced by a new one with ${_boot.StartingMoney:N0} and one table.\n{ClubSummary(sim)}\n" +
+                                "<i>A copy of the current club is kept as a backup (save_main_previous.json).</i>";
+            _confirm.SetActive(true);
+            _confirm.transform.SetAsLastSibling();
+        }
+
+        void HideConfirm() => _confirm.SetActive(false);
+    }
+}

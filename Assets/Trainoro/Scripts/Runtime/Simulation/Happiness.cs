@@ -38,6 +38,19 @@ namespace Trainoro.Simulation
         [Tooltip("Lowest value score. Negative so that a great hall cannot hide a greedy price (2× fair = −80).")]
         public float minValueScore = -100f;
 
+        [Header("Price-sensitive members (HAP-004, KI-020)")]
+        [Tooltip("Fee up to this share above fair costs no members by itself (a premium club may charge a little more).")]
+        public float priceChurnTolerance = 0.2f;
+        [Tooltip("Share of members leaving per day per 100 % above the tolerance, even when happy (1.5× fair = 10.5 %/day).")]
+        public float priceChurnRate = 0.35f;
+        [Tooltip("Joins × (fair / fee)^this above fair: newcomers compare prices too.")]
+        public float joinPriceExponent = 2f;
+        [Tooltip("Drop-ins come where people play: at most this many visitors a day plus visitorsPerMember × members.")]
+        public float visitorBase = 4f;
+        public float visitorsPerMember = 1f;
+        [Tooltip("Share of the level's visitor demand that turns up (user 2026-12-02: members are the main income, so a drop-in place earns clearly less than a member place).")]
+        public float visitorFill = 0.5f;
+
         [Header("Equipment condition (ECO-001)")]
         [Tooltip("No penalty while the average table condition is at or above this.")]
         public float conditionFreeAbove = 80f;
@@ -356,6 +369,36 @@ namespace Trainoro.Simulation
             float factor = Mathf.Clamp((happiness - s.joinThreshold) / Mathf.Max(1f, s.joinRange), 0f, s.maxJoinFactor);
             if (factor <= 0f) return 0;
             return Math.Min(free, Math.Max(1, (int)Math.Ceiling(free * joinRate * factor)));
+        }
+
+        /// <summary>Expected joins (unrounded) — used with a carry when overpricing makes them rare (HAP-004).</summary>
+        public static float JoinsExpected(int free, float joinRate, float happiness, HappinessSettings s)
+        {
+            if (free <= 0) return 0f;
+            float factor = Mathf.Clamp((happiness - s.joinThreshold) / Mathf.Max(1f, s.joinRange), 0f, s.maxJoinFactor);
+            return Mathf.Min(free, free * joinRate * factor);
+        }
+
+        /// <summary>HAP-004: visitors are capped at visitorBase + visitorsPerMember × members (no drop-in crowd in an emptied hall).</summary>
+        public static int VisitorCap(int members, HappinessSettings s) =>
+            (int)Math.Floor(Mathf.Max(0f, s.visitorBase) + Mathf.Max(0f, s.visitorsPerMember) * Math.Max(0, members) + 1e-4);
+
+        /// <summary>
+        /// HAP-004: share of members a fee above fair (beyond the tolerance) loses per day, even in a happy club.
+        /// 0 at or below fair × (1 + tolerance).
+        /// </summary>
+        public static float PriceChurnShare(int fee, int fair, HappinessSettings s)
+        {
+            if (fair <= 0 || fee <= fair) return 0f;
+            float over = fee / (float)fair - 1f - Mathf.Max(0f, s.priceChurnTolerance);
+            return over <= 0f ? 0f : Mathf.Clamp01(over * Mathf.Max(0f, s.priceChurnRate));
+        }
+
+        /// <summary>HAP-004: joins at a fee above fair are multiplied by (fair / fee)^exponent (1 at or below fair).</summary>
+        public static float PriceJoinFactor(int fee, int fair, HappinessSettings s)
+        {
+            if (fair <= 0 || fee <= fair) return 1f;
+            return Mathf.Pow(fair / (float)fee, Mathf.Max(0f, s.joinPriceExponent));
         }
 
         /// <summary>Members leaving today: none at or above the leave threshold, at least one below it.</summary>

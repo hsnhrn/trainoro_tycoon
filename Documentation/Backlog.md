@@ -25,7 +25,7 @@ _Last updated: 2026-11-27 · P0 = MVP-critical · P1 = MVP-nice / vertical slice
 | HAP-001 | Space tiers per table (green/yellow/orange/red), no table limit | M3a | P0 | done 2026-11-27 |
 | HAP-002 | Member & visitor happiness (space, separators, comfort, value) + player-set prices | M3a | P0 | done 2026-11-27 |
 | HAP-003 | Happiness history (Trends tab: members, happiness, reputation, 30 days) + "why are members leaving" alert with cause and fix | M4 | P1 | done 2026-11-29 |
-| HAP-004 | Balance pass: premium pricing (1.5× fair stays stable in a maxed hall), visitor share, comfort cap | M4 | P1 | todo |
+| HAP-004 | Balance pass: premium pricing (1.5× fair stays stable in a maxed hall), visitor share, comfort cap | M4 | P1 | done 2026-12-02 (DR-034; comfort cap not changed) |
 | HAP-005 | Personal moods with reasons: each person's face from their own situation, tap → card with reason, effect and fix (spec: Feature_PersonMoods.md) | M4+ | P1 | done 2026-11-29 (phone tap feel + fps pending) |
 | HAP-006 | Admissions & crowding: player-set admission limit, optimal = capacity, court-time happiness factor, waiting places (benches 4, lounge 8), crowded fair fee, reputation penalty (spec: Feature_Admissions.md) | M4+ | P1 | done 2026-11-29 |
 | EXP-001 | ~~Second hall next door~~ — replaced by LOC-001 (user, 2026-12-02) | — | — | dropped |
