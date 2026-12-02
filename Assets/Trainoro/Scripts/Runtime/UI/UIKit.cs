@@ -122,7 +122,7 @@ namespace Trainoro
             var img = Img(name, parent, color);
             var btn = img.gameObject.AddComponent<Button>();
             btn.targetGraphic = img;
-            btn.onClick.AddListener(() => onClick());
+            btn.onClick.AddListener(() => { ClubAudio.Ui(Sfx.UiClick); onClick(); });
             labelText = Txt("Label", img.transform, fontSize, TextAnchor.MiddleCenter, FontStyle.Bold, Color.white);
             labelText.text = label;
             var lrt = labelText.rectTransform;

@@ -23,6 +23,8 @@ Status values: `Ready` · `In progress (Codex)` · `Done (Codex), awaiting Claud
 | [ART-003](ART-003_ReceptionAndChangingRoom.md) | Entrance annex: reception / foyer + changing room, props, layout.json | Integrated |
 | [ANIM-001](ANIM-001_ChangingRoomAnimations.md) | Changing-room clips: using a locker, changing shoes on a bench | Integrated |
 | [CHAR-005](CHAR-005_StreetClothesAndKits.md) | Street clothes + 3 sportswear designs (two-tone masks) for the 5 member bodies | Integrated |
+| [AUD-001](AUD-001_SoundEffects.md) | Sound effects: ball on bat / table / floor, footsteps, doors, lockers, UI, hall ambience loop (CC0 or own synthesis) | Integrated |
+| [AUD-002](AUD-002_CalmMusic.md) | Calm background music: 2–3 CC0 tracks (piano / guitar / chill), −20 LUFS stereo | Integrated |
 
 ## Template
 ```markdown

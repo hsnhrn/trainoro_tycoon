@@ -71,6 +71,9 @@ namespace Trainoro
         /// <summary>Sport design 1–3 worn this visit (CHAR-005).</summary>
         public int Design => _design;
         const float ErrandGiveUpSeconds = 45f;
+        float _stepAt; // AUD-001: next footstep (0 = standing)
+        /// <summary>DR-029: this person's sounds play only when the player is listening to them (tapped them or their table).</summary>
+        bool Heard => ClubLifeDirector.Instance != null && ClubLifeDirector.Instance.IsHeard(this);
         /// <summary>Planned, on the way to, or busy with a changing-room stop.</summary>
         public bool OnErrand => _errandPhase != ErrandPhase.None;
         /// <summary>Waiting in the foyer for a free changing spot (DR-027).</summary>
@@ -231,6 +234,7 @@ namespace Trainoro
             _bat.gameObject.SetActive(true);
             _agent.enabled = true;
             _agent.Warp(at);
+            if (Heard) ClubAudio.Play(Sfx.DoorOpen, at); // AUD-001 / DR-029 (rarely: nobody can tap them before they exist)
             _visual.localPosition = Vector3.zero;
             _face = false;
             _bubble.enabled = false;
@@ -330,6 +334,7 @@ namespace Trainoro
             {
                 _batBeforeErrand = _bat.gameObject.activeSelf; // hands are busy: bat away while changing
                 _bat.gameObject.SetActive(false);
+                if (!_errand.sit && Heard) ClubAudio.Play(Sfx.LockerOpen, _errand.spot);
             }
             if (_errand.sit) { Sit(_errand.spot, _errand.facing); return; }
             if (_agent.enabled && _agent.isOnNavMesh) _agent.isStopped = true;
@@ -341,6 +346,7 @@ namespace Trainoro
         void FinishErrand()
         {
             if (_errand.changeTo.HasValue) Wear(_errand.changeTo.Value); // also when they gave up on reaching the spot
+            if (_errandPhase == ErrandPhase.Doing && _errand.changing && !_errand.sit && Heard) ClubAudio.Play(Sfx.LockerClose, _errand.spot);
             if (_errandPhase == ErrandPhase.Doing && _errand.changing) _bat.gameObject.SetActive(_batBeforeErrand);
             var release = _errand.release;
             _errand = null;
@@ -458,6 +464,7 @@ namespace Trainoro
 
         public void Despawn()
         {
+            if (Current == State.Leaving && Heard) ClubAudio.Play(Sfx.DoorClose, transform.position);
             CancelErrand();
             _onArrived = null;
             _visual.localScale = Vector3.one;
@@ -481,6 +488,16 @@ namespace Trainoro
                 float bob = moving ? Mathf.Abs(Mathf.Sin((t + _bobPhase) * 9f)) * 0.06f : 0f;
                 _visual.localPosition = new Vector3(0, bob, 0);
             }
+            if (moving)
+            {
+                // AUD-001: a step every ~0.68 m of walking (ClubAudio skips the ones too far from the camera).
+                if (t >= _stepAt)
+                {
+                    if (_stepAt > 0f && Heard) ClubAudio.Play(Sfx.Step, transform.position);
+                    _stepAt = t + Mathf.Clamp(0.68f / Mathf.Max(0.3f, _agent.velocity.magnitude), 0.2f, 1f);
+                }
+            }
+            else _stepAt = 0f;
             if (_face) transform.rotation = Quaternion.Slerp(transform.rotation, _faceRotation, 10f * Time.deltaTime);
 
             // Bat (capsule only): idle low, quick forward swing when hitting. The character swings in its animation.

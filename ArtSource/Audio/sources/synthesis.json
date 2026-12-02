@@ -1,0 +1,31 @@
+{
+  "version": 1,
+  "seed": 418001,
+  "sample_rate": 48000,
+  "bits": 16,
+  "channels": 1,
+  "licence": "CC0-1.0",
+  "ambience_lufs_target": -30.0,
+  "demo_seconds": 20,
+  "demo_tempos": [0.78, 0.8, 0.83],
+  "demo_gains": [0.50, 0.25, 0.17],
+  "demo_offsets": [0.1, 0.37, 0.61],
+  "peak_dbfs": {
+    "ball_bat": [-3.6, -3.2, -2.8, -2.4, -2.0, -1.6],
+    "ball_table": [-3.9, -3.5, -3.1, -2.7, -2.3, -1.9],
+    "ball_floor": [-3.8, -2.9, -2.0],
+    "step_hall": [-12.7, -12.3, -11.9, -11.5, -11.1, -10.7, -10.3, -9.9],
+    "door_glass_open": -9,
+    "door_glass_close": -8,
+    "locker_open": -10,
+    "locker_close": -9,
+    "ui_click": -9,
+    "ui_confirm": -9,
+    "ui_back": -9,
+    "ui_error": -9,
+    "ui_cash": -9,
+    "ui_place": -9,
+    "ui_goal": -9
+  },
+  "description": "Original procedural modal impacts, shaped seeded noise, short tonal UI cues and overlapping ventilation / nonverbal formant-noise room tone. All frequencies, envelopes and event schedules are defined in scripts/build_audio.py; this spec controls deterministic generation, delivery format and mix targets. No samples, recordings, external assets or generative audio services."
+}

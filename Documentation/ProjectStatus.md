@@ -1,10 +1,42 @@
 # Project Status
-_Last updated: 2026-12-01 (CHAR-005 integrated: street clothes → changing room → one of 3 two-tone sport designs)_
+_Last updated: 2026-12-02 (audio approved by the user: calm music + tap-to-listen)_
 
 **Phase:** 2 — Technical foundations
 **Milestone:** M0 partial · M1–M3b done · M4 done (core loop complete) · ECO-001 done · **M5 — Mobile prototype done** (UI-003 moved later) · STAFF-002 done · HAP-003 done · HAP-005 done · HAP-006 done · **M6 in progress** (steps 1–7 done)
 
 ## Done
+- 2026-12-02 **Calm music** ([AUD-002](Handoffs/AUD-002_CalmMusic.md), found by Codex, reviewed and integrated by Claude): 2 CC0 guitar tracks by Alex McCulloch (OpenGameArt; Claude checked the licence on the saved pages), −20 LUFS stereo, streamed Vorbis. They play in turn with 2 s fades at MUSIC Medium by default. 204/204 EditMode tests; Play Mode: music plays and switches tracks, 0 errors. **User listened and approved (2026-12-02)**; mix may be tuned later.
+- 2026-12-02 **Quiet mix: tap to listen** (Claude, DR-029, user request).
+  - **Normal play:** the hall is silent except for UI sounds and music. The music is still missing: [AUD-002](Handoffs/AUD-002_CalmMusic.md) has been handed to Codex. The ambience loop is off.
+  - **Tap a person:** their steps, locker and leaving door play, plus their table's rally if they're playing.
+  - **Tap a table:** its rally and the people at it. A cyan frame marks the table being heard (`FootprintMarker`, now shared with build mode). The focus ends on a tap on empty floor, build mode, the person leaving, or the table being removed.
+  - **SETTINGS:** separate SOUND and MUSIC levels (Off / Low / Medium / High, saved), plus the hint "Tap a player or a table to hear them play."
+  - **Music player:** random order without repeats, 2 s fades, streamed stereo Vorbis import.
+  - **Verified:** 203/203 EditMode tests. Play Mode, focus driven from code because MCP can't tap:
+    - nothing focused with 4 tables rallying and 12 people: 0 sounds;
+    - focused player: their table's bat sound and the marker (screenshot `Assets/Screenshots/dr029_listening_marker.png`);
+    - focused table 82: only its sounds (pan matched);
+    - focused walker: only their steps;
+    - leaving person: the door sound, then the focus cleared;
+    - build mode: the focus cleared;
+    - the real `TableAt` raycast found all 5 tables and ignored benches, barriers and baskets;
+    - the SETTINGS panel fits (581 of 988 px);
+    - 0 game errors (only KI-036 warnings from the MCP screenshot tool).
+  - **Not verified:**
+    - a real finger tap / mouse click (the tap path is unchanged; only the focus is set there);
+    - music (no tracks yet);
+    - listening;
+    - the phone.
+  - Your saved SOUND level is still Off (restored after the test); MUSIC defaults to Medium.
+- 2026-12-02 **Real sound set** ([AUD-001](Handoffs/AUD-001_SoundEffects.md) by Codex, reviewed and integrated by Claude): 35 sounds of Codex's own synthesis (CC0) replace the placeholders.
+  - **Unity:** the files are in `Art/Audio/`. Import preset: mono; one-shots ADPCM, decompressed on load; ambience Vorbis.
+  - **Trainoro → Update Audio** builds `Resources/SoundBank.asset` (all 35 clips mapped, none unused) and keeps the mix tuning. `ClubAudio` loads it, with the placeholders as fallback.
+  - **Verified:** 200/200 EditMode tests. Play Mode ~35 s: ambience loop, steps, bat and table sounds play from the real clips with distance gain and pan; 0 errors.
+  - **Not verified:** nobody has listened yet (no audio check possible here); the phone isn't tested; `ball_floor` is not used yet. The saved SOUND setting on this PC was **Off**, so it was turned on only for the test and set back to Off.
+- 2026-12-01 **Club audio system** (Claude, DR-028): `ClubAudio` plays every sound through 16 pooled 2D voices, with gain and pan computed from the camera (`AudioModel`). A limiter caps how often and how many copies of each sound play. Tuning lives in a `SoundBank`. Synthesised placeholders (`PlaceholderSounds`) stand in until Codex's files arrive ([AUD-001](Handoffs/AUD-001_SoundEffects.md)).
+  - **Hooked up:** button clicks; build place / cash / error; hires and signings; goals and hall upgrades; rallies (bat on every hit, table at the bounce); footsteps; entrance door; lockers; looping hall ambience. SETTINGS → SOUND Off / Low / Medium / High (saved).
+  - **Verified:** 199/199 EditMode tests (7 new). Play Mode ~40 s: ambience looping; bat, table, steps, door and locker sounds firing with distance gain and pan; 0 errors. A broken `if/else` in `Person.Update` from the footstep insert was fixed before compiling.
+  - **Not verified:** nobody listened (no audio check possible here); phone not tested. With the default camera, footsteps play at ~1 % volume (practically silent). Tune that once the real sounds are in.
 - 2026-12-01 **Street clothes and sport designs** ([CHAR-005](Handoffs/CHAR-005_StreetClothesAndKits.md) by Codex, one rework round, reviewed and integrated by Claude):
   - **Bodies:** the 5 member bodies are now a body mesh + 4 outfits on one skeleton: street clothes (4 zip jackets, 1 jumper, with jeans / chinos) and 3 sport designs (plain, shoulder panels, raglan + chest band).
   - **Changing:** arrivals who will change (or queue in the foyer) come in wearing street clothes and switch halfway through their changing stop (at the latest when they give up). Changing on the way out puts the street clothes back on.
@@ -43,9 +75,10 @@ _Last updated: 2026-12-01 (CHAR-005 integrated: street clothes → changing room
 - 2026-11-27 Pre-production docs, MVP, roadmap, backlog, readiness report (this folder). Global skill `game-development-director` created.
 
 ## In progress
-- **M6 — Vertical slice (art)**: steps 1–7 done (equipment, characters, animations, hall kit, entrance annex; 5–7 via Codex). Sofa sitting fixed (KI-045). CHAR-003 sportswear + staff outfits done (Codex + Claude; club coaches Coach_B, performance coaches Coach_A). Phone check 2026-11-30 (measured): 60 fps steady, GPU 12.9 ms, 211–217 draw calls, Unity 195 MB. User found torn-looking clothes / scalp showing: texture side fixed (KI-047, KI-048), mesh side fixed by Codex (CHAR-004: hidden body removed, scalps painted), and characters no longer receive the low-res sun shadows that looked like tears (KI-049). Verified in Play Mode; phone check pending. Step 7 reception/changing room **done 2026-12-01** ([ART-003](Handoffs/ART-003_ReceptionAndChangingRoom.md)): built from `layout.json`; people enter and leave through the annex entrance. Step 8 (2026-12-01): members use the changing room; own locker / shoe-tying clips by Codex integrated ([ANIM-001](Handoffs/ANIM-001_ChangingRoomAnimations.md)). Then lighting/SFX, device baseline.
+- **M6 — Vertical slice (art)**: steps 1–7 done (equipment, characters, animations, hall kit, entrance annex; 5–7 via Codex). Sofa sitting fixed (KI-045). CHAR-003 sportswear + staff outfits done (Codex + Claude; club coaches Coach_B, performance coaches Coach_A). Phone check 2026-11-30 (measured): 60 fps steady, GPU 12.9 ms, 211–217 draw calls, Unity 195 MB. User found torn-looking clothes / scalp showing: texture side fixed (KI-047, KI-048), mesh side fixed by Codex (CHAR-004: hidden body removed, scalps painted), and characters no longer receive the low-res sun shadows that looked like tears (KI-049). Verified in Play Mode; phone check pending. Step 7 reception/changing room **done 2026-12-01** ([ART-003](Handoffs/ART-003_ReceptionAndChangingRoom.md)): built from `layout.json`; people enter and leave through the annex entrance. Step 8 (2026-12-01): members use the changing room; own locker / shoe-tying clips by Codex integrated ([ANIM-001](Handoffs/ANIM-001_ChangingRoomAnimations.md)). Audio system done with placeholders (DR-028); real sounds with Codex (AUD-001). Then lighting, device baseline.
 
 ## Next task
+0. Audio approved by the user 2026-12-02. Tune `Resources/SoundBank.asset` only if the user asks. Next M6 items: lighting, device baseline (phone check incl. audio CPU / memory).
 1. **User (later):** phone check of ECO-001, M5 (SETTINGS, quality tiers, safe area), STAFF-002 and HAP-005 — fps with a full hall plus staff and bubbles (KI-038), tapping people with a finger.
 2. Phone check of the M6 characters **done 2026-11-30**: 60 fps steady, GPU 13.9 ms, Unity 209 MB (MobilePerformance.md). Next: **M6 step 6 hall kit**: Claude writes the Codex handoff.
 3. Commit (user asks).
@@ -76,6 +109,10 @@ _Last updated: 2026-12-01 (CHAR-005 integrated: street clothes → changing room
 ## Change log
 | Date | Summary |
 |---|---|
+| 2026-12-02 | AUD-002: 2 CC0 calm guitar tracks reviewed and integrated; music fade unit-tested; 204 EditMode tests |
+| 2026-12-02 | DR-029: tap a person/table to hear it, otherwise quiet; MUSIC setting + music player; AUD-002 calm music handed to Codex; 203 EditMode tests |
+| 2026-12-02 | AUD-001 sound set (Codex, own synthesis, CC0) reviewed, integrated (Update Audio → SoundBank); 200 EditMode tests |
+| 2026-12-01 | Club audio system (pooled 2D voices, camera mix, limiter, SETTINGS sound level) with placeholder sounds; 199 EditMode tests |
 | 2026-11-30 | M6 step 6: modular hall kit made by Codex, integrated by Claude |
 | 2026-11-30 | M6 step 5: six characters made by Codex (first handoff), reviewed and integrated |
 | 2026-11-30 | M6 steps 3–4: MPFB member with role colours + CC0/own animations replace the capsules |

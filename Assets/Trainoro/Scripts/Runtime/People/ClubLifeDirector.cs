@@ -49,6 +49,9 @@ namespace Trainoro
         /// <summary>A person was tapped (null = tap on the hall away from people).</summary>
         public event System.Action<Person> PersonTapped;
 
+        /// <summary>The club's life director in the scene (DR-029: people ask it whether their sounds are heard).</summary>
+        public static ClubLifeDirector Instance { get; private set; }
+
         [Header("Changing room (M6 step 8)")]
         public ChangingRoomSettings changing = new ChangingRoomSettings();
 
@@ -167,6 +170,10 @@ namespace Trainoro
         Material _squadShirt, _coachShirt;
         bool _layoutDirty = true;
         Transform _peopleRoot;
+        // DR-029: what the player is listening to (the tapped person or table) and its marker.
+        Person _focusPerson;
+        int _focusTable = -1;
+        FootprintMarker _focusMarker;
 
         public int PeopleInHall { get { int n = 0; foreach (var p in _pool) if (p.Current != Person.State.Pooled) n++; return n; } }
         public int PlayingTables { get { int n = 0; foreach (var t in _tables.Values) if (t.pair != null && t.pair.playUntil > 0) n++; return n; } }
@@ -182,6 +189,7 @@ namespace Trainoro
         void Start()
         {
             if (_sim == null || _hall == null || _hall.State == null) { enabled = false; return; }
+            Instance = this;
             _path = new NavMeshPath();
             BakeNavMesh();
             _door = _hall.transform.TransformPoint(_hall.gridOrigin + new Vector3(0.6f, 0f, _hall.gridSize.y * HallLayout.CellSize * 0.5f));
@@ -210,6 +218,8 @@ namespace Trainoro
 
         void OnDestroy()
         {
+            if (Instance == this) Instance = null;
+            _focusMarker?.Destroy();
             if (_hall != null && _hall.State != null)
             {
                 var layout = _hall.State.Layout;
@@ -305,6 +315,7 @@ namespace Trainoro
         void Update()
         {
             HandleTap(); // works while paused
+            UpdateFocus();
             float speed = _clock == null ? 1f : _clock.IsPaused ? 0f : 1f + 0.3f * (_clock.Speed - 1f);
             foreach (var p in _pool) if (p.Current != Person.State.Pooled) p.SetSpeedFactor(speed);
 
@@ -1025,12 +1036,15 @@ namespace Trainoro
                 if (t.ball == null) t.ball = MakeBall();
                 if (!t.ball.activeSelf) t.ball.SetActive(true);
 
+                float before = t.rallyT;
                 t.rallyT += Time.deltaTime * speed / rallyHalfSeconds;
+                bool hit = false;
                 if (t.rallyT >= 1f)
                 {
                     t.rallyT -= 1f;
                     t.towardsB = !t.towardsB;
                     (t.towardsB ? t.pair.a : t.pair.b).Swing(); // the player who just hit
+                    hit = true;
                 }
                 var from = t.towardsB ? t.spotA : t.spotB;
                 var to = t.towardsB ? t.spotB : t.spotA;
@@ -1038,6 +1052,13 @@ namespace Trainoro
                 var hitTo = Vector3.Lerp(from, to, 0.87f) + Vector3.up * 0.95f;
                 const float bounceAt = 0.72f;
                 float u = t.rallyT;
+                // AUD-001: bat on the hit, table when the ball crosses the bounce point this frame.
+                // DR-029: only the table the player is listening to.
+                if (IsHeard(t.itemId))
+                {
+                    if (hit) ClubAudio.Play(Sfx.BallBat, hitFrom);
+                    if (!hit && before < bounceAt && u >= bounceAt) ClubAudio.Play(Sfx.BallTable, Vector3.Lerp(hitFrom, hitTo, bounceAt));
+                }
                 Vector3 pos;
                 if (u < bounceAt)
                 {
@@ -1264,8 +1285,79 @@ namespace Trainoro
             if (ptr.releasedThisFrame && _pressValid)
             {
                 _pressValid = false;
-                PersonTapped?.Invoke(PersonAt(_pressPos));
+                var tapped = PersonAt(_pressPos);
+                _focusPerson = tapped;
+                _focusTable = tapped == null ? TableAt(_pressPos) : -1;
+                PersonTapped?.Invoke(tapped);
             }
+        }
+
+        // ---------------------------------------------------------------- Listening focus (DR-029)
+
+        /// <summary>The table in focus: the tapped table, or the table of the tapped person; −1 if none.</summary>
+        public int FocusTable => _focusTable >= 0 ? _focusTable : TableOf(_focusPerson);
+
+        /// <summary>The tapped person being listened to (null if none).</summary>
+        public Person FocusedPerson => _focusPerson;
+
+        /// <summary>Are <paramref name="p"/>'s sounds (steps, locker, door) heard?</summary>
+        public bool IsHeard(Person p) => p != null && AudioModel.Heard(p == _focusPerson, TableOf(p), FocusTable);
+
+        /// <summary>Is the rally at table <paramref name="tableId"/> heard?</summary>
+        public bool IsHeard(int tableId) => AudioModel.Heard(false, tableId, FocusTable);
+
+        public void ClearFocus()
+        {
+            _focusPerson = null;
+            _focusTable = -1;
+        }
+
+        /// <summary>Table a person belongs to right now: their pair's table, or the table a club coach stands at.</summary>
+        static int TableOf(Person p)
+        {
+            if (p == null || p.Current == Person.State.Pooled) return -1;
+            if (p.Owner is Pair pair && pair.table != null) return pair.table.itemId;
+            if (p.Owner is CoachWalker w && w.at != null) return w.at.itemId;
+            return -1;
+        }
+
+        readonly RaycastHit[] _tapHits = new RaycastHit[32];
+
+        /// <summary>Table under the screen point (nearest hit that belongs to a table; the see-through shell is skipped).</summary>
+        int TableAt(Vector2 screen)
+        {
+            var cam = Camera.main;
+            if (cam == null) return -1;
+            int count = Physics.RaycastNonAlloc(cam.ScreenPointToRay(screen), _tapHits, 500f, ~0, QueryTriggerInteraction.Ignore);
+            int best = -1;
+            float bestD = float.MaxValue;
+            for (int i = 0; i < count; i++)
+            {
+                if (_tapHits[i].distance >= bestD) continue;
+                var view = _tapHits[i].collider.GetComponentInParent<PlacedItemView>();
+                if (view == null || !_tables.ContainsKey(view.ItemId)) continue;
+                bestD = _tapHits[i].distance;
+                best = view.ItemId;
+            }
+            return best;
+        }
+
+        /// <summary>Drops a focus that is gone (person left, table removed, build mode) and keeps the marker on the table.</summary>
+        void UpdateFocus()
+        {
+            if (_build != null && _build.IsActive) ClearFocus();
+            if (_focusPerson != null && _focusPerson.Current == Person.State.Pooled) _focusPerson = null;
+            if (_focusTable >= 0 && !_tables.ContainsKey(_focusTable)) _focusTable = -1;
+
+            int table = FocusTable;
+            var item = table >= 0 ? _hall.State.Layout.Find(table) : null;
+            if (item == null) { _focusMarker?.Hide(); return; }
+            if (_focusMarker == null)
+            {
+                var mat = _build != null ? (_build.selectionMaterial != null ? _build.selectionMaterial : _build.ghostValid) : ballMaterial;
+                _focusMarker = new FootprintMarker(mat, "ListeningMarker");
+            }
+            _focusMarker.Show(_hall, item.Rect);
         }
 
         /// <summary>Nearest visible person within the tap radius (screen space, chest height), or null.</summary>

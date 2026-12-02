@@ -61,6 +61,7 @@ namespace Trainoro
         Image[] _speedImages;
         float _toastUntil;
         GameObject _settings;
+        Image[] _soundImages, _musicImages;
         Image[] _qualityImages, _fpsImages;
         Text _qualityHint;
         OrbitCameraController _orbit;
@@ -200,6 +201,7 @@ namespace Trainoro
 
         void OnLevelCompleted(int level)
         {
+            ClubAudio.Ui(Sfx.UiGoal);
             Toast($"{F.DisplayName} upgraded to {F.Current.title}!");
         }
 
@@ -475,6 +477,10 @@ namespace Trainoro
             var tier = quality != null ? quality.Tier : QualityTier.High;
             for (int i = 0; i < _qualityImages.Length; i++) _qualityImages[i].color = (int)tier == i ? Accent : ButtonDark;
             for (int i = 0; i < _fpsImages.Length; i++) _fpsImages[i].color = Application.targetFrameRate == FpsOptions[i] ? Accent : ButtonDark;
+            if (_soundImages != null)
+                for (int i = 0; i < _soundImages.Length; i++) _soundImages[i].color = ClubAudio.Level == i ? Accent : ButtonDark;
+            if (_musicImages != null)
+                for (int i = 0; i < _musicImages.Length; i++) _musicImages[i].color = ClubAudio.MusicLevel == i ? Accent : ButtonDark;
             _qualityHint.text = quality != null ? GraphicsQuality.Describe(tier) : "Not available in this scene";
         }
 
@@ -521,6 +527,36 @@ namespace Trainoro
             }
             var fh = Txt("FpsHint", img.transform, 15, TextAnchor.UpperLeft, FontStyle.Italic, Muted);
             fh.text = "60 is smoother; 30 saves battery and keeps the phone cooler.";
+            Separator(img.transform);
+
+            // AUD-001: master sound level (saved).
+            var sl = Txt("SoundLabel", img.transform, 18, TextAnchor.MiddleLeft, FontStyle.Bold, Accent);
+            sl.text = "SOUND";
+            var sRow = Row("Sound", img.transform, 12);
+            string[] levels = { "Off", "Low", "Medium", "High" };
+            _soundImages = new Image[levels.Length];
+            for (int i = 0; i < levels.Length; i++)
+            {
+                int level = i;
+                var b = Btn($"Sound_{levels[i]}", sRow.transform, levels[i], 20, ButtonDark, () => { ClubAudio.Level = level; RefreshSettings(); }, out _);
+                Size(b.gameObject, 148, 56);
+                _soundImages[i] = b.GetComponent<Image>();
+            }
+
+            // DR-029: music level (saved), separate from the sound effects.
+            var ml = Txt("MusicLabel", img.transform, 18, TextAnchor.MiddleLeft, FontStyle.Bold, Accent);
+            ml.text = "MUSIC";
+            var mRow = Row("Music", img.transform, 12);
+            _musicImages = new Image[levels.Length];
+            for (int i = 0; i < levels.Length; i++)
+            {
+                int level = i;
+                var b = Btn($"Music_{levels[i]}", mRow.transform, levels[i], 20, ButtonDark, () => { ClubAudio.MusicLevel = level; RefreshSettings(); }, out _);
+                Size(b.gameObject, 148, 56);
+                _musicImages[i] = b.GetComponent<Image>();
+            }
+            var sh = Txt("SoundHint", img.transform, 15, TextAnchor.UpperLeft, FontStyle.Italic, Muted);
+            sh.text = "Tap a player or a table to hear them play.";
             _settings.SetActive(false);
         }
 

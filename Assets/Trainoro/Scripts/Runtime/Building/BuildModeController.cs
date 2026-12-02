@@ -377,9 +377,12 @@ namespace Trainoro
             var def = GhostDefinition;
             if (!Facility.TryBuy(def, _cell.x, _cell.y, _rotation, _sim.Ledger, out _, out string reason, SelectedColor))
             {
+                ClubAudio.Ui(Sfx.UiError);
                 Notice?.Invoke(reason);
                 return;
             }
+            ClubAudio.Ui(Sfx.UiPlace);
+            ClubAudio.Ui(Sfx.UiCash);
             Notice?.Invoke($"Bought {def.displayName} for ${def.PriceFor(SelectedColor):N0}");
             // Keep placing the same item while the player can buy more; otherwise back to idle.
             if (!Facility.CanBuy(def, _sim.Ledger, out _, SelectedColor))
@@ -395,9 +398,11 @@ namespace Trainoro
             if (!_hasCell || _movingItem == null) return;
             if (!Facility.TryMove(_movingItem.Id, _cell.x, _cell.y, _rotation, out string reason))
             {
+                ClubAudio.Ui(Sfx.UiError);
                 Notice?.Invoke(reason);
                 return;
             }
+            ClubAudio.Ui(Sfx.UiPlace);
             RestoreMovingItem();
             ClearGhosts();
             CurrentMode = Mode.Idle;
@@ -673,50 +678,21 @@ namespace Trainoro
 
         // ---------------------------------------------------------------- Selection marker
 
-        GameObject _marker, _markerPin;
-        readonly Transform[] _markerBars = new Transform[4];
+        FootprintMarker _marker;
 
         /// <summary>Glowing frame around the selected item's footprint + a bobbing pointer above it (Idle only).</summary>
         void LateUpdate()
         {
             bool show = IsActive && CurrentMode == Mode.Idle && Selected != null && _hall != null && Facility != null
                         && Facility.Layout.Find(Selected.Id) != null;
-            if (!show) { if (_marker != null && _marker.activeSelf) _marker.SetActive(false); return; }
-            EnsureMarker();
-            if (!_marker.activeSelf) _marker.SetActive(true);
-
-            var r = Selected.Rect;
-            float w = r.w * HallLayout.CellSize + 0.4f, d = r.h * HallLayout.CellSize + 0.4f;
-            const float bar = 0.18f, height = 0.12f;
-            _marker.transform.SetPositionAndRotation(_hall.RectToWorld(r) + _hall.transform.up * 0.04f, _hall.transform.rotation);
-            _markerBars[0].localPosition = new Vector3(0, 0, d * 0.5f);  _markerBars[0].localScale = new Vector3(w + bar, height, bar);
-            _markerBars[1].localPosition = new Vector3(0, 0, -d * 0.5f); _markerBars[1].localScale = new Vector3(w + bar, height, bar);
-            _markerBars[2].localPosition = new Vector3(w * 0.5f, 0, 0);  _markerBars[2].localScale = new Vector3(bar, height, d + bar);
-            _markerBars[3].localPosition = new Vector3(-w * 0.5f, 0, 0); _markerBars[3].localScale = new Vector3(bar, height, d + bar);
-            float t = Time.unscaledTime;
-            _markerPin.transform.localPosition = new Vector3(0, 1.7f + Mathf.Sin(t * 3f) * 0.15f, 0);
-            _markerPin.transform.localRotation = Quaternion.Euler(45f, t * 90f, 45f);
-        }
-
-        void EnsureMarker()
-        {
-            if (_marker != null) return;
-            var mat = selectionMaterial != null ? selectionMaterial : ghostValid;
-            _marker = new GameObject("SelectionMarker");
-            for (int i = 0; i < 4; i++)
-            {
-                var b = Plate($"Bar{i}", mat);
-                b.transform.SetParent(_marker.transform, false);
-                _markerBars[i] = b.transform;
-            }
-            _markerPin = Plate("Pointer", mat);
-            _markerPin.transform.SetParent(_marker.transform, false);
-            _markerPin.transform.localScale = Vector3.one * 0.42f;
+            if (!show) { _marker?.Hide(); return; }
+            if (_marker == null) _marker = new FootprintMarker(selectionMaterial != null ? selectionMaterial : ghostValid);
+            _marker.Show(_hall, Selected.Rect);
         }
 
         void OnDestroy()
         {
-            if (_marker != null) Destroy(_marker);
+            _marker?.Destroy();
         }
 
         void OnDisable()

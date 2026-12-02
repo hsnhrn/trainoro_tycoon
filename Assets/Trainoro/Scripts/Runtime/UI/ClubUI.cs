@@ -126,6 +126,7 @@ namespace Trainoro
 
         void OnGoalCompleted(Goal g)
         {
+            ClubAudio.Ui(Sfx.UiGoal);
             if (_hud != null) _hud.Toast($"Goal complete: {g.Title}   +${g.Reward:N0}");
             MarkDirty();
         }
@@ -463,8 +464,8 @@ namespace Trainoro
                 int id = c.Id;
                 SmallButton(row, $"Hire  ${C.CoachSigningFee(c):N0}", 170, ButtonBlue, can, () =>
                 {
-                    if (_sim.TryHireCoach(id, out string r)) Toast($"Hired {c.Name}");
-                    else Toast(r);
+                    if (_sim.TryHireCoach(id, out string r)) { ClubAudio.Ui(Sfx.UiCash); Toast($"Hired {c.Name}"); }
+                    else { ClubAudio.Ui(Sfx.UiError); Toast(r); }
                 });
             }
         }
@@ -522,8 +523,8 @@ namespace Trainoro
                 int id = p.Id;
                 SmallButton(row, $"Sign  ${C.PlayerSigningFee(p):N0}", 170, ButtonBlue, can, () =>
                 {
-                    if (_sim.TrySignPlayer(id, out string r)) Toast($"Signed {p.Name}");
-                    else Toast(r);
+                    if (_sim.TrySignPlayer(id, out string r)) { ClubAudio.Ui(Sfx.UiCash); Toast($"Signed {p.Name}"); }
+                    else { ClubAudio.Ui(Sfx.UiError); Toast(r); }
                 });
             }
         }

@@ -156,3 +156,42 @@ _2026-11-30_ · **Context:** the capsule people (DR-014) are replaced by the MPF
   - Visual until CHAR-005 delivers street clothes: then the outfit switches when the change finishes.
 - **Why:** the user asked for people to arrive in street clothes and change. Queueing keeps it believable when the club is busy, without blocking the entrance.
 
+
+## DR-028: Club audio is mixed from the camera, with placeholder sounds first
+- **Date:** 2026-12-01 · **Status:** accepted (Claude, M6 step 8)
+- **Decision:**
+  - `ClubAudio` plays every sound through a pool of 16 **2D** voices. Gain and stereo pan are computed from the camera (`AudioModel`):
+    - full volume up to a reference distance, then (ref / d)^rolloff;
+    - pan at most ±0.6;
+    - sounds below 4 % are skipped.
+  - A limiter caps starts per sound (minimum interval, maximum copies), so 4× speed and many tables don't turn into a machine-gun.
+  - Sounds and their tuning live in a `SoundBank` (ScriptableObject).
+  - A sound without clips uses a synthesised placeholder (`PlaceholderSounds`) until Codex's set (AUD-001) arrives.
+  - Hooks:
+    - every button (`UIKit.Btn`);
+    - placing / moving items: place, cash, error;
+    - hires / signings, goals, hall upgrades;
+    - rallies: bat on each hit, table at the bounce;
+    - footsteps, the entrance door, lockers;
+    - a looping hall ambience.
+  - Master volume: SETTINGS → SOUND Off / Low / Medium / High, saved.
+- **Why:**
+  - The camera looks down from 8–25 m. Unity's 3D roll-off would make the whole hall nearly equally quiet, while our own curve makes near tables clearly louder.
+  - 2D voices are cheap on phones.
+  - Placeholders let the system be built and tuned now (gameplay first); the real files are drop-in.
+
+## DR-029: Quiet default mix: calm music, and world sounds only from what the player taps
+- **Date:** 2026-12-02 · **Status:** accepted (user request; Claude)
+- **Decision:**
+  - **Normally:** calm background music (AUD-002, CC0) plus UI sounds. The hall ambience loop is off (`SoundBank` entry `enabled = false`).
+  - **Tap a person:** their footsteps, locker and leaving door are heard; if they play, their table's rally too.
+  - **Tap a table:** its rally (bat + table) and the people at it.
+  - **Focus ends:** on a tap on empty floor, build mode, the person leaving, or the table being removed. A cyan frame (`FootprintMarker`, shared with build mode) marks the table being heard.
+  - **Volume:** focused sounds are full volume up to 25 m (anywhere on screen) and only pan.
+  - **SETTINGS:** SOUND (effects) and MUSIC are separate saved levels; `AudioListener.volume` stays 1.
+  - **Music:** tracks play in random order, never the same twice in a row, with 2 s fades, streamed.
+- **Why:**
+  - The user found many tables rallying at once too busy for normal play.
+  - Tapping something to "listen in" keeps the realistic sounds as a reward for looking closer.
+  - Separate levels let players mute either one.
+
