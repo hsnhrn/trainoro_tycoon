@@ -9,6 +9,8 @@ namespace Trainoro.Simulation
     /// is limited only by space. Happiness (space, separators, comfort, value for money) drives joining, leaving and
     /// visitors. Plain C# so it can be unit-tested and saved.
     /// </summary>
+    public enum HallTenure { Owned = 0, Rented = 1 }
+
     public sealed class FacilityState
     {
         /// <summary>Stable save id. Never change it once players have saves.</summary>
@@ -37,6 +39,34 @@ namespace Trainoro.Simulation
         public float VisitorHappiness { get; private set; }
 
         public const int MaxPrice = 100;
+
+        // ---------------------------------------------------------------- Locality & tenure (LOC-001)
+
+        /// <summary>Locality the hall stands in (home for the club's first hall).</summary>
+        public string LocalityId { get; internal set; } = "home";
+        /// <summary>Player-facing hall name ("Riverside Hall"); the definition's name when not set.</summary>
+        public string HallName { get; internal set; }
+        public HallTenure Tenure { get; internal set; } = HallTenure.Owned;
+        /// <summary>Daily rent of a rented hall (0 when owned).</summary>
+        public int RentPerDay { get; internal set; }
+        /// <summary>Purchase price of an owned hall (0 for the first hall: never sold).</summary>
+        public int Value { get; internal set; }
+        /// <summary>Rented hall with notice given: the day it closes (−1 = none).</summary>
+        public int NoticeEndDay { get; internal set; } = -1;
+        /// <summary>People in the locality who would still join this hall (set daily by the club; no limit by default).</summary>
+        public int PotentialMembers { get; private set; } = int.MaxValue;
+
+        /// <summary>Set by the club: the locality's potential members left for this hall.</summary>
+        public void SetMarket(int potential)
+        {
+            potential = Math.Max(0, potential);
+            if (potential == PotentialMembers) return;
+            PotentialMembers = potential;
+            Changed?.Invoke();
+        }
+
+        /// <summary>Members the hall can still take: the admission limit, or fewer when the locality is saturated.</summary>
+        public int JoinLimit => Math.Min(AdmissionLimit, PotentialMembers);
 
         /// <summary>Reputation and coaching effects from the club (neutral until the club sets them).</summary>
         public ClubEffects Effects { get; private set; } = ClubEffects.Neutral;
@@ -224,7 +254,7 @@ namespace Trainoro.Simulation
 
         public int TableCapacity(EquipmentDefinition def) =>
             def != null && def.isTable ? (int)Math.Floor(def.capacityFactor * Current.membersPerTable + 1e-4) : 0;
-        public string DisplayName => Definition.facilityName;
+        public string DisplayName => string.IsNullOrEmpty(HallName) ? Definition.facilityName : HallName;
 
         /// <summary>Raised whenever level, members, layout or upgrade state changes.</summary>
         public event Action Changed;
@@ -414,7 +444,7 @@ namespace Trainoro.Simulation
             VisitorHappiness = Happiness.Drift(VisitorHappiness, b.visitorTarget, rules);
 
             int cap = Capacity;
-            int limit = AdmissionLimit;
+            int limit = JoinLimit; // LOC-001: a saturated locality stops joins before the admission limit
             int left = Happiness.Leaves(Members, MemberHappiness, rules);
             Members -= left;
             if (Members > MaxAdmission) { left += Members - MaxAdmission; Members = MaxAdmission; } // structural maximum only
@@ -423,7 +453,9 @@ namespace Trainoro.Simulation
             int joined = Happiness.Joins(limit - Members, Definition.memberJoinRate * Effects.joinMultiplier, MemberHappiness, rules);
             Members += joined;
 
-            int visitors = Happiness.Visitors(cap - Members, Current.visitorDemand * Effects.visitorMultiplier, VisitorHappiness, VisitPrice, FairVisitPrice);
+            // LOC-001: drop-ins come from the locality's interested people who aren't members yet (a full locality sends none).
+            int visitorRoom = PotentialMembers == int.MaxValue ? cap - Members : Math.Min(cap - Members, Math.Max(0, PotentialMembers - Members));
+            int visitors = Happiness.Visitors(visitorRoom, Current.visitorDemand * Effects.visitorMultiplier, VisitorHappiness, VisitPrice, FairVisitPrice);
             int converted = Happiness.Conversions(visitors, VisitorHappiness, limit - Members, rules);
             int memberIncome = Members * MemberFee;   // new sign-ups pay from tomorrow; today they paid a visit
             Members += converted;
@@ -437,6 +469,7 @@ namespace Trainoro.Simulation
             ledger.Add(memberIncome, $"{DisplayName} membership fees", FinanceCategory.MemberFees);
             if (visitIncome != 0) ledger.Add(visitIncome, $"{DisplayName} visitors", FinanceCategory.Visitors);
             ledger.Add(-LastDayUpkeep, $"{DisplayName} upkeep", FinanceCategory.Upkeep);
+            if (Tenure == HallTenure.Rented && RentPerDay > 0) ledger.Add(-RentPerDay, $"{DisplayName} rent", FinanceCategory.Rent);
             LastDayMaintenance = WearAndRepair();
             if (LastDayMaintenance != 0) ledger.Add(-LastDayMaintenance, $"{DisplayName} maintenance", FinanceCategory.Maintenance);
             Changed?.Invoke();
@@ -466,6 +499,12 @@ namespace Trainoro.Simulation
                 visitorHappiness = VisitorHappiness,
                 hasLayout = true,
                 nextItemId = Layout.NextId,
+                localityId = LocalityId,
+                hallName = HallName,
+                rented = Tenure == HallTenure.Rented,
+                rentPerDay = RentPerDay,
+                value = Value,
+                noticeEndDay = NoticeEndDay,
             };
             foreach (var i in Layout.Items)
                 data.items.Add(new PlacedItemSaveData { id = i.Id, equipmentId = i.Definition.id, x = i.X, y = i.Y, rotation = i.Rotation, colorIndex = i.ColorIndex, condition = i.Condition });
@@ -513,6 +552,12 @@ namespace Trainoro.Simulation
             LastDayLeft = Math.Max(0, data.lastDayLeft);
             LastDayMaintenance = Math.Max(0, data.lastDayMaintenance);
             MaintenanceOn = data.maintenance != 0; // -1 (pre-v6) or 1 = on
+            LocalityId = string.IsNullOrEmpty(data.localityId) ? "home" : data.localityId; // pre-v9: the home hall
+            HallName = string.IsNullOrEmpty(data.hallName) ? null : data.hallName;
+            Tenure = data.rented ? HallTenure.Rented : HallTenure.Owned;
+            RentPerDay = Math.Max(0, data.rentPerDay);
+            Value = Math.Max(0, data.value);
+            NoticeEndDay = data.noticeEndDay;
             Changed?.Invoke();
         }
 

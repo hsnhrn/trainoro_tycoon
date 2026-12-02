@@ -2,9 +2,30 @@
 _Last updated: 2026-12-02 (M6 UI polish: TextMeshPro text, min size 18, wrap bugs fixed)_
 
 **Phase:** 4 (vertical slice) done → 5 — Production (M7 next)
-**Milestone:** M0 partial · M1–M3b done · M4 done (core loop complete) · ECO-001 done · **M5 — Mobile prototype done** (UI-003 moved later) · STAFF-002 done · HAP-003 done · HAP-005 done · HAP-006 done · **M6 — Vertical slice done 2026-12-02** (visual bar approved on the phone) · next: M7 Production
+**Milestone:** M0 partial · M1–M3b done · M4 done (core loop complete) · ECO-001 done · **M5 — Mobile prototype done** (UI-003 moved later) · STAFF-002 done · HAP-003 done · HAP-005 done · HAP-006 done · **M6 — Vertical slice done 2026-12-02** (visual bar approved on the phone) · **M7 in progress**: SPON-001 sponsors done
 
 ## Done
+- 2026-12-02 **M6 leftovers** (Claude).
+  - **KI-050 doorway:** every walking agent had the same avoidance priority, so two people meeting in the 0.9 m changing-room door each waited for the other. Priorities are now distinct (20–79). Play Mode, 3 min at 4×: 37 passes through the door, nobody stood still in it.
+  - **Unused sounds wired:**
+    - *Back*: close (X) buttons, Cancel, "No thanks";
+    - *Confirm*: DONE and a started hall upgrade (*Error* when it can't start);
+    - *Ball on the floor*: when a rally ends at the table you're listening to.
+    - `UIKit.Btn` takes the sound (null = silent), so no double sounds; checked: closing CLUB plays only `ui_back`.
+  - **Verified:** 230/230 EditMode tests; 0 errors.
+- 2026-12-02 **M6 polish: separators and worn look** (Claude, user request).
+  - **BUILD-008 separators** (`SeparatorJoints`): one joint post with a base where separators meet in line (no more double posts), plus a corner post and short filler panels where they meet at a right angle (corners were 25 cm open). Measured on the user's save: 42 joints and 14 corners closed. One combined mesh in the separators' 3 materials (+3 draw calls, 3.7 k vertices), rebuilt on layout changes. Walkway gaps stay open; visual only.
+  - **ART-003 worn look** (`WearLook`, KI-037): below 60 % condition the materials fade and lose gloss; below 30 % more so. Shared variants (batching kept), restored on repair or repaint. It only shows with maintenance off.
+  - **Verified:** 230/230 EditMode tests (3 new); Play Mode close-ups `Assets/Screenshots/sep_before.png` → `sep_after.png`, `sep_after_corner.png`, `wear_table1.png`, `wear_table9.png` (wear faked on a backed-up save, restored afterwards); 0 errors.
+  - **Not verified:** the phone.
+- 2026-12-02 **SPON-001: sponsors** (Claude, DR-032, Feature_Sponsors.md; the user accepted the recommended answers).
+  - **How they work:** companies offer contracts by reputation tier (Local 10 → International 70) and pay every day. Slots grow with reputation (1 / 2 / 3). Below a sponsor's minimum, it warns for 14 days, then leaves.
+  - **Extras:** one-off bonus targets; renewal offers; fictional names; the main sponsor's name on the hall banner.
+  - **UI:** CLUB → Sponsors tab; Finance category "Sponsors"; alert bar and toasts; goal 10 "Sign your first sponsor" ($300). Save v8 (v7 migrates).
+  - **Also fixed:** the alert bar's text was shrunk by the new one-line button rule; it now wraps to two lines and is wider.
+  - **Verified:** 215/215 EditMode tests (11 new). Balance run: optimal 29 % of income from sponsors, ×2 overcrowding loses them all.
+  - **Play Mode** on the user's save: migration, offers, signing through the buttons, goal, warning → alert → recovery, banner, save/load; 0 errors. The save was backed up and restored.
+  - **Not verified:** the phone; amounts tuned by a real playtest (Q1).
 - 2026-12-02 **M6 UI polish** (Claude, DR-031; user chose "fix + readability", tutorial later).
   - **Text:** all UI text is TextMeshPro with Liberation Sans (SIL OFL); nothing below 18 at the reference resolution. Buttons, tabs and titles shrink to fit instead of wrapping mid-word.
   - **Fixed:** "CLU/B" and "Reputatio/n" in the CLUB window (the header line moved under the tabs); wage renewals now sit on their own line.
@@ -99,13 +120,21 @@ _Last updated: 2026-12-02 (M6 UI polish: TextMeshPro text, min size 18, wrap bug
 - 2026-11-27 Pre-production docs, MVP, roadmap, backlog, readiness report (this folder). Global skill `game-development-director` created.
 
 ## In progress
+- **LOC-001 halls in other localities: paused after A1** (user, 2026-12-02: "keep this in plan for some next time"; M7; spec `Feature_ClubLocations.md`, DR-033).
+  - **A1 simulation done 2026-12-02:**
+    - 6 localities with a demand cap on joins and visitors;
+    - listings; buy, rent, sell and notice;
+    - club-wide reputation and sponsors;
+    - coach lending (−5 for 7 days at the giving hall) and morale (−15 per move, quitting below 20);
+    - save v9.
+  - **Tests:** 227/227 EditMode (12 new); balance: a small-town hall pays back in 79 days, a saturated one never.
+  - **Next, A2 (not yet visible in the game):** the REGION window, a hall switcher in the top bar, the 3D hall view / people / build mode rebinding to the active hall, coach lending and morale in the Staff tab, and the bootstrap's hall factory. **Then A3:** Play Mode on the user's save, phone check.
 - **M6 — Vertical slice (art)**: steps 1–7 done (equipment, characters, animations, hall kit, entrance annex; 5–7 via Codex). Sofa sitting fixed (KI-045). CHAR-003 sportswear + staff outfits done (Codex + Claude; club coaches Coach_B, performance coaches Coach_A). Phone check 2026-11-30 (measured): 60 fps steady, GPU 12.9 ms, 211–217 draw calls, Unity 195 MB. User found torn-looking clothes / scalp showing: texture side fixed (KI-047, KI-048), mesh side fixed by Codex (CHAR-004: hidden body removed, scalps painted), and characters no longer receive the low-res sun shadows that looked like tears (KI-049). Verified in Play Mode; phone check pending. Step 7 reception/changing room **done 2026-12-01** ([ART-003](Handoffs/ART-003_ReceptionAndChangingRoom.md)): built from `layout.json`; people enter and leave through the annex entrance. Step 8 (2026-12-01): members use the changing room; own locker / shoe-tying clips by Codex integrated ([ANIM-001](Handoffs/ANIM-001_ChangingRoomAnimations.md)). Audio system done with placeholders (DR-028); real sounds with Codex (AUD-001). Then lighting, device baseline.
 
 ## Next task
-0. **M7 Production: plan with the user first.** Candidates the user asked for: **SPON-001 sponsors** (spec `Feature_Sponsors.md`, open questions Q1–Q4) and **EXP-001 second hall**. Then membership types, competitions, more. Guided tutorial after the final UI.
+0. **LOC-001 paused** (user): resume later with A2 (REGION window, hall switcher, 3D rebinding, coach lending UI, bootstrap hall factory), then A3. The A1 simulation is in the code and tested; the game plays as before because no hall factory is set.
 1. **User (later):** phone check of ECO-001, M5 (SETTINGS, quality tiers, safe area), STAFF-002 and HAP-005 — fps with a full hall plus staff and bubbles (KI-038), tapping people with a finger.
-2. Phone check of the M6 characters **done 2026-11-30**: 60 fps steady, GPU 13.9 ms, Unity 209 MB (MobilePerformance.md). Next: **M6 step 6 hall kit**: Claude writes the Codex handoff.
-3. Commit (user asks).
+2. Commit (user asks).
 
 ## Blockers / user actions needed
 2. For art milestones (M6): start Blender with the MCP addon and the MPFB Bridge server.
@@ -133,6 +162,10 @@ _Last updated: 2026-12-02 (M6 UI polish: TextMeshPro text, min size 18, wrap bug
 ## Change log
 | Date | Summary |
 |---|---|
+| 2026-12-02 | KI-050 doorway fixed (avoidance priorities); Back / Confirm / ball-floor sounds wired; 230 EditMode tests |
+| 2026-12-02 | BUILD-008 separator joints/corners + ART-003 worn look; 230 EditMode tests |
+| 2026-12-02 | LOC-001 A1: localities + demand, buy/rent/sell halls, club-wide reputation, coach lending + morale, save v9; 227 EditMode tests |
+| 2026-12-02 | SPON-001 sponsors: tiers, slots, daily pay, warnings, bonus targets, renewals, banner; save v8; 215 EditMode tests |
 | 2026-12-02 | **M6 vertical slice done**: user approved the visual bar on the phone |
 | 2026-12-02 | M6 UI polish: TextMeshPro (Liberation Sans), min text 18, CLUB header/tab wrap fixes, EmojiOne removed; 204 tests |
 | 2026-12-02 | M6 step 9 device baseline: 20-min soak 59.9 fps, GPU 11.9 ms (−2.2 ms from baked lighting), 206 MB, thermal 0, APK 59.8 MB |

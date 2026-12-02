@@ -16,8 +16,8 @@ namespace Trainoro
     /// </summary>
     public class ClubUI : MonoBehaviour
     {
-        public enum Tab { Staff, Squad, Finance, Reputation, Trends }
-        static readonly string[] TabNames = { "Staff", "Squad", "Finance", "Reputation", "Trends" };
+        public enum Tab { Staff, Squad, Sponsors, Finance, Reputation, Trends }
+        static readonly string[] TabNames = { "Staff", "Squad", "Sponsors", "Finance", "Reputation", "Trends" };
 
         [Tooltip("People in the hall (tap → person card). Set by GameBootstrap.")]
         public ClubLifeDirector life;
@@ -41,6 +41,7 @@ namespace Trainoro
         GameObject _window, _goal, _alert;
         TMP_Text _alertText;
         bool _alertWanted, _alertShown;
+        Action _alertAction;
         RectTransform _content, _goalFill;
         TMP_Text _goalTitle, _goalHint, _goalStatus, _subtitle;
         Image[] _tabImages;
@@ -82,6 +83,8 @@ namespace Trainoro
             _sim.Restored += MarkDirty;
             _sim.GoalCompleted += OnGoalCompleted;
             C.ContractRenewed += OnContractRenewed;
+            SubscribeSponsors(true);
+            SponsorBannerView.Attach(C);
             if (_sim.MainFacility != null) _sim.MainFacility.Changed += MarkGoalDirty;
             if (_hud != null && _hud.build != null) _hud.build.StateChanged += OnBuildStateChanged;
         }
@@ -96,6 +99,7 @@ namespace Trainoro
             _sim.Restored -= MarkDirty;
             _sim.GoalCompleted -= OnGoalCompleted;
             C.ContractRenewed -= OnContractRenewed;
+            SubscribeSponsors(false);
             if (_sim.MainFacility != null) _sim.MainFacility.Changed -= MarkGoalDirty;
             if (_hud != null && _hud.build != null) _hud.build.StateChanged -= OnBuildStateChanged;
         }
@@ -108,6 +112,53 @@ namespace Trainoro
         void OnBuildStateChanged()
         {
             if (_hud.build.IsActive) Close();
+        }
+
+        // ------------------------------------------------------------------ Sponsor news (SPON-001)
+
+        void SubscribeSponsors(bool on)
+        {
+            var b = C.Sponsors;
+            if (on)
+            {
+                b.Signed += OnSponsorSigned; b.Warned += OnSponsorWarned; b.Recovered += OnSponsorRecovered;
+                b.Left += OnSponsorLeft; b.Ended += OnSponsorEnded; b.TargetMet += OnSponsorTarget;
+            }
+            else
+            {
+                b.Signed -= OnSponsorSigned; b.Warned -= OnSponsorWarned; b.Recovered -= OnSponsorRecovered;
+                b.Left -= OnSponsorLeft; b.Ended -= OnSponsorEnded; b.TargetMet -= OnSponsorTarget;
+            }
+        }
+
+        void OnSponsorSigned(Sponsor s, int bonus)
+        {
+            ClubAudio.Ui(Sfx.UiCash);
+            Toast(bonus > 0 ? $"Signed {s.Name}: ${s.Pay}/day  +${bonus:N0} now" : $"Renewed {s.Name}: ${s.Pay}/day");
+            MarkDirty();
+        }
+
+        void OnSponsorWarned(Sponsor s)
+        {
+            ClubAudio.Ui(Sfx.UiError);
+            Toast($"{s.Name} will leave in {Math.Max(0, s.LeaveDay - _sim.Day)} days: reputation below {s.MinReputation}");
+            MarkDirty();
+        }
+
+        void OnSponsorRecovered(Sponsor s) { Toast($"{s.Name} stays: reputation is back above {s.MinReputation}"); MarkDirty(); }
+        void OnSponsorLeft(Sponsor s) { ClubAudio.Ui(Sfx.UiError); Toast($"{s.Name} left: reputation too low"); MarkDirty(); }
+
+        void OnSponsorEnded(Sponsor s, bool renewalOffered)
+        {
+            Toast(renewalOffered ? $"{s.Name}'s contract ended: renewal offer in CLUB → Sponsors" : $"{s.Name}'s contract ended");
+            MarkDirty();
+        }
+
+        void OnSponsorTarget(Sponsor s, int bonus)
+        {
+            ClubAudio.Ui(Sfx.UiGoal);
+            Toast($"{s.Name}: target reached  +${bonus:N0}");
+            MarkDirty();
         }
 
         void OnContractRenewed(string name, int oldWage, int newWage)
@@ -326,26 +377,45 @@ namespace Trainoro
 
         void BuildAlert(Transform root)
         {
-            var btn = Btn("MembersAlert", root, "", 17, new Color(0.45f, 0.1f, 0.1f, 0.95f), () => { if (_hud != null) _hud.ShowPanel(); }, out _alertText);
+            var btn = Btn("MembersAlert", root, "", 17, new Color(0.45f, 0.1f, 0.1f, 0.95f), () => _alertAction?.Invoke(), out _alertText);
             _alert = btn.gameObject;
             var rt = (RectTransform)_alert.transform;
             rt.anchorMin = rt.anchorMax = rt.pivot = new Vector2(0.5f, 1);
-            rt.sizeDelta = new Vector2(560, 52);
+            rt.sizeDelta = new Vector2(760, 64);
             _alertText.alignment = Align(TextAnchor.MiddleLeft);
             _alertText.fontStyle = FontStyles.Normal;
+            // A sentence, not a button label: wrap to two lines instead of shrinking (DR-031 SingleLine).
+            _alertText.enableAutoSizing = false;
+            _alertText.fontSize = MinTextSize;
+            _alertText.textWrappingMode = TextWrappingModes.Normal;
+            _alertText.overflowMode = TextOverflowModes.Overflow;
             _alert.SetActive(false);
             _alertShown = false;
         }
 
-        /// <summary>"Members are leaving" bar: the main cause and the fix; tap opens the hall panel (HAP-003).</summary>
+        /// <summary>
+        /// Alert bar: "members are leaving" with the main cause and fix, tap opens the hall panel (HAP-003); otherwise a
+        /// sponsor about to leave, tap opens the Sponsors tab (SPON-001).
+        /// </summary>
         void RefreshAlert()
         {
             var hall = _sim.MainFacility;
-            _alertWanted = hall != null && hall.MembersAtRisk;
-            if (!_alertWanted) return;
-            var problem = hall.DiagnoseMembers();
-            string head = hall.LastDayLeft > 0 ? $"<b>{hall.LastDayLeft} member{(hall.LastDayLeft == 1 ? "" : "s")} left yesterday.</b>" : "<b>Members are getting unhappy.</b>";
-            _alertText.text = $"{head} {(problem.advice ?? "Check the Training Hall panel.")}";
+            if (hall != null && hall.MembersAtRisk)
+            {
+                _alertWanted = true;
+                var problem = hall.DiagnoseMembers();
+                string head = hall.LastDayLeft > 0 ? $"<b>{hall.LastDayLeft} member{(hall.LastDayLeft == 1 ? "" : "s")} left yesterday.</b>" : "<b>Members are getting unhappy.</b>";
+                _alertText.text = $"{head} {(problem.advice ?? "Check the Training Hall panel.")}";
+                _alertAction = () => { if (_hud != null) _hud.ShowPanel(); };
+                return;
+            }
+            Sponsor soonest = null;
+            foreach (var s in C.Sponsors.Active) if (s.Warned && (soonest == null || s.LeaveDay < soonest.LeaveDay)) soonest = s;
+            _alertWanted = soonest != null;
+            if (soonest == null) return;
+            int days = Math.Max(0, soonest.LeaveDay - _sim.Day);
+            _alertText.text = $"<b>{soonest.Name} leaves in {days} day{(days == 1 ? "" : "s")}:</b> reputation {C.Reputation:0} is below their minimum {soonest.MinReputation}.";
+            _alertAction = () => Open(Tab.Sponsors);
         }
 
         void RefreshGoal()
@@ -388,7 +458,7 @@ namespace Trainoro
                 _tabImages[i] = b.GetComponent<Image>();
             }
             NewRect("Spacer", header.transform).gameObject.AddComponent<LayoutElement>().flexibleWidth = 1;
-            var close = Btn("Close", header.transform, "X", 22, ButtonDark, Close, out _);
+            var close = Btn("Close", header.transform, "X", 22, ButtonDark, Close, out _, Sfx.UiBack);
             Size(close.gameObject, 48, 48);
             // Reputation · wages · money on their own line (the header row has no room for them).
             _subtitle = SingleLine(Txt("Subtitle", rt, 18, TextAnchor.MiddleLeft, FontStyle.Normal, Muted));
@@ -419,6 +489,7 @@ namespace Trainoro
             {
                 case Tab.Staff: BuildStaff(); break;
                 case Tab.Squad: BuildSquad(); break;
+                case Tab.Sponsors: BuildSponsors(); break;
                 case Tab.Finance: BuildFinance(); break;
                 case Tab.Trends: BuildTrends(); break;
                 default: BuildReputation(); break;
@@ -530,6 +601,66 @@ namespace Trainoro
                     else { ClubAudio.Ui(Sfx.UiError); Toast(r); }
                 });
             }
+        }
+
+        // ------------------------------------------------------------------ Sponsors (SPON-001)
+
+        void BuildSponsors()
+        {
+            var book = C.Sponsors;
+            float rep = C.Reputation;
+            int slots = book.Slots(rep);
+            var ctx = C.SponsorContext(_sim.MainFacility);
+            Heading($"YOUR SPONSORS  ({book.Active.Count}/{slots} slot{(slots == 1 ? "" : "s")} · 1 Local, 2 Regional, 3 National)   ·   ${book.DailyIncome:N0}/day");
+            if (book.Active.Count == 0)
+                Note(slots == 0
+                    ? $"Sponsors need reputation {book.Settings.tiers[0].minReputation}. Reputation grows with hall level, happy members, squad skill and coaches."
+                    : "No sponsors yet. Sign an offer below: sponsors pay every day while the club's reputation stays at their minimum or above.");
+            else Note($"Sponsors pay every day. If reputation falls below a sponsor's minimum they warn you, then leave after {book.Settings.warningDays} days.");
+            foreach (var s in book.Active)
+            {
+                var row = NewRow();
+                Cell(row, s.Name, 250, 18, FontStyle.Bold, Color.white);
+                Cell(row, book.TierOf(s).title, 110, 17, FontStyle.Normal, Muted);
+                Cell(row, $"${s.Pay}/day", 90, 17, FontStyle.Normal, Color.white);
+                Cell(row, $"{Math.Max(0, s.EndDay - _sim.Day)} days left", 120, 17, FontStyle.Normal, Muted);
+                Cell(row, TargetText(s, ctx), 300, 16, FontStyle.Normal, s.TargetDone && s.TargetKind != SponsorTargetKind.None ? Positive : Muted);
+                Flex(row);
+                Cell(row, s.Warned ? $"Leaves in {Math.Max(0, s.LeaveDay - _sim.Day)} days: reputation {rep:0} < {s.MinReputation}" : $"Min reputation {s.MinReputation}",
+                     230, 16, s.Warned ? FontStyle.Bold : FontStyle.Normal, s.Warned ? Negative : Muted, TextAnchor.MiddleRight);
+            }
+
+            Gap(10);
+            int days = Math.Max(0, C.NextRefreshDay - _sim.Day);
+            Heading($"OFFERS  (new offers in {days} day{(days == 1 ? "" : "s")} · better offers with reputation)");
+            if (book.Offers.Count == 0) Note(slots == 0 ? "No company knows the club yet." : "No offers right now. New ones arrive next week.");
+            foreach (var o in book.Offers)
+            {
+                var row = NewRow();
+                Cell(row, o.Renewal ? $"{o.Name}  <size=16><color=#{Hex(Muted)}>renewal</color></size>" : o.Name, 250, 18, FontStyle.Bold, Color.white);
+                Cell(row, book.TierOf(o).title, 110, 17, FontStyle.Normal, Muted);
+                Cell(row, $"${o.Pay}/day", 90, 17, FontStyle.Normal, Color.white);
+                Cell(row, $"{o.ContractDays} days", 120, 17, FontStyle.Normal, Muted);
+                bool can = book.CanSign(o, _sim.Day, rep, out string reason);
+                Cell(row, can ? TargetText(o, ctx) : reason, 240, 16, FontStyle.Normal, can ? Muted : Warning);
+                Flex(row);
+                int id = o.Id;
+                SmallButton(row, "No thanks", 120, ButtonDark, true, () => _sim.DeclineSponsor(id), Sfx.UiBack);
+                SmallButton(row, o.SigningBonus > 0 ? $"Sign  +${o.SigningBonus:N0}" : "Renew", 160, ButtonBlue, can, () =>
+                {
+                    if (!_sim.TrySignSponsor(id, out string r)) { ClubAudio.Ui(Sfx.UiError); Toast(r); }
+                });
+            }
+        }
+
+        string TargetText(Sponsor s, SponsorContext ctx)
+        {
+            if (s.TargetKind == SponsorTargetKind.None) return "No bonus target";
+            string what = s.TargetKind == SponsorTargetKind.Members ? $"Reach {s.TargetValue} members"
+                        : s.TargetKind == SponsorTargetKind.SquadSkill ? $"Squad player at skill {s.TargetValue}"
+                        : $"Reputation {s.TargetValue}";
+            if (s.TargetDone) return $"{what}: bonus paid";
+            return $"Bonus +${s.TargetBonus(C.Sponsors.Settings):N0}: {what} (now {ctx.Value(s.TargetKind):0})";
         }
 
         // ------------------------------------------------------------------ Finance
@@ -738,9 +869,9 @@ namespace Trainoro
 
         static void Flex(HorizontalLayoutGroup row) => NewRect("Flex", row.transform).gameObject.AddComponent<LayoutElement>().flexibleWidth = 1;
 
-        static void SmallButton(HorizontalLayoutGroup row, string label, float width, Color color, bool interactable, Action onClick)
+        static void SmallButton(HorizontalLayoutGroup row, string label, float width, Color color, bool interactable, Action onClick, Sfx? sound = Sfx.UiClick)
         {
-            var b = Btn("Button", row.transform, label, 17, color, onClick, out _);
+            var b = Btn("Button", row.transform, label, 17, color, onClick, out _, sound);
             var le = b.gameObject.AddComponent<LayoutElement>();
             le.preferredWidth = le.minWidth = width;
             b.interactable = interactable;

@@ -1,5 +1,5 @@
 # Feature: Sponsors (SPON-001)
-_Phase: 3 · Milestone: M7 (pulled forward on user request) · Status: draft (plan for user review)_
+_Phase: 5 · Milestone: M7 · Status: **done 2026-12-02** (DR-032; Q1–Q4 answered by the user: recommendations accepted)_
 
 ## Player goal
 Turn a good reputation into income. Companies offer sponsorship contracts that pay every day, and better offers come with a better reputation. They expect the club to stay reputable: if reputation falls below their minimum (for example through overcrowding, unhappy members or a weak squad), they warn you and then leave. This closes the loop from your admissions idea: **overcrowding → reputation down → sponsors leave → less money**.
@@ -38,17 +38,35 @@ Turn a good reputation into income. Companies offer sponsorship contracts that p
 - Balance: sponsor pay must not make overcrowding worth it. The balance run checks that the ×2 policy (reputation collapses) ends with less sponsor money than the optimal policy.
 
 ## Acceptance criteria
-- [ ] AC1: Offers only from tiers the reputation reaches; slots enforced; signing pays the bonus once.
-- [ ] AC2: Daily pay in Finance "Sponsors"; contract ends after its days; renewal offer.
-- [ ] AC3: Below minimum → 14-day warning → leave unless recovered; recovery cancels the warning.
-- [ ] AC4: Bonus target pays once when met.
-- [ ] AC5: Balance: optimal vs ×2 overcrowding — overcrowding loses its sponsors.
-- [ ] AC6: Save v8 round trip; v7 migrates.
+- [x] AC1: Offers only from tiers the reputation reaches; slots enforced; signing pays the bonus once.
+- [x] AC2: Daily pay in Finance "Sponsors"; contract ends after its days; renewal offer.
+- [x] AC3: Below minimum → 14-day warning → leave unless recovered; recovery cancels the warning.
+- [x] AC4: Bonus target pays once when met.
+- [x] AC5: Balance: optimal vs ×2 overcrowding — overcrowding loses its sponsors.
+- [x] AC6: Save v8 round trip; v7 migrates.
 
 ## Test plan
 EditMode: offers per tier, slots, signing, daily pay, expiry, warning/leave/recover, bonus, save, balance. Play Mode: sign on the user's save, push reputation down by overcrowding → warning → leave.
 
-## Risks / open questions
+## Result (2026-12-02)
+- **Code:**
+  - `Simulation/Sponsors.cs`: `SponsorSettings`, `SponsorBook`.
+  - `Club.Sponsors`; `ClubSimulation.TrySignSponsor` / `DeclineSponsor`.
+  - Finance category `Sponsors`; save v8.
+  - Goal 10 "Sign your first sponsor" ($300).
+  - UI: CLUB → Sponsors tab; the alert bar; toasts; the hall banner shows the main sponsor (`SponsorBannerView`).
+- **Tests:** 11 new EditMode tests (`SponsorTests`), 215/215 total.
+- **Balance run** (L3 hall, 120 days, sign everything):
+  - optimal: $21,360 / 30 days, of which sponsors $6,240 (29 %), reputation 38.6;
+  - ×2 overcrowding: $15,120, sponsors $0, reputation 0.8.
+- **Play Mode** on the user's day-2583 save:
+  - v7 → v8 migration; 2 offers at the weekly refresh;
+  - both signed through the buttons (bonuses paid, $762/day); the goal completed;
+  - warning → alert bar → recovery toast; banner text;
+  - save/load kept both contracts; 0 errors.
+  - The save was backed up first and restored afterwards.
+
+## Risks / open questions (answered 2026-12-02: all recommendations)
 - **Q1: Amounts.** Is "two national sponsors ≈ +⅓ income" the right weight? Recommended as a start; tune after a playtest.
 - **Q2: Warning time:** 14 game days (≈ 70 s at 1×) before a sponsor leaves? Recommended.
 - **Q3: Sponsor banner in the hall** (name on the existing banner, placeholder)? Recommended: yes, small and cheap.

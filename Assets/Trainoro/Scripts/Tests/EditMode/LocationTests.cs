@@ -1,0 +1,324 @@
+using System.Linq;
+using NUnit.Framework;
+using Trainoro.Persistence;
+using Trainoro.Simulation;
+using UnityEngine;
+
+namespace Trainoro.Tests
+{
+    /// <summary>LOC-001 phase A (Feature_ClubLocations.md): demand, buying / renting / selling halls, club-wide reputation, coach lending + morale, save v9, balance.</summary>
+    public class LocationTests
+    {
+        TestData _data;
+        static readonly RegionSettings R = new RegionSettings();
+
+        [SetUp] public void SetUp() => _data = new TestData();
+        [TearDown] public void TearDown() => _data.Dispose();
+
+        /// <summary>Club with a home hall (3 tables, L3), a hall factory (4 tables, L1) and the given reputation.</summary>
+        ClubSimulation Club(float reputation, int money = 200000)
+        {
+            var sim = new ClubSimulation(money, _data.Find, new ClubSettings(), 3u);
+            sim.AddFacility(_data.Facility(3, 20, 3));
+            sim.HallFactory = id => _data.Facility(1, 0, 4, id);
+            sim.EnsureStarted();
+            var save = sim.CreateSaveData();
+            save.club.reputation = reputation;
+            sim.Restore(save);
+            sim.RefreshListings();
+            return sim;
+        }
+
+        static PropertyListing ListingIn(ClubSimulation sim, string locality) => sim.Listings.First(l => l.LocalityId == locality);
+
+        // ---------------------------------------------------------------- AC1: demand
+
+        [Test]
+        public void Potential_IsPopulationTimesInterestTimesShare()
+        {
+            var home = R.localities.First(l => l.home);
+            Assert.GreaterOrEqual(LocalityDemand.Potential(home, 0f, R), 160, "home never caps an old save (L5 max admission 160)");
+            var village = R.localities.First(l => l.id == "village");
+            Assert.AreEqual(16, LocalityDemand.Potential(village, 0f, R));          // 8000 × 0.005 × 0.4
+            Assert.AreEqual(40, LocalityDemand.Potential(village, 100f, R));        // × 1.0
+            var city = R.localities.First(l => l.id == "city");
+            Assert.Less(LocalityDemand.Share(50f, city.rivals, R), LocalityDemand.Share(50f, 0, R), "rivals take a share");
+            Assert.Greater(LocalityDemand.Share(80f, 1, R), LocalityDemand.Share(20f, 1, R), "reputation grows the share");
+        }
+
+        [Test]
+        public void Joins_StopAtTheLocalityPotential()
+        {
+            var sim = Club(60f);
+            Assert.IsTrue(sim.TryTakeHall(ListingIn(sim, "village").Id, false, out var hall, out string r), r);
+            int maxPotential = 0;
+            for (int d = 0; d < 120; d++)
+            {
+                maxPotential = System.Math.Max(maxPotential, sim.LocalityPotential("village"));
+                sim.AdvanceDay();
+                Assert.LessOrEqual(hall.Members, maxPotential + 1, $"day {d}: joins stop at the potential"); // +1: a visitor sign-up rounds up
+            }
+            Assert.Greater(hall.Members, 0);
+            Assert.Less(maxPotential, hall.AdmissionLimit, "a village can't fill a 40-member hall");
+        }
+
+        // ---------------------------------------------------------------- AC2: buying, renting, selling
+
+        [Test]
+        public void Buying_NeedsReputationAndMoney_AddsAnEmptyWorkingHall()
+        {
+            var low = Club(10f);
+            Assert.IsFalse(low.CanTakeHall(ListingIn(low, "smalltown"), false, out string reason));
+            StringAssert.Contains("reputation 25", reason);
+
+            var poor = Club(50f, 1000);
+            Assert.IsFalse(poor.CanTakeHall(ListingIn(poor, "smalltown"), false, out reason));
+            StringAssert.Contains("Need $", reason);
+
+            var sim = Club(50f);
+            var listing = ListingIn(sim, "smalltown");
+            int money = sim.Ledger.Money;
+            Assert.IsTrue(sim.TryTakeHall(listing.Id, false, out var hall, out reason), reason);
+            Assert.AreEqual(money - listing.Price, sim.Ledger.Money);
+            Assert.AreEqual(2, sim.Facilities.Count);
+            Assert.AreEqual("smalltown", hall.LocalityId);
+            Assert.AreEqual(listing.Name, hall.DisplayName);
+            Assert.AreEqual(HallTenure.Owned, hall.Tenure);
+            Assert.IsFalse(sim.Listings.Contains(listing));
+            Assert.IsFalse(sim.CanTakeHall(listing, false, out _), "a listing is bought once");
+        }
+
+        [Test]
+        public void Renting_PaysADepositThenDailyRent_NoticeClosesAfter14Days()
+        {
+            var sim = Club(50f);
+            var listing = ListingIn(sim, "smalltown");
+            int money = sim.Ledger.Money;
+            Assert.IsTrue(sim.TryTakeHall(listing.Id, true, out var hall, out string r), r);
+            Assert.AreEqual(money - listing.RentPerDay * R.rentDepositDays, sim.Ledger.Money);
+            sim.AdvanceDay();
+            Assert.AreEqual(-listing.RentPerDay, sim.Ledger.Finance.LastDay.Get(FinanceCategory.Rent));
+            Assert.IsTrue(sim.TryLeaveHall(hall.Id, out r), r);
+            for (int d = 0; d < 13; d++) { sim.AdvanceDay(); Assert.AreEqual(2, sim.Facilities.Count, $"open during notice, day {d}"); }
+            int before = sim.Ledger.Money;
+            string closed = null;
+            sim.HallClosed += n => closed = n;
+            sim.AdvanceDay();
+            Assert.AreEqual(1, sim.Facilities.Count);
+            Assert.AreEqual(listing.Name, closed);
+            Assert.Greater(sim.Ledger.Finance.LastDay.Get(FinanceCategory.Sales), 0, "tables sold back");
+        }
+
+        [Test]
+        public void Selling_ReturnsShareOfPricePlusEquipment_HomeCantBeSold()
+        {
+            var sim = Club(50f);
+            Assert.IsFalse(sim.TryLeaveHall(sim.MainFacility.Id, out string r));
+            var listing = ListingIn(sim, "smalltown");
+            sim.TryTakeHall(listing.Id, false, out var hall, out _);
+            int expected = Mathf.RoundToInt(listing.Price * R.sellValueShare) + hall.Layout.Items.Sum(i => i.Definition.SellValueFor(i.ColorIndex));
+            Assert.AreEqual(expected, sim.SaleValue(hall));
+            int money = sim.Ledger.Money;
+            Assert.IsTrue(sim.TryLeaveHall(hall.Id, out r), r);
+            Assert.AreEqual(money + expected, sim.Ledger.Money);
+            Assert.AreEqual(1, sim.Facilities.Count);
+        }
+
+        // ---------------------------------------------------------------- AC3: club-wide
+
+        [Test]
+        public void Reputation_CountsAllHalls()
+        {
+            var sim = Club(50f);
+            float single = sim.Club.EvaluateReputation(sim.MainFacility).size;
+            sim.TryTakeHall(ListingIn(sim, "smalltown").Id, false, out var hall, out _);
+            for (int d = 0; d < 30; d++) sim.AdvanceDay();
+            var b = sim.Club.EvaluateReputation(sim.Facilities);
+            int members = sim.Facilities.Sum(f => f.Members);
+            Assert.AreEqual(sim.Club.Settings.maxSizePoints * Mathf.Clamp01(members / (float)sim.Club.Settings.membersForFullSize), b.size, 1e-3);
+            Assert.Greater(hall.Members, 0);
+            Assert.GreaterOrEqual(b.size, single);
+        }
+
+        // ---------------------------------------------------------------- AC7: coach lending and morale
+
+        ClubSimulation WithCoach(out FacilityState away, out Coach coach)
+        {
+            var sim = Club(50f);
+            sim.TryTakeHall(ListingIn(sim, "smalltown").Id, false, out away, out _);
+            var cand = sim.Club.CoachCandidates.First(c => c.Role == CoachRole.Club);
+            Assert.IsTrue(sim.TryHireCoach(cand.Id, out string r), r);
+            coach = sim.Club.Coaches.Last();
+            return sim;
+        }
+
+        [Test]
+        public void Lending_MovesTheBonus_UpsetsTheGivingHall_CostsMorale()
+        {
+            var sim = WithCoach(out var away, out var coach);
+            var home = sim.MainFacility;
+            float homeBefore = home.Effects.coachingBonus;
+            Assert.Greater(homeBefore, 0f);
+            Assert.AreEqual(0f, away.Effects.coachingBonus, 1e-4);
+            float morale = coach.Morale;
+
+            Assert.IsTrue(sim.TryMoveCoach(coach.Id, away.Id, out string r), r);
+            Assert.AreEqual(morale - 15f, coach.Morale, 1e-4);
+            Assert.AreEqual(-5f, home.Effects.coachingBonus, 1e-4, "home lost the bonus and misses its coach");
+            Assert.Greater(away.Effects.coachingBonus, 0f, "the coach helps the other hall now");
+            for (int d = 0; d < 7; d++) sim.AdvanceDay();
+            Assert.AreEqual(0f, home.Effects.coachingBonus, 1e-4, "the −5 lasts 7 days");
+            Assert.AreEqual(morale - 15f - 7f, coach.Morale, 1e-3, "−1 per day away");
+
+            Assert.IsTrue(sim.TryMoveCoach(coach.Id, home.Id, out r), r);
+            Assert.IsFalse(coach.Lent);
+            float back = coach.Morale;
+            Assert.AreEqual(morale - 15f - 7f - 15f, back, 1e-3, "every move costs 15");
+            for (int d = 0; d < 6; d++) sim.AdvanceDay();
+            Assert.AreEqual(back, coach.Morale, 1e-3, "no recovery before settling for 7 days");
+            for (int d = 0; d < 3; d++) sim.AdvanceDay();
+            Assert.Greater(coach.Morale, back, "+2 a day once settled at home");
+        }
+
+        /// <summary>Sets a coach's morale through a save round trip (morale is read-only outside the simulation); returns the reloaded coach.</summary>
+        static Coach SetMorale(ClubSimulation sim, int coachId, float morale)
+        {
+            var data = sim.CreateSaveData();
+            data.club.coaches.First(c => c.id == coachId).morale = morale;
+            sim.Restore(data);
+            return sim.Club.Coaches.First(c => c.Id == coachId);
+        }
+
+        [Test]
+        public void LowMorale_WeakensTheCoach_ThenTheyQuitUnlessItRecovers()
+        {
+            var sim = WithCoach(out var away, out var coach);
+            float full = sim.Club.CoachingBonus(sim.MainFacility.Id, sim.MainFacility.Members);
+            coach = SetMorale(sim, coach.Id, 35f);
+            Assert.AreEqual(full * 0.8f, sim.Club.CoachingBonus(sim.MainFacility.Id, sim.MainFacility.Members), 1e-3, "below 40: 80 %");
+
+            Coach unhappy = null, quit = null;
+            sim.Club.CoachUnhappy += c => unhappy = c;
+            sim.Club.CoachQuit += c => quit = c;
+            Assert.IsTrue(sim.TryMoveCoach(coach.Id, away.Id, out _)); // 35 − 15 = 20 … then −1/day away
+            sim.AdvanceDay();
+            Assert.AreSame(coach, unhappy);
+            int quitDay = coach.QuitDay;
+            Assert.AreEqual(sim.Day + 14, quitDay);
+            while (sim.Day < quitDay) { Assert.IsNull(quit); sim.AdvanceDay(); }
+            Assert.AreSame(coach, quit);
+            Assert.IsFalse(sim.Club.Coaches.Contains(coach));
+        }
+
+        [Test]
+        public void LowMorale_Recovers_TheWarningIsLifted()
+        {
+            var sim = WithCoach(out var away, out var coach);
+            coach = SetMorale(sim, coach.Id, 15f); // settled at home: +2 → 17, still below 20
+            sim.AdvanceDay();
+            Assert.GreaterOrEqual(coach.QuitDay, 0);
+            bool stays = false;
+            sim.Club.CoachStays += _ => stays = true;
+            coach = SetMorale(sim, coach.Id, 31f);
+            sim.Club.CoachStays += _ => stays = true; // events are on the same Club instance (restore reuses it)
+            sim.AdvanceDay();
+            Assert.IsTrue(stays);
+            Assert.AreEqual(-1, coach.QuitDay);
+        }
+
+        // ---------------------------------------------------------------- AC6: save
+
+        [Test]
+        public void Save_V9_RoundTrip_KeepsHallsListingsAndLentCoach()
+        {
+            var sim = WithCoach(out var away, out var coach);
+            sim.TryMoveCoach(coach.Id, away.Id, out _);
+            sim.AdvanceDay();
+            Assert.IsTrue(SaveService.TryFromJson(SaveService.ToJson(sim.CreateSaveData()), out var data, out string error), error);
+
+            var copy = new ClubSimulation(0, _data.Find, new ClubSettings(), 3u);
+            copy.AddFacility(_data.Facility(3, 0, 3));
+            copy.HallFactory = id => _data.Facility(1, 0, 0, id);
+            copy.Restore(data);
+            Assert.AreEqual(2, copy.Facilities.Count);
+            var a = copy.Facilities[1];
+            Assert.AreEqual(away.Id, a.Id);
+            Assert.AreEqual("smalltown", a.LocalityId);
+            Assert.AreEqual(away.DisplayName, a.DisplayName);
+            Assert.AreEqual(away.Members, a.Members);
+            Assert.AreEqual(away.Tables, a.Tables, "layout restored into the empty factory hall");
+            Assert.AreEqual(sim.Listings.Count, copy.Listings.Count);
+            var c = copy.Club.Coaches.First(x => x.Id == coach.Id);
+            Assert.AreEqual(away.Id, c.WorkHallId);
+            Assert.AreEqual(coach.Morale, c.Morale, 1e-4);
+            Assert.AreEqual(-5f, copy.MainFacility.Effects.coachingBonus, 1e-4, "the lend-out penalty survives the save");
+        }
+
+        [Test]
+        public void V8Save_Migrates_ToHomeLocality_PlayingAsBefore()
+        {
+            var sim = new ClubSimulation(500, _data.Find, new ClubSettings(), 3u);
+            sim.AddFacility(_data.Facility(2, 10, 2));
+            sim.EnsureStarted();
+            var data = sim.CreateSaveData();
+            data.version = 8;
+            foreach (var f in data.facilities) f.localityId = null;
+            foreach (var c in data.club.coaches) c.morale = -1f;
+            data.listings = null;
+            Assert.IsTrue(SaveService.TryFromJson(JsonUtility.ToJson(data), out var loaded, out string error), error);
+            Assert.AreEqual(SaveData.CurrentVersion, loaded.version);
+            var copy = new ClubSimulation(0, _data.Find, new ClubSettings(), 3u);
+            copy.AddFacility(_data.Facility(2, 0, 2));
+            copy.Restore(loaded);
+            Assert.AreEqual("home", copy.MainFacility.LocalityId);
+            Assert.AreEqual(10, copy.MainFacility.Members);
+            Assert.GreaterOrEqual(copy.MainFacility.PotentialMembers, copy.MainFacility.MaxAdmission, "home doesn't cap an old save");
+        }
+
+        // ---------------------------------------------------------------- AC5: balance
+
+        /// <summary>
+        /// Reputation 50, home L3. A small-town hall (4 tables, L1, fair prices) should pay back its price within
+        /// about 60–120 days; a second hall in the same village (shared, saturated demand) should not (AC5).
+        /// </summary>
+        [Test]
+        public void Balance_FittingLocalityPaysBack_SaturatedOneDoesNot()
+        {
+            int good = PaybackDays("smalltown", false, out int goodMembers, out int goodPrice);
+            int saturated = PaybackDays("village", true, out int satMembers, out int satPrice);
+            TestContext.WriteLine($"small town: price ${goodPrice}, members {goodMembers}, payback {good} days");
+            TestContext.WriteLine($"2nd village hall: price ${satPrice}, members {satMembers}, payback {(saturated < 0 ? "none in 240 days" : saturated + " days")}");
+            Assert.That(good, Is.InRange(60, 120), "a fitting locality pays back in 60–120 days");
+            Assert.That(saturated < 0 || saturated > 200, "a saturated locality doesn't pay back");
+        }
+
+        int PaybackDays(string locality, bool secondInSameLocality, out int members, out int price)
+        {
+            var sim = Club(50f, 400000);
+            FacilityState hall;
+            if (secondInSameLocality)
+            {
+                sim.TryTakeHall(ListingIn(sim, locality).Id, false, out var first, out _);
+                for (int d = 0; d < 60; d++) { Fair(sim); sim.AdvanceDay(); } // the first hall takes the village
+            }
+            var listing = ListingIn(sim, locality);
+            price = listing.Price + 4 * _data.Table.price;
+            Assert.IsTrue(sim.TryTakeHall(listing.Id, false, out hall, out string r), r);
+            int earned = 0;
+            for (int d = 1; d <= 240; d++)
+            {
+                Fair(sim);
+                sim.AdvanceDay();
+                earned += hall.LastDayIncome - hall.LastDayUpkeep - hall.LastDayMaintenance;
+                if (earned >= price) { members = hall.Members; return d; }
+            }
+            members = hall.Members;
+            return -1;
+        }
+
+        static void Fair(ClubSimulation sim)
+        {
+            foreach (var f in sim.Facilities) { f.SetMemberFee(f.FairMemberFee); f.SetVisitPrice(f.FairVisitPrice); }
+        }
+    }
+}

@@ -7,7 +7,7 @@ namespace Trainoro.Simulation
     [Serializable]
     public class SaveData
     {
-        public const int CurrentVersion = 7; // v7: admission limit · v6: equipment condition, maintenance switch, contract renewals · v2: facility layouts · v3: modular courts + colours · v4: prices, happiness, visitors · v5: club (staff, squad, reputation, goals) + finance history
+        public const int CurrentVersion = 9; // v9: localities, several halls, coach morale · v8: sponsors · v7: admission limit · v6: equipment condition, maintenance switch, contract renewals · v2: facility layouts · v3: modular courts + colours · v4: prices, happiness, visitors · v5: club (staff, squad, reputation, goals) + finance history
 
         public int version = CurrentVersion;
         public string savedAtUtc;
@@ -20,6 +20,9 @@ namespace Trainoro.Simulation
         public List<DayFinanceSaveData> finance = new List<DayFinanceSaveData>();
         /// <summary>Last 30 days for the Trends charts (optional; empty in older saves).</summary>
         public List<DayStatsSaveData> history = new List<DayStatsSaveData>();
+        /// <summary>LOC-001 (v9): halls for sale and hall / listing counters (empty in older saves).</summary>
+        public List<ListingSaveData> listings = new List<ListingSaveData>();
+        public int nextHallNumber = 2, nextListingId = 1, nextListingDay;
     }
 
     [Serializable]
@@ -41,6 +44,32 @@ namespace Trainoro.Simulation
         public List<CoachSaveData> coachCandidates = new List<CoachSaveData>();
         public List<PlayerSaveData> players = new List<PlayerSaveData>();
         public List<PlayerSaveData> playerCandidates = new List<PlayerSaveData>();
+        /// <summary>SPON-001 (v8): contracts and open offers (empty in older saves).</summary>
+        public List<SponsorSaveData> sponsors = new List<SponsorSaveData>();
+        public List<SponsorSaveData> sponsorOffers = new List<SponsorSaveData>();
+        /// <summary>LOC-001 (v9): halls whose members miss a lent-out coach, and until which day.</summary>
+        public List<string> lendPenaltyHalls = new List<string>();
+        public List<int> lendPenaltyUntil = new List<int>();
+    }
+
+    [Serializable]
+    public class ListingSaveData
+    {
+        public int id;
+        public string localityId, name;
+        public int price, rentPerDay, expiresDay;
+    }
+
+    [Serializable]
+    public class SponsorSaveData
+    {
+        public int id;
+        public string name;
+        public int tier, pay, contractDays, minReputation, signingBonus;
+        public int targetKind, targetValue;
+        public bool targetDone, renewal;
+        public int expiresDay, signedDay, endDay;
+        public int leaveDay = -1;
     }
 
     [Serializable]
@@ -54,6 +83,10 @@ namespace Trainoro.Simulation
         public int hiredDay;
         /// <summary>Day the contract is renegotiated (0 = pre-v6: set on load).</summary>
         public int contractEndDay;
+        /// <summary>LOC-001 (v9): home / lent-to hall ("" = first hall), morale (−1 = pre-v9 → start value).</summary>
+        public string homeHallId, workHallId;
+        public float morale = -1f;
+        public int lastMoveDay = -999, quitDay = -1;
     }
 
     [Serializable]
@@ -82,6 +115,12 @@ namespace Trainoro.Simulation
     public class FacilitySaveData
     {
         public string id;
+        /// <summary>LOC-001 (v9): locality, name and tenure ("" / false in older saves = the home hall, owned).</summary>
+        public string localityId;
+        public string hallName;
+        public bool rented;
+        public int rentPerDay, value;
+        public int noticeEndDay = -1;
         public int level = 1;
         public int members;
         public int upgradeDaysLeft;

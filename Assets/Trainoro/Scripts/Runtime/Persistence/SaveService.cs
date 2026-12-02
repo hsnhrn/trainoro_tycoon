@@ -110,7 +110,18 @@ namespace Trainoro.Persistence
                 foreach (var f in data.facilities) if (f != null) f.admissionLimit = -1;
                 data.version = 7;
             }
-            // Future: if (data.version == 7) { ...; data.version = 8; }
+            if (data.version == 7)
+            {
+                // v7 → v8: no sponsors yet; offers arrive at the next weekly refresh (SPON-001).
+                data.version = 8;
+            }
+            if (data.version == 8)
+            {
+                // v8 → v9 (LOC-001): the one hall is the home locality's (empty localityId); coaches are settled at home
+                // (morale −1 → start value on load); no listings yet (they arrive on the next day).
+                data.version = 9;
+            }
+            // Future: if (data.version == 9) { ...; data.version = 10; }
             error = null;
             return true;
         }

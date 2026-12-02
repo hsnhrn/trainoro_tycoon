@@ -674,6 +674,7 @@ namespace Trainoro
         {
             var go = _hall.GetItemView(itemId);
             if (go != null) go.SetActive(visible);
+            SeparatorJoints.For(_hall).MarkDirty(); // BUILD-008: no joint posts around a separator being dragged
         }
 
         // ---------------------------------------------------------------- Selection marker

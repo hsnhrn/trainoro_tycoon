@@ -162,12 +162,15 @@ namespace Trainoro
             }
         }
 
-        public static Button Btn(string name, Transform parent, string label, int fontSize, Color color, Action onClick, out TMP_Text labelText)
+        /// <param name="sound">Click sound: UiClick by default; UiBack for close / cancel, UiConfirm for "done / start";
+        /// null = silent (the handler plays its own result sound).</param>
+        public static Button Btn(string name, Transform parent, string label, int fontSize, Color color, Action onClick, out TMP_Text labelText,
+                                 Sfx? sound = Sfx.UiClick)
         {
             var img = Img(name, parent, color);
             var btn = img.gameObject.AddComponent<Button>();
             btn.targetGraphic = img;
-            btn.onClick.AddListener(() => { ClubAudio.Ui(Sfx.UiClick); onClick(); });
+            btn.onClick.AddListener(() => { if (sound.HasValue) ClubAudio.Ui(sound.Value); onClick(); });
             labelText = SingleLine(Txt("Label", img.transform, fontSize, TextAnchor.MiddleCenter, FontStyle.Bold, Color.white));
             labelText.text = label;
             var lrt = labelText.rectTransform;

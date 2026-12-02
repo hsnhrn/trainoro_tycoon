@@ -223,7 +223,7 @@ namespace Trainoro.Simulation
         /// <summary>Adds the club-coach bonus to the member target only (visitors don't join sessions).</summary>
         public static void ApplyCoaching(ref HappinessBreakdown b, float bonus)
         {
-            b.coaching = Mathf.Max(0f, bonus);
+            b.coaching = bonus; // may be negative: members who just lost their lent-out coach (LOC-001)
             b.memberTarget = Mathf.Clamp(b.memberTarget + b.coaching, 0f, 100f);
         }
 

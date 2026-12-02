@@ -210,8 +210,9 @@ namespace Trainoro
         {
             if (F == null) return;
             var next = F.Next;
-            if (F.TryUpgrade(_sim.Ledger) && next != null && F.IsUpgrading)
-                Toast($"Construction started: {next.title} ({next.constructionDays} days)");
+            if (!F.TryUpgrade(_sim.Ledger)) { ClubAudio.Ui(Sfx.UiError); return; }
+            ClubAudio.Ui(Sfx.UiConfirm);
+            if (next != null && F.IsUpgrading) Toast($"Construction started: {next.title} ({next.constructionDays} days)");
         }
 
         // ------------------------------------------------------------------ Refresh
@@ -496,7 +497,7 @@ namespace Trainoro
             var title = Txt("Title", header.transform, 28, TextAnchor.MiddleLeft, FontStyle.Bold, Color.white);
             title.text = "SETTINGS";
             title.gameObject.AddComponent<LayoutElement>().flexibleWidth = 1;
-            var close = Btn("Close", header.transform, "X", 22, ButtonDark, () => _settings.SetActive(false), out _);
+            var close = Btn("Close", header.transform, "X", 22, ButtonDark, () => _settings.SetActive(false), out _, Sfx.UiBack);
             Size(close.gameObject, 48, 48);
             Separator(img.transform);
 
@@ -583,7 +584,7 @@ namespace Trainoro
             hh.childAlignment = TextAnchor.MiddleLeft;
             _title = Txt("Title", header, 30, TextAnchor.MiddleLeft, FontStyle.Bold, Color.white);
             _title.gameObject.AddComponent<LayoutElement>().flexibleWidth = 1;
-            var close = Btn("Close", header, "X", 20, ButtonDark, () => _panel.SetActive(false), out _);
+            var close = Btn("Close", header, "X", 20, ButtonDark, () => _panel.SetActive(false), out _, Sfx.UiBack);
             Size(close.gameObject, 36, 36);
 
             _subtitle = Txt("Subtitle", rt, 20, TextAnchor.UpperLeft, FontStyle.Bold, Accent);
@@ -634,7 +635,7 @@ namespace Trainoro
             _buildFill = Img("Fill", buildBarRt, Accent).rectTransform;
             SetFill(_buildFill, 0f);
 
-            _upgradeBtn = Btn("UpgradeButton", rt, "Upgrade", 22, ButtonBlue, OnUpgradeClicked, out _upgradeLabel);
+            _upgradeBtn = Btn("UpgradeButton", rt, "Upgrade", 22, ButtonBlue, OnUpgradeClicked, out _upgradeLabel, null); // confirm / error from the handler
             _upgradeBtn.gameObject.AddComponent<LayoutElement>().preferredHeight = 48;
             var colors = _upgradeBtn.colors;
             colors.disabledColor = new Color(0.45f, 0.45f, 0.5f, 0.6f);

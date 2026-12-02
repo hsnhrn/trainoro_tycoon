@@ -224,3 +224,45 @@ _2026-11-30_ · **Context:** the capsule people (DR-014) are replaced by the MPF
   - The UIKit factory keeps the change to about 30 lines across 4 files.
   - A guided tutorial waits until the UI is final (user, 2026-12-02).
 
+## DR-032: Sponsors (SPON-001)
+- **Date:** 2026-12-02 · **Status:** accepted (the user accepted the recommended answers Q1–Q4)
+- **Decision:**
+  - Sponsors are a `SponsorBook` owned by `Club` (plain C#, the club's RNG, settings on `ClubSettings.sponsors`).
+  - **Tiers:** Local 10 / Regional 25 / National 45 / International 70 reputation, paying $30–60 / 80–140 / 200–320 / 400–600 per day. Signing bonus 5 / 5 / 7 / 10 days of pay; contracts 60 / 90 / 120 / 120 days. Slots 1 / 2 / 3 / 3.
+  - **Offers:** 2 per weekly refresh, 60 % from the best tier the reputation reaches.
+  - **Warning:** below the minimum, a 14-day warning (alert bar, toast, red in the tab), then the sponsor leaves; recovery lifts the warning.
+  - **Bonus target:** one per contract (members, squad skill or reputation a bit above today), paying 10 days of pay once.
+  - **Renewal:** at the end, a renewal offer at the tier's rate (no signing bonus, open 7 days).
+  - **Names:** fictional, two word lists; no real companies.
+  - **Banner:** the hall banner shows the best-paying sponsor's name.
+  - **Save:** v8; older saves get offers at the next refresh.
+- **Why:**
+  - It turns reputation into money and closes the loop: overcrowding → reputation down → sponsors leave.
+  - Balance run: sponsors are about 29 % of a well-run L3 hall's income, and heavy overcrowding ends with none.
+
+## DR-033: Halls in other localities: simulation model (LOC-001 phase A1)
+- **Date:** 2026-12-02 · **Status:** accepted (user answers Q1–Q6; Claude: model and numbers)
+- **Decision:**
+  - **Localities** (`RegionSettings` on `ClubSettings.region`): 6 fictional ones.
+    - Home town: 150 k people, can never cap an old save.
+    - Willow Green village: 8 k; Millbrook small town: 20 k; Kingsmead suburb: 35 k, income ×1.3; Ashford university town: 45 k; Central District city: 120 k, 3 rivals.
+    - Each has population, interest, income level, rivals, price level and minimum reputation: 25 for the cheap ones, 40 for the suburb and university town, 60 for the city.
+  - **Demand:** potential members = population × interest × share, where share = (0.4 + 0.6 × reputation / 100) / (1 + 0.5 × rivals).
+    - Each hall's joins stop at the locality potential minus the club's other halls there (`FacilityState.JoinLimit`).
+    - **Visitors also come only from the not-yet-members**, so a full locality sends no drop-ins. (The balance test found that a second hall in a saturated village "paid back" from visitors alone.)
+  - **Halls for sale:** 2 Medium listings per locality, refreshed every 30 days, at $40,000 × price level × 0.9–1.1.
+    - **Buy:** the price is paid once; selling returns 60 % of it plus the equipment's sell value.
+    - **Rent:** a 7-day deposit, then 1/250 of the price per day; 14 days' notice, after which the equipment is sold back.
+    - The first hall can't be sold. Finance categories *Halls bought* (8) and *Rent* (9).
+  - **Club-wide:** reputation uses the best hall level, all members, member-weighted happiness and total overflow (identical to the old rule with one hall). Sponsors count all members. Each hall's fair prices × the locality's income level.
+  - **Coaches (Q3):** each has a home hall (default the first) and can be lent.
+    - Only coaches working in a hall give it a coaching bonus.
+    - A lend-out from home costs that hall −5 for 7 days. The coaching value may now be negative.
+    - Morale: −15 per move, −1 a day away, +2 a day once settled at home for 7 days.
+    - Below 40 → 80 % effect and +20 % at renewal. Below 20 → warning, then the coach quits after 14 days unless morale recovers above 30.
+    - Only performance coaches working in the first hall train the squad.
+  - **Save v9.** v8 migrates: the hall becomes the home locality's, and coaches are settled at morale 80.
+- **Why:**
+  - Demand per locality turns expansion into a choice of *where*.
+  - Measured balance (EditMode): a small-town hall ($31,100 with 4 tables) fills to 40 members and pays back in 79 days; a second hall in an already-served village never does.
+

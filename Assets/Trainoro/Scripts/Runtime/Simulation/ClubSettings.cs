@@ -20,6 +20,31 @@ namespace Trainoro.Simulation
         public int WageFor(int stars) => baseWage + wagePerStar * stars;
     }
 
+    /// <summary>Coach lending between halls and morale (LOC-001 Q3, user rules).</summary>
+    [Serializable]
+    public class CoachMoraleSettings
+    {
+        public float start = 80f;
+        [Tooltip("Morale lost by every move between halls.")]
+        public float moveCost = 15f;
+        [Tooltip("Morale lost per day while working away from the home hall.")]
+        public float awayPerDay = 1f;
+        [Tooltip("Morale regained per day at home once the coach hasn't moved for settleDays.")]
+        public float recoverPerDay = 2f;
+        public int settleDays = 7;
+        [Tooltip("Below this the coach works at lowFactor and asks for more at renewal.")]
+        public float low = 40f;
+        public float lowFactor = 0.8f;
+        public float lowWageRaise = 0.2f;
+        [Tooltip("Below this the coach warns, then quits after quitDays unless morale gets above recoverAbove.")]
+        public float quit = 20f;
+        public int quitDays = 14;
+        public float recoverAbove = 30f;
+        [Tooltip("Happiness the giving hall's members lose for lendPenaltyDays after a lend-out.")]
+        public float lendPenalty = 5f;
+        public int lendPenaltyDays = 7;
+    }
+
     /// <summary>
     /// Tunable rules for staff, squad players and reputation (M4). Lives on <c>ClubDefinition</c>; tests use the
     /// defaults. Reputation and all its effects are neutral at 0, so a new club behaves exactly as in M3.
@@ -103,5 +128,14 @@ namespace Trainoro.Simulation
         public int playerCandidates = 3;
         [Tooltip("Best coach stars available = 1 + reputation / this.")]
         public float reputationPerCoachStar = 20f;
+
+        [Header("Sponsors (SPON-001)")]
+        public SponsorSettings sponsors = new SponsorSettings();
+
+        [Header("Localities and halls (LOC-001)")]
+        public RegionSettings region = new RegionSettings();
+
+        [Header("Coach morale and lending (LOC-001 Q3)")]
+        public CoachMoraleSettings morale = new CoachMoraleSettings();
     }
 }

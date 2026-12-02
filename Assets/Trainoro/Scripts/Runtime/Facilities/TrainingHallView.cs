@@ -49,6 +49,7 @@ namespace Trainoro
         Transform _equipmentRoot;
         readonly Dictionary<int, GameObject> _itemViews = new Dictionary<int, GameObject>();
         readonly Dictionary<int, GameObject> _zonePlates = new Dictionary<int, GameObject>();
+        readonly Dictionary<int, int> _wearStage = new Dictionary<int, int>(); // ART-003: wear stage shown per item
         bool _zonesVisible;
 
         public bool IsValid(out string error)
@@ -90,6 +91,7 @@ namespace Trainoro
             State.Layout.ItemRecolored += ApplyColor;
             State.Layout.SpaceChanged += RefreshZonePlates;
             foreach (var item in State.Layout.Items) SpawnItem(item);
+            SeparatorJoints.For(this).MarkDirty(); // BUILD-008
             OnStateChanged();
         }
 
@@ -164,8 +166,10 @@ namespace Trainoro
             marker.ItemId = item.Id;
             marker.Hall = this;
             _itemViews.Add(item.Id, go);
-            ApplyColor(item);
+            ApplyColor(item); // also applies the wear look
+            UpdateWear(item);
             PlaceItemView(item);
+            if (item.Definition.category == EquipmentCategory.Separator) SeparatorJoints.For(this).MarkDirty();
         }
 
         void ApplyColor(PlacedItem item)
@@ -173,6 +177,18 @@ namespace Trainoro
             if (!_itemViews.TryGetValue(item.Id, out var go) || !item.Definition.IsColorable) return;
             var mat = item.Definition.colorOptions[item.ColorIndex];
             foreach (var c in go.GetComponentsInChildren<ColorableRenderer>(true)) c.Apply(mat);
+            _wearStage.Remove(item.Id); // the new colour is unworn: re-apply the wear look
+            UpdateWear(item);
+        }
+
+        /// <summary>ART-003: fades the item's materials when its condition drops below 60 / 30 %.</summary>
+        void UpdateWear(PlacedItem item)
+        {
+            if (!_itemViews.TryGetValue(item.Id, out var go)) return;
+            int stage = WearLook.Stage(item.Condition);
+            if (_wearStage.TryGetValue(item.Id, out int shown) && shown == stage) return;
+            _wearStage[item.Id] = stage;
+            WearLook.Apply(go, stage);
         }
 
         // ---------------------------------------------------------------- Play zones (build mode)
@@ -240,13 +256,16 @@ namespace Trainoro
                 CellToWorld(item.X, item.Y, item.Definition.FootprintFor(item.Rotation)),
                 RotationToWorld(item.Rotation));
             UpdateZonePlate(item);
+            if (item.Definition.category == EquipmentCategory.Separator) SeparatorJoints.For(this).MarkDirty();
         }
 
         void DespawnItem(PlacedItem item)
         {
             RemoveZonePlate(item);
+            if (item.Definition.category == EquipmentCategory.Separator) SeparatorJoints.For(this).MarkDirty();
             if (!_itemViews.TryGetValue(item.Id, out var go)) return;
             _itemViews.Remove(item.Id);
+            _wearStage.Remove(item.Id);
             if (go != null) Destroy(go);
         }
 
@@ -263,6 +282,7 @@ namespace Trainoro
 
         void OnStateChanged()
         {
+            foreach (var item in State.Layout.Items) UpdateWear(item); // daily wear / repairs (cheap: only stage changes swap materials)
             if (State.Level == _appliedLevel) return; // Changed fires daily; level visuals only change with level.
             _appliedLevel = State.Level;
 

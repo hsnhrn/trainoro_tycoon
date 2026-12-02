@@ -329,7 +329,7 @@ namespace Trainoro
             var edit = Btn("EditButton", root, "EDIT HALL", 26, ButtonBlue, StartEdit, out _);
             _editButton = edit.gameObject;
             Place((RectTransform)edit.transform, new Vector2(1, 0), new Vector2(1, 0), new Vector2(-24, 24), new Vector2(220, 80));
-            var done = Btn("DoneButton", root, "DONE", 28, Accent, Done, out _);
+            var done = Btn("DoneButton", root, "DONE", 28, Accent, Done, out _, Sfx.UiConfirm);
             _doneButton = done.gameObject;
             Place((RectTransform)done.transform, new Vector2(1, 0), new Vector2(1, 0), new Vector2(-24, 24), new Vector2(220, 80));
 
@@ -365,14 +365,14 @@ namespace Trainoro
             Size(place.gameObject, 170, 88);
             _placeBtn = place.gameObject;
             _placeImage = place.GetComponent<Image>();
-            _cancelBtn = BarButton(rt, "Cancel", "Cancel", ButtonDark, () => _build.Cancel(), 150, out _);
+            _cancelBtn = BarButton(rt, "Cancel", "Cancel", ButtonDark, () => _build.Cancel(), 150, out _, Sfx.UiBack);
             _doneLineBtn = BarButton(rt, "DoneLine", "Done", Accent, () => _build.Cancel(), 150, out _);
             _sellBtn = BarButton(rt, "Sell", "Sell", SellRed, () => _build.SellSelected(), 190, out _sellLabel);
         }
 
-        static GameObject BarButton(Transform parent, string name, string label, Color color, System.Action onClick, float width, out TMP_Text text)
+        static GameObject BarButton(Transform parent, string name, string label, Color color, System.Action onClick, float width, out TMP_Text text, Sfx? sound = Sfx.UiClick)
         {
-            var b = Btn(name, parent, label, 22, color, onClick, out text);
+            var b = Btn(name, parent, label, 22, color, onClick, out text, sound);
             Size(b.gameObject, width, 88);
             return b.gameObject;
         }
@@ -396,7 +396,7 @@ namespace Trainoro
             Size(title.gameObject, 160, 64);
             var spacer = NewRect("Spacer", header.transform);
             spacer.gameObject.AddComponent<LayoutElement>().flexibleWidth = 1;
-            var close = Btn("Close", header.transform, "X", 26, ButtonDark, () => SetShopOpen(false), out _);
+            var close = Btn("Close", header.transform, "X", 26, ButtonDark, () => SetShopOpen(false), out _, Sfx.UiBack);
             Size(close.gameObject, 72, 64);
 
             // Tabs

@@ -159,6 +159,9 @@ namespace Trainoro
             agent.stoppingDistance = 0.05f;
             agent.obstacleAvoidanceType = ObstacleAvoidanceType.LowQualityObstacleAvoidance;
             agent.autoBraking = true;
+            // KI-050: all agents had the default priority 50, so two people meeting in the 0.9 m changing-room door
+            // each waited for the other. Distinct priorities break the tie: one goes first, the other yields.
+            agent.avoidancePriority = 20 + (index * 7) % 60;
 
             var p = root.AddComponent<Person>();
             p._agent = agent;

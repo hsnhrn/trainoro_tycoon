@@ -17,7 +17,7 @@ _Last updated: 2026-11-27 · P0 = MVP-critical · P1 = MVP-nice / vertical slice
 | BUILD-002 | Equipment definitions (table court, bench, ball basket) | M2 | P0 | done 2026-11-27 (robot → BUILD-004) |
 | BUILD-003 | Shop/build UI (buy/place/move/sell) | M2 | P0 | done 2026-11-27 (mouse only) |
 | BUILD-007 | Modular courts: separate tables (3 tiers + mini), separators with line tool, play zones, colours, save v3 conversion | M2.5 | P0 | done 2026-11-27 |
-| BUILD-008 | Hide/merge separators visually (corner posts, auto-joined lines) | M6 | P2 | todo |
+| BUILD-008 | Hide/merge separators visually (corner posts, auto-joined lines) | M6 | P2 | done 2026-12-02 (`SeparatorJoints`) |
 | BUILD-004 | Court equipment slots (ball robot, ball basket inside a court) + training-quality effect (separator enclosure now feeds happiness, M3a) | M4 | P1 | todo |
 | BUILD-005 | Touch placement (drag ghost, tap confirm, rotate button) | M5 | P0 | done 2026-11-27 (touch controls build) |
 | BUILD-006 | Edit-mode preview of starter layout | — | P2 | todo |
@@ -28,8 +28,9 @@ _Last updated: 2026-11-27 · P0 = MVP-critical · P1 = MVP-nice / vertical slice
 | HAP-004 | Balance pass: premium pricing (1.5× fair stays stable in a maxed hall), visitor share, comfort cap | M4 | P1 | todo |
 | HAP-005 | Personal moods with reasons: each person's face from their own situation, tap → card with reason, effect and fix (spec: Feature_PersonMoods.md) | M4+ | P1 | done 2026-11-29 (phone tap feel + fps pending) |
 | HAP-006 | Admissions & crowding: player-set admission limit, optimal = capacity, court-time happiness factor, waiting places (benches 4, lounge 8), crowded fair fee, reputation penalty (spec: Feature_Admissions.md) | M4+ | P1 | done 2026-11-29 |
-| EXP-001 | **Second hall** (user wants it): new building/facility, members split across halls, camera switching, construction cost — the real fix for heavy overbooking | M7 | P1 | todo (planned with user first) |
-| SPON-001 | **Sponsors** (user wants them): offers by reputation tier, daily pay, minimum reputation with warning, bonus targets (spec: Feature_Sponsors.md) | M7 (pulled forward) | P1 | planned 2026-11-29 (awaiting user answers Q1–Q4) |
+| EXP-001 | ~~Second hall next door~~ — replaced by LOC-001 (user, 2026-12-02) | — | — | dropped |
+| LOC-001 | **Halls in other localities** (user wants it): region of localities with population / interest / rivals / prices; buy halls by size, facilities and condition; demand per locality; hall switcher; spec `Feature_ClubLocations.md` | M7 | P1 | **paused after A1** (2026-12-02, user): simulation done + tested; A2 UI/3D and A3 later |
+| SPON-001 | **Sponsors** (user wants them): offers by reputation tier, daily pay, minimum reputation with warning, bonus targets (spec: Feature_Sponsors.md) | M7 (pulled forward) | P1 | **done 2026-12-02** (DR-032) |
 | NPC-002 | NPC pool, spawn, NavMesh navigation | M3b | P0 | done 2026-11-27 |
 | NPC-003 | Table occupancy & play state (members + visitors), bench waiting, mood bubbles | M3b | P0 | done 2026-11-27 |
 | STAFF-001 | Coach hiring, wages, quality effect | M4 | P0 | done 2026-11-29 |
@@ -39,24 +40,24 @@ _Last updated: 2026-11-27 · P0 = MVP-critical · P1 = MVP-nice / vertical slice
 | UI-002 | Tutorial (basic): 9 ordered goals with cash rewards | M4 | P0 | done 2026-11-29 |
 | STAFF-002 | Coaches and squad players visible in the hall (placeholders: squad blue, coaches red) | M4/M6 | P2 | done 2026-11-29 |
 | PLAYER-002 | Player ageing and morale (contract renewals done in ECO-001) | post-M4 | P2 | todo |
-| ART-003 | Worn equipment looks worn (condition < 60 %) | M6 | P3 | todo |
+| ART-003 | Worn equipment looks worn (condition < 60 %) | M6 | P3 | done 2026-12-02 (`WearLook`; placeholder fade, scuff texture later) |
 | ECO-001 | Late-game money sink: wear + paid maintenance, contract renewals at market wages (DR-016) | M4 balance | P1 | done 2026-11-29 |
 | ECO-002 | Big long-term purchases (second hall, premium facilities) as a further money sink | later | P2 | idea |
 | MOB-001 | Touch camera & input | M5 | P0 | done 2026-11-27 |
 | MOB-002 | Quality tiers (Low/Medium/High) + frame rate in a SETTINGS panel; UI inside the safe area | M5 | P0 | done 2026-11-29 (device check pending) |
 | MOB-003 | Android dev build + profiling | M5 | P0 | done — 60 fps full hall (2026-11-27), 20-min soak no throttling (2026-11-28) |
 | UI-003 | Production UI (prefabs; TMP text done 2026-12-02, DR-031) | later | P1 | todo |
-| ART-001 | Modular hall kit (Blender) | M6 | P1 | todo |
-| ART-002 | Realistic table + net + barrier (Blender) | M6 | P1 | todo |
-| CHAR-001 | 3–5 MPFB members + 1 coach | M6 | P1 | todo |
-| ANIM-001 | Walk + rally loop animations (licensed) | M6 | P1 | todo |
-| ART-003 | Reception + changing room | M6 | P1 | todo |
-| AUD-001 | SFX (ball, ambience, UI) | M6 | P1 | todo |
+| ART-001 | Modular hall kit (Blender) | M6 | P1 | done 2026-11-30 (Codex) |
+| ART-002 | Realistic table + net + barrier (Blender) | M6 | P1 | done 2026-11-29 |
+| CHAR-001 | 3–5 MPFB members + 1 coach | M6 | P1 | done 2026-11-30 (CHAR-002…005) |
+| ANIM-001 | Walk + rally loop animations (licensed) | M6 | P1 | done 2026-12-01 |
+| ART-003 | Reception + changing room | M6 | P1 | done 2026-12-01 (Codex) |
+| AUD-001 | SFX (ball, ambience, UI) | M6 | P1 | done 2026-12-02 (+ AUD-002 music) |
 | SYS-001 | Per-member satisfaction & membership types (club-wide happiness done in M3a) | M7 | P2 | todo |
 | SYS-002 | Employees | M7 | P2 | todo |
 | SYS-003 | Equipment durability | M7 | P2 | todo |
 | SYS-004 | Competitions, leagues, tournament sim | M7 | P2 | todo |
-| SYS-005 | Sponsors | M7 | P2 | todo |
-| SYS-006 | Club expansion / additional facilities | M7 | P2 | todo |
+| SYS-005 | Sponsors | M7 | P2 | done → SPON-001 |
+| SYS-006 | Club expansion / additional facilities | M7 | P2 | → LOC-001 (paused after A1) |
 | DEF-001 | First-person walking mode | post-launch | P2 | deferred |
 | DEF-002 | iOS release (needs Mac/cloud) | M9 | P2 | deferred |

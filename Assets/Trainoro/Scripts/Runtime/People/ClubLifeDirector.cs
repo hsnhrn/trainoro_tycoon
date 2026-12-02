@@ -770,7 +770,11 @@ namespace Trainoro
                     if (pair.playUntil < 0f && pair.arrivedA && pair.arrivedB)
                         pair.playUntil = Time.time + Random.Range(playSeconds.x, playSeconds.y) * (pair.squad ? 1.6f : 1f);
                     else if (pair.playUntil > 0f && Time.time >= pair.playUntil)
+                    {
+                        // The last rally ends with the ball on the floor (heard only at the table being listened to).
+                        if (IsHeard(pair.table.itemId)) ClubAudio.Play(Sfx.BallFloor, pair.table.centre + Vector3.up * 0.3f);
                         SendHome(pair);
+                    }
                     else if (pair.playUntil < 0f && Time.time - pair.since > 120f)
                         SendHome(pair); // never got there (blocked): give up
                 }

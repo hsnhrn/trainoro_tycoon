@@ -2,7 +2,7 @@
 _Last updated: 2026-11-27 (M3a) · Status: prototype values_
 
 ## Sources & sinks
-Sources (MVP): membership fees (player-set), visitor fees (player-set, per visit). Post-MVP: tournament prizes, sponsors, events.
+Sources (MVP): membership fees (player-set), visitor fees (player-set, per visit), **sponsors** (DR-032, from reputation 10). Post-MVP: tournament prizes, events.
 Sinks (MVP): hall upgrades, equipment purchases, upkeep, coach wages. Post-MVP: maintenance/durability, employees, travel/entry fees.
 
 ## Current parameters (prototype)
@@ -46,6 +46,8 @@ A full court (club table + 16 separators) costs $800. Colours: Blue = base price
 - **Visitors/day** = floor(free × level demand × clamp(Hv/80, 0, 1.25) × clamp(fair/price, 0.25, 1.5)); each pays the visit price. At Hv ≥ 70, 10 % of visitors sign up (floor).
 - Reference points (EditMode / editor runs): bare starter hall at fair prices = 70; user's day-609 hall (4 optimal enclosed courts, full comfort) = 89.5 target; same hall at 2× fee → 37 (members 56 → 32 in 16 days), at 1.5× → ~63 (stable, full).
 
+- **Sponsors** (DR-032): tiers by reputation 10/25/45/70; pay $30–60 / 80–140 / 200–320 / 400–600 per day; slots 1/2/3/3; signing bonus 5–10 days' pay; bonus target 10 days' pay; 14-day warning below the minimum. Balance run (L3 hall, 120 days, measured in EditMode): optimal $21,360 / 30 days, of which sponsors $6,240 (29 %), reputation 38.6; ×2 overcrowding $15,120, sponsors $0, reputation 0.8.
+
 ## Known balance issues
 - No reason to wait: income only grows; no failure risk → needs wages, reputation, satisfaction.
 - ~~Members join regardless of price/quality~~ → M3a happiness (space, separators, comfort, value). Reputation still to come (M4).
@@ -71,6 +73,7 @@ Every change: update this table, run EditMode balance simulation (M1+), note rea
 ## Change log
 | Date | Change | Reason |
 |---|---|---|
+| 2026-12-02 | Sponsors (SPON-001) | DR-032. Reputation becomes money; overcrowding now also costs sponsor income. Tune after a playtest (Q1) |
 | 2026-11-27 | Initial 5-level hall progression | Prototype |
 | 2026-11-27 | Equipment prices: Table court $600 (L1), Spectator bench $120 (L2), Ball basket $150 (L3); sell refund 50 %. Levels now give table *slots*. | M2 placement (DR-011). Prototype values, tune after M3/M4 playtest |
 | 2026-11-27 | Table colours priced: Blue = base, Green ×1.1, Black ×1.2 (Club $400/$440/$480, Training $700/$770/$840, Competition $1,200/$1,320/$1,440, Mini $180/$198/$216); sell refund = half of the colour's price; repainting to a dearer colour costs the difference, to a cheaper one is free | User request (shop shows each colour as its own card). Estimated, not playtested |

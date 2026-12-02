@@ -11,6 +11,11 @@ namespace Trainoro.Simulation
         Visitors = 2,
         Sales = 3,
         Rewards = 4,
+        Sponsors = 5,
+        /// <summary>Hall bought or rent deposit paid (LOC-001).</summary>
+        Property = 8,
+        /// <summary>Daily rent of rented halls (LOC-001).</summary>
+        Rent = 9,
         Upkeep = 10,
         Wages = 11,
         Signings = 12,
@@ -41,9 +46,9 @@ namespace Trainoro.Simulation
         public const int MaxDays = 30;
 
         public static readonly FinanceCategory[] IncomeCategories =
-            { FinanceCategory.MemberFees, FinanceCategory.Visitors, FinanceCategory.Sales, FinanceCategory.Rewards };
+            { FinanceCategory.MemberFees, FinanceCategory.Visitors, FinanceCategory.Sponsors, FinanceCategory.Sales, FinanceCategory.Rewards };
         public static readonly FinanceCategory[] ExpenseCategories =
-            { FinanceCategory.Upkeep, FinanceCategory.Maintenance, FinanceCategory.Wages, FinanceCategory.Signings, FinanceCategory.Equipment, FinanceCategory.Construction, FinanceCategory.Other };
+            { FinanceCategory.Upkeep, FinanceCategory.Rent, FinanceCategory.Maintenance, FinanceCategory.Wages, FinanceCategory.Signings, FinanceCategory.Equipment, FinanceCategory.Construction, FinanceCategory.Property, FinanceCategory.Other };
 
         readonly List<DayFinance> _days = new List<DayFinance>();
         DayFinance _open = new DayFinance();
@@ -91,6 +96,9 @@ namespace Trainoro.Simulation
                 case FinanceCategory.Visitors: return "Visitors";
                 case FinanceCategory.Sales: return "Sold equipment";
                 case FinanceCategory.Rewards: return "Goal rewards";
+                case FinanceCategory.Sponsors: return "Sponsors";
+                case FinanceCategory.Property: return "Halls bought";
+                case FinanceCategory.Rent: return "Rent";
                 case FinanceCategory.Upkeep: return "Hall upkeep";
                 case FinanceCategory.Wages: return "Wages";
                 case FinanceCategory.Signings: return "Signing fees";
