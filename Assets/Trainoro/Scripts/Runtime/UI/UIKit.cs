@@ -1,4 +1,5 @@
 using System;
+using TMPro;
 using UnityEngine;
 using UnityEngine.EventSystems;
 using UnityEngine.InputSystem.UI;
@@ -7,8 +8,8 @@ using UnityEngine.UI;
 namespace Trainoro
 {
     /// <summary>
-    /// Code-built uGUI helpers and palette shared by the prototype HUDs.
-    /// Temporary: replaced by prefabs + TextMeshPro with UI-003.
+    /// Code-built uGUI helpers and palette shared by the HUDs. Text is TextMeshPro (M6 UI polish, DR-031) with the
+    /// TMP default font (Liberation Sans SDF, SIL OFL); prefabs are still UI-003.
     /// </summary>
     public static class UIKit
     {
@@ -28,8 +29,8 @@ namespace Trainoro
 
         public static string Hex(Color c) => ColorUtility.ToHtmlStringRGB(c);
 
-        static Font _font;
-        public static Font DefaultFont => _font != null ? _font : (_font = Resources.GetBuiltinResource<Font>("LegacyRuntime.ttf"));
+        /// <summary>Smallest text size at the 1920×1080 reference (readable on a 6.5" phone at arm's length).</summary>
+        public const int MinTextSize = 18;
 
         public static Canvas CreateCanvas(string name, Transform parent, int sortingOrder)
         {
@@ -102,28 +103,72 @@ namespace Trainoro
             return img;
         }
 
-        public static Text Txt(string name, Transform parent, int size, TextAnchor anchor, FontStyle style, Color color)
+        /// <summary>
+        /// A TextMeshPro label. Sizes below <see cref="MinTextSize"/> are raised to it. Wraps at word boundaries;
+        /// use <see cref="SingleLine"/> for labels that must stay on one line (buttons, titles, tabs).
+        /// </summary>
+        public static TMP_Text Txt(string name, Transform parent, int size, TextAnchor anchor, FontStyle style, Color color)
         {
-            var t = NewRect(name, parent).gameObject.AddComponent<Text>();
-            t.font = DefaultFont;
-            t.fontSize = size;
-            t.fontStyle = style;
-            t.alignment = anchor;
+            var t = NewRect(name, parent).gameObject.AddComponent<TextMeshProUGUI>();
+            t.fontSize = Mathf.Max(size, MinTextSize);
+            t.fontStyle = Style(style);
+            t.alignment = Align(anchor);
             t.color = color;
-            t.supportRichText = true;
-            t.horizontalOverflow = HorizontalWrapMode.Wrap;
-            t.verticalOverflow = VerticalWrapMode.Overflow;
+            t.richText = true;
+            t.textWrappingMode = TextWrappingModes.Normal;
+            t.overflowMode = TextOverflowModes.Overflow;
             t.raycastTarget = false;
             return t;
         }
 
-        public static Button Btn(string name, Transform parent, string label, int fontSize, Color color, Action onClick, out Text labelText)
+        /// <summary>
+        /// Keeps <paramref name="t"/> on one line: shrinks to fit (down to <paramref name="minScale"/>), then cuts off.
+        /// (No "…": the static Liberation Sans atlas lacks it and TMP would warn per label.)
+        /// </summary>
+        public static TMP_Text SingleLine(TMP_Text t, float minScale = 0.65f)
+        {
+            t.textWrappingMode = TextWrappingModes.NoWrap;
+            t.fontSizeMax = t.fontSize;
+            t.fontSizeMin = Mathf.Max(12f, t.fontSize * minScale);
+            t.enableAutoSizing = true;
+            t.overflowMode = TextOverflowModes.Truncate;
+            return t;
+        }
+
+        public static TextAlignmentOptions Align(TextAnchor a)
+        {
+            switch (a)
+            {
+                case TextAnchor.UpperLeft: return TextAlignmentOptions.TopLeft;
+                case TextAnchor.UpperCenter: return TextAlignmentOptions.Top;
+                case TextAnchor.UpperRight: return TextAlignmentOptions.TopRight;
+                case TextAnchor.MiddleLeft: return TextAlignmentOptions.Left;
+                case TextAnchor.MiddleCenter: return TextAlignmentOptions.Center;
+                case TextAnchor.MiddleRight: return TextAlignmentOptions.Right;
+                case TextAnchor.LowerLeft: return TextAlignmentOptions.BottomLeft;
+                case TextAnchor.LowerCenter: return TextAlignmentOptions.Bottom;
+                default: return TextAlignmentOptions.BottomRight;
+            }
+        }
+
+        public static FontStyles Style(FontStyle s)
+        {
+            switch (s)
+            {
+                case FontStyle.Bold: return FontStyles.Bold;
+                case FontStyle.Italic: return FontStyles.Italic;
+                case FontStyle.BoldAndItalic: return FontStyles.Bold | FontStyles.Italic;
+                default: return FontStyles.Normal;
+            }
+        }
+
+        public static Button Btn(string name, Transform parent, string label, int fontSize, Color color, Action onClick, out TMP_Text labelText)
         {
             var img = Img(name, parent, color);
             var btn = img.gameObject.AddComponent<Button>();
             btn.targetGraphic = img;
             btn.onClick.AddListener(() => { ClubAudio.Ui(Sfx.UiClick); onClick(); });
-            labelText = Txt("Label", img.transform, fontSize, TextAnchor.MiddleCenter, FontStyle.Bold, Color.white);
+            labelText = SingleLine(Txt("Label", img.transform, fontSize, TextAnchor.MiddleCenter, FontStyle.Bold, Color.white));
             labelText.text = label;
             var lrt = labelText.rectTransform;
             lrt.anchorMin = Vector2.zero; lrt.anchorMax = Vector2.one;

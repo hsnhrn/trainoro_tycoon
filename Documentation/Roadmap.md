@@ -1,5 +1,5 @@
 # Roadmap
-_Last updated: 2026-11-27_
+_Last updated: 2026-12-02_
 
 | M | Phase | Name | Scope | Exit criteria | Status |
 |---|---|---|---|---|---|
@@ -10,7 +10,7 @@ _Last updated: 2026-11-27_
 | M3b | 3 | NPC visuals | NPC spawn/pool, NavMesh walk, table occupancy (pairs), visits & leave — driven by the M3a member/visitor counts | 20 simulated days, no stuck NPCs, occupancy matches simulation | **Done** 2026-11-27 (live picture; 60 fps on device with ~14 people; long-run stuck check still to do) |
 | M4 | 3 | Coaches, players, reputation | Staff hiring/wages, roster of ~8 players with skills, training quality, reputation → demand; finance panel | **Core loop complete**; 30-day playtest w/o errors; balance sim test | Done 2026-11-29 (100 EditMode tests, 41-day real-time Play Mode run without errors); phone playtest pending |
 | M5 | 3 | Mobile prototype | Touch camera & input, UI on safe areas, quality tiers, first Android dev build, profiling | Runs on a real Android device; measured FPS/memory recorded | Done 2026-11-29 except UI-003 (production UI, moved later); phone check of tiers/safe area pending |
-| M6 | 4 | Vertical slice | Modular hall kit + realistic table/equipment (Blender), 3–5 MPFB members + coach, walk/play anims, reception, changing room, baked lighting, SFX, polished UI, tutorial | Visual bar approved by user; device performance baseline recorded | Todo |
+| M6 | 4 | Vertical slice | Modular hall kit + realistic table/equipment (Blender), 3–5 MPFB members + coach, walk/play anims, reception, changing room, baked lighting, SFX, polished UI, tutorial | Visual bar approved by user; device performance baseline recorded | **Done** 2026-12-02: user approved the look on the phone; 20-min baseline 59.9 fps / GPU 11.9 ms (MobilePerformance.md). Guided tutorial moved after the final UI |
 | M7 | 5 | Production | Per-member satisfaction, membership types, employees, durability, competitions/leagues, sponsors, expansion, audio, more content | Feature-by-feature | Todo |
 | M8 | 6–7 | Alpha → Beta | Long-run sims, exploits, save migration, optimization, device matrix, usability | Alpha/beta checklists | Todo |
 | M9 | 8 | Release prep | Store assets, licenses, privacy, AAB, (iOS via Mac/cloud), soft launch | ReleaseChecklist complete + user approval | Todo |

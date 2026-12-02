@@ -1,5 +1,5 @@
 # Sprint plan: M6 — Vertical slice (art)
-_Created 2026-11-29 · Status: in progress — decisions D1–D3 made (DR-022): CC0 + hand-keyed animation, CC0 SFX, small reception/changing room; D4 at step 1_
+_Created 2026-11-29 · Status: **done 2026-12-02** (user approved the visual bar on the phone) — decisions D1–D3 made (DR-022): CC0 + hand-keyed animation, CC0 SFX, small reception/changing room; D4 at step 1_
 
 **Goal (Roadmap):** the hall looks like a real club: realistic table/net/barriers, modular hall kit, 3–5 MPFB members + 1 coach with walk/play animations, reception + changing room, baked lighting, SFX, polished UI. **Exit:** visual bar approved by the user; phone performance baseline recorded (measured on the SM-A376B).
 
@@ -62,4 +62,5 @@ Until then I can start step 1 with headless Blender (no live viewport, renders t
   - GPU 11.9 ms median, down 2.2 ms with the baked lighting. CPU main 9.0 ms.
   - Unity 206 MB, flat; thermal status 0; APK 59.8 MB; 0 errors.
   - **Left for the M6 exit:** the user approves the visual bar (looks on the phone); UI polish from step 8.
-
+- 2026-12-02 **Step 8 UI polish done** (user scope: "fix + readability", tutorial later; DR-031): TextMeshPro text with Liberation Sans, minimum size 18, one-line labels auto-shrink; the CLUB header no longer wraps ("CLU/B", "Reputatio/n"); wage renewals on their own line. Screenshots `Assets/Screenshots/ui_tmp_*.png`. 204/204 tests, 0 warnings. Phone readability: the user checks with the next APK.
+- 2026-12-02 **M6 closed:** the user checked the TMP UI build on the phone ("looks good") and approved the visual bar.

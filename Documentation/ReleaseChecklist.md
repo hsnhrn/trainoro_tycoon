@@ -10,6 +10,8 @@ _Store requirements must be verified online at Phase 8 (not yet checked)._
 - [ ] Android Build Support installed (ENV-001)
 - [ ] Package name, version code/name
 - [ ] IL2CPP, ARM64, landscape only
+- [ ] Managed stripping Medium/High + release build; measure download size (dev APK was 75 MB on 2026-12-02, mostly unstripped IL2CPP code — MobilePerformance.md)
+- [ ] Credits: Liberation Sans (SIL OFL) licence text shipped/linked; CC0 audio/music credits optional (AssetInventory)
 - [ ] Target API level meets current Google Play requirement (verify date: ____)
 - [ ] AAB signed with user-held keystore (never in project folder/repo)
 - [ ] Data safety form, content rating

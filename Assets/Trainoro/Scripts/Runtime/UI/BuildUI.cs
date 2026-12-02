@@ -1,5 +1,6 @@
 using System.Collections.Generic;
 using Trainoro.Simulation;
+using TMPro;
 using UnityEngine;
 using UnityEngine.InputSystem;
 using UnityEngine.UI;
@@ -24,7 +25,7 @@ namespace Trainoro
             public int colorIndex;          // −1 = not colourable
             public GameObject go;
             public CanvasGroup group;
-            public Text price, stats, lockText;
+            public TMP_Text price, stats, lockText;
         }
 
         static readonly (EquipmentCategory cat, string title)[] Tabs =
@@ -52,7 +53,7 @@ namespace Trainoro
         bool _refreshing;
         GameObject _rotateBtn, _placeBtn, _cancelBtn, _doneLineBtn, _sellBtn, _barSwatchRow;
         Image _placeImage;
-        Text _barText, _sellLabel;
+        TMP_Text _barText, _sellLabel;
         readonly List<Card> _cards = new List<Card>();
         readonly List<Image> _tabImages = new List<Image>();
         readonly List<Image> _barSwatches = new List<Image>();
@@ -353,7 +354,7 @@ namespace Trainoro
             var le = _barText.gameObject.AddComponent<LayoutElement>();
             le.flexibleWidth = 1;
             le.preferredHeight = 100;
-            _barText.lineSpacing = 1.05f;
+            _barText.lineSpacing = 5f;
 
             var swRow = Row("Recolor", rt, 8);
             _barSwatchRow = swRow.gameObject;
@@ -369,7 +370,7 @@ namespace Trainoro
             _sellBtn = BarButton(rt, "Sell", "Sell", SellRed, () => _build.SellSelected(), 190, out _sellLabel);
         }
 
-        static GameObject BarButton(Transform parent, string name, string label, Color color, System.Action onClick, float width, out Text text)
+        static GameObject BarButton(Transform parent, string name, string label, Color color, System.Action onClick, float width, out TMP_Text text)
         {
             var b = Btn(name, parent, label, 22, color, onClick, out text);
             Size(b.gameObject, width, 88);

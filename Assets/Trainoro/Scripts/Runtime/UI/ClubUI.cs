@@ -1,5 +1,6 @@
 using System;
 using Trainoro.Simulation;
+using TMPro;
 using UnityEngine;
 using UnityEngine.InputSystem;
 using UnityEngine.UI;
@@ -29,7 +30,7 @@ namespace Trainoro
         // Person card (HAP-005)
         GameObject _card;
         Image _cardFace;
-        Text _cardTitle, _cardReason, _cardEffect, _cardFixLabel;
+        TMP_Text _cardTitle, _cardReason, _cardEffect, _cardFixLabel;
         Button _cardFix;
         Person _cardPerson;
         MoodFix _cardFixKind;
@@ -38,10 +39,10 @@ namespace Trainoro
         Club C => _sim.Club;
 
         GameObject _window, _goal, _alert;
-        Text _alertText;
+        TMP_Text _alertText;
         bool _alertWanted, _alertShown;
         RectTransform _content, _goalFill;
-        Text _goalTitle, _goalHint, _goalStatus, _subtitle;
+        TMP_Text _goalTitle, _goalHint, _goalStatus, _subtitle;
         Image[] _tabImages;
         Tab _tab;
         bool _dirty = true, _goalDirty = true, _goalShown = true;
@@ -121,7 +122,7 @@ namespace Trainoro
             int days = Math.Max(0, contractEndDay - _sim.Day);
             if (market == wage) return $"${wage}/day";
             var c = market > wage ? Negative : Positive;
-            return $"${wage}/day  <size=13><color=#{Hex(c)}>→ ${market} in {days}d</color></size>";
+            return $"${wage}/day\n<size=16><color=#{Hex(c)}>→ ${market} in {days}d</color></size>";
         }
 
         void OnGoalCompleted(Goal g)
@@ -330,8 +331,8 @@ namespace Trainoro
             var rt = (RectTransform)_alert.transform;
             rt.anchorMin = rt.anchorMax = rt.pivot = new Vector2(0.5f, 1);
             rt.sizeDelta = new Vector2(560, 52);
-            _alertText.alignment = TextAnchor.MiddleLeft;
-            _alertText.fontStyle = FontStyle.Normal;
+            _alertText.alignment = Align(TextAnchor.MiddleLeft);
+            _alertText.fontStyle = FontStyles.Normal;
             _alert.SetActive(false);
             _alertShown = false;
         }
@@ -374,9 +375,10 @@ namespace Trainoro
             v.childForceExpandWidth = true; v.childForceExpandHeight = false;
 
             var header = Row("Header", rt, 12);
-            var title = Txt("Title", header.transform, 30, TextAnchor.MiddleLeft, FontStyle.Bold, Color.white);
+            var title = SingleLine(Txt("Title", header.transform, 30, TextAnchor.MiddleLeft, FontStyle.Bold, Color.white));
             title.text = "CLUB";
             Size(title.gameObject, 110, 44);
+            title.GetComponent<LayoutElement>().minWidth = 110; // was squeezed to "CLU/B" by the subtitle
             _tabImages = new Image[TabNames.Length];
             for (int i = 0; i < TabNames.Length; i++)
             {
@@ -385,10 +387,11 @@ namespace Trainoro
                 Size(b.gameObject, 150, 48);
                 _tabImages[i] = b.GetComponent<Image>();
             }
-            _subtitle = Txt("Subtitle", header.transform, 17, TextAnchor.MiddleRight, FontStyle.Normal, Muted);
-            _subtitle.gameObject.AddComponent<LayoutElement>().flexibleWidth = 1;
+            NewRect("Spacer", header.transform).gameObject.AddComponent<LayoutElement>().flexibleWidth = 1;
             var close = Btn("Close", header.transform, "X", 22, ButtonDark, Close, out _);
             Size(close.gameObject, 48, 48);
+            // Reputation · wages · money on their own line (the header row has no room for them).
+            _subtitle = SingleLine(Txt("Subtitle", rt, 18, TextAnchor.MiddleLeft, FontStyle.Normal, Muted));
             Separator(rt);
 
             _content = NewRect("Content", rt);
@@ -655,7 +658,7 @@ namespace Trainoro
             Heading("REPUTATION");
             var top = NewRow(56f);
             var big = Cell(top, $"{rep:0}", 110, 44, FontStyle.Bold, Gold);
-            big.alignment = TextAnchor.MiddleLeft;
+            big.alignment = Align(TextAnchor.MiddleLeft);
             Cell(top, Club.ReputationTitle(rep), 220, 24, FontStyle.Bold, Color.white);
             var fill = ProgressBar("Bar", top.transform, 520, 16, Gold, out _);
             SetFill(fill, rep / 100f);
@@ -721,12 +724,12 @@ namespace Trainoro
             return row;
         }
 
-        static Text Cell(HorizontalLayoutGroup row, string text, float width, int size, FontStyle style, Color color,
+        static TMP_Text Cell(HorizontalLayoutGroup row, string text, float width, int size, FontStyle style, Color color,
                          TextAnchor anchor = TextAnchor.MiddleLeft)
         {
             var t = Txt("Cell", row.transform, size, anchor, style, color);
             t.text = text;
-            t.horizontalOverflow = HorizontalWrapMode.Wrap;
+            t.textWrappingMode = TextWrappingModes.Normal;
             var le = t.gameObject.AddComponent<LayoutElement>();
             le.preferredWidth = width;
             le.minWidth = width;

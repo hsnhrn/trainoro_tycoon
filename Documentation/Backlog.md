@@ -45,7 +45,7 @@ _Last updated: 2026-11-27 · P0 = MVP-critical · P1 = MVP-nice / vertical slice
 | MOB-001 | Touch camera & input | M5 | P0 | done 2026-11-27 |
 | MOB-002 | Quality tiers (Low/Medium/High) + frame rate in a SETTINGS panel; UI inside the safe area | M5 | P0 | done 2026-11-29 (device check pending) |
 | MOB-003 | Android dev build + profiling | M5 | P0 | done — 60 fps full hall (2026-11-27), 20-min soak no throttling (2026-11-28) |
-| UI-003 | Production UI (prefabs + TMP) | M5 | P1 | todo |
+| UI-003 | Production UI (prefabs; TMP text done 2026-12-02, DR-031) | later | P1 | todo |
 | ART-001 | Modular hall kit (Blender) | M6 | P1 | todo |
 | ART-002 | Realistic table + net + barrier (Blender) | M6 | P1 | todo |
 | CHAR-001 | 3–5 MPFB members + 1 coach | M6 | P1 | todo |

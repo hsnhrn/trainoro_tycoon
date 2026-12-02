@@ -1,5 +1,5 @@
 # UI / UX Design
-_Last updated: 2026-11-27_
+_Last updated: 2026-12-02_
 
 ## Principles
 Landscape · touch first (≥ 48 dp targets, thumbs at bottom corners) · respect safe areas · show cause of every number change (tooltips/breakdowns) · minimal modal dialogs.
@@ -16,7 +16,9 @@ Landscape · touch first (≥ 48 dp targets, thumbs at bottom corners) · respec
 - **Editing placed items (2026-11-27):** click an item to select it (panel: Sell, Repaint); press on an item and drag to move it (ghost keeps the grab point, tier colours, release drops, a red spot snaps back with a notice); R rotates the selection in place (or the ghost while dragging); Esc / right-click cancels a drag; clicking another item switches the selection, clicking the floor deselects; Del sells. No Move button. Same gestures map to touch later (BUILD-005).
 - Members & roster panel, staff hiring panel, finance breakdown (daily ledger).
 - Tutorial overlay with highlighted targets.
-- Settings (SETTINGS button, top bar): graphics quality Low/Medium/High, frame rate 30/60 (done 2026-11-29); audio later.
+- Settings (SETTINGS button, top bar): graphics quality Low/Medium/High, frame rate 30/60 (done 2026-11-29); SOUND and MUSIC levels (done 2026-12-02, DR-029).
+- Tap a person or a table outside Edit hall to *listen* to it (cyan frame on the table; DR-029).
+- Guided tutorial with highlighted targets: after the UI is final (user, 2026-12-02); until then the 9-goal widget.
 
 ## Controls
 | Action | Touch | Mouse/Keyboard |
@@ -27,4 +29,4 @@ Landscape · touch first (≥ 48 dp targets, thumbs at bottom corners) · respec
 | Select | tap | left click |
 
 ## Tech
-Production UI: uGUI prefabs + TextMeshPro (or UI Toolkit — decide in M4, DR to be written). Canvas Scaler 1920×1080 reference, match 0.5.
+Runtime-built uGUI (`UIKit`) with **TextMeshPro** text since 2026-12-02 (DR-031): Liberation Sans SDF (SIL OFL), minimum size 18 at the reference resolution, `SingleLine` (auto-shrink, no wrap) for buttons, tabs and titles. Canvas Scaler 1920×1080 reference, match 0.5. Prefabs: UI-003, later.

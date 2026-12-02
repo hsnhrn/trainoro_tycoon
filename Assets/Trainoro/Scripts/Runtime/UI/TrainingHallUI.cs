@@ -1,5 +1,6 @@
 using System;
 using Trainoro.Simulation;
+using TMPro;
 using UnityEngine;
 using UnityEngine.EventSystems;
 using UnityEngine.InputSystem;
@@ -50,9 +51,9 @@ namespace Trainoro
         static readonly float[] Speeds = { 0f, 1f, 2f, 4f };
         static readonly string[] SpeedLabels = { "II", "1x", "2x", "4x" };
 
-        Text _money, _net, _day, _rep, _title, _subtitle, _desc, _statLabels, _statValues, _nextTitle, _nextBody, _upgradeLabel, _toast;
-        Text _memberHappyValue, _visitorHappyValue, _factorLabels, _factorValues, _memberFeeValue, _visitPriceValue;
-        Text _maintLabel, _maintValue, _admitValue;
+        TMP_Text _money, _net, _day, _rep, _title, _subtitle, _desc, _statLabels, _statValues, _nextTitle, _nextBody, _upgradeLabel, _toast;
+        TMP_Text _memberHappyValue, _visitorHappyValue, _factorLabels, _factorValues, _memberFeeValue, _visitPriceValue;
+        TMP_Text _maintLabel, _maintValue, _admitValue;
         Image _maintImage;
         RectTransform _dayFill, _buildFill, _memberHappyFill, _visitorHappyFill;
         Image _memberHappyImage, _visitorHappyImage;
@@ -63,7 +64,7 @@ namespace Trainoro
         GameObject _settings;
         Image[] _soundImages, _musicImages;
         Image[] _qualityImages, _fpsImages;
-        Text _qualityHint;
+        TMP_Text _qualityHint;
         OrbitCameraController _orbit;
         const string FpsPrefKey = "trainoro.targetFps";
 
@@ -271,7 +272,7 @@ namespace Trainoro
             _upgradeLabel.text = F.IsUpgrading
                 ? $"Building… {F.UpgradeDaysLeft} day{(F.UpgradeDaysLeft == 1 ? "" : "s")} left"
                 : can ? $"Upgrade   ${nx.upgradeCost:N0}"
-                      : $"Upgrade   ${nx.upgradeCost:N0}   <size=15>({reason})</size>";
+                      : $"Upgrade   ${nx.upgradeCost:N0}   <size=16>({reason})</size>";
             _buildBar.SetActive(F.IsUpgrading);
         }
 
@@ -288,28 +289,28 @@ namespace Trainoro
             string comfortTip = b.comfort >= 99.5f ? "well equipped" : "add benches / ball baskets";
             _factorLabels.text = "Space\nSeparators\nComfort\nMember fee value\nVisit price value\nCoaching (members)\nCourt time (waiting)";
             _factorValues.text =
-                $"{Score(b.space)}  <size=14>{spaceTip}</size>\n" +
-                $"{Score(b.separators)}  <size=14>{sepTip}</size>\n" +
-                $"{Score(b.comfort)}  <size=14>{comfortTip}</size>\n" +
-                $"{Score(b.memberValue)}  <size=14>{PriceTip(F.MemberFee, b.fairMemberFee)}</size>\n" +
-                $"{Score(b.visitorValue)}  <size=14>{PriceTip(F.VisitPrice, b.fairVisitPrice)}</size>\n" +
-                (b.coaching > 0.05f ? $"<color=#{Hex(Positive)}>+{b.coaching:0}</color>  <size=14>club coaches</size>" : $"<color=#{Hex(Muted)}>+0</color>  <size=14>hire a club coach (CLUB)</size>") + "\n" +
-                (b.overflow == 0 ? $"{Score(100f)}  <size=14>nobody waits</size>"
-                                 : $"{Score(b.courtTime)}  <size=14>{b.overflow} wait · {b.waitingPlaces} places</size>");
+                $"{Score(b.space)}  <size=16>{spaceTip}</size>\n" +
+                $"{Score(b.separators)}  <size=16>{sepTip}</size>\n" +
+                $"{Score(b.comfort)}  <size=16>{comfortTip}</size>\n" +
+                $"{Score(b.memberValue)}  <size=16>{PriceTip(F.MemberFee, b.fairMemberFee)}</size>\n" +
+                $"{Score(b.visitorValue)}  <size=16>{PriceTip(F.VisitPrice, b.fairVisitPrice)}</size>\n" +
+                (b.coaching > 0.05f ? $"<color=#{Hex(Positive)}>+{b.coaching:0}</color>  <size=16>club coaches</size>" : $"<color=#{Hex(Muted)}>+0</color>  <size=16>hire a club coach (CLUB)</size>") + "\n" +
+                (b.overflow == 0 ? $"{Score(100f)}  <size=16>nobody waits</size>"
+                                 : $"{Score(b.courtTime)}  <size=16>{b.overflow} wait · {b.waitingPlaces} places</size>");
             string crowd = F.AdmissionLimit > F.OptimalMembers ? $" <color=#{Hex(Warning)}>+{F.AdmissionLimit - F.OptimalMembers}</color>" : "";
-            _admitValue.text = $"{F.AdmissionLimit}  <size=14><color=#{Hex(Muted)}>optimal {F.OptimalMembers}</color>{crowd}</size>";
+            _admitValue.text = $"{F.AdmissionLimit}  <size=16><color=#{Hex(Muted)}>optimal {F.OptimalMembers}</color>{crowd}</size>";
 
             bool on = F.MaintenanceOn;
             _maintLabel.text = on ? "ON" : "OFF";
             _maintImage.color = on ? new Color(0.25f, 0.6f, 0.32f) : ButtonDark;
             string worn = b.conditionPenalty > 0.05f ? $" <color=#{Hex(Negative)}>−{b.conditionPenalty:0} happiness</color>" : "";
             _maintValue.text = on
-                ? $"${F.EstimatedMaintenance:N0} / day  <size=14><color=#{Hex(Muted)}>tables {b.condition:0}%</color>{worn}</size>"
-                : $"<color=#{Hex(Warning)}>off: saves ${F.EstimatedMaintenance:N0}/day</color>  <size=14><color=#{Hex(Muted)}>tables {b.condition:0}%</color>{worn}</size>";
+                ? $"${F.EstimatedMaintenance:N0} / day  <size=16><color=#{Hex(Muted)}>tables {b.condition:0}%</color>{worn}</size>"
+                : $"<color=#{Hex(Warning)}>off: saves ${F.EstimatedMaintenance:N0}/day</color>  <size=16><color=#{Hex(Muted)}>tables {b.condition:0}%</color>{worn}</size>";
 
             string repTip = F.Effects.priceMultiplier > 1.005f ? $" (rep +{(F.Effects.priceMultiplier - 1f) * 100f:0}%)" : "";
-            _memberFeeValue.text = $"${F.MemberFee} / day  <size=14><color=#{Hex(Muted)}>fair ${b.fairMemberFee}{repTip}</color></size>";
-            _visitPriceValue.text = $"${F.VisitPrice} / visit  <size=14><color=#{Hex(Muted)}>fair ${b.fairVisitPrice}</color></size>";
+            _memberFeeValue.text = $"${F.MemberFee} / day  <size=16><color=#{Hex(Muted)}>fair ${b.fairMemberFee}{repTip}</color></size>";
+            _visitPriceValue.text = $"${F.VisitPrice} / visit  <size=16><color=#{Hex(Muted)}>fair ${b.fairVisitPrice}</color></size>";
         }
 
         static string Score(float v) => $"<color=#{Hex(HappinessColor(v))}>{v:0}</color>";
@@ -321,7 +322,7 @@ namespace Trainoro
             return pct > 0 ? $"{pct:0}% above fair" : $"{-pct:0}% below fair";
         }
 
-        static void SetHappiness(RectTransform fill, Image fillImage, Text value, float h, float target)
+        static void SetHappiness(RectTransform fill, Image fillImage, TMP_Text value, float h, float target)
         {
             SetFill(fill, h / 100f);
             fillImage.color = HappinessColor(h);
@@ -597,7 +598,7 @@ namespace Trainoro
             sh.childForceExpandWidth = true; sh.childForceExpandHeight = false;
             _statLabels = Txt("Labels", stats, 18, TextAnchor.UpperLeft, FontStyle.Normal, Muted);
             _statValues = Txt("Values", stats, 18, TextAnchor.UpperRight, FontStyle.Bold, Color.white);
-            _statLabels.lineSpacing = _statValues.lineSpacing = 1.1f;
+            _statLabels.lineSpacing = _statValues.lineSpacing = 10f;
             Separator(rt);
 
             // Happiness
@@ -611,7 +612,7 @@ namespace Trainoro
             fh.childForceExpandWidth = true; fh.childForceExpandHeight = false;
             _factorLabels = Txt("Labels", factors, 16, TextAnchor.UpperLeft, FontStyle.Normal, Muted);
             _factorValues = Txt("Values", factors, 16, TextAnchor.UpperRight, FontStyle.Bold, Color.white);
-            _factorLabels.lineSpacing = _factorValues.lineSpacing = 1.1f;
+            _factorLabels.lineSpacing = _factorValues.lineSpacing = 10f;
             Separator(rt);
 
             // Prices
@@ -623,7 +624,7 @@ namespace Trainoro
 
             _nextTitle = Txt("NextTitle", rt, 19, TextAnchor.UpperLeft, FontStyle.Bold, Color.white);
             _nextBody = Txt("NextBody", rt, 16, TextAnchor.UpperLeft, FontStyle.Normal, Muted);
-            _nextBody.lineSpacing = 1.15f;
+            _nextBody.lineSpacing = 15f;
 
             var buildBarRt = NewRect("BuildProgress", rt);
             _buildBar = buildBarRt.gameObject;
@@ -640,7 +641,7 @@ namespace Trainoro
             _upgradeBtn.colors = colors;
         }
 
-        static void HappinessRow(Transform parent, string label, out RectTransform fill, out Image fillImage, out Text value)
+        static void HappinessRow(Transform parent, string label, out RectTransform fill, out Image fillImage, out TMP_Text value)
         {
             var row = Row($"Happiness_{label}", parent, 10);
             var l = Txt("Label", row.transform, 17, TextAnchor.MiddleLeft, FontStyle.Normal, Color.white);
@@ -687,7 +688,7 @@ namespace Trainoro
             Size(_maintValue.gameObject, 220, 36);
         }
 
-        void PriceRow(Transform parent, string name, string label, bool member, out Text value)
+        void PriceRow(Transform parent, string name, string label, bool member, out TMP_Text value)
         {
             var row = Row(name, parent, 8);
             var l = Txt("Label", row.transform, 17, TextAnchor.MiddleLeft, FontStyle.Normal, Muted);

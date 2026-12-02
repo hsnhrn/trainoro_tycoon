@@ -1,10 +1,19 @@
 # Project Status
-_Last updated: 2026-12-02 (M6 step 9 device baseline measured: 20-min soak, 59.9 fps, GPU 11.9 ms)_
+_Last updated: 2026-12-02 (M6 UI polish: TextMeshPro text, min size 18, wrap bugs fixed)_
 
-**Phase:** 2 — Technical foundations
-**Milestone:** M0 partial · M1–M3b done · M4 done (core loop complete) · ECO-001 done · **M5 — Mobile prototype done** (UI-003 moved later) · STAFF-002 done · HAP-003 done · HAP-005 done · HAP-006 done · **M6 in progress** (steps 1–7 done)
+**Phase:** 4 (vertical slice) done → 5 — Production (M7 next)
+**Milestone:** M0 partial · M1–M3b done · M4 done (core loop complete) · ECO-001 done · **M5 — Mobile prototype done** (UI-003 moved later) · STAFF-002 done · HAP-003 done · HAP-005 done · HAP-006 done · **M6 — Vertical slice done 2026-12-02** (visual bar approved on the phone) · next: M7 Production
 
 ## Done
+- 2026-12-02 **M6 UI polish** (Claude, DR-031; user chose "fix + readability", tutorial later).
+  - **Text:** all UI text is TextMeshPro with Liberation Sans (SIL OFL); nothing below 18 at the reference resolution. Buttons, tabs and titles shrink to fit instead of wrapping mid-word.
+  - **Fixed:** "CLU/B" and "Reputatio/n" in the CLUB window (the header line moved under the tabs); wage renewals now sit on their own line.
+  - **Removed:** the TMP EmojiOne sample (licence unclear).
+  - **Verified:**
+    - 204/204 EditMode tests;
+    - Play Mode: HUD, hall panel, all 5 CLUB tabs, person card and edit bar opened with 0 errors / 0 warnings;
+    - screenshots `Assets/Screenshots/ui_tmp_*.png`.
+  - **Phone:** the user checked the new APK and approved it ("looks good", 2026-12-02).
 - 2026-12-02 **M6 step 9: device baseline** (measured, SM-A376B; MobilePerformance.md). Dev APK 59.8 MB; 20-min soak on the phone's own save at 60 fps, nobody touching the phone.
   - **Frame rate:** 59.9 median; 4 hitches of 42–50 ms in 20 min.
   - **Timings:** GPU 11.9 ms median, 2.2 ms less than with the realtime spots. CPU main 9.0 / render 1.6 ms. Draw calls median 285.
@@ -93,7 +102,7 @@ _Last updated: 2026-12-02 (M6 step 9 device baseline measured: 20-min soak, 59.9
 - **M6 — Vertical slice (art)**: steps 1–7 done (equipment, characters, animations, hall kit, entrance annex; 5–7 via Codex). Sofa sitting fixed (KI-045). CHAR-003 sportswear + staff outfits done (Codex + Claude; club coaches Coach_B, performance coaches Coach_A). Phone check 2026-11-30 (measured): 60 fps steady, GPU 12.9 ms, 211–217 draw calls, Unity 195 MB. User found torn-looking clothes / scalp showing: texture side fixed (KI-047, KI-048), mesh side fixed by Codex (CHAR-004: hidden body removed, scalps painted), and characters no longer receive the low-res sun shadows that looked like tears (KI-049). Verified in Play Mode; phone check pending. Step 7 reception/changing room **done 2026-12-01** ([ART-003](Handoffs/ART-003_ReceptionAndChangingRoom.md)): built from `layout.json`; people enter and leave through the annex entrance. Step 8 (2026-12-01): members use the changing room; own locker / shoe-tying clips by Codex integrated ([ANIM-001](Handoffs/ANIM-001_ChangingRoomAnimations.md)). Audio system done with placeholders (DR-028); real sounds with Codex (AUD-001). Then lighting, device baseline.
 
 ## Next task
-0. **M6 exit:** the user looks at the game on the phone (the new APK is installed) and approves the visual bar, or lists what to change. Still open in M6: UI polish (step 8). Then M7 (second hall EXP-001, sponsors SPON-001).
+0. **M7 Production: plan with the user first.** Candidates the user asked for: **SPON-001 sponsors** (spec `Feature_Sponsors.md`, open questions Q1–Q4) and **EXP-001 second hall**. Then membership types, competitions, more. Guided tutorial after the final UI.
 1. **User (later):** phone check of ECO-001, M5 (SETTINGS, quality tiers, safe area), STAFF-002 and HAP-005 — fps with a full hall plus staff and bubbles (KI-038), tapping people with a finger.
 2. Phone check of the M6 characters **done 2026-11-30**: 60 fps steady, GPU 13.9 ms, Unity 209 MB (MobilePerformance.md). Next: **M6 step 6 hall kit**: Claude writes the Codex handoff.
 3. Commit (user asks).
@@ -124,6 +133,8 @@ _Last updated: 2026-12-02 (M6 step 9 device baseline measured: 20-min soak, 59.9
 ## Change log
 | Date | Summary |
 |---|---|
+| 2026-12-02 | **M6 vertical slice done**: user approved the visual bar on the phone |
+| 2026-12-02 | M6 UI polish: TextMeshPro (Liberation Sans), min text 18, CLUB header/tab wrap fixes, EmojiOne removed; 204 tests |
 | 2026-12-02 | M6 step 9 device baseline: 20-min soak 59.9 fps, GPU 11.9 ms (−2.2 ms from baked lighting), 206 MB, thermal 0, APK 59.8 MB |
 | 2026-12-02 | M6 step 8 lighting: baked LED panels + probes, realtime sun only; Trainoro → Bake Lighting; lightmap UV fix for merged meshes |
 | 2026-12-02 | AUD-002: 2 CC0 calm guitar tracks reviewed and integrated; music fade unit-tested; 204 EditMode tests |

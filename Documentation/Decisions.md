@@ -210,3 +210,17 @@ _2026-11-30_ · **Context:** the capsule people (DR-014) are replaced by the MPF
   - Baking gives softer, even sports lighting with bounce light and AO for under 1 MB of lightmaps.
   - Fully baking the sun is not possible: the layout is player-built.
 
+## DR-031: UI text is TextMeshPro (Liberation Sans), still built in code; minimum size 18
+- **Date:** 2026-12-02 · **Status:** accepted (user chose "fix + readability"; Claude, M6 UI polish)
+- **Decision:**
+  - **Text:** `UIKit.Txt` creates TextMeshProUGUI labels (TMP Essential Resources, default font Liberation Sans SDF, SIL OFL 1.1) instead of legacy `Text` with the built-in font. The layout code is unchanged; the prefab rewrite stays UI-003.
+  - **Sizes:** nothing below 18 at the 1920×1080 reference (inline detail text `<size=16>`).
+  - **One-line labels** (buttons, tabs, titles): `UIKit.SingleLine` shrinks them to fit (down to 65 %) and then cuts them off, instead of wrapping mid-word. There's no "…" because the static atlas lacks it and TMP would log a warning per label.
+  - **Layout fixes:** the CLUB header line (reputation · wages · money) moved under the tabs, the title got a minimum width, and wage-renewal notes go on their own line.
+  - **Removed:** the TMP EmojiOne sample sprites (licence unclear; no emoji used) and emoji support in TMP Settings.
+- **Why:**
+  - The legacy text wrapped mid-word ("CLU/B", "Reputatio/n") and 14–17 px was small on a phone.
+  - TMP renders sharp at any scale.
+  - The UIKit factory keeps the change to about 30 lines across 4 files.
+  - A guided tutorial waits until the UI is final (user, 2026-12-02).
+
