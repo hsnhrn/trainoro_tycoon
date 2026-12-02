@@ -41,13 +41,6 @@ namespace Trainoro.EditorTools
         const string RootName = "TrainingHall";
         const string VolumeProfilePath = "Assets/Settings/SampleSceneProfile.asset";
 
-        // Hall light positions (one spot per possible court area)
-        static readonly Vector2[] CourtCenters =
-        {
-            new Vector2(-5f, 3f), new Vector2(5f, 3f),
-            new Vector2(-5f, -3f), new Vector2(5f, -3f),
-        };
-
         static Dictionary<string, Material> _mats;
 
         /// <summary>
@@ -109,6 +102,7 @@ namespace Trainoro.EditorTools
             SetupCamera();
             SetupGameSystems(hall, catalog);
             ApplyAnnex(root.transform); // M6 ART-003: entrance annex west of the hall (no-op without the kit)
+            SetupBakedLighting();      // M6 step 8: baked LED panels, probes, settings (run Trainoro → Bake Lighting to bake)
 
             var scene = SceneManager.GetActiveScene();
             EditorSceneManager.MarkSceneDirty(scene);
@@ -118,7 +112,7 @@ namespace Trainoro.EditorTools
                 AddSceneToBuildSettings(scene.path);
             }
             Selection.activeGameObject = root;
-            Debug.Log("[Trainoro] Training hall built.");
+            Debug.Log("[Trainoro] Training hall built. Run Trainoro → Bake Lighting for the lightmaps.");
         }
 
         // ------------------------------------------------------------------ Tycoon setup
@@ -491,7 +485,11 @@ namespace Trainoro.EditorTools
         /// material (saved under Art/Meshes), keeps the colourable part marked, and swaps the per-part colliders for one
         /// box collider around the whole item (selection raycasts). A table goes from 34 renderers to ~5.
         /// </summary>
-        static void MergeByMaterial(GameObject root, string name, bool castShadows, bool addCollider = true)
+        /// <param name="lightmapUVs">
+        /// Static, baked parts (hall kit, annex): generate a fresh lightmap UV set on the merged mesh. CombineMeshes copies
+        /// each module's own 0–1 lightmap UVs, which overlap once merged and bake garbage (M6 step 8).
+        /// </param>
+        static void MergeByMaterial(GameObject root, string name, bool castShadows, bool addCollider = true, bool lightmapUVs = false)
         {
             var groups = new Dictionary<Material, List<CombineInstance>>();
             var colourable = new HashSet<Material>();
@@ -533,6 +531,7 @@ namespace Trainoro.EditorTools
                 mesh.indexFormat = verts > 65000 ? UnityEngine.Rendering.IndexFormat.UInt32 : UnityEngine.Rendering.IndexFormat.UInt16;
                 mesh.CombineMeshes(kv.Value.ToArray(), true, true);
                 mesh.RecalculateBounds();
+                if (lightmapUVs) Unwrapping.GenerateSecondaryUVSet(mesh); // Unity's default unwrap settings
                 mesh.UploadMeshData(false);
                 if (isNew) AssetDatabase.CreateAsset(mesh, path);
                 else EditorUtility.SetDirty(mesh);
@@ -929,45 +928,11 @@ namespace Trainoro.EditorTools
 
         // ------------------------------------------------------------------ Lighting
 
-        static void BuildLighting(Transform l)
-        {
-            int i = 0;
-            foreach (var c in CourtCenters)
-            {
-                i++;
-                foreach (var s in new[] { -1, 1 })
-                {
-                    var panel = WallQuad($"LightPanel_{i}_{(s > 0 ? "B" : "A")}", l,
-                        new Vector3(c.x + s * 1.1f, HallHeight - 0.02f, c.y), 1.2f, 0.6f, Vector3.down, "LightPanel");
-                    panel.GetComponent<MeshRenderer>().shadowCastingMode = ShadowCastingMode.Off;
-                    Object.DestroyImmediate(panel.GetComponent<Collider>());
-                }
-
-                var go = new GameObject($"CourtLight_{i}");
-                go.transform.SetParent(l, false);
-                go.transform.localPosition = new Vector3(c.x, HallHeight - 0.1f, c.y);
-                go.transform.localRotation = Quaternion.Euler(90, 0, 0);
-                var light = go.AddComponent<Light>();
-                light.type = LightType.Spot;
-                light.spotAngle = 120f;
-                light.innerSpotAngle = 60f;
-                light.range = 14f;
-                light.intensity = 45f;
-                light.color = new Color(1f, 0.97f, 0.92f);
-                light.shadows = LightShadows.Soft;
-            }
-
-            // Fill light near the aisle to lift wall/ceiling shadows
-            var fill = new GameObject("AisleFill");
-            fill.transform.SetParent(l, false);
-            fill.transform.localPosition = new Vector3(0, HallHeight - 2.5f, 0);
-            var fl = fill.AddComponent<Light>();
-            fl.type = LightType.Point;
-            fl.range = 16f;
-            fl.intensity = 8f;
-            fl.color = new Color(1f, 0.96f, 0.9f);
-            fl.shadows = LightShadows.None;
-        }
+        /// <summary>
+        /// M6 step 8: the hall is lit by baked LED panels + the sun (LightingBuilder, <see cref="SetupBakedLighting"/>);
+        /// the old realtime court spots / fill light and emissive panel quads are gone. Only the root stays here.
+        /// </summary>
+        static void BuildLighting(Transform l) { }
 
         static void SetupEnvironment()
         {

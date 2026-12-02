@@ -10,6 +10,8 @@
 /[Uu]ser[Ss]ettings/
 /[Mm]emoryCaptures/
 /[Rr]ecordings/
+# Android/IL2CPP native build cache (CMake), rebuilt by every Android build
+/.utmp/
 
 # Asset Store tools plugin
 /[Aa]ssets/AssetStoreTools*

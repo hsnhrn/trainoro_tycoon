@@ -195,3 +195,18 @@ _2026-11-30_ · **Context:** the capsule people (DR-014) are replaced by the MPF
   - Tapping something to "listen in" keeps the realistic sounds as a reward for looking closer.
   - Separate levels let players mute either one.
 
+## DR-030: Baked lighting: realtime sun + baked LED panels, probes for everything that moves
+- **Date:** 2026-12-02 · **Status:** accepted (Claude, M6 step 8)
+- **Decision:**
+  - **Sun:** Mixed, in *Baked Indirect* mode. Its direct light and shadows stay realtime, because the player moves tables and people walk; its bounce is baked.
+  - **Ceiling lights:** 8 baked rectangle area lights act as ceiling LED panels: 3 × 2 over the hall at 5.8 m, plus one each over reception and the changing room. They replace the 4 realtime court spots and the point fill.
+  - **What gets lightmaps:** the hall shell, floors, annex and banner. Glass doesn't (it's transparent). The outside ground gets few texels.
+  - **Probes:** placed equipment and people get their light from 570 probes at foot, chest and head height.
+  - **Settings** (`TrainingHall_Lighting.lighting`): Progressive GPU; 8 texels / m; max 1024²; non-directional; baked AO; 2 bounces.
+  - **Lightmap UVs:** generated on the merged hall-kit / annex meshes (`MergeByMaterial(lightmapUVs: true)`), because merging made each module's UVs overlap.
+  - **Repeatable:** Trainoro → Bake Lighting (also set up by Build Training Hall). Re-run it after Update Hall Shell / Update Annex.
+- **Why:**
+  - The mobile budget allows 1 realtime shadowed light. Per-pixel spots and the fill cost about 1.5 ms GPU on the phone (measured 2026-11-27).
+  - Baking gives softer, even sports lighting with bounce light and AO for under 1 MB of lightmaps.
+  - Fully baking the sun is not possible: the layout is player-built.
+

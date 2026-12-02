@@ -1,0 +1,1548 @@
+{
+    "version": 7,
+    "savedAtUtc": "2026-12-02T12:26:56.1624070Z",
+    "day": 2191,
+    "money": 233282,
+    "facilities": [
+        {
+            "id": "training_hall",
+            "level": 3,
+            "members": 57,
+            "upgradeDaysLeft": 0,
+            "lastDayIncome": 570,
+            "lastDayUpkeep": 80,
+            "lastDayVisitors": 0,
+            "lastDayJoined": 0,
+            "lastDayLeft": 0,
+            "memberFee": 10,
+            "visitPrice": 15,
+            "memberHappiness": 85.86662292480469,
+            "visitorHappiness": 82.31733703613281,
+            "maintenance": 1,
+            "admissionLimit": 57,
+            "lastDayMaintenance": 102,
+            "hasLayout": true,
+            "nextItemId": 45,
+            "items": [
+                {
+                    "id": 1,
+                    "equipmentId": "table_club",
+                    "x": 7,
+                    "y": 18,
+                    "rotation": 0,
+                    "colorIndex": 2,
+                    "condition": 100.0
+                },
+                {
+                    "id": 2,
+                    "equipmentId": "barrier",
+                    "x": 2,
+                    "y": 15,
+                    "rotation": 0,
+                    "colorIndex": 0,
+                    "condition": 100.0
+                },
+                {
+                    "id": 3,
+                    "equipmentId": "barrier",
+                    "x": 2,
+                    "y": 25,
+                    "rotation": 0,
+                    "colorIndex": 0,
+                    "condition": 100.0
+                },
+                {
+                    "id": 4,
+                    "equipmentId": "barrier",
+                    "x": 5,
+                    "y": 15,
+                    "rotation": 0,
+                    "colorIndex": 0,
+                    "condition": 100.0
+                },
+                {
+                    "id": 5,
+                    "equipmentId": "barrier",
+                    "x": 5,
+                    "y": 25,
+                    "rotation": 0,
+                    "colorIndex": 0,
+                    "condition": 100.0
+                },
+                {
+                    "id": 6,
+                    "equipmentId": "barrier",
+                    "x": 17,
+                    "y": 15,
+                    "rotation": 0,
+                    "colorIndex": 0,
+                    "condition": 100.0
+                },
+                {
+                    "id": 7,
+                    "equipmentId": "barrier",
+                    "x": 8,
+                    "y": 25,
+                    "rotation": 0,
+                    "colorIndex": 0,
+                    "condition": 100.0
+                },
+                {
+                    "id": 8,
+                    "equipmentId": "barrier",
+                    "x": 14,
+                    "y": 15,
+                    "rotation": 0,
+                    "colorIndex": 0,
+                    "condition": 100.0
+                },
+                {
+                    "id": 9,
+                    "equipmentId": "barrier",
+                    "x": 11,
+                    "y": 25,
+                    "rotation": 0,
+                    "colorIndex": 0,
+                    "condition": 100.0
+                },
+                {
+                    "id": 10,
+                    "equipmentId": "barrier",
+                    "x": 8,
+                    "y": 15,
+                    "rotation": 0,
+                    "colorIndex": 0,
+                    "condition": 100.0
+                },
+                {
+                    "id": 11,
+                    "equipmentId": "barrier",
+                    "x": 14,
+                    "y": 25,
+                    "rotation": 0,
+                    "colorIndex": 0,
+                    "condition": 100.0
+                },
+                {
+                    "id": 12,
+                    "equipmentId": "barrier",
+                    "x": 11,
+                    "y": 15,
+                    "rotation": 0,
+                    "colorIndex": 0,
+                    "condition": 100.0
+                },
+                {
+                    "id": 13,
+                    "equipmentId": "barrier",
+                    "x": 17,
+                    "y": 25,
+                    "rotation": 0,
+                    "colorIndex": 0,
+                    "condition": 100.0
+                },
+                {
+                    "id": 14,
+                    "equipmentId": "barrier",
+                    "x": 3,
+                    "y": 16,
+                    "rotation": 1,
+                    "colorIndex": 0,
+                    "condition": 100.0
+                },
+                {
+                    "id": 15,
+                    "equipmentId": "barrier",
+                    "x": 2,
+                    "y": 22,
+                    "rotation": 1,
+                    "colorIndex": 0,
+                    "condition": 100.0
+                },
+                {
+                    "id": 17,
+                    "equipmentId": "barrier",
+                    "x": 20,
+                    "y": 21,
+                    "rotation": 1,
+                    "colorIndex": 0,
+                    "condition": 100.0
+                },
+                {
+                    "id": 18,
+                    "equipmentId": "table_mini",
+                    "x": 26,
+                    "y": 8,
+                    "rotation": 3,
+                    "colorIndex": 2,
+                    "condition": 100.0
+                },
+                {
+                    "id": 19,
+                    "equipmentId": "barrier",
+                    "x": 20,
+                    "y": 25,
+                    "rotation": 0,
+                    "colorIndex": 0,
+                    "condition": 100.0
+                },
+                {
+                    "id": 20,
+                    "equipmentId": "barrier",
+                    "x": 20,
+                    "y": 15,
+                    "rotation": 1,
+                    "colorIndex": 0,
+                    "condition": 100.0
+                },
+                {
+                    "id": 21,
+                    "equipmentId": "barrier",
+                    "x": 21,
+                    "y": 15,
+                    "rotation": 0,
+                    "colorIndex": 0,
+                    "condition": 100.0
+                },
+                {
+                    "id": 22,
+                    "equipmentId": "bench",
+                    "x": 22,
+                    "y": 18,
+                    "rotation": 1,
+                    "colorIndex": 0,
+                    "condition": 100.0
+                },
+                {
+                    "id": 23,
+                    "equipmentId": "bench",
+                    "x": 21,
+                    "y": 18,
+                    "rotation": 1,
+                    "colorIndex": 0,
+                    "condition": 100.0
+                },
+                {
+                    "id": 24,
+                    "equipmentId": "scorer_desk",
+                    "x": 9,
+                    "y": 23,
+                    "rotation": 0,
+                    "colorIndex": 0,
+                    "condition": 100.0
+                },
+                {
+                    "id": 25,
+                    "equipmentId": "ball_basket",
+                    "x": 3,
+                    "y": 22,
+                    "rotation": 0,
+                    "colorIndex": 0,
+                    "condition": 100.0
+                },
+                {
+                    "id": 26,
+                    "equipmentId": "ball_basket",
+                    "x": 21,
+                    "y": 13,
+                    "rotation": 0,
+                    "colorIndex": 0,
+                    "condition": 100.0
+                },
+                {
+                    "id": 27,
+                    "equipmentId": "table_training",
+                    "x": 3,
+                    "y": 5,
+                    "rotation": 0,
+                    "colorIndex": 2,
+                    "condition": 100.0
+                },
+                {
+                    "id": 28,
+                    "equipmentId": "lounge",
+                    "x": 18,
+                    "y": 10,
+                    "rotation": 0,
+                    "colorIndex": 0,
+                    "condition": 100.0
+                },
+                {
+                    "id": 29,
+                    "equipmentId": "scorer_desk",
+                    "x": 18,
+                    "y": 4,
+                    "rotation": 1,
+                    "colorIndex": 0,
+                    "condition": 100.0
+                },
+                {
+                    "id": 30,
+                    "equipmentId": "table_club",
+                    "x": 29,
+                    "y": 19,
+                    "rotation": 0,
+                    "colorIndex": 1,
+                    "condition": 100.0
+                },
+                {
+                    "id": 32,
+                    "equipmentId": "barrier",
+                    "x": 24,
+                    "y": 15,
+                    "rotation": 0,
+                    "colorIndex": 0,
+                    "condition": 100.0
+                },
+                {
+                    "id": 33,
+                    "equipmentId": "barrier",
+                    "x": 27,
+                    "y": 15,
+                    "rotation": 0,
+                    "colorIndex": 0,
+                    "condition": 100.0
+                },
+                {
+                    "id": 34,
+                    "equipmentId": "barrier",
+                    "x": 30,
+                    "y": 15,
+                    "rotation": 2,
+                    "colorIndex": 0,
+                    "condition": 100.0
+                },
+                {
+                    "id": 35,
+                    "equipmentId": "barrier",
+                    "x": 24,
+                    "y": 25,
+                    "rotation": 0,
+                    "colorIndex": 0,
+                    "condition": 100.0
+                },
+                {
+                    "id": 36,
+                    "equipmentId": "barrier",
+                    "x": 27,
+                    "y": 25,
+                    "rotation": 0,
+                    "colorIndex": 0,
+                    "condition": 100.0
+                },
+                {
+                    "id": 37,
+                    "equipmentId": "barrier",
+                    "x": 30,
+                    "y": 25,
+                    "rotation": 0,
+                    "colorIndex": 0,
+                    "condition": 100.0
+                },
+                {
+                    "id": 38,
+                    "equipmentId": "barrier",
+                    "x": 33,
+                    "y": 25,
+                    "rotation": 0,
+                    "colorIndex": 0,
+                    "condition": 100.0
+                },
+                {
+                    "id": 39,
+                    "equipmentId": "barrier",
+                    "x": 36,
+                    "y": 25,
+                    "rotation": 0,
+                    "colorIndex": 0,
+                    "condition": 100.0
+                },
+                {
+                    "id": 40,
+                    "equipmentId": "barrier",
+                    "x": 39,
+                    "y": 25,
+                    "rotation": 0,
+                    "colorIndex": 0,
+                    "condition": 100.0
+                },
+                {
+                    "id": 41,
+                    "equipmentId": "barrier",
+                    "x": 33,
+                    "y": 15,
+                    "rotation": 0,
+                    "colorIndex": 0,
+                    "condition": 100.0
+                },
+                {
+                    "id": 42,
+                    "equipmentId": "barrier",
+                    "x": 36,
+                    "y": 15,
+                    "rotation": 0,
+                    "colorIndex": 0,
+                    "condition": 100.0
+                },
+                {
+                    "id": 43,
+                    "equipmentId": "barrier",
+                    "x": 39,
+                    "y": 15,
+                    "rotation": 0,
+                    "colorIndex": 0,
+                    "condition": 100.0
+                },
+                {
+                    "id": 44,
+                    "equipmentId": "table_club",
+                    "x": 33,
+                    "y": 2,
+                    "rotation": 0,
+                    "colorIndex": 0,
+                    "condition": 100.0
+                }
+            ]
+        }
+    ],
+    "hasClub": true,
+    "club": {
+        "reputation": 68.7536392211914,
+        "rngState": 3216467599,
+        "nextId": 1674,
+        "nextRefreshDay": 2193,
+        "goalIndex": 5,
+        "coaches": [
+            {
+                "id": 1,
+                "name": "Chen Bauer",
+                "role": 0,
+                "stars": 1,
+                "wage": 47,
+                "hiredDay": 523,
+                "contractEndDay": 2214
+            },
+            {
+                "id": 2,
+                "name": "Chen Novak",
+                "role": 0,
+                "stars": 1,
+                "wage": 47,
+                "hiredDay": 524,
+                "contractEndDay": 2214
+            },
+            {
+                "id": 177,
+                "name": "Luca Lindqvist",
+                "role": 0,
+                "stars": 2,
+                "wage": 64,
+                "hiredDay": 697,
+                "contractEndDay": 2227
+            },
+            {
+                "id": 225,
+                "name": "Kenji Wang",
+                "role": 0,
+                "stars": 1,
+                "wage": 47,
+                "hiredDay": 744,
+                "contractEndDay": 2274
+            }
+        ],
+        "coachCandidates": [
+            {
+                "id": 1667,
+                "name": "Mia Meyer",
+                "role": 0,
+                "stars": 2,
+                "wage": 64,
+                "hiredDay": 0,
+                "contractEndDay": 0
+            },
+            {
+                "id": 1668,
+                "name": "Ivan Petrov",
+                "role": 0,
+                "stars": 2,
+                "wage": 64,
+                "hiredDay": 0,
+                "contractEndDay": 0
+            },
+            {
+                "id": 1669,
+                "name": "Lena Petrov",
+                "role": 1,
+                "stars": 2,
+                "wage": 92,
+                "hiredDay": 0,
+                "contractEndDay": 0
+            },
+            {
+                "id": 1670,
+                "name": "Ivan Moreau",
+                "role": 1,
+                "stars": 4,
+                "wage": 143,
+                "hiredDay": 0,
+                "contractEndDay": 0
+            }
+        ],
+        "players": [
+            {
+                "id": 180,
+                "name": "Nora Moreau",
+                "age": 20,
+                "skill": 39.99723815917969,
+                "potential": 40,
+                "wage": 16,
+                "signedDay": 697,
+                "lastGain": 0.0000152587890625,
+                "contractEndDay": 2227
+            },
+            {
+                "id": 229,
+                "name": "Yuki Ito",
+                "age": 16,
+                "skill": 37.999759674072269,
+                "potential": 38,
+                "wage": 15,
+                "signedDay": 745,
+                "lastGain": 0.0,
+                "contractEndDay": 2275
+            },
+            {
+                "id": 230,
+                "name": "Mia Becker",
+                "age": 18,
+                "skill": 73.99507904052735,
+                "potential": 74,
+                "wage": 44,
+                "signedDay": 745,
+                "lastGain": 0.000030517578125,
+                "contractEndDay": 2275
+            },
+            {
+                "id": 231,
+                "name": "Mateo Novak",
+                "age": 22,
+                "skill": 44.99530029296875,
+                "potential": 45,
+                "wage": 20,
+                "signedDay": 745,
+                "lastGain": 0.000030517578125,
+                "contractEndDay": 2275
+            },
+            {
+                "id": 594,
+                "name": "Maya Novak",
+                "age": 12,
+                "skill": 70.99260711669922,
+                "potential": 71,
+                "wage": 41,
+                "signedDay": 1112,
+                "lastGain": 0.00006103515625,
+                "contractEndDay": 2192
+            }
+        ],
+        "playerCandidates": [
+            {
+                "id": 1671,
+                "name": "Hana Tanaka",
+                "age": 18,
+                "skill": 41.0,
+                "potential": 73,
+                "wage": 17,
+                "signedDay": 0,
+                "lastGain": 0.0,
+                "contractEndDay": 0
+            },
+            {
+                "id": 1672,
+                "name": "Zara Moreau",
+                "age": 24,
+                "skill": 51.0,
+                "potential": 83,
+                "wage": 24,
+                "signedDay": 0,
+                "lastGain": 0.0,
+                "contractEndDay": 0
+            },
+            {
+                "id": 1673,
+                "name": "Daniel Moreau",
+                "age": 26,
+                "skill": 36.0,
+                "potential": 57,
+                "wage": 14,
+                "signedDay": 0,
+                "lastGain": 0.0,
+                "contractEndDay": 0
+            }
+        ]
+    },
+    "finance": [
+        {
+            "day": 2162,
+            "amounts": [
+                0,
+                570,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                -80,
+                -341,
+                0,
+                0,
+                0,
+                -86
+            ]
+        },
+        {
+            "day": 2163,
+            "amounts": [
+                0,
+                570,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                -80,
+                -341,
+                0,
+                0,
+                0,
+                -86
+            ]
+        },
+        {
+            "day": 2164,
+            "amounts": [
+                0,
+                570,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                -80,
+                -341,
+                0,
+                0,
+                0,
+                -86
+            ]
+        },
+        {
+            "day": 2165,
+            "amounts": [
+                0,
+                570,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                -80,
+                -341,
+                0,
+                0,
+                0,
+                -86
+            ]
+        },
+        {
+            "day": 2166,
+            "amounts": [
+                0,
+                570,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                -80,
+                -341,
+                0,
+                0,
+                0,
+                -86
+            ]
+        },
+        {
+            "day": 2167,
+            "amounts": [
+                0,
+                570,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                -80,
+                -341,
+                0,
+                0,
+                0,
+                -86
+            ]
+        },
+        {
+            "day": 2168,
+            "amounts": [
+                0,
+                570,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                -80,
+                -341,
+                0,
+                0,
+                0,
+                -86
+            ]
+        },
+        {
+            "day": 2169,
+            "amounts": [
+                0,
+                570,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                -80,
+                -341,
+                0,
+                0,
+                0,
+                -86
+            ]
+        },
+        {
+            "day": 2170,
+            "amounts": [
+                0,
+                570,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                -80,
+                -341,
+                0,
+                0,
+                0,
+                -86
+            ]
+        },
+        {
+            "day": 2171,
+            "amounts": [
+                0,
+                570,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                -80,
+                -341,
+                0,
+                0,
+                0,
+                -86
+            ]
+        },
+        {
+            "day": 2172,
+            "amounts": [
+                0,
+                570,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                -80,
+                -341,
+                0,
+                0,
+                0,
+                -86
+            ]
+        },
+        {
+            "day": 2173,
+            "amounts": [
+                0,
+                570,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                -80,
+                -341,
+                0,
+                0,
+                0,
+                -86
+            ]
+        },
+        {
+            "day": 2174,
+            "amounts": [
+                0,
+                570,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                -80,
+                -341,
+                0,
+                0,
+                0,
+                -86
+            ]
+        },
+        {
+            "day": 2175,
+            "amounts": [
+                0,
+                570,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                -80,
+                -341,
+                0,
+                0,
+                0,
+                -86
+            ]
+        },
+        {
+            "day": 2176,
+            "amounts": [
+                0,
+                570,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                -80,
+                -341,
+                0,
+                0,
+                0,
+                -86
+            ]
+        },
+        {
+            "day": 2177,
+            "amounts": [
+                0,
+                570,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                -80,
+                -341,
+                0,
+                0,
+                0,
+                -86
+            ]
+        },
+        {
+            "day": 2178,
+            "amounts": [
+                0,
+                570,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                -80,
+                -341,
+                0,
+                0,
+                0,
+                -86
+            ]
+        },
+        {
+            "day": 2179,
+            "amounts": [
+                0,
+                570,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                -80,
+                -341,
+                0,
+                0,
+                0,
+                -86
+            ]
+        },
+        {
+            "day": 2180,
+            "amounts": [
+                0,
+                570,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                -80,
+                -341,
+                0,
+                0,
+                0,
+                -86
+            ]
+        },
+        {
+            "day": 2181,
+            "amounts": [
+                0,
+                570,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                -80,
+                -341,
+                0,
+                0,
+                0,
+                -86
+            ]
+        },
+        {
+            "day": 2182,
+            "amounts": [
+                0,
+                570,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                -80,
+                -341,
+                0,
+                0,
+                0,
+                -86
+            ]
+        },
+        {
+            "day": 2183,
+            "amounts": [
+                0,
+                570,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                -80,
+                -341,
+                0,
+                0,
+                0,
+                -86
+            ]
+        },
+        {
+            "day": 2184,
+            "amounts": [
+                0,
+                570,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                -80,
+                -341,
+                0,
+                0,
+                0,
+                -86
+            ]
+        },
+        {
+            "day": 2185,
+            "amounts": [
+                0,
+                570,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                -80,
+                -341,
+                0,
+                -400,
+                0,
+                -102
+            ]
+        },
+        {
+            "day": 2186,
+            "amounts": [
+                0,
+                570,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                -80,
+                -341,
+                0,
+                0,
+                0,
+                -102
+            ]
+        },
+        {
+            "day": 2187,
+            "amounts": [
+                0,
+                570,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                -80,
+                -341,
+                0,
+                0,
+                0,
+                -102
+            ]
+        },
+        {
+            "day": 2188,
+            "amounts": [
+                0,
+                570,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                -80,
+                -341,
+                0,
+                0,
+                0,
+                -102
+            ]
+        },
+        {
+            "day": 2189,
+            "amounts": [
+                0,
+                570,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                -80,
+                -341,
+                0,
+                0,
+                0,
+                -102
+            ]
+        },
+        {
+            "day": 2190,
+            "amounts": [
+                0,
+                570,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                -80,
+                -341,
+                0,
+                0,
+                0,
+                -102
+            ]
+        },
+        {
+            "day": 2191,
+            "amounts": [
+                0,
+                570,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                -80,
+                -341,
+                0,
+                0,
+                0,
+                -102
+            ]
+        }
+    ],
+    "history": [
+        {
+            "day": 2162,
+            "members": 57,
+            "capacity": 42,
+            "visitors": 0,
+            "joined": 0,
+            "left": 0,
+            "memberHappiness": 83.13623046875,
+            "visitorHappiness": 81.67758178710938,
+            "reputation": 67.70626831054688
+        },
+        {
+            "day": 2163,
+            "members": 57,
+            "capacity": 42,
+            "visitors": 0,
+            "joined": 0,
+            "left": 0,
+            "memberHappiness": 83.13623046875,
+            "visitorHappiness": 81.67758178710938,
+            "reputation": 67.70628356933594
+        },
+        {
+            "day": 2164,
+            "members": 57,
+            "capacity": 42,
+            "visitors": 0,
+            "joined": 0,
+            "left": 0,
+            "memberHappiness": 83.13623046875,
+            "visitorHappiness": 81.67758178710938,
+            "reputation": 67.706298828125
+        },
+        {
+            "day": 2165,
+            "members": 57,
+            "capacity": 42,
+            "visitors": 0,
+            "joined": 0,
+            "left": 0,
+            "memberHappiness": 83.13623046875,
+            "visitorHappiness": 81.67758178710938,
+            "reputation": 67.70631408691406
+        },
+        {
+            "day": 2166,
+            "members": 57,
+            "capacity": 42,
+            "visitors": 0,
+            "joined": 0,
+            "left": 0,
+            "memberHappiness": 83.13623046875,
+            "visitorHappiness": 81.67758178710938,
+            "reputation": 67.70632934570313
+        },
+        {
+            "day": 2167,
+            "members": 57,
+            "capacity": 42,
+            "visitors": 0,
+            "joined": 0,
+            "left": 0,
+            "memberHappiness": 83.13623046875,
+            "visitorHappiness": 81.67758178710938,
+            "reputation": 67.70634460449219
+        },
+        {
+            "day": 2168,
+            "members": 57,
+            "capacity": 42,
+            "visitors": 0,
+            "joined": 0,
+            "left": 0,
+            "memberHappiness": 83.13623046875,
+            "visitorHappiness": 81.67758178710938,
+            "reputation": 67.70635986328125
+        },
+        {
+            "day": 2169,
+            "members": 57,
+            "capacity": 42,
+            "visitors": 0,
+            "joined": 0,
+            "left": 0,
+            "memberHappiness": 83.13623046875,
+            "visitorHappiness": 81.67758178710938,
+            "reputation": 67.70637512207031
+        },
+        {
+            "day": 2170,
+            "members": 57,
+            "capacity": 42,
+            "visitors": 0,
+            "joined": 0,
+            "left": 0,
+            "memberHappiness": 83.13623046875,
+            "visitorHappiness": 81.67758178710938,
+            "reputation": 67.70639038085938
+        },
+        {
+            "day": 2171,
+            "members": 57,
+            "capacity": 42,
+            "visitors": 0,
+            "joined": 0,
+            "left": 0,
+            "memberHappiness": 83.13623046875,
+            "visitorHappiness": 81.67758178710938,
+            "reputation": 67.70640563964844
+        },
+        {
+            "day": 2172,
+            "members": 57,
+            "capacity": 42,
+            "visitors": 0,
+            "joined": 0,
+            "left": 0,
+            "memberHappiness": 83.13623046875,
+            "visitorHappiness": 81.67758178710938,
+            "reputation": 67.7064208984375
+        },
+        {
+            "day": 2173,
+            "members": 57,
+            "capacity": 42,
+            "visitors": 0,
+            "joined": 0,
+            "left": 0,
+            "memberHappiness": 83.13623046875,
+            "visitorHappiness": 81.67758178710938,
+            "reputation": 67.70643615722656
+        },
+        {
+            "day": 2174,
+            "members": 57,
+            "capacity": 42,
+            "visitors": 0,
+            "joined": 0,
+            "left": 0,
+            "memberHappiness": 83.13623046875,
+            "visitorHappiness": 81.67758178710938,
+            "reputation": 67.70645141601563
+        },
+        {
+            "day": 2175,
+            "members": 57,
+            "capacity": 42,
+            "visitors": 0,
+            "joined": 0,
+            "left": 0,
+            "memberHappiness": 83.13623046875,
+            "visitorHappiness": 81.67758178710938,
+            "reputation": 67.70646667480469
+        },
+        {
+            "day": 2176,
+            "members": 57,
+            "capacity": 42,
+            "visitors": 0,
+            "joined": 0,
+            "left": 0,
+            "memberHappiness": 83.13623046875,
+            "visitorHappiness": 81.67758178710938,
+            "reputation": 67.70648193359375
+        },
+        {
+            "day": 2177,
+            "members": 57,
+            "capacity": 42,
+            "visitors": 0,
+            "joined": 0,
+            "left": 0,
+            "memberHappiness": 83.13623046875,
+            "visitorHappiness": 81.67758178710938,
+            "reputation": 67.70649719238281
+        },
+        {
+            "day": 2178,
+            "members": 57,
+            "capacity": 42,
+            "visitors": 0,
+            "joined": 0,
+            "left": 0,
+            "memberHappiness": 83.13623046875,
+            "visitorHappiness": 81.67758178710938,
+            "reputation": 67.70651245117188
+        },
+        {
+            "day": 2179,
+            "members": 57,
+            "capacity": 42,
+            "visitors": 0,
+            "joined": 0,
+            "left": 0,
+            "memberHappiness": 83.13623046875,
+            "visitorHappiness": 81.67758178710938,
+            "reputation": 67.70652770996094
+        },
+        {
+            "day": 2180,
+            "members": 57,
+            "capacity": 42,
+            "visitors": 0,
+            "joined": 0,
+            "left": 0,
+            "memberHappiness": 83.13623046875,
+            "visitorHappiness": 81.67758178710938,
+            "reputation": 67.70654296875
+        },
+        {
+            "day": 2181,
+            "members": 57,
+            "capacity": 42,
+            "visitors": 0,
+            "joined": 0,
+            "left": 0,
+            "memberHappiness": 83.13623046875,
+            "visitorHappiness": 81.67758178710938,
+            "reputation": 67.70655822753906
+        },
+        {
+            "day": 2182,
+            "members": 57,
+            "capacity": 42,
+            "visitors": 0,
+            "joined": 0,
+            "left": 0,
+            "memberHappiness": 83.13623046875,
+            "visitorHappiness": 81.67758178710938,
+            "reputation": 67.70657348632813
+        },
+        {
+            "day": 2183,
+            "members": 57,
+            "capacity": 42,
+            "visitors": 0,
+            "joined": 0,
+            "left": 0,
+            "memberHappiness": 83.13623046875,
+            "visitorHappiness": 81.67758178710938,
+            "reputation": 67.70658874511719
+        },
+        {
+            "day": 2184,
+            "members": 57,
+            "capacity": 42,
+            "visitors": 0,
+            "joined": 0,
+            "left": 0,
+            "memberHappiness": 83.13623046875,
+            "visitorHappiness": 81.67758178710938,
+            "reputation": 67.70660400390625
+        },
+        {
+            "day": 2185,
+            "members": 57,
+            "capacity": 54,
+            "visitors": 0,
+            "joined": 0,
+            "left": 0,
+            "memberHappiness": 83.92398071289063,
+            "visitorHappiness": 81.8621597290039,
+            "reputation": 67.86128997802735
+        },
+        {
+            "day": 2186,
+            "members": 57,
+            "capacity": 54,
+            "visitors": 0,
+            "joined": 0,
+            "left": 0,
+            "memberHappiness": 84.5147933959961,
+            "visitorHappiness": 82.00059509277344,
+            "reputation": 68.01710510253906
+        },
+        {
+            "day": 2187,
+            "members": 57,
+            "capacity": 54,
+            "visitors": 0,
+            "joined": 0,
+            "left": 0,
+            "memberHappiness": 84.95790100097656,
+            "visitorHappiness": 82.10441589355469,
+            "reputation": 68.1717758178711
+        },
+        {
+            "day": 2188,
+            "members": 57,
+            "capacity": 54,
+            "visitors": 0,
+            "joined": 0,
+            "left": 0,
+            "memberHappiness": 85.29023742675781,
+            "visitorHappiness": 82.18228149414063,
+            "reputation": 68.32369995117188
+        },
+        {
+            "day": 2189,
+            "members": 57,
+            "capacity": 54,
+            "visitors": 0,
+            "joined": 0,
+            "left": 0,
+            "memberHappiness": 85.53948974609375,
+            "visitorHappiness": 82.24068450927735,
+            "reputation": 68.47177124023438
+        },
+        {
+            "day": 2190,
+            "members": 57,
+            "capacity": 54,
+            "visitors": 0,
+            "joined": 0,
+            "left": 0,
+            "memberHappiness": 85.72642517089844,
+            "visitorHappiness": 82.28448486328125,
+            "reputation": 68.61524200439453
+        },
+        {
+            "day": 2191,
+            "members": 57,
+            "capacity": 54,
+            "visitors": 0,
+            "joined": 0,
+            "left": 0,
+            "memberHappiness": 85.86662292480469,
+            "visitorHappiness": 82.31733703613281,
+            "reputation": 68.7536392211914
+        }
+    ]
+}

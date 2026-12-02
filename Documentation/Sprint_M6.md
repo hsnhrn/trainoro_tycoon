@@ -51,3 +51,15 @@ Until then I can start step 1 with headless Blender (no live viewport, renders t
   - **User change:** ceiling tiles and the 16 hanging lights removed (they blocked the camera view). Hall open at the top, walls only: 2,070 tris in 5 merged meshes.
 - 2026-11-30 User feedback after the phone test ("looking good"): sofa sitters' feet were in the sofa → fixed (KI-045, 180/180 tests). Sportswear + distinct staff outfits requested → **CHAR-003 handed to Codex** (members in sports shirt/shorts/track pants + trainers; Coach_A performance coach in a tracksuit; new Coach_B club coach in a polo + track pants). Claude integrates (club coaches prefer Coach_B, performance coaches Coach_A).
 - 2026-11-30 **CHAR-003 integrated:** members in sportswear, Coach_A (performance coach, jacket + track pants) and new Coach_B (club coach, polo + track pants); club coaches use Coach_B, performance coaches Coach_A. 181/181 tests, Play Mode 0 errors (`Captures/m6_char003_hall.png`). Unity was killed four times today by the Linux out-of-memory killer (KI-046, dev PC memory, not the game).
+- 2026-12-02 **Step 8 done in the editor** (lighting + audio):
+  - **Audio:** AUD-001 sound effects, AUD-002 calm music; DR-029 tap-to-listen. The user approved it.
+  - **Lighting (DR-030):** realtime sun plus baked LED panels and light probes. Trainoro → Bake Lighting bakes in 5–13 s: 3 small lightmaps (~0.9 MB) and 570 probes. The realtime point/spot lights went from 5 to 0.
+  - **Screenshots:** `Assets/Screenshots/m6_light_before.png` → `m6_light_after.png`, plus `m6_light_after_annex.png`.
+  - **UI polish:** not started.
+  - **Next:** step 9 device baseline on the phone, which also measures the lighting saving.
+- 2026-12-02 **Step 9 device baseline done** (measured, SM-A376B, 20-min soak; details in MobilePerformance.md):
+  - 59.9 fps steady at 60; 4 hitches of 42–50 ms in 20 min.
+  - GPU 11.9 ms median, down 2.2 ms with the baked lighting. CPU main 9.0 ms.
+  - Unity 206 MB, flat; thermal status 0; APK 59.8 MB; 0 errors.
+  - **Left for the M6 exit:** the user approves the visual bar (looks on the phone); UI polish from step 8.
+

@@ -103,7 +103,7 @@ namespace Trainoro.EditorTools
             // No ceiling and no hanging light fixtures (user, 2026-11-30): the fixtures sat in the orbit camera's view
             // into the hall. The hall stays open at the top; the court spot lights are unchanged.
 
-            MergeByMaterial(kit, "HallKit", castShadows: true, addCollider: false);
+            MergeByMaterial(kit, "HallKit", castShadows: true, addCollider: false, lightmapUVs: true);
             foreach (var r in kit.GetComponentsInChildren<MeshRenderer>())
             {
                 var m = r.sharedMaterial;

@@ -1,10 +1,25 @@
 # Project Status
-_Last updated: 2026-12-02 (audio approved by the user: calm music + tap-to-listen)_
+_Last updated: 2026-12-02 (M6 step 9 device baseline measured: 20-min soak, 59.9 fps, GPU 11.9 ms)_
 
 **Phase:** 2 — Technical foundations
 **Milestone:** M0 partial · M1–M3b done · M4 done (core loop complete) · ECO-001 done · **M5 — Mobile prototype done** (UI-003 moved later) · STAFF-002 done · HAP-003 done · HAP-005 done · HAP-006 done · **M6 in progress** (steps 1–7 done)
 
 ## Done
+- 2026-12-02 **M6 step 9: device baseline** (measured, SM-A376B; MobilePerformance.md). Dev APK 59.8 MB; 20-min soak on the phone's own save at 60 fps, nobody touching the phone.
+  - **Frame rate:** 59.9 median; 4 hitches of 42–50 ms in 20 min.
+  - **Timings:** GPU 11.9 ms median, 2.2 ms less than with the realtime spots. CPU main 9.0 / render 1.6 ms. Draw calls median 285.
+  - **Memory:** Unity 191 → 206 MB (flat).
+  - **Heat:** thermal status 0; battery 24.4 → 27.1 °C (charging).
+  - **Errors:** 0.
+  - **Phone save:** the game played 20 min on it as normal; backup from before at `_Archive/phone/save_main_2026-12-02_pre_baseline.json`. The stay-awake setting was turned on for the test and set back to off.
+- 2026-12-02 **M6 step 8: baked lighting** (Claude, DR-030).
+  - **Setup:** the sun stays realtime for direct light and shadows (tables and people move) and its bounce is baked. 8 baked LED panels (6 over the hall, 1 in reception, 1 in the changing room) replace the 4 realtime court spots and the fill light.
+  - **What's baked:** lightmaps with AO on the floors, walls and annex. People and placed equipment get their light from 570 light probes.
+  - **Repeatable:** Trainoro → Bake Lighting, 5–13 s on the RTX 3070: 3 lightmaps (256², 256², 128²), about 0.9 MB in the editor.
+  - **Fixed on the way:** the merged hall-kit / annex meshes had overlapping lightmap UVs (the annex had none). They now get fresh lightmap UVs when merged.
+  - **Look:** even, brighter sports lighting with soft bounce and AO instead of 4 bright pools (`Assets/Screenshots/m6_light_before.png` → `m6_light_after.png`, `m6_light_after_annex.png`).
+  - **Verified:** 204/204 EditMode tests; Play Mode 0 errors. Realtime lights left: the sun only.
+  - **Not measured:** phone fps / GPU. The expected gain is about 1.5 ms GPU, from the 2026-11-27 experiment: no point/spot lights −1.5 ms (*estimated* here). Re-bake after shell/annex rebuilds (KI-053).
 - 2026-12-02 **Calm music** ([AUD-002](Handoffs/AUD-002_CalmMusic.md), found by Codex, reviewed and integrated by Claude): 2 CC0 guitar tracks by Alex McCulloch (OpenGameArt; Claude checked the licence on the saved pages), −20 LUFS stereo, streamed Vorbis. They play in turn with 2 s fades at MUSIC Medium by default. 204/204 EditMode tests; Play Mode: music plays and switches tracks, 0 errors. **User listened and approved (2026-12-02)**; mix may be tuned later.
 - 2026-12-02 **Quiet mix: tap to listen** (Claude, DR-029, user request).
   - **Normal play:** the hall is silent except for UI sounds and music. The music is still missing: [AUD-002](Handoffs/AUD-002_CalmMusic.md) has been handed to Codex. The ambience loop is off.
@@ -78,7 +93,7 @@ _Last updated: 2026-12-02 (audio approved by the user: calm music + tap-to-liste
 - **M6 — Vertical slice (art)**: steps 1–7 done (equipment, characters, animations, hall kit, entrance annex; 5–7 via Codex). Sofa sitting fixed (KI-045). CHAR-003 sportswear + staff outfits done (Codex + Claude; club coaches Coach_B, performance coaches Coach_A). Phone check 2026-11-30 (measured): 60 fps steady, GPU 12.9 ms, 211–217 draw calls, Unity 195 MB. User found torn-looking clothes / scalp showing: texture side fixed (KI-047, KI-048), mesh side fixed by Codex (CHAR-004: hidden body removed, scalps painted), and characters no longer receive the low-res sun shadows that looked like tears (KI-049). Verified in Play Mode; phone check pending. Step 7 reception/changing room **done 2026-12-01** ([ART-003](Handoffs/ART-003_ReceptionAndChangingRoom.md)): built from `layout.json`; people enter and leave through the annex entrance. Step 8 (2026-12-01): members use the changing room; own locker / shoe-tying clips by Codex integrated ([ANIM-001](Handoffs/ANIM-001_ChangingRoomAnimations.md)). Audio system done with placeholders (DR-028); real sounds with Codex (AUD-001). Then lighting, device baseline.
 
 ## Next task
-0. Audio approved by the user 2026-12-02. Tune `Resources/SoundBank.asset` only if the user asks. Next M6 items: lighting, device baseline (phone check incl. audio CPU / memory).
+0. **M6 exit:** the user looks at the game on the phone (the new APK is installed) and approves the visual bar, or lists what to change. Still open in M6: UI polish (step 8). Then M7 (second hall EXP-001, sponsors SPON-001).
 1. **User (later):** phone check of ECO-001, M5 (SETTINGS, quality tiers, safe area), STAFF-002 and HAP-005 — fps with a full hall plus staff and bubbles (KI-038), tapping people with a finger.
 2. Phone check of the M6 characters **done 2026-11-30**: 60 fps steady, GPU 13.9 ms, Unity 209 MB (MobilePerformance.md). Next: **M6 step 6 hall kit**: Claude writes the Codex handoff.
 3. Commit (user asks).
@@ -109,6 +124,8 @@ _Last updated: 2026-12-02 (audio approved by the user: calm music + tap-to-liste
 ## Change log
 | Date | Summary |
 |---|---|
+| 2026-12-02 | M6 step 9 device baseline: 20-min soak 59.9 fps, GPU 11.9 ms (−2.2 ms from baked lighting), 206 MB, thermal 0, APK 59.8 MB |
+| 2026-12-02 | M6 step 8 lighting: baked LED panels + probes, realtime sun only; Trainoro → Bake Lighting; lightmap UV fix for merged meshes |
 | 2026-12-02 | AUD-002: 2 CC0 calm guitar tracks reviewed and integrated; music fade unit-tested; 204 EditMode tests |
 | 2026-12-02 | DR-029: tap a person/table to hear it, otherwise quiet; MUSIC setting + music player; AUD-002 calm music handed to Codex; 203 EditMode tests |
 | 2026-12-02 | AUD-001 sound set (Codex, own synthesis, CC0) reviewed, integrated (Update Audio → SoundBank); 200 EditMode tests |

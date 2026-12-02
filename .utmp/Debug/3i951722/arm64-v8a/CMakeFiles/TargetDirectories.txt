@@ -1,5 +1,0 @@
-/media/hsn548/c1672abb-e148-4b5c-9e64-f24aa94a8aa6/hsn/UnityProjects/TrainoroUnity/.utmp/Debug/3i951722/arm64-v8a/CMakeFiles/edit_cache.dir
-/media/hsn548/c1672abb-e148-4b5c-9e64-f24aa94a8aa6/hsn/UnityProjects/TrainoroUnity/.utmp/Debug/3i951722/arm64-v8a/CMakeFiles/rebuild_cache.dir
-/media/hsn548/c1672abb-e148-4b5c-9e64-f24aa94a8aa6/hsn/UnityProjects/TrainoroUnity/.utmp/Debug/3i951722/arm64-v8a/GameActivity/CMakeFiles/game.dir
-/media/hsn548/c1672abb-e148-4b5c-9e64-f24aa94a8aa6/hsn/UnityProjects/TrainoroUnity/.utmp/Debug/3i951722/arm64-v8a/GameActivity/CMakeFiles/edit_cache.dir
-/media/hsn548/c1672abb-e148-4b5c-9e64-f24aa94a8aa6/hsn/UnityProjects/TrainoroUnity/.utmp/Debug/3i951722/arm64-v8a/GameActivity/CMakeFiles/rebuild_cache.dir

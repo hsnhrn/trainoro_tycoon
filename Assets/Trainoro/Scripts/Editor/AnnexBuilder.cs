@@ -108,7 +108,7 @@ namespace Trainoro.EditorTools
             var entrance = Child(AnnexEntranceName, annex);
             entrance.localPosition = new Vector3(AnnexXMin + 0.6f, 0f, AnnexEntranceZ - 0.14f); // on the door mat
 
-            MergeByMaterial(visual.gameObject, "Annex", castShadows: true, addCollider: false);
+            MergeByMaterial(visual.gameObject, "Annex", castShadows: true, addCollider: false, lightmapUVs: true);
             foreach (var r in visual.GetComponentsInChildren<MeshRenderer>())
             {
                 var m = r.sharedMaterial;
