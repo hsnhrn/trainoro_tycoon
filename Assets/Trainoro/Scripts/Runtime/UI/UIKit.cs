@@ -203,6 +203,47 @@ namespace Trainoro
             sep.gameObject.AddComponent<LayoutElement>().preferredHeight = 2;
         }
 
+        /// <summary>One-line text field (TMP_InputField built in code): plain text, no rich-text tags.</summary>
+        public static TMP_InputField InputField(string name, Transform parent, float width, float height, int fontSize,
+                                                string placeholderText, int characterLimit)
+        {
+            var field = Img(name, parent, new Color(1f, 1f, 1f, 0.1f));
+            Size(field.gameObject, width, height);
+            var area = NewRect("TextArea", field.transform);
+            area.anchorMin = Vector2.zero; area.anchorMax = Vector2.one;
+            area.offsetMin = new Vector2(16, 6); area.offsetMax = new Vector2(-16, -6);
+            area.gameObject.AddComponent<RectMask2D>();
+            TMP_Text Stretch(TMP_Text t)
+            {
+                var r = t.rectTransform;
+                r.anchorMin = Vector2.zero; r.anchorMax = Vector2.one; r.offsetMin = r.offsetMax = Vector2.zero;
+                t.textWrappingMode = TextWrappingModes.NoWrap;
+                return t;
+            }
+            var placeholder = Stretch(Txt("Placeholder", area, fontSize, TextAnchor.MiddleLeft, FontStyle.Italic, Muted));
+            placeholder.text = placeholderText;
+            var text = Stretch(Txt("Text", area, fontSize, TextAnchor.MiddleLeft, FontStyle.Normal, Color.white));
+            text.richText = false;
+            var input = field.gameObject.AddComponent<TMP_InputField>();
+            input.targetGraphic = field;
+            input.textViewport = area;
+            input.textComponent = text;
+            input.placeholder = placeholder;
+            input.pointSize = fontSize;
+            input.characterLimit = characterLimit;
+            input.lineType = TMP_InputField.LineType.SingleLine;
+            input.richText = false;
+            return input;
+        }
+
+        /// <summary>A text field has the keyboard focus: keyboard hotkeys (pause, camera keys) must not fire.</summary>
+        public static bool IsTyping()
+        {
+            var es = EventSystem.current;
+            var go = es != null ? es.currentSelectedGameObject : null;
+            return go != null && go.TryGetComponent<TMP_InputField>(out var field) && field.isFocused;
+        }
+
         public static void Size(GameObject go, float w, float h)
         {
             var le = go.GetComponent<LayoutElement>();

@@ -39,7 +39,9 @@ namespace Trainoro
         const float CardSeconds = 8f;
         Club C => _sim.Club;
 
-        GameObject _window, _goal, _alert;
+        GameObject _window, _goal, _alert, _rename;
+        TMP_InputField _renameInput;
+        TMP_Text _renameError;
         TMP_Text _alertText;
         bool _alertWanted, _alertShown;
         Action _alertAction;
@@ -74,6 +76,7 @@ namespace Trainoro
             BuildGoalWidget(root);
             BuildAlert(root);
             BuildWindow(root);
+            BuildRename(root);
             BuildCard(root);
             _window.SetActive(false);
             if (life != null) life.PersonTapped += OnPersonTapped;
@@ -86,6 +89,7 @@ namespace Trainoro
             C.ContractRenewed += OnContractRenewed;
             SubscribeSponsors(true);
             SponsorBannerView.Attach(C);
+            ClubSignView.Attach(C); // SITE-001: the club's name on the sign by the car park
             SponsorVisibility.Attach(C); // DR-035: every sponsor on walls and separator boards
             if (_sim.MainFacility != null) _sim.MainFacility.Changed += MarkGoalDirty;
             if (_hud != null && _hud.build != null) _hud.build.StateChanged += OnBuildStateChanged;
@@ -268,6 +272,63 @@ namespace Trainoro
         public void Close()
         {
             if (_window != null) _window.SetActive(false);
+            if (_rename != null) _rename.SetActive(false);
+        }
+
+        // ------------------------------------------------------------------ Club name (SITE-001 sign)
+
+        void BuildRename(Transform root)
+        {
+            var shade = Img("RenameClub", root, new Color(0f, 0f, 0f, 0.6f));
+            _rename = shade.gameObject;
+            var srt = shade.rectTransform;
+            srt.anchorMin = Vector2.zero; srt.anchorMax = Vector2.one; srt.offsetMin = srt.offsetMax = Vector2.zero;
+
+            // Upper half of the screen: the phone keyboard covers the lower half.
+            var panel = Img("Panel", shade.transform, new Color(PanelBg.r, PanelBg.g, PanelBg.b, 1f));
+            Place(panel.rectTransform, new Vector2(0.5f, 1f), new Vector2(0.5f, 1f), new Vector2(0f, -90f), new Vector2(720, 0));
+            VerticalPanel(panel, 30, 14);
+            var title = SingleLine(Txt("Title", panel.transform, 30, TextAnchor.MiddleLeft, FontStyle.Bold, Color.white));
+            title.text = "Club name";
+            Txt("Body", panel.transform, 20, TextAnchor.UpperLeft, FontStyle.Normal, Muted).text =
+                $"Shown in the top bar, on the sign by the car park and in the league table ({ClubNames.MinLength}–{ClubNames.MaxLength} characters).";
+
+            _renameInput = InputField("NameField", panel.transform, 660, 64, 26, ClubNames.Default, ClubNames.MaxLength);
+            _renameInput.onSubmit.AddListener(_ => SaveRename());
+
+            _renameError = Txt("Error", panel.transform, 18, TextAnchor.MiddleLeft, FontStyle.Normal, Negative);
+
+            var row = Row("Buttons", panel.transform, 16);
+            row.childAlignment = TextAnchor.MiddleRight;
+            NewRect("Spacer", row.transform).gameObject.AddComponent<LayoutElement>().flexibleWidth = 1;
+            var cancel = Btn("Cancel", row.transform, "Cancel", 22, ButtonDark, () => _rename.SetActive(false), out _, Sfx.UiBack);
+            Size(cancel.gameObject, 180, 64);
+            var ok = Btn("Save", row.transform, "Save", 22, Accent, SaveRename, out _, null);
+            Size(ok.gameObject, 180, 64);
+            _rename.SetActive(false);
+        }
+
+        void ShowRename()
+        {
+            _renameInput.text = C.Name;
+            _renameError.text = "";
+            _rename.SetActive(true);
+            _rename.transform.SetAsLastSibling();
+            _renameInput.ActivateInputField(); // opens the phone keyboard
+        }
+
+        void SaveRename()
+        {
+            if (!_rename.activeSelf) return;
+            if (!C.Rename(_renameInput.text))
+            {
+                ClubAudio.Ui(Sfx.UiError);
+                _renameError.text = $"Use {ClubNames.MinLength}–{ClubNames.MaxLength} characters.";
+                return;
+            }
+            ClubAudio.Ui(Sfx.UiConfirm);
+            _rename.SetActive(false);
+            Toast($"Your club is now called {C.Name}");
         }
 
         // ------------------------------------------------------------------ Person card (HAP-005)
@@ -502,8 +563,12 @@ namespace Trainoro
             NewRect("Spacer", header.transform).gameObject.AddComponent<LayoutElement>().flexibleWidth = 1;
             var close = Btn("Close", header.transform, "X", 22, ButtonDark, Close, out _, Sfx.UiBack);
             Size(close.gameObject, 48, 48);
-            // Reputation · wages · money on their own line (the header row has no room for them).
-            _subtitle = SingleLine(Txt("Subtitle", rt, 18, TextAnchor.MiddleLeft, FontStyle.Normal, Muted));
+            // Club name · reputation · wages · money on their own line (the header row has no room for them), with Rename.
+            var sub = Row("SubtitleRow", rt, 12);
+            _subtitle = SingleLine(Txt("Subtitle", sub.transform, 18, TextAnchor.MiddleLeft, FontStyle.Normal, Muted));
+            _subtitle.gameObject.AddComponent<LayoutElement>().flexibleWidth = 1;
+            var rename = Btn("Rename", sub.transform, "Rename", 18, ButtonDark, ShowRename, out _);
+            Size(rename.gameObject, 130, 44);
             Separator(rt);
 
             _content = NewRect("Content", rt);
@@ -525,7 +590,7 @@ namespace Trainoro
                 Destroy(child);
             }
             int money = _sim.Ledger.Money;
-            _subtitle.text = $"Reputation <color=#{Hex(Gold)}>{C.Reputation:0}</color> ({Club.ReputationTitle(C.Reputation)})   ·   " +
+            _subtitle.text = $"<color=#FFFFFF><b>{C.Name}</b></color>   ·   Reputation <color=#{Hex(Gold)}>{C.Reputation:0}</color> ({Club.ReputationTitle(C.Reputation)})   ·   " +
                              $"Wages ${C.DailyWages:N0}/day   ·   <color=#{Hex(money < 0 ? Negative : Gold)}>${money:N0}</color>";
             switch (_tab)
             {
@@ -753,7 +818,7 @@ namespace Trainoro
                 var row = NewRow(34f);
                 var col = us ? Accent : Color.white;
                 Cell(row, $"{i + 1}", 40, 17, FontStyle.Bold, i < 2 ? Positive : i >= sorted.Count - 2 ? Negative : col);
-                Cell(row, us ? "Your club" : r.Name, 320, 17, us ? FontStyle.Bold : FontStyle.Normal, col);
+                Cell(row, us ? C.Name : r.Name, 320, 17, us ? FontStyle.Bold : FontStyle.Normal, col);
                 Cell(row, $"{st.Played}", 60, 17, FontStyle.Normal, col);
                 Cell(row, $"{st.Won}", 60, 17, FontStyle.Normal, col);
                 Cell(row, $"{st.Lost}", 60, 17, FontStyle.Normal, col);

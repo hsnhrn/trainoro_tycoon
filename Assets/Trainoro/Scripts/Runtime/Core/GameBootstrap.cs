@@ -112,7 +112,7 @@ namespace Trainoro
             if (ui != null) ui.quality = quality;
 
             // KI-009: Continue / New game. The clock waits until the player chooses.
-            bool showStart = showStartScreen && !_skipStartScreenOnce;
+            bool showStart = showStartScreen && (!_skipStartScreenOnce || !LoadedSave); // a new club always asks for its name
             _skipStartScreenOnce = false;
             var start = gameObject.AddComponent<StartScreenUI>();
             start.Bind(this, showStart);

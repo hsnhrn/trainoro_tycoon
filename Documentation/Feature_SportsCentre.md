@@ -10,7 +10,7 @@ The club should feel like part of a real place, not a box floating in grey. The 
   - 20 marked bays in two rows with an aisle at x −29, and kerbs.
   - 12 static parked cars.
   - Moving cars drive in from the road, park in a free bay for 40–120 s, then back out and leave: 2 at once on High, 1 on Medium, none on Low.
-- **Club sign** at the car-park gate: "TRAINORO TTC" / "TABLE TENNIS · BADMINTON" (fixed text for now).
+- **Club sign** at the car-park gate: the club's own name (CLUB → Rename; default "Trainoro TTC", upper case, `ClubSignView`) / "TABLE TENNIS · BADMINTON".
 - **Entrance canopy** over the annex door, and a **glass link** between the club and the neighbour wing.
 - **Neighbour wing (badminton):** x ±11, z 9…27, height 7 m, with its door on the west wall at z 12.
   - 2 badminton courts (13.4 × 6.1 m lines, posts, nets) and 2 benches.
@@ -46,7 +46,6 @@ The focus bounds widened to x −32…12, z −14…25, so you can pan to the ca
 
 ## Not done / limits
 - **Lighting baked** 2026-12-03 after the ART-005 models (KI-062 fixed): 3 lightmaps 256², 1.3 MB in the editor, 738 probes.
-- The sign text is fixed, not the club's own name (the save has no club name field yet).
 - **Art (ART-005, Codex, integrated 2026-12-03):** low-poly cars (3 shapes, red/blue/silver), broadleaf and conifer trees, hedge segments, lamp posts, a canopy, a sign, the glass link, a bike rack, benches, badminton nets, a racket and a shuttle. Tiled textures cover the façade, roofs, asphalt, paving, grass and the court floor. Without the files the builder falls back to the blockout shapes.
 - No pedestrians walking from the car park (the plan made them optional).
 - The badminton players use the table-tennis forehand clip (optional ANIM-002 later).

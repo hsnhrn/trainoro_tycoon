@@ -80,6 +80,8 @@ namespace Trainoro.Simulation
     {
         public ClubSettings Settings { get; }
         public SimRandom Rng { get; }
+        /// <summary>The player's club name (sign, league table); <see cref="ClubNames.Default"/> until renamed.</summary>
+        public string Name { get; private set; } = ClubNames.Default;
         public float Reputation { get; private set; }
         public ReputationBreakdown LastReputation { get; private set; }
         public IReadOnlyList<Coach> Coaches => _coaches;
@@ -587,12 +589,24 @@ namespace Trainoro.Simulation
             Changed?.Invoke();
         }
 
+        /// <summary>Renames the club; false (nothing changes) when <see cref="ClubNames.Clean"/> rejects the name.</summary>
+        public bool Rename(string raw)
+        {
+            string clean = ClubNames.Clean(raw);
+            if (clean == null) return false;
+            if (clean == Name) return true;
+            Name = clean;
+            Changed?.Invoke();
+            return true;
+        }
+
         // ---------------------------------------------------------------- Save / load
 
         internal ClubSaveData ToSaveData()
         {
             var d = new ClubSaveData
             {
+                name = Name,
                 reputation = Reputation,
                 rngState = Rng.State,
                 nextId = _nextId,
@@ -612,6 +626,7 @@ namespace Trainoro.Simulation
         {
             _hall = hall;
             _coaches.Clear(); _coachCandidates.Clear(); _players.Clear(); _playerCandidates.Clear();
+            Name = ClubNames.Clean(d.name) ?? ClubNames.Default; // older saves have no name
             Reputation = Mathf.Clamp(d.reputation, 0f, 100f);
             Rng.Restore(d.rngState);
             GoalIndex = Math.Max(0, d.goalIndex);

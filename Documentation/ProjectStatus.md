@@ -1,10 +1,24 @@
 # Project Status
-_Last updated: 2026-12-03 (SITE-001 sports centre blockout, DR-037)_
+_Last updated: 2026-12-03 (club name: asked at New game, shown in the top bar, on the sign and in the league)_
 
 **Phase:** 4 (vertical slice) done → 5 — Production (M7 next)
 **Milestone:** M0 partial · M1–M3b done · M4 done (core loop complete) · ECO-001 done · **M5 — Mobile prototype done** (UI-003 moved later) · STAFF-002 done · HAP-003 done · HAP-005 done · HAP-006 done · **M6 — Vertical slice done 2026-12-02** (visual bar approved on the phone) · **M7 in progress**: SPON-001 sponsors done · SYS-004 league phase A + tournaments done · SPON-002 sponsor market done · CHAR-006 shirt print done · BUILD-004 court add-ons done · SITE-001 sports centre blockout done
 
 ## Done
+- 2026-12-03 **Club name: your own name on the sign** (Claude, user request; DR-037 follow-up).
+  - **How:** CLUB → **Rename** (next to the subtitle) opens a "Club name" dialog. Type 2–24 characters and press Save (or Enter). Line breaks become spaces, angle brackets are removed (no rich-text tags), and extra spaces are collapsed.
+  - **Shows on:** the club sign by the car park (upper case, auto-sized), the CLUB subtitle and our row in the league table. The top bar's "TRAINORO TTC" stays as the game title.
+  - **Save:** a new `name` field in the club save; older saves load as "Trainoro TTC" (no version bump).
+  - **Typing:** while the text field has focus, the camera keys and Space (pause) are ignored.
+  - **Verified:**
+    - EditMode 261/261 (3 new `ClubNameTests`);
+    - Play Mode on the user's save (backed up and restored byte-for-byte afterwards): renamed to "  Harbour   Spin Club " → "Harbour Spin Club" on the sign, in the subtitle and in the league table, checked by screenshot; 0 errors or warnings.
+  - **New game asks for the name (user request, same day):** a new club (first launch or after New game) stops on the start screen with "First, name your club:", a text field and START. START refuses names outside 2–24 characters with a red message; the name is saved at once. New game used to skip the start screen; a new club now always shows it.
+    - **Top bar:** shows the club's name in upper case instead of "TRAINORO TTC"; long names wrap to two lines (16–24 pt).
+    - **Continue screen:** the summary starts with the club's name. The big "TRAINORO TTC" heading stays as the game title.
+    - `UIKit.InputField` builds the text field for both the start screen and Rename.
+    - **Verified:** EditMode 261/261; Play Mode on a copy of the user's saves (all four files restored byte-for-byte): New game → name screen at day 1 with the clock paused; an empty name is refused; "Riverside Spin" → START → the clock runs, the top bar reads RIVERSIDE SPIN and the save file holds the name; a 24-character name wraps in the top bar; the Continue screen shows the club's name; all checked by screenshot; 0 errors or warnings.
+  - **Not verified:** the phone keyboard (the dialogs sit at the top of the screen so the keyboard shouldn't cover them, *not tested on a device*).
 - 2026-12-03 **SITE-001: sports centre around the club (blockout)** (Claude, DR-037, [Feature_SportsCentre.md](Feature_SportsCentre.md); the user chose a sports centre next door, decoration only, a real façade with near walls cut away, and a Claude blockout first, then Codex).
   - **What's there:**
     - a badminton wing north of the hall (2 courts, singles played while you look in);
@@ -22,7 +36,7 @@ _Last updated: 2026-12-03 (SITE-001 sports centre blockout, DR-037)_
   - **Not done:**
     - ~~lighting bake~~ done later the same day (KI-062 fixed);
     - phone check;
-    - the sign shows fixed text, not the club's name.
+    - ~~the sign shows fixed text, not the club's name~~ (done the same day: CLUB → Rename).
   - **ART-005 integrated (same day):** Codex's 16 models and 6 textures replace the blockout ([review](Handoffs/ART-005_SportsCentreExterior.md)).
     - Textured façade, roofs, ground and court floor.
     - 3 car shapes, trees, hedges, lamps, canopy, sign, glass link, bike rack, benches, nets.
@@ -187,7 +201,7 @@ _Last updated: 2026-12-03 (SITE-001 sports centre blockout, DR-037)_
 
 ## Next task
 -1. **SITE-001:**
-    - **User:** check on the phone how it looks (camera pan to the car park and the badminton wing) and how it performs.
+    - User approved the look ("looks good", 2026-12-03). Still open: a measured phone run (fps, draw calls) for the badminton view.
 0. **User:** play the league on your save (Regional) and look at the squad shirts; give feedback on balance. Then Claude: phone check (draw calls, shirt print readability).
 0b. **LOC-001 paused** (user): resume later with A2 (REGION window, hall switcher, 3D rebinding, coach lending UI, bootstrap hall factory), then A3. The A1 simulation is in the code and tested; the game plays as before because no hall factory is set.
 1. **User (later):** phone check of ECO-001, M5 (SETTINGS, quality tiers, safe area), STAFF-002 and HAP-005 — fps with a full hall plus staff and bubbles (KI-038), tapping people with a finger.
@@ -219,6 +233,7 @@ _Last updated: 2026-12-03 (SITE-001 sports centre blockout, DR-037)_
 ## Change log
 | Date | Summary |
 |---|---|
+| 2026-12-03 | User on SITE-001 + ART-005 (cc6babd): "looks good". Device fps / draw calls not measured |
 | 2026-12-03 | Lighting re-baked for SITE-001 (KI-062 fixed: 3 × 256² lightmaps, 1.3 MB editor, 738 probes) |
 | 2026-12-03 | ART-005 Codex site art reviewed + integrated (16 models, 6 tiled textures, racket/shuttle prefabs); editor draw calls +18 play view / +61 badminton view; EditMode 258/258 + Play Mode |
 | 2026-12-03 | SITE-001 sports centre blockout: badminton wing with players, car park with moving cars, road, trees, sign, façade cutaway; DR-037; KI-061 fixed; editor draw calls +15 play view / +58 badminton view; EditMode 258/258 + Play Mode; bake pending (KI-062); ART-005 handoff |

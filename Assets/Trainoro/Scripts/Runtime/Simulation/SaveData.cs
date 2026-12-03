@@ -37,6 +37,8 @@ namespace Trainoro.Simulation
     [Serializable]
     public class ClubSaveData
     {
+        /// <summary>The club's name (empty in saves before the club sign: the default name is used).</summary>
+        public string name;
         public float reputation;
         public uint rngState;
         public int nextId = 1;

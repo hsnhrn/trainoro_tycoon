@@ -15,6 +15,8 @@ namespace Trainoro
         GameBootstrap _boot;
         GameObject _start, _confirm;
         TMP_Text _confirmBody;
+        TMP_InputField _nameInput; // new club only: the player names the club before START
+        TMP_Text _nameError;
         float _speedBefore = 1f;
 
         public static StartScreenUI Instance { get; private set; }
@@ -33,6 +35,7 @@ namespace Trainoro
             _confirm.SetActive(false);
             _start.SetActive(showStart);
             if (showStart) Pause();
+            if (showStart && _nameInput != null) _nameInput.ActivateInputField(); // opens the phone keyboard
         }
 
         void OnDestroy() { if (Instance == this) Instance = null; }
@@ -55,7 +58,11 @@ namespace Trainoro
             srt.anchorMin = Vector2.zero; srt.anchorMax = Vector2.one; srt.offsetMin = srt.offsetMax = Vector2.zero; // blocks the hall behind it
 
             var panel = Img("Panel", shade.transform, new Color(PanelBg.r, PanelBg.g, PanelBg.b, 1f));
-            Place(panel.rectTransform, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(760, 0));
+            bool fresh = !_boot.LoadedSave;
+            if (fresh) // top of the screen: the phone keyboard covers the lower half while the name is typed
+                Place(panel.rectTransform, new Vector2(0.5f, 1f), new Vector2(0.5f, 1f), new Vector2(0f, -40f), new Vector2(760, 0));
+            else
+                Place(panel.rectTransform, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(760, 0));
             VerticalPanel(panel, 36, 16);
 
             var title = SingleLine(Txt("Title", panel.transform, 56, TextAnchor.MiddleCenter, FontStyle.Bold, Accent));
@@ -67,7 +74,15 @@ namespace Trainoro
 
             var sim = _boot.Simulation;
             var info = Txt("Club", panel.transform, 22, TextAnchor.MiddleCenter, FontStyle.Normal, Color.white);
-            info.text = _boot.LoadedSave ? ClubSummary(sim) : "Welcome! Build your own table tennis club, from one table to an academy.";
+            info.text = fresh ? "Welcome! Build your own table tennis club, from one table to an academy.\n<b>First, name your club:</b>"
+                              : ClubSummary(sim);
+            if (fresh)
+            {
+                _nameInput = InputField("ClubName", panel.transform, 680, 68, 28, "Your club's name", ClubNames.MaxLength);
+                _nameInput.onSubmit.AddListener(_ => StartNamedClub());
+                _nameError = Txt("NameError", panel.transform, 18, TextAnchor.MiddleCenter, FontStyle.Normal, Negative);
+                _nameError.text = "";
+            }
 
             var row = Row("Buttons", panel.transform, 20);
             row.childAlignment = TextAnchor.MiddleCenter;
@@ -75,23 +90,39 @@ namespace Trainoro
             {
                 var cont = Btn("Continue", row.transform, "CONTINUE", 28, Accent, Continue, out _, Sfx.UiConfirm);
                 Size(cont.gameObject, 300, 80);
-                var fresh = Btn("NewGame", row.transform, "NEW GAME", 24, ButtonDark, ShowConfirm, out _);
-                Size(fresh.gameObject, 240, 80);
+                var newGame = Btn("NewGame", row.transform, "NEW GAME", 24, ButtonDark, ShowConfirm, out _);
+                Size(newGame.gameObject, 240, 80);
             }
             else
             {
-                var go = Btn("Start", row.transform, "START", 28, Accent, Continue, out _, Sfx.UiConfirm);
+                var go = Btn("Start", row.transform, "START", 28, Accent, StartNamedClub, out _, null);
                 Size(go.gameObject, 300, 80);
             }
         }
 
-        /// <summary>"Day 2624 · $1,675,984 · Reputation 76 (International) · 16 members".</summary>
+        /// <summary>"Harbour Spin Club: day 2624 · $1,675,984 · Reputation 76 (International) · 16 members".</summary>
         public static string ClubSummary(ClubSimulation sim)
         {
             int members = 0;
             foreach (var f in sim.Facilities) members += f.Members;
-            return $"Your club: day {sim.Day:N0}  ·  <color=#{Hex(Gold)}>${sim.Ledger.Money:N0}</color>  ·  " +
+            return $"<b>{sim.Club.Name}</b>: day {sim.Day:N0}  ·  <color=#{Hex(Gold)}>${sim.Ledger.Money:N0}</color>  ·  " +
                    $"reputation {sim.Club.Reputation:0} ({Club.ReputationTitle(sim.Club.Reputation)})  ·  {members} member{(members == 1 ? "" : "s")}";
+        }
+
+        /// <summary>New club: START only once the name is valid; the name is saved at once.</summary>
+        void StartNamedClub()
+        {
+            if (!_start.activeSelf) return;
+            if (!_boot.Simulation.Club.Rename(_nameInput.text))
+            {
+                ClubAudio.Ui(Sfx.UiError);
+                _nameError.text = $"Enter a club name ({ClubNames.MinLength}–{ClubNames.MaxLength} characters).";
+                _nameInput.ActivateInputField();
+                return;
+            }
+            ClubAudio.Ui(Sfx.UiConfirm);
+            _boot.Save();
+            Continue();
         }
 
         void Continue()

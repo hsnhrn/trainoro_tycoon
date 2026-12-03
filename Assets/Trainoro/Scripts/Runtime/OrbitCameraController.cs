@@ -153,7 +153,7 @@ namespace Trainoro
         void HandleKeyboard(float dt)
         {
             var kb = Keyboard.current;
-            if (kb == null) return;
+            if (kb == null || UIKit.IsTyping()) return;
             Vector2 move = Vector2.zero;
             if (kb.wKey.isPressed) move.y += 1f;
             if (kb.sKey.isPressed) move.y -= 1f;

@@ -51,7 +51,7 @@ namespace Trainoro
         static readonly float[] Speeds = { 0f, 1f, 2f, 4f };
         static readonly string[] SpeedLabels = { "II", "1x", "2x", "4x" };
 
-        TMP_Text _money, _net, _day, _rep, _title, _subtitle, _desc, _statLabels, _statValues, _nextTitle, _nextBody, _upgradeLabel, _toast;
+        TMP_Text _brand, _money, _net, _day, _rep, _title, _subtitle, _desc, _statLabels, _statValues, _nextTitle, _nextBody, _upgradeLabel, _toast;
         TMP_Text _memberHappyValue, _visitorHappyValue, _factorLabels, _factorValues, _memberFeeValue, _visitPriceValue;
         TMP_Text _maintLabel, _maintValue, _admitValue;
         Image _maintImage;
@@ -146,7 +146,7 @@ namespace Trainoro
             {
                 if (kb.escapeKey.wasPressedThisFrame && _settings != null && _settings.activeSelf) { _settings.SetActive(false); return; }
                 if (kb.escapeKey.wasPressedThisFrame && (build == null || !build.IsActive)) _panel.SetActive(false);
-                if (kb.spaceKey.wasPressedThisFrame) _clock.SetSpeed(_clock.IsPaused ? 1f : 0f);
+                if (kb.spaceKey.wasPressedThisFrame && !IsTyping()) _clock.SetSpeed(_clock.IsPaused ? 1f : 0f);
             }
 
             if (build != null && build.IsActive) return;
@@ -220,6 +220,7 @@ namespace Trainoro
         void Refresh()
         {
             if (_money == null) return;
+            if (_brand.text != _sim.Club.Name) _brand.text = _sim.Club.Name;
 
             int money = _sim.Ledger.Money;
             _money.text = $"${money:N0}";
@@ -378,9 +379,14 @@ namespace Trainoro
             h.childControlWidth = h.childControlHeight = true;
             h.childForceExpandWidth = h.childForceExpandHeight = false;
 
-            var brand = Txt("Brand", bar, 24, TextAnchor.MiddleLeft, FontStyle.Bold, Accent);
-            brand.text = "TRAINORO TTC";
-            Size(brand.gameObject, 200, 44);
+            // The club's own name: one line at 24 pt, long names wrap to two lines (down to 16 pt) instead of shrinking.
+            _brand = Txt("Brand", bar, 24, TextAnchor.MiddleLeft, FontStyle.Bold, Accent);
+            _brand.fontStyle |= FontStyles.UpperCase;
+            _brand.textWrappingMode = TextWrappingModes.Normal;
+            _brand.overflowMode = TextOverflowModes.Truncate;
+            _brand.enableAutoSizing = true; _brand.fontSizeMin = 16; _brand.fontSizeMax = 24;
+            _brand.lineSpacing = -20;
+            Size(_brand.gameObject, 250, 48);
 
             _money = Txt("Money", bar, 30, TextAnchor.MiddleLeft, FontStyle.Bold, Gold);
             Size(_money.gameObject, 200, 44);
