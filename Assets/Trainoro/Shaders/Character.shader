@@ -3,6 +3,11 @@
 // Tint = the baked role atlases' rule (CharacterBuilder): keep the fabric's shading (value), take the colour's hue and
 // saturation; done in sRGB so colours match the old atlases. Lighting: URP Blinn-Phong (main + additional lights,
 // clustered or not), no received shadows (KI-049), alpha clip for hair cards, two-sided.
+// CHAR-006 / DR-035: squad kits print the Title sponsor on the chest. _PrintRect = that design's UV rect (u0, v0, u1, v1),
+// _PrintRot = quarter turns CCW of the text in UV. Codex's B print area fills that rect exactly, so the shader uses the
+// rect (on main-colour cloth only) and the game copy of the mask has no B: ASTC encodes RGB together, and B's hard edge
+// left a visible outline in the R tint. The name comes from the
+// global sponsor atlas (_SponsorLogoTex, slot _SponsorLogoUV = x, y, w, h; w = 0 → no print), set by SponsorVisibility.
 Shader "Trainoro/Character"
 {
     Properties
@@ -13,6 +18,9 @@ Shader "Trainoro/Character"
         _ClothColor("Cloth colour", Color) = (0.95, 0.45, 0.1, 1)
         _ClothColor2("Second cloth colour", Color) = (1, 1, 1, 1)
         _Cutoff("Alpha cutoff", Range(0, 1)) = 0.5
+        _PrintRect("Sponsor print rect (u0 v0 u1 v1)", Vector) = (0, 0, 0, 0)
+        _PrintRot("Sponsor print quarter turns CCW", Float) = 0
+        _PrintColor("Sponsor print colour", Color) = (1, 1, 1, 1)
     }
 
     SubShader
@@ -25,6 +33,8 @@ Shader "Trainoro/Character"
 
         TEXTURE2D(_BaseMap);   SAMPLER(sampler_BaseMap);
         TEXTURE2D(_ClothMask); SAMPLER(sampler_ClothMask);
+        TEXTURE2D(_SponsorLogoTex); SAMPLER(sampler_SponsorLogoTex);
+        float4 _SponsorLogoUV; // global
 
         CBUFFER_START(UnityPerMaterial)
             float4 _BaseMap_ST;
@@ -32,6 +42,9 @@ Shader "Trainoro/Character"
             half4 _ClothColor;
             half4 _ClothColor2;
             half _Cutoff;
+            float4 _PrintRect;
+            float _PrintRot;
+            half4 _PrintColor;
         CBUFFER_END
         ENDHLSL
 
@@ -92,6 +105,22 @@ Shader "Trainoro/Character"
                 return HsvToRgb(half3(t.x, lerp(f.y, t.y, 0.85h), saturate(f.z * (0.55h + t.z * 0.6h))));
             }
 
+            // Sponsor name alpha at this uv (0 outside the print rect or with no title sponsor). No divergent branch before
+            // the sample: st is affine in uv, so its gradients stay correct right up to the rect edge (an early return
+            // there left helper pixels with garbage derivatives → blurred mips as speckles along the edges).
+            half SponsorPrint(float2 uv)
+            {
+                float2 size = max(_PrintRect.zw - _PrintRect.xy, 1e-5);
+                float2 p = (uv - _PrintRect.xy) / size;
+                int r = (int)round(_PrintRot) & 3;
+                float2 st = r == 0 ? p : r == 1 ? float2(p.y, 1.0 - p.x) : r == 2 ? 1.0 - p : float2(1.0 - p.y, p.x);
+                float2 a = _SponsorLogoUV.xy + saturate(st) * _SponsorLogoUV.zw;
+                half v = SAMPLE_TEXTURE2D_GRAD(_SponsorLogoTex, sampler_SponsorLogoTex, a, ddx(st) * _SponsorLogoUV.zw, ddy(st) * _SponsorLogoUV.zw).r;
+                // Outside the rect min(st, 1 - st) < 0 → 0; the outer 8 % fade out so the slot border never shows.
+                float2 edge = saturate(min(st, 1.0 - st) * 12.5);
+                return v * edge.x * edge.y;
+            }
+
             half4 Frag(Varyings i, FRONT_FACE_TYPE face : FRONT_FACE_SEMANTIC) : SV_Target
             {
                 UNITY_SETUP_INSTANCE_ID(i);
@@ -99,6 +128,9 @@ Shader "Trainoro/Character"
                 clip(c.a - _Cutoff);
 
                 half2 m = SAMPLE_TEXTURE2D(_ClothMask, sampler_ClothMask, i.uv).rg;
+                // Uniform condition (material + global), so the sample inside keeps valid derivatives.
+                half ink = 0.0h;
+                if (_PrintRect.z > _PrintRect.x && _SponsorLogoUV.z > 0.0) ink = SponsorPrint(i.uv);
                 if (m.r + m.g > 0.004h)
                 {
                     half3 srgb = LinearToSRGB(c.rgb);
@@ -106,6 +138,8 @@ Shader "Trainoro/Character"
                     srgb = lerp(srgb, TintFabric(srgb, _ClothColor2.rgb), m.g);
                     c.rgb = SRGBToLinear(srgb);
                 }
+                // Ink (main-colour cloth only) replaces the fabric colour; lighting below still shades the folds.
+                c.rgb = lerp(c.rgb, _PrintColor.rgb * 0.85h, ink * step(0.5h, m.r));
 
                 half3 n = normalize(i.normalWS) * (IS_FRONT_VFACE(face, 1.0h, -1.0h));
 

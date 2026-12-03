@@ -20,6 +20,12 @@ namespace Trainoro
     public sealed class SponsorVisibility : MonoBehaviour
     {
         const int AtlasW = 512, AtlasH = 1024, Rows = 16, HiddenLayer = 31;
+        /// <summary>The last atlas row holds the shirt print: the Title name in white on black in a 3:1 slot at its left (CHAR-006). The row above stays black as a filtering margin, so sponsors use rows 0–13.</summary>
+        const int ShirtRow = Rows - 1;
+        const float ShirtSlotWidth = 3f; // atlas units (a row is 8 × 1)
+        static readonly int LogoTexId = Shader.PropertyToID("_SponsorLogoTex"), LogoUVId = Shader.PropertyToID("_SponsorLogoUV");
+        /// <summary>Atlas UV (x, y, w, h) of the shirt slot, read by Trainoro/Character's squad kits.</summary>
+        public static readonly Vector4 ShirtSlotUV = new Vector4(0f, 0f, ShirtSlotWidth / 8f, 1f / Rows);
         static readonly Color[] Palette =
         {
             new Color(0.70f, 0.08f, 0.10f), new Color(0.10f, 0.30f, 0.70f), new Color(0.08f, 0.45f, 0.20f), new Color(0.90f, 0.45f, 0.05f),
@@ -77,8 +83,10 @@ namespace Trainoro
         {
             var sponsors = new List<Sponsor>(_club.Sponsors.Active);
             if (_renderer == null) CreateRenderer();
-            if (sponsors.Count == 0) { _renderer.enabled = false; return; }
-            RenderAtlas(sponsors);
+            if (sponsors.Count == 0) { _renderer.enabled = false; SetShirtPrint(null); return; }
+            var title = sponsors.Find(x => x.Category == SponsorCategory.Title);
+            RenderAtlas(sponsors, title);
+            SetShirtPrint(title);
 
             var v = new List<Vector3>(); var uv = new List<Vector2>(); var tris = new List<int>();
             BuildWallSigns(sponsors, v, uv, tris);
@@ -105,7 +113,14 @@ namespace Trainoro
         }
 
         /// <summary>One row per sponsor: its colour with the name in white. A hidden camera renders it once.</summary>
-        void RenderAtlas(List<Sponsor> sponsors)
+        /// <summary>Squad shirts print the Title sponsor (globals, so no kit material is changed at runtime).</summary>
+        void SetShirtPrint(Sponsor title)
+        {
+            Shader.SetGlobalTexture(LogoTexId, _atlas != null ? (Texture)_atlas : Texture2D.blackTexture);
+            Shader.SetGlobalVector(LogoUVId, title != null && _atlas != null ? ShirtSlotUV : Vector4.zero);
+        }
+
+        void RenderAtlas(List<Sponsor> sponsors, Sponsor title)
         {
             if (_atlas == null)
             {
@@ -119,7 +134,7 @@ namespace Trainoro
             var unlit = Shader.Find("Universal Render Pipeline/Unlit");
             var temp = new List<Object>();
             float rowH = 1f, width = rowH * AtlasW / (AtlasH / (float)Rows); // 8 units wide per 1 unit row
-            for (int i = 0; i < sponsors.Count && i < Rows; i++)
+            for (int i = 0; i < sponsors.Count && i < ShirtRow - 1; i++)
             {
                 var s = sponsors[i];
                 _row[s.Id] = i;
@@ -139,6 +154,31 @@ namespace Trainoro
                 var t = tgo.AddComponent<TextMeshPro>();
                 t.rectTransform.sizeDelta = new Vector2(width * 0.84f, rowH * 0.7f); // margin so long names never touch the board edge
                 t.text = s.Name.ToUpperInvariant();
+                t.fontStyle = FontStyles.Bold;
+                t.alignment = TextAlignmentOptions.Center;
+                t.color = Color.white;
+                t.enableAutoSizing = true; t.fontSizeMin = 1f; t.fontSizeMax = 9f;
+                t.textWrappingMode = TextWrappingModes.NoWrap;
+            }
+            if (title != null)
+            {
+                float y = (Rows / 2f - ShirtRow - 0.5f) * rowH, x = -width / 2f + ShirtSlotWidth / 2f;
+                var bg = GameObject.CreatePrimitive(PrimitiveType.Quad);
+                Object.Destroy(bg.GetComponent<Collider>());
+                bg.layer = HiddenLayer;
+                bg.transform.SetParent(root.transform, false);
+                // Black under the slot and the row above it, so filtering and mips only ever blend black into the slot.
+                bg.transform.localPosition = new Vector3(0f, y + rowH / 2f, 1f);
+                bg.transform.localScale = new Vector3(width, rowH * 2f, 1f);
+                var m = new Material(unlit); m.SetColor("_BaseColor", Color.black); temp.Add(m);
+                bg.GetComponent<MeshRenderer>().sharedMaterial = m;
+
+                var tgo = new GameObject("ShirtName") { layer = HiddenLayer };
+                tgo.transform.SetParent(root.transform, false);
+                tgo.transform.localPosition = new Vector3(x, y, 0.5f);
+                var t = tgo.AddComponent<TextMeshPro>();
+                t.rectTransform.sizeDelta = new Vector2(ShirtSlotWidth * 0.86f, rowH * 0.62f); // margin inside the chest band
+                t.text = title.Name.ToUpperInvariant();
                 t.fontStyle = FontStyles.Bold;
                 t.alignment = TextAlignmentOptions.Center;
                 t.color = Color.white;
@@ -237,6 +277,7 @@ namespace Trainoro
 
         void OnDestroy()
         {
+            Shader.SetGlobalVector(LogoUVId, Vector4.zero);
             if (_atlas != null) _atlas.Release();
         }
     }

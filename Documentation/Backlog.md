@@ -57,7 +57,7 @@ _Last updated: 2026-11-27 · P0 = MVP-critical · P1 = MVP-nice / vertical slice
 | SYS-002 | Employees | M7 | P2 | todo |
 | SYS-003 | Equipment durability | M7 | P2 | todo |
 | SYS-004 | Competitions, leagues, tournament sim (spec `Feature_Competitions.md`) | M7 | P1 | **phase A + tournaments done 2026-12-03** (DR-035) |
-| SPON-002 | Results-driven sponsor market, 4 categories, rival transfers, sponsors on walls / separators / shirts (DR-035) | M7 | P1 | done 2026-12-03 except the shirt print (Codex CHAR-006, then shader) |
+| SPON-002 | Results-driven sponsor market, 4 categories, rival transfers, sponsors on walls / separators / shirts (DR-035) | M7 | P1 | done 2026-12-03 (shirt print via CHAR-006 the same day) |
 | SYS-005 | Sponsors | M7 | P2 | done → SPON-001 |
 | SYS-006 | Club expansion / additional facilities | M7 | P2 | → LOC-001 (paused after A1) |
 | DEF-001 | First-person walking mode | post-launch | P2 | deferred |

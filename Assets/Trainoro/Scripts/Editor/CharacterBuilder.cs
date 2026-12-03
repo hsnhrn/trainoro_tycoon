@@ -72,11 +72,16 @@ namespace Trainoro.EditorTools
                 string src = $"{ExportFolder}/{name}", dst = $"{CharacterFolder}/{name}";
                 if (!Directory.Exists(src)) continue;
                 Directory.CreateDirectory(dst);
-                foreach (var file in new[] { $"{name}.fbx", $"{name}_Atlas.png", $"{name}_ClothMask.png", $"{name}_Outfits.png", $"{name}_OutfitsMask.png" })
+                bool Newer(string file) => File.Exists($"{src}/{file}") &&
+                    (!File.Exists($"{dst}/{file}") || File.GetLastWriteTimeUtc($"{dst}/{file}") < File.GetLastWriteTimeUtc($"{src}/{file}"));
+                // The outfits atlas and mask are padded together (PadOutfits), so a new mask (CHAR-006 B channel) brings a fresh atlas.
+                bool outfitPair = Newer($"{name}_Outfits.png") || Newer($"{name}_OutfitsMask.png");
+                foreach (var file in new[] { $"{name}.fbx", $"{name}_Atlas.png", $"{name}_ClothMask.png", $"{name}_Outfits.png", $"{name}_OutfitsMask.png", $"{name}_PrintRects.json" })
                 {
                     string s = $"{src}/{file}", d = $"{dst}/{file}";
                     if (!File.Exists(s)) continue;
-                    if (File.Exists(d) && File.GetLastWriteTimeUtc(d) >= File.GetLastWriteTimeUtc(s)) continue;
+                    bool pair = outfitPair && (file == $"{name}_Outfits.png" || file == $"{name}_OutfitsMask.png");
+                    if (!pair && !Newer(file)) continue;
                     File.Copy(s, d, true);
                 }
             }
@@ -304,12 +309,48 @@ namespace Trainoro.EditorTools
                 return mat;
             }
             Make($"{dir}/{character}_Body.mat", bodyAtlas, null, Color.white, Color.white);
-            foreach (var (role, colour, second) in Roles) Make($"{dir}/{character}_{role}.mat", atlas, mask, colour, second);
-            foreach (var (kit, colour, second) in Kits) Make($"{dir}/{character}_Kit_{kit}.mat", atlas, mask, colour, second);
+            // CHAR-006: only the squad uniform (design 1, CharacterBody.DesignFor) prints the Title sponsor.
+            var print = LoadPrintRect($"{dir}/{character}_PrintRects.json", "Sport1");
+            foreach (var (role, colour, second) in Roles)
+            {
+                var mat = Make($"{dir}/{character}_{role}.mat", atlas, mask, colour, second);
+                SetPrint(mat, role == "Squad" ? print : null);
+            }
+            foreach (var (kit, colour, second) in Kits) SetPrint(Make($"{dir}/{character}_Kit_{kit}.mat", atlas, mask, colour, second), null);
 
             // The old single-mesh mask (other UV layout) is no longer used for this body.
             string grown = $"{dir}/{character}_ClothMaskGrown.png";
             if (File.Exists(grown)) AssetDatabase.DeleteAsset(grown);
+        }
+
+        [System.Serializable] public class PrintDesign { public float[] rect; public int rotation; public string upright; }
+        [System.Serializable] public class PrintDesigns { public PrintDesign Sport1, Sport2, Sport3; }
+        [System.Serializable] public class PrintRects { public string body; public int texture; public PrintDesigns designs; }
+
+        /// <summary>CHAR-006: (u0, v0, u1, v1) and quarter turns CCW of one design's chest print area, or null.</summary>
+        public static (Vector4 rect, int quarterTurns)? ParsePrintRect(string json, string design)
+        {
+            if (string.IsNullOrEmpty(json)) return null;
+            var data = JsonUtility.FromJson<PrintRects>(json);
+            var d = data?.designs == null ? null : design == "Sport1" ? data.designs.Sport1 : design == "Sport2" ? data.designs.Sport2 : design == "Sport3" ? data.designs.Sport3 : null;
+            if (d?.rect == null || d.rect.Length != 4 || d.rect[2] <= d.rect[0] || d.rect[3] <= d.rect[1]) return null;
+            return (new Vector4(d.rect[0], d.rect[1], d.rect[2], d.rect[3]), ((d.rotation / 90) % 4 + 4) % 4);
+        }
+
+        static (Vector4 rect, int quarterTurns)? LoadPrintRect(string path, string design)
+        {
+            if (!File.Exists(path)) return null;
+            var r = ParsePrintRect(File.ReadAllText(path), design);
+            if (r == null) Debug.LogWarning($"[Trainoro] {path}: no valid {design} print rect");
+            return r;
+        }
+
+        static void SetPrint(Material mat, (Vector4 rect, int quarterTurns)? print)
+        {
+            mat.SetVector("_PrintRect", print?.rect ?? Vector4.zero);
+            mat.SetFloat("_PrintRot", print?.quarterTurns ?? 0);
+            mat.SetColor("_PrintColor", Color.white);
+            EditorUtility.SetDirty(mat);
         }
 
         /// <summary>
@@ -331,7 +372,7 @@ namespace Trainoro.EditorTools
             var filled = new bool[px.Length];
             int empty = 0;
             for (int i = 0; i < px.Length; i++) { filled[i] = px[i].r + px[i].g + px[i].b > 0; if (!filled[i]) empty++; }
-            if (empty == 0) return;
+            if (empty == 0) { StripPrintChannel(maskPath, w, h, mp); return; }
             var next = new bool[px.Length];
             for (int pass = 0; pass < 32; pass++)
             {
@@ -372,7 +413,25 @@ namespace Trainoro.EditorTools
                 AssetDatabase.ImportAsset(path, ImportAssetOptions.ForceUpdate);
             }
             Write(atlasPath, px);
+            for (int i = 0; i < mp.Length; i++) mp[i].b = 0;
             Write(maskPath, mp);
+        }
+
+        /// <summary>
+        /// CHAR-006: the game copy of the mask drops B (print area). The shader prints inside the JSON rect, which B fills
+        /// exactly; a hard B edge in an ASTC block shifted the R/G tint and outlined the print.
+        /// </summary>
+        static void StripPrintChannel(string maskPath, int w, int h, Color32[] mp)
+        {
+            bool any = false;
+            for (int i = 0; i < mp.Length; i++) if (mp[i].b != 0) { mp[i].b = 0; any = true; }
+            if (!any) return;
+            var t = new Texture2D(w, h, TextureFormat.RGBA32, false);
+            t.SetPixels32(mp);
+            t.Apply();
+            File.WriteAllBytes(maskPath, t.EncodeToPNG());
+            Object.DestroyImmediate(t);
+            AssetDatabase.ImportAsset(maskPath, ImportAssetOptions.ForceUpdate);
         }
 
         static void SetTextureImport(string path, bool srgb)

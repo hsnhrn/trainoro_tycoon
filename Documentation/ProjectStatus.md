@@ -2,7 +2,7 @@
 _Last updated: 2026-12-03 (SYS-004 league + SPON-002 sponsor market and visibility, DR-035)_
 
 **Phase:** 4 (vertical slice) done → 5 — Production (M7 next)
-**Milestone:** M0 partial · M1–M3b done · M4 done (core loop complete) · ECO-001 done · **M5 — Mobile prototype done** (UI-003 moved later) · STAFF-002 done · HAP-003 done · HAP-005 done · HAP-006 done · **M6 — Vertical slice done 2026-12-02** (visual bar approved on the phone) · **M7 in progress**: SPON-001 sponsors done · SYS-004 league phase A + tournaments done · SPON-002 sponsor market done (shirt print waits for CHAR-006)
+**Milestone:** M0 partial · M1–M3b done · M4 done (core loop complete) · ECO-001 done · **M5 — Mobile prototype done** (UI-003 moved later) · STAFF-002 done · HAP-003 done · HAP-005 done · HAP-006 done · **M6 — Vertical slice done 2026-12-02** (visual bar approved on the phone) · **M7 in progress**: SPON-001 sponsors done · SYS-004 league phase A + tournaments done · SPON-002 sponsor market done · CHAR-006 shirt print done
 
 ## Done
 - 2026-12-03 **League, rival clubs, results-driven sponsor market, sponsors on walls and separators** (Claude; SYS-004, SPON-002, DR-035).
@@ -15,7 +15,8 @@ _Last updated: 2026-12-03 (SYS-004 league + SPON-002 sponsor market and visibili
   - **Tests:** 244/244 EditMode (12 league + 8 sponsor tests, 1 entry-division test). Balance (2 seasons): coaching 12 wins, 10 sponsors, $50,554 vs no coaching 3 wins, 0 sponsors, $14,616.
   - **Play Mode on a copy of the user's save** (restored afterwards, day 3053 v9): Regional, 8 of 9 won, 1st, 10 sponsors signed; banners, signs and boards render; League, Clubs, club page and Sponsors tabs checked by screenshot; 0 game errors (the only errors came from the MCP screenshot tool).
   - Fixed during the check: entry division (the user's club started in Local and won 10 of 10), old random offer migrated with no company ($411 Title), banners cut by the wall columns, long names touching the banner edge.
-  - **Open:** shirt print (Codex [CHAR-006](Handoffs/CHAR-006_SponsorPrintArea.md), then the shader); phone check (draw calls, *estimated* +1).
+  - **Shirt print (2026-12-03):** Codex [CHAR-006](Handoffs/CHAR-006_SponsorPrintArea.md) reviewed and integrated. The squad kits print the Title sponsor on the chest: a print rect per body from JSON, the name from a 3:1 slot in the sponsor atlas, the `Trainoro/Character` shader. Verified in Play Mode (A_v2/B/C). KI-057: a squeeze on A_v2/D/E.
+  - **Open:** phone check (draw calls *estimated* +1; shirt print *estimated* +1 texture sample per character pixel).
 - 2026-12-02 **New game menu (KI-009) + pricing balance (HAP-004)** (Claude).
   - **Start screen:** Continue (club summary: day, money, reputation, members) or New game; the clock is paused until you choose. A new club only gets START.
   - **New game:** asks first, keeps the old club as `save_main_previous.json`, then reloads into a fresh club ($1,000, one table). Also in SETTINGS → GAME → New game…
@@ -152,7 +153,7 @@ _Last updated: 2026-12-03 (SYS-004 league + SPON-002 sponsor market and visibili
 - **M6 — Vertical slice (art)**: steps 1–7 done (equipment, characters, animations, hall kit, entrance annex; 5–7 via Codex). Sofa sitting fixed (KI-045). CHAR-003 sportswear + staff outfits done (Codex + Claude; club coaches Coach_B, performance coaches Coach_A). Phone check 2026-11-30 (measured): 60 fps steady, GPU 12.9 ms, 211–217 draw calls, Unity 195 MB. User found torn-looking clothes / scalp showing: texture side fixed (KI-047, KI-048), mesh side fixed by Codex (CHAR-004: hidden body removed, scalps painted), and characters no longer receive the low-res sun shadows that looked like tears (KI-049). Verified in Play Mode; phone check pending. Step 7 reception/changing room **done 2026-12-01** ([ART-003](Handoffs/ART-003_ReceptionAndChangingRoom.md)): built from `layout.json`; people enter and leave through the annex entrance. Step 8 (2026-12-01): members use the changing room; own locker / shoe-tying clips by Codex integrated ([ANIM-001](Handoffs/ANIM-001_ChangingRoomAnimations.md)). Audio system done with placeholders (DR-028); real sounds with Codex (AUD-001). Then lighting, device baseline.
 
 ## Next task
-0. **User:** play the league on your save (Regional) and give feedback on balance; paste the CHAR-006 prompt into Codex. Then Claude: shirt print shader + squad kit, phone check (draw calls).
+0. **User:** play the league on your save (Regional) and look at the squad shirts; give feedback on balance. Then Claude: phone check (draw calls, shirt print readability).
 0b. **LOC-001 paused** (user): resume later with A2 (REGION window, hall switcher, 3D rebinding, coach lending UI, bootstrap hall factory), then A3. The A1 simulation is in the code and tested; the game plays as before because no hall factory is set.
 1. **User (later):** phone check of ECO-001, M5 (SETTINGS, quality tiers, safe area), STAFF-002 and HAP-005 — fps with a full hall plus staff and bubbles (KI-038), tapping people with a finger.
 2. Commit (user asks).
@@ -183,6 +184,7 @@ _Last updated: 2026-12-03 (SYS-004 league + SPON-002 sponsor market and visibili
 ## Change log
 | Date | Summary |
 |---|---|
+| 2026-12-03 | CHAR-006 reviewed + integrated: Title sponsor printed on squad shirts (print rects from JSON, atlas slot, shader); B stripped from the game mask (ASTC outline), branch-free gradient sample; KI-057; 244 EditMode tests |
 | 2026-12-03 | League + tournaments + rival clubs (SYS-004), results-driven sponsor market with categories and wall/separator visibility (SPON-002, DR-035), save v10; CHAR-006 handoff; 244 EditMode tests |
 | 2026-12-02 | Start screen / New game (KI-009); price-sensitive members + fewer drop-ins (HAP-004, DR-034); 234 EditMode tests |
 | 2026-12-02 | KI-050 doorway fixed (avoidance priorities); Back / Confirm / ball-floor sounds wired; 230 EditMode tests |

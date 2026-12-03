@@ -700,7 +700,7 @@ namespace Trainoro
             string boards = $"{share * 100f:0}% of boards";
             switch (c)
             {
-                case SponsorCategory.Title: return $"main banner, {boards}"; // + squad shirts once CHAR-006 lands
+                case SponsorCategory.Title: return $"squad shirts, main banner, {boards}";
                 case SponsorCategory.Premium: return $"own wall banner, {boards}";
                 case SponsorCategory.Partner: return $"wall sign, {boards}";
                 default: return boards;

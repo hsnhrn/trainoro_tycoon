@@ -1464,6 +1464,7 @@ MonoBehaviour:
   saveSlot: main
   loadOnStart: 1
   autosaveDaily: 1
+  showStartScreen: 1
   catalog: {fileID: 11400000, guid: 9852cc3948ba2719e82cf3ffb90d925c, type: 2}
   club: {fileID: 0}
   goalsEnabled: 1

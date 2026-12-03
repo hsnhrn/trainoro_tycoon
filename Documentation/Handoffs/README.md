@@ -25,7 +25,7 @@ Status values: `Ready` · `In progress (Codex)` · `Done (Codex), awaiting Claud
 | [CHAR-005](CHAR-005_StreetClothesAndKits.md) | Street clothes + 3 sportswear designs (two-tone masks) for the 5 member bodies | Integrated |
 | [AUD-001](AUD-001_SoundEffects.md) | Sound effects: ball on bat / table / floor, footsteps, doors, lockers, UI, hall ambience loop (CC0 or own synthesis) | Integrated |
 | [AUD-002](AUD-002_CalmMusic.md) | Calm background music: 2–3 CC0 tracks (piano / guitar / chill), −20 LUFS stereo | Integrated |
-| [CHAR-006](CHAR-006_SponsorPrintArea.md) | Chest print area (mask B + UV rect JSON) on the 3 sport designs of the 5 member bodies, for the Title sponsor | Ready |
+| [CHAR-006](CHAR-006_SponsorPrintArea.md) | Chest print area (mask B + UV rect JSON) on the 3 sport designs of the 5 member bodies, for the Title sponsor | Done 2026-12-03 (integrated) |
 
 ## Template
 ```markdown

@@ -1,5 +1,5 @@
 # CHAR-006: Sponsor print area on the sport shirts
-Status: Ready · Owner: Codex · Written by Claude 2026-12-03
+Status: Done (Claude reviewed and integrated 2026-12-03) · Owner: Codex · Written by Claude 2026-12-03
 
 ## Goal
 The club's **Title sponsor** is printed on the front of the squad's shirts (DR-035; the user asked for sponsors on the squad shirts). Unity prints the sponsor's name from a texture into a rectangle on the chest. For that, Unity needs to know **where the chest print area is** in each sport design's UV layout, and a mask of the cloth that can take a print (not seams, collar or the second-colour panels).
@@ -51,6 +51,45 @@ No new clothes, no new geometry. Only a mask channel plus a small JSON file per 
 - **Limited memory, and Unity is open.** One Blender process at a time, headless, batch per body. Make sure every process exits.
 - Claude does the Unity side: shader print (`_LogoTex`, `_LogoUV`, `_PrintRect`), sponsor atlas and squad-only kits. Members and visitors stay unbranded.
 
+## Decision 2026-12-03 (Claude)
+Codex found the chest UVs are anisotropic: a band that is ~3:1 on the body has a UV aspect of 1.97–5.0, so it can't also be 3:1 in UV. **Preserve R/G, UVs and FBX; drop the ±10 % UV-aspect rule.** The physical 3:1 (in metres on the mesh) still applies. Unity maps the text affinely into the rect, so a non-3:1 UV rect still prints at the right proportions on the body (confirmed in the review renders). Publish with `--stage publish --allow-uv-aspect-exception`.
+
 ## Result (Codex fills in)
+Codex kept its full report at `ArtSource/Characters/review/char006/Result.md`, because the task restricted writes to ArtSource/. Summary:
+- 5 bodies × Sport1–3: a hard B rectangle (0/255) in `<Name>_OutfitsMask.png`; Street B = 0. `<Name>_PrintRects.json` written for each body. B exactly fills each JSON rect.
+- Size on the body: 22.8–24.3 × 7.3–8.3 cm, physical aspect 2.94–3.14; the band top is 8.0–9.1 cm below the neckline.
+- UV aspect 1.97–5.0 (anisotropic chest UVs). It was accepted by the decision above.
+- Rotation: 0 for B and C; 270 (upright +u) for A_v2, D and E.
+- R and G byte-identical (SHA-256 before = after); B ∩ G = 0; B outside R = 0. FBX, .blend, body atlas and outfit albedo unchanged.
+- `qa_check` game profile: 15/15 pass. The warnings are pre-existing body issues.
+- Contact sheets (idle and rally): the text reads correctly on all 15.
+- Script: `scripts/char006_print_area.py` (`--stage candidate`, then `--stage publish --allow-uv-aspect-exception`). Serial Blender runs: 20 exited 0; one early diagnostic hung on shutdown and was interrupted (exit 130); logged in `process_exits.jsonl`.
 
 ## Review (Claude fills in)
+**Accepted 2026-12-03.**
+- Re-checked independently: R and G equal to the `work/char006_inputs` snapshots, B ∩ G = 0, B ⊂ R, B values only 0 and 255, on all 5 bodies.
+- Looked at both contact sheets: the text is upright and left to right on all 15 body × design combinations.
+- Codex also deleted tracked `scripts/__pycache__/*.pyc` files. That's fine: they should never have been tracked.
+
+**Integration:**
+- `CharacterBuilder` imports `<Name>_PrintRects.json` and writes the Sport1 rect and rotation (`_PrintRect`, `_PrintRot`) on `<Name>_Squad.mat` only. The squad wears design 1 (`CharacterBody.DesignFor`). Every other role, kit and coach material gets a zero rect, so members and visitors stay unbranded.
+- The outfits atlas and mask are now copied as a pair, so a new mask always gets a freshly padded atlas.
+- `SponsorVisibility` renders the Title sponsor's name in white on black into a 3:1 slot of the sponsor atlas: the last row, with a black margin row above it. It publishes the atlas and slot as globals (`_SponsorLogoTex`, `_SponsorLogoUV`), so no material asset changes at runtime.
+- `Trainoro/Character` prints that name inside `_PrintRect` on main-colour cloth, with lighting still applied.
+
+**Deviation: B isn't used at runtime.**
+- B exactly fills the rect, so the shader prints from the rect alone, gated on R.
+- The game copy of the mask has B stripped by `PadOutfits` and is byte-identical to the previous mask.
+- Why: the mask is ASTC 6×6, which encodes RGB together, and the hard B edge shifted the R tint into a visible outline around the print. Seen in Play Mode and fixed.
+- The B channel stays in ArtSource as the source of truth.
+
+**Also fixed during Play Mode:**
+- The first shader version returned early outside the rect. That gave garbage mip derivatives at the rect edge, which showed as speckled dashes. It now uses one branch-free `SAMPLE_TEXTURE2D_GRAD`, plus an 8 % edge fade.
+
+**Verified in Play Mode** (user's day-3125 save, backed up and restored):
+- "HARBOR ENERGY DRINKS" printed white, upright and readable on the squad shirts of Member_A_v2, B and C, at 1 m and 5 m. No outline. 0 console errors.
+- D and E weren't in the squad on screen. They use the same rotation (270) as A_v2, which is verified.
+- EditMode 244/244.
+- Not checked on the phone.
+
+**Known issue (KI-057):** on A_v2, D and E (the rotation-270 bodies), the middle letters are squeezed. The front chest UV is stretched at the centre; Codex's own renders show it too. The fix is a front-island re-unwrap later, if wanted.
