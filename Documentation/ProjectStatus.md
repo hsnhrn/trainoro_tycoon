@@ -1,10 +1,35 @@
 # Project Status
-_Last updated: 2026-12-03 (BUILD-004 court add-ons, DR-036)_
+_Last updated: 2026-12-03 (SITE-001 sports centre blockout, DR-037)_
 
 **Phase:** 4 (vertical slice) done → 5 — Production (M7 next)
-**Milestone:** M0 partial · M1–M3b done · M4 done (core loop complete) · ECO-001 done · **M5 — Mobile prototype done** (UI-003 moved later) · STAFF-002 done · HAP-003 done · HAP-005 done · HAP-006 done · **M6 — Vertical slice done 2026-12-02** (visual bar approved on the phone) · **M7 in progress**: SPON-001 sponsors done · SYS-004 league phase A + tournaments done · SPON-002 sponsor market done · CHAR-006 shirt print done · BUILD-004 court add-ons done
+**Milestone:** M0 partial · M1–M3b done · M4 done (core loop complete) · ECO-001 done · **M5 — Mobile prototype done** (UI-003 moved later) · STAFF-002 done · HAP-003 done · HAP-005 done · HAP-006 done · **M6 — Vertical slice done 2026-12-02** (visual bar approved on the phone) · **M7 in progress**: SPON-001 sponsors done · SYS-004 league phase A + tournaments done · SPON-002 sponsor market done · CHAR-006 shirt print done · BUILD-004 court add-ons done · SITE-001 sports centre blockout done
 
 ## Done
+- 2026-12-03 **SITE-001: sports centre around the club (blockout)** (Claude, DR-037, [Feature_SportsCentre.md](Feature_SportsCentre.md); the user chose a sports centre next door, decoration only, a real façade with near walls cut away, and a Claude blockout first, then Codex).
+  - **What's there:**
+    - a badminton wing north of the hall (2 courts, singles played while you look in);
+    - a car park west of the entrance (20 bays, 12 parked cars, cars driving in, parking and leaving);
+    - a road, pavement, hedges, ~70 trees, 6 lamps, the club sign, an entrance canopy and a glass link.
+  - **Façade:** every wing has outer walls and a roof. The wing the camera focuses on opens: roof off, near walls become 1.2 m stubs, far walls show their caps. The other wing stays closed and its inside isn't drawn.
+  - **Camera:** you can pan to x −32…12, z −14…25.
+  - **Quality tiers:** High 2 courts / 2 moving cars, Medium 1 / 1, Low none. Nothing is saved or simulated.
+  - **Verified:**
+    - EditMode 258/258 (4 new);
+    - Play Mode on a copy of the user's save (restored), checked by screenshot: badminton on both courts, cars parked, the club hall open, the badminton wing open, the car park and an overview;
+    - 0 errors.
+  - **Fixed during the check (KI-061):** a grey bar floated over the open wing (the shared wall-top cap).
+  - **Draw calls (*measured in the editor*, High):** +15 in the normal play view, +58 looking into the badminton wing (first version +34 / +84). Phone *not measured*.
+  - **Not done:**
+    - ~~lighting bake~~ done later the same day (KI-062 fixed);
+    - phone check;
+    - the sign shows fixed text, not the club's name.
+  - **ART-005 integrated (same day):** Codex's 16 models and 6 textures replace the blockout ([review](Handoffs/ART-005_SportsCentreExterior.md)).
+    - Textured façade, roofs, ground and court floor.
+    - 3 car shapes, trees, hedges, lamps, canopy, sign, glass link, bike rack, benches, nets.
+    - The players hold the racket model, and the shuttle flies cork first.
+    - **Verified:** EditMode 258/258; Play Mode on a copy of the user's save (restored), checked by screenshot (car park, entrance, badminton wing, racket close-up); 0 game errors.
+    - **Draw calls (editor, High):** +18 in the play view, +61 in the badminton view.
+    - **Fixed:** the racket prefab lost its string mesh on a rebuild.
 - 2026-12-03 **BUILD-004: court add-ons (ball robot, court basket)** (Claude, DR-036; the user chose add-on to a table, training + happiness, placeholder now).
   - **How it works (user request: buy in the shop):** SHOP → **Court add-ons** tab → Ball robot $800 (L2) / Court basket $120 (L1) → tap (click) tables to fit it; it stays armed while another table can take one (mouse: a green/red preview on the hovered table). One of each per table. They move with the table; selling the table refunds them too; a selected table shows "Sell ball robot".
   - **Effect:** +20 % (robot) / +5 % (basket) training on that court, so the squad and members train faster; comfort 0.5 each for happiness. Fees unchanged.
@@ -161,7 +186,8 @@ _Last updated: 2026-12-03 (BUILD-004 court add-ons, DR-036)_
 - **M6 — Vertical slice (art)**: steps 1–7 done (equipment, characters, animations, hall kit, entrance annex; 5–7 via Codex). Sofa sitting fixed (KI-045). CHAR-003 sportswear + staff outfits done (Codex + Claude; club coaches Coach_B, performance coaches Coach_A). Phone check 2026-11-30 (measured): 60 fps steady, GPU 12.9 ms, 211–217 draw calls, Unity 195 MB. User found torn-looking clothes / scalp showing: texture side fixed (KI-047, KI-048), mesh side fixed by Codex (CHAR-004: hidden body removed, scalps painted), and characters no longer receive the low-res sun shadows that looked like tears (KI-049). Verified in Play Mode; phone check pending. Step 7 reception/changing room **done 2026-12-01** ([ART-003](Handoffs/ART-003_ReceptionAndChangingRoom.md)): built from `layout.json`; people enter and leave through the annex entrance. Step 8 (2026-12-01): members use the changing room; own locker / shoe-tying clips by Codex integrated ([ANIM-001](Handoffs/ANIM-001_ChangingRoomAnimations.md)). Audio system done with placeholders (DR-028); real sounds with Codex (AUD-001). Then lighting, device baseline.
 
 ## Next task
-0a. **User:** try the court add-ons (SHOP → Court add-ons → tap a table) with the new robot model, then commit when happy; push and phone-test KI-058 / KI-059 and the robot tables.
+-1. **SITE-001:**
+    - **User:** check on the phone how it looks (camera pan to the car park and the badminton wing) and how it performs.
 0. **User:** play the league on your save (Regional) and look at the squad shirts; give feedback on balance. Then Claude: phone check (draw calls, shirt print readability).
 0b. **LOC-001 paused** (user): resume later with A2 (REGION window, hall switcher, 3D rebinding, coach lending UI, bootstrap hall factory), then A3. The A1 simulation is in the code and tested; the game plays as before because no hall factory is set.
 1. **User (later):** phone check of ECO-001, M5 (SETTINGS, quality tiers, safe area), STAFF-002 and HAP-005 — fps with a full hall plus staff and bubbles (KI-038), tapping people with a finger.
@@ -193,6 +219,10 @@ _Last updated: 2026-12-03 (BUILD-004 court add-ons, DR-036)_
 ## Change log
 | Date | Summary |
 |---|---|
+| 2026-12-03 | Lighting re-baked for SITE-001 (KI-062 fixed: 3 × 256² lightmaps, 1.3 MB editor, 738 probes) |
+| 2026-12-03 | ART-005 Codex site art reviewed + integrated (16 models, 6 tiled textures, racket/shuttle prefabs); editor draw calls +18 play view / +61 badminton view; EditMode 258/258 + Play Mode |
+| 2026-12-03 | SITE-001 sports centre blockout: badminton wing with players, car park with moving cars, road, trees, sign, façade cutaway; DR-037; KI-061 fixed; editor draw calls +15 play view / +58 badminton view; EditMode 258/258 + Play Mode; bake pending (KI-062); ART-005 handoff |
+| 2026-12-03 | User phone check of the 838b15b build: "looks good" (KI-058 sponsors, KI-059 league, court add-ons, robot drill). Draw calls not measured |
 | 2026-12-03 | ART-004 Codex ball robot reviewed + integrated (builder keeps FBX root rotation, yaw 0, shared orange balls); Play Mode close-ups; EditMode 254/254 |
 | 2026-12-03 | Court add-ons moved into the SHOP (Court add-ons tab → tap a table to fit); selected tables only offer Sell; EditMode 254/254 + Play Mode |
 | 2026-12-03 | KI-060: robot drill at robot tables (one hits, partner waits, swap halfway); Play Mode checked |

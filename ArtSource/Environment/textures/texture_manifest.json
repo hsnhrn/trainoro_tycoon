@@ -1,0 +1,122 @@
+{
+  "T_Facade": {
+    "file": "T_Facade.png",
+    "pixels": [
+      512,
+      512
+    ],
+    "tile_metres": [
+      2,
+      2
+    ],
+    "unity_texture_scale": [
+      0.5,
+      0.5
+    ],
+    "colour_space": "sRGB",
+    "channels": "RGB",
+    "description": "Coated vertical metal cladding, four 0.5 m panels, narrow folded joints; no baked lighting.",
+    "edge_difference_max": 0,
+    "file_bytes": 139307
+  },
+  "T_Roof": {
+    "file": "T_Roof.png",
+    "pixels": [
+      512,
+      512
+    ],
+    "tile_metres": [
+      4,
+      4
+    ],
+    "unity_texture_scale": [
+      0.25,
+      0.25
+    ],
+    "colour_space": "sRGB",
+    "channels": "RGB",
+    "description": "Grey mineral-finished flat roof membrane; 1 m roll laps, fine aggregate.",
+    "edge_difference_max": 0,
+    "file_bytes": 271756
+  },
+  "T_Asphalt": {
+    "file": "T_Asphalt.png",
+    "pixels": [
+      512,
+      512
+    ],
+    "tile_metres": [
+      4,
+      4
+    ],
+    "unity_texture_scale": [
+      0.25,
+      0.25
+    ],
+    "colour_space": "sRGB",
+    "channels": "RGB",
+    "description": "Fine-grained dark asphalt aggregate with low-contrast weather variation; no road markings.",
+    "edge_difference_max": 0,
+    "file_bytes": 330602
+  },
+  "T_Pavement": {
+    "file": "T_Pavement.png",
+    "pixels": [
+      512,
+      512
+    ],
+    "tile_metres": [
+      2,
+      2
+    ],
+    "unity_texture_scale": [
+      0.5,
+      0.5
+    ],
+    "colour_space": "sRGB",
+    "channels": "RGB",
+    "description": "500 mm staggered concrete paving slabs with 6 mm joints and restrained edge wear.",
+    "edge_difference_max": 0,
+    "file_bytes": 127857
+  },
+  "T_Grass": {
+    "file": "T_Grass.png",
+    "pixels": [
+      512,
+      512
+    ],
+    "tile_metres": [
+      4,
+      4
+    ],
+    "unity_texture_scale": [
+      0.25,
+      0.25
+    ],
+    "colour_space": "sRGB",
+    "channels": "RGB",
+    "description": "Short maintained turf, varied green with fine directional blades; no objects or shadows.",
+    "edge_difference_max": 0,
+    "file_bytes": 277629
+  },
+  "T_CourtGreen": {
+    "file": "T_CourtGreen.png",
+    "pixels": [
+      512,
+      512
+    ],
+    "tile_metres": [
+      4,
+      4
+    ],
+    "unity_texture_scale": [
+      0.25,
+      0.25
+    ],
+    "colour_space": "sRGB",
+    "channels": "RGB",
+    "description": "Green indoor sports vinyl, fine stipple and surface grain; court lines remain procedural.",
+    "edge_difference_max": 0,
+    "file_bytes": 185374
+  }
+}

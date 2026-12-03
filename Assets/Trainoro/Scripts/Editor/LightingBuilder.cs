@@ -92,8 +92,18 @@ namespace Trainoro.EditorTools
                 Panel(lighting, $"{PanelPrefix}Changing", new Vector3(-14f, 2.85f, 4f), new Vector2(3f, 1.5f), AnnexPanelIntensity);
             }
 
+            // SITE-001 neighbour wing (badminton, 7 m): 2 × 2 panels.
+            var neighbour = root.transform.Find(SurroundingsRootName + "/Neighbour");
+            if (neighbour != null)
+            {
+                int k = 0;
+                foreach (var x in new[] { -5f, 5f })
+                    foreach (var z in new[] { 13.5f, 22.5f })
+                        Panel(lighting, $"{PanelPrefix}Neighbour_{++k}", new Vector3(x, 6.8f, z), new Vector2(4f, 2f), HallPanelIntensity);
+            }
+
             MarkStaticForBake(root.transform);
-            BuildProbes(lighting, annex != null);
+            BuildProbes(lighting, annex != null, neighbour != null);
             Lightmapping.lightingSettings = GetOrCreateLightingSettings();
             return true;
         }
@@ -144,7 +154,7 @@ namespace Trainoro.EditorTools
         }
 
         /// <summary>Probe grid at foot, chest and head height over the hall and the annex (people + placed equipment).</summary>
-        static void BuildProbes(Transform lighting, bool annex)
+        static void BuildProbes(Transform lighting, bool annex, bool neighbour)
         {
             var go = new GameObject("Probes");
             go.transform.SetParent(lighting, false);
@@ -160,6 +170,11 @@ namespace Trainoro.EditorTools
                     for (int iz = 0; iz < 11; iz++)
                         foreach (var h in new[] { 0.3f, 1.3f, 2.4f })
                             pts.Add(new Vector3(-16.5f + ix * 1.25f, h, -6.5f + iz * 1.3f));
+            if (neighbour) // SITE-001: badminton players next door
+                for (int ix = 0; ix < 8; ix++)
+                    for (int iz = 0; iz < 7; iz++)
+                        foreach (var h in heights)
+                            pts.Add(new Vector3(-10.5f + ix * 3f, h, 9.5f + iz * 2.83f));
             group.probePositions = pts.ToArray();
         }
 

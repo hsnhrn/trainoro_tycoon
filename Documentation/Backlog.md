@@ -60,5 +60,6 @@ _Last updated: 2026-11-27 · P0 = MVP-critical · P1 = MVP-nice / vertical slice
 | SPON-002 | Results-driven sponsor market, 4 categories, rival transfers, sponsors on walls / separators / shirts (DR-035) | M7 | P1 | done 2026-12-03 (shirt print via CHAR-006 the same day) |
 | SYS-005 | Sponsors | M7 | P2 | done → SPON-001 |
 | SYS-006 | Club expansion / additional facilities | M7 | P2 | → LOC-001 (paused after A1) |
+| SITE-001 | Sports centre around the club: badminton wing next door, car park with cars, road, trees, sign; façade with near-wall cutaway (DR-037, Feature_SportsCentre.md) | M7 | P1 | done 2026-12-03 (blockout + ART-005 art); phone check open |
 | DEF-001 | First-person walking mode | post-launch | P2 | deferred |
 | DEF-002 | iOS release (needs Mac/cloud) | M9 | P2 | deferred |

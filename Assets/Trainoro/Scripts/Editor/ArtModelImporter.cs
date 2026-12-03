@@ -12,6 +12,7 @@ namespace Trainoro.EditorTools
         const string Folder = "Assets/Trainoro/Art/Models/";
         const string CharacterFolder = "Assets/Trainoro/Art/Characters/";
         const string AnimationFolder = "Assets/Trainoro/Art/Animations/";
+        const string EnvironmentTextureFolder = "Assets/Trainoro/Art/Textures/Environment/";
 
         void OnPreprocessModel()
         {
@@ -30,6 +31,14 @@ namespace Trainoro.EditorTools
                 mi.animationType = ModelImporterAnimationType.None;
                 mi.importAnimation = false;
                 mi.generateSecondaryUV = true; // lightmap UVs for the bake (M6 step 8)
+            }
+            else if (assetPath.StartsWith(Folder + "Environment/"))
+            {
+                // SITE-001 / ART-005 site props: merged by material by the Surroundings builder, which makes the
+                // lightmap UVs of the combined meshes itself.
+                mi.animationType = ModelImporterAnimationType.None;
+                mi.importAnimation = false;
+                mi.generateSecondaryUV = false;
             }
         }
 
@@ -94,6 +103,18 @@ namespace Trainoro.EditorTools
 
         void OnPreprocessTexture()
         {
+            if (assetPath.StartsWith(EnvironmentTextureFolder))
+            {
+                // ART-005 tileable surfaces (UVs in metres, tiled by the material).
+                var t = (TextureImporter)assetImporter;
+                t.wrapMode = UnityEngine.TextureWrapMode.Repeat;
+                t.maxTextureSize = 512;
+                t.mipmapEnabled = true;
+                t.sRGBTexture = true;
+                t.alphaSource = TextureImporterAlphaSource.None;
+                t.textureCompression = TextureImporterCompression.Compressed;
+                return;
+            }
             if (!assetPath.StartsWith(CharacterFolder)) return;
             var ti = (TextureImporter)assetImporter;
             ti.maxTextureSize = 1024;

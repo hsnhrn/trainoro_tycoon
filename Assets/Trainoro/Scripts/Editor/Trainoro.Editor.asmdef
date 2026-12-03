@@ -3,7 +3,8 @@
     "rootNamespace": "Trainoro.EditorTools",
     "references": [
         "Trainoro.Runtime",
-        "Unity.RenderPipelines.Core.Runtime"
+        "Unity.RenderPipelines.Core.Runtime",
+        "Unity.TextMeshPro"
     ],
     "includePlatforms": [
         "Editor"

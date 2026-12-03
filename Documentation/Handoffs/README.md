@@ -27,6 +27,7 @@ Status values: `Ready` · `In progress (Codex)` · `Done (Codex), awaiting Claud
 | [AUD-002](AUD-002_CalmMusic.md) | Calm background music: 2–3 CC0 tracks (piano / guitar / chill), −20 LUFS stereo | Integrated |
 | [CHAR-006](CHAR-006_SponsorPrintArea.md) | Chest print area (mask B + UV rect JSON) on the 3 sport designs of the 5 member bodies, for the Title sponsor | Done 2026-12-03 (integrated) |
 | [ART-004](ART-004_BallRobot.md) | Table-mounted ball robot model (BUILD-004 court add-on), replaces the grey placeholder | Integrated 2026-12-03 |
+| [ART-005](ART-005_SportsCentreExterior.md) | Sports-centre exterior: cars, trees, hedge, lamp, bike rack, bench, canopy, sign, glass link, badminton net/racket/shuttle + 6 tileable textures (SITE-001) | Integrated 2026-12-03 |
 
 ## Template
 ```markdown

@@ -184,6 +184,19 @@ namespace Trainoro
         int _focusTable = -1;
         FootprintMarker _focusMarker;
 
+        /// <summary>Pace of the live picture (0 = paused); decoration elsewhere (SITE-001) follows it.</summary>
+        public float LifeSpeed { get; private set; } = 1f;
+
+        CharacterKit _kit;
+
+        /// <summary>
+        /// SITE-001: a figure for decoration outside the club's own pool (the neighbour hall's players), built like the
+        /// club's people (same bodies and materials). Not ticked, tapped or heard by this director.
+        /// </summary>
+        public Person CreateExtraPerson(Transform parent, int index) =>
+            Person.Create(parent, skinMaterial, memberShirt, batMaterial, 1000 + index, _kit);
+
+
         public int PeopleInHall { get { int n = 0; foreach (var p in _pool) if (p.Current != Person.State.Pooled) n++; return n; } }
         public int PlayingTables { get { int n = 0; foreach (var t in _tables.Values) if (t.pair != null && t.pair.playUntil > 0) n++; return n; } }
         public int WaitingPeople { get { int n = 0; foreach (var s in _seats) if (s.taken != null) n++; return n; } }
@@ -209,6 +222,7 @@ namespace Trainoro
             _squadShirt = Tinted(memberShirt, new Color(0.2f, 0.45f, 0.95f), "SquadShirt");
             _coachShirt = Tinted(memberShirt, new Color(0.78f, 0.12f, 0.16f), "CoachShirt");
             var kit = BuildCharacterKit();
+            _kit = kit;
             for (int i = 0; i < ClubLifeModel.MaxPeople + ClubLifeModel.MaxStaffShown; i++)
                 _pool.Add(Person.Create(_peopleRoot, skinMaterial, memberShirt, batMaterial, i, kit));
             _moodSprites = new[] { MoodSprite(Mood.Happy), MoodSprite(Mood.Neutral), MoodSprite(Mood.Unhappy) };
@@ -328,6 +342,7 @@ namespace Trainoro
             HandleTap(); // works while paused
             UpdateFocus();
             float speed = _clock == null ? 1f : _clock.IsPaused ? 0f : 1f + 0.3f * (_clock.Speed - 1f);
+            LifeSpeed = speed;
             foreach (var p in _pool) if (p.Current != Person.State.Pooled) p.SetSpeedFactor(speed);
 
             if (_layoutDirty || Time.time >= _nextRefresh) { RefreshSlots(); _nextRefresh = Time.time + 2f; }

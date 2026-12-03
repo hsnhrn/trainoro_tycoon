@@ -324,3 +324,11 @@ _2026-11-30_ · **Context:** the capsule people (DR-014) are replaced by the MPF
 - **Prices:** robot $800 (L2), court basket $120 (L1); 50 % refund.
 - **View:** shown as children of the table view (robot clamped on one table end, basket beside the table), colliders removed. The robot is Codex's ART-004 model (integrated 2026-12-03); the court basket reuses the BallBasket model.
 - **Live picture (KI-060 fix):** at a robot table the pair does a robot drill: one hits balls fed by the robot from the far end, the partner waits behind the robot end, they swap halfway.
+
+## DR-037: Sports centre around the club: badminton wing, car park, façade cutaway (SITE-001)
+- **Date:** 2026-12-03 · **Status:** accepted (user chose: sports centre next door, decoration only, real façade with near walls cut away, Claude blockout then Codex art)
+- **Context:** the hall stood alone on a 60 m grey box with open walls; the user asked for "a complete hall where other games are being played" and an area around it with parking.
+- **Decision:** an editor builder (`SurroundingsBuilder`) adds the site, car park, a badminton wing north of the hall and a façade skin with roofs. The façade opens the wing the orbit focus is in (near walls → 1.2 m stubs, far walls → caps, roof off); closed wings draw one combined wall mesh and hide their interior. Badminton players and moving cars are pure decoration (no save, no simulation, no economy) and scale with the quality tier (High 2/2, Medium 1/1, Low 0/0).
+- **Why:** sells the place without touching the proven loop; mobile budget kept by merging, few materials, no new realtime lights and per-tier life.
+- **Measured (editor, High):** +15 draw calls in the normal play view, +58 looking into the badminton wing. Phone not measured.
+- **Follow-ups:** lighting re-bake (KI-062), ART-005 real models (Codex), optional ANIM-002 badminton swing, the club's own name on the sign.

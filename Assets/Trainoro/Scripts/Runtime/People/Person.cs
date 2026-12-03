@@ -436,6 +436,41 @@ namespace Trainoro
         /// <summary>Coaches standing beside a table carry no bat.</summary>
         public void SetBatVisible(bool visible) => _bat.gameObject.SetActive(visible);
 
+        /// <summary>
+        /// SITE-001: gives the person a badminton racket for the neighbour hall: the ART-005 model when
+        /// <paramref name="model"/> is set (made once, held at its grip end), otherwise the bat stretched into a racket
+        /// shape. False restores the bat.
+        /// </summary>
+        public void UseRacket(bool racket, GameObject model = null)
+        {
+            var handle = _bat.Find("Handle");
+            var head = _bat.Find("Bat");
+            var made = _bat.Find("RacketModel");
+            if (racket && model != null && made == null)
+            {
+                made = Instantiate(model, _bat, false).transform;
+                made.name = "RacketModel";
+                made.localPosition = new Vector3(0f, -0.06f, 0f); // the hand holds the grip a little above its end
+            }
+            bool useModel = racket && made != null;
+            if (made != null) made.gameObject.SetActive(useModel);
+            foreach (var part in new[] { handle, head })
+                if (part != null && part.TryGetComponent<Renderer>(out var r)) r.enabled = !useModel;
+            if (head == null || useModel) return;
+            if (racket)
+            {
+                if (handle != null) { handle.localPosition = new Vector3(0f, 0.12f, 0f); handle.localScale = new Vector3(0.022f, 0.34f, 0.022f); }
+                head.localPosition = new Vector3(0f, 0.42f, 0f);
+                head.localScale = new Vector3(0.2f, 0.25f, 0.008f);
+            }
+            else
+            {
+                if (handle != null) { handle.localPosition = Vector3.zero; handle.localScale = new Vector3(0.028f, 0.1f, 0.024f); }
+                head.localPosition = new Vector3(0f, 0.13f, 0f);
+                head.localScale = new Vector3(0.15f, 0.16f, 0.012f);
+            }
+        }
+
         public void ShowMood(Sprite sprite, float seconds)
         {
             _bubble.sprite = sprite;
