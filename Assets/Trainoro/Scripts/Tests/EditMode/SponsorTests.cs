@@ -6,271 +6,200 @@ using UnityEngine;
 
 namespace Trainoro.Tests
 {
-    /// <summary>SPON-001 (Feature_Sponsors.md): offers by tier, slots, signing, daily pay, warnings, bonus targets, save, balance.</summary>
+    /// <summary>DR-035 sponsor market: categories, visibility shares, results-driven offers, transfers both ways, save, balance.</summary>
     public class SponsorTests
     {
-        static SponsorBook Book(uint seed = 7u)
-        {
-            int id = 1;
-            return new SponsorBook(new SponsorSettings(), new SimRandom(seed), () => id++);
-        }
-
-        static SponsorContext Ctx(float rep, int members = 20, float skill = 30f) =>
-            new SponsorContext { reputation = rep, members = members, bestSkill = skill };
-
-        // ---------------------------------------------------------------- AC1: offers, slots, signing
-
-        [Test]
-        public void Offers_OnlyFromTiersTheReputationReaches()
-        {
-            var b = Book();
-            b.RefreshOffers(1, 8, Ctx(5f));
-            Assert.AreEqual(0, b.Offers.Count, "below 10: nobody knows the club");
-            for (int week = 0; week < 20; week++)
-            {
-                b.RefreshOffers(1 + week * 7, 8 + week * 7, Ctx(30f));
-                Assert.AreEqual(2, b.Offers.Count, "old offers are replaced each week");
-                foreach (var o in b.Offers)
-                {
-                    Assert.LessOrEqual(o.Tier, 1, "reputation 30 reaches Local and Regional only");
-                    var t = b.TierOf(o);
-                    Assert.That(o.Pay, Is.InRange(t.minPay, t.maxPay));
-                    Assert.AreEqual(t.minReputation, o.MinReputation);
-                    Assert.AreEqual(o.Pay * t.signingBonusDays, o.SigningBonus);
-                    StringAssert.DoesNotContain("  ", o.Name);
-                }
-            }
-            Assert.AreEqual(0, b.TopTier(10f));
-            Assert.AreEqual(3, b.TopTier(85f));
-        }
-
-        [Test]
-        public void Slots_GrowWithReputation_SigningPaysTheBonusOnce()
-        {
-            var b = Book();
-            Assert.AreEqual(0, b.Slots(5f));
-            Assert.AreEqual(1, b.Slots(15f));
-            Assert.AreEqual(2, b.Slots(30f));
-            Assert.AreEqual(3, b.Slots(50f));
-
-            var ledger = new Ledger(0);
-            b.RefreshOffers(1, 8, Ctx(15f));
-            var first = b.Offers[0];
-            Assert.IsTrue(b.TrySign(first.Id, 1, 15f, ledger, out string r), r);
-            Assert.AreEqual(first.SigningBonus, ledger.Money, "signing bonus paid");
-            Assert.AreEqual(first.SigningBonus, ledger.Finance.Open.Get(FinanceCategory.Sponsors));
-            Assert.IsFalse(b.TrySign(first.Id, 1, 15f, ledger, out _), "the same offer can't be signed twice");
-            Assert.IsFalse(b.TrySign(b.Offers[0].Id, 1, 15f, ledger, out r), "one slot at Local");
-            StringAssert.Contains("slot", r);
-            Assert.AreEqual(first.SigningBonus, ledger.Money, "bonus paid once");
-        }
-
-        [Test]
-        public void Signing_RefusedWhenReputationFellBelowTheOffer()
-        {
-            var b = Book();
-            b.RefreshOffers(1, 8, Ctx(30f));
-            var o = b.Offers[0];
-            Assert.IsFalse(b.TrySign(o.Id, 2, o.MinReputation - 1f, new Ledger(0), out string r));
-            StringAssert.Contains("reputation", r);
-            Assert.IsFalse(b.TrySign(o.Id, 9, 30f, new Ledger(0), out r), "expired");
-        }
-
-        // ---------------------------------------------------------------- AC2: daily pay, end, renewal
-
-        [Test]
-        public void Contract_PaysDaily_EndsAfterItsDays_ThenOffersRenewal()
-        {
-            var b = Book();
-            var ledger = new Ledger(0);
-            b.RefreshOffers(1, 8, Ctx(15f));
-            var s = b.Offers[0];
-            b.TrySign(s.Id, 1, 15f, ledger, out _);
-            int afterBonus = ledger.Money;
-            bool ended = false, renewal = false;
-            b.Ended += (sp, renew) => { ended = true; renewal = renew; };
-            for (int day = 2; day <= 1 + s.ContractDays; day++)
-            {
-                b.AdvanceDay(day, ledger, Ctx(15f, 0, 0f));
-                if (day < 1 + s.ContractDays) Assert.AreEqual(1, b.Active.Count, $"active on day {day}");
-            }
-            Assert.IsTrue(ended && renewal);
-            Assert.AreEqual(0, b.Active.Count);
-            Assert.AreEqual(afterBonus + s.Pay * s.ContractDays + (s.TargetDone && s.TargetKind != SponsorTargetKind.None ? s.TargetBonus(b.Settings) : 0), ledger.Money);
-            var offer = b.Offers.Count > 0 ? b.Offers[b.Offers.Count - 1] : null;
-            Assert.IsNotNull(offer);
-            Assert.IsTrue(offer.Renewal);
-            Assert.AreEqual(s.Name, offer.Name);
-            Assert.AreEqual(0, offer.SigningBonus, "no signing bonus on a renewal");
-            b.RefreshOffers(s.ContractDays + 2, s.ContractDays + 9, Ctx(15f));
-            Assert.IsTrue(b.Offers.Any(o => o.Renewal), "a renewal survives the weekly refresh until it expires");
-        }
-
-        // ---------------------------------------------------------------- AC3: warning, leave, recovery
-
-        [Test]
-        public void BelowMinimum_WarnsFor14Days_ThenLeaves()
-        {
-            var b = Book();
-            var ledger = new Ledger(0);
-            b.RefreshOffers(1, 8, Ctx(15f));
-            b.TrySign(b.Offers[0].Id, 1, 15f, ledger, out _);
-            var s = b.Active[0];
-            int warned = 0, left = 0;
-            b.Warned += _ => warned++;
-            b.Left += _ => left++;
-            b.AdvanceDay(2, ledger, Ctx(8f));
-            Assert.AreEqual(1, warned);
-            Assert.AreEqual(2 + 14, s.LeaveDay);
-            for (int day = 3; day < 16; day++) { b.AdvanceDay(day, ledger, Ctx(8f)); Assert.AreEqual(1, b.Active.Count, $"still here on day {day}"); }
-            b.AdvanceDay(16, ledger, Ctx(8f));
-            Assert.AreEqual(0, b.Active.Count);
-            Assert.AreEqual(1, left);
-            Assert.AreEqual(1, warned, "one warning, not one per day");
-        }
-
-        [Test]
-        public void Recovery_LiftsTheWarning()
-        {
-            var b = Book();
-            var ledger = new Ledger(0);
-            b.RefreshOffers(1, 8, Ctx(15f));
-            b.TrySign(b.Offers[0].Id, 1, 15f, ledger, out _);
-            var s = b.Active[0];
-            bool recovered = false;
-            b.Recovered += _ => recovered = true;
-            b.AdvanceDay(2, ledger, Ctx(8f));
-            Assert.IsTrue(s.Warned);
-            b.AdvanceDay(3, ledger, Ctx(12f));
-            Assert.IsFalse(s.Warned);
-            Assert.IsTrue(recovered);
-            for (int day = 4; day < 30; day++) b.AdvanceDay(day, ledger, Ctx(12f));
-            Assert.AreEqual(1, b.Active.Count, "stays after recovering");
-        }
-
-        // ---------------------------------------------------------------- AC4: bonus target
-
-        [Test]
-        public void BonusTarget_PaysOnce_WhenMet()
-        {
-            for (uint seed = 1; seed < 30; seed++)
-            {
-                var b = Book(seed);
-                var ledger = new Ledger(0);
-                b.RefreshOffers(1, 8, Ctx(30f, 20, 30f));
-                var o = b.Offers[0];
-                if (o.TargetKind == SponsorTargetKind.None) continue;
-                b.TrySign(o.Id, 1, 30f, ledger, out _);
-                b.AdvanceDay(2, ledger, Ctx(30f, 20, 30f));
-                Assert.IsFalse(o.TargetDone, $"seed {seed}: target is above today's numbers");
-                int before = ledger.Money;
-                var met = Ctx(100f, 500, 100f);
-                b.AdvanceDay(3, ledger, met);
-                Assert.IsTrue(o.TargetDone);
-                Assert.AreEqual(before + o.Pay + o.TargetBonus(b.Settings), ledger.Money, "day pay + one-off bonus");
-                before = ledger.Money;
-                b.AdvanceDay(4, ledger, met);
-                Assert.AreEqual(before + o.Pay, ledger.Money, "bonus paid only once");
-                return;
-            }
-            Assert.Fail("no offer with a target in 30 seeds");
-        }
-
-        // ---------------------------------------------------------------- AC6: save
-
-        [Test]
-        public void Save_RoundTrip_KeepsContractsOffersAndWarnings()
-        {
-            var sim = new ClubSimulation(1000);
-            sim.EnsureStarted(); // a real save always has a next refresh day (else loading refreshes the offers)
-            var b = sim.Club.Sponsors;
-            b.RefreshOffers(1, 8, Ctx(30f));
-            Assert.IsTrue(b.TrySign(b.Offers[0].Id, 1, 30f, sim.Ledger, out string r), r);
-            b.AdvanceDay(2, sim.Ledger, Ctx(5f)); // warned
-            var json = SaveService.ToJson(sim.CreateSaveData());
-            Assert.IsTrue(SaveService.TryFromJson(json, out var data, out string error), error);
-
-            var copy = new ClubSimulation(0);
-            copy.Restore(data);
-            var c = copy.Club.Sponsors;
-            Assert.AreEqual(1, c.Active.Count);
-            Assert.AreEqual(b.Offers.Count, c.Offers.Count);
-            Assert.AreEqual(b.Active[0].Name, c.Active[0].Name);
-            Assert.AreEqual(b.Active[0].Pay, c.Active[0].Pay);
-            Assert.AreEqual(b.Active[0].LeaveDay, c.Active[0].LeaveDay);
-            Assert.AreEqual(b.Active[0].TargetKind, c.Active[0].TargetKind);
-        }
-
-        [Test]
-        public void V7Save_MigratesWithoutSponsors()
-        {
-            var data = new ClubSimulation(500).CreateSaveData();
-            data.version = 7;
-            data.club.sponsors = null;
-            data.club.sponsorOffers = null;
-            var json = JsonUtility.ToJson(data);
-            Assert.IsTrue(SaveService.TryFromJson(json, out var loaded, out string error), error);
-            Assert.AreEqual(SaveData.CurrentVersion, loaded.version);
-            var sim = new ClubSimulation(0);
-            sim.Restore(loaded);
-            Assert.AreEqual(0, sim.Club.Sponsors.Active.Count);
-        }
-
-        [Test]
-        public void Finance_ListsSponsorsAsIncome()
-        {
-            CollectionAssert.Contains(FinanceHistory.IncomeCategories, FinanceCategory.Sponsors);
-            Assert.AreEqual("Sponsors", FinanceHistory.Label(FinanceCategory.Sponsors));
-        }
-
-        // ---------------------------------------------------------------- AC5: balance
-
         TestData _data;
         [SetUp] public void SetUp() => _data = new TestData();
         [TearDown] public void TearDown() => _data.Dispose();
 
-        /// <summary>
-        /// Same L3 hall as the HAP-006 trade-off test, now signing every sponsor it can. Heavy overcrowding drops the
-        /// reputation, so it ends with less sponsor money than staying near optimal, and not more money overall (AC5).
-        /// </summary>
-        [Test]
-        public void Overcrowding_LosesSponsors()
+        /// <summary>A club with a hall, league on, and a squad of <paramref name="squad"/> players.</summary>
+        ClubSimulation Club(float skill, int potential = -1, int squad = 3, float reputation = 10f, uint seed = 21u, int money = 100000)
         {
-            int leanSponsors = Run(1.0f, out int lean, out float leanRep);
-            int heavySponsors = Run(2.0f, out int heavy, out float heavyRep);
-            TestContext.WriteLine($"lean  ×1.0: income/30d ${lean,6} (sponsors ${leanSponsors,5})  rep {leanRep:0.0}");
-            TestContext.WriteLine($"heavy ×2.0: income/30d ${heavy,6} (sponsors ${heavySponsors,5})  rep {heavyRep:0.0}");
-            Assert.Greater(leanSponsors, 0, "a well-run L3 hall earns sponsor money");
-            Assert.Less(heavySponsors, leanSponsors, "overcrowding loses sponsors");
-            Assert.LessOrEqual(heavy, lean * 1.05f, "overcrowding must not be the money strategy with sponsors either");
+            var sim = new ClubSimulation(money, _data.Find, new ClubSettings(), seed);
+            sim.AddFacility(_data.Facility(3, 20, 3));
+            sim.EnsureStarted();
+            var save = sim.CreateSaveData();
+            save.club.reputation = reputation;
+            save.club.players.Clear();
+            for (int i = 0; i < squad; i++)
+                save.club.players.Add(new PlayerSaveData { id = 900 + i, name = $"Player {i}", age = 18, skill = skill, potential = potential < 0 ? (int)skill : potential, wage = 0, contractEndDay = 9999 });
+            sim.Restore(save);
+            sim.LeagueEnabled = true;
+            return sim;
         }
 
-        int Run(float limitFactor, out int income30, out float reputation)
+        static void SignEverything(ClubSimulation sim)
         {
-            var sim = new ClubSimulation(100000, _data.Find, new ClubSettings(), 9u);
-            var hall = _data.Facility(3, 0, 3);
-            sim.AddFacility(hall);
-            sim.EnsureStarted();
-            hall.Layout.TryPlace(_data.Bench, 2, 25, 0, out _, out _);
-            hall.Layout.TryPlace(_data.Bench, 10, 25, 0, out _, out _);
-            hall.SetAdmissionLimit(Mathf.RoundToInt(hall.OptimalMembers * limitFactor));
-            income30 = 0;
-            int sponsors30 = 0;
-            for (int day = 1; day <= 120; day++)
+            foreach (var o in sim.Club.Sponsors.Offers.ToArray()) sim.TrySignSponsor(o.Id, out _);
+        }
+
+        /// <summary>Sets every squad player's skill (and potential) through a save round trip.</summary>
+        static void SetSquadSkill(ClubSimulation sim, float skill)
+        {
+            var save = sim.CreateSaveData();
+            foreach (var p in save.club.players) { p.skill = skill; p.potential = (int)skill; }
+            sim.Restore(save);
+            sim.LeagueEnabled = true;
+        }
+
+        [Test]
+        public void Categories_PayAndSlots()
+        {
+            var b = new SponsorBook(new SponsorSettings(), new SimRandom(1), () => 1);
+            Assert.AreEqual(60, b.PayFor(SponsorCategory.Title, 0));
+            Assert.AreEqual(30, b.PayFor(SponsorCategory.Premium, 0));
+            Assert.AreEqual(900, b.PayFor(SponsorCategory.Title, 3));
+            Assert.Less(b.PayFor(SponsorCategory.Supporter, 2), b.PayFor(SponsorCategory.Partner, 2));
+            Assert.AreEqual(1, b.SlotsFor(SponsorCategory.Title));
+            Assert.AreEqual(2, b.SlotsFor(SponsorCategory.Premium));
+            Assert.AreEqual(10, b.TotalSlots);
+        }
+
+        [Test]
+        public void BoardShares_FollowTheCategory_AndSumToOne()
+        {
+            var sim = Club(80);
+            for (int d = 0; d < 70; d++) { sim.AdvanceDay(); SignEverything(sim); }
+            var book = sim.Club.Sponsors;
+            Assume.That(book.Active.Count, Is.GreaterThanOrEqualTo(2), "a winning club got sponsors");
+            var shares = book.BoardShares();
+            Assert.AreEqual(1f, shares.Sum(e => e.share), 1e-4);
+            float Share(SponsorCategory c) => shares.Where(e => e.sponsor.Category == c).Select(e => e.share).DefaultIfEmpty(-1f).Max();
+            if (Share(SponsorCategory.Title) > 0 && Share(SponsorCategory.Partner) > 0) Assert.Greater(Share(SponsorCategory.Title), Share(SponsorCategory.Partner));
+        }
+
+        [Test]
+        public void NoOffers_WithoutResults()
+        {
+            var sim = Club(30);
+            for (int d = 0; d < 6; d++) sim.AdvanceDay(); // league started, no match yet
+            Assert.AreEqual(0, sim.Club.Sponsors.Offers.Count, "no random offers (user, 2026-12-02)");
+        }
+
+        [Test]
+        public void Winning_BringsOffers_SomeTakenFromRivals()
+        {
+            var sim = Club(80);
+            int fromRivals = 0, offers = 0;
+            sim.Club.Sponsors.Offered += o => { offers++; if (o.Reason != null && o.Reason.StartsWith("Leaving")) fromRivals++; };
+            for (int d = 0; d < 9 * 7; d++) sim.AdvanceDay();
+            TestContext.WriteLine($"offers {offers}, from rivals {fromRivals}, position {sim.League.Position(League.Us)}");
+            Assert.Greater(offers, 0, "results bring offers");
+            Assert.Greater(fromRivals, 0, "rivals' sponsors want a winning club");
+            foreach (var o in sim.Club.Sponsors.Offers) Assert.IsFalse(string.IsNullOrEmpty(o.Reason), "every offer says why");
+        }
+
+        [Test]
+        public void LosingStreak_SponsorsMoveToARival()
+        {
+            var sim = Club(80);
+            for (int d = 0; d < 9 * 7; d++) { sim.AdvanceDay(); SignEverything(sim); }
+            var book = sim.Club.Sponsors;
+            Assume.That(book.Active.Count, Is.GreaterThanOrEqualTo(1));
+            int before = book.Active.Count;
+            Sponsor left = null;
+            int warned = 0, ended = 0;
+            SetSquadSkill(sim, 1f); // the squad collapses: every match lost
+            book = sim.Club.Sponsors;
+            book.Left += s => left = s;
+            book.Warned += _ => warned++;
+            book.Ended += (_, __) => ended++;
+            int startActive = book.Active.Count;
+            TestContext.WriteLine($"day {sim.Day}: end days " + string.Join(",", book.Active.Select(x => x.EndDay)));
+            sim.League.MatchPlayed += (m, _) =>
             {
-                hall.SetMemberFee(hall.FairMemberFee);
-                hall.SetVisitPrice(hall.FairVisitPrice);
-                foreach (var o in sim.Club.Sponsors.Offers.ToArray()) sim.TrySignSponsor(o.Id, out _);
-                sim.AdvanceDay();
-                if (day > 90)
-                {
-                    int s = sim.Ledger.Finance.LastDay.Get(FinanceCategory.Sponsors);
-                    sponsors30 += s;
-                    income30 += hall.LastDayIncome + s;
-                }
+                float best = sim.League.Rivals.Max(r => SponsorBook.Exposure(r.Id, sim.League, sim.Club.Reputation));
+                TestContext.WriteLine($"day {sim.Day}: us {SponsorBook.Exposure(League.Us, sim.League, sim.Club.Reputation):0} vs best rival {best:0}, active {book.Active.Count}");
+            };
+            for (int d = 0; d < 14 * 7; d++) sim.AdvanceDay();
+            TestContext.WriteLine($"sponsors {before} (after reload {startActive}) → {book.Active.Count}, warned {warned}, ended {ended}, left {(left != null ? left.Name : "none")}, our wins {sim.League.Row(League.Us).Won}");
+            Assert.IsNotNull(left, "a sponsor left");
+            Assert.Greater(left.MovingToClubId, 0, "to a rival");
+            Assert.AreEqual(left.MovingToClubId, book.Company(left.CompanyId).ClubId, "the rival has it now");
+            Assert.Less(book.Active.Count, before);
+        }
+
+        [Test]
+        public void Save_V10_KeepsMarketContractsAndOffers()
+        {
+            var sim = Club(80);
+            for (int d = 0; d < 6 * 7; d++) { sim.AdvanceDay(); if (d == 30) SignEverything(sim); }
+            Assert.IsTrue(SaveService.TryFromJson(SaveService.ToJson(sim.CreateSaveData()), out var data, out string error), error);
+            var copy = new ClubSimulation(0, _data.Find, new ClubSettings(), 21u);
+            copy.AddFacility(_data.Facility(3, 0, 3));
+            copy.Restore(data);
+            copy.LeagueEnabled = true;
+            var a = sim.Club.Sponsors; var b = copy.Club.Sponsors;
+            Assert.AreEqual(a.Companies.Count, b.Companies.Count);
+            Assert.AreEqual(a.Active.Count, b.Active.Count);
+            Assert.AreEqual(a.Offers.Count, b.Offers.Count);
+            for (int i = 0; i < a.Companies.Count; i++) Assert.AreEqual(a.Companies[i].ClubId, b.Companies[i].ClubId, a.Companies[i].Name);
+            if (a.Active.Count > 0) Assert.AreEqual(a.Active[0].Category, b.Active[0].Category);
+        }
+
+        [Test]
+        public void OldTierContracts_BecomeCategories()
+        {
+            var sim = Club(30);
+            var data = sim.CreateSaveData();
+            data.version = 9;
+            data.club.sponsorCompanies = null;
+            data.club.sponsors.Add(new SponsorSaveData { id = 501, name = "Redwood Coffee Roasters", tier = 3, category = -1, pay = 524, contractDays = 120, endDay = 300 });
+            data.club.sponsors.Add(new SponsorSaveData { id = 502, name = "Maple Energy Drinks", tier = 2, category = -1, pay = 238, contractDays = 120, endDay = 300 });
+            data.club.sponsorOffers.Add(new SponsorSaveData { id = 503, name = "Random Offer Ltd", tier = 3, category = -1, pay = 411, contractDays = 120, expiresDay = 999 });
+            Assert.IsTrue(SaveService.TryFromJson(JsonUtility.ToJson(data), out var loaded, out string error), error);
+            var copy = new ClubSimulation(0, _data.Find, new ClubSettings(), 21u);
+            copy.AddFacility(_data.Facility(3, 0, 3));
+            copy.Restore(loaded);
+            var book = copy.Club.Sponsors;
+            Assert.AreEqual(2, book.Active.Count, "the user's sponsors are kept");
+            Assert.AreEqual(0, book.Offers.Count, "old random offers are dropped (user: no random offers)");
+            Assert.AreEqual(SponsorCategory.Title, book.Active.First(s => s.Name.StartsWith("Redwood")).Category);
+            Assert.AreEqual(SponsorCategory.Premium, book.Active.First(s => s.Name.StartsWith("Maple")).Category);
+            Assert.AreEqual(524, book.Active.First(s => s.Name.StartsWith("Redwood")).Pay);
+            foreach (var s in book.Active) Assert.AreEqual(League.Us, book.Company(s.CompanyId).ClubId);
+        }
+
+        // ---------------------------------------------------------------- Balance (user: spending drives results → sponsors → money)
+
+        /// <summary>
+        /// Two seasons from the same young squad (skill 22, potential 90). One club hires a performance coach, the other
+        /// spends nothing on coaching. Investing must win more, attract more sponsors and earn more from prizes + sponsors.
+        /// </summary>
+        [Test]
+        public void Balance_CoachSpending_WinsSponsorsAndMoney()
+        {
+            int invested = Run(true, out int invWins, out int invSponsors, out int invPos);
+            int saver = Run(false, out int savWins, out int savSponsors, out int savPos);
+            TestContext.WriteLine($"with performance coach: wins {invWins}, sponsors {invSponsors}, prizes+sponsors ${invested}, last position {invPos}");
+            TestContext.WriteLine($"no coaching:           wins {savWins}, sponsors {savSponsors}, prizes+sponsors ${saver}, last position {savPos}");
+            Assert.Greater(invWins, savWins, "coaching wins matches");
+            Assert.Greater(invested, saver, "and money (prizes + sponsors)");
+            Assert.GreaterOrEqual(invSponsors, savSponsors);
+        }
+
+        int Run(bool hireCoach, out int wins, out int sponsors, out int position)
+        {
+            var sim = Club(22f, potential: 90, reputation: 10f, seed: 31u, money: 200000);
+            if (hireCoach)
+            {
+                var c = sim.Club.CoachCandidates.Where(x => x.Role == CoachRole.Performance).OrderByDescending(x => x.Stars).First();
+                Assert.IsTrue(sim.TryHireCoach(c.Id, out string r), r);
             }
-            reputation = sim.Club.Reputation;
-            return sponsors30;
+            int income = 0, won = 0;
+            sim.League.MatchPlayed += (m, _) => { if (m.Won(League.Us)) won++; };
+            for (int d = 0; d < 2 * 105; d++)
+            {
+                SignEverything(sim);
+                sim.AdvanceDay();
+                var last = sim.Ledger.Finance.LastDay;
+                income += last.Get(FinanceCategory.Prizes) + last.Get(FinanceCategory.Sponsors);
+            }
+            wins = won;
+            sponsors = sim.Club.Sponsors.Active.Count;
+            position = sim.League.Position(League.Us);
+            return income;
         }
     }
 }

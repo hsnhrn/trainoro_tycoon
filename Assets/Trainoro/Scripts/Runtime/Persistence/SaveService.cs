@@ -121,7 +121,12 @@ namespace Trainoro.Persistence
                 // (morale −1 → start value on load); no listings yet (they arrive on the next day).
                 data.version = 9;
             }
-            // Future: if (data.version == 9) { ...; data.version = 10; }
+            if (data.version == 9)
+            {
+                // v9 → v10 (SYS-004): no league yet; the club enters the Local division on the next day.
+                data.version = 10;
+            }
+            // Future: if (data.version == 10) { ...; data.version = 11; }
             error = null;
             return true;
         }

@@ -41,7 +41,7 @@ namespace Trainoro.Simulation
                 s => (int)BestSkill(s), 40),
             New("Grow to 40 members", "More tables, a bigger hall and a good reputation bring more members.", 1000,
                 s => Hall(s)?.Members ?? 0, 40),
-            New("Sign your first sponsor", "CLUB → Sponsors. Companies make offers once the reputation reaches 10.", 300,
+            New("Sign your first sponsor", "Win league matches: sponsors follow results. Then CLUB → Sponsors.", 300,
                 s => s.Club.Sponsors.Active.Count, 1),
         };
 

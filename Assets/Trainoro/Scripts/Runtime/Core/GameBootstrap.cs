@@ -83,6 +83,7 @@ namespace Trainoro
             LoadedSave = loadOnStart && Load();
             if (!LoadedSave) Simulation.EnsureStarted();
             Simulation.GoalsEnabled = goalsEnabled;
+            Simulation.LeagueEnabled = true; // SYS-004 / DR-035: league, rivals, results-driven sponsors
             Simulation.CheckGoals();
 
             Simulation.DayAdvanced += OnDayAdvanced;

@@ -72,3 +72,10 @@ EditMode: offers per tier, slots, signing, daily pay, expiry, warning/leave/reco
 - **Q3: Sponsor banner in the hall** (name on the existing banner, placeholder)? Recommended: yes, small and cheap.
 - **Q4: Bonus targets:** include them now (more goals to chase) or keep contracts plain? Recommended: include.
 - Estimate: about one working session.
+
+
+## Rework 2026-12-03 (SPON-002, DR-035)
+The user asked: show every sponsor (walls, separators, squad shirts), more pay = more visibility by category, no random offers, sponsors follow the squad's results, rival clubs with their own sponsors, and transfers both ways.
+- **Categories:** Title 1 (main banner, 40 % of separator boards, shirts after CHAR-006) · Premium 2 (own wall banner, 20 % each) · Partner 3 (small wall sign, 5 % each) · Supporter 4 (boards only).
+- **Offers only from results** (at most 2 a week, each with a reason); sponsors move to better rivals and back. Pay by division and category.
+- Details and measured balance: DR-035. Q1–Q4 above are superseded where they differ.

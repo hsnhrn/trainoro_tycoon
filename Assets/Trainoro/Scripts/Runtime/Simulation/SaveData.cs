@@ -7,7 +7,7 @@ namespace Trainoro.Simulation
     [Serializable]
     public class SaveData
     {
-        public const int CurrentVersion = 9; // v9: localities, several halls, coach morale · v8: sponsors · v7: admission limit · v6: equipment condition, maintenance switch, contract renewals · v2: facility layouts · v3: modular courts + colours · v4: prices, happiness, visitors · v5: club (staff, squad, reputation, goals) + finance history
+        public const int CurrentVersion = 10; // v10: league, rivals, sponsor market · v9: localities, several halls, coach morale · v8: sponsors · v7: admission limit · v6: equipment condition, maintenance switch, contract renewals · v2: facility layouts · v3: modular courts + colours · v4: prices, happiness, visitors · v5: club (staff, squad, reputation, goals) + finance history
 
         public int version = CurrentVersion;
         public string savedAtUtc;
@@ -23,6 +23,8 @@ namespace Trainoro.Simulation
         /// <summary>LOC-001 (v9): halls for sale and hall / listing counters (empty in older saves).</summary>
         public List<ListingSaveData> listings = new List<ListingSaveData>();
         public int nextHallNumber = 2, nextListingId = 1, nextListingDay;
+        /// <summary>SYS-004 (v10): league, rival clubs, standings, results (null in older saves → starts next day).</summary>
+        public LeagueSaveData league;
     }
 
     [Serializable]
@@ -47,10 +49,42 @@ namespace Trainoro.Simulation
         /// <summary>SPON-001 (v8): contracts and open offers (empty in older saves).</summary>
         public List<SponsorSaveData> sponsors = new List<SponsorSaveData>();
         public List<SponsorSaveData> sponsorOffers = new List<SponsorSaveData>();
+        /// <summary>DR-035 (v10): the sponsor market's companies and which club each one sponsors.</summary>
+        public List<CompanySaveData> sponsorCompanies = new List<CompanySaveData>();
         /// <summary>LOC-001 (v9): halls whose members miss a lent-out coach, and until which day.</summary>
         public List<string> lendPenaltyHalls = new List<string>();
         public List<int> lendPenaltyUntil = new List<int>();
     }
+
+    [Serializable]
+    public class LeagueSaveData
+    {
+        public uint rngState;
+        public int division, season, seasonStartDay, roundsPlayed, nextId = 1, tournamentPoints;
+        public List<int> ourForm = new List<int>();
+        public List<int> lineup = new List<int>();
+        public List<RivalSaveData> rivals = new List<RivalSaveData>();
+        public List<StandingSaveData> table = new List<StandingSaveData>();
+        public List<MatchSaveData> results = new List<MatchSaveData>();
+        public TournamentSaveData lastTournament;
+    }
+
+    [Serializable]
+    public class RivalSaveData
+    {
+        public int id, division, budget;
+        public string name;
+        public List<RivalPlayerSaveData> players = new List<RivalPlayerSaveData>();
+        public List<int> form = new List<int>();
+    }
+
+    [Serializable] public class RivalPlayerSaveData { public int id, potential; public string name; public float skill; }
+    [Serializable] public class StandingSaveData { public int clubId, played, won, lost, gamesFor, gamesAgainst; }
+    [Serializable] public class MatchSaveData { public int round, day, home, away, homeGames, awayGames; }
+    [Serializable] public class TournamentSaveData { public int day, winnerClub, runnerUpClub, ourBest; public string winner, runnerUp; }
+
+    [Serializable]
+    public class CompanySaveData { public int id, category, maxDivision, clubId = -1, color; public string name; }
 
     [Serializable]
     public class ListingSaveData
@@ -64,6 +98,9 @@ namespace Trainoro.Simulation
     public class SponsorSaveData
     {
         public int id;
+        /// <summary>v10 (DR-035): market company and category (−1 in older saves: mapped from the tier).</summary>
+        public int companyId, category = -1, movingTo = -1, color;
+        public string reason;
         public string name;
         public int tier, pay, contractDays, minReputation, signingBonus;
         public int targetKind, targetValue;

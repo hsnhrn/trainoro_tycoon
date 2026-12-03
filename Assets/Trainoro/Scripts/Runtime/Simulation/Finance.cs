@@ -12,6 +12,10 @@ namespace Trainoro.Simulation
         Sales = 3,
         Rewards = 4,
         Sponsors = 5,
+        /// <summary>League win bonuses, season and tournament prizes (SYS-004).</summary>
+        Prizes = 6,
+        /// <summary>League entry fees and travel (SYS-004).</summary>
+        League = 7,
         /// <summary>Hall bought or rent deposit paid (LOC-001).</summary>
         Property = 8,
         /// <summary>Daily rent of rented halls (LOC-001).</summary>
@@ -46,9 +50,9 @@ namespace Trainoro.Simulation
         public const int MaxDays = 30;
 
         public static readonly FinanceCategory[] IncomeCategories =
-            { FinanceCategory.MemberFees, FinanceCategory.Visitors, FinanceCategory.Sponsors, FinanceCategory.Sales, FinanceCategory.Rewards };
+            { FinanceCategory.MemberFees, FinanceCategory.Visitors, FinanceCategory.Sponsors, FinanceCategory.Prizes, FinanceCategory.Sales, FinanceCategory.Rewards };
         public static readonly FinanceCategory[] ExpenseCategories =
-            { FinanceCategory.Upkeep, FinanceCategory.Rent, FinanceCategory.Maintenance, FinanceCategory.Wages, FinanceCategory.Signings, FinanceCategory.Equipment, FinanceCategory.Construction, FinanceCategory.Property, FinanceCategory.Other };
+            { FinanceCategory.Upkeep, FinanceCategory.Rent, FinanceCategory.Maintenance, FinanceCategory.Wages, FinanceCategory.Signings, FinanceCategory.Equipment, FinanceCategory.Construction, FinanceCategory.Property, FinanceCategory.League, FinanceCategory.Other };
 
         readonly List<DayFinance> _days = new List<DayFinance>();
         DayFinance _open = new DayFinance();
@@ -98,6 +102,8 @@ namespace Trainoro.Simulation
                 case FinanceCategory.Rewards: return "Goal rewards";
                 case FinanceCategory.Sponsors: return "Sponsors";
                 case FinanceCategory.Property: return "Halls bought";
+                case FinanceCategory.Prizes: return "Prize money";
+                case FinanceCategory.League: return "League fees & travel";
                 case FinanceCategory.Rent: return "Rent";
                 case FinanceCategory.Upkeep: return "Hall upkeep";
                 case FinanceCategory.Wages: return "Wages";

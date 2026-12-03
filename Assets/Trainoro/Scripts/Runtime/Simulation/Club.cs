@@ -65,6 +65,8 @@ namespace Trainoro.Simulation
     public struct ReputationBreakdown
     {
         public float hallLevel, size, mood, squad, coaches;
+        /// <summary>SYS-004: league division and recent form (0 without a league).</summary>
+        public float competition;
         /// <summary>Negative: an always-full club gets a bad name (HAP-006).</summary>
         public float crowding;
         public float target;
@@ -187,6 +189,18 @@ namespace Trainoro.Simulation
             Changed?.Invoke();
         }
 
+        /// <summary>SYS-004: reputation-target points from the league (set by ClubSimulation when the league is on).</summary>
+        internal Func<float> CompetitionPoints;
+        /// <summary>SYS-004 / DR-035: the league when it is on (sponsor targets look at results).</summary>
+        internal League LeagueRef;
+
+        /// <summary>SYS-004: match experience for a squad player (capped at the potential).</summary>
+        internal void AddExperience(ClubPlayer p, float skill)
+        {
+            if (p == null || skill <= 0f) return;
+            p.Skill = Mathf.Min(p.Potential, p.Skill + skill);
+        }
+
         /// <summary>All halls of the club (LOC-001). Reputation and sponsors count all of them.</summary>
         internal void BindHalls(IReadOnlyList<FacilityState> halls) => _halls = halls;
 
@@ -210,7 +224,14 @@ namespace Trainoro.Simulation
             foreach (var p in _players) if (p.Skill > best) best = p.Skill;
             int members = 0;
             foreach (var h in HallsOr(hall)) members += h.Members; // LOC-001: the whole club
-            return new SponsorContext { reputation = Reputation, members = members, bestSkill = best };
+            var ctx = new SponsorContext { reputation = Reputation, members = members, bestSkill = best };
+            if (LeagueRef != null && LeagueRef.Started)
+            {
+                ctx.leagueWins = LeagueRef.Row(League.Us)?.Won ?? 0;
+                ctx.wonTournament = LeagueRef.LastTournament != null && LeagueRef.LastTournament.WinnerClubId == League.Us
+                                    && LeagueRef.LastTournament.Day >= LeagueRef.SeasonStartDay;
+            }
+            return ctx;
         }
 
         public bool TrySignSponsor(int offerId, int day, Ledger ledger, out string reason)
@@ -267,7 +288,8 @@ namespace Trainoro.Simulation
             int stars = 0;
             foreach (var c in _coaches) stars += c.Stars;
             b.coaches = Mathf.Min(s.maxCoachPoints, stars * s.pointsPerCoachStar);
-            b.target = Mathf.Clamp(b.hallLevel + b.size + b.mood + b.squad + b.coaches + b.crowding, 0f, 100f);
+            b.competition = CompetitionPoints != null ? CompetitionPoints() : 0f;
+            b.target = Mathf.Clamp(b.hallLevel + b.size + b.mood + b.squad + b.coaches + b.crowding + b.competition, 0f, 100f);
             return b;
         }
 
@@ -510,7 +532,6 @@ namespace Trainoro.Simulation
             for (int i = 0; i < s.performanceCoachCandidates; i++) _coachCandidates.Add(NewCoach(CoachRole.Performance));
             for (int i = 0; i < s.playerCandidates; i++) _playerCandidates.Add(NewPlayer());
             NextRefreshDay = day + Math.Max(1, s.candidateRefreshDays);
-            Sponsors.RefreshOffers(day, NextRefreshDay, SponsorContext(_hall));
             Changed?.Invoke();
         }
 
@@ -583,7 +604,7 @@ namespace Trainoro.Simulation
             foreach (var c in _coachCandidates) d.coachCandidates.Add(Save(c));
             foreach (var p in _players) d.players.Add(Save(p));
             foreach (var p in _playerCandidates) d.playerCandidates.Add(Save(p));
-            Sponsors.Save(d.sponsors, d.sponsorOffers);
+            Sponsors.Save(d.sponsors, d.sponsorOffers, d.sponsorCompanies);
             return d;
         }
 
@@ -600,7 +621,7 @@ namespace Trainoro.Simulation
             if (d.coachCandidates != null) foreach (var c in d.coachCandidates) if (c != null) { _coachCandidates.Add(Load(c)); Track(c.id); }
             if (d.players != null) foreach (var p in d.players) if (p != null) { _players.Add(Load(p)); Track(p.id); }
             if (d.playerCandidates != null) foreach (var p in d.playerCandidates) if (p != null) { _playerCandidates.Add(Load(p)); Track(p.id); }
-            Sponsors.Restore(d.sponsors, d.sponsorOffers, Track); // pre-v8: none; offers come with the next refresh
+            Sponsors.Restore(d.sponsors, d.sponsorOffers, d.sponsorCompanies, Track); // pre-v10 contracts become market companies
             _coachLossUntil.Clear();
             if (d.lendPenaltyHalls != null && d.lendPenaltyUntil != null)
                 for (int i = 0; i < Math.Min(d.lendPenaltyHalls.Count, d.lendPenaltyUntil.Count); i++) _coachLossUntil[d.lendPenaltyHalls[i]] = d.lendPenaltyUntil[i];

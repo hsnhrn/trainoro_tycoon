@@ -35,6 +35,20 @@ namespace Trainoro.Simulation
         /// </summary>
         public Func<string, FacilityState> HallFactory { get; set; }
         public RegionSettings Region => Club.Settings.region ?? (Club.Settings.region = new RegionSettings());
+        /// <summary>SYS-004: the club's league, rivals and tournaments.</summary>
+        public League League { get; }
+        /// <summary>League matches, prizes and their reputation effect. Off by default (tests); the game turns it on.</summary>
+        public bool LeagueEnabled
+        {
+            get => _leagueEnabled;
+            set
+            {
+                _leagueEnabled = value;
+                Club.CompetitionPoints = value ? (Func<float>)League.ReputationPoints : null;
+                Club.LeagueRef = value ? League : null;
+            }
+        }
+        bool _leagueEnabled;
         public IReadOnlyList<PropertyListing> Listings => _listings;
         readonly List<PropertyListing> _listings = new List<PropertyListing>();
         int _nextHallNumber = 2, _nextListingId = 1, _nextListingDay;
@@ -58,6 +72,7 @@ namespace Trainoro.Simulation
             _equipmentLookup = equipmentLookup;
             Club = new Club(clubSettings, seed);
             Club.BindHalls(_facilities);
+            League = new League(Club.Settings.league ?? (Club.Settings.league = new LeagueSettings()), seed ^ 0x5EA5u);
             Club.Changed += OnClubChanged;
             Ledger.MoneyChanged += (_, __, ___) => CheckGoals();
         }
@@ -91,6 +106,11 @@ namespace Trainoro.Simulation
             foreach (var f in _facilities) f.AdvanceDay(Ledger);
             Club.AdvanceDay(Day, Ledger, MainFacility); // wages, training, reputation, candidates
             CloseHallsAtNotice();
+            if (LeagueEnabled)
+            {
+                League.AdvanceDay(Day, Club, Ledger, MainFacility?.TrainingQuality ?? 1f); // SYS-004
+                if (Day % 7 == 0) Club.Sponsors.MarketStep(Day, League, Club.Reputation); // DR-035: offers and moves follow results
+            }
             if (Day >= _nextListingDay) RefreshListings();
             RefreshEffects();
             History.Record(Day, MainFacility, Club.Reputation);
@@ -325,6 +345,7 @@ namespace Trainoro.Simulation
                 nextHallNumber = _nextHallNumber,
                 nextListingId = _nextListingId,
                 nextListingDay = _nextListingDay,
+                league = League.ToSaveData(),
                 finance = Ledger.Finance.ToSaveData(),
                 history = History.ToSaveData(),
             };
@@ -394,6 +415,7 @@ namespace Trainoro.Simulation
             _nextListingId = Math.Max(1, data.nextListingId);
             foreach (var l in _listings) _nextListingId = Math.Max(_nextListingId, l.Id + 1);
             _nextListingDay = data.nextListingDay; // 0 (pre-v9): new listings on the next day
+            League.Restore(data.league);             // pre-v10: not started → the Local division starts tomorrow
             RefreshEffects();
         }
     }

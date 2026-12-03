@@ -4,126 +4,134 @@ using UnityEngine;
 
 namespace Trainoro.Simulation
 {
-    /// <summary>One sponsor tier (SPON-001): who offers, what they pay and for how long.</summary>
-    [Serializable]
-    public class SponsorTier
-    {
-        public string title = "Local";
-        [Tooltip("Reputation needed for offers from this tier; contracts keep it as their minimum.")]
-        public int minReputation = 10;
-        public int minPay = 30, maxPay = 60;
-        [Tooltip("Signing bonus = this many days of pay.")]
-        public int signingBonusDays = 5;
-        public int contractDays = 60;
-        [Tooltip("Sponsor slots the club has once its reputation reaches this tier.")]
-        public int slots = 1;
-    }
+    /// <summary>DR-035: what a sponsor buys. Higher categories pay more and are shown more (shirt, banners, boards).</summary>
+    public enum SponsorCategory { Supporter = 0, Partner = 1, Premium = 2, Title = 3 }
 
-    /// <summary>Tunable sponsor rules (SPON-001, Feature_Sponsors.md). Lives on <see cref="ClubSettings"/>.</summary>
+    /// <summary>Sponsor market rules (DR-035, user answers 2026-12-02). Lives on <see cref="ClubSettings"/>.</summary>
     [Serializable]
     public class SponsorSettings
     {
-        public SponsorTier[] tiers =
-        {
-            new SponsorTier { title = "Local", minReputation = 10, minPay = 30, maxPay = 60, signingBonusDays = 5, contractDays = 60, slots = 1 },
-            new SponsorTier { title = "Regional", minReputation = 25, minPay = 80, maxPay = 140, signingBonusDays = 5, contractDays = 90, slots = 2 },
-            new SponsorTier { title = "National", minReputation = 45, minPay = 200, maxPay = 320, signingBonusDays = 7, contractDays = 120, slots = 3 },
-            new SponsorTier { title = "International", minReputation = 70, minPay = 400, maxPay = 600, signingBonusDays = 10, contractDays = 120, slots = 3 },
-        };
-        [Tooltip("New offers at each weekly candidate refresh.")]
-        public int offersPerRefresh = 2;
-        [Tooltip("Chance an offer comes from the best tier the reputation reaches (else a lower one).")]
-        [Range(0f, 1f)] public float topTierChance = 0.6f;
-        [Tooltip("Days of warning before a sponsor leaves when reputation is below its minimum.")]
+        public string[] categoryNames = { "Supporter", "Partner", "Premium", "Title" };
+        [Tooltip("Slots per club, by category (Supporter, Partner, Premium, Title).")]
+        public int[] slots = { 4, 3, 2, 1 };
+        [Tooltip("Share of the separator boards each sponsor of the category gets (Supporters share what is left).")]
+        public float[] boardShare = { 0f, 0.05f, 0.2f, 0.4f };
+        [Tooltip("Title sponsor pay per day by division (Local, Regional, National, International).")]
+        public int[] titlePayByDivision = { 60, 160, 400, 900 };
+        [Tooltip("Pay as a share of the title pay (Supporter, Partner, Premium, Title).")]
+        public float[] categoryPayShare = { 0.1f, 0.25f, 0.5f, 1f };
+        public int signingBonusDays = 5;
+        public int contractDays = 120;
+        [Tooltip("Days of warning before a sponsor moves to a better-performing club.")]
         public int warningDays = 14;
         [Tooltip("A met bonus target pays this many days of pay once.")]
         public int targetBonusDays = 10;
-        [Tooltip("Days a renewal offer stays open after a contract ends.")]
-        public int renewalOfferDays = 7;
+        [Tooltip("Exposure lead another club needs before a sponsor considers moving.")]
+        public float moveThreshold = 20f;
+        [Tooltip("New offers to the club per week at most.")]
+        public int maxOffersPerWeek = 2;
+        public int offerDays = 7;
+        [Tooltip("Companies in the market per division level.")]
+        public int companiesPerDivision = 9;
 
         [Header("Fictional names (never real companies)")]
         public string[] nameFirst =
         {
             "Riverside", "Harbor", "Northgate", "Maple", "Silverline", "Bluewater", "Oakridge", "Crestview", "Redwood",
-            "Lakeside", "Sunfield", "Ironbridge", "Westbrook", "Greenhill", "Starling", "Brightwater",
+            "Lakeside", "Sunfield", "Ironbridge", "Westbrook", "Greenhill", "Starling", "Brightwater", "Volt", "Summit",
         };
         public string[] nameSecond =
         {
             "Sports Shop", "Savings Bank", "Energy Drinks", "Table Tennis Gear", "Bakery", "Motors", "Insurance",
-            "Fitness", "Pharmacy", "Electronics", "Logistics", "Coffee Roasters", "Dental Care", "Print Shop",
+            "Fitness", "Pharmacy", "Electronics", "Logistics", "Coffee Roasters", "Dental Care", "Print Shop", "Telecom", "Water",
         };
     }
 
-    public enum SponsorTargetKind { None = 0, Members = 1, SquadSkill = 2, Reputation = 3 }
+    public enum SponsorTargetKind { None = 0, Members = 1, SquadSkill = 2, Reputation = 3, LeagueWins = 4, TournamentWin = 5 }
 
-    /// <summary>A sponsor contract, or an offer for one.</summary>
-    public sealed class Sponsor
+    /// <summary>A company in the sponsor market. ClubId: −1 free, 0 = the player's club, &gt;0 a rival.</summary>
+    public sealed class SponsorCompany
     {
         public int Id { get; internal set; }
         public string Name { get; internal set; }
-        /// <summary>Index into <see cref="SponsorSettings.tiers"/>.</summary>
-        public int Tier { get; internal set; }
+        public SponsorCategory Category { get; internal set; }
+        /// <summary>Highest division whose rates the company can pay.</summary>
+        public int MaxDivision { get; internal set; }
+        public int ClubId { get; internal set; } = -1;
+        public int ColorIndex { get; internal set; }
+    }
+
+    /// <summary>One of our contracts, or an offer to us.</summary>
+    public sealed class Sponsor
+    {
+        public int Id { get; internal set; }
+        public int CompanyId { get; internal set; }
+        public string Name { get; internal set; }
+        public SponsorCategory Category { get; internal set; }
         public int Pay { get; internal set; }
         public int ContractDays { get; internal set; }
-        public int MinReputation { get; internal set; }
-        /// <summary>Paid once on signing (0 for a renewal).</summary>
         public int SigningBonus { get; internal set; }
         public SponsorTargetKind TargetKind { get; internal set; }
         public int TargetValue { get; internal set; }
         public bool TargetDone { get; internal set; }
-        /// <summary>Offer: an existing sponsor offering to renew.</summary>
         public bool Renewal { get; internal set; }
-        /// <summary>Offer: last day it can be accepted.</summary>
         public int ExpiresDay { get; internal set; }
-        /// <summary>Contract: day it was signed and day it ends.</summary>
         public int SignedDay { get; internal set; }
         public int EndDay { get; internal set; }
-        /// <summary>Contract: day the sponsor leaves if reputation hasn't recovered (−1 = no warning).</summary>
+        /// <summary>Day the sponsor leaves for <see cref="MovingToClubId"/> (−1 = no warning).</summary>
         public int LeaveDay { get; internal set; } = -1;
+        public int MovingToClubId { get; internal set; } = -1;
+        /// <summary>Why the offer came / why the sponsor wants to leave.</summary>
+        public string Reason { get; internal set; }
+        public int ColorIndex { get; internal set; }
 
         public bool Warned => LeaveDay >= 0;
         public int TargetBonus(SponsorSettings s) => Pay * Math.Max(0, s.targetBonusDays);
     }
 
-    /// <summary>What a sponsor can see of the club today.</summary>
+    /// <summary>What sponsors see of the club today.</summary>
     public struct SponsorContext
     {
         public float reputation;
         public int members;
         public float bestSkill;
+        public int leagueWins;
+        public bool wonTournament;
 
         public float Value(SponsorTargetKind kind) =>
-            kind == SponsorTargetKind.Members ? members : kind == SponsorTargetKind.SquadSkill ? bestSkill : kind == SponsorTargetKind.Reputation ? reputation : 0f;
+            kind == SponsorTargetKind.Members ? members : kind == SponsorTargetKind.SquadSkill ? bestSkill : kind == SponsorTargetKind.Reputation ? reputation
+            : kind == SponsorTargetKind.LeagueWins ? leagueWins : kind == SponsorTargetKind.TournamentWin ? (wonTournament ? 1 : 0) : 0f;
     }
 
     /// <summary>
-    /// Sponsor offers and contracts (SPON-001). Plain C#, deterministic with the club's RNG; owned by <see cref="Club"/>.
-    /// Offers come weekly from the tiers the reputation reaches; contracts pay daily, warn and leave when reputation
-    /// stays below their minimum, pay a one-off bonus when their target is met, and offer renewal when they end.
+    /// DR-035 sponsor market. A fixed pool of fictional companies sponsors clubs in the league (us or rivals) in four
+    /// categories. Every week each club's <see cref="Exposure"/> (division, table position, form, tournaments) is
+    /// compared: companies make us offers only when our results beat their club's, and our sponsors warn and move to a
+    /// clearly better rival. No random offers. Daily pay, bonus targets and renewals as before. Plain C#; owned by
+    /// <see cref="Club"/>; the market runs only with the league (<see cref="MarketStep"/>).
     /// </summary>
     public sealed class SponsorBook
     {
         public SponsorSettings Settings { get; }
         public IReadOnlyList<Sponsor> Active => _active;
         public IReadOnlyList<Sponsor> Offers => _offers;
+        public IReadOnlyList<SponsorCompany> Companies => _companies;
 
-        /// <summary>A contract was signed (sponsor, money paid on signing).</summary>
         public event Action<Sponsor, int> Signed;
-        /// <summary>Reputation fell below a sponsor's minimum: it leaves on <see cref="Sponsor.LeaveDay"/>.</summary>
         public event Action<Sponsor> Warned;
-        /// <summary>Reputation recovered in time: the warning is lifted.</summary>
         public event Action<Sponsor> Recovered;
-        /// <summary>A warned sponsor left.</summary>
+        /// <summary>A sponsor left us (moved to a rival or let its contract lapse).</summary>
         public event Action<Sponsor> Left;
-        /// <summary>A contract ran out (a renewal offer follows if the club still qualifies).</summary>
         public event Action<Sponsor, bool> Ended;
-        /// <summary>A bonus target was met (sponsor, bonus paid).</summary>
         public event Action<Sponsor, int> TargetMet;
+        /// <summary>A new offer arrived (with its reason).</summary>
+        public event Action<Sponsor> Offered;
 
         readonly SimRandom _rng;
         readonly Func<int> _nextId;
         readonly List<Sponsor> _active = new List<Sponsor>();
         readonly List<Sponsor> _offers = new List<Sponsor>();
+        readonly List<SponsorCompany> _companies = new List<SponsorCompany>();
 
         public SponsorBook(SponsorSettings settings, SimRandom rng, Func<int> nextId)
         {
@@ -132,86 +140,216 @@ namespace Trainoro.Simulation
             _nextId = nextId;
         }
 
-        // ---------------------------------------------------------------- Tiers and slots
+        // ---------------------------------------------------------------- Categories
 
-        /// <summary>Best tier index the reputation reaches (−1 = none).</summary>
-        public int TopTier(float reputation)
+        public string CategoryName(SponsorCategory c) => Settings.categoryNames[Mathf.Clamp((int)c, 0, Settings.categoryNames.Length - 1)];
+        public int SlotsFor(SponsorCategory c) => Settings.slots[Mathf.Clamp((int)c, 0, Settings.slots.Length - 1)];
+        public int TotalSlots { get { int n = 0; foreach (var s in Settings.slots) n += s; return n; } }
+        public int Count(SponsorCategory c) { int n = 0; foreach (var s in _active) if (s.Category == c) n++; return n; }
+
+        public int PayFor(SponsorCategory c, int division)
         {
-            int top = -1;
-            for (int i = 0; i < Settings.tiers.Length; i++) if (reputation >= Settings.tiers[i].minReputation) top = i;
-            return top;
+            int title = Settings.titlePayByDivision[Mathf.Clamp(division, 0, Settings.titlePayByDivision.Length - 1)];
+            return Mathf.Max(1, Mathf.RoundToInt(title * Settings.categoryPayShare[Mathf.Clamp((int)c, 0, Settings.categoryPayShare.Length - 1)]));
         }
-
-        public int Slots(float reputation)
-        {
-            int t = TopTier(reputation);
-            return t < 0 ? 0 : Math.Max(0, Settings.tiers[t].slots);
-        }
-
-        public SponsorTier TierOf(Sponsor s) => Settings.tiers[Mathf.Clamp(s.Tier, 0, Settings.tiers.Length - 1)];
 
         public int DailyIncome { get { int sum = 0; foreach (var s in _active) sum += s.Pay; return sum; } }
+        public SponsorCompany Company(int id) => _companies.Find(c => c.Id == id);
+        public IEnumerable<SponsorCompany> SponsorsOf(int clubId) { foreach (var c in _companies) if (c.ClubId == clubId) yield return c; }
 
-        // ---------------------------------------------------------------- Offers
-
-        /// <summary>Weekly: expired offers go, new ones arrive from the tiers the club's reputation reaches.</summary>
-        public void RefreshOffers(int day, int expiresDay, SponsorContext club)
+        int Taken(int clubId, SponsorCategory cat)
         {
-            _offers.RemoveAll(o => !o.Renewal || o.ExpiresDay < day);
-            int top = TopTier(club.reputation);
-            if (top < 0) return;
-            for (int i = 0; i < Math.Max(0, Settings.offersPerRefresh); i++)
+            if (clubId == League.Us) return Count(cat);
+            int n = 0; foreach (var c in _companies) if (c.ClubId == clubId && c.Category == cat) n++;
+            return n;
+        }
+
+        bool HasSlot(int clubId, SponsorCategory cat) => Taken(clubId, cat) < SlotsFor(cat);
+
+        // ---------------------------------------------------------------- Visibility (DR-035, user answer)
+
+        /// <summary>
+        /// Separator-board shares per active sponsor: Title 40 %, Premium 20 % each, Partner 5 % each, Supporters split the
+        /// rest; normalised to 1 over the sponsors we actually have.
+        /// </summary>
+        public List<(Sponsor sponsor, float share)> BoardShares()
+        {
+            var list = new List<(Sponsor, float)>();
+            float fixedSum = 0f; int supporters = 0;
+            foreach (var s in _active)
             {
-                int tier = top == 0 || _rng.NextFloat() < Settings.topTierChance ? top : _rng.Range(0, top);
-                _offers.Add(NewOffer(tier, expiresDay, club));
+                if (s.Category == SponsorCategory.Supporter) { supporters++; continue; }
+                float f = Settings.boardShare[(int)s.Category];
+                list.Add((s, f)); fixedSum += f;
+            }
+            float rest = Mathf.Max(0f, 1f - fixedSum);
+            foreach (var s in _active) if (s.Category == SponsorCategory.Supporter) list.Add((s, supporters > 0 ? rest / supporters : 0f));
+            float total = 0f; foreach (var e in list) total += e.Item2;
+            if (total <= 0f) return list;
+            for (int i = 0; i < list.Count; i++) list[i] = (list[i].Item1, list[i].Item2 / total);
+            return list;
+        }
+
+        // ---------------------------------------------------------------- Market world
+
+        /// <summary>Creates the company pool once and gives rivals sponsors (called when the league starts or changes division).</summary>
+        public void EnsureMarket(League league)
+        {
+            if (_companies.Count == 0)
+            {
+                int levels = Settings.titlePayByDivision.Length;
+                for (int div = 0; div < levels; div++)
+                    for (int i = 0; i < Settings.companiesPerDivision; i++)
+                    {
+                        var cat = i == 0 || i == 1 ? SponsorCategory.Title : i < 4 ? SponsorCategory.Premium : i < 7 ? SponsorCategory.Partner : SponsorCategory.Supporter;
+                        _companies.Add(new SponsorCompany { Id = _nextId(), Name = UniqueName(), Category = cat, MaxDivision = div, ColorIndex = _rng.Range(0, 8) });
+                    }
+            }
+            // Rivals of the current division take free companies they can afford (best rivals first).
+            var rivals = new List<RivalClub>(league.Rivals);
+            rivals.Sort((a, b) => league.RivalStrength(b).CompareTo(league.RivalStrength(a)));
+            foreach (var c in _companies)
+            {
+                if (c.ClubId > 0 && league.Rival(c.ClubId) == null) c.ClubId = -1; // its club left the division
+                if (c.ClubId != -1 || c.MaxDivision < league.Division) continue;
+                foreach (var r in rivals)
+                    if (HasSlot(r.Id, c.Category) && _rng.NextFloat() < 0.7f) { c.ClubId = r.Id; break; }
             }
         }
-
-        Sponsor NewOffer(int tier, int expiresDay, SponsorContext club)
-        {
-            var t = Settings.tiers[tier];
-            int pay = _rng.Range(t.minPay, t.maxPay + 1);
-            var s = new Sponsor
-            {
-                Id = _nextId(), Name = UniqueName(), Tier = tier, Pay = pay, ContractDays = Math.Max(1, t.contractDays),
-                MinReputation = t.minReputation, SigningBonus = pay * Math.Max(0, t.signingBonusDays), ExpiresDay = expiresDay,
-            };
-            PickTarget(s, club);
-            return s;
-        }
-
-        /// <summary>A target a bit beyond where the club is today: more members, a better squad player or more reputation.</summary>
-        void PickTarget(Sponsor s, SponsorContext club)
-        {
-            switch (_rng.Range(0, 3))
-            {
-                case 0:
-                    s.TargetKind = SponsorTargetKind.Members;
-                    s.TargetValue = RoundUp(club.members + Math.Max(8, Mathf.RoundToInt(club.members * 0.25f)), 5);
-                    break;
-                case 1:
-                    s.TargetKind = SponsorTargetKind.SquadSkill;
-                    s.TargetValue = Math.Min(95, RoundUp(Mathf.FloorToInt(club.bestSkill) + 10, 5));
-                    break;
-                default:
-                    s.TargetKind = SponsorTargetKind.Reputation;
-                    s.TargetValue = Math.Min(100, RoundUp(Mathf.FloorToInt(club.reputation) + 8, 5));
-                    break;
-            }
-            if (club.Value(s.TargetKind) >= s.TargetValue) s.TargetKind = SponsorTargetKind.None; // nothing left to chase
-        }
-
-        static int RoundUp(int v, int step) => (v + step - 1) / step * step;
 
         string UniqueName()
         {
-            var s = Settings;
-            for (int attempt = 0; attempt < 20; attempt++)
+            for (int attempt = 0; attempt < 40; attempt++)
             {
-                string name = $"{s.nameFirst[_rng.Range(0, s.nameFirst.Length)]} {s.nameSecond[_rng.Range(0, s.nameSecond.Length)]}";
-                if (_active.Find(x => x.Name == name) == null && _offers.Find(x => x.Name == name) == null) return name;
+                string name = $"{_rng.Pick(Settings.nameFirst)} {_rng.Pick(Settings.nameSecond)}";
+                if (_companies.Find(x => x.Name == name) == null && _active.Find(x => x.Name == name) == null) return name;
             }
-            return $"{s.nameFirst[0]} {s.nameSecond[0]} {_nextId()}";
+            return $"{Settings.nameFirst[0]} {Settings.nameSecond[0]} {_nextId()}";
+        }
+
+        /// <summary>
+        /// How attractive a club is to sponsors this week: division, table position, recent form and tournament results
+        /// (ours also counts reputation a little).
+        /// </summary>
+        public static float Exposure(int clubId, League league, float ourReputation)
+        {
+            if (league == null || !league.Started) return clubId == League.Us ? ourReputation * 0.5f : 0f;
+            // Points (not table position: before the first match everyone ties), recent form, tournaments.
+            int points = league.Row(clubId)?.Points ?? 0;
+            int form = 0;
+            if (clubId == League.Us) foreach (int f in league.OurForm) form += f;
+            else { var r = league.Rival(clubId); if (r != null) foreach (int f in r.Form) form += f; }
+            // Recent form weighs most: a losing streak costs sponsors within weeks (user, 2026-12-02).
+            float e = league.Division * 25f + points * 1f + form * 6f;
+            if (clubId == League.Us) e += league.SeasonTournamentPoints * 5f + ourReputation * 0.1f;
+            return e;
+        }
+
+        /// <summary>
+        /// Weekly market (with the league): our sponsors compare us with the best rival that has room, offers to us come
+        /// from companies whose club does clearly worse (or from free companies), rival sponsors drift to better rivals.
+        /// </summary>
+        public void MarketStep(int day, League league, float ourReputation)
+        {
+            if (league == null || !league.Started) return;
+            EnsureMarket(league);
+            if ((league.Row(League.Us)?.Played ?? 0) == 0) return; // no results yet: nothing to judge (no random offers)
+            float ours = Exposure(League.Us, league, ourReputation);
+            _offers.RemoveAll(o => o.ExpiresDay < day);
+
+            // 1. Our sponsors: warn when a rival with room clearly outperforms us; lift the warning when we catch up.
+            foreach (var s in _active)
+            {
+                int best = BestOtherClub(league, s.Category, Company(s.CompanyId)?.MaxDivision ?? 99, League.Us, out float bestExp, ourReputation, needSlot: false);
+                bool endingSoon = s.EndDay - day <= 7;
+                if (!s.Warned && best > 0 && endingSoon && bestExp > ours)
+                {
+                    // Contract ends this week and a rival does better: the sponsor goes there instead of renewing.
+                    s.LeaveDay = s.EndDay;
+                    s.MovingToClubId = best;
+                    s.Reason = $"contract ends; {league.Rival(best)?.Name} is doing better ({Describe(best, league)} vs {Describe(League.Us, league)})";
+                    Warned?.Invoke(s);
+                }
+                else if (!s.Warned && best > 0 && bestExp - ours > Settings.moveThreshold)
+                {
+                    s.LeaveDay = day + Math.Max(0, Settings.warningDays);
+                    s.MovingToClubId = best;
+                    s.Reason = $"{league.Rival(best)?.Name} is doing better ({Describe(best, league)} vs {Describe(League.Us, league)})";
+                    Warned?.Invoke(s);
+                }
+                else if (s.Warned && (bestExp - ours) < Settings.moveThreshold * 0.5f)
+                {
+                    s.LeaveDay = -1; s.MovingToClubId = -1; s.Reason = null;
+                    Recovered?.Invoke(s);
+                }
+            }
+
+            // 2. Offers to us: companies we can afford with a category slot free, whose club does clearly worse.
+            // At most a couple a week, best categories first, never more pending than free slots.
+            int made = 0;
+            var candidates = new List<SponsorCompany>(_companies);
+            candidates.Sort((a, b) => b.Category.CompareTo(a.Category));
+            foreach (var c in candidates)
+            {
+                if (made >= Settings.maxOffersPerWeek) break;
+                if (c.ClubId == League.Us || c.MaxDivision < league.Division) continue;
+                int pending = 0; foreach (var po in _offers) if (po.Category == c.Category) pending++;
+                if (Count(c.Category) + pending >= SlotsFor(c.Category) || _offers.Exists(o => o.CompanyId == c.Id)) continue;
+                float theirs = c.ClubId > 0 ? Exposure(c.ClubId, league, ourReputation) : float.NegativeInfinity;
+                bool better = c.ClubId <= 0 ? ours > 0f && league.Row(League.Us).Played > 0 : ours - theirs > Settings.moveThreshold;
+                if (!better || _rng.NextFloat() > 0.5f) continue; // not every company moves in the same week
+                var o = NewContract(c, league.Division, day);
+                o.ExpiresDay = day + Math.Max(1, Settings.offerDays);
+                o.Reason = c.ClubId > 0 ? $"Leaving {league.Rival(c.ClubId)?.Name}: impressed by {Describe(League.Us, league)}"
+                                        : $"Impressed by {Describe(League.Us, league)}";
+                _offers.Add(o);
+                made++;
+                Offered?.Invoke(o);
+            }
+
+            // 3. Rival-to-rival drift keeps the world moving (a sponsor follows the better team, rarely).
+            foreach (var c in _companies)
+            {
+                if (c.ClubId <= 0 || _rng.NextFloat() > 0.15f) continue;
+                int best = BestOtherClub(league, c.Category, c.MaxDivision, c.ClubId, out float bestExp, ourReputation);
+                if (best > 0 && bestExp - Exposure(c.ClubId, league, ourReputation) > Settings.moveThreshold) c.ClubId = best;
+            }
+        }
+
+        /// <summary>The rival (not <paramref name="except"/>, not us) with a free slot of the category and the best exposure.</summary>
+        int BestOtherClub(League league, SponsorCategory cat, int maxDivision, int except, out float bestExp, float ourReputation, bool needSlot = true)
+        {
+            int best = -1; bestExp = float.NegativeInfinity;
+            if (league.Division > maxDivision) return -1;
+            foreach (var r in league.Rivals)
+            {
+                if (r.Id == except || (needSlot && !HasSlot(r.Id, cat))) continue;
+                float e = Exposure(r.Id, league, ourReputation);
+                if (e > bestExp) { bestExp = e; best = r.Id; }
+            }
+            return best;
+        }
+
+        static string Describe(int clubId, League league)
+        {
+            int wins = 0, played = 0;
+            var form = clubId == League.Us ? league.OurForm : league.Rival(clubId)?.Form;
+            if (form != null) foreach (int f in form) { played++; if (f > 0) wins++; }
+            return $"{League.Ordinal(league.Position(clubId))} place, {wins} of the last {played} won";
+        }
+
+        Sponsor NewContract(SponsorCompany c, int division, int day)
+        {
+            int pay = PayFor(c.Category, division);
+            var s = new Sponsor
+            {
+                Id = _nextId(), CompanyId = c.Id, Name = c.Name, Category = c.Category, Pay = pay, ContractDays = Math.Max(1, Settings.contractDays),
+                SigningBonus = pay * Math.Max(0, Settings.signingBonusDays), ColorIndex = c.ColorIndex,
+            };
+            // Results-based target: win most of the season's matches, or a tournament.
+            if (_rng.NextFloat() < 0.6f) { s.TargetKind = SponsorTargetKind.LeagueWins; s.TargetValue = 8; }
+            else { s.TargetKind = SponsorTargetKind.TournamentWin; s.TargetValue = 1; }
+            return s;
         }
 
         // ---------------------------------------------------------------- Signing
@@ -220,9 +358,7 @@ namespace Trainoro.Simulation
         {
             if (offer == null || !_offers.Contains(offer)) { reason = "Offer no longer available"; return false; }
             if (day > offer.ExpiresDay) { reason = "Offer expired"; return false; }
-            if (reputation < offer.MinReputation) { reason = $"Needs reputation {offer.MinReputation}"; return false; }
-            int slots = Slots(reputation);
-            if (_active.Count >= slots) { reason = slots == 0 ? "No sponsor slots yet" : $"All {slots} sponsor slot{(slots == 1 ? "" : "s")} used (more with reputation)"; return false; }
+            if (!HasSlot(League.Us, offer.Category)) { reason = $"All {SlotsFor(offer.Category)} {CategoryName(offer.Category)} slot{(SlotsFor(offer.Category) == 1 ? "" : "s")} used"; return false; }
             reason = null;
             return true;
         }
@@ -234,23 +370,23 @@ namespace Trainoro.Simulation
             _offers.Remove(o);
             o.SignedDay = day;
             o.EndDay = day + o.ContractDays;
-            o.LeaveDay = -1;
+            o.LeaveDay = -1; o.MovingToClubId = -1; o.Reason = null;
             o.TargetDone = o.TargetKind == SponsorTargetKind.None;
             _active.Add(o);
+            var company = Company(o.CompanyId);
+            if (company != null) company.ClubId = League.Us; // taken from its old club (a rival loses it)
             if (o.SigningBonus > 0) ledger.Add(o.SigningBonus, $"Signed sponsor {o.Name}", FinanceCategory.Sponsors);
             Signed?.Invoke(o, o.SigningBonus);
             return true;
         }
 
-        /// <summary>Drops an offer (the player isn't interested).</summary>
         public bool Decline(int offerId) => _offers.RemoveAll(x => x.Id == offerId) > 0;
 
         // ---------------------------------------------------------------- Daily
 
-        /// <summary>Daily pay, bonus targets, warnings / leaving below the minimum reputation, contract ends.</summary>
+        /// <summary>Daily pay, bonus targets, moving after a warning, contract ends (renewal offer if still attractive).</summary>
         public void AdvanceDay(int day, Ledger ledger, SponsorContext club)
         {
-            _offers.RemoveAll(o => o.Renewal && o.ExpiresDay < day);
             for (int i = _active.Count - 1; i >= 0; i--)
             {
                 var s = _active[i];
@@ -264,63 +400,94 @@ namespace Trainoro.Simulation
                     TargetMet?.Invoke(s, bonus);
                 }
 
-                if (club.reputation < s.MinReputation)
+                var company = Company(s.CompanyId);
+                if (s.Warned && day >= s.LeaveDay)
                 {
-                    if (!s.Warned) { s.LeaveDay = day + Math.Max(0, Settings.warningDays); Warned?.Invoke(s); }
-                    if (day >= s.LeaveDay) { _active.RemoveAt(i); Left?.Invoke(s); continue; }
+                    _active.RemoveAt(i);
+                    if (company != null)
+                    {
+                        // A better rival makes room: its weakest sponsor of that category is released (a real transfer).
+                        if (s.MovingToClubId > 0 && !HasSlot(s.MovingToClubId, s.Category))
+                            foreach (var other in _companies)
+                                if (other.ClubId == s.MovingToClubId && other.Category == s.Category) { other.ClubId = -1; break; }
+                        company.ClubId = s.MovingToClubId;
+                    }
+                    Left?.Invoke(s);
+                    continue;
                 }
-                else if (s.Warned) { s.LeaveDay = -1; Recovered?.Invoke(s); }
-
                 if (day >= s.EndDay)
                 {
                     _active.RemoveAt(i);
-                    bool renew = club.reputation >= s.MinReputation;
-                    if (renew) _offers.Add(RenewalOffer(s, day, club));
+                    if (company != null) company.ClubId = -1;
+                    bool renew = company != null && !s.Warned;
+                    if (renew)
+                    {
+                        var o = NewContract(company, Math.Max(0, company.MaxDivision >= 0 ? DivisionOf(s) : 0), day);
+                        o.Pay = s.Pay; o.SigningBonus = 0; o.Renewal = true;
+                        o.ExpiresDay = day + Math.Max(1, Settings.offerDays);
+                        o.Reason = "Wants to renew";
+                        _offers.Add(o);
+                    }
                     Ended?.Invoke(s, renew);
                 }
             }
         }
 
-        Sponsor RenewalOffer(Sponsor old, int day, SponsorContext club)
+        int DivisionOf(Sponsor s)
         {
-            var t = Settings.tiers[Mathf.Clamp(old.Tier, 0, Settings.tiers.Length - 1)];
-            var s = new Sponsor
-            {
-                Id = _nextId(), Name = old.Name, Tier = old.Tier, Pay = _rng.Range(t.minPay, t.maxPay + 1), ContractDays = Math.Max(1, t.contractDays),
-                MinReputation = t.minReputation, SigningBonus = 0, Renewal = true, ExpiresDay = day + Math.Max(1, Settings.renewalOfferDays),
-            };
-            PickTarget(s, club);
-            return s;
+            for (int d = Settings.titlePayByDivision.Length - 1; d >= 0; d--) if (s.Pay >= PayFor(s.Category, d)) return d;
+            return 0;
         }
 
         // ---------------------------------------------------------------- Save
 
-        internal void Save(List<SponsorSaveData> active, List<SponsorSaveData> offers)
+        internal void Save(List<SponsorSaveData> active, List<SponsorSaveData> offers, List<CompanySaveData> companies)
         {
             foreach (var s in _active) active.Add(ToData(s));
             foreach (var s in _offers) offers.Add(ToData(s));
+            foreach (var c in _companies) companies.Add(new CompanySaveData { id = c.Id, name = c.Name, category = (int)c.Category, maxDivision = c.MaxDivision, clubId = c.ClubId, color = c.ColorIndex });
         }
 
-        internal void Restore(List<SponsorSaveData> active, List<SponsorSaveData> offers, Action<int> trackId)
+        internal void Restore(List<SponsorSaveData> active, List<SponsorSaveData> offers, List<CompanySaveData> companies, Action<int> trackId)
         {
-            _active.Clear(); _offers.Clear();
+            _active.Clear(); _offers.Clear(); _companies.Clear();
+            if (companies != null)
+                foreach (var c in companies)
+                    if (c != null) { _companies.Add(new SponsorCompany { Id = c.id, Name = c.name, Category = (SponsorCategory)Mathf.Clamp(c.category, 0, 3), MaxDivision = c.maxDivision, ClubId = c.clubId, ColorIndex = c.color }); trackId(c.id); }
             if (active != null) foreach (var d in active) if (d != null) { _active.Add(FromData(d)); trackId(d.id); }
-            if (offers != null) foreach (var d in offers) if (d != null) { _offers.Add(FromData(d)); trackId(d.id); }
+            // Offers only from the market (DR-035): pre-v10 random offers have no company and are dropped.
+            if (offers != null) foreach (var d in offers) if (d != null && d.companyId > 0 && Company(d.companyId) != null) { _offers.Add(FromData(d)); trackId(d.id); }
+            // Pre-v10 contracts (SPON-001 tiers, no company): become companies of the matching category, owned by us.
+            foreach (var s in _active)
+            {
+                if (s.CompanyId > 0 && Company(s.CompanyId) != null) continue;
+                var c = new SponsorCompany { Id = _nextId(), Name = s.Name, Category = s.Category, MaxDivision = 3, ClubId = League.Us, ColorIndex = s.ColorIndex };
+                _companies.Add(c);
+                s.CompanyId = c.Id;
+            }
         }
 
         static SponsorSaveData ToData(Sponsor s) => new SponsorSaveData
         {
-            id = s.Id, name = s.Name, tier = s.Tier, pay = s.Pay, contractDays = s.ContractDays, minReputation = s.MinReputation,
+            id = s.Id, companyId = s.CompanyId, name = s.Name, category = (int)s.Category, tier = -1, pay = s.Pay, contractDays = s.ContractDays,
             signingBonus = s.SigningBonus, targetKind = (int)s.TargetKind, targetValue = s.TargetValue, targetDone = s.TargetDone,
             renewal = s.Renewal, expiresDay = s.ExpiresDay, signedDay = s.SignedDay, endDay = s.EndDay, leaveDay = s.LeaveDay,
+            movingTo = s.MovingToClubId, reason = s.Reason, color = s.ColorIndex,
         };
 
-        static Sponsor FromData(SponsorSaveData d) => new Sponsor
+        static Sponsor FromData(SponsorSaveData d)
         {
-            Id = d.id, Name = string.IsNullOrEmpty(d.name) ? "Sponsor" : d.name, Tier = Math.Max(0, d.tier), Pay = Math.Max(0, d.pay),
-            ContractDays = Math.Max(1, d.contractDays), MinReputation = d.minReputation, SigningBonus = Math.Max(0, d.signingBonus),
-            TargetKind = (SponsorTargetKind)Mathf.Clamp(d.targetKind, 0, 3), TargetValue = d.targetValue, TargetDone = d.targetDone,
-            Renewal = d.renewal, ExpiresDay = d.expiresDay, SignedDay = d.signedDay, EndDay = d.endDay, LeaveDay = d.leaveDay,
-        };
+            // v8–v9 saves stored a tier (0 Local … 3 International) instead of a category: map it by pay level.
+            var cat = d.category >= 0 ? (SponsorCategory)Mathf.Clamp(d.category, 0, 3)
+                    : d.tier >= 3 ? SponsorCategory.Title : d.tier == 2 ? SponsorCategory.Premium : d.tier == 1 ? SponsorCategory.Partner : SponsorCategory.Supporter;
+            return new Sponsor
+            {
+                Id = d.id, CompanyId = d.companyId, Name = string.IsNullOrEmpty(d.name) ? "Sponsor" : d.name, Category = cat, Pay = Math.Max(0, d.pay),
+                ContractDays = Math.Max(1, d.contractDays), SigningBonus = Math.Max(0, d.signingBonus),
+                TargetKind = (SponsorTargetKind)Mathf.Clamp(d.targetKind, 0, 5), TargetValue = d.targetValue, TargetDone = d.targetDone,
+                Renewal = d.renewal, ExpiresDay = d.expiresDay, SignedDay = d.signedDay, EndDay = d.endDay, LeaveDay = d.leaveDay,
+                MovingToClubId = d.movingTo, Reason = d.reason, ColorIndex = d.color,
+            };
+        }
     }
 }

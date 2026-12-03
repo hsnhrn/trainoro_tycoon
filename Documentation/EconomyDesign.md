@@ -50,6 +50,17 @@ A full court (club table + 16 separators) costs $800. Colours: Blue = base price
 
 - **Pricing and visitors** (DR-034, 2026-12-02): price churn 0.35 × (fee/fair − 1.2) a day; joins × (fair/fee)²; visitors ≤ 4 + 1 per member, half demand. Perfect hall over 30 days: fair $10,560, 1.2× $12,480, 1.5× $9,502, 2× $3,480. The user's day-2792 club: admit 16 at $17 → $772/day; full 64 at fair → $1,728; at 1.2× → $2,048.
 
+## League and sponsor market (DR-035, 2026-12-03)
+| Division | Entry fee | Win bonus | Prizes 1st/2nd/3rd | Tournament | Rival skill | Rival coach budget/day | Title sponsor/day | Promotion rep |
+|---|---|---|---|---|---|---|---|---|
+| Local | $200 | $50 | $1,000 / 500 / 250 | $600 | 12–32 | $25–60 | $60 | — |
+| Regional | $800 | $150 | $4,000 / 2,000 / 1,000 | $2,400 | 28–48 | $80–170 | $160 | 25 |
+| National | $3,000 | $500 | $15,000 / 8,000 / 4,000 | $9,000 | 45–66 | $260–550 | $400 | 45 |
+| International | $10,000 | $1,500 | $50,000 / 25,000 / 12,000 | $30,000 | 62–84 | $800–1,600 | $900 | 70 |
+- Sponsor pay = title pay × category share (Title 1 · Premium 0.5 · Partner 0.25 · Supporter 0.1); signing bonus 5 days' pay; 120-day contracts; travel = 10 % of the win bonus per away match.
+- Match bonus: 2 per performance-coach star (ours, × morale) / per $60 of rival budget (max 5 stars).
+- Measured (EditMode, 2 seasons): coaching $50,554 prizes + sponsors vs no coaching $14,616. Members stay the main income (DR-034).
+
 ## Known balance issues
 - No reason to wait: income only grows; no failure risk → needs wages, reputation, satisfaction.
 - ~~Members join regardless of price/quality~~ → M3a happiness (space, separators, comfort, value). Reputation still to come (M4).

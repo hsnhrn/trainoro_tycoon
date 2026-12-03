@@ -286,3 +286,32 @@ _2026-11-30_ · **Context:** the capsule people (DR-014) are replaced by the MPF
   - admit 64 at the fair fee: $1,728/day; at 1.2×: $2,048/day.
 - **Why:** the user wants members to be the main income. Overpricing now costs members, and a drop-in crowd only comes with members.
 
+
+## DR-035: Competitive club world: league, rival clubs, results-driven sponsor market, sponsor visibility (SYS-004, SPON-002)
+- **Date:** 2026-12-03 · **Status:** accepted (user, 2026-12-02: "sponsors should depend on the matches, leagues and tournaments won by the squad … squad winning depends on how much we spend on coaches")
+- **Replaces:** SPON-001's random weekly offers (DR-032 stays for pay, warnings, targets, renewals).
+- **League** (`League.cs`):
+  - 4 divisions (Local, Regional, National, International), 8 clubs each (us + 7 fictional rivals). 14 rounds, a match every 7 days, 7-day break.
+  - Match: 9 singles, first to 5. P(win) = 1 / (1 + 10^(−Δ/25)), ±4 form noise.
+  - **Team strength** = the 3 best players' average skill + match bonus. Ours: 2 × the best home performance coach's stars × morale factor. Rivals: 2 × min(5, coach budget / $60).
+  - **Rivals train weekly from their coach budget** (Local $25–60/day … International $800–1,600/day) up to their potential (+10…+30). A club that doesn't invest falls behind.
+  - Top 2 promoted (reputation-gated: 25 / 45 / 70), bottom 2 relegated. Entry fee, win bonus, prizes, travel → finance *League* and *Prize money*.
+  - **Tournaments** every 28 days (from day 14): 16-player knockout, our 2 best enter, prize for winner (+ half for runner-up).
+  - **Entry division:** the first season starts in the highest division whose reputation minimum the club meets *and* whose typical rival strength (average skill + average coaching bonus) its team reaches. New games: Local. The user's save (rep 84, team 65): Regional.
+  - League results feed reputation (`competition`: division points + 1.5 × form).
+- **Sponsor market** (`Sponsors.cs`):
+  - A fixed pool of fictional companies (9 per division level). Each sponsors one club in one **category**, or none.
+  - **Categories:** Title (1 slot, pay 100 %), Premium (2, 50 %), Partner (3, 25 %), Supporter (4, 10 %) of the division's title pay {$60, $160, $400, $900}/day.
+  - **Exposure** = division × 25 + points + form × 6 (+ for us: tournament points × 5 + reputation × 0.1).
+  - **No random offers:** offers only after our squad has played, at most 2 a week, only for free slots, each with a reason ("Leaving Riverside Blades: impressed by 1st place, 3 of the last 3 won").
+  - **Transfers both ways:** our sponsors are warned (14 days) and move to a rival whose exposure is 20+ higher, or at contract end to a better rival. Rival sponsors come to us. A rival with a full slot releases its own sponsor.
+  - Pre-v10 contracts become categories by tier (3 → Title, 2 → Premium, 1 → Partner, else Supporter); pre-v10 offers are dropped.
+- **Visibility** (`SponsorVisibility.cs`, `SponsorBannerView.cs`):
+  - Title → main club banner. Premium → own banner high on the north wall; Partner → small wall sign; both inside the wall's open bays (x −8 / 0 / +8) so the columns never cut them.
+  - **Separator boards** on both faces of every separator, allocated by `BoardShares()`: Title 40 %, Premium 20 % each, Partner 5 % each, Supporters share the rest.
+  - One RenderTexture atlas (512×1024, 16 rows, rendered by a hidden camera on layer 31 when sponsors change) and **one combined mesh**: +1 draw call (*estimated*, not yet measured on the phone).
+  - **Shirts:** Title sponsor printed on the squad's shirts after Codex delivers the chest print area (CHAR-006).
+- **UI:** CLUB tabs Staff · Squad · League · Clubs · Sponsors · Finance · Reputation · Trends. Club pages show squad, coach budget, sponsors, form and head-to-head.
+- **Save v10:** league (season, rivals, standings, results, tournaments) and market (companies, contracts, offers).
+- **Measured balance** (EditMode, 2 seasons from skill 22 / potential 90): with a performance coach 12 wins, 10 sponsors, $50,554 prizes + sponsors; no coaching 3 wins, 0 sponsors, $14,616. A losing streak moves every sponsor to rivals.
+- **Measured on the user's save** (copy, Play Mode, 10 weeks): Regional, 8 of 9 won, 1st, 10/10 sponsors signed ($588/day).

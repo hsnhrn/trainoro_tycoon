@@ -137,5 +137,8 @@ namespace Trainoro.Simulation
 
         [Header("Coach morale and lending (LOC-001 Q3)")]
         public CoachMoraleSettings morale = new CoachMoraleSettings();
+
+        [Header("League, rival clubs, tournaments (SYS-004)")]
+        public LeagueSettings league = new LeagueSettings();
     }
 }

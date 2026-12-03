@@ -58,7 +58,9 @@ namespace Trainoro
         void Refresh()
         {
             Sponsor main = null;
-            foreach (var s in _club.Sponsors.Active) if (main == null || s.Pay > main.Pay) main = s;
+            // DR-035: the Title sponsor owns the main banner (else the best payer until a Title sponsor signs).
+            foreach (var s in _club.Sponsors.Active)
+                if (main == null || s.Category > main.Category || (s.Category == main.Category && s.Pay > main.Pay)) main = s;
             string name = main != null ? main.Name : "";
             if (name == _shown) return;
             _shown = name;

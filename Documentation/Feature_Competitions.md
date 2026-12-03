@@ -1,0 +1,82 @@
+# Feature: Leagues and competitions (SYS-004)
+_Phase: 5 · Milestone: M7 · Status: **agreed 2026-12-02, phase A + tournaments done 2026-12-03** (implementation and numbers: DR-035)_
+
+## Player goal
+Give the squad a purpose. Today players train and raise reputation, but never play anyone. With this feature the club's team plays in a **league against rival clubs**: a match every week, a table of standings, promotion to a higher division, prize money and reputation for winning. Signing better players, hiring a performance coach and a good training hall now pay off on match day.
+
+## Rules / behaviour (recommendations; open points in Q1–Q6)
+
+### League and divisions
+- **Divisions:** four, matching the reputation tiers: **Local, Regional, National, International**. A new club enters the Local division.
+- **The league:** each division has **8 teams**: the club plus 7 fictional rival clubs ("Riverside TTC", "Harbour Spin"…). Their strength sits around the division's level, with a stronger and a weaker side.
+- **Season:** 14 rounds (everyone plays everyone home and away), **one match every 7 game days** (about 35 s at 1×), so a season lasts 98 days. A short break follows before the next season.
+- **Standings:** 2 points for a win, 1 for a draw, then match difference.
+- **Promotion and relegation:** the top 2 go up; the bottom 2 go down (none below Local). Promotion needs the division's minimum reputation (Regional 25, National 45, International 70); otherwise the club stays and the next team up goes.
+
+### Matches (statistical, not a point-by-point replay)
+- **Team format:** 3 players per team; each plays each of the opponent's three, so **9 singles**. The first to 5 wins the match.
+- **One game:** the win chance comes from the skill difference, with a little form luck: P(win) = 1 / (1 + 10^(−Δskill / 25)). Equal skill is 50 %; 25 points better is about 91 %.
+- **Lineup:** by default the club's **3 best players** play. The player can set the lineup in the League tab (Q4).
+- **Experience:** players gain a little skill from each match (about 2 days of training), more against stronger opponents.
+- **Home matches** are shown in the hall: the 3 players play at a table, spectators sit on the benches, and the scoreboard shows the score (Q3).
+
+### Money and reputation
+| Division | Entry fee per season | Win bonus | Season prize (1st / 2nd / 3rd) | Reputation per win |
+|---|---|---|---|---|
+| Local | $200 | $50 | $1,000 / $500 / $250 | +0.5 |
+| Regional | $800 | $150 | $4,000 / $2,000 / $1,000 | +0.7 |
+| National | $3,000 | $500 | $15,000 / $8,000 / $4,000 | +1.0 |
+| International | $10,000 | $1,500 | $50,000 / $25,000 / $12,000 | +1.5 |
+
+- **Losses:** reputation −0.3 each. Relegation −3 reputation. Promotion +5 reputation and a toast.
+- **Away matches:** travel costs 10 % of the win bonus.
+- **Sponsors:** a new bonus target, "Win the division" / "Finish in the top 3".
+- **Goal:** a new goal, "Win your first league match" ($300).
+
+## UI touchpoints
+- **CLUB → League tab:**
+  - the division and standings table (club highlighted), and the next match (opponent, their strength, home or away, days to go);
+  - the lineup (3 of the squad, the best by default) and the last results with game scores;
+  - the season prize and promotion line.
+- **Match day:** a toast with the result ("Won 5–3 at Harbour Spin: +$150, reputation +0.7").
+- **Hall (home matches):** the squad plays at a table, with spectators and a scoreboard (Q3).
+- **Finance:** new categories *Prize money* and *League fees*.
+- **Trends:** league position over the season.
+
+## Data
+- `LeagueSettings` on `ClubSettings`: divisions (rival strength range, fees, prizes, reputation), the season format, the game-win formula constant (25), experience and rival-club names.
+- `League` (plain C#, testable): the season, fixtures, standings, match simulation, promotion and relegation.
+- **Save v10:** division, season day, standings, results and rivals.
+
+## Edge cases
+- **Fewer than 3 squad players:** the club plays with empty slots, which lose their games. A warning shows before match day ("Sign at least 3 players").
+- **A player released mid-season:** the lineup refills from the squad.
+- **Old saves:** the club enters the Local division at the start of the next week.
+- **Money:** if the club can't afford the entry fee at season start, it sits the season out, with a notice.
+
+## Acceptance criteria
+- [ ] AC1: Win chance per game follows the formula (tested). A stronger team wins more often over many matches (seeded test).
+- [ ] AC2: A season is 14 rounds, one every 7 days; standings are correct (points, match difference); fixtures are home and away.
+- [ ] AC3: Promotion and relegation work, including the reputation requirement.
+- [ ] AC4: Money and reputation are booked per match and season (fees, bonuses, prizes, travel).
+- [ ] AC5: Balance: a well-trained squad (best 3 around the division level) finishes mid-table to top; prizes are a meaningful but secondary income (under 25 % of a well-run club's income).
+- [ ] AC6: Save v10 round trip; v9 migrates.
+
+## Open questions (for the user)
+- **Q1: Team format:** 3 players, 9 singles, first to 5? Recommended: **yes**; simple and close to real club leagues.
+- **Q2: Pace:** a match every 7 game days, 14-round seasons (98 days)? Recommended: **yes**.
+- **Q3: Home matches in the hall:** show them now (the squad plays at a table, spectators, scoreboard), or only as results first? Recommended: **results first (phase A), the hall view in phase B**.
+- **Q4: Lineup:** automatic (best 3) with an optional manual choice? Recommended: **automatic, with manual choice in the League tab**.
+- **Q5: Individual tournaments:** weekend tournaments where single squad players win prize money and reputation, alongside the league? Recommended: **later (phase C)**.
+- **Q6: Money scale:** fees and prizes as in the table above (prizes under 25 % of income)? Recommended: **yes, tune after a playtest**.
+
+## Phasing
+| Phase | Content |
+|---|---|
+| A | League simulation (divisions, rivals, fixtures, match sim, standings, promotion / relegation, money, reputation, experience), League tab, toasts, goal, save v10, balance tests |
+| B | Home matches shown in the hall (squad at a table, spectators, scoreboard), match-day sounds |
+| C | Individual tournaments; named rivals linked to localities (LOC-001) |
+
+## Estimate
+- **Phase A:** about 1–2 working sessions.
+- **Phases B and C:** about 1 session each.
