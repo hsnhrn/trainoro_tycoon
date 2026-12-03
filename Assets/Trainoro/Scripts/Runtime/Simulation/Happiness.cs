@@ -188,7 +188,7 @@ namespace Trainoro.Simulation
             foreach (var i in layout.Items)
             {
                 var d = i.Definition;
-                comfort += d.comfort;
+                comfort += i.Comfort; // incl. court add-ons (BUILD-004)
                 if (!d.isTable) continue;
                 tables++;
                 switch (i.Space)

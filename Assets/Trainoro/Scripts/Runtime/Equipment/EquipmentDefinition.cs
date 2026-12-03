@@ -7,7 +7,10 @@ using UnityEngine.Serialization;
 namespace Trainoro
 {
     /// <summary>Shop grouping and rule set of an equipment item. Order matters for existing assets (0 = Furniture).</summary>
-    public enum EquipmentCategory { Furniture = 0, Table = 1, Separator = 2 }
+    public enum EquipmentCategory { Furniture = 0, Table = 1, Separator = 2, Addon = 3 }
+
+    /// <summary>BUILD-004: the slot a court add-on takes on a table (one of each per table).</summary>
+    public enum AddonSlot { None = 0, Robot = 1, Basket = 2 }
 
     /// <summary>A placeable item the player can buy for a hall (table, separator, bench, ...).</summary>
     [CreateAssetMenu(menuName = "Trainoro/Equipment Definition", fileName = "Equipment")]
@@ -51,6 +54,12 @@ namespace Trainoro
         [Min(0), Tooltip("Members who can wait here for a free table (bench 4, lounge 8). Covers overflow above the optimal member count.")]
         public int waitingPlaces;
 
+        [Header("Court add-on (BUILD-004)")]
+        [Tooltip("Add-ons only: the slot it takes on a table (robot at the table end, basket beside the table).")]
+        public AddonSlot addonSlot;
+        [Min(0), Tooltip("Add-ons only: training quality bonus for its court (0.2 = +20 %).")]
+        public float trainingBonus;
+
         [Header("Seats (people in the hall)")]
         [Tooltip("How far in front of the footprint's centre line people sit, in metres (sofa 0.3: deep seat; bench 0).")]
         public float seatForward;
@@ -73,6 +82,7 @@ namespace Trainoro
         public List<Sprite> colorIcons = new List<Sprite>();
 
         public bool isTable => category == EquipmentCategory.Table;
+        public bool IsAddon => category == EquipmentCategory.Addon && addonSlot != AddonSlot.None;
         public bool HasPlayZone => isTable && ZoneSize(SpaceTier.Small).x > 0 && ZoneSize(SpaceTier.Small).y > 0;
         public bool IsColorable => colorOptions != null && colorOptions.Count > 1;
         public int SellValue => (int)Math.Floor(price * sellRefund);

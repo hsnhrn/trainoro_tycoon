@@ -25,6 +25,10 @@ namespace Trainoro.Tests
         /// <summary>5×1 cell bench, $120, level 2, comfort 1.</summary>
         public EquipmentDefinition Bench { get; }
         public List<Material> Colours { get; } = new List<Material>();
+        /// <summary>BUILD-004 ball robot add-on: $800, level 2, +20 % training, comfort 0.5.</summary>
+        public EquipmentDefinition Robot { get; }
+        /// <summary>BUILD-004 court basket add-on: $120, level 1, +5 % training, comfort 0.5.</summary>
+        public EquipmentDefinition CourtBasket { get; }
 
         public TestData()
         {
@@ -41,6 +45,17 @@ namespace Trainoro.Tests
             Bench = Equipment("bench", 120, new Vector2Int(5, 1), 2, EquipmentCategory.Furniture);
             Bench.comfort = 1f;
             Bench.waitingPlaces = 4;
+            Robot = Addon("ball_robot", 800, 2, AddonSlot.Robot, 0.2f);
+            CourtBasket = Addon("court_basket", 120, 1, AddonSlot.Basket, 0.05f);
+        }
+
+        EquipmentDefinition Addon(string id, int price, int minLevel, AddonSlot slot, float bonus)
+        {
+            var d = Equipment(id, price, new Vector2Int(1, 1), minLevel, EquipmentCategory.Addon);
+            d.addonSlot = slot;
+            d.trainingBonus = bonus;
+            d.comfort = 0.5f;
+            return d;
         }
 
         public EquipmentDefinition Equipment(string id, int price, Vector2Int footprint, int minLevel, EquipmentCategory category)
@@ -72,7 +87,7 @@ namespace Trainoro.Tests
 
         public EquipmentDefinition Find(string id)
         {
-            foreach (var d in new[] { Table, ProTable, Mini, Barrier, Bench })
+            foreach (var d in new[] { Table, ProTable, Mini, Barrier, Bench, Robot, CourtBasket })
                 if (d.id == id) return d;
             return null;
         }

@@ -33,6 +33,7 @@ namespace Trainoro
             (EquipmentCategory.Table, "Tables"),
             (EquipmentCategory.Separator, "Separators"),
             (EquipmentCategory.Furniture, "Furniture"),
+            (EquipmentCategory.Addon, "Court add-ons"), // BUILD-004: pick here, then tap a table
         };
 
         static readonly Color CardBg = new Color(0.14f, 0.17f, 0.23f, 1f);
@@ -55,6 +56,8 @@ namespace Trainoro
         Image _placeImage;
         TMP_Text _barText, _sellLabel;
         readonly List<Card> _cards = new List<Card>();
+        /// <summary>BUILD-004: one button per court add-on (shown for a selected table): buy it, or sell it when fitted.</summary>
+        readonly List<(EquipmentDefinition def, GameObject go, Image img, TMP_Text label)> _addonButtons = new List<(EquipmentDefinition, GameObject, Image, TMP_Text)>();
         readonly List<Image> _tabImages = new List<Image>();
         readonly List<Image> _barSwatches = new List<Image>();
         List<Material> _palette = new List<Material>();
@@ -161,6 +164,14 @@ namespace Trainoro
         void PickCard(EquipmentDefinition def, int colorIndex)
         {
             int c = Mathf.Max(0, colorIndex);
+            if (def.IsAddon)
+            {
+                if (!_hall.State.CanFitAddonSomewhere(def, _sim.Ledger, out string why)) { OnNotice(why); return; }
+                _shopOpen = false;
+                _build.BeginFit(def);
+                Refresh();
+                return;
+            }
             if (!_hall.State.CanBuy(def, _sim.Ledger, out string reason, c)) { OnNotice(reason); return; }
             _shopOpen = false;
             _build.BeginPlace(def, c);
@@ -212,7 +223,8 @@ namespace Trainoro
                 c.go.SetActive(visible);
                 if (!visible) continue;
                 int colour = Mathf.Max(0, c.colorIndex);
-                bool can = f.CanBuy(d, _sim.Ledger, out string reason, colour);
+                string reason;
+                bool can = d.IsAddon ? f.CanFitAddonSomewhere(d, _sim.Ledger, out reason) : f.CanBuy(d, _sim.Ledger, out reason, colour);
                 c.group.alpha = can ? 1f : 0.55f;
                 c.price.text = $"${d.PriceFor(colour):N0}";
                 c.stats.text = CardStats(d, f);
@@ -228,6 +240,7 @@ namespace Trainoro
             if (d.isTable)
                 return $"{f.TableCapacity(d)} members · quality ×{d.quality:0.00}\nspace {d.ZoneLabel(SpaceTier.Small)} – {d.ZoneLabel(SpaceTier.Optimal)}";
             if (d.category == EquipmentCategory.Separator) return $"{size}\ndrag to draw a line";
+            if (d.IsAddon) return $"+{d.trainingBonus * 100f:0}% training on its court · comfort +{d.comfort:0.#}\none per table: tap a table to fit it";
             return d.comfort > 0 ? $"{size}\ncomfort +{d.comfort:0.#}" : size;
         }
 
@@ -242,14 +255,25 @@ namespace Trainoro
             SetActive(_rotateBtn, (placing && !line) || idleSel || mode == BuildModeController.Mode.Moving);
             SetActive(_placeBtn, _build.TouchPlacing);
             if (_build.TouchPlacing) _placeImage.color = _build.GhostValid ? PlaceGreen : ButtonDark;
-            SetActive(_cancelBtn, placing && !line);
+            SetActive(_cancelBtn, (placing && !line) || mode == BuildModeController.Mode.Fitting);
             SetActive(_doneLineBtn, line);
             SetActive(_sellBtn, idleSel);
             SetActive(_barSwatchRow, idleSel && _build.Selected.Definition.IsColorable);
             if (idleSel)
             {
-                _sellLabel.text = $"Sell +${_build.Selected.Definition.SellValueFor(_build.Selected.ColorIndex):N0}";
-                HighlightSwatches(_barSwatches, _build.Selected.ColorIndex);
+                var sel = _build.Selected;
+                _sellLabel.text = $"Sell +${sel.Definition.SellValueFor(sel.ColorIndex) + sel.AddonSellValue:N0}";
+                HighlightSwatches(_barSwatches, sel.ColorIndex);
+            }
+            foreach (var b in _addonButtons)
+            {
+                // Bought in the shop (Court add-ons tab); a selected table only offers to sell what's fitted.
+                bool show = idleSel && _build.Selected.Definition.isTable && _build.Selected.AddonIn(b.def.addonSlot) == b.def;
+                SetActive(b.go, show);
+                if (!show) continue;
+                string text = $"Sell {b.def.displayName.ToLowerInvariant()}\n+${b.def.SellValue:N0}";
+                if (b.label.text != text) b.label.text = text;
+                b.img.color = SellRed;
             }
         }
 
@@ -272,6 +296,9 @@ namespace Trainoro
                     return touch
                         ? $"<b>{what}</b> ${def.PriceFor(_build.SelectedColor):N0}: touch the floor to move it, then Place.{SpaceHint(def)}{bad}"
                         : $"<b>{what}</b> ${def.PriceFor(_build.SelectedColor):N0}: click to place · R rotate · right-click / Esc to stop.{SpaceHint(def)}{bad}";
+                case BuildModeController.Mode.Fitting when _build.FitDefinition != null:
+                    var fit = _build.FitDefinition;
+                    return $"<b>{fit.displayName}</b> ${fit.price:N0}: {(touch ? "tap" : "click")} a table to fit it (+{fit.trainingBonus * 100f:0}% training there) · {(touch ? "Cancel" : "right-click / Esc")} to stop{bad}";
                 case BuildModeController.Mode.Moving when def != null:
                     return $"Moving <b>{def.displayName}</b>: release to drop{SpaceHint(def)}{bad}";
                 default:
@@ -279,7 +306,14 @@ namespace Trainoro
                     if (sel != null)
                     {
                         string colour = sel.Definition.IsColorable ? $" ({sel.Definition.ColorName(sel.ColorIndex)})" : "";
-                        return $"<b>{sel.Definition.displayName}</b>{colour}\n<size=17>Drag it to move · {(touch ? "tap" : "click")} another item to select it</size>";
+                        string court = "";
+                        if (sel.Definition.isTable)
+                        {
+                            court = $"Training ×{sel.Definition.quality * (1f + sel.TrainingBonus):0.00}";
+                            foreach (var a in sel.Addons) court += $" · {a.displayName.ToLowerInvariant()}";
+                            court += " · ";
+                        }
+                        return $"<b>{sel.Definition.displayName}</b>{colour}\n<size=17>{court}Drag it to move · {(touch ? "tap" : "click")} another item to select it</size>";
                     }
                     return touch
                         ? "<b>Edit hall</b>: tap equipment to select it, drag to move it.\n<size=17>One finger on the floor: move view · two fingers: zoom / rotate</size>"
@@ -342,7 +376,7 @@ namespace Trainoro
             var img = Img("ActionBar", root, PanelBg);
             _bar = img.gameObject;
             var rt = img.rectTransform;
-            Place(rt, new Vector2(0.5f, 0), new Vector2(0.5f, 0), new Vector2(-60, 24), new Vector2(1180, 120));
+            Place(rt, new Vector2(0.5f, 0), new Vector2(0.5f, 0), new Vector2(-90, 24), new Vector2(1420, 120)); // wider for the add-on buttons (BUILD-004)
             var h = _bar.AddComponent<HorizontalLayoutGroup>();
             h.padding = new RectOffset(20, 16, 10, 10);
             h.spacing = 12;
@@ -360,6 +394,18 @@ namespace Trainoro
             _barSwatchRow = swRow.gameObject;
             BuildSwatches(swRow.transform, _barSwatches, i => _build.RecolorSelected(i), 56);
 
+            foreach (var d in _catalog.items)
+            {
+                if (d == null || !d.IsAddon) continue;
+                var def = d;
+                var go = BarButton(rt, $"Addon_{def.id}", def.displayName, ButtonBlue, () =>
+                {
+                    if (_build.Selected != null && _build.Selected.AddonIn(def.addonSlot) == def) _build.SellAddonOfSelected(def.addonSlot);
+                }, 170, out var label);
+                label.fontSize = 19;
+                _addonButtons.Add((def, go, go.GetComponent<Image>(), label));
+                go.SetActive(false);
+            }
             _rotateBtn = BarButton(rt, "Rotate", "Rotate", ButtonDark, () => _build.Rotate(), 150, out _);
             var place = Btn("Place", rt, "Place", 24, PlaceGreen, () => _build.ConfirmPlacement(), out _);
             Size(place.gameObject, 170, 88);

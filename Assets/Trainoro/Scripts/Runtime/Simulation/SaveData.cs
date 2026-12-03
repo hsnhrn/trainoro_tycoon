@@ -193,5 +193,7 @@ namespace Trainoro.Simulation
         public int colorIndex;
         /// <summary>-1 = pre-v6 save (full condition).</summary>
         public float condition = -1f;
+        /// <summary>BUILD-004: equipment ids of the court add-ons on a table (null / missing = none).</summary>
+        public List<string> addons;
     }
 }

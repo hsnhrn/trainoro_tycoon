@@ -144,7 +144,24 @@ namespace Trainoro.Simulation
                                                * Happiness.CrowdFeeFactor(Members, Capacity, Crowd));
         /// <summary>Visit price visitors consider fair: level base × table quality × reputation.</summary>
         public int FairVisitPrice => RoundPrice(Current.visitPricePerVisit * AverageTableQuality * Effects.priceMultiplier);
-        public float TrainingQuality => Current.trainingQuality * AverageTableQuality;
+        /// <summary>Hall level × capacity-weighted court training quality (table quality × (1 + add-on bonus), BUILD-004).</summary>
+        public float TrainingQuality => Current.trainingQuality * AverageCourtTraining;
+
+        /// <summary>Capacity-weighted table quality × (1 + the court's add-on training bonus); 1 with no tables.</summary>
+        public float AverageCourtTraining
+        {
+            get
+            {
+                float sum = 0f; int cap = 0;
+                foreach (var i in Layout.Items)
+                {
+                    int c = TableCapacity(i.Definition);
+                    sum += c * i.Definition.quality * (1f + i.TrainingBonus);
+                    cap += c;
+                }
+                return cap > 0 ? sum / cap : 1f;
+            }
+        }
         /// <summary>Estimate for one day at today's members and yesterday's visitors (upkeep and maintenance included, wages not).</summary>
         public int NetPerDay => Members * MemberFee + LastDayVisitors * VisitPrice - Current.upkeepPerDay - (MaintenanceOn ? EstimatedMaintenance : 0);
 
@@ -183,8 +200,9 @@ namespace Trainoro.Simulation
             return m.tableWearAtFullUse * (m.idleWearShare + (1f - m.idleWearShare) * Usage);
         }
 
+        // Add-ons wear and are repaired with their table (BUILD-004).
         float RepairCost(PlacedItem item, float points) =>
-            points * item.Definition.PriceFor(item.ColorIndex) * Upkeep.repairCostPerPoint;
+            points * (item.Definition.PriceFor(item.ColorIndex) + item.AddonValue) * Upkeep.repairCostPerPoint;
 
         /// <summary>Daily maintenance bill when everything is in full condition (wear only, no catch-up).</summary>
         public int EstimatedMaintenance
@@ -414,13 +432,65 @@ namespace Trainoro.Simulation
             return true;
         }
 
+        // ---------------------------------------------------------------- Court add-ons (BUILD-004)
+
+        /// <summary>Whether <paramref name="addon"/> can go on table <paramref name="itemId"/> (slot free, hall level, money).</summary>
+        public bool CanBuyAddon(int itemId, EquipmentDefinition addon, Ledger ledger, out string reason)
+        {
+            var item = Layout.Find(itemId);
+            if (item == null || !item.Definition.isTable) { reason = "Select a table"; return false; }
+            if (addon == null || !addon.IsAddon) { reason = "No add-on"; return false; }
+            if (item.AddonIn(addon.addonSlot) != null) { reason = $"This table already has a {item.AddonIn(addon.addonSlot).displayName.ToLowerInvariant()}"; return false; }
+            if (Level < addon.minHallLevel) { reason = $"Requires hall level {addon.minHallLevel}"; return false; }
+            if (ledger == null || !ledger.CanAfford(addon.price)) { reason = $"Need ${addon.price - (ledger?.Money ?? 0):N0} more"; return false; }
+            reason = null;
+            return true;
+        }
+
+        /// <summary>BUILD-004 shop: can this add-on go on at least one table right now (level, money, a free slot)?</summary>
+        public bool CanFitAddonSomewhere(EquipmentDefinition addon, Ledger ledger, out string reason)
+        {
+            if (addon == null || !addon.IsAddon) { reason = "No add-on"; return false; }
+            if (Level < addon.minHallLevel) { reason = $"Requires hall level {addon.minHallLevel}"; return false; }
+            if (ledger == null || !ledger.CanAfford(addon.price)) { reason = $"Need ${addon.price - (ledger?.Money ?? 0):N0} more"; return false; }
+            bool anyTable = false;
+            foreach (var item in Layout.Items)
+            {
+                if (!item.Definition.isTable) continue;
+                anyTable = true;
+                if (item.AddonIn(addon.addonSlot) == null) { reason = null; return true; }
+            }
+            reason = anyTable ? $"Every table already has a {addon.displayName.ToLowerInvariant()}" : "Buy a table first";
+            return false;
+        }
+
+        public bool TryBuyAddon(int itemId, EquipmentDefinition addon, Ledger ledger, out string reason)
+        {
+            if (!CanBuyAddon(itemId, addon, ledger, out reason)) return false;
+            if (!Layout.TrySetAddon(itemId, addon)) { reason = "Doesn't fit this table"; return false; }
+            ledger.TrySpend(addon.price, $"Bought {addon.displayName}", FinanceCategory.Equipment);
+            Changed?.Invoke();
+            return true;
+        }
+
+        /// <summary>Takes an add-on off a table for its refund value.</summary>
+        public bool TrySellAddon(int itemId, AddonSlot slot, Ledger ledger, out int refund)
+        {
+            refund = 0;
+            if (!Layout.TryRemoveAddon(itemId, slot, out var addon)) return false;
+            refund = addon.SellValue;
+            ledger.Add(refund, $"Sold {addon.displayName}", FinanceCategory.Sales);
+            Changed?.Invoke();
+            return true;
+        }
+
         /// <summary>Sells an item for its refund value. Members above the new capacity leave at once.</summary>
         public bool TrySell(int itemId, Ledger ledger, out int refund)
         {
             refund = 0;
             if (!Layout.Remove(itemId, out var item)) return false;
-            refund = item.Definition.SellValueFor(item.ColorIndex);
-            ledger.Add(refund, $"Sold {item.Definition.displayName}", FinanceCategory.Sales);
+            refund = item.Definition.SellValueFor(item.ColorIndex) + item.AddonSellValue; // add-ons go with the table
+            ledger.Add(refund, item.Addons.Count > 0 ? $"Sold {item.Definition.displayName} with add-ons" : $"Sold {item.Definition.displayName}", FinanceCategory.Sales);
             if (Members > AdmissionLimit) Members = AdmissionLimit; // fewer tables: members above the limit leave
             Changed?.Invoke();
             return true;
@@ -530,7 +600,11 @@ namespace Trainoro.Simulation
                 noticeEndDay = NoticeEndDay,
             };
             foreach (var i in Layout.Items)
-                data.items.Add(new PlacedItemSaveData { id = i.Id, equipmentId = i.Definition.id, x = i.X, y = i.Y, rotation = i.Rotation, colorIndex = i.ColorIndex, condition = i.Condition });
+            {
+                var s = new PlacedItemSaveData { id = i.Id, equipmentId = i.Definition.id, x = i.X, y = i.Y, rotation = i.Rotation, colorIndex = i.ColorIndex, condition = i.Condition };
+                if (i.Addons.Count > 0) { s.addons = new List<string>(); foreach (var a in i.Addons) s.addons.Add(a.id); }
+                data.items.Add(s);
+            }
             return data;
         }
 
@@ -557,7 +631,15 @@ namespace Trainoro.Simulation
                         if (!Layout.TryRestore(s.id, def, s.x, s.y, s.rotation, s.colorIndex, out var error))
                             warnings.Add($"{Id}: {def.displayName} #{s.id} could not be placed ({error}); skipped.");
                         else if (Layout.Find(s.id) is PlacedItem restored)
+                        {
                             restored.Condition = s.condition >= 0f ? Math.Min(100f, s.condition) : 100f; // pre-v6: new
+                            if (s.addons != null)
+                                foreach (var addonId in s.addons)
+                                {
+                                    var a = equipmentLookup?.Invoke(addonId);
+                                    if (a == null || !Layout.TrySetAddon(s.id, a)) warnings.Add($"{Id}: add-on '{addonId}' on #{s.id} skipped.");
+                                }
+                        }
                     }
                 }
                 Layout.EnsureNextId(data.nextItemId);

@@ -89,6 +89,7 @@ namespace Trainoro
             State.Layout.ItemMoved += PlaceItemView;
             State.Layout.ItemRemoved += DespawnItem;
             State.Layout.ItemRecolored += ApplyColor;
+            State.Layout.ItemAddonsChanged += RefreshAddons;
             State.Layout.SpaceChanged += RefreshZonePlates;
             foreach (var item in State.Layout.Items) SpawnItem(item);
             SeparatorJoints.For(this).MarkDirty(); // BUILD-008
@@ -105,6 +106,7 @@ namespace Trainoro
             State.Layout.ItemMoved -= PlaceItemView;
             State.Layout.ItemRemoved -= DespawnItem;
             State.Layout.ItemRecolored -= ApplyColor;
+            State.Layout.ItemAddonsChanged -= RefreshAddons;
             State.Layout.SpaceChanged -= RefreshZonePlates;
         }
 
@@ -169,7 +171,52 @@ namespace Trainoro
             ApplyColor(item); // also applies the wear look
             UpdateWear(item);
             PlaceItemView(item);
+            RefreshAddons(item);
             if (item.Definition.category == EquipmentCategory.Separator) SeparatorJoints.For(this).MarkDirty();
+        }
+
+        // ---------------------------------------------------------------- Court add-ons (BUILD-004)
+
+        const string AddonPrefix = "Addon_";
+
+        /// <summary>
+        /// Shows a table's add-ons as children of its view (they move, rotate and are sold with it): the ball robot on
+        /// the +X table end facing the far end, the court basket beside the table near that end. No colliders, so a
+        /// tap on them selects the table.
+        /// </summary>
+        void RefreshAddons(PlacedItem item)
+        {
+            if (!_itemViews.TryGetValue(item.Id, out var go)) return;
+            for (int i = go.transform.childCount - 1; i >= 0; i--)
+            {
+                var c = go.transform.GetChild(i);
+                if (c.name.StartsWith(AddonPrefix)) Destroy(c.gameObject);
+            }
+            foreach (var a in item.Addons)
+            {
+                if (a.prefab == null) continue;
+                var v = Instantiate(a.prefab, go.transform, false);
+                v.name = AddonPrefix + a.id;
+                foreach (var col in v.GetComponentsInChildren<Collider>(true)) Destroy(col);
+                var marker = v.GetComponent<PlacedItemView>();
+                if (marker != null) Destroy(marker);
+                var (pos, yaw) = AddonPose(item.Definition, a.addonSlot);
+                v.transform.localPosition = pos;
+                v.transform.localRotation = Quaternion.Euler(0f, yaw, 0f);
+            }
+        }
+
+        /// <summary>Local pose of an add-on on a table (long side +X; the table is the footprint minus ~0.12 m per end).</summary>
+        public static (Vector3 pos, float yaw) AddonPose(EquipmentDefinition table, AddonSlot slot)
+        {
+            float halfLength = table.footprint.x * HallLayout.CellSize / 2f - 0.12f;
+            float halfFootprintWidth = table.footprint.y * HallLayout.CellSize / 2f;
+            switch (slot)
+            {
+                case AddonSlot.Robot: return (new Vector3(halfLength - 0.01f, 0.76f, 0f), 180f); // pivot = clamp at the table end edge (ART-004), aiming at the far end
+                case AddonSlot.Basket: return (new Vector3(halfLength * 0.45f, 0f, -(halfFootprintWidth + 0.4f)), 0f);
+                default: return (Vector3.zero, 0f);
+            }
         }
 
         void ApplyColor(PlacedItem item)

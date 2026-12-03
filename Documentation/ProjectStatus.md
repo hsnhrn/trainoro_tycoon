@@ -1,10 +1,18 @@
 # Project Status
-_Last updated: 2026-12-03 (SYS-004 league + SPON-002 sponsor market and visibility, DR-035)_
+_Last updated: 2026-12-03 (BUILD-004 court add-ons, DR-036)_
 
 **Phase:** 4 (vertical slice) done → 5 — Production (M7 next)
-**Milestone:** M0 partial · M1–M3b done · M4 done (core loop complete) · ECO-001 done · **M5 — Mobile prototype done** (UI-003 moved later) · STAFF-002 done · HAP-003 done · HAP-005 done · HAP-006 done · **M6 — Vertical slice done 2026-12-02** (visual bar approved on the phone) · **M7 in progress**: SPON-001 sponsors done · SYS-004 league phase A + tournaments done · SPON-002 sponsor market done · CHAR-006 shirt print done
+**Milestone:** M0 partial · M1–M3b done · M4 done (core loop complete) · ECO-001 done · **M5 — Mobile prototype done** (UI-003 moved later) · STAFF-002 done · HAP-003 done · HAP-005 done · HAP-006 done · **M6 — Vertical slice done 2026-12-02** (visual bar approved on the phone) · **M7 in progress**: SPON-001 sponsors done · SYS-004 league phase A + tournaments done · SPON-002 sponsor market done · CHAR-006 shirt print done · BUILD-004 court add-ons done
 
 ## Done
+- 2026-12-03 **BUILD-004: court add-ons (ball robot, court basket)** (Claude, DR-036; the user chose add-on to a table, training + happiness, placeholder now).
+  - **How it works (user request: buy in the shop):** SHOP → **Court add-ons** tab → Ball robot $800 (L2) / Court basket $120 (L1) → tap (click) tables to fit it; it stays armed while another table can take one (mouse: a green/red preview on the hovered table). One of each per table. They move with the table; selling the table refunds them too; a selected table shows "Sell ball robot".
+  - **Effect:** +20 % (robot) / +5 % (basket) training on that court, so the squad and members train faster; comfort 0.5 each for happiness. Fees unchanged.
+  - **Look:** the robot clamps on one table end (Codex model [ART-004](Handoffs/ART-004_BallRobot.md), integrated 2026-12-03); the basket stands beside the table (BallBasket model).
+  - **Save:** a list of add-on ids per table; old saves load with none (no version bump).
+  - **Verified:** 253/253 EditMode (7 new). Play Mode on a copy of the user's save (restored): bought both on a competition and a rotated mini table, training quality 1.868 → 2.059, buttons and close-ups by screenshot, 0 game errors.
+  - **Robot drill (KI-060, user report):** at a robot table one person plays against the robot (balls come from its nozzle) while the partner waits behind the robot end; they swap halfway. Play Mode: 4 robot tables, drills and swaps seen, close-up checked, 0 errors; EditMode 253/253.
+  - **Not verified:** the phone; save/load in Play Mode (unit test only).
 - 2026-12-03 **League, rival clubs, results-driven sponsor market, sponsors on walls and separators** (Claude; SYS-004, SPON-002, DR-035).
   - **League:** 4 divisions × 8 clubs, 14 rounds (a match every 7 days), 9 singles per match, promotion / relegation, prizes. Rivals train weekly from their coach budget, so the squad must keep up through performance coaches (match bonus + training).
   - **Tournaments** every 28 days: 16-player knockout, our 2 best enter.
@@ -153,6 +161,7 @@ _Last updated: 2026-12-03 (SYS-004 league + SPON-002 sponsor market and visibili
 - **M6 — Vertical slice (art)**: steps 1–7 done (equipment, characters, animations, hall kit, entrance annex; 5–7 via Codex). Sofa sitting fixed (KI-045). CHAR-003 sportswear + staff outfits done (Codex + Claude; club coaches Coach_B, performance coaches Coach_A). Phone check 2026-11-30 (measured): 60 fps steady, GPU 12.9 ms, 211–217 draw calls, Unity 195 MB. User found torn-looking clothes / scalp showing: texture side fixed (KI-047, KI-048), mesh side fixed by Codex (CHAR-004: hidden body removed, scalps painted), and characters no longer receive the low-res sun shadows that looked like tears (KI-049). Verified in Play Mode; phone check pending. Step 7 reception/changing room **done 2026-12-01** ([ART-003](Handoffs/ART-003_ReceptionAndChangingRoom.md)): built from `layout.json`; people enter and leave through the annex entrance. Step 8 (2026-12-01): members use the changing room; own locker / shoe-tying clips by Codex integrated ([ANIM-001](Handoffs/ANIM-001_ChangingRoomAnimations.md)). Audio system done with placeholders (DR-028); real sounds with Codex (AUD-001). Then lighting, device baseline.
 
 ## Next task
+0a. **User:** try the court add-ons (SHOP → Court add-ons → tap a table) with the new robot model, then commit when happy; push and phone-test KI-058 / KI-059 and the robot tables.
 0. **User:** play the league on your save (Regional) and look at the squad shirts; give feedback on balance. Then Claude: phone check (draw calls, shirt print readability).
 0b. **LOC-001 paused** (user): resume later with A2 (REGION window, hall switcher, 3D rebinding, coach lending UI, bootstrap hall factory), then A3. The A1 simulation is in the code and tested; the game plays as before because no hall factory is set.
 1. **User (later):** phone check of ECO-001, M5 (SETTINGS, quality tiers, safe area), STAFF-002 and HAP-005 — fps with a full hall plus staff and bubbles (KI-038), tapping people with a finger.
@@ -184,6 +193,10 @@ _Last updated: 2026-12-03 (SYS-004 league + SPON-002 sponsor market and visibili
 ## Change log
 | Date | Summary |
 |---|---|
+| 2026-12-03 | ART-004 Codex ball robot reviewed + integrated (builder keeps FBX root rotation, yaw 0, shared orange balls); Play Mode close-ups; EditMode 254/254 |
+| 2026-12-03 | Court add-ons moved into the SHOP (Court add-ons tab → tap a table to fit); selected tables only offer Sell; EditMode 254/254 + Play Mode |
+| 2026-12-03 | KI-060: robot drill at robot tables (one hits, partner waits, swap halfway); Play Mode checked |
+| 2026-12-03 | BUILD-004 court add-ons: ball robot ($800, +20 % training) and court basket ($120, +5 %) on a selected table; DR-036; ART-004 handoff for Codex; EditMode 253/253 + Play Mode on a save copy |
 | 2026-12-03 | KI-059 fix: league stuck after the first season (RoundsPlayed not reset); stuck saves repaired on load; 2 new tests; EditMode 246/246. Phone re-test pending |
 | 2026-12-03 | KI-058 fix: phone errors after signing a sponsor (URP Unlit stripped from the build); SponsorVisibility now uses Resources/SponsorUnlit.mat (loads with URP Unlit in the editor). Phone re-test pending |
 | 2026-12-03 | CHAR-006 reviewed + integrated: Title sponsor printed on squad shirts (print rects from JSON, atlas slot, shader); B stripped from the game mask (ASTC outline), branch-free gradient sample; KI-057; 244 EditMode tests |

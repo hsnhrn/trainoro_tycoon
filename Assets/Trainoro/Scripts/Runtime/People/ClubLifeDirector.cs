@@ -79,6 +79,11 @@ namespace Trainoro
             public float waitStart = -1f;
             public List<StandSpot> standing = new List<StandSpot>();
             public bool turnedAway;
+            /// <summary>BUILD-004: drilling against the table's ball robot: one hits, the other collects balls; they swap once.</summary>
+            public bool robotDrill;
+            public bool bHits, swapped;
+            public float swapAt = -1f, resume = -1f;
+            public Person Hitter => bHits ? b : a;
         }
 
         class StandSpot
@@ -114,6 +119,10 @@ namespace Trainoro
             public float coverage = 1f;
             /// <summary>Coach standing beside this table (squad coach or club coach), at most one.</summary>
             public Person coachAt;
+            /// <summary>BUILD-004: a ball robot is clamped on this table: where it shoots from, where the player stands
+            /// (the far end), the robot's end, and where the partner waits (behind the robot end, out of the line).</summary>
+            public bool robot;
+            public Vector3 nozzle, hitSpot, robotEnd, asideSpot;
         }
 
         /// <summary>A changing-room bench seat or locker spot (markers under Annex/ChangingRoom).</summary>
@@ -213,6 +222,7 @@ namespace Trainoro
             layout.ItemAdded += OnLayoutChanged;
             layout.ItemMoved += OnLayoutChanged;
             layout.ItemRemoved += OnLayoutChanged;
+            layout.ItemAddonsChanged += OnLayoutChanged; // BUILD-004: a robot changes how the table is used
             _sim.Restored += MarkDirty;
         }
 
@@ -226,6 +236,7 @@ namespace Trainoro
                 layout.ItemAdded -= OnLayoutChanged;
                 layout.ItemMoved -= OnLayoutChanged;
                 layout.ItemRemoved -= OnLayoutChanged;
+                layout.ItemAddonsChanged -= OnLayoutChanged;
             }
             if (_sim != null) { _sim.Restored -= MarkDirty; _sim.DayAdvanced -= OnDayAdvanced; }
             if (_squadShirt != null) Destroy(_squadShirt);
@@ -366,7 +377,10 @@ namespace Trainoro
                 slot.tier = item.Space;
                 slot.coverage = Happiness.Coverage(_hall.State.Layout, item, _hall.State.Definition.happiness ?? new HappinessSettings());
                 slot.reachable = Reachable(spotA) && Reachable(spotB);
+                bool hadRobot = slot.robot;
+                UpdateRobot(slot, item);
                 if (moved && slot.pair != null) SendHome(slot.pair); // table moved under them: game over
+                else if (hadRobot != slot.robot && slot.pair != null && !slot.pair.leaving) GoToTable(slot.pair, slot); // robot fitted / sold: take the new places
             }
             var gone = new List<int>();
             foreach (var kv in _tables) if (!seen.Contains(kv.Key)) gone.Add(kv.Key);
@@ -400,6 +414,26 @@ namespace Trainoro
                     if (Reachable(approach)) _seats.Add(new Seat { sit = sit, approach = approach, facing = facing });
                 }
             }
+        }
+
+        /// <summary>
+        /// BUILD-004: where the robot on this table shoots from and where the two people go. The robot sits on the
+        /// table's local +X end (<see cref="TrainingHallView.AddonPose"/>); the player takes the play spot at the other end.
+        /// </summary>
+        void UpdateRobot(TableSlot slot, PlacedItem item)
+        {
+            var view = item.AddonIn(AddonSlot.Robot) != null ? _hall.GetItemView(item.Id) : null;
+            slot.robot = view != null;
+            if (!slot.robot) return;
+            var t = view.transform;
+            var (pose, _) = TrainingHallView.AddonPose(item.Definition, AddonSlot.Robot);
+            slot.nozzle = t.TransformPoint(pose + new Vector3(-0.28f, 0.25f, 0f)); // ART-004 nozzle tip (model +X, turned 180°)
+            bool robotAtB = (slot.spotB - slot.nozzle).sqrMagnitude < (slot.spotA - slot.nozzle).sqrMagnitude;
+            slot.hitSpot = robotAtB ? slot.spotA : slot.spotB;
+            slot.robotEnd = robotAtB ? slot.spotB : slot.spotA;
+            float halfFootprint = item.Definition.footprint.x * HallLayout.CellSize / 2f;
+            var aside = Snap(t.TransformPoint(new Vector3(halfFootprint + 0.3f, 0f, 1.0f)));
+            slot.asideSpot = Reachable(aside) ? aside : slot.robotEnd;
         }
 
         Vector3 ToWorld(Vector2 hallMetres) =>
@@ -672,15 +706,49 @@ namespace Trainoro
             pair.arrivedA = pair.arrivedB = false;
             pair.playUntil = -1f;
             pair.a.StandUp(); pair.b.StandUp();
+            pair.robotDrill = table.robot;
+            pair.bHits = pair.swapped = false;
+            pair.swapAt = pair.resume = -1f;
+            table.rallyT = 0f; table.towardsB = true;
             // KI-052: whoever gets there first waits at the table (partner may still be changing); the rally starts
             // only when both are in place.
+            if (pair.robotDrill) { WalkToDrill(pair, table); return; }
             pair.a.WalkTo(table.spotA, _ => { pair.arrivedA = true; StartRallyWhenBoth(pair, table); });
             pair.b.WalkTo(table.spotB, _ => { pair.arrivedB = true; StartRallyWhenBoth(pair, table); });
+        }
+
+        /// <summary>BUILD-004: the hitter goes to the far end, facing the robot; the partner waits behind the robot end.</summary>
+        void WalkToDrill(Pair pair, TableSlot table)
+        {
+            pair.arrivedA = pair.arrivedB = false;
+            var aSpot = pair.bHits ? table.asideSpot : table.hitSpot;
+            var bSpot = pair.bHits ? table.hitSpot : table.asideSpot;
+            pair.a.WalkTo(aSpot, _ => { pair.arrivedA = true; StartRallyWhenBoth(pair, table); });
+            pair.b.WalkTo(bSpot, _ => { pair.arrivedB = true; StartRallyWhenBoth(pair, table); });
+        }
+
+        /// <summary>Halfway through a robot drill the two swap: the partner gets their turn (BUILD-004).</summary>
+        void SwapDrill(Pair pair)
+        {
+            pair.swapped = true;
+            pair.resume = Mathf.Max(5f, pair.playUntil - Time.time);
+            pair.playUntil = -1f;
+            pair.since = Time.time;
+            pair.bHits = true;
+            pair.a.StandUp(); pair.b.StandUp();
+            WalkToDrill(pair, pair.table);
         }
 
         void StartRallyWhenBoth(Pair pair, TableSlot table)
         {
             if (pair.table != table || pair.leaving) return;
+            if (pair.robotDrill && pair.arrivedA && pair.arrivedB)
+            {
+                var hitter = pair.Hitter;
+                hitter.PlayFacing(table.robotEnd);
+                (hitter == pair.a ? pair.b : pair.a).StandFacing(table.hitSpot); // watching, collecting balls
+                return;
+            }
             if (pair.arrivedA && pair.arrivedB) { pair.a.PlayFacing(table.centre); pair.b.PlayFacing(table.centre); return; }
             if (pair.arrivedA) pair.a.StandFacing(table.centre);
             if (pair.arrivedB) pair.b.StandFacing(table.centre);
@@ -768,7 +836,15 @@ namespace Trainoro
                 {
                     if (pair.coachDue && pair.arrivedA && pair.arrivedB) BringSquadCoach(pair);
                     if (pair.playUntil < 0f && pair.arrivedA && pair.arrivedB)
-                        pair.playUntil = Time.time + Random.Range(playSeconds.x, playSeconds.y) * (pair.squad ? 1.6f : 1f);
+                    {
+                        pair.playUntil = Time.time + (pair.resume > 0f ? pair.resume
+                            : Random.Range(playSeconds.x, playSeconds.y) * (pair.squad ? 1.6f : 1f));
+                        // Robot drill: swap halfway (not with a coach as the partner: the coach only feeds and watches).
+                        if (pair.robotDrill && !pair.swapped && pair.b.Role != MoodRole.PerformanceCoach)
+                            pair.swapAt = (Time.time + pair.playUntil) * 0.5f;
+                    }
+                    else if (pair.robotDrill && !pair.swapped && pair.swapAt > 0f && pair.playUntil > 0f && Time.time >= pair.swapAt)
+                        SwapDrill(pair);
                     else if (pair.playUntil > 0f && Time.time >= pair.playUntil)
                     {
                         // The last rally ends with the ball on the floor (heard only at the table being listened to).
@@ -1035,7 +1111,7 @@ namespace Trainoro
         {
             foreach (var t in _tables.Values)
             {
-                bool playing = t.pair != null && t.pair.playUntil > 0f;
+                bool playing = t.pair != null && t.pair.playUntil > 0f && t.pair.arrivedA && t.pair.arrivedB;
                 if (!playing) { if (t.ball != null && t.ball.activeSelf) t.ball.SetActive(false); continue; }
                 if (t.ball == null) t.ball = MakeBall();
                 if (!t.ball.activeSelf) t.ball.SetActive(true);
@@ -1043,17 +1119,21 @@ namespace Trainoro
                 float before = t.rallyT;
                 t.rallyT += Time.deltaTime * speed / rallyHalfSeconds;
                 bool hit = false;
+                bool drill = t.pair.robotDrill;
                 if (t.rallyT >= 1f)
                 {
                     t.rallyT -= 1f;
                     t.towardsB = !t.towardsB;
-                    (t.towardsB ? t.pair.a : t.pair.b).Swing(); // the player who just hit
-                    hit = true;
+                    // Robot drill: towardsB = the ball flies to the hitter; only the hitter swings (the robot feeds silently).
+                    if (!drill) { (t.towardsB ? t.pair.a : t.pair.b).Swing(); hit = true; } // the player who just hit
+                    else if (!t.towardsB) { t.pair.Hitter.Swing(); hit = true; }
                 }
-                var from = t.towardsB ? t.spotA : t.spotB;
-                var to = t.towardsB ? t.spotB : t.spotA;
+                Vector3 from, to;
+                if (drill) { from = t.towardsB ? t.robotEnd : t.hitSpot; to = t.towardsB ? t.hitSpot : t.robotEnd; }
+                else { from = t.towardsB ? t.spotA : t.spotB; to = t.towardsB ? t.spotB : t.spotA; }
                 var hitFrom = Vector3.Lerp(from, to, 0.13f) + Vector3.up * 0.95f;
                 var hitTo = Vector3.Lerp(from, to, 0.87f) + Vector3.up * 0.95f;
+                if (drill && t.towardsB) hitFrom = t.nozzle; // fed by the robot
                 const float bounceAt = 0.72f;
                 float u = t.rallyT;
                 // AUD-001: bat on the hit, table when the ball crosses the bounce point this frame.

@@ -315,3 +315,12 @@ _2026-11-30_ · **Context:** the capsule people (DR-014) are replaced by the MPF
 - **Save v10:** league (season, rivals, standings, results, tournaments) and market (companies, contracts, offers).
 - **Measured balance** (EditMode, 2 seasons from skill 22 / potential 90): with a performance coach 12 wins, 10 sponsors, $50,554 prizes + sponsors; no coaching 3 wins, 0 sponsors, $14,616. A losing streak moves every sponsor to rivals.
 - **Measured on the user's save** (copy, Play Mode, 10 weeks): Regional, 8 of 9 won, 1st, 10/10 sponsors signed ($588/day).
+
+## DR-036: Court add-ons: ball robot and court basket on a table (BUILD-004)
+- **Date:** 2026-12-03 · **Status:** accepted (user chose: add-on to a table, training + happiness effect, placeholder now with a Codex model later)
+- **Context:** M2 deferred the ball robot because it sits inside a court, which the no-overlap grid can't express (DR-011).
+- **Decision:** add-ons aren't placed on the grid. They are bought in the SHOP's *Court add-ons* tab and fitted by tapping a table (user, 2026-12-03; first version used buttons on a selected table) (`EquipmentCategory.Addon`, `AddonSlot` Robot / Basket, one per slot) and saved as a list of ids on the table (`PlacedItemSaveData.addons`; old saves have none, no save version bump). They move with the table, and its sale refunds them too.
+- **Effects:** training bonus on that court (robot +20 %, basket +5 %) through `AverageCourtTraining`, so the squad and members train faster; comfort 0.5 each feeds happiness. Fees stay on table quality, so add-ons are a training/happiness purchase, not a fee boost.
+- **Prices:** robot $800 (L2), court basket $120 (L1); 50 % refund.
+- **View:** shown as children of the table view (robot clamped on one table end, basket beside the table), colliders removed. The robot is Codex's ART-004 model (integrated 2026-12-03); the court basket reuses the BallBasket model.
+- **Live picture (KI-060 fix):** at a robot table the pair does a robot drill: one hits balls fed by the robot from the far end, the partner waits behind the robot end, they swap halfway.

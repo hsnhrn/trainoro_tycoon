@@ -226,6 +226,15 @@ namespace Trainoro.EditorTools
                 AddObstacle(t.gameObject, new Vector3(0, 0.4f, 0.1f), new Vector3(3.4f, 0.8f, 0.6f));
             });
 
+            // BUILD-004 court add-ons: Codex robot (ART-004; exported with the table side along +X, so no turn); the court
+            // basket reuses the ball-basket model. Its hopper balls use the shared orange Ball material like the rally ball.
+            var robot = SavePrefab("BallRobot", t => { if (!TryBuildFromModel(t, "BallRobot", yaw: 0f)) BuildRobot(t); });
+            var courtBasket = SavePrefab("CourtBasket", t =>
+            {
+                if (!TryBuildFromModel(t, "BallBasket")) BuildBasket(t);
+                AddObstacle(t.gameObject, new Vector3(0, 0.45f, 0), new Vector3(0.5f, 0.9f, 0.5f));
+            });
+
             var colours = new List<Material> { _mats["TableTop"], _mats["TableTop_Green"], _mats["TableTop_Black"] };
             var colourNames = new List<string> { "Blue", "Green", "Black" };
             var full = new Vector2Int(6, 4);   // 3 × 2 m incl. a little clearance
@@ -245,6 +254,8 @@ namespace Trainoro.EditorTools
                 Comfort(Equip("scorer_desk", "Scorer's desk", "Umpire desk with a flip scoreboard.", 60, new Vector2Int(2, 2), 1, EquipmentCategory.Furniture, desk), 0.5f),
                 Waiting(Comfort(Equip("bench", "Spectator bench", "Seating for parents and waiting players. 4 waiting places.", 120, new Vector2Int(5, 1), 2, EquipmentCategory.Furniture, bench), 1f), 4),
                 Comfort(Equip("ball_basket", "Ball basket", "Multiball basket on a stand.", 150, new Vector2Int(2, 2), 3, EquipmentCategory.Furniture, basket), 1f),
+                Addon(Equip("ball_robot", "Ball robot", "Serves balls from the table end so players drill strokes alone. +20 % training on its court.", 800, new Vector2Int(1, 1), 2, EquipmentCategory.Addon, robot), AddonSlot.Robot, 0.20f, 0.5f),
+                Addon(Equip("court_basket", "Court basket", "Multiball basket beside the table: less time chasing balls. +5 % training on its court.", 120, new Vector2Int(1, 1), 1, EquipmentCategory.Addon, courtBasket), AddonSlot.Basket, 0.05f, 0.5f),
                 Seats(Waiting(Comfort(Equip("lounge", "Waiting lounge", "Sofa and TV corner. 8 waiting places: members above the optimal number wait happier.", 450, new Vector2Int(7, 2), 2, EquipmentCategory.Furniture, lounge), 1.5f), 8), 0.3f, 0.15f, 2.6f),
             };
 
@@ -420,7 +431,8 @@ namespace Trainoro.EditorTools
             var inst = (GameObject)Object.Instantiate(model, t);
             inst.name = modelName + "_Model";
             inst.transform.localPosition = Vector3.zero;
-            inst.transform.localRotation = Quaternion.Euler(0f, yaw, 0f);
+            // Keep the file's own root rotation (ART-004's FBX carries the Blender axis conversion on its root).
+            inst.transform.localRotation = Quaternion.Euler(0f, yaw, 0f) * model.transform.localRotation;
             foreach (var r in inst.GetComponentsInChildren<MeshRenderer>(true))
             {
                 string key = null;
@@ -455,6 +467,16 @@ namespace Trainoro.EditorTools
         static EquipmentDefinition Waiting(EquipmentDefinition def, int places)
         {
             if (def.waitingPlaces <= 0) { def.waitingPlaces = places; EditorUtility.SetDirty(def); }
+            return def;
+        }
+
+        /// <summary>BUILD-004: the slot always; training bonus and comfort the first time only (keeps later tuning).</summary>
+        static EquipmentDefinition Addon(EquipmentDefinition def, AddonSlot slot, float trainingBonus, float comfort)
+        {
+            def.addonSlot = slot;
+            if (def.trainingBonus <= 0f) def.trainingBonus = trainingBonus;
+            if (def.comfort <= 0f) def.comfort = comfort;
+            EditorUtility.SetDirty(def);
             return def;
         }
 
@@ -903,6 +925,21 @@ namespace Trainoro.EditorTools
         }
 
         /// <summary>Ball basket on a stand, centred on the origin.</summary>
+        /// <summary>
+        /// BUILD-004 placeholder ball robot (~0.45 m) for the table top's end: clamp base, column, ball hopper and a head
+        /// whose nozzle points along +X (the view turns it to face the far end). Replaced by a Codex model later.
+        /// </summary>
+        static void BuildRobot(Transform r)
+        {
+            Box("Clamp", r, new Vector3(0f, 0.02f, 0f), new Vector3(0.22f, 0.04f, 0.3f), "Rubber", false);
+            Box("ClampLip", r, new Vector3(-0.13f, -0.03f, 0f), new Vector3(0.04f, 0.1f, 0.3f), "Rubber", false); // hooks over the table end (local −X = the end edge after the view turns it 180°)
+            Cylinder("Column", r, new Vector3(-0.02f, 0.14f, 0f), new Vector3(0.05f, 0.1f, 0.05f), Quaternion.identity, "Metal", false);
+            Box("Head", r, new Vector3(-0.02f, 0.26f, 0f), new Vector3(0.12f, 0.09f, 0.11f), "Rubber", false);
+            Cylinder("Nozzle", r, new Vector3(0.06f, 0.26f, 0f), new Vector3(0.035f, 0.05f, 0.035f), Quaternion.Euler(0f, 0f, 90f), "Metal", false);
+            Cylinder("Hopper", r, new Vector3(-0.04f, 0.38f, 0f), new Vector3(0.26f, 0.07f, 0.26f), Quaternion.identity, "White", false);
+            Balls(r, new Vector3(-0.04f, 0.45f, 0f), 0.1f, 14, 7);
+        }
+
         static void BuildBasket(Transform basket)
         {
             Cylinder("Bowl", basket, new Vector3(0, 0.75f, 0), new Vector3(0.45f, 0.12f, 0.45f), Quaternion.identity, "Metal");

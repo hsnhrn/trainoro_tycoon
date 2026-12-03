@@ -31,6 +31,15 @@ Capacity = Σ floor(table capacity factor × level members/table). Fair fee = le
 | Scorer's desk | `scorer_desk` | $60 | $30 | 1 × 1 m | – | – | – | 0.5 | 1 |
 | Spectator bench | `bench` | $120 | $60 | 2.5 × 0.5 m | – | – | – | 1 | 2 |
 | Ball basket | `ball_basket` | $150 | $75 | 1 × 1 m | – | – | – | 1 | 3 |
+
+**Court add-ons (BUILD-004, DR-036):** bought in the SHOP (Court add-ons tab), then tapped onto a table; one per slot, no floor space. They move and sell with the table.
+
+| Add-on | id | Slot | Price | Sell | Training bonus (that court) | Comfort | Min level |
+|---|---|---|---|---|---|---|---|
+| Ball robot | `ball_robot` | Robot | $800 | $400 | +20 % | 0.5 | 2 |
+| Court basket | `court_basket` | Basket | $120 | $60 | +5 % | 0.5 | 1 |
+
+Training quality = level quality × capacity-weighted average of (table quality × (1 + Σ add-on bonuses)). The membership fee still uses table quality only. Repair cost includes the add-ons' value.
 A full court (club table + 16 separators) costs $800. Colours: Blue = base price, Green ×1.1, Black ×1.2 (`EquipmentDefinition.colorPriceFactors`); repainting to a dearer colour costs the difference.
 
 ### Happiness, members and visitors (M3a, DR-013) — all values tunable in `HappinessSettings`

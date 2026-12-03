@@ -20,7 +20,7 @@ namespace Trainoro
     /// </summary>
     public class BuildModeController : MonoBehaviour
     {
-        public enum Mode { Off, Idle, Placing, Moving }
+        public enum Mode { Off, Idle, Placing, Moving, Fitting }
 
         [Tooltip("Transparent green: valid placement / optimal table space.")]
         public Material ghostValid;
@@ -43,6 +43,8 @@ namespace Trainoro
         public EquipmentDefinition GhostDefinition { get; private set; }
         /// <summary>Why the current ghost position is invalid (null when valid or no ghost).</summary>
         public string InvalidReason { get; private set; }
+        /// <summary>BUILD-004: court add-on bought in the shop, waiting for the player to tap a table (Mode.Fitting).</summary>
+        public EquipmentDefinition FitDefinition { get; private set; }
         /// <summary>Colour used for new placements of colourable items.</summary>
         public int SelectedColor { get; private set; }
         /// <summary>Touch placing: the ghost stays put between touches and the UI's ✓ button places it.</summary>
@@ -93,6 +95,8 @@ namespace Trainoro
         Vector2Int _lineStart;
         List<Vector2Int> _lineCells = new List<Vector2Int>();
         int _lineRotation;
+        bool _fitPress;                 // Fitting: press on the world, fit on release unless it became a camera pan
+        Vector2 _fitPressPos;
 
         public void Bind(ClubSimulation simulation, TrainingHallView hall)
         {
@@ -133,6 +137,69 @@ namespace Trainoro
             CurrentMode = Mode.Placing;
             if (TouchPlacing) PlaceGhostAtScreenCentre();
             StateChanged?.Invoke();
+        }
+
+        /// <summary>
+        /// BUILD-004: a court add-on picked in the shop. The player taps (clicks) tables to fit it; it stays armed while
+        /// another table can take one and the money lasts.
+        /// </summary>
+        public void BeginFit(EquipmentDefinition addon)
+        {
+            if (Facility == null || addon == null || !addon.IsAddon) return;
+            if (!Facility.CanFitAddonSomewhere(addon, _sim.Ledger, out string reason)) { Notice?.Invoke(reason); return; }
+            RestoreMovingItem();
+            ClearGhosts();
+            Selected = null;
+            FitDefinition = addon;
+            CurrentMode = Mode.Fitting;
+            StateChanged?.Invoke();
+        }
+
+        void FitOn(PlacedItem table)
+        {
+            var addon = FitDefinition;
+            if (table == null || !table.Definition.isTable)
+            {
+                ClubAudio.Ui(Sfx.UiError);
+                Notice?.Invoke($"Tap a table to fit the {addon.displayName.ToLowerInvariant()}");
+                return;
+            }
+            if (!Facility.TryBuyAddon(table.Id, addon, _sim.Ledger, out string reason))
+            {
+                ClubAudio.Ui(Sfx.UiError);
+                Notice?.Invoke(reason);
+                return;
+            }
+            ClubAudio.Ui(Sfx.UiPlace);
+            ClubAudio.Ui(Sfx.UiCash);
+            Notice?.Invoke($"{addon.displayName} fitted to the {table.Definition.displayName.ToLowerInvariant()} for ${addon.price:N0}: +{addon.trainingBonus * 100f:0}% training on this court");
+            if (!Facility.CanFitAddonSomewhere(addon, _sim.Ledger, out _)) { ClearGhosts(); CurrentMode = Mode.Idle; }
+            StateChanged?.Invoke();
+        }
+
+        /// <summary>Mouse: shows the add-on on the table under the pointer (green: can fit, red: can't).</summary>
+        void UpdateFitGhost(Ray ray, bool overUi)
+        {
+            var table = overUi ? null : PickItem(ray);
+            if (table != null && !table.Definition.isTable) table = null;
+            EnsureFitGhost();
+            var g = _ghosts[0];
+            if (table == null) { ShowGhost(g, false); InvalidReason = null; return; }
+            var view = _hall.GetItemView(table.Id);
+            if (view == null) { ShowGhost(g, false); return; }
+            ShowGhost(g, true);
+            g.plate.SetActive(false);
+            var (pos, yaw) = TrainingHallView.AddonPose(table.Definition, FitDefinition.addonSlot);
+            g.root.transform.SetPositionAndRotation(view.transform.TransformPoint(pos), view.transform.rotation * Quaternion.Euler(0f, yaw, 0f));
+            bool ok = Facility.CanBuyAddon(table.Id, FitDefinition, _sim.Ledger, out string reason);
+            InvalidReason = ok ? null : reason;
+            SetGhostState(g, ok ? 3 : 0);
+        }
+
+        void EnsureFitGhost()
+        {
+            if (_ghosts.Count > 0) return;
+            _ghosts.Add(CreateGhost(FitDefinition));
         }
 
         /// <summary>Touch: buys the item at the ghost's spot (the ✓ button).</summary>
@@ -204,7 +271,7 @@ namespace Trainoro
         public void Cancel()
         {
             if (_dragging) { _dragging = false; return; }
-            if (CurrentMode == Mode.Placing || CurrentMode == Mode.Moving)
+            if (CurrentMode == Mode.Placing || CurrentMode == Mode.Moving || CurrentMode == Mode.Fitting)
             {
                 RestoreMovingItem();
                 ClearGhosts();
@@ -213,6 +280,16 @@ namespace Trainoro
             }
             else if (Selected != null) { Selected = null; StateChanged?.Invoke(); }
             else SetActive(false);
+        }
+
+        /// <summary>BUILD-004: takes an add-on off the selected table for its refund.</summary>
+        public void SellAddonOfSelected(AddonSlot slot)
+        {
+            if (Selected == null || Facility == null) return;
+            var addon = Selected.AddonIn(slot);
+            if (addon != null && Facility.TrySellAddon(Selected.Id, slot, _sim.Ledger, out int refund))
+                Notice?.Invoke($"Sold {addon.displayName.ToLowerInvariant()} for ${refund:N0}");
+            StateChanged?.Invoke();
         }
 
         public void SellSelected()
@@ -243,7 +320,7 @@ namespace Trainoro
             var ptr = PointerInput.Current;
             if (!ptr.active) return;
             var mouse = PointerInput.TouchMode ? null : Mouse.current;
-            if (mouse != null && mouse.rightButton.wasPressedThisFrame && (CurrentMode == Mode.Placing || CurrentMode == Mode.Moving))
+            if (mouse != null && mouse.rightButton.wasPressedThisFrame && (CurrentMode == Mode.Placing || CurrentMode == Mode.Moving || CurrentMode == Mode.Fitting))
             {
                 Cancel();
                 return;
@@ -266,6 +343,18 @@ namespace Trainoro
             var ray = cam.ScreenPointToRay(ptr.position);
 
             bool lineTool = CurrentMode == Mode.Placing && GhostDefinition != null && GhostDefinition.category == EquipmentCategory.Separator;
+
+            if (CurrentMode == Mode.Fitting)
+            {
+                if (!PointerInput.TouchMode) UpdateFitGhost(ray, overUi);
+                if (ptr.pressedThisFrame && !overUi) { _fitPress = true; _fitPressPos = ptr.position; } // not claimed: the camera may pan
+                else if (_fitPress && !ptr.isDown)
+                {
+                    _fitPress = false;
+                    if ((ptr.position - _fitPressPos).magnitude <= PointerInput.DragThreshold) FitOn(PickItem(ray));
+                }
+                return;
+            }
 
             if (lineTool && _dragging)
             {
@@ -652,6 +741,8 @@ namespace Trainoro
                 if (g.zone != null) Destroy(g.zone);
             }
             _ghosts.Clear();
+            _fitPress = false;
+            if (!keepDefinition) FitDefinition = null;
             _dragging = false;
             _dragMove = _pressPending = _ghostDrag = false;
             _lineCells = new List<Vector2Int>();

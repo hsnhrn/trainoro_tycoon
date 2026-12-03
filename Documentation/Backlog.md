@@ -18,7 +18,7 @@ _Last updated: 2026-11-27 · P0 = MVP-critical · P1 = MVP-nice / vertical slice
 | BUILD-003 | Shop/build UI (buy/place/move/sell) | M2 | P0 | done 2026-11-27 (mouse only) |
 | BUILD-007 | Modular courts: separate tables (3 tiers + mini), separators with line tool, play zones, colours, save v3 conversion | M2.5 | P0 | done 2026-11-27 |
 | BUILD-008 | Hide/merge separators visually (corner posts, auto-joined lines) | M6 | P2 | done 2026-12-02 (`SeparatorJoints`) |
-| BUILD-004 | Court equipment slots (ball robot, ball basket inside a court) + training-quality effect (separator enclosure now feeds happiness, M3a) | M4 | P1 | todo |
+| BUILD-004 | Court equipment slots (ball robot, ball basket inside a court) + training-quality effect (separator enclosure now feeds happiness, M3a) | M4 | P1 | done 2026-12-03 (DR-036; robot model → ART-004 with Codex) |
 | BUILD-005 | Touch placement (drag ghost, tap confirm, rotate button) | M5 | P0 | done 2026-11-27 (touch controls build) |
 | BUILD-006 | Edit-mode preview of starter layout | — | P2 | todo |
 | NPC-001 | Member demand model | M3a | P0 | done 2026-11-27 (happiness-driven join/leave + visitors) |

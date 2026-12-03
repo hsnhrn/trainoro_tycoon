@@ -26,6 +26,31 @@ namespace Trainoro.Simulation
         /// <summary>Wear state 0–100 (100 = new). Tables wear with use; maintenance repairs it (ECO-001).</summary>
         public float Condition { get; internal set; } = 100f;
 
+        readonly List<EquipmentDefinition> _addons = new List<EquipmentDefinition>();
+        /// <summary>BUILD-004: court add-ons on this table (ball robot, court basket), at most one per slot.</summary>
+        public IReadOnlyList<EquipmentDefinition> Addons => _addons;
+
+        public EquipmentDefinition AddonIn(AddonSlot slot)
+        {
+            foreach (var a in _addons) if (a.addonSlot == slot) return a;
+            return null;
+        }
+
+        /// <summary>Σ training bonus of the add-ons (0 without).</summary>
+        public float TrainingBonus { get { float b = 0f; foreach (var a in _addons) b += a.trainingBonus; return b; } }
+        /// <summary>Σ comfort of the item and its add-ons.</summary>
+        public float Comfort { get { float c = Definition.comfort; foreach (var a in _addons) c += a.comfort; return c; } }
+        /// <summary>Purchase value of the add-ons (repairs and selling).</summary>
+        public int AddonValue { get { int v = 0; foreach (var a in _addons) v += a.price; return v; } }
+        public int AddonSellValue { get { int v = 0; foreach (var a in _addons) v += a.SellValue; return v; } }
+
+        internal void AddAddon(EquipmentDefinition a) => _addons.Add(a);
+        internal bool RemoveAddon(AddonSlot slot, out EquipmentDefinition removed)
+        {
+            removed = AddonIn(slot);
+            return removed != null && _addons.Remove(removed);
+        }
+
         public GridRect Rect => Definition.RectAt(X, Y, Rotation);
         /// <summary>Reserved (small) play zone: nothing physical may be inside it. Empty for non-tables.</summary>
         public GridRect MinZone => Definition.MinZoneAt(X, Y, Rotation);
@@ -60,6 +85,8 @@ namespace Trainoro.Simulation
         public event Action<PlacedItem> ItemMoved;
         public event Action<PlacedItem> ItemRemoved;
         public event Action<PlacedItem> ItemRecolored;
+        /// <summary>BUILD-004: a court add-on was put on or taken off a table.</summary>
+        public event Action<PlacedItem> ItemAddonsChanged;
         /// <summary>Raised after tiers were recomputed and at least one table's tier changed.</summary>
         public event Action SpaceChanged;
 
@@ -165,6 +192,28 @@ namespace Trainoro.Simulation
             if (c == item.ColorIndex) return false;
             item.ColorIndex = c;
             ItemRecolored?.Invoke(item);
+            return true;
+        }
+
+        /// <summary>
+        /// BUILD-004: puts a court add-on on a table. Fails for non-tables, non-add-ons and a taken slot. Add-ons sit
+        /// inside the court (on the table end / beside it), so they never take grid space.
+        /// </summary>
+        public bool TrySetAddon(int id, EquipmentDefinition addon)
+        {
+            var item = Find(id);
+            if (item == null || addon == null || !addon.IsAddon || !item.Definition.isTable || item.AddonIn(addon.addonSlot) != null) return false;
+            item.AddAddon(addon);
+            ItemAddonsChanged?.Invoke(item);
+            return true;
+        }
+
+        public bool TryRemoveAddon(int id, AddonSlot slot, out EquipmentDefinition removed)
+        {
+            removed = null;
+            var item = Find(id);
+            if (item == null || !item.RemoveAddon(slot, out removed)) return false;
+            ItemAddonsChanged?.Invoke(item);
             return true;
         }
 

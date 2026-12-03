@@ -27,6 +27,11 @@ MonoBehaviour:
   quality: 1.25
   comfort: 0
   waitingPlaces: 0
+  addonSlot: 0
+  trainingBonus: 0
+  seatForward: 0
+  seatAlongOffset: 0
+  seatLength: 0
   icon: {fileID: 1931946294882221024, guid: 2a3b239d5148534e58d5f5527e048980, type: 3}
   prefab: {fileID: 8669026977433381122, guid: 4fddae161429b30078e566935306c288, type: 3}
   colorOptions:
