@@ -235,6 +235,7 @@ namespace Trainoro.Simulation
             Division = Mathf.Clamp(division, 0, Settings.divisions.Length - 1);
             Season++;
             SeasonStartDay = day;
+            RoundsPlayed = 0; // KI-059: was kept at 14, so no match was ever played after the first season
             SeasonTournamentPoints = 0;
             // Keep rivals that are still in this division; create the rest.
             _rivals.RemoveAll(r => r.Division != Division);
@@ -532,6 +533,8 @@ namespace Trainoro.Simulation
                     _nextId = Math.Max(_nextId, r.Id + 1);
                 }
             if (d.table != null) foreach (var s in d.table) _table.Add(new Standing { ClubId = s.clubId, Played = s.played, Won = s.won, Lost = s.lost, GamesFor = s.gamesFor, GamesAgainst = s.gamesAgainst });
+            // KI-059 repair: saves from the bug have a new season's empty table with every round marked as played.
+            if (RoundsPlayed > 0 && _table.Count > 0 && _table.TrueForAll(s => s.Played == 0)) RoundsPlayed = 0;
             if (d.results != null) foreach (var m in d.results) _results.Add(new MatchResult { Round = m.round, Day = m.day, HomeId = m.home, AwayId = m.away, HomeGames = m.homeGames, AwayGames = m.awayGames });
             if (d.lastTournament != null && !string.IsNullOrEmpty(d.lastTournament.winner))
                 LastTournament = new TournamentResult { Day = d.lastTournament.day, WinnerName = d.lastTournament.winner, WinnerClubId = d.lastTournament.winnerClub, RunnerUpName = d.lastTournament.runnerUp, RunnerUpClubId = d.lastTournament.runnerUpClub, OurBestRound = d.lastTournament.ourBest };

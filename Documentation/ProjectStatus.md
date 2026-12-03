@@ -184,6 +184,8 @@ _Last updated: 2026-12-03 (SYS-004 league + SPON-002 sponsor market and visibili
 ## Change log
 | Date | Summary |
 |---|---|
+| 2026-12-03 | KI-059 fix: league stuck after the first season (RoundsPlayed not reset); stuck saves repaired on load; 2 new tests; EditMode 246/246. Phone re-test pending |
+| 2026-12-03 | KI-058 fix: phone errors after signing a sponsor (URP Unlit stripped from the build); SponsorVisibility now uses Resources/SponsorUnlit.mat (loads with URP Unlit in the editor). Phone re-test pending |
 | 2026-12-03 | CHAR-006 reviewed + integrated: Title sponsor printed on squad shirts (print rects from JSON, atlas slot, shader); B stripped from the game mask (ASTC outline), branch-free gradient sample; KI-057; 244 EditMode tests |
 | 2026-12-03 | League + tournaments + rival clubs (SYS-004), results-driven sponsor market with categories and wall/separator visibility (SPON-002, DR-035), save v10; CHAR-006 handoff; 244 EditMode tests |
 | 2026-12-02 | Start screen / New game (KI-009); price-sensitive members + fewer drop-ins (HAP-004, DR-034); 234 EditMode tests |

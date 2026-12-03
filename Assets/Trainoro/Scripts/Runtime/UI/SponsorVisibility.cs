@@ -82,7 +82,7 @@ namespace Trainoro
         void Rebuild()
         {
             var sponsors = new List<Sponsor>(_club.Sponsors.Active);
-            if (_renderer == null) CreateRenderer();
+            if (_renderer == null && !CreateRenderer()) return;
             if (sponsors.Count == 0) { _renderer.enabled = false; SetShirtPrint(null); return; }
             var title = sponsors.Find(x => x.Category == SponsorCategory.Title);
             RenderAtlas(sponsors, title);
@@ -97,8 +97,30 @@ namespace Trainoro
             _renderer.enabled = v.Count > 0;
         }
 
-        void CreateRenderer()
+        /// <summary>
+        /// A URP Unlit material. Built from <c>Resources/SponsorUnlit.mat</c> so the shader ships in player builds:
+        /// <c>Shader.Find</c> alone returned null on the phone (no asset referenced URP Unlit, so the build stripped it).
+        /// </summary>
+        static Material NewUnlit(string name)
         {
+            if (_unlitTemplate == null) _unlitTemplate = Resources.Load<Material>(UnlitTemplatePath);
+            if (_unlitTemplate != null) return new Material(_unlitTemplate) { name = name };
+            var shader = Shader.Find("Universal Render Pipeline/Unlit");
+            return shader != null ? new Material(shader) { name = name } : null;
+        }
+        const string UnlitTemplatePath = "SponsorUnlit";
+        static Material _unlitTemplate;
+
+        bool CreateRenderer()
+        {
+            var mat = NewUnlit("SponsorAtlas");
+            if (mat == null)
+            {
+                Debug.LogError($"[Trainoro] Sponsor visibility off: Resources/{UnlitTemplatePath}.mat (URP Unlit) missing");
+                enabled = false;
+                return false;
+            }
+            _mat = mat;
             var go = new GameObject("SponsorVisibility");
             go.transform.SetParent(transform, false);
             go.transform.SetPositionAndRotation(Vector3.zero, Quaternion.identity);
@@ -107,12 +129,10 @@ namespace Trainoro
             _renderer = go.AddComponent<MeshRenderer>();
             _renderer.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
             _renderer.receiveShadows = false;
-            var shader = Shader.Find("Universal Render Pipeline/Unlit");
-            _mat = new Material(shader) { name = "SponsorAtlas" };
             _renderer.sharedMaterial = _mat;
+            return true;
         }
 
-        /// <summary>One row per sponsor: its colour with the name in white. A hidden camera renders it once.</summary>
         /// <summary>Squad shirts print the Title sponsor (globals, so no kit material is changed at runtime).</summary>
         void SetShirtPrint(Sponsor title)
         {
@@ -120,6 +140,7 @@ namespace Trainoro
             Shader.SetGlobalVector(LogoUVId, title != null && _atlas != null ? ShirtSlotUV : Vector4.zero);
         }
 
+        /// <summary>One row per sponsor: its colour with the name in white. A hidden camera renders it once.</summary>
         void RenderAtlas(List<Sponsor> sponsors, Sponsor title)
         {
             if (_atlas == null)
@@ -131,7 +152,6 @@ namespace Trainoro
             _row.Clear();
             var root = new GameObject("SponsorAtlasStage") { layer = HiddenLayer };
             root.transform.position = new Vector3(0f, -500f, 0f);
-            var unlit = Shader.Find("Universal Render Pipeline/Unlit");
             var temp = new List<Object>();
             float rowH = 1f, width = rowH * AtlasW / (AtlasH / (float)Rows); // 8 units wide per 1 unit row
             for (int i = 0; i < sponsors.Count && i < ShirtRow - 1; i++)
@@ -145,7 +165,7 @@ namespace Trainoro
                 bg.transform.SetParent(root.transform, false);
                 bg.transform.localPosition = new Vector3(0f, y, 1f);
                 bg.transform.localScale = new Vector3(width, rowH * 0.98f, 1f);
-                var m = new Material(unlit); m.SetColor("_BaseColor", Palette[Mathf.Abs(s.ColorIndex) % Palette.Length]); temp.Add(m);
+                var m = NewUnlit("SponsorRow"); m.SetColor("_BaseColor", Palette[Mathf.Abs(s.ColorIndex) % Palette.Length]); temp.Add(m);
                 bg.GetComponent<MeshRenderer>().sharedMaterial = m;
 
                 var tgo = new GameObject("Name") { layer = HiddenLayer };
@@ -170,7 +190,7 @@ namespace Trainoro
                 // Black under the slot and the row above it, so filtering and mips only ever blend black into the slot.
                 bg.transform.localPosition = new Vector3(0f, y + rowH / 2f, 1f);
                 bg.transform.localScale = new Vector3(width, rowH * 2f, 1f);
-                var m = new Material(unlit); m.SetColor("_BaseColor", Color.black); temp.Add(m);
+                var m = NewUnlit("SponsorRow"); m.SetColor("_BaseColor", Color.black); temp.Add(m);
                 bg.GetComponent<MeshRenderer>().sharedMaterial = m;
 
                 var tgo = new GameObject("ShirtName") { layer = HiddenLayer };

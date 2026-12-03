@@ -126,6 +126,35 @@ namespace Trainoro.Tests
         }
 
         [Test]
+        public void SecondSeason_PlaysItsMatches()
+        {
+            var sim = Club(40);
+            for (int d = 0; d < 14 * 7 + 8; d++) sim.AdvanceDay();
+            var lg = sim.League;
+            Assert.AreEqual(2, lg.Season);
+            for (int d = 0; d < 3 * 7; d++) sim.AdvanceDay();
+            Assert.GreaterOrEqual(lg.RoundsPlayed, 2, "KI-059: the new season's rounds are played");
+            Assert.AreEqual(lg.RoundsPlayed, lg.Row(League.Us).Played);
+            Assert.AreEqual(2, lg.Season, "no empty season ended in between");
+        }
+
+        [Test]
+        public void StuckSave_FromKI059_ResumesTheSeason()
+        {
+            var sim = Club(40);
+            sim.AdvanceDay();
+            var save = sim.CreateSaveData();
+            save.league.roundsPlayed = 14; // the bug: a fresh table with every round marked as played
+            var copy = new ClubSimulation(0, _data.Find, new ClubSettings(), 11u);
+            copy.AddFacility(_data.Facility(3, 0, 3));
+            copy.Restore(save);
+            copy.LeagueEnabled = true;
+            Assert.AreEqual(0, copy.League.RoundsPlayed);
+            for (int d = 0; d < 8; d++) copy.AdvanceDay();
+            Assert.AreEqual(1, copy.League.Row(League.Us).Played);
+        }
+
+        [Test]
         public void Promotion_NeedsTheNextDivisionsReputation()
         {
             var settings = new ClubSettings();
