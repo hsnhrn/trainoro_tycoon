@@ -34,6 +34,7 @@ namespace Trainoro
             (EquipmentCategory.Separator, "Separators"),
             (EquipmentCategory.Furniture, "Furniture"),
             (EquipmentCategory.Addon, "Court add-ons"), // BUILD-004: pick here, then tap a table
+            (EquipmentCategory.Room, "Club items"),     // ROOM-003: lockers, plants, trophies… on the hall floor
         };
 
         static readonly Color CardBg = new Color(0.14f, 0.17f, 0.23f, 1f);
@@ -47,9 +48,11 @@ namespace Trainoro
         TrainingHallUI _hallUi;
         FacilityState _watched;
 
-        enum Session { None, Shop, Edit }
+        enum Session { None, Shop, Edit, Rooms }
 
-        GameObject _shop, _bar, _shopButton, _editButton, _doneButton;
+        GameObject _shop, _bar, _shopButton, _editButton, _doneButton, _roomsButton;
+        TMP_Text _roomsLabel;
+        RoomsUI _roomsUi;
         Session _session;
         bool _refreshing;
         GameObject _rotateBtn, _placeBtn, _cancelBtn, _doneLineBtn, _sellBtn, _barSwatchRow;
@@ -66,7 +69,7 @@ namespace Trainoro
         string _lastBarText;
 
         public bool ShopOpen => _shopOpen;
-        public bool Editing => _session == Session.Edit;
+        public bool Editing => _session == Session.Edit || _session == Session.Rooms;
 
         public void Bind(ClubSimulation simulation, BuildModeController build, EquipmentCatalog catalog,
                          TrainingHallView hall, TrainingHallUI hallUi)
@@ -91,6 +94,9 @@ namespace Trainoro
 
             EnsureEventSystem();
             BuildCanvas();
+            _roomsUi = gameObject.AddComponent<RoomsUI>();
+            _roomsUi.Bind(_sim, _hallUi, _build);
+            _roomsUi.OnHallShown(_hall);
 
             _build.StateChanged += Refresh;
             _build.Notice += OnNotice;
@@ -98,6 +104,18 @@ namespace Trainoro
             _sim.Restored += Refresh;
             _watched = _hall.State;
             _watched.Changed += Refresh;
+            Refresh();
+        }
+
+        /// <summary>LOC-001: SHOP and EDIT HALL act on the hall now shown.</summary>
+        public void OnHallShown(TrainingHallView view, FacilityState f)
+        {
+            _hall = view;
+            if (_session == Session.Rooms) _session = Session.None;
+            if (_roomsUi != null) _roomsUi.OnHallShown(view);
+            if (_watched != null) _watched.Changed -= Refresh;
+            _watched = f;
+            if (_watched != null) _watched.Changed += Refresh;
             Refresh();
         }
 
@@ -133,6 +151,7 @@ namespace Trainoro
         {
             if (open)
             {
+                LeaveRooms();
                 _refreshing = true; // the restart below raises StateChanged; don't let Refresh end the session meanwhile
                 if (_build.IsActive) _build.SetActive(false); // drop any selection, placing or move
                 _build.SetActive(true);
@@ -147,6 +166,7 @@ namespace Trainoro
         public void StartEdit()
         {
             _shopOpen = false;
+            LeaveRooms();
             _session = Session.Edit;
             if (_build.IsActive && _build.CurrentMode != BuildModeController.Mode.Idle) _build.Cancel();
             if (!_build.IsActive) _build.SetActive(true);
@@ -155,10 +175,31 @@ namespace Trainoro
 
         public void Done()
         {
+            LeaveRooms();
             _session = Session.None;
             _shopOpen = false;
             _build.SetActive(false);
             Refresh();
+        }
+
+        /// <summary>ROOM-001: EDIT HALL → ROOMS (build / change rooms on the plot); ROOMS again goes back to the equipment.</summary>
+        public void ToggleRooms()
+        {
+            if (_session == Session.Rooms) { StartEdit(); return; }
+            if (_roomsUi == null || !_roomsUi.Available) return;
+            _shopOpen = false;
+            _refreshing = true;
+            if (_build.IsActive) _build.SetActive(false);
+            _refreshing = false;
+            _session = Session.Rooms;
+            _roomsUi.Open(_hall);
+            Refresh();
+        }
+
+        void LeaveRooms()
+        {
+            if (_roomsUi != null) _roomsUi.Close();
+            if (_session == Session.Rooms) _session = Session.None;
         }
 
         void PickCard(EquipmentDefinition def, int colorIndex)
@@ -197,11 +238,15 @@ namespace Trainoro
                 _build.SetActive(false);
                 _refreshing = false;
             }
+            bool rooms = _session == Session.Rooms;
             bool active = _build.IsActive;
-            if (!active) { _shopOpen = false; _session = Session.None; }
-            _shopButton.SetActive(!_shopOpen);
-            _editButton.SetActive(!_shopOpen && _session != Session.Edit);
-            _doneButton.SetActive(_session == Session.Edit);
+            if (!active && !rooms) { _shopOpen = false; _session = Session.None; }
+            bool editing = _session == Session.Edit || rooms;
+            _shopButton.SetActive(!_shopOpen && !rooms);
+            _editButton.SetActive(!_shopOpen && !editing);
+            _doneButton.SetActive(editing);
+            _roomsButton.SetActive(editing && _roomsUi != null && _roomsUi.Available);
+            _roomsLabel.text = rooms ? "EQUIPMENT" : "ROOMS";
             _shop.SetActive(_shopOpen);
             _bar.SetActive(active && !_shopOpen);
             if (_shopOpen) RefreshCards();
@@ -241,7 +286,12 @@ namespace Trainoro
                 return $"{f.TableCapacity(d)} members · quality ×{d.quality:0.00}\nspace {d.ZoneLabel(SpaceTier.Small)} – {d.ZoneLabel(SpaceTier.Optimal)}";
             if (d.category == EquipmentCategory.Separator) return $"{size}\ndrag to draw a line";
             if (d.IsAddon) return $"+{d.trainingBonus * 100f:0}% training on its court · comfort +{d.comfort:0.#}\none per table: tap a table to fit it";
-            return d.comfort > 0 ? $"{size}\ncomfort +{d.comfort:0.#}" : size;
+            if (d.IsRoomItem && d.roomRole == RoomRole.Locker)
+                return $"{size} · {d.roomUnits} lockers\nfull value only with a changing room";
+            var parts = new List<string>();
+            if (d.comfort > 0) parts.Add($"comfort +{d.comfort:0.#}");
+            if (d.waitingPlaces > 0) parts.Add($"{d.waitingPlaces} waiting places");
+            return parts.Count > 0 ? $"{size}\n{string.Join(" · ", parts)}" : size;
         }
 
         void UpdateBarButtons()
@@ -367,6 +417,11 @@ namespace Trainoro
             _doneButton = done.gameObject;
             Place((RectTransform)done.transform, new Vector2(1, 0), new Vector2(1, 0), new Vector2(-24, 24), new Vector2(220, 80));
 
+            var roomsBtn = Btn("RoomsButton", root, "ROOMS", 26, ButtonBlue, ToggleRooms, out _roomsLabel);
+            _roomsButton = roomsBtn.gameObject;
+            SingleLine(_roomsLabel);
+            Place((RectTransform)roomsBtn.transform, new Vector2(1, 0), new Vector2(1, 0), new Vector2(-24, 24 + 80 + 14), new Vector2(220, 80));
+
             BuildActionBar(root);
             BuildShopWindow(root);
         }
@@ -451,7 +506,7 @@ namespace Trainoro
             {
                 var c = cat;
                 var t = Btn($"Tab_{label}", tabs.transform, label, 24, ButtonDark, () => SelectTab(c), out _);
-                Size(t.gameObject, 260, 70);
+                Size(t.gameObject, 250, 70);
                 _tabImages.Add(t.GetComponent<Image>());
             }
 
@@ -475,7 +530,11 @@ namespace Trainoro
             scroll.viewport = viewport;
             scroll.movementType = ScrollRect.MovementType.Clamped;
 
-            foreach (var d in _catalog.items)
+            // ROOM-003: room items that may stand on the hall floor (the room furniture list of the hall's definition).
+            var shopItems = new List<EquipmentDefinition>(_catalog.items);
+            var roomRules = _hall.State.Definition.rooms;
+            if (roomRules != null) foreach (var d in roomRules.HallFloorItems()) if (!shopItems.Contains(d)) shopItems.Add(d);
+            foreach (var d in shopItems)
             {
                 if (d == null) continue;
                 if (d.IsColorable)

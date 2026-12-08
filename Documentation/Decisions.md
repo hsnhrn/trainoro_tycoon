@@ -266,6 +266,13 @@ _2026-11-30_ · **Context:** the capsule people (DR-014) are replaced by the MPF
   - Demand per locality turns expansion into a choice of *where*.
   - Measured balance (EditMode): a small-town hall ($31,100 with 4 tables) fills to 40 members and pays back in 79 days; a second hall in an already-served village never does.
 
+- **Phase A2 (2026-12-05, Claude): how it shows in the game.**
+  - **One hall view for all halls.** The scene's `TrainingHallView` re-binds to the shown hall (`GameBootstrap.ShowHall`): it removes the old hall's items, spawns the new hall's and raises `Rebound`. Every hall is Medium in phase A, so the same shell, NavMesh and lightmaps serve them all, and draw calls stay as today.
+  - The hall factory is `TrainingHallView.CreateEmptyState`: the same grid and blocked areas, empty, level 1, no members. It's set before loading, so saved halls come back.
+  - **Followers of `Rebound`:** the hall panel, SHOP / EDIT HALL (`BuildUI`, build mode via `_hall.State`) and the people director. The director clears everyone and starts that hall's life fresh; the squad only trains in the first hall; coaches are drawn in the hall they work in.
+  - **UI:** REGION (top bar) opens a **Region** tab in the CLUB window: your halls (Show, Sell / Give notice with a second tap to confirm), the 6 localities (potential, rivals, prices, reputation lock) and a page per locality with Buy / Rent. The top-bar hall button shows the shown hall's name; with several halls it opens a list to switch. The Staff tab shows each coach's hall and morale, with **Move** → the halls to send them to.
+  - The top bar's net per day is now club-wide (every hall, rents and wages). The hall panel says "area full" when the locality caps a hall.
+
 ## DR-034: Members are the main income: price-sensitive members, fewer drop-ins (HAP-004)
 - **Date:** 2026-12-02 · **Status:** accepted (user chose "members main income")
 - **Problem:**
@@ -332,3 +339,114 @@ _2026-11-30_ · **Context:** the capsule people (DR-014) are replaced by the MPF
 - **Why:** sells the place without touching the proven loop; mobile budget kept by merging, few materials, no new realtime lights and per-tier life.
 - **Measured (editor, High):** +15 draw calls in the normal play view, +58 looking into the badminton wing. Phone not measured.
 - **Follow-ups:** lighting re-bake (KI-062), ART-005 real models (Codex), optional ANIM-002 badminton swing, ~~the club's own name on the sign~~ (done 2026-12-03: `Club.Name`, saved, renamed in CLUB → Rename, cleaned by `ClubNames.Clean`).
+
+## DR-038: Every locality is its own place: one additive scene per site, hall sizes (LOC-001 phase B)
+- **Date:** 2026-12-05 · **Status:** accepted (user chose: one site per locality, sizes now, own interior per site, Claude blockout then Codex)
+- **Context:** after A2 every bought hall re-used the first hall's building, interior and surroundings; the user wanted the other halls, clubs and their landscapes to be completely different.
+- **Decision:**
+  - **Sizes** in the simulation: Small 14 × 10 m, Medium 22 × 14 m, Large 30 × 18 m; price ×0.55 / 1 / 1.8, upkeep ×0.6 / 1 / 1.6; each locality offers two sizes. `FacilitySaveData.size` (empty = Medium, no version bump).
+  - **One additive scene per (locality, size)** (10 sites), built by `SiteBuilder` (Trainoro → Sites). Each has its own hall view, entrance block with the same marker paths as the first hall's annex, façade cutaway, landscape, sign, bake sun (off at runtime) and lightmaps. Only the shown site is loaded; `HallStage` fades, loads, hides the first hall, re-binds and unloads the previous site. The first hall stays in `TrainingHall.unity`.
+  - The site's bake uses the main scene's sun direction and sky, so the main sun (Mixed, baked indirect) lights every site at runtime.
+- **Why:** distinct places without paying for ten buildings at once on a phone: memory and draw calls stay those of one site; baked lighting per site keeps the look of the first hall.
+- **Measured (editor):** lightmaps Small 2 × 256², Medium 3 × 256², Large 1 × 512² (14–16 s bake each); draw calls 75–104 per empty site at the default camera (first hall with the user's tables and people: 156).
+- **Rule learned:** hide the previous site's roots before presenting the next one, or its colliders join the runtime NavMesh bake.
+- **Follow-ups:** the user's look at the 10 blockouts, ART-006 (Codex) for the site art, phone check.
+
+## DR-039: Player-built rooms on a building plot beside each hall (ROOM-001)
+- **Date:** 2026-12-05 · **Status:** accepted. The user chose:
+  - a plot next to the hall;
+  - 8 room types, including a premium tournament hall;
+  - real effects;
+  - today's rooms kept as starter rooms.
+- **Context:** every hall had the same fixed layout (entrance → reception → changing room), baked into the scene. The user wants clubs to look different through the player's own choices.
+- **Decision:**
+  - **Simulation:** rooms are rectangles on a 1 m plot grid (`RoomLayout`, plain C#), and the whole set is validated after every change: inside the plot, no overlap, minimum size, hall door covered, connected through ≥ 2 m shared walls, one reception with an outside wall.
+    - Doors are derived, not placed.
+    - Data-driven types (`RoomSettings`) set price, upkeep, build days and capacity.
+    - Saved per hall; old saves get starter rooms (no version bump).
+  - **3D:** rooms are generated at runtime (`RoomsView`): merged per material, furniture from templates, people's markers generated with the old names, the NavMesh re-baked on change.
+    - The rooms aren't baked; realtime sun and probes light them.
+    - The first hall's baked annex was removed.
+  - **UI:** a ROOMS session inside EDIT HALL. Drag a rectangle to build; tap a room to Resize, Move or Demolish. The plot and the outlines use the build-mode ghost materials.
+- **Why:** gameplay first. The layout is the player's decision with costs and effects, and the runtime build keeps any layout possible without a scene per variant.
+- **Measured (editor):** 4 rooms = 25 renderers, 18 materials, 13 k triangles. Phone *not measured*.
+- **Follow-ups:**
+  - step 4: plots at the 10 sites;
+  - step 5: gym, café, physio, office, storage;
+  - step 6: tournament hall;
+  - step 7: balance, draw calls and ART-007 (Codex).
+
+## DR-040: Rooms are designed by the player: empty shells, placed doors, furniture capacity, name plates (ROOM-002)
+- **Date:** 2026-12-05 · **Status:** accepted. The user chose:
+  - the name plate sets the purpose and the furniture sets the capacity;
+  - the player places every door;
+  - the starter rooms stay furnished and editable.
+- **Context:** in ROOM-001 the player drew *typed* rooms, and the game furnished them and placed the doors itself. The user wants players to show creativity: build a normal room, then add floors, doors, windows and furniture, and label it.
+- **Decision:**
+  - **Shells:** the player builds only shells (Room, Corridor).
+    - What a room *is* comes from its name plate (`Room.Purpose` + an optional `Name`).
+    - How much it gives comes from its furniture: `EquipmentDefinition` category Room, with `roomRole` / `roomUnits`, in a per-room `HallLayout` at 0.5 m.
+  - **Doors and windows** are placed openings on 1 m wall segments.
+    - Doors join two rooms; street doors and windows go on outside walls.
+    - Furniture keeps 1 m free inside doors.
+    - A breadth-first search through doors from the room at the hall door decides which rooms are reached.
+  - **Hard rules shrink** to the plot, overlap, minimum size and the hall door.
+    - Connection, a reception, a street door and required furniture are soft warnings. A room that fails them has no effect.
+    - This replaces DR-039's "connected through ≥ 2 m shared walls / one reception" hard rules.
+  - **Effects read furniture:** lockers = Σ locker units in working changing rooms; the visitor cap = waiting seats × 10 (was 6 per waiting place from area; seats are scarcer).
+  - **Migration** reuses ROOM-001's automatic doors and template furnishing once, then everything is the player's.
+  - **Kit:** the old `RoomTemplates` were removed. The room kit gains floor finishes, wall colours, a door frame, glass, a plate and the plate font. Room item prefabs are centred on their footprint, with the back on its back edge.
+- **Why:**
+  - the layout and look become the player's decisions, each with a cost;
+  - soft warnings keep building flexible (half-finished rooms are allowed) while effects stay honest;
+  - reusing `HallLayout` and `EquipmentDefinition` keeps one placement model in the game.
+- **Found on the way:** `RoomMeshes.Quad` wound its triangles backwards, so every merged room face pointed away from its normal. Floor tops were culled and the paving showed through (ROOM-001's "floors look like the paving"). Fixed.
+- **Follow-ups:**
+  - comfort effects of floors, windows and benches are not wired yet;
+  - room item icons;
+  - ROOM-001 steps 4–7 (plots at sites, new purposes and their furniture, tournament hall, balance, ART-007).
+
+## DR-041: Hall doors are placed by the player; the hall's wall towards the plot is built at runtime (ROOM-003)
+- **Date:** 2026-12-06 · **Status:** accepted (steps 1–2 built 2026-12-06; steps 3–4 built 2026-12-08).
+- **Context:** the user couldn't place furniture: a click only moved the ghost and then waited for Place. They also asked for doors, walls and furniture in the hall's wall and in the hall.
+- **User's choices:**
+  - place your own hall doors;
+  - rooms inside the hall, with the same walls, doors, furniture and plate, taking table space;
+  - room furniture on the hall floor through the EQUIPMENT shop, with real effects.
+- **Decision:**
+  - **Placing:** on desktop a click places, a drag moves a placed item, and a click on a wall fits a door or window. Touch keeps drag + Place, because a finger hides the spot.
+  - **Hall doors:** `OpeningKind.HallDoor` (2 m, $600). It goes on the plot line x = width where the hall is, from one room. Its plot rows map to hall grid rows through `RoomPlot.hallCellShift`, which the view computes at runtime. 2 m of hall floor in front stays free: `HallLayout.SetExtraBlocks` blocks it, and an existing item there refuses the door. Reachability starts at every room with a hall door.
+  - **Rules dropped:** the old "a room covers the hall door" hard rule, its automatic corridor, and the last-room demolish block. Nothing has to stay at the hall; without a hall door the club gets a warning.
+  - **Migration:** `RoomsSaveData.hallDoors`. Older saves get a hall door where the fixed one was.
+  - **3D:** the baked west wall was stripped out of the scene by an editor step that can be re-run (the builders re-run it), and `RoomsView` builds it with the gaps.
+- **Trade-offs:** the runtime wall is not lightmapped. It uses probes and looks close to the baked walls in the editor; not checked on the phone. The old door's wooden open leaf is gone; hall doors are open frames.
+- **Steps 3–4 (2026-12-08):**
+  - **Rooms in the hall** are a second `RoomLayout` with ids above 10000, not cells inside the plot's layout. This keeps the plot's rules (street, hall wall) separate and the saves apart.
+  - A hall room takes floor that hall equipment then can't use; it never pushes existing equipment away (it is refused instead).
+  - **Room items on the hall floor** are sold in the hall's shop. Lockers there count, but without a working changing room at most half the changing penalty goes away.
+
+## DR-042: Rooms are whatever the player's walls close off (ROOM-004)
+- **Date:** 2026-12-08 · **Status:** accepted (built 2026-12-08).
+- **Context:** the user: "instead of creating a rectangle room or door add option to place wall and this way user can design the shape of room on his own".
+- **User's choices:** straight walls on the 1 m grid; walls only (no rectangle tool); on the plot and the hall floor; price per metre of wall + floor per m².
+- **Decision:**
+  - The layout stores **1 m wall segments** (`WallSegment`, each with its own build days and price paid). Rooms are **derived**: a flood fill over the cells after each change; a closed area of at least 2 m² is a room. On the plot the hall's wall is a fixed wall that closes rooms; on the hall floor the hall's outer walls are, and the biggest area (the hall itself) is never a room.
+  - A `Room` keeps its id, plate, finish, paid amount and furniture across edits by **largest overlap** with the old rooms (split: the bigger part keeps it; merge: the bigger room's id). It has a cell mask; `Rect` is its bounding box, so the furniture grid, reachability and views keep working (cells outside the shape are blocked in the furniture grid).
+  - A new closed area becomes a room only when the walls being built touch it. Gaps that an older save's rectangles happen to enclose stay open, so a ROOM-003 save migrates to exactly the same rooms and openings. (Found in Play Mode: the user's save had a 9 m² gap that turned into an extra room and dropped two openings facing it.)
+  - Every change is a **dry-run plan** (`WallPlan`) the UI shows before confirming: cost, refunds, rooms added / gone, floor gained / lost, furniture sold, openings removed. Applying checks the layout version.
+  - Rooms whose shape didn't change keep their `Room` object, so views and tools holding it stay valid; the UI re-finds its selected room by id each frame.
+  - Openings need one of the player's walls (the plot's hall door uses the fixed hall wall). Corridor became a name plate, not a shell type.
+  - **Save:** walls + a seed cell per room (`freeWalls`); older rectangle saves become their walls on load.
+- **Trade-offs:** walls are drawn one straight run at a time (an L room takes 4–6 runs). Split/merge identity can surprise a player; the bar says what will happen before confirming. Removing the rectangle tool means the old Resize / Move are gone (take walls down and draw new ones instead).
+
+## DR-043: Walls anywhere, any door on any wall; blocking is the player's fault
+- **Date:** 2026-12-08 · **Status:** accepted (built 2026-12-08).
+- **Context:** the user: "walls should be able to build anywhere. currently its not allowing me where the door is. if user blocks the way then its user fault and his earning will be gone because user didnt build the club right. and let all doors be built on wall."
+- **Decision:**
+  - Walls are no longer refused in front of doors or across a table's play space. Only equipment footprints and fixed blocks stop a wall or a room floor on the hall floor.
+  - Any opening kind goes on any player wall with a room on at least one side. What a door does follows from its position (`LeadsToHall`, `LeadsOutside`), not its kind: a 1 m door onto the street works as a street door, for example.
+  - A door with furniture in its clear zone, or something in front of it in the hall, is **blocked** (`RoomLayout.IsBlocked`). It stays but doesn't count for reachability, so rooms behind it stop working.
+  - A table with no space left gives 0 capacity (`FacilityState.CapacityOf`), is left out of the quality and condition averages, and is skipped by the people.
+  - The status cache also keys on `FacilityState.HallStamp` (bumped by hall item and room changes), so a bench put in front of a door updates the room's status.
+- **Trade-offs:** the game no longer protects the player from a bad layout; the room status, the red zone and the capacity drop are the feedback. Kind-specific prices stay (a hall door still costs $600), even though the position decides what it does.
+

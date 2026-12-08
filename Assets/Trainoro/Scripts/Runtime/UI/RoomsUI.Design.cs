@@ -1,0 +1,727 @@
+using Trainoro.Simulation;
+using TMPro;
+using UnityEngine;
+using UnityEngine.InputSystem;
+using UnityEngine.UI;
+using static Trainoro.UIKit;
+
+namespace Trainoro
+{
+    /// <summary>
+    /// ROOM-002: the design tools of the rooms editor: doors and windows on walls, floor and wall colour, furniture inside
+    /// a room (its own 0.5 m grid, like hall build mode) and the name plate (what the room is + an optional own name).
+    /// </summary>
+    public partial class RoomsUI
+    {
+        TMP_InputField _nameInput;
+
+        // Doors / windows
+        OpeningKind _doorKind = OpeningKind.Door;
+        bool _hasSpot, _spotV;
+        int _spotX, _spotY;
+        RoomOpening _pickedOpening;
+        (OpeningKind, int, int, bool, int, int) _spotKey;
+        bool _spotOk;
+        string _spotWhy;
+        GameObject _openingGhost;
+
+        // Furniture
+        EquipmentDefinition _pick;
+        int _rot, _itemX, _itemY;
+        bool _hasItemSpot, _movingItem;
+        PlacedItem _selItem;
+        GameObject _ghost;
+        EquipmentDefinition _ghostDef;
+        Material _ghostMat;
+        RectOutline _itemOutline;
+
+        // Name plate
+        RoomType _platePurpose;
+        bool _platePicked;
+        string _plateName;
+
+        OpeningKind Kind => _tool == Tool.Windows ? OpeningKind.Window : _doorKind;
+
+        bool DesignPending => _hasSpot || _pickedOpening != null || _pick != null || _selItem != null || _movingItem || _platePicked;
+
+        int DesignListKey()
+        {
+            int k = (int)_doorKind;
+            k = k * 31 + (_pick != null ? _pick.GetHashCode() : 0);
+            k = k * 31 + (_platePicked ? (int)_platePurpose + 1 : 0);
+            return k;
+        }
+
+        void ClearDesign()
+        {
+            _hasSpot = false;
+            _pickedOpening = null;
+            _pick = null;
+            _selItem = null;
+            _movingItem = false;
+            _hasItemSpot = false;
+            _platePicked = false;
+            _plateName = null;
+        }
+
+        /// <summary>Drops what the tool is holding (Esc / Cancel); false when there was nothing.</summary>
+        bool CancelDesign()
+        {
+            if (_movingItem) { _movingItem = false; _pick = null; _hasItemSpot = false; Refresh(); return true; }
+            if (_pick != null || _selItem != null || _hasSpot || _pickedOpening != null || _platePicked)
+            {
+                _pick = null; _selItem = null; _hasSpot = false; _pickedOpening = null; _hasItemSpot = false; _platePicked = false;
+                Refresh();
+                return true;
+            }
+            return false;
+        }
+
+        void DestroyDesignGhosts()
+        {
+            if (_ghost != null) Destroy(_ghost);
+            _ghost = null; _ghostDef = null;
+            if (_openingGhost != null) Destroy(_openingGhost);
+            _openingGhost = null;
+            _itemOutline?.Destroy();
+        }
+
+        void DeleteDesign()
+        {
+            if (_tool == Tool.Furniture && _selItem != null && !_movingItem) SellItem();
+            else if ((_tool == Tool.Doors || _tool == Tool.Windows) && _pickedOpening != null) RemoveOpening();
+        }
+
+        // ---------------------------------------------------------------- Pointer
+
+        /// <summary>A press in the world: true when the tool drags something (a furniture ghost).</summary>
+        bool DesignPress(Vector3 local)
+        {
+            if (_tool != Tool.Furniture) return false;
+            // Holding an item over another room: it goes there instead.
+            if (_pick != null && !_movingItem && (_selected == null || !InsideRoom(_selected, local, 0f)))
+            {
+                var other = Layout.RoomAt(Mathf.FloorToInt(_rooms.PlotAt(local).x), Mathf.FloorToInt(_rooms.PlotAt(local).y));
+                if (other != null && other.IsBuilt) _selected = other;
+            }
+            if (_selected == null) return false;
+            // Press on a placed item: drag it to move it (it drops where the pointer lets go).
+            if (_pick == null && !_movingItem)
+            {
+                var hit = ItemAt(_selected, local);
+                if (hit != null) { _selItem = hit; StartMoveItem(); _dragMove = true; }
+            }
+            if (_pick == null || !InsideRoom(_selected, local, 0.5f)) return false;
+            DesignDrag(local);
+            return true;
+        }
+
+        bool _dragMove;
+
+        /// <summary>The pointer let go after a press in the world: a mouse click places the held item (like the hall's build
+        /// mode); a dragged placed item drops where it is. On touch a new item waits for Place.</summary>
+        void DesignRelease()
+        {
+            if (_tool != Tool.Furniture || _pick == null || !_hasItemSpot) { _dragMove = false; return; }
+            bool drop = _dragMove || !PointerInput.TouchMode;
+            _dragMove = false;
+            if (!drop) return;
+            if (!EvaluateItem(out string why))
+            {
+                if (_movingItem) { Fail(why); _movingItem = false; _pick = null; _hasItemSpot = false; } // snaps back
+                else Fail(why);
+                return;
+            }
+            if (_movingItem && _selItem != null && _itemX == _selItem.X && _itemY == _selItem.Y && _rot == _selItem.Rotation)
+            { _movingItem = false; _pick = null; _hasItemSpot = false; return; } // just a click on it: stays selected
+            ConfirmDesign();
+        }
+
+        void DesignDrag(Vector3 local)
+        {
+            if (_tool != Tool.Furniture || _pick == null || _selected == null) return;
+            var g = _rooms.RoomGridAt(_selected, local);
+            var fp = _pick.FootprintFor(_rot);
+            var f = _selected.Furniture;
+            _itemX = Mathf.Clamp(Mathf.RoundToInt(g.x - fp.x / 2f), 0, Mathf.Max(0, f.Width - fp.x));
+            _itemY = Mathf.Clamp(Mathf.RoundToInt(g.y - fp.y / 2f), 0, Mathf.Max(0, f.Depth - fp.y));
+            _hasItemSpot = true;
+        }
+
+        void DesignTap(Vector3 local, Vector2Int cell)
+        {
+            switch (_tool)
+            {
+                case Tool.Doors:
+                case Tool.Windows:
+                {
+                    var o = OpeningAt(WallAim(_ray, local));
+                    if (o != null) { _pickedOpening = o; _hasSpot = false; ClubAudio.Ui(Sfx.UiClick); break; }
+                    _pickedOpening = null;
+                    _hasSpot = NearestWall(WallAim(_ray, local), Kind, out _spotX, out _spotY, out _spotV);
+                    if (!_hasSpot) { Select(RoomAt(cell)); break; }
+                    if (!PointerInput.TouchMode) ConfirmDesign(); // mouse: a click fits it (touch: Place)
+                    break;
+                }
+                case Tool.Furniture:
+                {
+                    var room = RoomAt(cell);
+                    if (room != null && room == _selected)
+                    {
+                        if (_pick != null) break;
+                        var item = ItemAt(room, local);
+                        if (item != _selItem) { _selItem = item; if (item != null) ClubAudio.Ui(Sfx.UiClick); }
+                    }
+                    else Select(room);
+                    break;
+                }
+                default:
+                    Select(RoomAt(cell));
+                    break;
+            }
+        }
+
+        bool InsideRoom(Room room, Vector3 local, float margin)
+        {
+            var g = _rooms.RoomGridAt(room, local) * HallLayout.CellSize; // metres from the room's corner (its own zone)
+            var r = room.Rect;
+            return g.x >= -margin && g.x <= r.w + margin && g.y >= -margin && g.y <= r.h + margin;
+        }
+
+        PlacedItem ItemAt(Room room, Vector3 local)
+        {
+            var g = _rooms.RoomGridAt(room, local);
+            int x = Mathf.FloorToInt(g.x), y = Mathf.FloorToInt(g.y);
+            foreach (var i in room.Furniture.Items)
+            {
+                var r = i.Rect;
+                if (x >= r.x && x < r.XMax && y >= r.y && y < r.YMax) return i;
+            }
+            return null;
+        }
+
+        /// <summary>The wall line nearest the point (within 0.6 m) and where an opening of <paramref name="kind"/> centred there starts.</summary>
+        bool NearestWall(Vector3 local, OpeningKind kind, out int x, out int y, out bool vertical)
+        {
+            var p = _rooms.PlotAt(local);
+            int len = RoomLayout.LengthOf(kind);
+            int lx = Mathf.RoundToInt(p.x), ly = Mathf.RoundToInt(p.y);
+            float dv = Mathf.Abs(p.x - lx), dh = Mathf.Abs(p.y - ly);
+            // Prefer a line that is a real wall here (different rooms, or a room and outside, on its two sides).
+            int cx = Mathf.FloorToInt(p.x), cy = Mathf.FloorToInt(p.y);
+            bool wallV = Layout.IsWall(lx, cy, true); // ROOM-004: the walls the player drew
+            bool wallH = Layout.IsWall(cx, ly, false);
+            vertical = wallV != wallH ? wallV : dv <= dh;
+            if (vertical) { x = lx; y = Mathf.RoundToInt(p.y - len / 2f); }
+            else { y = ly; x = Mathf.RoundToInt(p.x - len / 2f); }
+            return (vertical ? dv : dh) <= 0.6f;
+        }
+
+        /// <summary>A placed door (Doors tool) or window (Windows tool) under the point.</summary>
+        RoomOpening OpeningAt(Vector3 local)
+        {
+            var p = _rooms.PlotAt(local);
+            RoomOpening best = null;
+            float bestD = 0.6f;
+            foreach (var o in Layout.Openings)
+            {
+                if ((o.Kind == OpeningKind.Window) != (_tool == Tool.Windows)) continue;
+                float across = o.Vertical ? Mathf.Abs(p.x - o.X) : Mathf.Abs(p.y - o.Y);
+                float along = o.Vertical ? p.y : p.x, a0 = o.Vertical ? o.Y : o.X;
+                if (along < a0 - 0.2f || along > a0 + o.Length + 0.2f || across > bestD) continue;
+                best = o; bestD = across;
+            }
+            return best;
+        }
+
+        // ---------------------------------------------------------------- Actions
+
+        void PickItem(EquipmentDefinition def)
+        {
+            _pick = def;
+            _rot = _pick != null && _selected != null ? DefaultRotation() : 0;
+            _hasItemSpot = false;
+            _selItem = null;
+            _movingItem = false;
+        }
+
+        /// <summary>New items start facing south (back to the north wall), towards the usual camera view.</summary>
+        int DefaultRotation() => 2;
+
+        void StartMoveItem()
+        {
+            if (_selItem == null || _selected == null) return;
+            _movingItem = true;
+            _pick = _selItem.Definition;
+            _rot = _selItem.Rotation;
+            _itemX = _selItem.X;
+            _itemY = _selItem.Y;
+            _hasItemSpot = true;
+        }
+
+        void Rotate()
+        {
+            if (_selected == null) return;
+            if (_pick != null)
+            {
+                _rot = (_rot + 1) % 4;
+                if (_hasItemSpot)
+                {
+                    var fp = _pick.FootprintFor(_rot);
+                    _itemX = Mathf.Clamp(_itemX, 0, Mathf.Max(0, _selected.Furniture.Width - fp.x));
+                    _itemY = Mathf.Clamp(_itemY, 0, Mathf.Max(0, _selected.Furniture.Depth - fp.y));
+                }
+                ClubAudio.Ui(Sfx.UiClick);
+                return;
+            }
+            if (_selItem == null) return;
+            if (_hall.State.TryMoveRoomItem(_selected.Id, _selItem.Id, _selItem.X, _selItem.Y, (_selItem.Rotation + 1) % 4, out string why)) ClubAudio.Ui(Sfx.UiClick);
+            else Fail(why + " (move it first)");
+        }
+
+        void SellItem()
+        {
+            if (_selItem == null || _selected == null) return;
+            string name = _selItem.Definition.displayName;
+            if (_hall.State.TrySellRoomItem(_selected.Id, _selItem.Id, _sim.Ledger, out int refund))
+            {
+                ClubAudio.Ui(Sfx.UiCash);
+                Toast($"Sold the {name.ToLowerInvariant()} (+${refund:N0})");
+                _selItem = null;
+            }
+        }
+
+        void RemoveOpening()
+        {
+            if (_pickedOpening == null) return;
+            string what = Describe(_pickedOpening.Kind);
+            if (_hall.State.TryRemoveOpening(_pickedOpening.Id, _sim.Ledger, out int refund))
+            {
+                ClubAudio.Ui(Sfx.UiCash);
+                Toast($"{Cap(what)} removed (+${refund:N0})");
+            }
+            _pickedOpening = null;
+        }
+
+        void ConfirmDesign()
+        {
+            var f = _hall.State;
+            string why;
+            switch (_tool)
+            {
+                case Tool.Doors:
+                case Tool.Windows:
+                    if (!_hasSpot) return;
+                    if (f.TryPlaceOpening(Kind, _spotX, _spotY, _spotV, _sim.Ledger, out var o, out why, _inHall))
+                    {
+                        ClubAudio.Ui(Sfx.UiCash);
+                        Toast($"{Cap(Describe(Kind))} fitted (−${o.Paid:N0})");
+                        _hasSpot = false;
+                    }
+                    else Fail(why);
+                    break;
+                case Tool.Furniture:
+                    if (_pick == null || !_hasItemSpot || _selected == null) return;
+                    if (_movingItem)
+                    {
+                        if (_hall.State.TryMoveRoomItem(_selected.Id, _selItem.Id, _itemX, _itemY, _rot, out why))
+                        {
+                            ClubAudio.Ui(Sfx.UiClick);
+                            _movingItem = false; _pick = null; _hasItemSpot = false;
+                        }
+                        else Fail(why);
+                    }
+                    else if (f.TryPlaceRoomItem(_selected.Id, _pick, _itemX, _itemY, _rot, _sim.Ledger, out _, out why))
+                    {
+                        ClubAudio.Ui(Sfx.UiCash);
+                        Toast($"Bought a {_pick.displayName.ToLowerInvariant()} (−${_pick.price:N0})");
+                        _hasItemSpot = false; // keep the item picked to place another
+                    }
+                    else Fail(why);
+                    break;
+                case Tool.Plate:
+                {
+                    if (_selected == null) return;
+                    var purpose = _platePicked ? _platePurpose : _selected.Purpose;
+                    string name = _nameInput != null ? _nameInput.text : _plateName ?? _selected.Name;
+                    if (f.TrySetRoomPlate(_selected.Id, purpose, name, out why))
+                    {
+                        ClubAudio.Ui(Sfx.UiConfirm);
+                        Toast(purpose == RoomType.Room && string.IsNullOrEmpty(_selected.Name) ? "Name plate taken down" : $"Name plate: {Layout.Title(_selected)}");
+                        _platePicked = false;
+                        _plateName = null;
+                        _listDirty = true;
+                    }
+                    else Fail(why);
+                    break;
+                }
+            }
+        }
+
+        bool DesignConfirm(out bool ok, out string label)
+        {
+            ok = false;
+            label = "Place";
+            switch (_tool)
+            {
+                case Tool.Doors:
+                case Tool.Windows:
+                    if (!_hasSpot) return false;
+                    ok = EvaluateSpot(out _, out _);
+                    return true;
+                case Tool.Furniture:
+                    if (_pick == null || !_hasItemSpot || _selected == null) return false;
+                    ok = EvaluateItem(out _);
+                    if (_movingItem) label = "Apply";
+                    return true;
+                case Tool.Plate:
+                    if (_selected == null) return false;
+                    label = "Put up";
+                    ok = _hall.State.CanSetRoomPlate(_selected.Id, _platePicked ? _platePurpose : _selected.Purpose,
+                                                      _nameInput != null ? _nameInput.text : _selected.Name, out _);
+                    return true;
+                default:
+                    return false;
+            }
+        }
+
+        bool EvaluateSpot(out int price, out string why)
+        {
+            var key = (Kind, _spotX, _spotY, _spotV, Layout.Version * 2 + (_inHall ? 1 : 0), _sim.Ledger.Money);
+            if (!_spotKey.Equals(key))
+            {
+                _spotKey = key;
+                _spotOk = _hall.State.CanPlaceOpening(Kind, _spotX, _spotY, _spotV, _sim.Ledger, out _, out _spotWhy, _inHall);
+            }
+            price = _hall.State.RoomRules.OpeningPrice(Kind);
+            why = _spotWhy;
+            return _spotOk;
+        }
+
+        bool EvaluateItem(out string why)
+        {
+            why = null;
+            if (_pick == null || _selected == null) return false;
+            if (_movingItem)
+            {
+                var e = Layout.CheckItem(_selected, _pick, _itemX, _itemY, _rot, _selItem != null ? _selItem.Id : 0);
+                why = RoomLayout.DescribeItem(e);
+                return e == PlacementError.None;
+            }
+            return _hall.State.CanPlaceRoomItem(_selected.Id, _pick, _itemX, _itemY, _rot, _sim.Ledger, out why);
+        }
+
+        static string Describe(OpeningKind k) => RoomLayout.OpeningName(k);
+        static string Cap(string s) => string.IsNullOrEmpty(s) ? s : char.ToUpperInvariant(s[0]) + s.Substring(1);
+
+        // ---------------------------------------------------------------- Visuals
+
+        void UpdateDesignVisuals()
+        {
+            // Desktop: a picked item follows the mouse (into whichever built room it points at); doors / windows preview
+            // on the wall under the mouse.
+            if (!_dragging && !PointerInput.TouchMode && Mouse.current != null)
+            {
+                var pos = Mouse.current.position.ReadValue();
+                var cam = Camera.main;
+                var hoverRay = cam != null ? cam.ScreenPointToRay(pos) : default;
+                if (cam != null && !PointerInput.IsOverUI(pos) && LocalUnder(hoverRay, out var hover))
+                {
+                    if (!ZoneLocked && (_tool != Tool.Furniture || _pick != null)) SetZone(ZoneAt(hover));
+                    if (_tool == Tool.Furniture && _pick != null && !_movingItem)
+                    {
+                        if (_selected == null || !InsideRoom(_selected, hover, 0f))
+                        {
+                            var p = _rooms.PlotAt(hover);
+                            var other = Layout.RoomAt(Mathf.FloorToInt(p.x), Mathf.FloorToInt(p.y));
+                            if (other != null && other.IsBuilt) _selected = other;
+                        }
+                        if (_selected != null && InsideRoom(_selected, hover, 0f)) DesignDrag(hover);
+                        else if (_selected != null) SetZone(InHall(_selected));
+                    }
+                    else if ((_tool == Tool.Doors || _tool == Tool.Windows) && _pickedOpening == null)
+                        _hasSpot = NearestWall(WallAim(hoverRay, hover), Kind, out _spotX, out _spotY, out _spotV);
+                }
+            }
+
+            // Door / window ghost, or the picked one.
+            bool showOpening = (_tool == Tool.Doors || _tool == Tool.Windows) && (_hasSpot || _pickedOpening != null);
+            if (showOpening)
+            {
+                if (_openingGhost == null)
+                {
+                    _openingGhost = GameObject.CreatePrimitive(PrimitiveType.Cube);
+                    _openingGhost.name = "OpeningGhost";
+                    Destroy(_openingGhost.GetComponent<Collider>());
+                    _openingGhost.GetComponent<Renderer>().shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
+                }
+                _openingGhost.SetActive(true);
+                bool picked = !_hasSpot;
+                var kind = picked ? _pickedOpening.Kind : Kind;
+                int x = picked ? _pickedOpening.X : _spotX, y = picked ? _pickedOpening.Y : _spotY;
+                bool vertical = picked ? _pickedOpening.Vertical : _spotV;
+                int len = RoomLayout.LengthOf(kind);
+                float y0 = kind == OpeningKind.Window ? 0.9f : 0f;
+                float y1 = kind == OpeningKind.StreetDoor ? 2.5f : kind == OpeningKind.HallDoor ? 2.56f : 2.1f;
+                var c = vertical ? _rooms.PlotToLocal(x, y + len / 2f) : _rooms.PlotToLocal(x + len / 2f, y);
+                c.y = (y0 + y1) / 2f;
+                _openingGhost.transform.SetPositionAndRotation(_hall.transform.TransformPoint(c), _hall.transform.rotation);
+                _openingGhost.transform.localScale = vertical ? new Vector3(0.4f, y1 - y0, len - 0.1f) : new Vector3(len - 0.1f, y1 - y0, 0.4f);
+                var mat = picked ? (_build.selectionMaterial != null ? _build.selectionMaterial : _build.ghostMedium)
+                                 : EvaluateSpot(out _, out _) ? _build.ghostValid : _build.ghostInvalid;
+                var r = _openingGhost.GetComponent<Renderer>();
+                if (r.sharedMaterial != mat) r.sharedMaterial = mat;
+            }
+            else if (_openingGhost != null && _openingGhost.activeSelf) _openingGhost.SetActive(false);
+
+            // Furniture ghost and footprint / selection outline.
+            if (_itemOutline == null) _itemOutline = new RectOutline("RoomItemOutline");
+            bool showGhost = _tool == Tool.Furniture && _pick != null && _hasItemSpot && _selected != null && _pick.prefab != null;
+            if (showGhost)
+            {
+                if (_ghost == null || _ghostDef != _pick)
+                {
+                    if (_ghost != null) Destroy(_ghost);
+                    _ghost = Instantiate(_pick.prefab);
+                    _ghost.name = "RoomItemGhost";
+                    foreach (var col in _ghost.GetComponentsInChildren<Collider>(true)) Destroy(col);
+                    _ghostDef = _pick;
+                    _ghostMat = null;
+                }
+                _ghost.SetActive(true);
+                var fp = _pick.FootprintFor(_rot);
+                var c = _rooms.RoomItemCentre(_selected, _itemX, _itemY, fp);
+                _ghost.transform.SetPositionAndRotation(_hall.transform.TransformPoint(c), _hall.transform.rotation * Quaternion.Euler(0f, _rot * 90f, 0f));
+                bool ok = EvaluateItem(out _);
+                var mat = ok ? _build.ghostValid : _build.ghostInvalid;
+                if (_ghostMat != mat)
+                {
+                    _ghostMat = mat;
+                    foreach (var r in _ghost.GetComponentsInChildren<Renderer>(true))
+                    {
+                        var mats = new Material[r.sharedMaterials.Length];
+                        for (int i = 0; i < mats.Length; i++) mats[i] = mat;
+                        r.sharedMaterials = mats;
+                        r.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
+                    }
+                }
+                _itemOutline.ShowAt(_hall, c, fp.x * HallLayout.CellSize, fp.y * HallLayout.CellSize, mat, 0.05f);
+            }
+            else
+            {
+                if (_ghost != null && _ghost.activeSelf) _ghost.SetActive(false);
+                if (_tool == Tool.Furniture && _selItem != null && _selected != null)
+                {
+                    var r = _selItem.Rect;
+                    var c = _rooms.RoomItemCentre(_selected, r.x, r.y, new Vector2Int(r.w, r.h));
+                    _itemOutline.ShowAt(_hall, c, r.w * HallLayout.CellSize, r.h * HallLayout.CellSize,
+                                        _build.selectionMaterial != null ? _build.selectionMaterial : _build.ghostValid, 0.06f);
+                }
+                else _itemOutline.Hide();
+            }
+        }
+
+        // ---------------------------------------------------------------- Text
+
+        string DesignBarText()
+        {
+            bool touch = PointerInput.TouchMode;
+            string tap = touch ? "Tap" : "Click";
+            var rules = _hall.State.RoomRules;
+            switch (_tool)
+            {
+                case Tool.Doors:
+                case Tool.Windows:
+                {
+                    if (_pickedOpening != null)
+                    {
+                        Layout.RoomsOf(_pickedOpening, out var a, out var b);
+                        string where = b != null ? $"between {Layout.Title(a)} and {Layout.Title(b)}" : a != null ? $"in {Layout.Title(a)}" : "";
+                        return $"<b>{Cap(Describe(_pickedOpening.Kind))}</b> {where}\n<size=18>Remove gives <color=#{Hex(Positive)}>${_hall.State.OpeningRefund(_pickedOpening):N0}</color> back</size>";
+                    }
+                    if (_hasSpot)
+                    {
+                        bool ok = EvaluateSpot(out int price, out string why);
+                        return $"<b>{Cap(Describe(Kind))}</b> · <color=#{Hex(Gold)}>${price:N0}</color>" +
+                               (ok ? $"\n<size=18>{(touch ? "Place to fit it · tap another wall to move it" : "Click to fit it")}</size>" : $"\n<color=#{Hex(Negative)}>{why}</color>");
+                    }
+                    string what = _tool == Tool.Windows ? "a window" : _doorKind == OpeningKind.StreetDoor ? "a street door"
+                        : _doorKind == OpeningKind.HallDoor ? "a hall door" : "a door";
+                    return $"{tap} a wall for {what}, or {tap.ToLowerInvariant()} one to remove it.{SelectedStatus()}";
+                }
+                case Tool.Finish:
+                    if (_selected == null) return $"{tap} a room to choose its floor and wall colour.\n<size=18>Floors cost per m²; wall colours are free.</size>";
+                    return $"{RoomLine(_selected)}\n<size=18>Floor: {rules.Floor(_selected.Floor).name} · walls: {(_rooms.kit != null ? _rooms.kit.WallColourName(_selected.Wall) : "")}</size>";
+                case Tool.Furniture:
+                {
+                    if (_selected == null) return $"{tap} a room to furnish it.{ClubProblemsText()}";
+                    if (_pick != null)
+                    {
+                        string head = $"<b>{_pick.displayName}</b>{(_movingItem ? " (moving)" : $" · <color=#{Hex(Gold)}>${_pick.price:N0}</color>")}{UnitsText(_pick)}";
+                        if (!_hasItemSpot) return $"{head}\n<size=18>{(touch ? "Drag a finger" : "Point")} inside a room to place it</size>";
+                        bool ok = EvaluateItem(out string why);
+                        string how = touch ? $"Drag to adjust · Rotate · {(_movingItem ? "Apply" : "Place")}" : $"Click to {(_movingItem ? "drop" : "place")} · R rotates · right click / Esc stops";
+                        return head + (ok ? $"\n<size=18>{how}</size>" : $"\n<color=#{Hex(Negative)}>{why}</color>");
+                    }
+                    if (_selItem != null)
+                        return $"<b>{_selItem.Definition.displayName}</b>{UnitsText(_selItem.Definition)}\n<size=18>Drag it to move it · Rotate · Sell for <color=#{Hex(Positive)}>${_selItem.Definition.SellValueFor(_selItem.ColorIndex):N0}</color></size>";
+                    return $"{RoomLine(_selected)}\n<size=18>{StatusLine(_selected)}</size>";
+                }
+                case Tool.Plate:
+                    if (_selected == null) return $"{tap} a room to put up its name plate.{ClubProblemsText()}";
+                    return $"{RoomLine(_selected)}\n<size=18>{StatusLine(_selected)}</size>";
+            }
+            return "";
+        }
+
+        string SelectedStatus() => _selected != null ? $"\n<size=18>{RoomLine(_selected)}: {StatusLine(_selected)}</size>" : $"<size=18>{ClubProblemsText()}</size>";
+
+        static string UnitsText(EquipmentDefinition d)
+        {
+            if (d.roomUnits <= 0) return "";
+            switch (d.roomRole)
+            {
+                case RoomRole.Locker: return $" · {d.roomUnits} lockers";
+                case RoomRole.WaitingChairs: return $" · {d.roomUnits} waiting places";
+                case RoomRole.Bench: return $" · {d.roomUnits} seats";
+                default: return $" · {d.roomUnits} places";
+            }
+        }
+
+        // ---------------------------------------------------------------- Left list
+
+        void DesignList()
+        {
+            var f = _hall.State;
+            var rules = f.RoomRules;
+            string tap = PointerInput.TouchMode ? "Tap" : "Click";
+            switch (_tool)
+            {
+                case Tool.Doors:
+                    _hint.text = $"Any door goes on any wall: what it joins (rooms, the hall, the street) follows from where it is. People come in from the hall; a door with furniture or hall equipment in front is blocked and doesn't count. {tap} a wall{(PointerInput.TouchMode ? ", then Place" : " to fit it")}; {tap.ToLowerInvariant()} a door to remove it (half back).";
+                    Card($"<b>Hall door</b>  <color=#{Hex(Gold)}>${rules.hallDoorPrice:N0}</color>\n<size=18><color=#{Hex(Muted)}>Wide door (2 m), any wall. Into the hall it keeps the hall floor in front free of equipment.</color></size>",
+                         _doorKind == OpeningKind.HallDoor, false, () => { _doorKind = OpeningKind.HallDoor; _hasSpot = false; });
+                    Card($"<b>Door</b>  <color=#{Hex(Gold)}>${rules.doorPrice:N0}</color>\n<size=18><color=#{Hex(Muted)}>Single door (1 m), any wall: between rooms, into the hall or outside.</color></size>",
+                         _doorKind == OpeningKind.Door, false, () => { _doorKind = OpeningKind.Door; _hasSpot = false; });
+                    Card($"<b>Street door</b>  <color=#{Hex(Gold)}>${rules.streetDoorPrice:N0}</color>\n<size=18><color=#{Hex(Muted)}>Entrance door (2 m) with a canopy, any wall. The reception needs a door to the street: the club's way in.</color></size>",
+                         _doorKind == OpeningKind.StreetDoor, false, () => { _doorKind = OpeningKind.StreetDoor; _hasSpot = false; });
+                    break;
+                case Tool.Windows:
+                    _hint.text = $"{tap} a wall{(PointerInput.TouchMode ? ", then Place" : " to fit it")}; {tap.ToLowerInvariant()} a window to remove it (half back).";
+                    Card($"<b>Window</b>  <color=#{Hex(Gold)}>${rules.windowPrice:N0}</color>\n<size=18><color=#{Hex(Muted)}>2 m wide, on any of your walls: outside for daylight, or between rooms.</color></size>", true, false, null);
+                    break;
+                case Tool.Finish:
+                    if (!RoomHint("choose its floor and wall colour")) break;
+                    _hint.text = $"{Layout.Title(_selected)}: {_selected.Area} m²";
+                    Label("Floor");
+                    for (int i = 0; i < rules.floors.Count; i++)
+                    {
+                        int index = i;
+                        var fl = rules.Floor(i);
+                        bool current = _selected.Floor == i;
+                        int price = f.FloorPrice(_selected, i);
+                        string cost = current ? $"<color=#{Hex(Positive)}>current</color>" : price > 0 ? $"<color=#{Hex(Gold)}>${price:N0}</color> (${fl.pricePerM2}/m²)" : "free";
+                        Card($"<b>{fl.name}</b>  {cost}", current, !current && price > _sim.Ledger.Money, () => SetFinish(index, _selected.Wall));
+                    }
+                    Label("Walls (free)");
+                    Swatches();
+                    break;
+                case Tool.Furniture:
+                    if (!RoomHint("furnish it")) break;
+                    if (!_selected.IsBuilt) { _hint.text = $"{Layout.Title(_selected)} is still being built."; break; }
+                    _hint.text = $"Pick an item, {(PointerInput.TouchMode ? "drag it" : "point")} into {Layout.Title(_selected)}, then Place. Keep 1 m free inside doors.";
+                    foreach (var d in rules.furniture)
+                    {
+                        if (d == null) continue;
+                        var def = d;
+                        bool locked = f.Level < d.minHallLevel || d.price > _sim.Ledger.Money;
+                        Card($"<b>{d.displayName}</b>  <color=#{Hex(Gold)}>${d.price:N0}</color><size=18>{UnitsText(d)}\n<color=#{Hex(Muted)}>{d.description}</color></size>",
+                             _pick == d && !_movingItem, locked, () => PickItem(def));
+                    }
+                    break;
+                case Tool.Plate:
+                    if (!RoomHint("put up its name plate")) break;
+                    _hint.text = "The name plate says what the room is; its furniture decides how well it works.";
+                    var picked = _platePicked ? _platePurpose : _selected.Purpose;
+                    if (_selected.Type == RoomType.Corridor)
+                        PlateCard(rules.Find(RoomType.Corridor), picked);
+                    else
+                    {
+                        PlateCard(rules.Find(RoomType.Room), picked, "No name plate", "Not used for anything yet.");
+                        foreach (var d in rules.Purposes()) PlateCard(d, picked);
+                    }
+                    Label("Own name (optional)");
+                    _nameInput = InputField("Name", _content, 480, 60, 22, "e.g. Ladies changing", ClubNames.MaxLength);
+                    _nameInput.gameObject.AddComponent<LayoutElement>().preferredHeight = 60;
+                    _nameInput.text = _plateName ?? _selected.Name ?? "";
+                    _nameInput.onValueChanged.AddListener(t => _plateName = t);
+                    break;
+            }
+        }
+
+        /// <summary>No room selected: the hint asks for one; false then.</summary>
+        bool RoomHint(string what)
+        {
+            if (_selected != null) return true;
+            _hint.text = $"{(PointerInput.TouchMode ? "Tap" : "Click")} a room on the plot to {what}.";
+            return false;
+        }
+
+        void PlateCard(RoomTypeDef d, RoomType picked, string title = null, string description = null)
+        {
+            if (d == null) return;
+            var type = d.type;
+            bool ok = _hall.State.CanSetRoomPlate(_selected.Id, type, null, out string why) || type == _selected.Purpose;
+            string lockText = ok ? "" : $"\n<color=#{Hex(Negative)}>{why}</color>";
+            string need = d.requiredRole != RoomRole.None ? $"\nNeeds: {RoomLayout.RoleName(d.requiredRole)}" + (type == RoomType.Reception ? " and a street door" : "") : "";
+            Card($"<b>{title ?? d.displayName}</b>\n<size=18><color=#{Hex(Muted)}>{description ?? d.description}{need}</color></size>{lockText}",
+                 picked == type, !ok, ok ? () => { _platePurpose = type; _platePicked = true; } : (System.Action)null);
+        }
+
+        void Label(string text)
+        {
+            var t = Txt("Label", _content, 22, TextAnchor.MiddleLeft, FontStyle.Bold, Color.white);
+            t.text = text;
+        }
+
+        void Swatches()
+        {
+            var kit = _rooms.kit;
+            int n = kit != null && kit.wallColours != null ? kit.wallColours.Count : 0;
+            if (n == 0) return;
+            var row = NewRect("Walls", _content);
+            var grid = row.gameObject.AddComponent<GridLayoutGroup>();
+            grid.cellSize = new Vector2(52, 52);
+            grid.spacing = new Vector2(8, 8);
+            row.gameObject.AddComponent<LayoutElement>().preferredHeight = 52;
+            for (int i = 0; i < n; i++)
+            {
+                int index = i;
+                var m = kit.wallColours[i];
+                var colour = m != null && m.HasProperty("_BaseColor") ? m.GetColor("_BaseColor") : Color.white;
+                colour.a = 1f;
+                var img = Img($"Wall_{i}", row, colour);
+                var b = img.gameObject.AddComponent<Button>();
+                b.targetGraphic = img;
+                b.onClick.AddListener(() => { ClubAudio.Ui(Sfx.UiClick); SetFinish(_selected.Floor, index); });
+                if (_selected.Wall == i)
+                {
+                    var o = img.gameObject.AddComponent<Outline>();
+                    o.effectColor = Accent;
+                    o.effectDistance = new Vector2(4, 4);
+                }
+            }
+        }
+
+        void SetFinish(int floor, int wall)
+        {
+            if (_selected == null) return;
+            int price = _hall.State.FloorPrice(_selected, floor);
+            if (_hall.State.TrySetRoomFinish(_selected.Id, floor, wall, _sim.Ledger, out string why))
+            {
+                if (price > 0) { ClubAudio.Ui(Sfx.UiCash); Toast($"New floor: {_hall.State.RoomRules.Floor(floor).name.ToLowerInvariant()} (−${price:N0})"); }
+            }
+            else Fail(why);
+        }
+    }
+}

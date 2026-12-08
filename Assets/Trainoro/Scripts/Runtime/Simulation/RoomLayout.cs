@@ -1,0 +1,1679 @@
+using System;
+using System.Collections.Generic;
+
+namespace Trainoro.Simulation
+{
+    /// <summary>Which outer side of the plot a door faces (plot x grows towards the hall = east).</summary>
+    public enum PlotSide { West = 0, South = 1, North = 2, East = 3 }
+
+    /// <summary>
+    /// ROOM-001: the building plot beside a hall, on a 1 m grid. Cell (0, 0) is its south-west corner; the hall's west
+    /// wall runs along the plot's east edge (x = width) for y in [hallY0, hallY1). [doorY0, doorY1) is where the old
+    /// fixed hall door was (ROOM-003: the starter rooms' hall door goes there).
+    /// </summary>
+    [Serializable]
+    public struct RoomPlot
+    {
+        public int width, depth;
+        public int hallY0, hallY1;
+        public int doorY0, doorY1;
+        [UnityEngine.Tooltip("Side the street door prefers (towards the street or car park).")]
+        public PlotSide streetSide;
+        [UnityEngine.Tooltip("Depth (x) of the starter reception + changing room strip.")]
+        public int starterDepth;
+
+        /// <summary>ROOM-003: hall grid row (0.5 m cells) = 2 × plot y + this (set by the view at runtime; maps a hall door
+        /// to the hall floor in front of it).</summary>
+        [NonSerialized] public int hallCellShift;
+        /// <summary>ROOM-003: this "plot" is the hall floor (1 m grid from the hall grid's origin): outside a room is the
+        /// hall, its outer doors are hall doors, there is no street and no hall wall line.</summary>
+        [NonSerialized] public bool inHall;
+
+        /// <summary>The hall floor as a plot for rooms: <paramref name="width"/> × <paramref name="depth"/> metres.</summary>
+        public static RoomPlot HallFloor(int width, int depth) => new RoomPlot
+        {
+            width = width, depth = depth, hallY0 = 0, hallY1 = 0, doorY0 = 0, doorY1 = 1, streetSide = PlotSide.West, inHall = true,
+        };
+
+        public bool IsValid => width > 0 && depth > 0 && doorY1 > doorY0 && doorY0 >= 0 && doorY1 <= depth;
+        public bool Contains(GridRect r) => r.IsInside(width, depth);
+        public bool HallAt(int y) => y >= hallY0 && y < hallY1;
+    }
+
+    /// <summary>
+    /// ROOM-002/004: a room: whatever the player's walls enclose (any shape on the 1 m grid). It keeps its name plate
+    /// (purpose + own name), floor and wall colour and its furniture on a 0.5 m grid over its bounding box (cell (0, 0) =
+    /// the box's south-west corner; cells outside the shape are blocked).
+    /// </summary>
+    public sealed class Room
+    {
+        public int Id { get; }
+        /// <summary>ROOM-004: every room is made of walls (kept for older callers).</summary>
+        public RoomType Type => RoomType.Room;
+        /// <summary>What the name plate says the room is for (<see cref="RoomType.Room"/> = no name plate yet).</summary>
+        public RoomType Purpose { get; internal set; }
+        /// <summary>The player's own name on the plate (null = the purpose's name).</summary>
+        public string Name { get; internal set; }
+        public int Floor { get; internal set; }
+        public int Wall { get; internal set; }
+        /// <summary>Bounding box of the room's cells (plot / hall-floor metres).</summary>
+        public GridRect Rect { get; }
+        /// <summary>Construction days left on its walls (0 = in use).</summary>
+        public int DaysLeft { get; internal set; }
+        /// <summary>Kept for older saves (ROOM-001…003 shell price).</summary>
+        public int Paid { get; internal set; }
+        public HallLayout Furniture { get; internal set; }
+        public bool IsBuilt => DaysLeft <= 0;
+        /// <summary>Square metres (cells).</summary>
+        public int Area { get; }
+        public bool HasPurpose => Purpose != RoomType.Room;
+
+        readonly bool[] _mask;
+
+        /// <summary>A rectangular room (starter rooms, older saves).</summary>
+        internal Room(int id, RoomType type, GridRect rect, int daysLeft, int paid) : this(id, rect, null)
+        {
+            DaysLeft = Math.Max(0, daysLeft); Paid = Math.Max(0, paid);
+            Purpose = type == RoomType.Corridor ? RoomType.Corridor : RoomType.Room;
+        }
+
+        /// <summary>A room of the cells of <paramref name="mask"/> (row-major over <paramref name="bbox"/>; null = all).</summary>
+        internal Room(int id, GridRect bbox, bool[] mask)
+        {
+            Id = id; Rect = bbox;
+            _mask = mask ?? Full(bbox);
+            int n = 0; foreach (bool m in _mask) if (m) n++;
+            Area = n;
+            Purpose = RoomType.Room;
+            Furniture = NewFurnitureGrid();
+        }
+
+        static bool[] Full(GridRect r) { var m = new bool[Math.Max(0, r.w * r.h)]; for (int i = 0; i < m.Length; i++) m[i] = true; return m; }
+
+        /// <summary>Is plot cell (x, y) part of this room?</summary>
+        public bool Contains(int x, int y) =>
+            x >= Rect.x && y >= Rect.y && x < Rect.XMax && y < Rect.YMax && _mask[(x - Rect.x) + (y - Rect.y) * Rect.w];
+
+        /// <summary>Is it a plain rectangle?</summary>
+        public bool IsRectangle => Area == Rect.w * Rect.h;
+
+        /// <summary>Same cells as another room?</summary>
+        public bool SameShape(Room other)
+        {
+            if (other == null || !Rect.Equals(other.Rect)) return false;
+            for (int y = Rect.y; y < Rect.YMax; y++)
+                for (int x = Rect.x; x < Rect.XMax; x++)
+                    if (Contains(x, y) != other.Contains(x, y)) return false;
+            return true;
+        }
+
+        /// <summary>The room's cells as row strips (plot metres), south to north.</summary>
+        public List<GridRect> Strips()
+        {
+            var list = new List<GridRect>();
+            for (int y = Rect.y; y < Rect.YMax; y++)
+            {
+                int x = Rect.x;
+                while (x < Rect.XMax)
+                {
+                    if (!Contains(x, y)) { x++; continue; }
+                    int x0 = x;
+                    while (x < Rect.XMax && Contains(x, y)) x++;
+                    list.Add(new GridRect(x0, y, x - x0, 1));
+                }
+            }
+            return list;
+        }
+
+        /// <summary>An empty furniture grid for this shape (cells outside it blocked).</summary>
+        internal HallLayout NewFurnitureGrid()
+        {
+            var f = new HallLayout(Math.Max(1, Rect.w * 2), Math.Max(1, Rect.h * 2));
+            for (int y = Rect.y; y < Rect.YMax; y++)
+            {
+                int x = Rect.x;
+                while (x < Rect.XMax)
+                {
+                    if (Contains(x, y)) { x++; continue; }
+                    int x0 = x;
+                    while (x < Rect.XMax && !Contains(x, y)) x++;
+                    f.Block(new GridRect((x0 - Rect.x) * 2, (y - Rect.y) * 2, (x - x0) * 2, 2));
+                }
+            }
+            return f;
+        }
+
+        /// <summary>Furniture places of one role (lockers, waiting seats…).</summary>
+        public int Units(RoomRole role)
+        {
+            int n = 0;
+            foreach (var i in Furniture.Items) if (i.Definition.roomRole == role) n += Math.Max(1, i.Definition.roomUnits);
+            return n;
+        }
+
+        public bool Has(RoomRole role)
+        {
+            foreach (var i in Furniture.Items) if (i.Definition.roomRole == role) return true;
+            return false;
+        }
+
+        /// <summary>What the furniture would sell for.</summary>
+        public int FurnitureValue
+        {
+            get
+            {
+                int v = 0;
+                foreach (var i in Furniture.Items) v += i.Definition.SellValueFor(i.ColorIndex);
+                return v;
+            }
+        }
+    }
+
+    /// <summary>ROOM-004: a 1 m piece of wall the player built. <see cref="Vertical"/>: on the line x = <see cref="X"/>
+    /// between y and y + 1; otherwise on the line y = <see cref="Y"/> between x and x + 1.</summary>
+    public sealed class WallSegment
+    {
+        public int X { get; }
+        public int Y { get; }
+        public bool Vertical { get; }
+        /// <summary>Construction days left (0 = built).</summary>
+        public int DaysLeft { get; internal set; }
+        public int Paid { get; }
+        public bool IsBuilt => DaysLeft <= 0;
+
+        internal WallSegment(int x, int y, bool vertical, int daysLeft, int paid)
+        {
+            X = x; Y = y; Vertical = vertical; DaysLeft = Math.Max(0, daysLeft); Paid = Math.Max(0, paid);
+        }
+    }
+
+    public enum WallError { None, Empty, OutOfPlot, Exists, NoWall, HallFloorTaken }
+
+    /// <summary>ROOM-004: what building or removing a run of walls does (see <see cref="RoomLayout.PlanWalls"/>).</summary>
+    public sealed class WallPlan
+    {
+        public WallError Error;
+        public bool Remove;
+        /// <summary>The segments that change (new ones, or existing ones that go).</summary>
+        public readonly List<(int x, int y, bool vertical)> Segments = new List<(int, int, bool)>();
+        public int WallCost, FloorCost;
+        public int WallRefund, FloorRefund, OpeningRefund, ItemRefund;
+        /// <summary>Rooms that appear / disappear.</summary>
+        public int RoomsAdded, RoomsGone;
+        /// <summary>Square metres that become / stop being room.</summary>
+        public int CellsGained, CellsLost;
+        public readonly List<PlacedItem> LostItems = new List<PlacedItem>();
+        public readonly List<RoomOpening> LostOpenings = new List<RoomOpening>();
+        /// <summary>Build days of the new walls.</summary>
+        public int Days;
+        public bool Ok => Error == WallError.None;
+        public int Cost => WallCost + FloorCost;
+        public int Refund => WallRefund + FloorRefund + OpeningRefund + ItemRefund;
+        /// <summary>Money it takes (negative: money back).</summary>
+        public int Net => Cost - Refund;
+        internal List<Room> next;
+        internal int nextId;
+        internal int version;
+    }
+
+    public enum RoomError { None, UnknownType, OutOfPlot, TooSmall, Overlaps, TooMany, DoorUncovered, NotConnected, NoReception, ReceptionClosedIn, NothingLeft, HallFloorTaken }
+
+    public enum OpeningError { None, NotAWall, HallWall, NeedsTwoRooms, NeedsOutside, Taken, InTheWay, NotHallWall, NeedsRoomAtHall, HallSideBlocked, NoStreet }
+
+    /// <summary>
+    /// ROOM-002/003: a door, street door, window or hall door on wall segments of the plot grid. <see cref="Vertical"/>: on the line
+    /// x = <see cref="X"/>, cells y … y + length − 1 (between cell columns x − 1 and x); otherwise on the line
+    /// y = <see cref="Y"/>, cells x … x + length − 1.
+    /// </summary>
+    public sealed class RoomOpening
+    {
+        public int Id { get; }
+        public OpeningKind Kind { get; }
+        public int X { get; internal set; }
+        public int Y { get; internal set; }
+        public bool Vertical { get; }
+        public int Length { get; }
+        public int Paid { get; }
+
+        internal RoomOpening(int id, OpeningKind kind, int x, int y, bool vertical, int length, int paid)
+        {
+            Id = id; Kind = kind; X = x; Y = y; Vertical = vertical; Length = length; Paid = paid;
+        }
+
+        public bool IsDoor => Kind != OpeningKind.Window;
+    }
+
+    /// <summary>A door in a wall: on <see cref="side"/> of room <see cref="roomId"/>, centred on <see cref="at"/> (plot cells
+    /// along that side). <see cref="otherId"/> is the room behind it (−1 = outside, −2 = the hall: a hall door).</summary>
+    public struct RoomDoor
+    {
+        public int roomId, otherId;
+        public PlotSide side;
+        public float at;
+        /// <summary>ROOM-004: the wall line it is on (x for West / East sides, y for South / North), plot metres.</summary>
+        public int line;
+        /// <summary>Opening width in metres (wall segments).</summary>
+        public int length;
+        public OpeningKind kind;
+        /// <summary>The opening.</summary>
+        public int openingId;
+    }
+
+    /// <summary>ROOM-002: does a room work, and if not, why.</summary>
+    public sealed class RoomStatus
+    {
+        public bool Reached, StreetDoor, Works;
+        public readonly List<string> Problems = new List<string>();
+    }
+
+    /// <summary>
+    /// ROOM-001/002/003: rooms on a hall's plot. Hard rules (checked for the whole set after every change): rooms stay
+    /// inside the plot, don't overlap and keep their shell's minimum size. Everything else is the player's design: hall
+    /// doors, doors, street doors and windows they place, furniture, floors, wall colours and name plates. A room works
+    /// when it is built, people can reach it through doors from a hall door, it has a name plate and the furniture its
+    /// purpose needs. Plain C# (tests, save); money lives in <see cref="FacilityState"/>.
+    /// </summary>
+    public sealed class RoomLayout
+    {
+        /// <summary>Shared wall needed by the old automatic doors (save migration only).</summary>
+        public const int MinDoorRun = 2;
+        /// <summary>Depth kept free of furniture in front of a door, in metres.</summary>
+        public const int DoorClearDepth = 1;
+
+        /// <summary>Ids of rooms and openings in the hall-floor layout start above this (unique across both layouts).</summary>
+        public const int HallIdBase = 10000;
+
+        public RoomPlot Plot { get; }
+        /// <summary>0 for the plot, <see cref="HallIdBase"/> for the hall floor.</summary>
+        public int IdBase { get; }
+        public RoomSettings Settings { get; }
+        public IReadOnlyList<Room> Rooms => _rooms;
+        public IReadOnlyList<RoomOpening> Openings => _openings;
+        public int NextId { get; private set; }
+        public int NextOpeningId { get; private set; }
+        /// <summary>Upkeep the hall's own upkeep already pays for (the starter rooms').</summary>
+        public int IncludedUpkeep { get; internal set; }
+
+        /// <summary>ROOM-003: is the hall floor in front of this (planned) hall door free of hall equipment? (Set by
+        /// <see cref="FacilityState"/>; null = always.)</summary>
+        public Func<RoomOpening, bool> HallSideFree;
+
+        /// <summary>ROOM-004: changes when the hall floor changes (equipment, hall rooms): doors onto it may become blocked or free.</summary>
+        public Func<int> HallStamp;
+
+        /// <summary>ROOM-003/004, hall floor only: is this bit of hall floor (0.5 m cells) free for room <c>id</c> (0 = a wall
+        /// line) — no equipment, table space or other rooms' door fronts?</summary>
+        public Func<GridRect, int, bool> FloorFree;
+
+        /// <summary>Raised after any room, opening or item changes, or a room is finished.</summary>
+        public event Action Changed;
+
+        /// <summary>Goes up on every change (lets the UI cache plans).</summary>
+        public int Version { get; private set; }
+
+        List<Room> _rooms = new List<Room>();
+        readonly List<RoomOpening> _openings = new List<RoomOpening>();
+        Dictionary<int, WallSegment> _walls = new Dictionary<int, WallSegment>();
+
+        /// <summary>ROOM-004: the walls the player built.</summary>
+        public IEnumerable<WallSegment> Walls => _walls.Values;
+        public int WallCount => _walls.Count;
+        Dictionary<int, RoomStatus> _status;
+        int _statusVersion = -1, _statusStamp;
+
+        public RoomLayout(RoomPlot plot, RoomSettings settings)
+        {
+            if (!plot.IsValid) throw new ArgumentException("Room plot needs a size and a hall door.", nameof(plot));
+            Plot = plot;
+            Settings = settings ?? new RoomSettings();
+            IdBase = plot.inHall ? HallIdBase : 0;
+            NextId = NextOpeningId = IdBase + 1;
+        }
+
+        void Bump()
+        {
+            Version++;
+            Changed?.Invoke();
+        }
+
+        /// <summary>A plot with the starter rooms (reception south of the hall door, changing room north of it), built,
+        /// with doors, floors and furniture.</summary>
+        public static RoomLayout WithStarterRooms(RoomPlot plot, RoomSettings settings)
+        {
+            var l = new RoomLayout(plot, settings);
+            l.AddStarterRooms();
+            return l;
+        }
+
+        internal void AddStarterRooms()
+        {
+            _rooms.Clear();
+            _openings.Clear();
+            _walls.Clear();
+            var p = Plot;
+            int depth = Math.Min(p.width, p.starterDepth > 0 ? p.starterDepth : 6);
+            int x = p.width - depth;
+            int y0 = Math.Max(0, Math.Min(p.hallY0, p.doorY0)), y1 = Math.Min(p.depth, Math.Max(p.hallY1, p.doorY1));
+            AddRaw(RoomType.Reception, new GridRect(x, y0, depth, p.doorY1 - y0));
+            var changingRect = new GridRect(x, p.doorY1, depth, y1 - p.doorY1);
+            if (!changingRect.IsEmpty && changingRect.h >= (Settings.Find(RoomType.Room)?.minSide ?? 3)) AddRaw(RoomType.Changing, changingRect);
+            WallsAroundRooms();
+            AddAutoDoors();
+            foreach (var r in _rooms) { r.Floor = StarterFloor; AutoFurnish(r); }
+            IncludedUpkeep = RawUpkeep();
+        }
+
+        int StarterFloor => Math.Min(1, Math.Max(0, (Settings.floors?.Count ?? 1) - 1));
+
+        /// <summary>A built room shell with a purpose (starter rooms, migrated saves).</summary>
+        Room AddRaw(RoomType purpose, GridRect rect)
+        {
+            var shell = purpose == RoomType.Corridor ? RoomType.Corridor : RoomType.Room;
+            var def = Settings.Find(shell);
+            var r = new Room(NextId++, shell, rect, 0, def != null ? def.Price(rect.w * rect.h) : 0) { Purpose = purpose };
+            _rooms.Add(r);
+            return r;
+        }
+
+        public Room Find(int id)
+        {
+            foreach (var r in _rooms) if (r.Id == id) return r;
+            return null;
+        }
+
+        public RoomOpening FindOpening(int id)
+        {
+            foreach (var o in _openings) if (o.Id == id) return o;
+            return null;
+        }
+
+        /// <summary>Rooms with this name plate (any state).</summary>
+        public int Count(RoomType purpose)
+        {
+            int n = 0;
+            foreach (var r in _rooms) if (r.Purpose == purpose) n++;
+            return n;
+        }
+
+        /// <summary>Name on the plate: the player's own name, else the purpose's, else "Unnamed room".</summary>
+        public string Title(Room r)
+        {
+            if (r == null) return "";
+            if (!string.IsNullOrEmpty(r.Name)) return r.Name;
+            if (!r.HasPurpose) return "Unnamed room";
+            return Settings.Find(r.Purpose)?.displayName ?? r.Purpose.ToString();
+        }
+
+        /// <summary>Σ places of the purpose's capacity furniture (lockers, waiting seats…) in its working rooms.</summary>
+        public int Capacity(RoomType purpose)
+        {
+            var def = Settings.Find(purpose);
+            if (def == null || def.capacityRole == RoomRole.None) return 0;
+            int n = 0;
+            foreach (var r in _rooms) if (r.Purpose == purpose && Status(r).Works) n += r.Units(def.capacityRole);
+            return n;
+        }
+
+        /// <summary>At least one room with this purpose works.</summary>
+        public bool HasWorking(RoomType purpose)
+        {
+            foreach (var r in _rooms) if (r.Purpose == purpose && Status(r).Works) return true;
+            return false;
+        }
+
+        /// <summary>Kept for older callers: a working room of this purpose.</summary>
+        public bool HasBuilt(RoomType purpose) => HasWorking(purpose);
+
+        int RawUpkeep()
+        {
+            float sum = 0f;
+            foreach (var r in _rooms)
+            {
+                if (!r.IsBuilt) continue;
+                var def = Settings.Find(r.Type);
+                if (def != null) sum += def.upkeepPerM2 * r.Area;
+            }
+            return (int)Math.Round(sum, MidpointRounding.AwayFromZero);
+        }
+
+        /// <summary>Daily upkeep of the rooms beyond what the hall's upkeep includes.</summary>
+        public int Upkeep => Math.Max(0, RawUpkeep() - IncludedUpkeep);
+
+        // ---------------------------------------------------------------- Cells
+
+        /// <summary>The room on plot cell (x, y), or null.</summary>
+        public Room RoomAt(int x, int y)
+        {
+            foreach (var r in _rooms)
+                if (r.Contains(x, y)) return r;
+            return null;
+        }
+
+        bool IsHall(int x, int y) => x >= Plot.width && Plot.HallAt(y);
+
+        /// <summary>Rooms with a door onto the hall that isn't blocked (people come in from the hall there).</summary>
+        public List<Room> HallDoorRooms()
+        {
+            var list = new List<Room>();
+            foreach (var o in _openings)
+            {
+                if (!o.IsDoor || !LeadsToHall(o) || IsBlocked(o)) continue;
+                RoomsOf(o, out var r, out _);
+                if (r != null && !list.Contains(r)) list.Add(r);
+            }
+            return list;
+        }
+
+        public int HallDoorCount
+        {
+            get
+            {
+                int n = 0;
+                foreach (var o in _openings) if (o.IsDoor && LeadsToHall(o)) n++;
+                return n;
+            }
+        }
+
+
+        // ---------------------------------------------------------------- Walls (ROOM-004)
+
+        static int Key(int x, int y, bool vertical) => ((x + 4) * 16384 + (y + 4)) * 2 + (vertical ? 1 : 0);
+
+        /// <summary>The player's wall on this segment, or null.</summary>
+        public WallSegment WallAt(int x, int y, bool vertical) => _walls.TryGetValue(Key(x, y, vertical), out var w) ? w : null;
+
+        /// <summary>
+        /// A wall the player can't change that still closes rooms: on the plot the hall's wall (x = width along the hall),
+        /// on the hall floor the hall's own outer walls.
+        /// </summary>
+        public bool IsFixedWall(int x, int y, bool vertical)
+        {
+            if (Plot.inHall)
+                return vertical ? (x == 0 || x == Plot.width) && y >= 0 && y < Plot.depth
+                                : (y == 0 || y == Plot.depth) && x >= 0 && x < Plot.width;
+            return vertical && x == Plot.width && Plot.HallAt(y);
+        }
+
+        /// <summary>Any wall (the player's or fixed) on this segment?</summary>
+        public bool IsWall(int x, int y, bool vertical) => IsFixedWall(x, y, vertical) || _walls.ContainsKey(Key(x, y, vertical));
+
+        /// <summary>Is this segment on a line of the plot / hall floor grid?</summary>
+        public bool SegmentInside(int x, int y, bool vertical) =>
+            vertical ? x >= 0 && x <= Plot.width && y >= 0 && y < Plot.depth
+                     : y >= 0 && y <= Plot.depth && x >= 0 && x < Plot.width;
+
+        /// <summary>The segments of a straight run from grid point (x0, y0) to (x1, y1) (snapped to its longer axis).</summary>
+        public static List<(int x, int y, bool vertical)> Run(int x0, int y0, int x1, int y1)
+        {
+            var list = new List<(int, int, bool)>();
+            bool vertical = Math.Abs(y1 - y0) > Math.Abs(x1 - x0);
+            if (vertical) for (int y = Math.Min(y0, y1); y < Math.Max(y0, y1); y++) list.Add((x0, y, true));
+            else for (int x = Math.Min(x0, x1); x < Math.Max(x0, x1); x++) list.Add((x, y0, false));
+            return list;
+        }
+
+        /// <summary>The 0.5 m hall cells a wall segment stands on (hall floor).</summary>
+        public static GridRect LineCells(int x, int y, bool vertical) =>
+            vertical ? new GridRect(x * 2 - 1, y * 2, 2, 2) : new GridRect(x * 2, y * 2 - 1, 2, 2);
+
+        /// <summary>Walls bounding a room (its own segments, fixed ones excluded).</summary>
+        public List<(int x, int y, bool vertical)> BoundaryOf(Room room)
+        {
+            var list = new List<(int, int, bool)>();
+            if (room == null) return list;
+            for (int y = room.Rect.y; y < room.Rect.YMax; y++)
+                for (int x = room.Rect.x; x < room.Rect.XMax; x++)
+                {
+                    if (!room.Contains(x, y)) continue;
+                    if (!room.Contains(x - 1, y)) list.Add((x, y, true));
+                    if (!room.Contains(x + 1, y)) list.Add((x + 1, y, true));
+                    if (!room.Contains(x, y - 1)) list.Add((x, y, false));
+                    if (!room.Contains(x, y + 1)) list.Add((x, y + 1, false));
+                }
+            return list;
+        }
+
+        /// <summary>Regions of cells the walls (blocked segments) close off: each a list of cells, plus whether it is closed.</summary>
+        List<(List<int> cells, bool closed)> Regions(Func<int, int, bool, bool> blocks)
+        {
+            int w = Plot.width, d = Plot.depth;
+            var seen = new bool[w * d];
+            var result = new List<(List<int>, bool)>();
+            var queue = new Queue<int>();
+            for (int start = 0; start < w * d; start++)
+            {
+                if (seen[start]) continue;
+                var cells = new List<int>();
+                bool closed = true;
+                seen[start] = true;
+                queue.Enqueue(start);
+                while (queue.Count > 0)
+                {
+                    int c = queue.Dequeue();
+                    cells.Add(c);
+                    int x = c % w, y = c / w;
+                    // east, west, north, south: the line crossed and the neighbour
+                    for (int k = 0; k < 4; k++)
+                    {
+                        int nx = x + (k == 0 ? 1 : k == 1 ? -1 : 0), ny = y + (k == 2 ? 1 : k == 3 ? -1 : 0);
+                        bool v = k < 2;
+                        int lx = k == 0 ? x + 1 : x, ly = k == 2 ? y + 1 : y;
+                        if (blocks(lx, ly, v)) continue;
+                        if (nx < 0 || ny < 0 || nx >= w || ny >= d) { closed = false; continue; }
+                        int n = nx + ny * w;
+                        if (seen[n]) continue;
+                        seen[n] = true;
+                        queue.Enqueue(n);
+                    }
+                }
+                result.Add((cells, closed));
+            }
+            return result;
+        }
+
+        /// <summary>
+        /// The rooms the given walls make: closed regions of at least <see cref="RoomSettings.minRoomArea"/> m² (on the
+        /// hall floor the largest region is the hall itself). Each inherits the current room it overlaps most (largest
+        /// overlap first): id, name plate, finish and the furniture that still fits; the rest are new, unnamed rooms.
+        /// Furniture goes to the room its centre is in, or is lost. A closed area that was no room before becomes one only
+        /// when <paramref name="touched"/> says one of its walls changes now (the player closed it): spaces left between
+        /// rooms of an older save stay open courtyards.
+        /// </summary>
+        List<Room> Reshape(Func<int, int, bool, bool> blocks, Func<int, int, bool, int> daysOf, ref int nextId, List<PlacedItem> lost,
+                           Func<int, int, bool, bool> touched = null)
+        {
+            int w = Plot.width;
+            var regions = Regions(blocks);
+            int minArea = Math.Max(1, Settings.minRoomArea);
+            if (Plot.inHall && regions.Count > 0)
+            {
+                int big = 0;
+                for (int i = 1; i < regions.Count; i++) if (regions[i].cells.Count > regions[big].cells.Count) big = i;
+                regions.RemoveAt(big);
+            }
+            regions.RemoveAll(r => !r.closed || r.cells.Count < minArea);
+
+            // Overlaps with today's rooms.
+            var pairs = new List<(int overlap, int region, Room old)>();
+            for (int i = 0; i < regions.Count; i++)
+            {
+                var counts = new Dictionary<Room, int>();
+                foreach (int c in regions[i].cells)
+                {
+                    var o = RoomAt(c % w, c / w);
+                    if (o != null) counts[o] = counts.TryGetValue(o, out int n) ? n + 1 : 1;
+                }
+                foreach (var kv in counts) pairs.Add((kv.Value, i, kv.Key));
+            }
+            pairs.Sort((p, q) => p.overlap != q.overlap ? q.overlap.CompareTo(p.overlap) : p.old.Id.CompareTo(q.old.Id));
+            var heir = new Room[regions.Count];
+            var taken = new HashSet<Room>();
+            foreach (var p in pairs)
+            {
+                if (heir[p.region] != null || taken.Contains(p.old)) continue;
+                heir[p.region] = p.old;
+                taken.Add(p.old);
+            }
+
+            var rooms = new List<Room>(regions.Count);
+            for (int i = 0; i < regions.Count; i++)
+            {
+                var cells = regions[i].cells;
+                int x0 = int.MaxValue, y0 = int.MaxValue, x1 = int.MinValue, y1 = int.MinValue;
+                foreach (int c in cells) { int x = c % w, y = c / w; x0 = Math.Min(x0, x); y0 = Math.Min(y0, y); x1 = Math.Max(x1, x); y1 = Math.Max(y1, y); }
+                var box = new GridRect(x0, y0, x1 - x0 + 1, y1 - y0 + 1);
+                var mask = new bool[box.w * box.h];
+                foreach (int c in cells) mask[(c % w - x0) + (c / w - y0) * box.w] = true;
+                var old = heir[i];
+                if (old == null)
+                {
+                    var probe = new Room(0, box, mask);
+                    bool closedNow = false;
+                    if (touched != null) foreach (var (sx, sy, sv) in BoundaryOf(probe)) if (touched(sx, sy, sv)) { closedNow = true; break; }
+                    if (!closedNow) continue;
+                }
+                var room = new Room(old != null ? old.Id : nextId++, box, mask);
+                if (old != null) { room.Purpose = old.Purpose; room.Name = old.Name; room.Floor = old.Floor; room.Wall = old.Wall; room.Paid = old.Paid; }
+                // Construction: the slowest wall around it.
+                int days = 0;
+                foreach (var (sx, sy, sv) in BoundaryOf(room)) days = Math.Max(days, daysOf(sx, sy, sv));
+                room.DaysLeft = days;
+                rooms.Add(room);
+            }
+
+            // Furniture: heirs keep their own items (ids kept), everything else moves to the room its centre is in.
+            Room Target(Room from, PlacedItem it)
+            {
+                var r = it.Rect;
+                int cx = (from.Rect.x * 4 + r.x * 2 + r.w) / 4, cy = (from.Rect.y * 4 + r.y * 2 + r.h) / 4; // centre cell (metres; items in 0.5 m cells)
+                foreach (var n in rooms) if (n.Contains(cx, cy)) return n;
+                return null;
+            }
+            var moved = new List<(Room from, PlacedItem item, Room to)>();
+            foreach (var old in _rooms)
+                foreach (var it in old.Furniture.Items)
+                {
+                    var to = Target(old, it);
+                    if (to == null) { lost?.Add(it); continue; }
+                    if (to.Id == old.Id)
+                    {
+                        int dx = (old.Rect.x - to.Rect.x) * 2, dy = (old.Rect.y - to.Rect.y) * 2;
+                        if (!to.Furniture.TryRestore(it.Id, it.Definition, it.X + dx, it.Y + dy, it.Rotation, it.ColorIndex, out _)) lost?.Add(it);
+                    }
+                    else moved.Add((old, it, to));
+                }
+            foreach (var (from, it, to) in moved)
+            {
+                int dx = (from.Rect.x - to.Rect.x) * 2, dy = (from.Rect.y - to.Rect.y) * 2;
+                if (!to.Furniture.TryPlace(it.Definition, it.X + dx, it.Y + dy, it.Rotation, out _, out _, it.ColorIndex)) lost?.Add(it);
+            }
+            foreach (var old in _rooms)
+                foreach (var n in rooms) if (n.Id == old.Id) n.Furniture.EnsureNextId(old.Furniture.NextId);
+            return rooms;
+        }
+
+        int DaysOfCurrent(int x, int y, bool vertical) => WallAt(x, y, vertical)?.DaysLeft ?? 0;
+
+        /// <summary>Recomputes the rooms from today's walls (after a load or migration).</summary>
+        void ReshapeNow(List<PlacedItem> lost = null)
+        {
+            int next = NextId;
+            _rooms = Reshape(IsWall, DaysOfCurrent, ref next, lost);
+            NextId = next;
+        }
+
+        /// <summary>Walls round every room (rectangles: starter rooms, older saves), then the rooms from them.</summary>
+        void WallsAroundRooms()
+        {
+            int price = Math.Max(0, Settings.wallPricePerM);
+            foreach (var r in _rooms)
+                foreach (var (x, y, v) in BoundaryOf(r))
+                    if (!IsWall(x, y, v)) _walls[Key(x, y, v)] = new WallSegment(x, y, v, r.DaysLeft, price);
+            ReshapeNow();
+        }
+
+        /// <summary>
+        /// What building (or removing, <paramref name="remove"/>) these wall segments does: the rooms after it, what
+        /// they cost or give back, the furniture and doors that would go. Segments that are already walls (building) or
+        /// not the player's walls (removing) are skipped.
+        /// </summary>
+        public WallPlan PlanWalls(List<(int x, int y, bool vertical)> segments, bool remove)
+        {
+            var plan = new WallPlan { Remove = remove, version = Version };
+            if (segments == null || segments.Count == 0) { plan.Error = WallError.Empty; return plan; }
+            foreach (var seg in segments)
+            {
+                if (!SegmentInside(seg.x, seg.y, seg.vertical)) { plan.Error = WallError.OutOfPlot; return plan; }
+                bool mine = _walls.ContainsKey(Key(seg.x, seg.y, seg.vertical));
+                if (remove ? mine : !IsWall(seg.x, seg.y, seg.vertical))
+                    if (!plan.Segments.Contains(seg)) plan.Segments.Add(seg);
+            }
+            if (plan.Segments.Count == 0) { plan.Error = remove ? WallError.NoWall : WallError.Exists; return plan; }
+
+            int price = Math.Max(0, Settings.wallPricePerM);
+            int days = Settings.wallMetresPerDay > 0f ? Math.Max(1, (int)Math.Ceiling(plan.Segments.Count / Settings.wallMetresPerDay - 1e-4)) : 0;
+            plan.Days = remove ? 0 : days;
+            var changed = new HashSet<int>();
+            foreach (var (x, y, v) in plan.Segments) changed.Add(Key(x, y, v));
+            if (!remove)
+            {
+                plan.WallCost = price * plan.Segments.Count;
+                if (FloorFree != null)
+                    foreach (var (x, y, v) in plan.Segments)
+                        if (!FloorFree(LineCells(x, y, v), 0)) { plan.Error = WallError.HallFloorTaken; return plan; }
+            }
+            else
+                foreach (var (x, y, v) in plan.Segments) plan.WallRefund += (int)Math.Floor(WallAt(x, y, v).Paid * Settings.refund);
+
+            bool Blocks(int x, int y, bool v)
+            {
+                if (IsFixedWall(x, y, v)) return true;
+                int k = Key(x, y, v);
+                return remove ? _walls.ContainsKey(k) && !changed.Contains(k) : _walls.ContainsKey(k) || changed.Contains(k);
+            }
+            int DaysOf(int x, int y, bool v) => !remove && changed.Contains(Key(x, y, v)) ? days : DaysOfCurrent(x, y, v);
+
+            int next = NextId;
+            var rooms = Reshape(Blocks, DaysOf, ref next, plan.LostItems, remove ? null : (Func<int, int, bool, bool>)((x, y, v) => changed.Contains(Key(x, y, v))));
+            plan.next = rooms;
+            plan.nextId = next;
+
+            // Hall floor: the new rooms' floor must be free.
+            if (FloorFree != null)
+                foreach (var r in rooms)
+                    foreach (var strip in r.Strips())
+                        if (!FloorFree(new GridRect(strip.x * 2, strip.y * 2, strip.w * 2, strip.h * 2), r.Id))
+                        { plan.Error = WallError.HallFloorTaken; return plan; }
+
+            // Floor area and rooms gained / lost.
+            for (int y = 0; y < Plot.depth; y++)
+                for (int x = 0; x < Plot.width; x++)
+                {
+                    bool before = RoomAt(x, y) != null, after = false;
+                    foreach (var r in rooms) if (r.Contains(x, y)) { after = true; break; }
+                    if (after && !before) plan.CellsGained++;
+                    else if (before && !after) plan.CellsLost++;
+                }
+            plan.FloorCost = plan.CellsGained * Math.Max(0, Settings.floorPricePerM2);
+            plan.FloorRefund = (int)Math.Floor(plan.CellsLost * Math.Max(0, Settings.floorPricePerM2) * Settings.refund);
+            foreach (var r in rooms) if (Find(r.Id) == null) plan.RoomsAdded++;
+            foreach (var r in _rooms) if (!rooms.Exists(n => n.Id == r.Id)) plan.RoomsGone++;
+            foreach (var it in plan.LostItems) plan.ItemRefund += it.Definition.SellValueFor(it.ColorIndex);
+
+            // Doors and windows: those on removed walls, or no longer between the right spaces.
+            var keepRooms = _rooms;
+            var keepWalls = _walls;
+            try
+            {
+                _rooms = rooms;
+                _walls = new Dictionary<int, WallSegment>(keepWalls);
+                foreach (var (x, y, v) in plan.Segments)
+                {
+                    if (remove) _walls.Remove(Key(x, y, v));
+                    else _walls[Key(x, y, v)] = new WallSegment(x, y, v, days, price);
+                }
+                foreach (var o in _openings)
+                {
+                    var e = CheckOpening(o.Kind, o.X, o.Y, o.Vertical, out _, out _, o.Id);
+                    if (e == OpeningError.None || e == OpeningError.InTheWay || e == OpeningError.HallSideBlocked) continue;
+                    plan.LostOpenings.Add(o);
+                    plan.OpeningRefund += (int)Math.Floor(o.Paid * Settings.refund);
+                }
+            }
+            finally { _rooms = keepRooms; _walls = keepWalls; }
+            return plan;
+        }
+
+        /// <summary>A straight run from grid point (x0, y0) to (x1, y1).</summary>
+        public WallPlan PlanWalls(int x0, int y0, int x1, int y1, bool remove) => PlanWalls(Run(x0, y0, x1, y1), remove);
+
+        /// <summary>Taking a room down: its own walls that no other room uses.</summary>
+        public WallPlan PlanDemolish(Room room)
+        {
+            var segs = new List<(int, int, bool)>();
+            if (room != null)
+                foreach (var (x, y, v) in BoundaryOf(room))
+                {
+                    if (!_walls.ContainsKey(Key(x, y, v))) continue;
+                    int ox = v ? (room.Contains(x, y) ? x - 1 : x) : x, oy = v ? y : (room.Contains(x, y) ? y - 1 : y);
+                    if (RoomAt(ox, oy) == null) segs.Add((x, y, v));
+                }
+            if (segs.Count == 0) return new WallPlan { Error = WallError.NoWall, Remove = true };
+            return PlanWalls(segs, true);
+        }
+
+        /// <summary>Applies a plan made on today's layout (money is handled by <see cref="FacilityState"/>).</summary>
+        internal bool ApplyWalls(WallPlan plan)
+        {
+            if (plan == null || !plan.Ok || plan.version != Version || plan.next == null) return false;
+            int price = Math.Max(0, Settings.wallPricePerM);
+            foreach (var (x, y, v) in plan.Segments)
+            {
+                if (plan.Remove) _walls.Remove(Key(x, y, v));
+                else _walls[Key(x, y, v)] = new WallSegment(x, y, v, plan.Days, price);
+            }
+            // Rooms whose shape didn't change stay the same objects (views and tools hold on to them).
+            var next = new List<Room>(plan.next.Count);
+            foreach (var n in plan.next)
+            {
+                var old = Find(n.Id);
+                if (old != null && old.SameShape(n) && old.Furniture.Items.Count == n.Furniture.Items.Count) { old.DaysLeft = n.DaysLeft; next.Add(old); }
+                else next.Add(n);
+            }
+            _rooms = next;
+            NextId = plan.nextId;
+            foreach (var o in plan.LostOpenings) _openings.Remove(o);
+            Bump();
+            return true;
+        }
+
+        public static string Describe(RoomError e)
+        {
+            switch (e)
+            {
+                case RoomError.UnknownType: return "Unknown room type";
+                case RoomError.OutOfPlot: return "Outside the building plot";
+                case RoomError.TooSmall: return "Too small";
+                case RoomError.Overlaps: return "Overlaps another room";
+                case RoomError.TooMany: return "The club has one of these already";
+                case RoomError.DoorUncovered: return "A room must stay in front of the hall door";
+                case RoomError.NotConnected: return "No way in";
+                case RoomError.NoReception: return "The club needs a reception (the entrance)";
+                case RoomError.ReceptionClosedIn: return "The reception needs a street door";
+                case RoomError.NothingLeft: return "The last room can't be demolished";
+                case RoomError.HallFloorTaken: return "Hall equipment, a table's space or a hall door is in the way";
+                default: return null;
+            }
+        }
+
+        public static string Describe(WallError e)
+        {
+            switch (e)
+            {
+                case WallError.Empty: return "Drag along the grid to draw a wall";
+                case WallError.OutOfPlot: return "Outside the building area";
+                case WallError.Exists: return "There is a wall there already";
+                case WallError.NoWall: return "No wall of yours there";
+                case WallError.HallFloorTaken: return "Hall equipment is in the way (move or sell it first)";
+                default: return null;
+            }
+        }
+
+        // ---------------------------------------------------------------- Openings (doors, street doors, windows)
+
+        public static int LengthOf(OpeningKind kind) => kind == OpeningKind.Door ? 1 : 2;
+
+        public static string OpeningName(OpeningKind k) =>
+            k == OpeningKind.StreetDoor ? "street door" : k == OpeningKind.Window ? "window" : k == OpeningKind.HallDoor ? "hall door" : "door";
+
+        /// <summary>Depth of hall floor (metres) kept free in front of a hall door.</summary>
+        public const int HallDoorClearDepth = 2;
+
+        /// <summary>Depth of hall floor kept free in front of the door of a room built in the hall.</summary>
+        public const int HallFloorDoorClearDepth = 1;
+
+        /// <summary>Cells on both sides of segment <paramref name="i"/> of an opening line: a = west / south, b = east / north.</summary>
+        static void Sides(int x, int y, bool vertical, int i, out int ax, out int ay, out int bx, out int by)
+        {
+            if (vertical) { ax = x - 1; ay = y + i; bx = x; by = y + i; }
+            else { ax = x + i; ay = y - 1; bx = x + i; by = y; }
+        }
+
+        /// <summary>Can an opening go on this wall line? <paramref name="roomA"/> / <paramref name="roomB"/>: the rooms it joins
+        /// (an outside opening has its room in <paramref name="roomA"/>).</summary>
+        public OpeningError CheckOpening(OpeningKind kind, int x, int y, bool vertical, out Room roomA, out Room roomB, int ignoreId = 0)
+        {
+            // ROOM-004: any door goes on any wall with a room behind it; what it joins follows from where it is (room ↔ room,
+            // room ↔ hall, room ↔ outside). Nothing in the way refuses it: a blocked door just doesn't count (IsBlocked).
+            roomA = roomB = null;
+            int len = LengthOf(kind);
+            if (OnHallWall(x, y, vertical, len))
+            {
+                // The plot's fixed wall to the hall: doors from one room into the hall (no windows: it's the hall's own wall).
+                if (kind == OpeningKind.Window) return OpeningError.HallWall;
+                for (int i = 0; i < len; i++)
+                {
+                    var a = RoomAt(x - 1, y + i);
+                    if (a == null) return OpeningError.NeedsRoomAtHall;
+                    if (i == 0) roomA = a;
+                    else if (a != roomA) return OpeningError.NotAWall;
+                }
+            }
+            else
+            {
+                for (int i = 0; i < len; i++)
+                    if (!_walls.ContainsKey(vertical ? Key(x, y + i, true) : Key(x + i, y, false))) return OpeningError.NotAWall;
+                for (int i = 0; i < len; i++)
+                {
+                    Sides(x, y, vertical, i, out int ax, out int ay, out int bx, out int by);
+                    var a = RoomAt(ax, ay);
+                    var b = RoomAt(bx, by);
+                    if (a == b) return OpeningError.NotAWall; // inside a room, or no room on either side
+                    if (i == 0) { roomA = a; roomB = b; }
+                    else if (a != roomA || b != roomB) return OpeningError.NotAWall;
+                }
+                if (roomA == null) { roomA = roomB; roomB = null; }
+            }
+            foreach (var o in _openings)
+            {
+                if (o.Id == ignoreId || o.Vertical != vertical) continue;
+                if (vertical ? o.X != x || y >= o.Y + o.Length || o.Y >= y + len
+                             : o.Y != y || x >= o.X + o.Length || o.X >= x + len) continue;
+                return OpeningError.Taken;
+            }
+            return OpeningError.None;
+        }
+
+        /// <summary>Is this run on the plot's fixed wall to the hall?</summary>
+        bool OnHallWall(int x, int y, bool vertical, int len)
+        {
+            if (Plot.inHall || !vertical || x != Plot.width) return false;
+            for (int i = 0; i < len; i++) if (!Plot.HallAt(y + i)) return false;
+            return true;
+        }
+
+        /// <summary>Does this opening lead onto the hall (plot: in the hall's wall; hall floor: onto the open floor)?</summary>
+        public bool LeadsToHall(RoomOpening o)
+        {
+            if (o == null) return false;
+            if (!Plot.inHall) return OnHallWall(o.X, o.Y, o.Vertical, o.Length);
+            RoomsOf(o, out var a, out var b);
+            return a != null && b == null;
+        }
+
+        /// <summary>Does this opening lead outside (a room on one side, open plot on the other)?</summary>
+        public bool LeadsOutside(RoomOpening o)
+        {
+            if (o == null || Plot.inHall || LeadsToHall(o)) return false;
+            RoomsOf(o, out var a, out var b);
+            return a != null && b == null;
+        }
+
+        /// <summary>
+        /// ROOM-004: is something in the way of this door: furniture in its 1 m inside a room, or (towards the hall) hall
+        /// equipment, a hall room or a wall in front of it? A blocked door doesn't count as a way in.
+        /// </summary>
+        public bool IsBlocked(RoomOpening o)
+        {
+            if (o == null || !o.IsDoor) return false;
+            RoomsOf(o, out var a, out var b);
+            foreach (var room in new[] { a, b })
+            {
+                if (room == null) continue;
+                var zone = ClearZone(room, o);
+                foreach (var item in room.Furniture.Items)
+                    if (!item.Definition.onWall && item.Definition.roomRole != RoomRole.DoorMat && item.Rect.Overlaps(zone)) return true;
+            }
+            return LeadsToHall(o) && HallSideFree != null && !HallSideFree(o);
+        }
+
+        public static string Describe(OpeningError e)
+        {
+            switch (e)
+            {
+                case OpeningError.NotAWall: return "Put it on a wall";
+                case OpeningError.HallWall: return "That's the hall's wall";
+                case OpeningError.NeedsTwoRooms: return "A door joins two rooms (use a street door on an outside wall)";
+                case OpeningError.NeedsOutside: return "Street doors and windows go on an outside wall";
+                case OpeningError.Taken: return "There is a door or window there already";
+                case OpeningError.InTheWay: return "Furniture in the way: keep 1 m free inside the door";
+                case OpeningError.NotHallWall: return "Hall doors go in the hall's wall";
+                case OpeningError.NeedsRoomAtHall: return "Build a room against the hall's wall here first";
+                case OpeningError.HallSideBlocked: return "Hall equipment or a room in the way: keep the hall floor in front of it free";
+                case OpeningError.NoStreet: return "No street here: street doors go on the plot";
+                default: return null;
+            }
+        }
+
+        /// <summary>The rooms an opening is on (both for a door; the one room in <paramref name="a"/> for an outside opening).</summary>
+        public void RoomsOf(RoomOpening o, out Room a, out Room b)
+        {
+            Sides(o.X, o.Y, o.Vertical, 0, out int ax, out int ay, out int bx, out int by);
+            a = RoomAt(ax, ay);
+            b = RoomAt(bx, by);
+            if (a == null) { a = b; b = null; }
+        }
+
+        /// <summary>Furniture cells (room grid, 0.5 m) to keep free inside an opening of <paramref name="room"/>.</summary>
+        public GridRect ClearZone(Room room, RoomOpening o)
+        {
+            var g = room.Rect;
+            int d = DoorClearDepth * 2;
+            if (o.Vertical)
+            {
+                bool roomEast = room.Contains(o.X, o.Y); // the line is a west wall of the room
+                int lx = (o.X - g.x) * 2;
+                return new GridRect(roomEast ? lx : lx - d, (o.Y - g.y) * 2, d, o.Length * 2);
+            }
+            bool roomNorth = room.Contains(o.X, o.Y); // the line is a south wall of the room
+            int ly = (o.Y - g.y) * 2;
+            return new GridRect((o.X - g.x) * 2, roomNorth ? ly : ly - d, o.Length * 2, d);
+        }
+
+        /// <summary>Every furniture-free zone of a room (its doors and hall doors).</summary>
+        public List<GridRect> ClearZones(Room room)
+        {
+            var zones = new List<GridRect>();
+            foreach (var o in _openings)
+            {
+                if (!o.IsDoor) continue;
+                RoomsOf(o, out var a, out var b);
+                if (a == room || b == room) zones.Add(ClearZone(room, o));
+            }
+            return zones;
+        }
+
+        /// <summary>Can this room item go at (x, y) in the room's 0.5 m grid?</summary>
+        public PlacementError CheckItem(Room room, EquipmentDefinition def, int x, int y, int rotation, int ignoreId = 0)
+        {
+            if (room == null || def == null || !def.IsRoomItem) return PlacementError.UnknownItem;
+            var error = room.Furniture.Check(def, x, y, rotation, ignoreId);
+            if (error != PlacementError.None) return error;
+            if (!def.onWall && def.roomRole != RoomRole.DoorMat)
+            {
+                var rect = def.RectAt(x, y, rotation);
+                foreach (var z in ClearZones(room)) if (rect.Overlaps(z)) return PlacementError.Blocked;
+            }
+            return PlacementError.None;
+        }
+
+        public static string DescribeItem(PlacementError e)
+        {
+            switch (e)
+            {
+                case PlacementError.None: return null;
+                case PlacementError.OutOfBounds: return "Doesn't fit inside the room";
+                case PlacementError.Blocked: return "Keep 1 m free inside the doors";
+                case PlacementError.Overlaps: return "Overlaps other furniture";
+                default: return "Can't go there";
+            }
+        }
+
+        // ---------------------------------------------------------------- Status (doors → rooms that work)
+
+        /// <summary>Whether a room works and what it is missing (cached until the next change).</summary>
+        public RoomStatus Status(Room room)
+        {
+            int stamp = HallStamp?.Invoke() ?? 0;
+            if (_statusVersion != Version || _statusStamp != stamp || _status == null) { _statusStamp = stamp; ComputeStatus(); }
+            return room != null && _status.TryGetValue(room.Id, out var s) ? s : new RoomStatus();
+        }
+
+        /// <summary>The working reception people enter by (null: none yet).</summary>
+        public Room Entrance
+        {
+            get
+            {
+                foreach (var r in _rooms) if (r.Purpose == RoomType.Reception && Status(r).Works) return r;
+                return null;
+            }
+        }
+
+        /// <summary>What the whole plot is missing (no entrance…).</summary>
+        public List<string> ClubProblems()
+        {
+            var list = new List<string>();
+            if (Plot.inHall) return list;
+            if (HallDoorCount == 0) list.Add("No hall door: put one in the hall's wall from a room");
+            if (Entrance == null) list.Add("No entrance: name a room Reception, give it a reception desk and a street door, and join it to the hall with doors");
+            return list;
+        }
+
+        void ComputeStatus()
+        {
+            _status = new Dictionary<int, RoomStatus>();
+            _statusVersion = Version;
+            var reached = new HashSet<int>();
+            var queue = new Queue<Room>();
+            foreach (var start in HallDoorRooms()) if (reached.Add(start.Id)) queue.Enqueue(start);
+            while (queue.Count > 0)
+            {
+                var a = queue.Dequeue();
+                foreach (var o in _openings)
+                {
+                    if (!o.IsDoor || IsBlocked(o)) continue;
+                    RoomsOf(o, out var x, out var y);
+                    if (x == null || y == null) continue;
+                    var other = x == a ? y : y == a ? x : null;
+                    if (other != null && reached.Add(other.Id)) queue.Enqueue(other);
+                }
+            }
+            foreach (var r in _rooms)
+            {
+                var s = new RoomStatus { Reached = reached.Contains(r.Id) };
+                bool blocked = false;
+                foreach (var o in _openings)
+                {
+                    if (!o.IsDoor) continue;
+                    RoomsOf(o, out var a, out var b);
+                    if (a != r && b != r) continue;
+                    if (IsBlocked(o)) { blocked = true; continue; }
+                    if (a == r && LeadsOutside(o)) s.StreetDoor = true;
+                }
+                var def = Settings.Find(r.Purpose);
+                if (!r.IsBuilt) s.Problems.Add($"Under construction: {r.DaysLeft} day{(r.DaysLeft == 1 ? "" : "s")} left");
+                if (!s.Reached) s.Problems.Add(blocked ? "No way in: a door is blocked (furniture inside it, or something in front of it in the hall)"
+                                             : Plot.inHall ? "No way in: give it a door onto the hall floor, or a door to a room that has one"
+                                                           : "No way in: give it a door in the hall's wall, or a door to a room that leads to the hall");
+                if (!r.HasPurpose) s.Problems.Add("No name plate yet: say what it is for");
+                else if (def != null && def.requiredRole != RoomRole.None && !r.Has(def.requiredRole))
+                    s.Problems.Add($"Needs {RoleName(def.requiredRole, true)}");
+                if (r.Purpose == RoomType.Reception && !s.StreetDoor) s.Problems.Add("Needs a door to the street on an outside wall");
+                s.Works = s.Problems.Count == 0;
+                _status[r.Id] = s;
+            }
+        }
+
+        public static string RoleName(RoomRole role, bool withArticle = false)
+        {
+            switch (role)
+            {
+                case RoomRole.Locker: return withArticle ? "lockers" : "Lockers";
+                case RoomRole.Bench: return withArticle ? "a bench" : "Bench";
+                case RoomRole.CoatRail: return withArticle ? "a coat rail" : "Coat rail";
+                case RoomRole.ReceptionDesk: return withArticle ? "a reception desk" : "Reception desk";
+                case RoomRole.WaitingChairs: return withArticle ? "waiting chairs" : "Waiting chairs";
+                case RoomRole.TrophyCabinet: return withArticle ? "a trophy cabinet" : "Trophy cabinet";
+                case RoomRole.NoticeBoard: return withArticle ? "a notice board" : "Notice board";
+                case RoomRole.Plant: return withArticle ? "a plant" : "Plant";
+                case RoomRole.DoorMat: return withArticle ? "a door mat" : "Door mat";
+                default: return role.ToString();
+            }
+        }
+
+        // ---------------------------------------------------------------- Geometry
+
+        /// <summary>
+        /// Length of wall two rooms share (0 if they don't touch). <paramref name="side"/> is the side of
+        /// <paramref name="a"/> it lies on; [from, to) the cells along that side.
+        /// </summary>
+        public static int SharedRun(GridRect a, GridRect b, out PlotSide side, out int from, out int to)
+        {
+            side = PlotSide.West; from = to = 0;
+            if (a.XMax == b.x || b.XMax == a.x)
+            {
+                side = a.XMax == b.x ? PlotSide.East : PlotSide.West;
+                from = Math.Max(a.y, b.y); to = Math.Min(a.YMax, b.YMax);
+            }
+            else if (a.YMax == b.y || b.YMax == a.y)
+            {
+                side = a.YMax == b.y ? PlotSide.North : PlotSide.South;
+                from = Math.Max(a.x, b.x); to = Math.Min(a.XMax, b.XMax);
+            }
+            return Math.Max(0, to - from);
+        }
+
+        /// <summary>Is the cell outside the plot or free (no room in <paramref name="rects"/>), and not the hall?</summary>
+        static bool Outside(RoomPlot p, List<GridRect> rects, int x, int y)
+        {
+            if (x >= p.width) return !p.HallAt(y);
+            if (x < 0 || y < 0 || y >= p.depth) return true;
+            foreach (var r in rects) if (x >= r.x && x < r.XMax && y >= r.y && y < r.YMax) return false;
+            return true;
+        }
+
+        static readonly PlotSide[] SideOrder = { PlotSide.West, PlotSide.South, PlotSide.North, PlotSide.East };
+
+        /// <summary>The longest run of outside wall on the preferred side (else the others): [from, from + length) along it.</summary>
+        static bool FindOutsideRun(RoomPlot p, List<GridRect> rects, GridRect r, PlotSide prefer, out PlotSide side, out int from, out int length)
+        {
+            side = prefer; from = length = 0;
+            for (int k = -1; k < SideOrder.Length; k++)
+            {
+                var s = k < 0 ? prefer : SideOrder[k];
+                if (k >= 0 && s == prefer) continue;
+                bool vertical = s == PlotSide.West || s == PlotSide.East;
+                int a = vertical ? r.y : r.x, b = vertical ? r.YMax : r.XMax;
+                int bestFrom = 0, bestLen = 0, runFrom = a, len = 0;
+                for (int c = a; c < b; c++)
+                {
+                    int x = s == PlotSide.West ? r.x - 1 : s == PlotSide.East ? r.XMax : c;
+                    int y = s == PlotSide.South ? r.y - 1 : s == PlotSide.North ? r.YMax : c;
+                    if (Outside(p, rects, x, y)) { if (len == 0) runFrom = c; len++; if (len > bestLen) { bestLen = len; bestFrom = runFrom; } }
+                    else len = 0;
+                }
+                if (bestLen >= MinDoorRun) { side = s; from = bestFrom; length = bestLen; return true; }
+            }
+            return false;
+        }
+
+        List<GridRect> Rects()
+        {
+            var list = new List<GridRect>(_rooms.Count);
+            foreach (var r in _rooms) list.Add(r.Rect);
+            return list;
+        }
+
+        /// <summary>Line of a room side: vertical line x for West / East, horizontal line y for South / North.</summary>
+        static void LineOf(GridRect g, PlotSide side, out int x, out int y, out bool vertical)
+        {
+            vertical = side == PlotSide.West || side == PlotSide.East;
+            x = side == PlotSide.West ? g.x : side == PlotSide.East ? g.XMax : 0;
+            y = side == PlotSide.South ? g.y : side == PlotSide.North ? g.YMax : 0;
+        }
+
+        /// <summary>Side of a room an opening line lies on (which of its walls).</summary>
+        public static PlotSide SideOf(Room room, RoomOpening o) =>
+            o.Vertical ? (room.Contains(o.X, o.Y) ? PlotSide.West : PlotSide.East) : (room.Contains(o.X, o.Y) ? PlotSide.South : PlotSide.North);
+
+        /// <summary>
+        /// Every door for the 3D view: the hall door, then the placed doors and street doors (positions in plot cells
+        /// along the side of <see cref="RoomDoor.roomId"/>).
+        /// </summary>
+        public List<RoomDoor> Doors() => OpeningsForView(true);
+
+        /// <summary>Every window for the 3D view.</summary>
+        public List<RoomDoor> Windows() => OpeningsForView(false);
+
+        List<RoomDoor> OpeningsForView(bool doors)
+        {
+            var list = new List<RoomDoor>();
+            foreach (var o in _openings)
+            {
+                if (o.IsDoor != doors) continue;
+                RoomsOf(o, out var a, out var b);
+                if (a == null) continue;
+                list.Add(new RoomDoor
+                {
+                    roomId = a.Id, otherId = b != null ? b.Id : LeadsToHall(o) ? -2 : -1, side = SideOf(a, o),
+                    at = (o.Vertical ? o.Y : o.X) + o.Length / 2f, line = o.Vertical ? o.X : o.Y, length = o.Length, kind = o.Kind, openingId = o.Id,
+                });
+            }
+            return list;
+        }
+
+        // ---------------------------------------------------------------- Starter rooms / migration
+
+        /// <summary>The doors the game used to place by itself (ROOM-001): the hall door, one per neighbouring pair, one
+        /// street door on the reception.</summary>
+        void AddAutoDoors()
+        {
+            AddOldHallDoor();
+            for (int i = 0; i < _rooms.Count; i++)
+                for (int j = i + 1; j < _rooms.Count; j++)
+                {
+                    if (SharedRun(_rooms[i].Rect, _rooms[j].Rect, out var side, out int from, out int to) < MinDoorRun) continue;
+                    LineOf(_rooms[i].Rect, side, out int x, out int y, out bool vertical);
+                    int at = (from + to - 1) / 2;
+                    if (vertical) y = at; else x = at;
+                    if (CheckOpening(OpeningKind.Door, x, y, vertical, out _, out _) == OpeningError.None)
+                        _openings.Add(new RoomOpening(NextOpeningId++, OpeningKind.Door, x, y, vertical, 1, Settings.OpeningPrice(OpeningKind.Door)));
+                }
+            foreach (var r in _rooms)
+            {
+                if (r.Purpose != RoomType.Reception) continue;
+                if (!FindOutsideRun(Plot, Rects(), r.Rect, Plot.streetSide, out var side, out int from, out int length)) continue;
+                LineOf(r.Rect, side, out int x, out int y, out bool vertical);
+                int at = from + (length - 2) / 2;
+                if (vertical) y = at; else x = at;
+                if (CheckOpening(OpeningKind.StreetDoor, x, y, vertical, out _, out _) == OpeningError.None)
+                    _openings.Add(new RoomOpening(NextOpeningId++, OpeningKind.StreetDoor, x, y, vertical, 2, Settings.OpeningPrice(OpeningKind.StreetDoor)));
+                break;
+            }
+        }
+
+        /// <summary>ROOM-003: the hall door that used to be fixed becomes a placed one (if a room is in front of it).</summary>
+        void AddOldHallDoor()
+        {
+            if (Plot.inHall) return;
+            int y = Plot.doorY0;
+            if (CheckOpening(OpeningKind.HallDoor, Plot.width, y, true, out _, out _) == OpeningError.Taken) return;
+            Room room = null;
+            for (int i = 0; i < LengthOf(OpeningKind.HallDoor); i++)
+            {
+                var r = RoomAt(Plot.width - 1, y + i);
+                if (r == null || room != null && r != room) return;
+                room = r;
+            }
+            if (room == null || !Plot.HallAt(y) || !Plot.HallAt(y + 1)) return;
+            _openings.Add(new RoomOpening(NextOpeningId++, OpeningKind.HallDoor, Plot.width, y, true, LengthOf(OpeningKind.HallDoor), Settings.OpeningPrice(OpeningKind.HallDoor)));
+        }
+
+        /// <summary>
+        /// Furnishes a room for its purpose the way the old annex was (starter rooms, migrated saves): door mat, reception
+        /// desk, waiting chairs, trophy cabinet, notice board and plant; changing benches, lockers and a coat rail.
+        /// </summary>
+        internal void AutoFurnish(Room room)
+        {
+            int area = room.Area;
+            switch (room.Purpose)
+            {
+                case RoomType.Reception:
+                    AutoDoorMat(room);
+                    AutoPlace(room, RoomRole.ReceptionDesk, 1, 2);
+                    AutoPlace(room, RoomRole.WaitingChairs, Math.Max(1, Math.Min(3, area / 16)), 2);
+                    if (area >= 20) AutoPlace(room, RoomRole.TrophyCabinet, 1, 2);
+                    AutoPlace(room, RoomRole.NoticeBoard, 1, 0);
+                    AutoPlace(room, RoomRole.Plant, area >= 30 ? 2 : 1, 0);
+                    break;
+                case RoomType.Changing:
+                    AutoPlaceMiddle(room, RoomRole.Bench);
+                    AutoPlace(room, RoomRole.Locker, Math.Max(1, area / 6), 2);
+                    AutoPlace(room, RoomRole.CoatRail, 1, 2);
+                    break;
+                case RoomType.Corridor:
+                    if (area >= 12) AutoPlace(room, RoomRole.Plant, 1, 0);
+                    break;
+            }
+        }
+
+        /// <summary>Rotation that makes an item against <paramref name="wall"/> face into the room (prefabs face +Z).</summary>
+        public static int FacingAwayFrom(PlotSide wall) =>
+            wall == PlotSide.South ? 0 : wall == PlotSide.West ? 1 : wall == PlotSide.North ? 2 : 3;
+
+        void AutoDoorMat(Room room)
+        {
+            var def = Settings.FirstItem(RoomRole.DoorMat);
+            if (def == null) return;
+            foreach (var o in _openings)
+            {
+                if (o.Kind != OpeningKind.StreetDoor) continue;
+                RoomsOf(o, out var a, out _);
+                if (a != room) continue;
+                var side = SideOf(room, o);
+                int rot = FacingAwayFrom(side);
+                var size = def.FootprintFor(rot);
+                var f = room.Furniture;
+                int centre = (o.Vertical ? o.Y - room.Rect.y : o.X - room.Rect.x) * 2 + o.Length; // half-cells
+                int along = centre - (o.Vertical ? size.y : size.x) / 2;
+                int x = side == PlotSide.West ? 0 : side == PlotSide.East ? f.Width - size.x : along;
+                int y = side == PlotSide.South ? 0 : side == PlotSide.North ? f.Depth - size.y : along;
+                f.TryPlace(def, x, y, rot, out _, out _);
+                return;
+            }
+        }
+
+        /// <summary>Puts up to <paramref name="count"/> items of a role against the walls, <paramref name="clear"/> cells free in front.</summary>
+        void AutoPlace(Room room, RoomRole role, int count, int clear)
+        {
+            var def = Settings.FirstItem(role);
+            if (def == null) return;
+            var f = room.Furniture;
+            int placed = 0;
+            foreach (var wall in new[] { PlotSide.North, PlotSide.West, PlotSide.South, PlotSide.East })
+            {
+                int rot = FacingAwayFrom(wall);
+                var size = def.FootprintFor(rot);
+                bool alongX = wall == PlotSide.South || wall == PlotSide.North;
+                int run = alongX ? f.Width - size.x : f.Depth - size.y;
+                for (int u = 0; u <= run && placed < count; u++)
+                {
+                    int x = alongX ? u : wall == PlotSide.West ? 0 : f.Width - size.x;
+                    int y = alongX ? (wall == PlotSide.South ? 0 : f.Depth - size.y) : u;
+                    if (CheckItem(room, def, x, y, rot) != PlacementError.None) continue;
+                    if (clear > 0)
+                    {
+                        var front = wall == PlotSide.South ? new GridRect(x, y + size.y, size.x, clear)
+                                  : wall == PlotSide.North ? new GridRect(x, y - clear, size.x, clear)
+                                  : wall == PlotSide.West ? new GridRect(x + size.x, y, clear, size.y)
+                                  : new GridRect(x - clear, y, clear, size.y);
+                        if (f.Check(front) != PlacementError.None) continue;
+                    }
+                    if (!f.TryPlace(def, x, y, rot, out _, out _)) continue;
+                    placed++;
+                    u += (alongX ? size.x : size.y) - 1;
+                }
+                if (placed >= count) return;
+            }
+        }
+
+        /// <summary>Benches down the middle of a changing room, along its long side.</summary>
+        void AutoPlaceMiddle(Room room, RoomRole role)
+        {
+            var def = Settings.FirstItem(role);
+            if (def == null) return;
+            var f = room.Furniture;
+            bool longX = f.Width >= f.Depth;
+            if ((longX ? f.Depth : f.Width) < 7) return; // 3.5 m: room for lockers on both sides
+            int rot = longX ? 0 : 1;
+            var size = def.FootprintFor(rot);
+            int len = longX ? size.x : size.y, longLen = longX ? f.Width : f.Depth;
+            for (int u = 2; u + len <= longLen - 2; u += len + 2)
+            {
+                int x = longX ? u : (f.Width - size.x) / 2;
+                int y = longX ? (f.Depth - size.y) / 2 : u;
+                if (CheckItem(room, def, x, y, rot) == PlacementError.None) f.TryPlace(def, x, y, rot, out _, out _);
+            }
+        }
+
+        // ---------------------------------------------------------------- Changes (money is handled by FacilityState)
+
+        internal RoomOpening AddOpening(OpeningKind kind, int x, int y, bool vertical, int paid)
+        {
+            var o = new RoomOpening(NextOpeningId++, kind, x, y, vertical, LengthOf(kind), paid);
+            _openings.Add(o);
+            Bump();
+            return o;
+        }
+
+        internal bool RemoveOpening(int id)
+        {
+            int n = _openings.RemoveAll(o => o.Id == id);
+            if (n > 0) Bump();
+            return n > 0;
+        }
+
+        internal void SetPurpose(Room room, RoomType purpose, string name)
+        {
+            room.Purpose = purpose;
+            room.Name = name;
+            Bump();
+        }
+
+        internal void SetFinish(Room room, int floor, int wall)
+        {
+            room.Floor = floor;
+            room.Wall = wall;
+            Bump();
+        }
+
+        internal PlacedItem PlaceItem(Room room, EquipmentDefinition def, int x, int y, int rotation, int colour)
+        {
+            room.Furniture.TryPlace(def, x, y, rotation, out var item, out _, colour);
+            Bump();
+            return item;
+        }
+
+        internal bool MoveItem(Room room, int itemId, int x, int y, int rotation)
+        {
+            bool ok = room.Furniture.TryMove(itemId, x, y, rotation, out _);
+            if (ok) Bump();
+            return ok;
+        }
+
+        internal bool RemoveItem(Room room, int itemId, out PlacedItem item)
+        {
+            bool ok = room.Furniture.Remove(itemId, out item);
+            if (ok) Bump();
+            return ok;
+        }
+
+        /// <summary>One day of construction; returns the rooms finished today.</summary>
+        internal List<Room> AdvanceDay()
+        {
+            bool any = false;
+            foreach (var w in _walls.Values) if (w.DaysLeft > 0) { w.DaysLeft--; any = true; }
+            if (!any) return null;
+            List<Room> done = null;
+            foreach (var r in _rooms)
+            {
+                if (r.DaysLeft <= 0) continue;
+                int days = 0;
+                foreach (var (x, y, v) in BoundaryOf(r)) days = Math.Max(days, DaysOfCurrent(x, y, v));
+                r.DaysLeft = days;
+                if (days <= 0) (done ?? (done = new List<Room>())).Add(r);
+            }
+            Bump();
+            return done;
+        }
+
+        // ---------------------------------------------------------------- Save
+
+        internal void Restore(RoomsSaveData data, List<string> warnings, string hallId)
+        {
+            _rooms.Clear();
+            _openings.Clear();
+            _walls.Clear();
+            NextId = NextOpeningId = IdBase + 1;
+            if (data.freeWalls) { RestoreWalls(data, warnings, hallId); Bump(); return; }
+
+            bool ok = data.rooms != null;
+            bool designed = data.designed;
+            if (ok)
+                foreach (var s in data.rooms)
+                {
+                    if (s == null || !Enum.TryParse(s.type, out RoomType saved)) { ok = false; break; }
+                    // ROOM-001 saves stored the purpose as the type: it becomes a room with that name plate.
+                    var shell = saved == RoomType.Corridor ? RoomType.Corridor : RoomType.Room;
+                    var purpose = designed && Enum.TryParse(s.purpose, out RoomType p) ? p : saved;
+                    if (Settings.Find(purpose) == null) { ok = false; break; }
+                    var r = new GridRect(s.x, s.y, s.w, s.h);
+                    if (r.IsEmpty || !Plot.Contains(r)) { ok = false; break; }
+                    foreach (var o in _rooms) if (o.Rect.Overlaps(r)) { ok = false; break; }
+                    if (!ok) break;
+                    var room = new Room(s.id, shell, r, s.daysLeft, s.paid)
+                    {
+                        Purpose = purpose,
+                        Name = ClubNames.Clean(s.name),
+                        Floor = Math.Max(0, s.floor),
+                        Wall = Math.Max(0, s.wall),
+                    };
+                    if (designed && s.items != null) RestoreItems(room, s, warnings, hallId);
+                    _rooms.Add(room);
+                    NextId = Math.Max(NextId, s.id + 1);
+                }
+            if (Plot.inHall && !ok)
+            {
+                warnings?.Add($"{hallId}: saved rooms on the hall floor don't fit; they were dropped.");
+                _rooms.Clear();
+                NextId = IdBase + 1;
+            }
+            else if (!ok || _rooms.Count == 0 && !designed)
+            {
+                warnings?.Add($"{hallId}: saved rooms don't fit this hall's plot; starter rooms are used.");
+                NextId = 1;
+                AddStarterRooms();
+            }
+            else
+            {
+                NextId = Math.Max(NextId, data.nextRoomId);
+                IncludedUpkeep = Math.Max(0, data.includedUpkeep);
+                WallsAroundRooms(); // ROOM-003 → ROOM-004: each rectangle becomes its four walls
+                if (designed)
+                {
+                    RestoreOpenings(data, warnings, hallId);
+                    if (!data.hallDoors) AddOldHallDoor(); // ROOM-002 → ROOM-003: the fixed hall door becomes a placed one
+                }
+                else
+                {
+                    // ROOM-001 → ROOM-002: the automatic doors become placed doors, the rooms get the furniture they showed.
+                    AddAutoDoors();
+                    foreach (var r in _rooms) { r.Floor = StarterFloor; AutoFurnish(r); }
+                }
+            }
+            Bump();
+        }
+
+        void RestoreItems(Room room, RoomSaveData s, List<string> warnings, string hallId)
+        {
+            foreach (var it in s.items)
+            {
+                var def = Settings.FindItem(it.equipmentId);
+                if (def == null || !room.Furniture.TryRestore(it.id, def, it.x, it.y, it.rotation, it.colorIndex, out _))
+                    warnings?.Add($"{hallId}: room item '{it.equipmentId}' couldn't be placed back and was dropped.");
+            }
+            room.Furniture.EnsureNextId(s.nextItemId);
+        }
+
+        void RestoreOpenings(RoomsSaveData data, List<string> warnings, string hallId)
+        {
+            if (data.openings != null)
+                foreach (var s in data.openings)
+                {
+                    if (s == null || !Enum.TryParse(s.kind, out OpeningKind kind)) continue;
+                    var e = CheckOpening(kind, s.x, s.y, s.vertical, out _, out _);
+                    if (e != OpeningError.None && e != OpeningError.InTheWay && e != OpeningError.HallSideBlocked)
+                    { warnings?.Add($"{hallId}: a {kind} isn't on a wall any more and was dropped."); continue; }
+                    _openings.Add(new RoomOpening(s.id, kind, s.x, s.y, s.vertical, LengthOf(kind), s.paid));
+                    NextOpeningId = Math.Max(NextOpeningId, s.id + 1);
+                }
+            NextOpeningId = Math.Max(NextOpeningId, data.nextOpeningId);
+        }
+
+        /// <summary>ROOM-004 saves: the walls, then the rooms they make (each saved room found again by one of its cells).</summary>
+        void RestoreWalls(RoomsSaveData data, List<string> warnings, string hallId)
+        {
+            if (data.walls != null)
+                foreach (var w in data.walls)
+                {
+                    if (w == null || !SegmentInside(w.x, w.y, w.vertical) || IsFixedWall(w.x, w.y, w.vertical)) continue;
+                    _walls[Key(w.x, w.y, w.vertical)] = new WallSegment(w.x, w.y, w.vertical, w.daysLeft, w.paid);
+                }
+            // Placeholder rooms on their seed cells carry the ids and plates into the rooms the walls make.
+            var saved = new Dictionary<int, RoomSaveData>();
+            if (data.rooms != null)
+                foreach (var s in data.rooms)
+                {
+                    if (s == null || s.seedX < 0 || s.seedY < 0 || s.seedX >= Plot.width || s.seedY >= Plot.depth || saved.ContainsKey(s.id)) continue;
+                    if (_rooms.Exists(r => r.Contains(s.seedX, s.seedY))) continue;
+                    var seed = new Room(s.id, new GridRect(s.seedX, s.seedY, 1, 1), null)
+                    {
+                        Purpose = Enum.TryParse(s.purpose, out RoomType p) && Settings.Find(p) != null ? p : RoomType.Room,
+                        Name = ClubNames.Clean(s.name),
+                        Floor = Math.Max(0, s.floor),
+                        Wall = Math.Max(0, s.wall),
+                        Paid = s.paid,
+                    };
+                    _rooms.Add(seed);
+                    saved[s.id] = s;
+                    NextId = Math.Max(NextId, s.id + 1);
+                }
+            NextId = Math.Max(NextId, data.nextRoomId);
+            ReshapeNow();
+            foreach (var r in _rooms)
+                if (saved.TryGetValue(r.Id, out var s) && s.items != null) RestoreItems(r, s, warnings, hallId);
+            foreach (var id in saved.Keys)
+                if (Find(id) == null) warnings?.Add($"{hallId}: room #{id} isn't closed by walls any more; its plate and furniture were dropped.");
+            IncludedUpkeep = Math.Max(0, data.includedUpkeep);
+            RestoreOpenings(data, warnings, hallId);
+        }
+
+        internal RoomsSaveData ToSaveData()
+        {
+            var d = new RoomsSaveData { nextRoomId = NextId, includedUpkeep = IncludedUpkeep, designed = true, hallDoors = true, freeWalls = true, nextOpeningId = NextOpeningId };
+            foreach (var w in _walls.Values)
+                d.walls.Add(new WallSaveData { x = w.X, y = w.Y, vertical = w.Vertical, daysLeft = w.DaysLeft, paid = w.Paid });
+            foreach (var r in _rooms)
+            {
+                var s = new RoomSaveData
+                {
+                    id = r.Id, type = r.Type.ToString(), purpose = r.Purpose.ToString(), name = r.Name, floor = r.Floor, wall = r.Wall,
+                    x = r.Rect.x, y = r.Rect.y, w = r.Rect.w, h = r.Rect.h, daysLeft = r.DaysLeft, paid = r.Paid, nextItemId = r.Furniture.NextId,
+                };
+                var seed = r.Strips()[0];
+                s.seedX = seed.x; s.seedY = seed.y;
+                foreach (var i in r.Furniture.Items)
+                    s.items.Add(new PlacedItemSaveData { id = i.Id, equipmentId = i.Definition.id, x = i.X, y = i.Y, rotation = i.Rotation, colorIndex = i.ColorIndex });
+                d.rooms.Add(s);
+            }
+            foreach (var o in _openings)
+                d.openings.Add(new OpeningSaveData { id = o.Id, kind = o.Kind.ToString(), x = o.X, y = o.Y, vertical = o.Vertical, paid = o.Paid });
+            return d;
+        }
+    }
+
+    [Serializable]
+    public class RoomsSaveData
+    {
+        public int nextRoomId = 1;
+        public int includedUpkeep;
+        /// <summary>ROOM-002 (false: a ROOM-001 save with automatic doors and furniture, migrated on load).</summary>
+        public bool designed;
+        /// <summary>ROOM-003 (false: the hall door was fixed; it becomes a placed hall door on load).</summary>
+        public bool hallDoors;
+        public int nextOpeningId = 1;
+        /// <summary>ROOM-004 (false: rooms were rectangles; each gets its four walls on load).</summary>
+        public bool freeWalls;
+        public List<RoomSaveData> rooms = new List<RoomSaveData>();
+        public List<OpeningSaveData> openings = new List<OpeningSaveData>();
+        public List<WallSaveData> walls = new List<WallSaveData>();
+    }
+
+    [Serializable]
+    public class WallSaveData
+    {
+        public int x, y;
+        public bool vertical;
+        public int daysLeft;
+        public int paid;
+    }
+
+    [Serializable]
+    public class RoomSaveData
+    {
+        public int id;
+        /// <summary>The shell (ROOM-001 saves: the room type, now the purpose).</summary>
+        public string type;
+        public string purpose;
+        public string name;
+        public int floor, wall;
+        /// <summary>Bounding box (ROOM-004: furniture coordinates start at its corner).</summary>
+        public int x, y, w, h;
+        /// <summary>ROOM-004: one of the room's cells (finds the room again after the walls are rebuilt).</summary>
+        public int seedX = -1, seedY = -1;
+        public int daysLeft;
+        public int paid;
+        public int nextItemId = 1;
+        public List<PlacedItemSaveData> items = new List<PlacedItemSaveData>();
+    }
+
+    [Serializable]
+    public class OpeningSaveData
+    {
+        public int id;
+        public string kind;
+        public int x, y;
+        public bool vertical;
+        public int paid;
+    }
+}

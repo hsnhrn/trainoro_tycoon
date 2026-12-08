@@ -42,6 +42,26 @@ namespace Trainoro.Simulation
 
         // ---------------------------------------------------------------- Locality & tenure (LOC-001)
 
+        /// <summary>LOC-001 phase B: size class (the first hall is Medium) and its upkeep factor.</summary>
+        public HallSize Size { get; private set; } = HallSize.Medium;
+        public float UpkeepFactor { get; private set; } = 1f;
+        /// <summary>Daily upkeep of the current level for this hall's size.</summary>
+        public int UpkeepPerDay => UpkeepFor(Current);
+        /// <summary>ROOM-001: upkeep of the rooms beyond what the hall's upkeep includes (0 without a plot).</summary>
+        public int RoomUpkeep => (Rooms != null ? Rooms.Upkeep : 0) + (HallRooms != null ? HallRooms.Upkeep : 0);
+        /// <summary>Hall + rooms upkeep per day.</summary>
+        public int TotalUpkeepPerDay => UpkeepPerDay + RoomUpkeep;
+        public int UpkeepFor(FacilityLevel level) => level == null ? 0 : (int)Math.Round(level.upkeepPerDay * UpkeepFactor);
+
+        internal void SetSize(HallSize size, float upkeepFactor)
+        {
+            Size = size;
+            UpkeepFactor = Math.Max(0f, upkeepFactor);
+        }
+
+        internal static HallSize ParseSize(string s) =>
+            !string.IsNullOrEmpty(s) && Enum.TryParse(s, out HallSize size) ? size : HallSize.Medium;
+
         /// <summary>Locality the hall stands in (home for the club's first hall).</summary>
         public string LocalityId { get; internal set; } = "home";
         /// <summary>Player-facing hall name ("Riverside Hall"); the definition's name when not set.</summary>
@@ -71,6 +91,7 @@ namespace Trainoro.Simulation
         /// <summary>Reputation and coaching effects from the club (neutral until the club sets them).</summary>
         public ClubEffects Effects { get; private set; } = ClubEffects.Neutral;
         HappinessSettings Rules => Definition.happiness ?? (Definition.happiness = new HappinessSettings());
+        public RoomSettings RoomRules => Definition.rooms ?? (Definition.rooms = new RoomSettings());
         MaintenanceSettings Upkeep => Definition.maintenance ?? (Definition.maintenance = new MaintenanceSettings());
         CrowdingSettings Crowd => Definition.crowding ?? (Definition.crowding = new CrowdingSettings());
 
@@ -90,6 +111,12 @@ namespace Trainoro.Simulation
         public bool AdmissionFollowsOptimal => _admissionLimit < 0;
         /// <summary>Members above optimal: they wait for court time.</summary>
         public int Overflow => Math.Max(0, Members - Capacity);
+        /// <summary>ROOM-003: lockers of the locker banks standing on the hall floor.</summary>
+        public int HallLockers
+        {
+            get { int n = 0; foreach (var i in Layout.Items) if (i.Definition.roomRole == RoomRole.Locker) n += Math.Max(0, i.Definition.roomUnits); return n; }
+        }
+
         /// <summary>Σ waiting places of benches, lounges… (covers overflow).</summary>
         public int WaitingPlaces
         {
@@ -118,7 +145,7 @@ namespace Trainoro.Simulation
             get
             {
                 int cap = 0;
-                foreach (var i in Layout.Items) cap += TableCapacity(i.Definition);
+                foreach (var i in Layout.Items) cap += CapacityOf(i);
                 return cap;
             }
         }
@@ -131,7 +158,7 @@ namespace Trainoro.Simulation
                 float sum = 0f; int cap = 0;
                 foreach (var i in Layout.Items)
                 {
-                    int c = TableCapacity(i.Definition);
+                    int c = CapacityOf(i);
                     sum += c * i.Definition.quality;
                     cap += c;
                 }
@@ -155,7 +182,7 @@ namespace Trainoro.Simulation
                 float sum = 0f; int cap = 0;
                 foreach (var i in Layout.Items)
                 {
-                    int c = TableCapacity(i.Definition);
+                    int c = CapacityOf(i);
                     sum += c * i.Definition.quality * (1f + i.TrainingBonus);
                     cap += c;
                 }
@@ -163,7 +190,7 @@ namespace Trainoro.Simulation
             }
         }
         /// <summary>Estimate for one day at today's members and yesterday's visitors (upkeep and maintenance included, wages not).</summary>
-        public int NetPerDay => Members * MemberFee + LastDayVisitors * VisitPrice - Current.upkeepPerDay - (MaintenanceOn ? EstimatedMaintenance : 0);
+        public int NetPerDay => Members * MemberFee + LastDayVisitors * VisitPrice - TotalUpkeepPerDay - (MaintenanceOn ? EstimatedMaintenance : 0);
 
         // ---------------------------------------------------------------- Wear & maintenance (ECO-001)
 
@@ -175,7 +202,7 @@ namespace Trainoro.Simulation
                 float sum = 0f; int cap = 0;
                 foreach (var i in Layout.Items)
                 {
-                    int c = TableCapacity(i.Definition);
+                    int c = CapacityOf(i);
                     if (c <= 0) continue;
                     sum += c * i.Condition;
                     cap += c;
@@ -248,6 +275,7 @@ namespace Trainoro.Simulation
             Happiness.ApplyCoaching(ref b, Effects.coachingBonus);
             Happiness.ApplyCondition(ref b, AverageTableCondition, Rules);
             Happiness.ApplyCrowding(ref b, Members, Capacity, WaitingPlaces, Crowd);
+            if (Rooms != null) Happiness.ApplyRooms(ref b, Members, HasWorkingRoom(RoomType.Changing), RoomCapacity(RoomType.Changing), RoomRules, HallLockers);
             return b;
         }
 
@@ -271,6 +299,9 @@ namespace Trainoro.Simulation
             Effects = effects;
             Changed?.Invoke();
         }
+
+        /// <summary>A placed table's capacity; 0 when it has no play space left (walls or a room built across it).</summary>
+        public int CapacityOf(PlacedItem i) => i.Definition.HasPlayZone && i.Space == SpaceTier.None ? 0 : TableCapacity(i.Definition);
 
         public int TableCapacity(EquipmentDefinition def) =>
             def != null && def.isTable ? (int)Math.Floor(def.capacityFactor * Current.membersPerTable + 1e-4) : 0;
@@ -359,6 +390,7 @@ namespace Trainoro.Simulation
         public bool CanBuy(EquipmentDefinition def, Ledger ledger, out string reason, int colorIndex = 0)
         {
             if (def == null) { reason = "No item"; return false; }
+            if (def.IsRoomItem && !RoomSettings.FitsHallFloor(def)) { reason = "This goes in a room (EDIT HALL → ROOMS)"; return false; }
             if (Level < def.minHallLevel) { reason = $"Requires hall level {def.minHallLevel}"; return false; }
             int price = def.PriceFor(colorIndex);
             if (ledger == null || !ledger.CanAfford(price))
@@ -496,6 +528,440 @@ namespace Trainoro.Simulation
             return true;
         }
 
+        // ---------------------------------------------------------------- Rooms (ROOM-001/002/003)
+
+        /// <summary>The building plot beside the hall with its rooms (null: this hall has no plot, rooms have no effect).</summary>
+        public RoomLayout Rooms { get; private set; }
+
+        /// <summary>ROOM-003: rooms built on the hall floor (1 m grid from the hall grid's origin; null: none possible).
+        /// Their ids start above <see cref="RoomLayout.HallIdBase"/>.</summary>
+        public RoomLayout HallRooms { get; private set; }
+
+        /// <summary>A room finished construction today.</summary>
+        public event Action<Room> RoomFinished;
+
+        /// <summary>Both room layouts that exist (plot first).</summary>
+        public IEnumerable<RoomLayout> RoomLayouts
+        {
+            get
+            {
+                if (Rooms != null) yield return Rooms;
+                if (HallRooms != null) yield return HallRooms;
+            }
+        }
+
+        /// <summary>The layout a room (or opening) id belongs to.</summary>
+        public RoomLayout LayoutOf(int id) => id > RoomLayout.HallIdBase ? HallRooms : Rooms;
+
+        /// <summary>The plot (false) or the hall floor (true).</summary>
+        public RoomLayout Zone(bool inHall) => inHall ? HallRooms : Rooms;
+
+        public Room FindRoom(int id) => LayoutOf(id)?.Find(id);
+
+        /// <summary>Gives the hall its plot (the factory does this before a save is restored).</summary>
+        public void AttachRooms(RoomLayout rooms)
+        {
+            if (Rooms != null) { Rooms.Changed -= OnRoomsChanged; Rooms.HallSideFree = null; }
+            Rooms = rooms;
+            if (Rooms != null) { Rooms.Changed += OnRoomsChanged; Rooms.HallSideFree = o => HallFloorFree(HallFrontOf(Rooms, o), true); HookHallStamp(Rooms); }
+            UpdateHallDoorBlocks();
+            Changed?.Invoke();
+        }
+
+        /// <summary>ROOM-003: gives the hall its floor for rooms (a layout made with <see cref="RoomPlot.HallFloor"/>).</summary>
+        public void AttachHallRooms(RoomLayout rooms)
+        {
+            if (HallRooms != null) { HallRooms.Changed -= OnRoomsChanged; HallRooms.HallSideFree = null; HallRooms.FloorFree = null; }
+            HallRooms = rooms;
+            if (HallRooms != null)
+            {
+                HallRooms.Changed += OnRoomsChanged;
+                HallRooms.HallSideFree = o => HallFloorFree(HallFrontOf(HallRooms, o), true, 0, o);
+                HallRooms.FloorFree = (cells, id) => HallFloorFree(cells, false, id);
+                HookHallStamp(HallRooms);
+            }
+            UpdateHallDoorBlocks();
+            Changed?.Invoke();
+        }
+
+        int _hallStamp;
+        bool _hallStampHooked;
+
+        /// <summary>ROOM-004: room status depends on the hall floor (a door onto it can be blocked by equipment or a hall room).</summary>
+        void HookHallStamp(RoomLayout rooms)
+        {
+            if (rooms != null) rooms.HallStamp = () => _hallStamp;
+            if (_hallStampHooked || Layout == null) return;
+            _hallStampHooked = true;
+            Layout.ItemAdded += _ => _hallStamp++;
+            Layout.ItemMoved += _ => _hallStamp++;
+            Layout.ItemRemoved += _ => _hallStamp++;
+        }
+
+        void OnRoomsChanged()
+        {
+            _hallStamp++;
+            UpdateHallDoorBlocks();
+            Changed?.Invoke();
+        }
+
+        /// <summary>ROOM-003: hall floor cells (0.5 m) kept free in front of a plot hall door on plot rows [y, y + length).</summary>
+        public GridRect HallDoorFront(int y, int length)
+        {
+            int y0 = 2 * y + (Rooms?.Plot.hallCellShift ?? 0), y1 = y0 + 2 * length;
+            y0 = Math.Max(0, y0); y1 = Math.Min(Layout.Depth, y1);
+            return y1 > y0 ? new GridRect(0, y0, Math.Min(Layout.Width, RoomLayout.HallDoorClearDepth * 2), y1 - y0) : default;
+        }
+
+        /// <summary>Hall floor cells (0.5 m) in front of a hall door of either layout (the side away from its room).</summary>
+        public GridRect HallFrontOf(RoomLayout layout, RoomOpening o)
+        {
+            if (layout == null || o == null) return default;
+            if (!layout.Plot.inHall) return HallDoorFront(o.Y, o.Length);
+            layout.RoomsOf(o, out var room, out _);
+            int d = RoomLayout.HallFloorDoorClearDepth * 2, len = o.Length * 2;
+            GridRect r;
+            if (o.Vertical)
+            {
+                bool roomWest = room != null && room.Contains(o.X - 1, o.Y);
+                r = new GridRect(roomWest ? o.X * 2 : o.X * 2 - d, o.Y * 2, d, len);
+            }
+            else
+            {
+                bool roomSouth = room != null && room.Contains(o.X, o.Y - 1);
+                r = new GridRect(o.X * 2, roomSouth ? o.Y * 2 : o.Y * 2 - d, len, d);
+            }
+            int x0 = Math.Max(0, r.x), y0 = Math.Max(0, r.y), x1 = Math.Min(Layout.Width, r.XMax), y1 = Math.Min(Layout.Depth, r.YMax);
+            return x1 > x0 && y1 > y0 ? new GridRect(x0, y0, x1 - x0, y1 - y0) : default;
+        }
+
+        /// <summary>Hall cells (0.5 m) a hall room stands on, as row strips.</summary>
+        static IEnumerable<GridRect> HallCells(Room r)
+        {
+            foreach (var s in r.Strips()) yield return new GridRect(s.x * 2, s.y * 2, s.w * 2, s.h * 2);
+        }
+
+        /// <summary>
+        /// Is this bit of hall floor free for a hall door's front (<paramref name="doorFront"/>) or a hall wall / room? No
+        /// equipment or table space, no fixed block; a door front also needs no hall room or wall across it.
+        /// </summary>
+        bool HallFloorFree(GridRect cells, bool doorFront, int roomId = 0, RoomOpening door = null)
+        {
+            if (cells.IsEmpty) return true;
+            if (Layout.OverlapsFixedBlock(cells)) return false;
+            if (doorFront)
+            {
+                if (!Layout.AreaFree(cells)) return false;
+                if (HallRooms != null)
+                {
+                    Room into = null;
+                    foreach (var r in HallRooms.Rooms)
+                        foreach (var c in HallCells(r))
+                            if (c.Overlaps(cells))
+                            {
+                                // A plot door may open into a room built in the hall, if that room has a way onto the hall.
+                                if (door != null || !PassesThrough(r, cells)) return false;
+                                into = r;
+                            }
+                    if (into != null && !HallRoomOpen(into)) return false;
+                    foreach (var w in HallRooms.Walls)
+                    {
+                        // The door's own wall line runs along its front: only walls across the front block it.
+                        if (door != null && w.Vertical == door.Vertical && (w.Vertical ? w.X == door.X : w.Y == door.Y)) continue;
+                        if (RoomLayout.LineCells(w.X, w.Y, w.Vertical).Overlaps(cells)) return false;
+                    }
+                }
+                return true;
+            }
+            // ROOM-004: walls and rooms may go in front of doors and across a table's space (the door stops counting, the
+            // table loses space and earnings); only the equipment itself is in the way.
+            return Layout.FootprintsFree(cells);
+        }
+
+        /// <summary>The whole door front lies inside this hall room, clear of its furniture.</summary>
+        static bool PassesThrough(Room r, GridRect cells)
+        {
+            for (int y = cells.y; y < cells.YMax; y++)
+                for (int x = cells.x; x < cells.XMax; x++)
+                    if (!r.Contains(x / 2, y / 2)) return false;
+            foreach (var it in r.Furniture.Items)
+            {
+                var ir = it.Rect;
+                if (new GridRect(ir.x + r.Rect.x * 2, ir.y + r.Rect.y * 2, ir.w, ir.h).Overlaps(cells)) return false;
+            }
+            return true;
+        }
+
+        /// <summary>A hall room that is built and has an unblocked door onto the hall floor.</summary>
+        bool HallRoomOpen(Room r)
+        {
+            if (!r.IsBuilt) return false;
+            foreach (var o in HallRooms.Openings)
+            {
+                if (!o.IsDoor || !HallRooms.LeadsToHall(o) || HallRooms.IsBlocked(o)) continue;
+                HallRooms.RoomsOf(o, out var a, out _);
+                if (a == r) return true;
+            }
+            return false;
+        }
+
+        /// <summary>Hall equipment can't go in front of hall doors or on rooms built in the hall.</summary>
+        void UpdateHallDoorBlocks()
+        {
+            var list = new List<GridRect>();
+            foreach (var lay in RoomLayouts)
+                foreach (var o in lay.Openings)
+                    if (o.IsDoor && lay.LeadsToHall(o)) { var r = HallFrontOf(lay, o); if (!r.IsEmpty) list.Add(r); }
+            if (HallRooms != null)
+            {
+                foreach (var r in HallRooms.Rooms) list.AddRange(HallCells(r));
+                foreach (var w in HallRooms.Walls)
+                {
+                    var c = RoomLayout.LineCells(w.X, w.Y, w.Vertical);
+                    int x0 = Math.Max(0, c.x), y0 = Math.Max(0, c.y), x1 = Math.Min(Layout.Width, c.XMax), y1 = Math.Min(Layout.Depth, c.YMax);
+                    if (x1 > x0 && y1 > y0) list.Add(new GridRect(x0, y0, x1 - x0, y1 - y0));
+                }
+            }
+            bool same = list.Count == Layout.ExtraBlocks.Count;
+            for (int i = 0; same && i < list.Count; i++) same = list[i].Equals(Layout.ExtraBlocks[i]);
+            if (!same) Layout.SetExtraBlocks(list);
+        }
+
+        /// <summary>Σ capacity (lockers, waiting places…) of the working rooms of a purpose, plot and hall.</summary>
+        public int RoomCapacity(RoomType purpose)
+        {
+            int n = 0;
+            foreach (var lay in RoomLayouts) n += lay.Capacity(purpose);
+            return n;
+        }
+
+        public bool HasWorkingRoom(RoomType purpose)
+        {
+            foreach (var lay in RoomLayouts) if (lay.HasWorking(purpose)) return true;
+            return false;
+        }
+
+        public int RoomCount(RoomType purpose)
+        {
+            int n = 0;
+            foreach (var lay in RoomLayouts) n += lay.Count(purpose);
+            return n;
+        }
+
+        /// <summary>What the club's rooms are missing (no hall door, no entrance).</summary>
+        public List<string> RoomProblems() => Rooms != null ? Rooms.ClubProblems() : new List<string>();
+
+        /// <summary>Visitors × this: few come while there is no finished reception.</summary>
+        public float ReceptionFactor => Rooms == null || HasWorkingRoom(RoomType.Reception) ? 1f : RoomRules.noReceptionVisitorFactor;
+
+        /// <summary>Visitors a day the reception can receive (unlimited without a plot).</summary>
+        public int ReceptionVisitorCap => Rooms == null ? int.MaxValue
+            : (int)Math.Floor(RoomCapacity(RoomType.Reception) * Math.Max(0f, RoomRules.visitorsPerWaitingPlace) + 1e-4);
+
+        int OpeningsRefund(List<RoomOpening> removed)
+        {
+            int sum = 0;
+            if (removed != null) foreach (var o in removed) sum += (int)Math.Floor(o.Paid * RoomRules.refund);
+            return sum;
+        }
+
+        static int ItemsRefund(List<PlacedItem> removed)
+        {
+            int sum = 0;
+            if (removed != null) foreach (var i in removed) sum += i.Definition.SellValueFor(i.ColorIndex);
+            return sum;
+        }
+
+        // ---------------------------------------------------------------- Walls (ROOM-004)
+
+        /// <summary>What building (or removing) a straight run of walls from grid point (x0, y0) to (x1, y1) does (null
+        /// without that zone).</summary>
+        public WallPlan PlanWalls(int x0, int y0, int x1, int y1, bool remove, bool inHall = false) => Zone(inHall)?.PlanWalls(x0, y0, x1, y1, remove);
+
+        /// <summary>Taking a room down: its own walls (null without that room).</summary>
+        public WallPlan PlanDemolishRoom(int roomId)
+        {
+            var zone = LayoutOf(roomId);
+            var room = zone?.Find(roomId);
+            return room == null ? null : zone.PlanDemolish(room);
+        }
+
+        /// <summary>Can this plan be carried out (rules, money)?</summary>
+        public bool CanApplyWalls(WallPlan plan, Ledger ledger, out string reason)
+        {
+            if (plan == null) { reason = "This hall has no building plot"; return false; }
+            if (!plan.Ok) { reason = RoomLayout.Describe(plan.Error); return false; }
+            int need = plan.Net;
+            if (need > 0 && (ledger == null || !ledger.CanAfford(need))) { reason = $"Need ${need - (ledger?.Money ?? 0):N0} more"; return false; }
+            reason = null;
+            return true;
+        }
+
+        /// <summary>Builds or removes the walls of a plan (made just now on this hall) and settles the money.</summary>
+        public bool TryApplyWalls(WallPlan plan, bool inHall, Ledger ledger, out string reason)
+        {
+            if (!CanApplyWalls(plan, ledger, out reason)) return false;
+            var zone = Zone(inHall);
+            if (zone == null || !zone.ApplyWalls(plan)) { reason = "The layout changed; try again"; return false; }
+            int metres = plan.Segments.Count;
+            if (plan.Cost > 0) ledger.TrySpend(plan.Cost, $"Built {metres} m of wall ({DisplayName})", FinanceCategory.Construction);
+            if (plan.Refund > 0) ledger.Add(plan.Refund, plan.Remove ? $"Took down {metres} m of wall ({DisplayName})" : $"Furniture / doors removed ({DisplayName})", FinanceCategory.Sales);
+            return true;
+        }
+
+        /// <summary>Builds (or removes) a straight run of walls.</summary>
+        public bool TryWalls(int x0, int y0, int x1, int y1, bool remove, Ledger ledger, out WallPlan plan, out string reason, bool inHall = false)
+        {
+            plan = PlanWalls(x0, y0, x1, y1, remove, inHall);
+            return TryApplyWalls(plan, inHall, ledger, out reason);
+        }
+
+        public bool CanDemolishRoom(int roomId, out string reason)
+        {
+            var plan = PlanDemolishRoom(roomId);
+            if (plan == null) { reason = "No such room"; return false; }
+            reason = plan.Ok ? null : plan.Error == WallError.NoWall ? "Its walls are shared with other rooms: take single walls down instead" : RoomLayout.Describe(plan.Error);
+            return plan.Ok;
+        }
+
+        /// <summary>Takes down a room's own walls. <paramref name="refund"/>: money back.</summary>
+        public bool TryDemolishRoom(int roomId, Ledger ledger, out int refund, out string reason)
+        {
+            refund = 0;
+            if (!CanDemolishRoom(roomId, out reason)) return false;
+            var plan = PlanDemolishRoom(roomId);
+            if (!TryApplyWalls(plan, roomId > RoomLayout.HallIdBase, ledger, out reason)) return false;
+            refund = plan.Refund;
+            return true;
+        }
+
+        // ---------------------------------------------------------------- Room design (ROOM-002)
+
+        /// <summary>Can a door, street door, window or hall door go on this wall line of the plot (or the hall floor)?</summary>
+        public bool CanPlaceOpening(OpeningKind kind, int x, int y, bool vertical, Ledger ledger, out int price, out string reason, bool inHall = false)
+        {
+            price = RoomRules.OpeningPrice(kind);
+            var zone = Zone(inHall);
+            if (zone == null) { reason = "This hall has no building plot"; return false; }
+            var e = zone.CheckOpening(kind, x, y, vertical, out _, out _);
+            if (e != OpeningError.None) { reason = RoomLayout.Describe(e); return false; }
+            if (ledger == null || !ledger.CanAfford(price)) { reason = $"Need ${price - (ledger?.Money ?? 0):N0} more"; return false; }
+            reason = null;
+            return true;
+        }
+
+        public bool TryPlaceOpening(OpeningKind kind, int x, int y, bool vertical, Ledger ledger, out RoomOpening opening, out string reason, bool inHall = false)
+        {
+            opening = null;
+            if (!CanPlaceOpening(kind, x, y, vertical, ledger, out int price, out reason, inHall)) return false;
+            string what = RoomLayout.OpeningName(kind);
+            if (price > 0 && !ledger.TrySpend(price, $"Fitted a {what} ({DisplayName})", FinanceCategory.Construction)) { reason = "Not enough money"; return false; }
+            opening = Zone(inHall).AddOpening(kind, x, y, vertical, price);
+            return true;
+        }
+
+        public int OpeningRefund(RoomOpening o) => o == null ? 0 : (int)Math.Floor(o.Paid * RoomRules.refund);
+
+        public bool TryRemoveOpening(int openingId, Ledger ledger, out int refund)
+        {
+            refund = 0;
+            var zone = LayoutOf(openingId);
+            var o = zone?.FindOpening(openingId);
+            if (o == null) return false;
+            refund = OpeningRefund(o);
+            zone.RemoveOpening(openingId);
+            if (refund > 0) ledger.Add(refund, $"Removed a {RoomLayout.OpeningName(o.Kind)} ({DisplayName})", FinanceCategory.Sales);
+            return true;
+        }
+
+        /// <summary>Name plate: purpose (a non-shell room type, or Room = none) and an optional own name (2–24 characters).</summary>
+        public bool CanSetRoomPlate(int roomId, RoomType purpose, string name, out string reason)
+        {
+            var room = FindRoom(roomId);
+            if (room == null) { reason = "No such room"; return false; }
+            var def = RoomRules.Find(purpose);
+            if (def == null || (def.shell && purpose != RoomType.Room && purpose != RoomType.Corridor)) { reason = "Unknown purpose"; return false; }
+            if (purpose == RoomType.Reception && LayoutOf(roomId).Plot.inHall) { reason = "The reception needs a street door: build it on the plot"; return false; }
+            if (Level < def.minHallLevel) { reason = $"Requires hall level {def.minHallLevel}"; return false; }
+            if (def.maxCount > 0 && room.Purpose != purpose && RoomCount(purpose) >= def.maxCount)
+            { reason = def.maxCount == 1 ? $"The club has a {def.displayName.ToLowerInvariant()} already" : $"At most {def.maxCount} of these"; return false; }
+            if (!string.IsNullOrWhiteSpace(name) && ClubNames.Clean(name) == null) { reason = $"Names need {ClubNames.MinLength}–{ClubNames.MaxLength} characters"; return false; }
+            reason = null;
+            return true;
+        }
+
+        public bool TrySetRoomPlate(int roomId, RoomType purpose, string name, out string reason)
+        {
+            if (!CanSetRoomPlate(roomId, purpose, name, out reason)) return false;
+            LayoutOf(roomId).SetPurpose(FindRoom(roomId), purpose, string.IsNullOrWhiteSpace(name) ? null : ClubNames.Clean(name));
+            return true;
+        }
+
+        /// <summary>Laying a new floor costs its price per m² (taking it up is free); wall colours are free.</summary>
+        public int FloorPrice(Room room, int floor) => room == null || room.Floor == floor ? 0 : RoomRules.Floor(floor).pricePerM2 * room.Area;
+
+        public bool TrySetRoomFinish(int roomId, int floor, int wall, Ledger ledger, out string reason)
+        {
+            var room = FindRoom(roomId);
+            if (room == null) { reason = "No such room"; return false; }
+            int floors = Math.Max(1, RoomRules.floors?.Count ?? 1);
+            floor = Math.Max(0, Math.Min(floor, floors - 1));
+            wall = Math.Max(0, Math.Min(wall, Math.Max(1, RoomRules.wallColours) - 1));
+            int price = FloorPrice(room, floor);
+            if (price > 0 && (ledger == null || !ledger.CanAfford(price))) { reason = $"Need ${price - (ledger?.Money ?? 0):N0} more"; return false; }
+            if (price > 0) ledger.TrySpend(price, $"New floor: {RoomRules.Floor(floor).name.ToLowerInvariant()} ({DisplayName})", FinanceCategory.Construction);
+            LayoutOf(roomId).SetFinish(room, floor, wall);
+            reason = null;
+            return true;
+        }
+
+        /// <summary>Can this room item go at (x, y, rotation) in the room's 0.5 m grid (rules, money)?</summary>
+        public bool CanPlaceRoomItem(int roomId, EquipmentDefinition def, int x, int y, int rotation, Ledger ledger, out string reason, int colour = 0)
+        {
+            var room = FindRoom(roomId);
+            if (room == null) { reason = "No such room"; return false; }
+            if (def == null || !def.IsRoomItem) { reason = "Not a room item"; return false; }
+            if (Level < def.minHallLevel) { reason = $"Requires hall level {def.minHallLevel}"; return false; }
+            var e = LayoutOf(roomId).CheckItem(room, def, x, y, rotation);
+            if (e != PlacementError.None) { reason = RoomLayout.DescribeItem(e); return false; }
+            int price = def.PriceFor(colour);
+            if (ledger == null || !ledger.CanAfford(price)) { reason = $"Need ${price - (ledger?.Money ?? 0):N0} more"; return false; }
+            reason = null;
+            return true;
+        }
+
+        public bool TryPlaceRoomItem(int roomId, EquipmentDefinition def, int x, int y, int rotation, Ledger ledger, out PlacedItem item, out string reason, int colour = 0)
+        {
+            item = null;
+            if (!CanPlaceRoomItem(roomId, def, x, y, rotation, ledger, out reason, colour)) return false;
+            if (!ledger.TrySpend(def.PriceFor(colour), $"Bought {def.displayName.ToLowerInvariant()} ({DisplayName})", FinanceCategory.Equipment)) { reason = "Not enough money"; return false; }
+            item = LayoutOf(roomId).PlaceItem(FindRoom(roomId), def, x, y, rotation, colour);
+            return true;
+        }
+
+        public bool TryMoveRoomItem(int roomId, int itemId, int x, int y, int rotation, out string reason)
+        {
+            var zone = LayoutOf(roomId);
+            var room = zone?.Find(roomId);
+            var item = room?.Furniture.Find(itemId);
+            if (item == null) { reason = "No such item"; return false; }
+            var e = zone.CheckItem(room, item.Definition, x, y, rotation, itemId);
+            if (e != PlacementError.None) { reason = RoomLayout.DescribeItem(e); return false; }
+            reason = null;
+            return zone.MoveItem(room, itemId, x, y, rotation);
+        }
+
+        public bool TrySellRoomItem(int roomId, int itemId, Ledger ledger, out int refund)
+        {
+            refund = 0;
+            var zone = LayoutOf(roomId);
+            var room = zone?.Find(roomId);
+            if (room == null || !zone.RemoveItem(room, itemId, out var item)) return false;
+            refund = item.Definition.SellValueFor(item.ColorIndex);
+            if (refund > 0) ledger.Add(refund, $"Sold {item.Definition.displayName.ToLowerInvariant()} ({DisplayName})", FinanceCategory.Sales);
+            return true;
+        }
+
         // ---------------------------------------------------------------- Daily tick
 
         /// <summary>
@@ -508,6 +974,11 @@ namespace Trainoro.Simulation
             {
                 UpgradeDaysLeft--;
                 if (UpgradeDaysLeft <= 0) CompleteUpgrade();
+            }
+            foreach (var lay in RoomLayouts)
+            {
+                var finished = lay.AdvanceDay();
+                if (finished != null) foreach (var r in finished) RoomFinished?.Invoke(r);
             }
 
             var rules = Rules;
@@ -547,8 +1018,9 @@ namespace Trainoro.Simulation
 
             // LOC-001: drop-ins come from the locality's interested people who aren't members yet (a full locality sends none).
             int visitorRoom = PotentialMembers == int.MaxValue ? cap - Members : Math.Min(cap - Members, Math.Max(0, PotentialMembers - Members));
-            int visitors = Happiness.Visitors(visitorRoom, Current.visitorDemand * Effects.visitorMultiplier * rules.visitorFill, VisitorHappiness, VisitPrice, FairVisitPrice);
+            int visitors = Happiness.Visitors(visitorRoom, Current.visitorDemand * Effects.visitorMultiplier * rules.visitorFill * ReceptionFactor, VisitorHappiness, VisitPrice, FairVisitPrice);
             visitors = Math.Min(visitors, Happiness.VisitorCap(Members, rules)); // HAP-004: drop-ins come where people play
+            visitors = Math.Min(visitors, ReceptionVisitorCap);
             int converted = Happiness.Conversions(visitors, VisitorHappiness, limit - Members, rules);
             int memberIncome = Members * MemberFee;   // new sign-ups pay from tomorrow; today they paid a visit
             Members += converted;
@@ -558,10 +1030,12 @@ namespace Trainoro.Simulation
             LastDayLeft = left;
             LastDayVisitors = visitors;
             LastDayIncome = memberIncome + visitIncome;
-            LastDayUpkeep = Current.upkeepPerDay;
+            int roomUpkeep = RoomUpkeep;
+            LastDayUpkeep = UpkeepPerDay + roomUpkeep;
             ledger.Add(memberIncome, $"{DisplayName} membership fees", FinanceCategory.MemberFees);
             if (visitIncome != 0) ledger.Add(visitIncome, $"{DisplayName} visitors", FinanceCategory.Visitors);
-            ledger.Add(-LastDayUpkeep, $"{DisplayName} upkeep", FinanceCategory.Upkeep);
+            ledger.Add(-UpkeepPerDay, $"{DisplayName} upkeep", FinanceCategory.Upkeep);
+            if (roomUpkeep != 0) ledger.Add(-roomUpkeep, $"{DisplayName} rooms upkeep", FinanceCategory.Upkeep);
             if (Tenure == HallTenure.Rented && RentPerDay > 0) ledger.Add(-RentPerDay, $"{DisplayName} rent", FinanceCategory.Rent);
             LastDayMaintenance = WearAndRepair();
             if (LastDayMaintenance != 0) ledger.Add(-LastDayMaintenance, $"{DisplayName} maintenance", FinanceCategory.Maintenance);
@@ -593,12 +1067,15 @@ namespace Trainoro.Simulation
                 hasLayout = true,
                 nextItemId = Layout.NextId,
                 localityId = LocalityId,
+                size = Size == HallSize.Medium ? null : Size.ToString(),
                 hallName = HallName,
                 rented = Tenure == HallTenure.Rented,
                 rentPerDay = RentPerDay,
                 value = Value,
                 noticeEndDay = NoticeEndDay,
             };
+            if (Rooms != null) { data.hasRooms = true; data.rooms = Rooms.ToSaveData(); }
+            if (HallRooms != null) data.hallRooms = HallRooms.ToSaveData();
             foreach (var i in Layout.Items)
             {
                 var s = new PlacedItemSaveData { id = i.Id, equipmentId = i.Definition.id, x = i.X, y = i.Y, rotation = i.Rotation, colorIndex = i.ColorIndex, condition = i.Condition };
@@ -626,7 +1103,7 @@ namespace Trainoro.Simulation
                 {
                     foreach (var s in data.items)
                     {
-                        var def = equipmentLookup?.Invoke(s.equipmentId);
+                        var def = equipmentLookup?.Invoke(s.equipmentId) ?? RoomRules.FindItem(s.equipmentId); // ROOM-003: room items on the hall floor
                         if (def == null) { warnings.Add($"{Id}: unknown equipment '{s.equipmentId}' skipped."); continue; }
                         if (!Layout.TryRestore(s.id, def, s.x, s.y, s.rotation, s.colorIndex, out var error))
                             warnings.Add($"{Id}: {def.displayName} #{s.id} could not be placed ({error}); skipped.");
@@ -663,6 +1140,8 @@ namespace Trainoro.Simulation
             RentPerDay = Math.Max(0, data.rentPerDay);
             Value = Math.Max(0, data.value);
             NoticeEndDay = data.noticeEndDay;
+            if (Rooms != null && data.hasRooms && data.rooms != null) Rooms.Restore(data.rooms, warnings, Id); // older saves keep the starter rooms
+            if (HallRooms != null && data.hallRooms != null && data.hallRooms.designed) HallRooms.Restore(data.hallRooms, warnings, Id); // ROOM-003
             Changed?.Invoke();
         }
 

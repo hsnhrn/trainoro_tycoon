@@ -30,6 +30,8 @@ namespace Trainoro
         public EquipmentCatalog catalog;
         [Tooltip("Staff, squad and reputation rules. Defaults apply if empty.")]
         public ClubDefinition club;
+        [Tooltip("LOC-001 phase B: the site scene of each locality and hall size.")]
+        public HallSiteCatalog sites;
         [Tooltip("Tutorial goals with small cash rewards.")]
         [SerializeField] bool goalsEnabled = true;
 
@@ -80,6 +82,15 @@ namespace Trainoro
             if (Simulation.Facilities.Count == 0)
                 Debug.LogWarning("[Trainoro] No facilities in scene; the club will not earn money.", this);
 
+            // LOC-001: bought / rented halls are empty copies of the first hall (phase A: Medium only). Set before
+            // loading so saved extra halls come back.
+            var firstView = FirstBoundView();
+            if (firstView != null) Simulation.HallFactory = (id, size, locality) =>
+            {
+                var site = sites != null ? sites.Find(locality, size) : null;
+                return site != null ? site.CreateEmptyState(id, firstView.definition) : firstView.CreateEmptyState(id);
+            };
+
             LoadedSave = loadOnStart && Load();
             if (!LoadedSave) Simulation.EnsureStarted();
             Simulation.GoalsEnabled = goalsEnabled;
@@ -87,8 +98,10 @@ namespace Trainoro
             Simulation.CheckGoals();
 
             Simulation.DayAdvanced += OnDayAdvanced;
+            Simulation.HallsChanged += OnHallsChanged;
 
             var mainHall = FirstBoundView();
+            _mainView = mainHall;
             if (ui == null) ui = FindFirstObjectByType<TrainingHallUI>();
             if (build == null) build = FindFirstObjectByType<BuildModeController>();
             if (buildUI == null) buildUI = FindFirstObjectByType<BuildUI>();
@@ -105,7 +118,16 @@ namespace Trainoro
             if (clubUI == null) clubUI = FindFirstObjectByType<ClubUI>();
             if (clubUI == null && ui != null) clubUI = ui.gameObject.AddComponent<ClubUI>(); // code-built panel, no scene edit needed
             if (clubUI != null) { clubUI.life = life; clubUI.buildUI = buildUI; clubUI.Bind(Simulation, ui); }
-            if (ui != null) ui.life = life;
+            if (ui != null) { ui.life = life; ui.showHall = ShowHall; }
+            if (mainHall != null)
+            {
+                _stage = gameObject.AddComponent<HallStage>();
+                _stage.Init(Simulation, mainHall, sites);
+                if (ui != null) _stage.HallShown += ui.OnHallShown;
+                if (buildUI != null) _stage.HallShown += buildUI.OnHallShown;
+                if (build != null) _stage.HallShown += build.OnHallShown;
+                if (life != null) _stage.HallShown += life.OnHallShown;
+            }
             if (ui != null) ui.club = clubUI;
             var quality = GetComponent<GraphicsQuality>();
             if (quality == null) quality = gameObject.AddComponent<GraphicsQuality>(); // applies the saved tier
@@ -135,7 +157,35 @@ namespace Trainoro
 
         void OnDestroy()
         {
-            if (Simulation != null) Simulation.DayAdvanced -= OnDayAdvanced;
+            if (Simulation == null) return;
+            Simulation.DayAdvanced -= OnDayAdvanced;
+            Simulation.HallsChanged -= OnHallsChanged;
+        }
+
+        // ---------------------------------------------------------------- Active hall (LOC-001)
+
+        /// <summary>The hall drawn in 3D (SHOP, EDIT HALL, the hall panel and the people act on it).</summary>
+        public FacilityState ActiveHall => _stage != null ? _stage.Hall : Simulation?.MainFacility;
+
+        TrainingHallView _mainView;
+        HallStage _stage;
+
+        /// <summary>Shows another of the club's halls: one view draws the active hall, the others are only simulated.</summary>
+        public void ShowHall(FacilityState hall)
+        {
+            if (_stage == null || hall == null || hall == _stage.Hall) return;
+            if (!Simulation.TryGetFacility(hall.Id, out _)) return;
+            if (build != null && build.IsActive) build.SetActive(false);
+            if (buildUI != null && buildUI.ShopOpen) buildUI.SetShopOpen(false);
+            _stage.Show(hall);
+        }
+
+        /// <summary>The shown hall was sold or closed: go back to the first hall.</summary>
+        void OnHallsChanged()
+        {
+            var shown = _stage != null ? _stage.Hall : null;
+            if (shown == null) return;
+            if (!Simulation.TryGetFacility(shown.Id, out var f) || f != shown) ShowHall(Simulation.MainFacility);
         }
 
         void Update()

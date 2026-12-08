@@ -102,6 +102,50 @@ namespace Trainoro.Simulation
 
         public void Block(GridRect area) => _blocked.Add(area);
 
+        readonly List<GridRect> _extraBlocked = new List<GridRect>();
+
+        /// <summary>ROOM-003: areas kept free that change at runtime (the floor in front of the hall doors). Replaces the
+        /// previous set; tables' space is recomputed.</summary>
+        public void SetExtraBlocks(IEnumerable<GridRect> areas)
+        {
+            _extraBlocked.Clear();
+            if (areas != null) _extraBlocked.AddRange(areas);
+            RecomputeSpace();
+        }
+
+        public IReadOnlyList<GridRect> ExtraBlocks => _extraBlocked;
+
+        /// <summary>Overlaps a fixed blocked area (not the runtime ones).</summary>
+        public bool OverlapsFixedBlock(GridRect r)
+        {
+            foreach (var b in _blocked) if (r.Overlaps(b)) return true;
+            return false;
+        }
+
+        bool IsBlocked(GridRect r, bool extra = true)
+        {
+            foreach (var b in _blocked) if (r.Overlaps(b)) return true;
+            if (extra) foreach (var b in _extraBlocked) if (r.Overlaps(b)) return true;
+            return false;
+        }
+
+        /// <summary>No item and no table's play zone on this area (blocked areas don't count).</summary>
+        public bool AreaFree(GridRect area)
+        {
+            foreach (var i in _items)
+                if (area.Overlaps(i.Rect) || area.Overlaps(i.MinZone)) return false;
+            return true;
+        }
+
+        /// <summary>No item's footprint in the area (tables' play space allowed). Walls and rooms may cut into a table's
+        /// space: the table just loses space (and earnings) then.</summary>
+        public bool FootprintsFree(GridRect area)
+        {
+            foreach (var i in _items)
+                if (area.Overlaps(i.Rect)) return false;
+            return true;
+        }
+
         public int TableCount
         {
             get
@@ -123,13 +167,14 @@ namespace Trainoro.Simulation
             Check(def.RectAt(x, y, rotation), def.MinZoneAt(x, y, rotation), ignoreId);
 
         /// <summary>Checks a physical footprint with an optional play zone (empty rect = none).</summary>
-        public PlacementError Check(GridRect rect, GridRect zone = default, int ignoreId = 0)
+        public PlacementError Check(GridRect rect, GridRect zone = default, int ignoreId = 0) => Check(rect, zone, ignoreId, true);
+
+        PlacementError Check(GridRect rect, GridRect zone, int ignoreId, bool extraBlocks)
         {
             bool hasZone = !zone.IsEmpty;
             if (!rect.IsInside(Width, Depth)) return PlacementError.OutOfBounds;
             if (hasZone && !zone.IsInside(Width, Depth)) return PlacementError.OutOfBounds;
-            foreach (var b in _blocked)
-                if (rect.Overlaps(b) || zone.Overlaps(b)) return PlacementError.Blocked;
+            if (IsBlocked(rect, extraBlocks) || hasZone && IsBlocked(zone, extraBlocks)) return PlacementError.Blocked;
 
             foreach (var i in _items)
             {
@@ -149,7 +194,7 @@ namespace Trainoro.Simulation
             {
                 case PlacementError.None: return null;
                 case PlacementError.OutOfBounds: return "Doesn't fit inside the hall";
-                case PlacementError.Blocked: return "Keep the entrance clear";
+                case PlacementError.Blocked: return "In the way: keep the entrance, door fronts and rooms clear";
                 case PlacementError.Overlaps: return "Overlaps another item";
                 case PlacementError.InPlayZone: return "Too cramped: tables need at least their small play zone free";
                 default: return "Item not found";
@@ -286,7 +331,7 @@ namespace Trainoro.Simulation
         bool ZoneIsClear(GridRect zone, SpaceTier tier, int selfId, int ignoreId, Extra extra)
         {
             if (!zone.IsInside(Width, Depth)) return false;
-            foreach (var b in _blocked) if (zone.Overlaps(b)) return false;
+            if (IsBlocked(zone)) return false;
             foreach (var i in _items)
             {
                 if (i.Id == selfId || i.Id == ignoreId) continue;
@@ -330,7 +375,8 @@ namespace Trainoro.Simulation
         {
             rotation = NormalizeRotation(rotation);
             if (id <= 0 || Find(id) != null) { error = PlacementError.UnknownItem; return false; }
-            error = Check(def, x, y, rotation);
+            // Runtime blocks (door fronts, hall rooms and walls) may legally cover a saved table's space: keep the table.
+            error = Check(def.RectAt(x, y, rotation), def.MinZoneAt(x, y, rotation), 0, false);
             if (error != PlacementError.None) return false;
             var item = new PlacedItem(id, def, x, y, rotation, ClampColor(def, colorIndex));
             _items.Add(item);

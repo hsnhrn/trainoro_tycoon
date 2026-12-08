@@ -76,6 +76,14 @@ Grow the club from one hall into a network of halls across the region. Each loca
   - **Tests:** 12 new EditMode tests (`LocationTests`), 227/227 total.
   - **Balance:** a small-town hall pays back in 79 days; a second village hall doesn't (visitors now capped by the locality).
   - **Not yet in the game:** no UI, and the bootstrap doesn't set a hall factory yet. Next: A2, the REGION window, hall switcher and 3D rebinding.
+- 2026-12-05 **Phase A2 (UI and 3D) done** (DR-033, A2 section).
+  - **REGION** (top bar) → Region tab in CLUB: your halls (Show, Sell / Give notice, second tap confirms), localities (people, your members / potential, rivals, fees and prices, reputation lock), a page per locality with Buy and Rent.
+  - **Hall switcher:** the top-bar hall button shows the shown hall's name; with several halls it opens a list. One hall view re-binds to the shown hall (items, SHOP, EDIT HALL, hall panel, people); the other halls keep running in the simulation.
+  - **Staff:** each coach's hall and morale; Move → send to another hall (lend) or home. Toasts when a coach gets unhappy, stays or quits, and when a rented hall closes.
+  - **Verified (Play Mode, copy of the user's save, restored):** bought Chapel Hall in Millbrook (shown empty, no people); switched with the hall list and back (17 items and people return); lent a coach (morale 80 → 65, home hall −5); save → reload kept both halls and the lent coach; sold the shown hall with two taps (+$21,000, view back to the first hall, coach back home); screenshots of every screen; 0 game errors. EditMode 261/261.
+  - **Not verified yet:** placing tables in a bought hall through SHOP and members joining there in Play Mode (the simulation side is unit-tested); renting and notice in Play Mode (unit-tested); the phone (A3).
+- 2026-12-05 **Phase B steps 1–2 done** (DR-038): hall sizes (Small / Medium / Large, priced and upkept by size, saved), one additive site scene per (locality, size) shown by `HallStage`, first site Millbrook Medium built and baked. Verified in Play Mode (rent → site loads, tables, members, people walk in, switch home and back). Next: the other 9 sites (village Small/Medium, small town Small, suburb, university town, city Medium/Large), then a bake and draw-call check per site, then ART-006 for Codex.
+- 2026-12-05 **Phase B steps 3–5 done:** all 10 sites built (`SiteBuilder`, 5 themes × 2 sizes: village hall, town brick hall, suburban leisure centre, campus gym, city warehouse, each with its own landscape) and baked (Small 2 × 256², Medium 3 × 256², Large 1 × 512²). Play Mode: every site loads; site-to-site switching clean after `HallStage` hides the old site first. Draw calls 75–104 per empty site (*measured in the editor*). Next: the user's look, then ART-006 (Codex art for the sites).
 
 ## Phasing (each phase playable)
 | Phase | Content | Owner |
@@ -94,7 +102,7 @@ Grow the club from one hall into a network of halls across the region. Each loca
 - [ ] AC1: Potential members per locality = population × interest × share; joins stop at the potential.
 - [ ] AC2: A listing can be bought only with enough money; it adds a working hall (tables via SHOP, members join from that locality).
 - [ ] AC3: Money, reputation, squad and sponsors are club-wide; reputation counts all halls.
-- [ ] AC4: The hall switcher shows one hall at a time; SHOP, EDIT and the panel act on the active hall; the phone frame rate stays at the baseline.
+- [ ] AC4: The hall switcher shows one hall at a time; SHOP, EDIT and the panel act on the active hall; the phone frame rate stays at the baseline. *(Switcher done 2026-12-05; SHOP in a bought hall and the phone still to check.)*
 - [ ] AC5: Balance: a second hall in a fitting locality pays for itself in about 60–120 days; a hall in a saturated or overpriced locality doesn't.
 - [ ] AC6: Save v9 round trip; v8 migrates to home locality + one hall, playing as before.
 - [ ] AC7: Coach lending: the giving hall loses the bonus and gets −5 for 7 days; morale −15 per move, −1/day away, +2/day settled at home; below 40 → 80 % effect and +20 % at renewal; below 20 → warning, then the coach leaves after 14 days unless morale recovers.

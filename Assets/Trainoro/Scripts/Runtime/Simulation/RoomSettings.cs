@@ -1,0 +1,187 @@
+using System;
+using System.Collections.Generic;
+using UnityEngine;
+
+namespace Trainoro.Simulation
+{
+    /// <summary>
+    /// ROOM-001/002: what is built on a hall's plot. <see cref="Room"/> and <see cref="Corridor"/> are the shells the player
+    /// builds; the others are purposes a room gets on its name plate (Corridor is both). Saved by name; append only.
+    /// </summary>
+    public enum RoomType { Corridor = 0, Reception = 1, Changing = 2, Gym = 3, Cafe = 4, Physio = 5, Office = 6, Storage = 7, TournamentHall = 8, Room = 9 }
+
+    /// <summary>ROOM-002: kinds of opening in a room wall.</summary>
+    public enum OpeningKind { Door = 0, StreetDoor = 1, Window = 2, HallDoor = 3 }
+
+    /// <summary>ROOM-002: a floor the player can lay in a room.</summary>
+    [Serializable]
+    public class FloorFinish
+    {
+        public string name = "Concrete";
+        public int pricePerM2;
+    }
+
+    /// <summary>Price, size limits, upkeep and capacity of one room type.</summary>
+    [Serializable]
+    public class RoomTypeDef
+    {
+        public RoomType type;
+        public string displayName = "Room";
+        [TextArea] public string description;
+        [Tooltip("Shortest side in metres (1 m plot cells).")]
+        public int minSide = 3;
+        public int minArea = 9;
+        [Tooltip("0 = as many as fit.")]
+        public int maxCount;
+        public int minHallLevel = 1;
+        public int basePrice = 500;
+        public int pricePerM2 = 40;
+        [Tooltip("Daily upkeep per m² once built.")]
+        public float upkeepPerM2 = 0.2f;
+        [Tooltip("m² built per day (a new room is ready after ceil(area / this) days; 0 = at once).")]
+        public float m2PerBuildDay = 25f;
+        [Tooltip("m² per capacity unit (locker, waiting place, machine, seat…); 0 = no capacity.")]
+        public float m2PerUnit;
+        public string unitName = "";
+        [Tooltip("Wall height in metres (the tournament hall is taller).")]
+        public float height = 3.2f;
+
+        [Header("Purpose (ROOM-002)")]
+        [Tooltip("A shell the player builds (Room, Corridor); the others are purposes on a name plate.")]
+        public bool shell;
+        [Tooltip("Furniture the room needs before it works (None = nothing).")]
+        public RoomRole requiredRole;
+        [Tooltip("Furniture whose places are this purpose's capacity (None = none).")]
+        public RoomRole capacityRole;
+
+        public int Capacity(int area) => m2PerUnit > 0f ? (int)Math.Floor(area / m2PerUnit + 1e-4) : 0;
+        public int Price(int area) => basePrice + pricePerM2 * Math.Max(0, area);
+        public int BuildDays(int area) => m2PerBuildDay > 0f ? (int)Math.Ceiling(area / m2PerBuildDay - 1e-4) : 0;
+    }
+
+    /// <summary>ROOM-001: the room catalogue and how rooms act on the hall (lives on <see cref="FacilityDefinition"/>).</summary>
+    [Serializable]
+    public class RoomSettings
+    {
+        public List<RoomTypeDef> types = Defaults();
+
+        [Header("Refunds and changes")]
+        [Range(0f, 1f), Tooltip("Share of the paid price returned when a room is demolished or made smaller.")]
+        public float refund = 0.5f;
+        [Range(0f, 1f), Tooltip("Share of the room's price paid to move it (rebuilding the walls).")]
+        public float moveCost = 0.25f;
+
+        [Header("Changing room")]
+        [Tooltip("Share of members changing at the busiest time: lockers needed = members × this.")]
+        public float changingPeakShare = 0.25f;
+        [Tooltip("Member-target points lost without any changing room (less when it is only too small).")]
+        public float changingPenalty = 20f;
+        [Tooltip("ROOM-003: locker banks on the hall floor with no working changing room: at least this share of the penalty stays.")]
+        public float hallLockerPenaltyFloor = 0.5f;
+
+        [Header("Reception")]
+        [Tooltip("Visitors × this while the hall has no finished reception.")]
+        public float noReceptionVisitorFactor = 0.4f;
+        [Tooltip("Drop-in visitors a day per waiting place at the reception (a small foyer limits a busy club).")]
+        public float visitorsPerWaitingPlace = 10f;
+
+        [Header("Room items, floors, doors and windows (ROOM-002)")]
+        [Tooltip("Furniture the player can put in rooms (EquipmentDefinitions of category Room).")]
+        public List<EquipmentDefinition> furniture = new List<EquipmentDefinition>();
+        [Tooltip("Floors a room can get; the first is what a new room has.")]
+        public List<FloorFinish> floors = DefaultFloors();
+        [Tooltip("Number of wall colours (the swatches live in the room kit).")]
+        public int wallColours = 8;
+        public int doorPrice = 300;
+        public int streetDoorPrice = 900;
+        public int windowPrice = 400;
+        [UnityEngine.Tooltip("ROOM-003: a 2 m double door in the hall's wall, from a room into the hall.")]
+        public int hallDoorPrice = 600;
+
+        [Header("Walls (ROOM-004)")]
+        [Tooltip("Price of 1 m of wall.")]
+        public int wallPricePerM = 60;
+        [Tooltip("Metres of wall built per day (a run takes at least a day).")]
+        public float wallMetresPerDay = 8f;
+        [Tooltip("Price per m² of floor when walls close a new room (removing gives back the refund share).")]
+        public int floorPricePerM2 = 30;
+        [Tooltip("Closed spaces smaller than this (m²) are not rooms.")]
+        public int minRoomArea = 2;
+
+        public EquipmentDefinition FindItem(string id)
+        {
+            if (furniture != null) foreach (var d in furniture) if (d != null && d.id == id) return d;
+            return null;
+        }
+
+        /// <summary>ROOM-003: can this room item also stand on the hall floor (bought in the hall's shop)? Not the reception
+        /// desk (it belongs to a reception) and nothing hung on a wall.</summary>
+        public static bool FitsHallFloor(EquipmentDefinition d) =>
+            d != null && d.IsRoomItem && !d.onWall && d.roomRole != RoomRole.ReceptionDesk;
+
+        /// <summary>The room items the hall's shop sells.</summary>
+        public IEnumerable<EquipmentDefinition> HallFloorItems()
+        {
+            if (furniture != null) foreach (var d in furniture) if (FitsHallFloor(d)) yield return d;
+        }
+
+        public EquipmentDefinition FirstItem(RoomRole role)
+        {
+            if (furniture != null) foreach (var d in furniture) if (d != null && d.roomRole == role) return d;
+            return null;
+        }
+
+        public FloorFinish Floor(int index) =>
+            floors != null && floors.Count > 0 ? floors[Math.Max(0, Math.Min(index, floors.Count - 1))] : new FloorFinish();
+
+        public int OpeningPrice(OpeningKind kind) => kind == OpeningKind.StreetDoor ? streetDoorPrice : kind == OpeningKind.Window ? windowPrice
+            : kind == OpeningKind.HallDoor ? hallDoorPrice : doorPrice;
+
+        /// <summary>Purposes a room can get on its name plate.</summary>
+        public IEnumerable<RoomTypeDef> Purposes()
+        {
+            foreach (var d in All()) if (!d.shell) yield return d;
+        }
+
+        public static List<FloorFinish> DefaultFloors() => new List<FloorFinish>
+        {
+            new FloorFinish { name = "Concrete", pricePerM2 = 0 },
+            new FloorFinish { name = "Tiles", pricePerM2 = 25 },
+            new FloorFinish { name = "Sports vinyl", pricePerM2 = 30 },
+            new FloorFinish { name = "Wood", pricePerM2 = 40 },
+            new FloorFinish { name = "Carpet", pricePerM2 = 20 },
+        };
+
+        public RoomTypeDef Find(RoomType type)
+        {
+            if (types != null) foreach (var t in types) if (t != null && t.type == type) return t;
+            // A type added after the asset was saved: use its code default.
+            foreach (var t in _defaults ?? (_defaults = Defaults())) if (t.type == type) return t;
+            return null;
+        }
+
+        /// <summary>Every type the player can build (asset entries first, then newer code defaults).</summary>
+        public IEnumerable<RoomTypeDef> All()
+        {
+            foreach (RoomType type in Enum.GetValues(typeof(RoomType)))
+            {
+                var d = Find(type);
+                if (d != null) yield return d;
+            }
+        }
+
+        static List<RoomTypeDef> _defaults;
+
+        public static List<RoomTypeDef> Defaults() => new List<RoomTypeDef>
+        {
+            new RoomTypeDef { type = RoomType.Corridor, displayName = "Corridor", description = "Joins rooms together. No effect of its own.",
+                              shell = true, minSide = 2, minArea = 4, basePrice = 0, pricePerM2 = 20, upkeepPerM2 = 0.05f, m2PerBuildDay = 40f },
+            new RoomTypeDef { type = RoomType.Room, displayName = "Room", description = "An empty room: add doors, windows, a floor and furniture, then give it a name plate.",
+                              shell = true, minSide = 3, minArea = 9, basePrice = 600, pricePerM2 = 45, upkeepPerM2 = 0.2f, m2PerBuildDay = 25f },
+            new RoomTypeDef { type = RoomType.Reception, displayName = "Reception", description = "The club's entrance: needs a reception desk and a street door. Waiting chairs give waiting places; without a working reception few visitors come.",
+                              maxCount = 1, requiredRole = RoomRole.ReceptionDesk, capacityRole = RoomRole.WaitingChairs, unitName = "waiting places" },
+            new RoomTypeDef { type = RoomType.Changing, displayName = "Changing room", description = "Needs lockers: members want one at busy times. Benches and coat rails make it nicer.",
+                              requiredRole = RoomRole.Locker, capacityRole = RoomRole.Locker, unitName = "lockers" },
+        };
+    }
+}

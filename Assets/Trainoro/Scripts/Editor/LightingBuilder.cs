@@ -170,6 +170,12 @@ namespace Trainoro.EditorTools
                     for (int iz = 0; iz < 11; iz++)
                         foreach (var h in new[] { 0.3f, 1.3f, 2.4f })
                             pts.Add(new Vector3(-16.5f + ix * 1.25f, h, -6.5f + iz * 1.3f));
+            // ROOM-001: the building plot (rooms are built at runtime: people and rooms use these probes).
+            var view = lighting.parent != null ? lighting.parent.GetComponent<TrainingHallView>() : null;
+            if (view != null && view.hasRoomPlot)
+                for (float x = view.plotOrigin.x + 0.75f; x < view.plotOrigin.x + view.roomPlot.width; x += 1.5f)
+                    for (float z = view.plotOrigin.y + 0.75f; z < view.plotOrigin.y + view.roomPlot.depth; z += 1.5f)
+                        foreach (var h in heights) pts.Add(new Vector3(x, h, z));
             if (neighbour) // SITE-001: badminton players next door
                 for (int ix = 0; ix < 8; ix++)
                     for (int iz = 0; iz < 7; iz++)

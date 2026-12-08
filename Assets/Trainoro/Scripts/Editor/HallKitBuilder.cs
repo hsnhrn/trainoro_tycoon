@@ -39,6 +39,7 @@ namespace Trainoro.EditorTools
             var root = GameObject.Find(RootName);
             if (root == null) { Debug.LogError($"[Trainoro] No '{RootName}' in the open scene."); return; }
             if (!ApplyHallKit(root.transform)) { Debug.LogWarning("[Trainoro] Hall kit not found in ArtSource/Hall/export: shell unchanged."); return; }
+            ReopenHallWallIfBuiltAtRuntime(root.transform);
             UnityEditor.SceneManagement.EditorSceneManager.MarkSceneDirty(root.scene);
             Debug.Log("[Trainoro] Hall shell updated with the modular kit.");
         }

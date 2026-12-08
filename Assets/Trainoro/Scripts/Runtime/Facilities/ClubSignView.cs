@@ -23,6 +23,13 @@ namespace Trainoro
             name.gameObject.AddComponent<ClubSignView>().Init(club);
         }
 
+        /// <summary>LOC-001 phase B: the club's name on a locality site's sign.</summary>
+        public static void AttachTo(TMP_Text text, Club club)
+        {
+            if (text == null || club == null || text.GetComponent<ClubSignView>() != null) return;
+            text.gameObject.AddComponent<ClubSignView>().Init(club);
+        }
+
         void Init(Club club)
         {
             _club = club;

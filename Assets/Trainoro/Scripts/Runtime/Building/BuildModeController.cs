@@ -104,6 +104,14 @@ namespace Trainoro
             _hall = hall;
         }
 
+        /// <summary>LOC-001: build mode acts on the hall now shown (it leaves build mode first).</summary>
+        public void OnHallShown(TrainingHallView view, FacilityState f)
+        {
+            if (IsActive) SetActive(false);
+            _marker?.Hide();
+            _hall = view;
+        }
+
         // ---------------------------------------------------------------- Public API (UI)
 
         public void SetActive(bool on)

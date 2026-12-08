@@ -1,10 +1,184 @@
 # Project Status
-_Last updated: 2026-12-03 (club name: asked at New game, shown in the top bar, on the sign and in the league)_
+_Last updated: 2026-12-08 (ROOM-004 done: draw your own walls, rooms of any shape; EditMode 287/287, Play Mode on a save copy)_
 
 **Phase:** 4 (vertical slice) done → 5 — Production (M7 next)
-**Milestone:** M0 partial · M1–M3b done · M4 done (core loop complete) · ECO-001 done · **M5 — Mobile prototype done** (UI-003 moved later) · STAFF-002 done · HAP-003 done · HAP-005 done · HAP-006 done · **M6 — Vertical slice done 2026-12-02** (visual bar approved on the phone) · **M7 in progress**: SPON-001 sponsors done · SYS-004 league phase A + tournaments done · SPON-002 sponsor market done · CHAR-006 shirt print done · BUILD-004 court add-ons done · SITE-001 sports centre blockout done
+**Milestone:** M0 partial · M1–M3b done · M4 done (core loop complete) · ECO-001 done · **M5 — Mobile prototype done** (UI-003 moved later) · STAFF-002 done · HAP-003 done · HAP-005 done · HAP-006 done · **M6 — Vertical slice done 2026-12-02** (visual bar approved on the phone) · **M7 in progress**: SPON-001 sponsors done · SYS-004 league phase A + tournaments done · SPON-002 sponsor market done · CHAR-006 shirt print done · BUILD-004 court add-ons done · SITE-001 sports centre blockout done · ROOM-001 steps 1–3 + ROOM-002 done · ROOM-003 steps 1–4 done · ROOM-004 done
 
 ## Done
+- 2026-12-08 **A plot room's hall door opening into a hall room** (Claude, user report: the door showed in the room but not on the hall side).
+  - **Cause:** the user's hall door #15 opens into the corner room built in the hall. That room's lining on the hall wall, added earlier the same day, covered the door's opening, and the game counted the door as blocked.
+  - **Fix:** the lining leaves the plot's hall doors open. Such a door now works as a way through the hall room, as long as that room is built, has its own unblocked door onto the hall, and has no furniture in front of the door.
+  - **Verified:** EditMode **289/289**, with 1 new test (`PlotHallDoor_IntoAHallRoom_PassesThroughIt`: blocked while the room has no door or is still a building site, then the reception works through it). Play Mode on a copy of the user's save (restored byte-for-byte): door #15 is no longer blocked and its opening shows inside the corner room (`Captures/room005_plot_door_into_hall_room.png`); 0 errors. Script-driven, not by hand.
+- 2026-12-08 **Hall-floor rooms use the hall's walls; doors aim at the wall you point at** (Claude, user report: three walls with the hall wall "constructed a rectangle room", and a door couldn't be added).
+  - **Cause 1:** the hall's real walls are 0.5 m beyond the hall-floor grid, so a corner room was drawn as a closed box of 4 walls standing 0.5 m off the hall's walls. Now its floor and walls run to the hall's walls, and its sides there are its colour on the hall's wall.
+  - **Cause 2:** door and window placing took the pointer's floor point. A click on a wall's face landed up to ~3 m behind the wall, giving "Put it on a wall". Now the pointer ray is followed down from the wall's height (`RoomsUI.WallAim`).
+  - **Verified:** EditMode 288/288.
+  - **Play Mode** on a copy of the user's save (restored byte-for-byte):
+    - the user's corner room now meets the hall's west and glass walls;
+    - 6 points on its two walls' faces all aim at the right wall; with the old aim, 3 of 4 were refused;
+    - a door placed by the game's own method shows in the wall; the room then only needs a name plate;
+    - screenshot `Captures/room005_hall_corner_room.png`; 0 errors.
+
+    Script-driven, **not by hand**.
+  - **Not done:** doors in the hall's own outer walls (to the outside or into the annex), which would need gaps in the baked hall walls. Say if you want them.
+- 2026-12-08 **Walls anywhere, any door on any wall** (Claude, DR-043, [Feature_Rooms.md](Feature_Rooms.md)). The user: "walls should be able to build anywhere… if user blocks the way then its user fault and his earning will be gone… let all doors be built on wall."
+  - Walls are no longer refused in front of doors or across a table's play space; only equipment itself and fixed blocks stop them ("Hall equipment is in the way (move or sell it first)").
+  - Doors, street doors, hall doors and windows go on any wall with a room on at least one side. What a door does follows from where it is (onto the hall, the street, or another room).
+  - A door with furniture in its 1 m, or anything in front of it in the hall, is **blocked**: it stays, but the rooms behind it can't be reached and stop working.
+  - A table with no space left earns nothing: 0 capacity, left out of the quality and condition averages, nobody plays there, its zone shows red. A table like that is kept on load.
+  - **Verified:** EditMode **288/288** (tests updated: walls across a table's space, blocked doors, doors on any wall, save / load of a cut table). Play Mode on a copy of the user's save (restored byte-for-byte):
+    - a wall across door #9's front was built and the door was blocked; the reception still worked via hall door #10;
+    - a door from room 6 to the outside and a window between the reception and room 7 were accepted;
+    - a 3 m wall across table #18's space cost $180; the table dropped to no space and capacity went 56 → 42;
+    - a wall through the table itself was refused;
+    - screenshot of the wall in the hall; 0 console errors.
+
+    Driven by script, **not by hand**; phone not tested.
+- 2026-12-08 **ROOM-004: draw your own walls, rooms of any shape** (Claude, DR-042, [Feature_Rooms.md](Feature_Rooms.md)). The user asked to place walls instead of rectangle rooms. Their choices: straight walls on the 1 m grid, walls only (the rectangle tool is gone), on the plot and the hall floor, $ per metre of wall + floor per m².
+  - **Simulation:** the layout stores 1 m wall segments; rooms are the closed areas (≥ 2 m²), found by flood fill after each change. The hall's wall (plot) and the hall's outer walls (hall floor) close rooms too. Rooms keep id, plate, finish and furniture by largest overlap (split: bigger part keeps it; merge: bigger id). Every change is a plan first (cost, refunds, rooms added / gone, furniture sold, doors removed). Openings sit on the player's walls. Corridor is now just a name plate. Prices: $60/m wall (8 m a day), $30/m² floor, 50 % back when taking down.
+  - **3D:** walls follow each room's outline (partitions, inner skin at the hall, thick outer walls with corner posts), floors per row strip, roofs per m², free-standing walls drawn thin, doors on their own wall line.
+  - **UI:** EDIT HALL → ROOMS → **Walls**: Build walls / Take walls down (E switches), drag along the grid; the bar shows metres, price, days and what happens; mouse release builds, touch uses Build / Take down.
+  - **Save:** walls + a seed cell per room; ROOM-003 saves become walls on load with the same rooms, openings and furniture.
+  - **Verified:** EditMode **287/287** (`RoomTests` 22, rewritten). Play Mode on a copy of the user's save (restored byte-for-byte after each run): the save migrated to the same 5 rooms + hall room with matching ids, plates, item and opening counts; an L-shaped 18 m² changing room built with door, plate and lockers → works; split and wall removal behave as designed with exact refunds; a 3 × 3 m hall room from 2 runs against the hall's wall; the Walls bar by screenshot; 0 console errors. Screenshots `Captures/room004_*.png`.
+  - **Found and fixed during the check:** furniture centre maths (items could be sold or moved to the wrong room on any wall change); a hall room's own wall blocking its hall door; stale `Room` objects after a wall change (now kept when the shape is unchanged; the UI re-finds its room by id); a 9 m² gap between the user's old rooms became an extra room and dropped 2 openings (gaps now stay open until a new wall touches them).
+  - **Not verified:** drawing walls by hand with mouse or touch (driven by script through the game's own methods); the ghost line on screen (title overlay was up); draw calls (not measured); phone. Editor-only KI-064 seen (a mid-play script reload breaks the session).
+- 2026-12-08 **ROOM-003 steps 3–4: rooms inside the hall, room items on the hall floor** (Claude, DR-041, [Feature_Rooms.md](Feature_Rooms.md)). Built while the editor was closed (`dotnet build`, then tests and the icon render in Unity batch mode), then checked in Play Mode once the MCP server was back.
+  - **Step 3, rooms in the hall:**
+    - a second room layout on the hall floor (ids above 10000), with the same shells, plates, floors, furniture and windows;
+    - "Hall door" in a hall room = a door onto the hall floor (1 m kept free in front);
+    - no street door and no reception in the hall;
+    - rooms can't go on equipment, play space or door fronts, and once built they block hall equipment;
+    - lockers and upkeep combine with the plot;
+    - 3D: thin walls (room colour inside, hall wall outside), door and window gaps, name plate, no roof;
+    - ROOMS picks plot or hall floor from where you point;
+    - saved in `hallRooms`.
+  - **Step 4, room items in the SHOP (new tab "Club items"):**
+    - lockers, benches, waiting chairs, coat rail, plant, trophy cabinet and door mat (not the reception desk or the notice board);
+    - lockers count, but without a working changing room at least 50 % of the changing penalty stays;
+    - comfort: bench +1, chairs +0.5, trophies +1.5, plant +0.5, coat rail +0.5;
+    - waiting places: bench 3, chairs 3;
+    - shop pictures for all 9 room items: `Art/Icons/Icon_room.*.png`, front view, checked by eye.
+  - **Verified:** EditMode **285/285** in batch mode (`RoomTests` 15 → 20: hall rooms vs tables, door fronts and benches; a hall door onto the floor; no reception in the hall; lockers combine; save round trip; hall-floor lockers with and without a changing room; room items restored without a catalog entry).
+  - **Play Mode** on a copy of the user's save (restored and checked byte-for-byte twice):
+    - in the full hall a 4 × 4 m room fits only in the middle strip (x 8–9 m), as the rules say; its west wall was refused for a hall door because a table's play space is in front;
+    - built (id 10001) with a hall door, a window, plate "Hall changing" and lockers: it works, changing-room lockers 12 → 16;
+    - street door and reception refused with the right messages;
+    - the ROOMS zone picker returns the hall floor for the hall room and the plot for a plot room;
+    - SHOP: the reception desk was refused; a locker, plant, waiting chairs and trophy cabinet were bought onto the hall floor: comfort 40 → 77.5, waiting places 0 → 3, lockers 18 / 14 needed;
+    - the "Club items" shop tab shows its cards and pictures;
+    - 0 console errors.
+
+    Screenshots `Captures/room003_hallroom_*.png`, `room003_hallitems.png`, `room003_shop_clubitems.png`.
+  - **Fixed during the check:** a hall room's name plate sat inside its wall. It now hangs on the hall side above its hall door.
+  - **Not verified:** building by hand with mouse or touch in ROOMS on the hall floor (actions were driven by script through the game's own methods), and people sitting on room benches and chairs in the hall. Phone not tested.
+- 2026-12-06 **ROOM-003 steps 1–2: furniture you can place, hall doors anywhere** (Claude, DR-041, [Feature_Rooms.md](Feature_Rooms.md)). The user reported "I am not able to place furniture anywhere" and asked for walls, doors and furniture in the hall's wall and in the hall too. Their choices: place your own hall doors; rooms inside the hall (step 3); room furniture in the hall through the EQUIPMENT shop, with real effects (step 4).
+  - **Step 1, placing (cause of the report):** the rules allowed hundreds of spots. A click only moved the ghost and then waited for the Place button. Now:
+    - a mouse click places the held item (it stays picked, for the next one);
+    - pointing into another built room moves the item there;
+    - dragging a placed item moves it (it snaps back with the reason if the spot is wrong);
+    - a click on a wall fits a door or window.
+
+    Touch keeps drag + Place.
+  - **Step 2, hall doors** ($600, 2 m, Doors tool → Hall door):
+    - they go in the hall's wall from any room touching it;
+    - they keep 2 m of hall floor free of equipment and 1 m inside the room;
+    - rooms are reached from any hall door.
+
+    The old fixed door became a placed one: the save migrates (`hallDoors` flag) and the starter rooms get it. Rules dropped: "a room must stay in front of the hall door", the automatic corridor at the door, and "the last room can't be demolished". A room that moves away from the hall loses its hall door (refunded 50 %).
+  - **3D:** the baked west wall of the hall was taken out of the scene. `Trainoro → Rooms → Open Hall Wall Towards The Plot` removed 268 triangles from the merged hall kit and façade meshes, plus the blockout colliders and the old door's equipment block. The builders re-run it after a rebuild. `RoomsView` now builds the wall at runtime:
+    - the inner face, wainscot and skirting, with a gap and frame per hall door and holes for the two baked vent grilles;
+    - the façade face, which cuts away like the others;
+    - low stubs where no room stands in front;
+    - colliders.
+
+    The runtime wall is not lightmapped (it uses probes).
+  - **Verified:**
+    - EditMode 280/280 (`RoomTests` 13 → 15, rewritten for hall doors).
+    - Play Mode on a copy of the user's save (restored and checked byte-for-byte):
+      - furniture click-to-place, switching room by pointing, and drag-moving a locker;
+      - a one-click door;
+      - the save migrated: the fixed door became a hall door, all rooms still work, and the equipment block matches the old one;
+      - hall door spots in front of the hall benches are refused, and a second hall door went into the unnamed room;
+      - screenshots of the runtime wall (`Captures/room003_*.png`) from the hall and the plot.
+
+    Actions were driven by script through the UI's own methods, **not by hand**. Phone not tested.
+  - **Next:** step 3 (rooms inside the hall), step 4 (room furniture in the hall via EQUIPMENT, with effects).
+- 2026-12-05 **ROOM-002: design your own rooms** (Claude, DR-040, [Feature_Rooms.md](Feature_Rooms.md)). The user asked for plain rooms the player fits out and labels ("show some kind of creativity"). Their choices: the name plate sets the purpose and the furniture the capacity; the player places every door; the starter rooms stay furnished and editable. This also includes the earlier request to move the reception and changing room.
+  - **Simulation:**
+    - shells (Room, Corridor), then placed doors ($300), street doors ($900) and windows ($400), refunded 50 % on removal;
+    - floors ($0–40/m²) and 8 free wall colours;
+    - furniture in each room's 0.5 m grid (9 ART-003 items, kept 1 m clear inside doors);
+    - name plate = purpose + own name.
+  - **When a room works:** built + reached through doors from the hall door + name plate + required furniture (+ a street door for the reception). Otherwise it shows a soft warning ("No way in", "Needs lockers"…) and has no effect.
+  - **Effects from furniture:** lockers drive the changing-room happiness; the visitor cap is waiting seats × 10.
+  - **Moving the room at the hall door** adds the smallest corridor (with a door) at the hall door; a room drawn over corridors replaces them.
+  - **Save:** a `designed` flag. ROOM-001 saves migrate: the old automatic doors become placed doors, the rooms are furnished like the old annex, and the floor is set to tiles.
+  - **3D:** floor and wall materials per room; door and window gaps with frames and glass; placed furniture merged per material; name plates (TMP) over the door people come in by. The people's spots come from the furniture of rooms that work.
+  - **UI:** EDIT HALL → ROOMS tool strip: Build · Doors · Windows · Floor & walls · Furniture · Name plate. Ghosts are green or red with the reason and price; the bar shows what a room is missing.
+  - **Kit:** Trainoro → Rooms → Build Room Kit now builds:
+    - the room item definitions (`Data/Equipment/Equipment_room.*`);
+    - centred prefabs;
+    - 5 floor and 8 wall materials, plus frame, glass and plate;
+    - the hall definition's room types and furniture list.
+
+    `RoomTemplates` removed.
+  - **Fixed on the way (KI-063):** room meshes had reversed triangle winding, so the floors were hidden and the paving showed through. Also fixed: name plates hidden behind lockers (they now go over the door), and the door/window snap picking a grid line inside a room.
+  - **Verified:**
+    - EditMode 278/278 (13 rewritten `RoomTests`).
+    - Play Mode on a copy of the user's save (all four files restored and checked byte-for-byte after each run):
+      - the user's ROOM-001 rooms migrated and all work;
+      - built a 6×6 room, fitted a door (first refused: the reception's plant was in the way), a window, a wood floor and mint walls;
+      - placed 2 locker banks and a bench, and put up the plate "Ladies changing": it works, club lockers went 12 → 16, and people used the new bench;
+      - removing the door gave "No way in" and the lockers dropped back to 12;
+      - screenshots `Captures/room002_*.png`; 0 game errors.
+    - The tools were driven by script through the UI's own methods. **Not tested by hand with a mouse or finger, not on the phone.** The snap fix is compiled but wasn't re-run in Play Mode.
+  - **Not done:** comfort from floors, windows and benches; room item icons; draw calls with a furnished plot (not measured).
+- 2026-12-05 **ROOM-001 steps 1–3: build your own rooms on a plot beside the hall** (Claude, DR-039, [Feature_Rooms.md](Feature_Rooms.md). The user wants every club's layout to differ and chose a plot next to the hall, 8 room types, real effects, and starter rooms).
+  - **Simulation:** `RoomLayout` with these rules:
+    - inside the plot, no overlap, minimum size, the hall door covered;
+    - connected through ≥ 2 m shared walls;
+    - one reception with a street wall.
+  - **Money:** price + per m²; build days; resize, move and demolish costs and refunds; upkeep per m², with the starter rooms included in the hall's.
+  - **Effects:** the changing room adds a happiness factor (lockers vs 25 % of members); the reception caps visitors.
+  - **Save:** per hall; old saves get the starter rooms.
+  - **3D:** `RoomsView` generates the rooms at runtime: floors, walls, doors, roof and façade cutaway, plus furniture templates and the people's markers.
+    - The NavMesh is re-baked on change. The first hall's baked annex was removed and the car park moved 10 m west. Re-baked: 2 × 256² lightmaps and probes over the plot.
+  - **UI:** EDIT HALL → **ROOMS**: a room list, drag a rectangle on the plot (green / red outline with the reason, cost and build days), then Build. Tap a room for Resize / Move / Demolish. The hall panel gets a "Changing room" line.
+  - **Verified:**
+    - EditMode 275/275 (10 new `RoomTests`).
+    - Play Mode on a copy of the user's save (all four files restored and checked byte-for-byte):
+      - the starter rooms rebuilt the old layout and people walked in;
+      - in the ROOMS UI: built a 6 × 5 m changing room ($3,300, 2 days);
+      - a resize into the next room was refused with "Overlaps another room"; the move preview showed its cost;
+      - demolishing the reception was refused with "A room must stay in front of the hall door";
+      - demolished the new room (refund);
+      - an invalid corridor showed red with its reason;
+      - screenshots `Captures/rooms_ui_*.png`; 0 game errors.
+    - The pointer drag was driven through the same code paths by script. **Not tested by hand with a mouse or finger.**
+  - **Draw calls** (*measured in the editor*): 184 in the view tested (not comparable to the earlier 156, different camera). Phone *not measured*.
+  - **Known limits:** room floors look close to the paving; the lighting is flat (no bake); sites have no plot yet.
+- 2026-12-05 **LOC-001 phase B, steps 3–5: all 10 locality sites built and baked** (Claude, DR-038; blockout for the user's look, then ART-006 for Codex).
+  - **Sites** (Trainoro → Sites → Build All Sites, then Bake Site Lighting), each with its own building, interior colours, entrance block, façade, landscape and sign:
+    - **Willow Green (village) Small / Medium:** timber-and-render village hall with a pitched tiled roof, wooden floor, cream walls; fields with fences, farmhouse and barn, country lane, gravel lot, orchard.
+    - **Millbrook (small town) Small / Medium:** red-brick hall, blue floor, buff brick, green dado; high street with terraces and shops, parked cars.
+    - **Kingsmead (suburb) Medium / Large:** white-panel leisure centre with big glass, grey floor; detached houses with gardens and hedges, large car park.
+    - **Ashford (university town) Medium / Large:** concrete campus gym with slot windows, maple floor; campus blocks, lawn quad with paths, bike racks.
+    - **Central District (city) Medium / Large:** dark-brick warehouse with factory windows, concrete floor; tower blocks, 4-lane road, parking garage, plaza.
+    - Sizes alternate the mirror side of the entrance block, window layout, hall height (5.5–8.5 m) and block depth, so the two sites of a locality differ too.
+  - **Lighting** (*measured*, editor): Small 2 × 256², Medium 3 × 256², Large 1 × 512² lightmaps; 14–16 s bake each. Panel brightness scales with hall height (low village hall had a hot spot).
+  - **Draw calls** (*measured in the editor*, empty hall, default camera): city Large 75, suburb Large 104, Millbrook Small ~104; the first hall with the user's tables and people: 156. Phone: *not measured*.
+  - **Fixes:** the previous site's colliders and NavMesh mixed into the next site's bake when switching site to site (4 "annex entrance isn't connected" warnings) → `HallStage` hides the old site before presenting the new one; lamp fittings read as floor marks (metal now); road / lane / tree / sign overlaps; Millbrook Small's back terrace blocked the camera (moved 6 m back).
+  - **Verified:** EditMode 265/265 (new test: every listable (locality, size) has a site in the build with a matching grid); edit-mode check that all 10 entrances connect and every changing spot is reachable; Play Mode on a copy of the user's save (all four files restored byte-for-byte): screenshots of all 10 sites, switching village Small → suburb Large → Millbrook Small → home with 0 warnings or game errors.
+  - **Not done:** tables + people in a Small and a Large site in Play Mode (only Millbrook Medium so far), phone check, ART-006 handoff (after the user's look).
+- 2026-12-05 **LOC-001 phase B, steps 1–2: hall sizes and the first own site (Millbrook)** (Claude, DR-038; the user: "the other club i bought look exact the same", chose one site per locality, sizes now, own interior per site, Claude blockout then Codex).
+  - **Sizes:** halls are Small 14 × 10 m (~2 tables, price ×0.55, upkeep ×0.6), Medium 22 × 14 m (as before) or Large 30 × 18 m (8–10 tables, ×1.8 / ×1.6). Each locality lists the sizes that fit it (village / small town: Small + Medium; suburb, university town, city: Medium + Large). Saved per hall; older saves load as Medium. *Measured (EditMode sim):* Millbrook Small with 2 tables pays back in 90 days, Medium with 4 tables in 80.
+  - **Sites:** every hall outside the first is shown in its own additive scene (`Scenes/Sites/Site_<locality>_<size>.unity`): building, entrance block (foyer, reception, changing room), façade, landscape, sign with the club and hall name, its own baked lighting. `HallStage` loads it behind a short fade, hides the first hall, re-binds the presenters and people, and unloads it when you switch back. `HallSiteCatalog` (`Data/HallSites.asset`) maps (locality, size) → scene; a hall without a site still uses the first hall's building.
+  - **Built so far:** Millbrook Medium (red-brick town hall on a street corner: blue floor, buff brick, green dado, high windows; high street with terraced houses and shops opposite, a side street with shops and a zebra crossing, parked cars, lamps, back gardens). Bake: 3 lightmaps of 256² (*measured*), 17 s.
+  - **Fixed on the way:** the A2 refactor baked the people's NavMesh after creating the people pool (18 "no valid NavMesh" warnings at start); the bake runs first again.
+  - **Verified:**
+    - EditMode 264/264 (3 new `HallSizeTests`);
+    - Play Mode on a copy of the user's save (all four files restored and checked byte-for-byte): rented a Millbrook hall → the site loaded (home hidden, lightmaps 3 + 3, probes merged, bake sun off); 2 tables placed, members joined (6) and people walked from the street door through the foyer into the hall; switched home (site unloaded, first hall unchanged) and back; screenshots of each; 0 game errors.
+  - **Not done yet:** the other 9 sites (step 3–4), draw calls per site (step 5), phone check, ART-006 handoff.
 - 2026-12-03 **Club name: your own name on the sign** (Claude, user request; DR-037 follow-up).
   - **How:** CLUB → **Rename** (next to the subtitle) opens a "Club name" dialog. Type 2–24 characters and press Save (or Enter). Line breaks become spaces, angle brackets are removed (no rich-text tags), and extra spaces are collapsed.
   - **Shows on:** the club sign by the car park (upper case, auto-sized), the CLUB subtitle and our row in the league table. The top bar's "TRAINORO TTC" stays as the game title.
@@ -188,7 +362,10 @@ _Last updated: 2026-12-03 (club name: asked at New game, shown in the top bar, o
 - 2026-11-27 Pre-production docs, MVP, roadmap, backlog, readiness report (this folder). Global skill `game-development-director` created.
 
 ## In progress
-- **LOC-001 halls in other localities: paused after A1** (user, 2026-12-02: "keep this in plan for some next time"; M7; spec `Feature_ClubLocations.md`, DR-033).
+- **ROOM-001 build your own rooms (DR-039) + ROOM-002 design your own rooms (DR-040):** ROOM-001 steps 1–3 and ROOM-002 done 2026-12-05 (first hall). Next: the user designs a room in EDIT HALL → ROOMS; then step 4 sites, step 5 gym / café / physio / office / storage, step 6 tournament hall, step 7 balance, draw calls and ART-007 (Codex).
+- **LOC-001 halls in other localities: A2 done 2026-12-05; phase B (own site per locality, hall sizes) in progress — steps 1–5 done (sizes, site switching, all 10 sites built and baked); next: the user looks at the sites, then ART-006 (Codex)** (user resumed it 2026-12-05; M7; spec `Feature_ClubLocations.md`, DR-033).
+  - **A2 UI + 3D done 2026-12-05:** REGION button → Region tab in CLUB (your halls, localities, Buy / Rent / Sell / Give notice); the top-bar hall button switches halls; one hall view re-binds to the shown hall, with the people, SHOP and EDIT HALL following; Staff tab: coach hall + morale + Move. Verified in Play Mode on a copy of the user's save (restored): buy, switch, lend, reload, sell; 0 game errors; EditMode 261/261.
+  - **A3 next:** SHOP in a bought hall and members joining there in Play Mode, renting / notice in Play Mode, and the phone check.
   - **A1 simulation done 2026-12-02:**
     - 6 localities with a demand cap on joins and visitors;
     - listings; buy, rent, sell and notice;
@@ -200,10 +377,15 @@ _Last updated: 2026-12-03 (club name: asked at New game, shown in the top bar, o
 - **M6 — Vertical slice (art)**: steps 1–7 done (equipment, characters, animations, hall kit, entrance annex; 5–7 via Codex). Sofa sitting fixed (KI-045). CHAR-003 sportswear + staff outfits done (Codex + Claude; club coaches Coach_B, performance coaches Coach_A). Phone check 2026-11-30 (measured): 60 fps steady, GPU 12.9 ms, 211–217 draw calls, Unity 195 MB. User found torn-looking clothes / scalp showing: texture side fixed (KI-047, KI-048), mesh side fixed by Codex (CHAR-004: hidden body removed, scalps painted), and characters no longer receive the low-res sun shadows that looked like tears (KI-049). Verified in Play Mode; phone check pending. Step 7 reception/changing room **done 2026-12-01** ([ART-003](Handoffs/ART-003_ReceptionAndChangingRoom.md)): built from `layout.json`; people enter and leave through the annex entrance. Step 8 (2026-12-01): members use the changing room; own locker / shoe-tying clips by Codex integrated ([ANIM-001](Handoffs/ANIM-001_ChangingRoomAnimations.md)). Audio system done with placeholders (DR-028); real sounds with Codex (AUD-001). Then lighting, device baseline.
 
 ## Next task
+-6. **Walls anywhere:** user checked by hand ("looking good now", 2026-12-08). Open: phone check, and doors in the hall's own outer walls if wanted.
+-5. **ROOM-004 (user):** draw rooms by hand: EDIT HALL → ROOMS → Walls, drag runs along the grid (mouse release builds; E or the second card takes walls down). Your save migrates on first load (same rooms). Feedback on the feel of drawing, prices and the split / merge rule. Then Claude: KI-064 guard, draw calls with odd shapes, the phone.
+-4. **ROOM-003 (user):** try it by hand: EDIT HALL → ROOMS on the hall floor (point at the hall to build there; it needs free floor away from tables), and SHOP → Club items. Feedback on the look of hall-room walls (plain, no roof) and the effect sizes.
+-3. **ROOM-002 / ROOM-001:** the user designs a room by hand in EDIT HALL → ROOMS (Build a room → Doors → Floor & walls → Furniture → Name plate) and gives feedback, on desktop and the phone. Then Claude: comfort from floors / windows / benches, room item icons, then ROOM-001 step 4 (plots at the 10 sites).
+-2. **LOC-001 phase B:** user looks at the 10 sites (REGION → rent one per locality → switch). Then Claude writes `Handoffs/ART-006_LocalitySites.md` + the Codex prompt; Play Mode with tables and people in a Small and a Large site.
 -1. **SITE-001:**
     - User approved the look ("looks good", 2026-12-03). Still open: a measured phone run (fps, draw calls) for the badminton view.
 0. **User:** play the league on your save (Regional) and look at the squad shirts; give feedback on balance. Then Claude: phone check (draw calls, shirt print readability).
-0b. **LOC-001 paused** (user): resume later with A2 (REGION window, hall switcher, 3D rebinding, coach lending UI, bootstrap hall factory), then A3. The A1 simulation is in the code and tested; the game plays as before because no hall factory is set.
+0b. **LOC-001 A3:** user tries REGION → buy a hall → SHOP tables there → watch members join; Claude: Play Mode check of SHOP / rent / notice in a bought hall, then the phone check.
 1. **User (later):** phone check of ECO-001, M5 (SETTINGS, quality tiers, safe area), STAFF-002 and HAP-005 — fps with a full hall plus staff and bubbles (KI-038), tapping people with a finger.
 2. Commit (user asks).
 
@@ -233,6 +415,11 @@ _Last updated: 2026-12-03 (club name: asked at New game, shown in the top bar, o
 ## Change log
 | Date | Summary |
 |---|---|
+| 2026-12-08 | User on walls anywhere / hall-floor rooms / plot door into a hall room: "looking good now". Phone not tested |
+| 2026-12-08 | Plot hall doors that open into a hall room: shown on the hall side and passable through that room; EditMode 289/289 + Play Mode on a save copy |
+| 2026-12-08 | Hall-floor rooms reach the hall's walls (no 0.5 m gap / extra box walls); doors and windows aim at the wall face under the pointer; EditMode 288/288 + Play Mode on a save copy |
+| 2026-12-08 | Walls anywhere + any door on any wall (DR-043): blocked doors stop counting, tables with no space earn nothing; EditMode 288/288 + Play Mode on a save copy |
+| 2026-12-08 | ROOM-004 draw your own walls (DR-042): walls on a 1 m grid, rooms = closed areas, split / merge identity, wall + floor prices, ROOM-003 save migration; EditMode 287/287 + Play Mode on a save copy; KI-064 noted |
 | 2026-12-03 | User on SITE-001 + ART-005 (cc6babd): "looks good". Device fps / draw calls not measured |
 | 2026-12-03 | Lighting re-baked for SITE-001 (KI-062 fixed: 3 × 256² lightmaps, 1.3 MB editor, 738 probes) |
 | 2026-12-03 | ART-005 Codex site art reviewed + integrated (16 models, 6 tiled textures, racket/shuttle prefabs); editor draw calls +18 play view / +61 badminton view; EditMode 258/258 + Play Mode |

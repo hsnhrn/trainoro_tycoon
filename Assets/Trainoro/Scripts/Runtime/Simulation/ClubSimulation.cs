@@ -30,10 +30,10 @@ namespace Trainoro.Simulation
         public event Action<string> HallClosed;
 
         /// <summary>
-        /// Creates a new, empty hall with the given id (LOC-001). Set by the bootstrap from the hall view (same size and
-        /// definition as the first hall in phase A); tests set their own. Without it, no halls can be bought.
+        /// Creates a new, empty hall (LOC-001): id, size and locality. Set by the bootstrap from the site catalog (phase B:
+        /// each locality and size has its own site); tests set their own. Without it, no halls can be bought.
         /// </summary>
-        public Func<string, FacilityState> HallFactory { get; set; }
+        public Func<string, HallSize, string, FacilityState> HallFactory { get; set; }
         public RegionSettings Region => Club.Settings.region ?? (Club.Settings.region = new RegionSettings());
         /// <summary>SYS-004: the club's league, rivals and tournaments.</summary>
         public League League { get; }
@@ -202,12 +202,15 @@ namespace Trainoro.Simulation
             foreach (var l in r.localities)
             {
                 if (l == null || l.home) continue;
+                var sizes = l.sizes != null && l.sizes.Length > 0 ? l.sizes : new[] { HallSize.Medium };
                 for (int i = 0; i < Math.Max(0, r.listingsPerLocality); i++)
                 {
-                    int price = (int)Math.Round(r.mediumHallPrice * Math.Max(0.1f, l.priceLevel) * Club.Rng.Range(0.9f, 1.1f) / 500f) * 500;
+                    var size = sizes[i % sizes.Length]; // phase B: one of each size the locality offers
+                    float sizePrice = Math.Max(0.1f, r.Size(size).priceFactor);
+                    int price = (int)Math.Round(r.mediumHallPrice * sizePrice * Math.Max(0.1f, l.priceLevel) * Club.Rng.Range(0.9f, 1.1f) / 500f) * 500;
                     _listings.Add(new PropertyListing
                     {
-                        Id = _nextListingId++, LocalityId = l.id, Name = HallNames.Next(Club.Rng), Price = price,
+                        Id = _nextListingId++, LocalityId = l.id, Name = HallNames.Next(Club.Rng), Price = price, Size = size,
                         RentPerDay = LocalityDemand.RentPerDay(price, r), ExpiresDay = _nextListingDay,
                     });
                 }
@@ -239,8 +242,9 @@ namespace Trainoro.Simulation
             { reason = "Not enough money"; return false; }
             string id;
             do id = $"hall_{_nextHallNumber++}"; while (_byId.ContainsKey(id));
-            hall = HallFactory(id);
+            hall = HallFactory(id, listing.Size, listing.LocalityId);
             hall.LocalityId = listing.LocalityId;
+            hall.SetSize(listing.Size, Region.Size(listing.Size).upkeepFactor);
             hall.HallName = listing.Name;
             hall.Tenure = rent ? HallTenure.Rented : HallTenure.Owned;
             hall.RentPerDay = rent ? listing.RentPerDay : 0;
@@ -393,7 +397,9 @@ namespace Trainoro.Simulation
                     else if (HallFactory != null && !string.IsNullOrEmpty(fd.localityId))
                     {
                         // LOC-001: a hall the club bought or rented in another locality.
-                        var hall = HallFactory(fd.id);
+                        var size = FacilityState.ParseSize(fd.size);
+                        var hall = HallFactory(fd.id, size, fd.localityId);
+                        hall.SetSize(size, Region.Size(size).upkeepFactor);
                         AddFacility(hall);
                         hall.Restore(fd, _equipmentLookup, warnings);
                     }

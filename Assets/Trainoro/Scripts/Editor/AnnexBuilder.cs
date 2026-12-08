@@ -54,6 +54,7 @@ namespace Trainoro.EditorTools
             if (root == null) { Debug.LogError($"[Trainoro] No '{RootName}' in the open scene."); return; }
             if (!ApplyHallKit(root.transform)) Debug.LogWarning("[Trainoro] Hall kit missing: hall shell unchanged.");
             if (!ApplyAnnex(root.transform)) { Debug.LogWarning("[Trainoro] Annex kit not found in ArtSource/Annex: annex unchanged."); return; }
+            ReopenHallWallIfBuiltAtRuntime(root.transform);
             UnityEditor.SceneManagement.EditorSceneManager.MarkSceneDirty(root.scene);
             Debug.Log("[Trainoro] Entrance annex built.");
         }

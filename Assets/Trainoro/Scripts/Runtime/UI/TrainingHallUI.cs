@@ -28,6 +28,11 @@ namespace Trainoro
         public GraphicsQuality quality;
         [Tooltip("People in the hall: a click on a person opens their card instead of the hall panel. Set by GameBootstrap.")]
         public ClubLifeDirector life;
+        /// <summary>LOC-001: shows another of the club's halls (set by GameBootstrap).</summary>
+        public Action<FacilityState> showHall;
+        /// <summary>The hall drawn in 3D and shown in the hall panel.</summary>
+        public FacilityState ShownHall => F;
+        public void ShowHall(FacilityState f) => showHall?.Invoke(f);
 
         public bool IsPanelOpen => _panel != null && _panel.activeSelf;
         public void HidePanel() { if (_panel != null) _panel.SetActive(false); }
@@ -57,7 +62,9 @@ namespace Trainoro
         Image _maintImage;
         RectTransform _dayFill, _buildFill, _memberHappyFill, _visitorHappyFill;
         Image _memberHappyImage, _visitorHappyImage;
-        GameObject _panel, _buildBar;
+        GameObject _panel, _buildBar, _hallMenu;
+        TMP_Text _hallBtnLabel;
+
         Button _upgradeBtn;
         Image[] _speedImages;
         float _toastUntil;
@@ -97,6 +104,8 @@ namespace Trainoro
             _sim.Club.Changed += Refresh;
             _clock.SpeedChanged += RefreshSpeedButtons;
             if (build != null) build.StateChanged += OnBuildStateChanged;
+            _sim.HallsChanged += OnHallsChanged;
+            _sim.HallClosed += OnHallClosed;
             Watch(F);
 
             _panel.SetActive(openOnStart && F != null);
@@ -114,6 +123,7 @@ namespace Trainoro
             }
             if (_clock != null) _clock.SpeedChanged -= RefreshSpeedButtons;
             if (build != null) build.StateChanged -= OnBuildStateChanged;
+            if (_sim != null) { _sim.HallsChanged -= OnHallsChanged; _sim.HallClosed -= OnHallClosed; }
             Watch(null);
         }
 
@@ -150,12 +160,14 @@ namespace Trainoro
             }
 
             if (build != null && build.IsActive) return;
+            if (RoomsUI.AnyOpen) return;
             if (club != null && club.IsOpen) return;
             if (_settings != null && _settings.activeSelf) return;
 
             var mouse = Mouse.current;
             if (mouse == null || !mouse.leftButton.wasPressedThisFrame) return;
             if (EventSystem.current != null && EventSystem.current.IsPointerOverGameObject()) return;
+            if (_hallMenu != null) _hallMenu.SetActive(false);
             var cam = Camera.main;
             if (cam == null) return;
             if (life != null && life.PersonAt(mouse.position.ReadValue()) != null) return; // the person card handles it
@@ -180,6 +192,72 @@ namespace Trainoro
             if (_watched != null) { _watched.Changed -= Refresh; _watched.LevelCompleted -= OnLevelCompleted; }
             _watched = f;
             if (_watched != null) { _watched.Changed += Refresh; _watched.LevelCompleted += OnLevelCompleted; }
+        }
+
+        // ------------------------------------------------------------------ Halls (LOC-001)
+
+        /// <summary>LOC-001: the stage now shows another hall (maybe in another site scene).</summary>
+        public void OnHallShown(TrainingHallView view, FacilityState f)
+        {
+            hall = view;
+            Watch(F);
+            Refresh();
+            Toast($"Now showing {f.DisplayName}");
+        }
+
+        void OnHallsChanged()
+        {
+            if (_hallMenu != null && _hallMenu.activeSelf) BuildHallMenu();
+            Refresh();
+        }
+
+        void OnHallClosed(string name)
+        {
+            ClubAudio.Ui(Sfx.UiError);
+            Toast($"{name} has closed (notice ended); its equipment was sold");
+        }
+
+        /// <summary>The top-bar hall button: one hall → hall panel; several → pick the hall to show.</summary>
+        void OnHallButton()
+        {
+            if (build != null && build.IsActive) build.SetActive(false);
+            if (club != null) club.Close();
+            if (_sim.Facilities.Count > 1 && !_hallMenu.activeSelf)
+            {
+                _panel.SetActive(false);
+                BuildHallMenu();
+                _hallMenu.SetActive(true);
+                return;
+            }
+            _hallMenu.SetActive(false);
+            _panel.SetActive(!_panel.activeSelf);
+            Refresh();
+        }
+
+        string MenuArrow() => _hallBtnLabel.font != null && _hallBtnLabel.font.HasCharacter('\u25BC') ? "  \u25BC" : "  +";
+
+        void BuildHallMenu()
+        {
+            for (int i = _hallMenu.transform.childCount - 1; i >= 0; i--) Destroy(_hallMenu.transform.GetChild(i).gameObject);
+            foreach (var f in _sim.Facilities)
+            {
+                var hallState = f;
+                var l = _sim.Locality(f.LocalityId);
+                string where = l != null ? l.displayName : "";
+                bool shown = f == F;
+                var b = Btn("Hall_" + f.Id, _hallMenu.transform,
+                    $"<b>{f.DisplayName}</b>{(shown ? "  (shown)" : "")}\n<size=15>{where}  ·  {f.Members} members  ·  {f.Tables} tables</size>",
+                    19, shown ? Accent : ButtonDark, () =>
+                    {
+                        _hallMenu.SetActive(false);
+                        if (hallState != F) showHall?.Invoke(hallState);
+                        _panel.SetActive(true);
+                        Refresh();
+                    }, out var label);
+                label.alignment = TextAlignmentOptions.Left;
+                label.margin = new Vector4(14, 0, 8, 0);
+                Size(b.gameObject, 420, 64);
+            }
         }
 
         // ------------------------------------------------------------------ Events
@@ -230,23 +308,31 @@ namespace Trainoro
             _rep.text = $"Rep <b>{rep:0}</b> <size=16>{Club.ReputationTitle(rep)}</size>";
 
             if (F == null) { _net.text = ""; return; }
+            if (_hallBtnLabel != null) _hallBtnLabel.text = _sim.Facilities.Count > 1 ? F.DisplayName + MenuArrow() : F.DisplayName;
 
             var cur = F.Current;
             int net = F.NetPerDay - _sim.Club.DailyWages;
-            _net.text = $"{(net >= 0 ? "+" : "-")}${Mathf.Abs(net):N0} / day";
-            _net.color = net >= 0 ? Positive : Negative;
+            int clubNet = -_sim.Club.DailyWages; // top bar: the whole club (LOC-001: every hall, rents included)
+            foreach (var h in _sim.Facilities) clubNet += h.NetPerDay - (h.Tenure == HallTenure.Rented ? h.RentPerDay : 0);
+            _net.text = $"{(clubNet >= 0 ? "+" : "-")}${Mathf.Abs(clubNet):N0} / day";
+            _net.color = clubNet >= 0 ? Positive : Negative;
 
             _title.text = F.DisplayName;
-            _subtitle.text = $"Level {F.Level}/{F.Definition.MaxLevel}  ·  {cur.title}  ·  <size=16>{F.Tables} tables</size>";
+            var loc = _sim.Locality(F.LocalityId);
+            _subtitle.text = $"Level {F.Level}/{F.Definition.MaxLevel}  ·  {cur.title}  ·  <size=16>{F.Tables} tables" +
+                             (_sim.Facilities.Count > 1 && loc != null ? $"  ·  {loc.displayName}" : "") + "</size>";
             _desc.text = cur.description;
 
             _statLabels.text = "Members · optimal\nVisitors · joined / left\nIncome (last day)\nUpkeep · repairs · wages\nNet per day";
-            string waiting = F.Overflow > 0 ? $"  <color=#{Hex(F.Overflow > F.WaitingPlaces ? Negative : Warning)}>{F.Overflow} wait</color>" : "";
+            // LOC-001: a small locality caps the members ("area full").
+            string area = F.PotentialMembers < 100000 && F.Members >= F.PotentialMembers
+                ? $"  <color=#{Hex(Warning)}>area full</color>" : "";
+            string waiting = area + (F.Overflow > 0 ? $"  <color=#{Hex(F.Overflow > F.WaitingPlaces ? Negative : Warning)}>{F.Overflow} wait</color>" : "");
             _statValues.text =
                 $"{F.Members} · {F.OptimalMembers}{waiting}\n" +
                 $"{F.LastDayVisitors} · <color=#{Hex(Positive)}>+{F.LastDayJoined}</color> / <color=#{Hex(F.LastDayLeft > 0 ? Negative : Muted)}>-{F.LastDayLeft}</color>\n" +
                 $"${F.LastDayIncome:N0}\n" +
-                $"-${cur.upkeepPerDay:N0} · -${(F.MaintenanceOn ? F.EstimatedMaintenance : 0):N0} · -${_sim.Club.DailyWages:N0}\n" +
+                $"-${F.UpkeepPerDay:N0} · -${(F.MaintenanceOn ? F.EstimatedMaintenance : 0):N0} · -${_sim.Club.DailyWages:N0}\n" +
                 $"<color=#{Hex(net >= 0 ? Positive : Negative)}>{(net >= 0 ? "+" : "-")}${Mathf.Abs(net):N0}</color>";
 
             RefreshHappiness();
@@ -266,7 +352,7 @@ namespace Trainoro
             _nextBody.text =
                 $"{nx.unlocks}\n" +
                 $"Members / table {cur.membersPerTable} → {nx.membersPerTable}    Fair fee ${cur.feePerMemberPerDay} → ${nx.feePerMemberPerDay}\n" +
-                $"Upkeep ${cur.upkeepPerDay} → ${nx.upkeepPerDay}    Quality ×{cur.trainingQuality:0.00} → ×{nx.trainingQuality:0.00}\n" +
+                $"Upkeep ${F.UpkeepFor(cur)} → ${F.UpkeepFor(nx)}    Quality ×{cur.trainingQuality:0.00} → ×{nx.trainingQuality:0.00}\n" +
                 $"Construction time: {nx.constructionDays} day{(nx.constructionDays == 1 ? "" : "s")}";
 
             bool can = F.CanUpgrade(_sim.Ledger, out string reason);
@@ -289,7 +375,8 @@ namespace Trainoro
                 : $"{(b.mediumTables > 0 ? $"{b.mediumTables} medium" : "")}{(b.mediumTables > 0 && b.smallTables > 0 ? ", " : "")}{(b.smallTables > 0 ? $"{b.smallTables} small" : "")} space";
             string sepTip = $"courts {b.separatorCoverage * 100f:0}% enclosed";
             string comfortTip = b.comfort >= 99.5f ? "well equipped" : "add benches / ball baskets";
-            _factorLabels.text = "Space\nSeparators\nComfort\nMember fee value\nVisit price value\nCoaching (members)\nCourt time (waiting)";
+            _factorLabels.text = "Space\nSeparators\nComfort\nMember fee value\nVisit price value\nCoaching (members)\nCourt time (waiting)"
+                                 + (b.hasRooms ? "\nChanging room" : "");
             _factorValues.text =
                 $"{Score(b.space)}  <size=16>{spaceTip}</size>\n" +
                 $"{Score(b.separators)}  <size=16>{sepTip}</size>\n" +
@@ -298,7 +385,9 @@ namespace Trainoro
                 $"{Score(b.visitorValue)}  <size=16>{PriceTip(F.VisitPrice, b.fairVisitPrice)}</size>\n" +
                 (b.coaching > 0.05f ? $"<color=#{Hex(Positive)}>+{b.coaching:0}</color>  <size=16>club coaches</size>" : $"<color=#{Hex(Muted)}>+0</color>  <size=16>hire a club coach (CLUB)</size>") + "\n" +
                 (b.overflow == 0 ? $"{Score(100f)}  <size=16>nobody waits</size>"
-                                 : $"{Score(b.courtTime)}  <size=16>{b.overflow} wait · {b.waitingPlaces} places</size>");
+                                 : $"{Score(b.courtTime)}  <size=16>{b.overflow} wait · {b.waitingPlaces} places</size>") +
+                (!b.hasRooms ? "" : !b.hasChangingRoom ? $"\n{Score(b.changing)}  <size=16>build one (EDIT HALL → ROOMS)</size>"
+                                  : $"\n{Score(b.changing)}  <size=16>{b.lockers} lockers · {b.lockersNeeded} needed</size>");
             string crowd = F.AdmissionLimit > F.OptimalMembers ? $" <color=#{Hex(Warning)}>+{F.AdmissionLimit - F.OptimalMembers}</color>" : "";
             _admitValue.text = $"{F.AdmissionLimit}  <size=16><color=#{Hex(Muted)}>optimal {F.OptimalMembers}</color>{crowd}</size>";
 
@@ -416,17 +505,39 @@ namespace Trainoro
             var settings = Btn("Settings", bar, "SETTINGS", 18, ButtonDark, ToggleSettings, out _);
             Size(settings.gameObject, 120, 40);
 
-            var clubBtn = Btn("OpenClub", bar, "CLUB", 20, ButtonBlue, () => { if (club != null) club.Toggle(); }, out _);
+            var regionBtn = Btn("OpenRegion", bar, "REGION", 20, ButtonBlue, () =>
+            {
+                if (_hallMenu != null) _hallMenu.SetActive(false);
+                if (club != null) club.Toggle(ClubUI.Tab.Region);
+            }, out _);
+            Size(regionBtn.gameObject, 120, 40);
+
+            var clubBtn = Btn("OpenClub", bar, "CLUB", 20, ButtonBlue, () =>
+            {
+                if (_hallMenu != null) _hallMenu.SetActive(false);
+                if (club != null) club.Toggle();
+            }, out _);
             Size(clubBtn.gameObject, 110, 40);
 
-            var hallBtn = Btn("OpenHall", bar, "Training Hall", 20, ButtonBlue, () =>
-            {
-                if (build != null && build.IsActive) build.SetActive(false);
-                if (club != null) club.Close();
-                _panel.SetActive(!_panel.activeSelf);
-                Refresh();
-            }, out _);
-            Size(hallBtn.gameObject, 170, 40);
+            // LOC-001: the shown hall's name; with several halls it opens the hall list.
+            var hallBtn = Btn("OpenHall", bar, "Training Hall", 20, ButtonBlue, OnHallButton, out _hallBtnLabel);
+            SingleLine(_hallBtnLabel);
+            Size(hallBtn.gameObject, 220, 40);
+
+            var menu = NewRect("HallMenu", root);
+            Place(menu, new Vector2(1, 1), new Vector2(1, 1), new Vector2(-24, -68), new Vector2(420, 0));
+            var mv = menu.gameObject.AddComponent<VerticalLayoutGroup>();
+            mv.spacing = 6;
+            mv.childControlWidth = mv.childControlHeight = true;
+            mv.childForceExpandWidth = true; mv.childForceExpandHeight = false;
+            menu.gameObject.AddComponent<ContentSizeFitter>().verticalFit = ContentSizeFitter.FitMode.PreferredSize;
+            // Its own sorting layer: above the SHOP / EDIT HALL buttons (BuildUI canvas) and the club window.
+            var menuCanvas = menu.gameObject.AddComponent<Canvas>();
+            menuCanvas.overrideSorting = true;
+            menuCanvas.sortingOrder = 45;
+            menu.gameObject.AddComponent<GraphicRaycaster>();
+            _hallMenu = menu.gameObject;
+            _hallMenu.SetActive(false);
         }
 
         // ------------------------------------------------------------------ Zoom + frame rate

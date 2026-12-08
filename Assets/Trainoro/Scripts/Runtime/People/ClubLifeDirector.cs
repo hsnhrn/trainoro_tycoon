@@ -213,10 +213,8 @@ namespace Trainoro
             if (_sim == null || _hall == null || _hall.State == null) { enabled = false; return; }
             Instance = this;
             _path = new NavMeshPath();
-            BakeNavMesh();
-            _door = _hall.transform.TransformPoint(_hall.gridOrigin + new Vector3(0.6f, 0f, _hall.gridSize.y * HallLayout.CellSize * 0.5f));
-            if (NavMesh.SamplePosition(_door, out var hit, 2f, NavMesh.AllAreas)) _door = hit.position;
-            _entrance = FindEntrance();
+            WatchRooms(_hall);
+            SetupView(); // the NavMesh first: pooled people get their agents on it
             _peopleRoot = new GameObject("People").transform;
             _peopleRoot.SetParent(transform, false);
             _squadShirt = Tinted(memberShirt, new Color(0.2f, 0.45f, 0.95f), "SquadShirt");
@@ -228,30 +226,117 @@ namespace Trainoro
             _moodSprites = new[] { MoodSprite(Mood.Happy), MoodSprite(Mood.Neutral), MoodSprite(Mood.Unhappy) };
             _build = FindFirstObjectByType<BuildModeController>();
             _nameSeed = Random.Range(0, 1000);
-            BuildStandSpots();
-            BuildChangingSpots();
             _sim.DayAdvanced += OnDayAdvanced;
 
-            var layout = _hall.State.Layout;
-            layout.ItemAdded += OnLayoutChanged;
-            layout.ItemMoved += OnLayoutChanged;
-            layout.ItemRemoved += OnLayoutChanged;
-            layout.ItemAddonsChanged += OnLayoutChanged; // BUILD-004: a robot changes how the table is used
+            SubscribeLayout(_hall.State.Layout);
             _sim.Restored += MarkDirty;
         }
+
+        HallLayout _layout;
+
+        void SubscribeLayout(HallLayout layout)
+        {
+            if (_layout != null)
+            {
+                _layout.ItemAdded -= OnLayoutChanged;
+                _layout.ItemMoved -= OnLayoutChanged;
+                _layout.ItemRemoved -= OnLayoutChanged;
+                _layout.ItemAddonsChanged -= OnLayoutChanged;
+                _layout.SpaceChanged -= MarkDirty;
+            }
+            _layout = layout;
+            if (_layout == null) return;
+            _layout.ItemAdded += OnLayoutChanged;
+            _layout.ItemMoved += OnLayoutChanged;
+            _layout.ItemRemoved += OnLayoutChanged;
+            _layout.ItemAddonsChanged += OnLayoutChanged; // BUILD-004: a robot changes how the table is used
+            _layout.SpaceChanged += MarkDirty;            // a wall across a table's space takes it out of play
+        }
+
+        // ---------------------------------------------------------------- Hall switch (LOC-001)
+
+        /// <summary>Per-hall setup: walkable area, door, entrance and the spots people use (again for every site).</summary>
+        void SetupView()
+        {
+            var shell = _hall.transform.Find("Shell");
+            var existing = shell != null ? shell.Find("HallNavMesh") : null;
+            if (existing != null && existing.TryGetComponent<NavMeshSurface>(out var surface)) _surface = surface; // back at a hall baked before
+            else BakeNavMesh();
+            _door = _hall.transform.TransformPoint(_hall.gridOrigin + new Vector3(0.6f, 0f, _hall.gridSize.y * HallLayout.CellSize * 0.5f));
+            if (NavMesh.SamplePosition(_door, out var hit, 2f, NavMesh.AllAreas)) _door = hit.position;
+            _entrance = FindEntrance();
+            BuildStandSpots();
+            BuildChangingSpots();
+        }
+
+        RoomsView _roomsView;
+        bool _forceSetup;
+
+        /// <summary>ROOM-001: follow the shown hall's rooms; a rebuild changes walls, doors and spots.</summary>
+        void WatchRooms(TrainingHallView view)
+        {
+            var rv = view != null ? view.GetComponent<RoomsView>() : null;
+            if (rv == _roomsView) return;
+            if (_roomsView != null) _roomsView.Rebuilt -= OnRoomsRebuilt;
+            _roomsView = rv;
+            if (_roomsView != null) _roomsView.Rebuilt += OnRoomsRebuilt;
+        }
+
+        /// <summary>ROOM-001: the rooms were rebuilt: everyone leaves, the NavMesh is baked again and the spots re-read.</summary>
+        void OnRoomsRebuilt(RoomsView rv)
+        {
+            if (_sim == null || _path == null || rv.View != _hall) return;
+            var shell = _hall.transform.Find("Shell");
+            var existing = shell != null ? shell.Find("HallNavMesh") : null;
+            if (existing != null) { existing.name = "HallNavMesh_Old"; Destroy(existing.gameObject); }
+            if (_surface != null) _surface.RemoveData();
+            _surface = null;
+            _forceSetup = true; // same view, new walls: set it up again
+            OnHallShown(_hall, _hall.State);
+        }
+
+        /// <summary>LOC-001: the stage shows another hall (maybe another site): everyone leaves and that hall's life starts fresh.</summary>
+        public void OnHallShown(TrainingHallView view, FacilityState f)
+        {
+            if (_sim == null || _path == null) { _hall = view; return; } // not started yet: Start sets up this view
+            WatchRooms(view);
+            foreach (var p in _pool) if (p.Current != Person.State.Pooled) { p.Owner = null; p.Despawn(); }
+            _pairs.Clear();
+            _walkers.Clear();
+            _changeQueue.Clear();
+            foreach (var t in _tables.Values) if (t.ball != null) Destroy(t.ball);
+            _tables.Clear();
+            _seats.Clear();
+            foreach (var s in _standSpots) s.taken = null;
+            foreach (var s in _changeSpots) s.taken = null;
+            foreach (var s in _foyerSpots) s.taken = null;
+            _pendingQuits = _pendingJoins = 0;
+            _nextSpawn = _nextSquadSpawn = 0f;
+            _nextBreakdown = 0f;
+            ClearFocus();
+            _focusMarker?.Hide();
+            SubscribeLayout(f != null ? f.Layout : null);
+            if (view != _hall || _forceSetup)
+            {
+                _forceSetup = false;
+                _hall = view;
+                SetupView();
+            }
+            _layoutDirty = true;
+        }
+
+        /// <summary>The squad trains in the club's first hall only.</summary>
+        bool AtHome => _hall.State == _sim.MainFacility;
+
+        /// <summary>LOC-001 Q3: a coach is drawn in the hall they work in today (home, or where they're lent).</summary>
+        bool WorksHere(Coach c) => _sim.Club.WorkHallOf(c) == _hall.State.Id;
 
         void OnDestroy()
         {
             if (Instance == this) Instance = null;
             _focusMarker?.Destroy();
-            if (_hall != null && _hall.State != null)
-            {
-                var layout = _hall.State.Layout;
-                layout.ItemAdded -= OnLayoutChanged;
-                layout.ItemMoved -= OnLayoutChanged;
-                layout.ItemRemoved -= OnLayoutChanged;
-                layout.ItemAddonsChanged -= OnLayoutChanged;
-            }
+            SubscribeLayout(null);
+            WatchRooms(null);
             if (_sim != null) { _sim.Restored -= MarkDirty; _sim.DayAdvanced -= OnDayAdvanced; }
             if (_squadShirt != null) Destroy(_squadShirt);
             if (_coachShirt != null) Destroy(_coachShirt);
@@ -320,10 +405,24 @@ namespace Trainoro
             _surface.size = new Vector3(_hall.gridSize.x * HallLayout.CellSize + 0.6f, 3f, _hall.gridSize.y * HallLayout.CellSize + 0.6f);
             _surface.useGeometry = NavMeshCollectGeometry.PhysicsColliders;
             _surface.layerMask = ~0;
-            // The entrance annex (west of the hall) is walkable too: stretch the volume over it.
-            if (_hall.transform.Find(AnnexEntrancePath) != null)
+            // ROOM-001: the building plot beside the hall is walkable too: stretch the volume over it.
+            var rooms = _hall.GetComponent<RoomsView>();
+            if (rooms != null && rooms.Rooms != null)
             {
-                float maxX = _surface.center.x + _surface.size.x / 2f, minX = AnnexWestX - 0.3f;
+                var plot = rooms.Rooms.Plot;
+                float minX = Mathf.Min(_surface.center.x - _surface.size.x / 2f, _hall.plotOrigin.x - 0.5f);
+                float maxX = Mathf.Max(_surface.center.x + _surface.size.x / 2f, _hall.plotOrigin.x + plot.width + 0.5f);
+                float minZ = Mathf.Min(_surface.center.z - _surface.size.z / 2f, _hall.plotOrigin.y - 0.5f);
+                float maxZ = Mathf.Max(_surface.center.z + _surface.size.z / 2f, _hall.plotOrigin.y + plot.depth + 0.5f);
+                _surface.center = new Vector3((minX + maxX) / 2f, _surface.center.y, (minZ + maxZ) / 2f);
+                _surface.size = new Vector3(maxX - minX, _surface.size.y, maxZ - minZ);
+            }
+            // The entrance annex (west of the hall) is walkable too: stretch the volume over it.
+            else if (_hall.transform.Find(AnnexEntrancePath) != null)
+            {
+                var site = _hall.GetComponentInParent<SiteInfo>();
+                float west = site != null ? site.entranceWestX : AnnexWestX; // LOC-001 phase B: each site's entrance block
+                float maxX = _surface.center.x + _surface.size.x / 2f, minX = west - 0.3f;
                 _surface.center = new Vector3((minX + maxX) / 2f, _surface.center.y, _surface.center.z);
                 _surface.size = new Vector3(maxX - minX, _surface.size.y, _surface.size.z);
             }
@@ -391,7 +490,8 @@ namespace Trainoro
                 slot.centre = (spotA + spotB) * 0.5f;
                 slot.tier = item.Space;
                 slot.coverage = Happiness.Coverage(_hall.State.Layout, item, _hall.State.Definition.happiness ?? new HappinessSettings());
-                slot.reachable = Reachable(spotA) && Reachable(spotB);
+                // A table with no play space left (a wall or room built across it) earns nothing: nobody plays there.
+                slot.reachable = !(item.Definition.HasPlayZone && item.Space == SpaceTier.None) && Reachable(spotA) && Reachable(spotB);
                 bool hadRobot = slot.robot;
                 UpdateRobot(slot, item);
                 if (moved && slot.pair != null) SendHome(slot.pair); // table moved under them: game over
@@ -885,8 +985,8 @@ namespace Trainoro
         {
             var club = _sim.Club;
             int perf = 0;
-            foreach (var c in club.Coaches) if (c.Role == CoachRole.Performance) perf++;
-            int wanted = ClubLifeModel.SquadSessions(club.Players.Count, perf > 0);
+            foreach (var c in club.Coaches) if (c.Role == CoachRole.Performance && WorksHere(c)) perf++;
+            int wanted = AtHome ? ClubLifeModel.SquadSessions(club.Players.Count, perf > 0) : 0;
             int active = 0;
             foreach (var pr in _pairs) if (pr.squad && !pr.leaving) active++;
             for (int i = _pairs.Count - 1; i >= 0 && active > wanted; i--) // squad shrank: end sessions
@@ -951,7 +1051,7 @@ namespace Trainoro
         {
             p.Role = role == CoachRole.Club ? MoodRole.ClubCoach : MoodRole.PerformanceCoach;
             foreach (var c in _sim.Club.Coaches)
-                if (c.Role == role && !Shown(null, c)) { p.Coach = c; p.DisplayName = c.Name; return; }
+                if (c.Role == role && WorksHere(c) && !Shown(null, c)) { p.Coach = c; p.DisplayName = c.Name; return; }
             Name(p);
         }
 
@@ -977,7 +1077,7 @@ namespace Trainoro
         void UpdateClubCoaches()
         {
             int clubCoaches = 0;
-            foreach (var c in _sim.Club.Coaches) if (c.Role == CoachRole.Club) clubCoaches++;
+            foreach (var c in _sim.Club.Coaches) if (c.Role == CoachRole.Club && WorksHere(c)) clubCoaches++;
             int wanted = ClubLifeModel.VisibleClubCoaches(clubCoaches);
 
             int active = 0;
@@ -1323,6 +1423,8 @@ namespace Trainoro
                 case HappinessCause.Separators: return "balls fly everywhere, no separators";
                 case HappinessCause.Comfort: return "nowhere to sit, no ball baskets";
                 case HappinessCause.Condition: return "the tables are worn out";
+                case HappinessCause.CourtTime: return "I can never get a table";
+                case HappinessCause.Changing: return "there's never a free locker";
                 default: return null;
             }
         }

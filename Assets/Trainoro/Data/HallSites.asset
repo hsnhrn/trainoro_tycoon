@@ -1,0 +1,105 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: e22cc3ef0d6952178a8b9e314aa43f6e, type: 3}
+  m_Name: HallSites
+  m_EditorClassIdentifier: Trainoro.Runtime::Trainoro.HallSiteCatalog
+  sites:
+  - localityId: smalltown
+    size: 0
+    sceneName: Site_smalltown_Medium
+    gridSize: {x: 42, y: 26}
+    blockedAreas:
+    - x: 0
+      y: 11
+      w: 4
+      h: 4
+  - localityId: village
+    size: 1
+    sceneName: Site_village_Small
+    gridSize: {x: 26, y: 18}
+    blockedAreas:
+    - x: 0
+      y: 7
+      w: 4
+      h: 4
+  - localityId: village
+    size: 0
+    sceneName: Site_village_Medium
+    gridSize: {x: 42, y: 26}
+    blockedAreas:
+    - x: 0
+      y: 11
+      w: 4
+      h: 4
+  - localityId: smalltown
+    size: 1
+    sceneName: Site_smalltown_Small
+    gridSize: {x: 26, y: 18}
+    blockedAreas:
+    - x: 0
+      y: 7
+      w: 4
+      h: 4
+  - localityId: suburb
+    size: 0
+    sceneName: Site_suburb_Medium
+    gridSize: {x: 42, y: 26}
+    blockedAreas:
+    - x: 0
+      y: 11
+      w: 4
+      h: 4
+  - localityId: suburb
+    size: 2
+    sceneName: Site_suburb_Large
+    gridSize: {x: 58, y: 34}
+    blockedAreas:
+    - x: 0
+      y: 15
+      w: 4
+      h: 4
+  - localityId: unitown
+    size: 0
+    sceneName: Site_unitown_Medium
+    gridSize: {x: 42, y: 26}
+    blockedAreas:
+    - x: 0
+      y: 11
+      w: 4
+      h: 4
+  - localityId: unitown
+    size: 2
+    sceneName: Site_unitown_Large
+    gridSize: {x: 58, y: 34}
+    blockedAreas:
+    - x: 0
+      y: 15
+      w: 4
+      h: 4
+  - localityId: city
+    size: 0
+    sceneName: Site_city_Medium
+    gridSize: {x: 42, y: 26}
+    blockedAreas:
+    - x: 0
+      y: 11
+      w: 4
+      h: 4
+  - localityId: city
+    size: 2
+    sceneName: Site_city_Large
+    gridSize: {x: 58, y: 34}
+    blockedAreas:
+    - x: 0
+      y: 15
+      w: 4
+      h: 4

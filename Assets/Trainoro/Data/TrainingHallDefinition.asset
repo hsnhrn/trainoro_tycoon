@@ -89,6 +89,15 @@ MonoBehaviour:
     comfortPerTable: 1
     fairPriceScore: 70
     priceSensitivity: 150
+    minValueScore: -100
+    priceChurnTolerance: 0.2
+    priceChurnRate: 0.35
+    joinPriceExponent: 2
+    visitorBase: 4
+    visitorsPerMember: 1
+    visitorFill: 0.5
+    conditionFreeAbove: 80
+    conditionPenaltyPerPoint: 0.5
     startHappiness: 70
     dailyDrift: 0.25
     joinThreshold: 50
@@ -99,3 +108,120 @@ MonoBehaviour:
     maxLeaveRate: 0.15
     conversionHappiness: 70
     conversionRate: 0.1
+  maintenance:
+    tableWearAtFullUse: 1
+    idleWearShare: 0.25
+    otherWearPerDay: 0.1
+    repairCostPerPoint: 0.04
+    catchUpPerDay: 5
+  crowding:
+    maxLimitFactor: 2.5
+    courtTimeWeight: 0.2
+    coveredPenalty: 40
+    uncoveredPenalty: 100
+    courtTimeValueExponent: 0.75
+  rooms:
+    types:
+    - type: 0
+      displayName: Corridor
+      description: Joins rooms together. No effect of its own.
+      minSide: 2
+      minArea: 4
+      maxCount: 0
+      minHallLevel: 1
+      basePrice: 0
+      pricePerM2: 20
+      upkeepPerM2: 0.05
+      m2PerBuildDay: 40
+      m2PerUnit: 0
+      unitName: 
+      height: 3.2
+      shell: 1
+      requiredRole: 0
+      capacityRole: 0
+    - type: 9
+      displayName: Room
+      description: 'An empty room: add doors, windows, a floor and furniture, then
+        give it a name plate.'
+      minSide: 3
+      minArea: 9
+      maxCount: 0
+      minHallLevel: 1
+      basePrice: 600
+      pricePerM2: 45
+      upkeepPerM2: 0.2
+      m2PerBuildDay: 25
+      m2PerUnit: 0
+      unitName: 
+      height: 3.2
+      shell: 1
+      requiredRole: 0
+      capacityRole: 0
+    - type: 1
+      displayName: Reception
+      description: 'The club''s entrance: needs a reception desk and a street door.
+        Waiting chairs give waiting places; without a working reception few visitors
+        come.'
+      minSide: 3
+      minArea: 9
+      maxCount: 1
+      minHallLevel: 1
+      basePrice: 500
+      pricePerM2: 40
+      upkeepPerM2: 0.2
+      m2PerBuildDay: 25
+      m2PerUnit: 0
+      unitName: waiting places
+      height: 3.2
+      shell: 0
+      requiredRole: 4
+      capacityRole: 5
+    - type: 2
+      displayName: Changing room
+      description: 'Needs lockers: members want one at busy times. Benches and coat
+        rails make it nicer.'
+      minSide: 3
+      minArea: 9
+      maxCount: 0
+      minHallLevel: 1
+      basePrice: 500
+      pricePerM2: 40
+      upkeepPerM2: 0.2
+      m2PerBuildDay: 25
+      m2PerUnit: 0
+      unitName: lockers
+      height: 3.2
+      shell: 0
+      requiredRole: 1
+      capacityRole: 1
+    refund: 0.5
+    moveCost: 0.25
+    changingPeakShare: 0.25
+    changingPenalty: 20
+    noReceptionVisitorFactor: 0.4
+    visitorsPerWaitingPlace: 10
+    furniture:
+    - {fileID: 11400000, guid: 93be01d7d13e99b51abc8a10656e72aa, type: 2}
+    - {fileID: 11400000, guid: 52bcbd050c00c953785fe1a9e118d327, type: 2}
+    - {fileID: 11400000, guid: 5a3c04955a05f73549649f18564230ae, type: 2}
+    - {fileID: 11400000, guid: fa6d0ed81efbb3b67b11e2298b6f518d, type: 2}
+    - {fileID: 11400000, guid: 8573e33311dfd5a4a8ec2ce111eb2e00, type: 2}
+    - {fileID: 11400000, guid: 01032b084f4896ba1bbf4f4715178fad, type: 2}
+    - {fileID: 11400000, guid: beeb74476ebfad85fbeb73743212eb64, type: 2}
+    - {fileID: 11400000, guid: 239916e56d71e9856be73b5206601cf9, type: 2}
+    - {fileID: 11400000, guid: 33eb2063089b7a438b22539d1da5dcec, type: 2}
+    floors:
+    - name: Concrete
+      pricePerM2: 0
+    - name: Tiles
+      pricePerM2: 25
+    - name: Sports vinyl
+      pricePerM2: 30
+    - name: Wood
+      pricePerM2: 40
+    - name: Carpet
+      pricePerM2: 20
+    wallColours: 8
+    doorPrice: 300
+    streetDoorPrice: 900
+    windowPrice: 400

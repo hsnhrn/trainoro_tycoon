@@ -54,6 +54,10 @@ namespace Trainoro
             public List<Renderer> interior = new List<Renderer>();
             public List<Panel> panels = new List<Panel>();
             [System.NonSerialized] public bool isOpen, known;
+            // ROOM-001: parts built at runtime (the rooms beside the hall), replaced on every rebuild.
+            [System.NonSerialized] public List<Panel> runtimePanels;
+            [System.NonSerialized] public List<Renderer> runtimeClosed, runtimeRoofs;
+            [System.NonSerialized] public Rect? runtimeArea;
         }
 
         public List<Wing> wings = new List<Wing>();
@@ -67,6 +71,24 @@ namespace Trainoro
         {
             foreach (var w in wings) if (w.name == wing) return w.isOpen;
             return false;
+        }
+
+        /// <summary>
+        /// ROOM-001: replaces a wing's runtime parts (room outer walls, roofs) and widens where it opens by
+        /// <paramref name="extraOpenArea"/> (local x / z). Applied at once.
+        /// </summary>
+        public void SetRuntimeParts(string wing, List<Panel> panels, List<Renderer> closed, List<Renderer> roofs, Rect? extraOpenArea)
+        {
+            foreach (var w in wings)
+            {
+                if (w.name != wing) continue;
+                w.runtimePanels = panels;
+                w.runtimeClosed = closed;
+                w.runtimeRoofs = roofs;
+                w.runtimeArea = extraOpenArea;
+            }
+            _lastCam = new Vector3(float.NaN, 0f, 0f); // re-apply next frame
+            if (_cam != null) LateUpdate();
         }
 
         void LateUpdate()
@@ -90,19 +112,27 @@ namespace Trainoro
         {
             foreach (var w in wings)
             {
-                bool open = FacadeCutawayModel.Open(w.openArea, focus);
+                bool open = FacadeCutawayModel.Open(w.openArea, focus) || (w.runtimeArea.HasValue && FacadeCutawayModel.Open(w.runtimeArea.Value, focus));
                 w.isOpen = open;
                 w.known = true;
                 foreach (var r in w.roofs) if (r != null) r.enabled = !open;
                 foreach (var r in w.closedWalls) if (r != null) r.enabled = !open;
                 foreach (var r in w.interior) if (r != null) r.enabled = open;
-                foreach (var p in w.panels)
-                {
-                    bool faces = FacadeCutawayModel.Faces(p.normal, p.centre, cam);
-                    FacadeCutawayModel.PanelState(faces, open, out bool stub, out bool cap);
-                    if (p.stub != null) p.stub.enabled = stub;
-                    if (p.cap != null) p.cap.enabled = cap;
-                }
+                ApplyPanels(w.panels, open, cam);
+                if (w.runtimeRoofs != null) foreach (var r in w.runtimeRoofs) if (r != null) r.enabled = !open;
+                if (w.runtimeClosed != null) foreach (var r in w.runtimeClosed) if (r != null) r.enabled = !open;
+                if (w.runtimePanels != null) ApplyPanels(w.runtimePanels, open, cam);
+            }
+        }
+
+        static void ApplyPanels(List<Panel> panels, bool open, Vector3 cam)
+        {
+            foreach (var p in panels)
+            {
+                bool faces = FacadeCutawayModel.Faces(p.normal, p.centre, cam);
+                FacadeCutawayModel.PanelState(faces, open, out bool stub, out bool cap);
+                if (p.stub != null) p.stub.enabled = stub;
+                if (p.cap != null) p.cap.enabled = cap;
             }
         }
     }

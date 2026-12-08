@@ -42,6 +42,8 @@ namespace Trainoro
         public Trainoro.Simulation.MaintenanceSettings maintenance = new Trainoro.Simulation.MaintenanceSettings();
         [Tooltip("Admission limit and crowding (HAP-006).")]
         public Trainoro.Simulation.CrowdingSettings crowding = new Trainoro.Simulation.CrowdingSettings();
+        [Tooltip("Rooms on the hall's building plot: types, prices, effects (ROOM-001).")]
+        public Trainoro.Simulation.RoomSettings rooms = new Trainoro.Simulation.RoomSettings();
 
         public int MaxLevel => levels.Count;
 
@@ -55,6 +57,7 @@ namespace Trainoro
             happiness = new Trainoro.Simulation.HappinessSettings();
             maintenance = new Trainoro.Simulation.MaintenanceSettings();
             crowding = new Trainoro.Simulation.CrowdingSettings();
+            rooms = new Trainoro.Simulation.RoomSettings();
             levels = new List<FacilityLevel>
             {
                 new FacilityLevel

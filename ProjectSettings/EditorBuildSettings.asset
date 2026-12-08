@@ -8,6 +8,36 @@ EditorBuildSettings:
   - enabled: 1
     path: Assets/Trainoro/Scenes/TrainingHall.unity
     guid: fde8a835417a9fa0ab27f2802b1cb387
+  - enabled: 1
+    path: Assets/Trainoro/Scenes/Sites/Site_smalltown_Medium.unity
+    guid: 99622d56a2cc8389cb0768c3e33bd393
+  - enabled: 1
+    path: Assets/Trainoro/Scenes/Sites/Site_village_Small.unity
+    guid: a225c447c330dbc6a87c25f20eee8c98
+  - enabled: 1
+    path: Assets/Trainoro/Scenes/Sites/Site_village_Medium.unity
+    guid: 1300815e32c886c019e9bdb79c2ea68a
+  - enabled: 1
+    path: Assets/Trainoro/Scenes/Sites/Site_smalltown_Small.unity
+    guid: cbe5755c66fdcb8239769a48d95c3dc1
+  - enabled: 1
+    path: Assets/Trainoro/Scenes/Sites/Site_suburb_Medium.unity
+    guid: 1748f1990a4939b4a904d997e05b7d90
+  - enabled: 1
+    path: Assets/Trainoro/Scenes/Sites/Site_suburb_Large.unity
+    guid: a25bc6d040114c7199f29fad0eea2133
+  - enabled: 1
+    path: Assets/Trainoro/Scenes/Sites/Site_unitown_Medium.unity
+    guid: 0345f06943e100d819e7b6573a71ffd2
+  - enabled: 1
+    path: Assets/Trainoro/Scenes/Sites/Site_unitown_Large.unity
+    guid: 560bb7e57361452e48fb56e405ad290c
+  - enabled: 1
+    path: Assets/Trainoro/Scenes/Sites/Site_city_Medium.unity
+    guid: 9898f578701e6077a87b64895ca55b41
+  - enabled: 1
+    path: Assets/Trainoro/Scenes/Sites/Site_city_Large.unity
+    guid: 07beb251c9ecc0998829445a9bd1d001
   m_configObjects:
     com.unity.input.settings.actions: {fileID: -944628639613478452, guid: 052faaac586de48259a63d0c4782560b, type: 3}
   m_UseUCBPForAssetBundles: 0

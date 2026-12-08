@@ -58,6 +58,13 @@ namespace Trainoro
             Apply(1f);
         }
 
+        /// <summary>LOC-001: moves the focus at once (another hall's site), without gliding there.</summary>
+        public void JumpTo(Vector3 focus)
+        {
+            focusPoint = focus;
+            _focus = focus;
+        }
+
         /// <summary>Multiplies the zoom distance (&lt; 1 zooms in).</summary>
         public void ZoomBy(float factor) => distance = Mathf.Clamp(distance * factor, minDistance, maxDistance);
 

@@ -94,9 +94,15 @@ namespace Trainoro.Simulation
         public float separatorCoverage;
         public int optimalTables, mediumTables, smallTables;
         public int fairMemberFee, fairVisitPrice;
+        /// <summary>ROOM-001: the hall has a plot with rooms; lockers vs lockers needed at peak, the 0–100 score and its penalty.</summary>
+        public bool hasRooms, hasChangingRoom;
+        public int lockers, lockersNeeded;
+        /// <summary>ROOM-003: of <see cref="lockers"/>, the locker banks standing on the hall floor.</summary>
+        public int hallLockers;
+        public float changing, changingPenalty;
     }
 
-    public enum HappinessCause { None, Price, Space, Separators, Comfort, Condition, VisitPrice, CourtTime }
+    public enum HappinessCause { None, Price, Space, Separators, Comfort, Condition, VisitPrice, CourtTime, Changing }
 
     /// <summary>The factor costing members the most happiness, with how much and what to do about it (HAP-003).</summary>
     public struct HappinessProblem
@@ -241,7 +247,30 @@ namespace Trainoro.Simulation
         }
 
         static readonly HappinessCause[] MemberCauses =
-            { HappinessCause.Price, HappinessCause.Space, HappinessCause.Separators, HappinessCause.Comfort, HappinessCause.Condition, HappinessCause.CourtTime };
+            { HappinessCause.Price, HappinessCause.Space, HappinessCause.Separators, HappinessCause.Comfort, HappinessCause.Condition, HappinessCause.CourtTime, HappinessCause.Changing };
+
+        /// <summary>
+        /// ROOM-001: members want a locker at the busiest time (members × peak share). Score = lockers / needed (0 without
+        /// a changing room); the member target loses (1 − score) × the changing penalty. Halls without a plot are unaffected.
+        /// </summary>
+        /// ROOM-003: locker banks on the hall floor (<paramref name="hallLockers"/>) count as well. Without a working changing
+        /// room they still help, but people change in the open: the penalty stays at least
+        /// <see cref="RoomSettings.hallLockerPenaltyFloor"/> × the full one.
+        public static void ApplyRooms(ref HappinessBreakdown b, int members, bool hasChangingRoom, int lockers, RoomSettings r, int hallLockers = 0)
+        {
+            b.hasRooms = true;
+            b.hasChangingRoom = hasChangingRoom;
+            hallLockers = Math.Max(0, hallLockers);
+            b.hallLockers = hallLockers;
+            b.lockers = (hasChangingRoom ? lockers : 0) + hallLockers;
+            b.lockersNeeded = (int)Math.Ceiling(Math.Max(0, members) * Mathf.Max(0f, r.changingPeakShare) - 1e-4);
+            float share = b.lockersNeeded <= 0 ? (hasChangingRoom || hallLockers > 0 ? 1f : 0f) : Mathf.Clamp01(b.lockers / (float)b.lockersNeeded);
+            float missing = 1f - share;
+            if (!hasChangingRoom) missing = Mathf.Max(Mathf.Clamp01(r.hallLockerPenaltyFloor), missing);
+            b.changing = (1f - missing) * 100f;
+            b.changingPenalty = missing * Mathf.Max(0f, r.changingPenalty);
+            b.memberTarget = Mathf.Clamp(b.memberTarget - b.changingPenalty, 0f, 100f);
+        }
 
         // ---------------------------------------------------------------- Crowding (HAP-006)
 
@@ -294,6 +323,7 @@ namespace Trainoro.Simulation
                 case HappinessCause.Comfort: return s.comfortWeight / wsum * (100f - b.comfort);
                 case HappinessCause.Condition: return b.conditionPenalty;
                 case HappinessCause.CourtTime: return b.courtTimePenalty;
+                case HappinessCause.Changing: return b.changingPenalty;
                 default: return 0f;
             }
         }
@@ -309,6 +339,7 @@ namespace Trainoro.Simulation
                 case HappinessCause.Comfort: return "Missing benches and baskets";
                 case HappinessCause.Condition: return "Worn tables";
                 case HappinessCause.CourtTime: return "Waiting for court time";
+                case HappinessCause.Changing: return "Changing room";
                 default: return "";
             }
         }
@@ -351,6 +382,13 @@ namespace Trainoro.Simulation
                     best.advice = uncovered > 0
                         ? $"{uncovered} waiting member{(uncovered == 1 ? " has" : "s have")} nowhere to wait: add benches or a lounge, or lower the admission limit"
                         : $"Overcrowded: {b.overflow} more members than tables allow. Add tables or lower the admission limit";
+                    break;
+                case HappinessCause.Changing:
+                    best.advice = b.hasChangingRoom
+                        ? $"Not enough lockers: {b.lockers} for {b.lockersNeeded} members at busy times. Add locker banks (EDIT HALL → ROOMS)"
+                        : b.hallLockers > 0
+                            ? "Lockers in the hall, but nowhere to change: build a changing room (EDIT HALL → ROOMS)"
+                            : "No changing room that works: a room named Changing room, with lockers and a door (EDIT HALL → ROOMS)";
                     break;
                 default:
                     best.advice = null;

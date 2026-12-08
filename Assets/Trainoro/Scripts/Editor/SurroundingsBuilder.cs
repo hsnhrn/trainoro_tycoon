@@ -28,7 +28,8 @@ namespace Trainoro.EditorTools
         const float NXMin = -11f, NXMax = 11f, NZMin = 9f, NZMax = 27f, NHeight = 7f;
         const float NDoorZ = 12f, NDoorWidth = 1.8f, NDoorTop = 2.5f;
         // Car park.
-        const float BayDepth = 5f, BayWidth = 2.5f, AisleX = -29f, EastBayX = -23.5f, WestBayX = -34.5f;
+        // ROOM-001: 10 m further west than SITE-001, so the building plot (x −27.35 … −11.35) stays free.
+        const float BayDepth = 5f, BayWidth = 2.5f, AisleX = -39f, EastBayX = -33.5f, WestBayX = -44.5f;
         static readonly int[] ParkedBays = { 0, 1, 3, 4, 6, 9, 10, 12, 13, 15, 17, 19 };
 
         static Dictionary<string, System.Func<Material>> SiteMaterials() => new Dictionary<string, System.Func<Material>>
@@ -78,6 +79,7 @@ namespace Trainoro.EditorTools
             BuildNeighbourWing(Child("Neighbour", sur), facade);
             BuildCarPark(Child("CarPark", sur));
             WidenCamera();
+            ReopenHallWallIfBuiltAtRuntime(root.transform);
 
             EditorSceneManager.MarkSceneDirty(root.scene);
             Debug.Log("[Trainoro] Surroundings built. Run Trainoro → Bake Lighting.");
@@ -89,7 +91,7 @@ namespace Trainoro.EditorTools
             var orbit = cam != null ? cam.GetComponent<OrbitCameraController>() : null;
             if (orbit == null) return;
             Undo.RecordObject(orbit, "Camera bounds");
-            orbit.focusBoundsMin = new Vector2(-32f, -14f);
+            orbit.focusBoundsMin = new Vector2(-36f, -14f); // ROOM-001: plot and car park
             orbit.focusBoundsMax = new Vector2(12f, 25f);
             EditorUtility.SetDirty(orbit);
         }
@@ -105,10 +107,10 @@ namespace Trainoro.EditorTools
 
             Slab("Grass", -75f, 55f, -45f, 60f, GroundTop, "Grass");
             Slab("Road", -75f, 55f, -23f, -16f, PavedTop, "Asphalt");
-            Slab("CarPark", -38f, -20f, -16f, 14f, PavedTop, "Asphalt");
-            Slab("Apron_Club", -20f, 13.5f, -9.5f, 8f, PavedTop, "Pavement");
+            Slab("CarPark", -48f, -30f, -16f, 14f, PavedTop, "Asphalt");
+            Slab("Apron_Club", -30f, 13.5f, -12.5f, 8f, PavedTop, "Pavement"); // incl. the building plot
             Slab("Apron_Neighbour", -13.5f, 13.5f, 8f, 29.5f, PavedTop, "Pavement");
-            Slab("Path_Neighbour", -20f, -13.5f, 11f, 13f, PavedTop, "Pavement");
+            Slab("Path_Neighbour", -30f, -13.5f, 11f, 13f, PavedTop, "Pavement");
 
             // Road markings: dashed centre line.
             for (float x = -73f; x < 54f; x += 6f)
@@ -133,33 +135,19 @@ namespace Trainoro.EditorTools
                 }
 
             // Hedges round the car park (gap for the path to the neighbour wing), trees round the site.
-            Hedge(parts, new Vector3(-38.6f, 0f, -16f), new Vector3(-38.6f, 0f, 14f));
-            Hedge(parts, new Vector3(-38f, 0f, 14.6f), new Vector3(-20f, 0f, 14.6f));
-            Hedge(parts, new Vector3(-38.1f, 0f, -15.6f), new Vector3(-33.5f, 0f, -15.6f));
-            Hedge(parts, new Vector3(-25.2f, 0f, -15.6f), new Vector3(-20f, 0f, -15.6f));
+            Hedge(parts, new Vector3(-48.6f, 0f, -16f), new Vector3(-48.6f, 0f, 14f));
+            Hedge(parts, new Vector3(-48f, 0f, 14.6f), new Vector3(-30f, 0f, 14.6f));
+            Hedge(parts, new Vector3(-48.1f, 0f, -15.6f), new Vector3(-43.5f, 0f, -15.6f));
+            Hedge(parts, new Vector3(-35.2f, 0f, -15.6f), new Vector3(-30f, 0f, -15.6f));
             var trees = new List<Vector3>();
-            for (float x = -70f; x <= 50f; x += 9f) if (x < -40f || x > -18f) trees.Add(new Vector3(x, 0f, -13.5f));
+            for (float x = -70f; x <= 50f; x += 9f) if (x < -50f || x > -9f) trees.Add(new Vector3(x, 0f, -13.5f));
             for (float x = -70f; x <= 50f; x += 9f) trees.Add(new Vector3(x, 0f, -27f));
-            for (float z = -6f; z <= 52f; z += 9f) { trees.Add(new Vector3(-48f, 0f, z)); trees.Add(new Vector3(30f, 0f, z)); }
+            for (float z = -6f; z <= 52f; z += 9f) { trees.Add(new Vector3(-56f, 0f, z)); trees.Add(new Vector3(30f, 0f, z)); }
             for (float x = -40f; x <= 25f; x += 9f) trees.Add(new Vector3(x, 0f, 42f));
             int n = 0;
             foreach (var p in trees) Tree(parts, p, 0.85f + 0.3f * Mathf.PerlinNoise(p.x * 0.31f, p.z * 0.27f), n++);
 
-            // Entrance canopy over the annex door (against the façade), glass link between the wings.
-            float facadeWest = AnnexXMin - FacadeT;
-            var canopy = PlaceModel("Canopy_Entrance", parts, new Vector3(facadeWest, PavedTop, AnnexEntranceZ), -90f);
-            if (canopy != null)
-            {
-                CentreOn(canopy, new Vector3(facadeWest, 0f, AnnexEntranceZ));
-                float depth = ModelBounds(canopy).size.x;
-                canopy.transform.localPosition += new Vector3(-depth / 2f, 0f, 0f); // back edge on the façade
-            }
-            else
-            {
-                Box("Canopy", parts, new Vector3(-18.1f, 2.82f, AnnexEntranceZ), new Vector3(1.5f, 0.14f, 2.8f), "Roof", false);
-                foreach (var dz in new[] { -1.25f, 1.25f })
-                    Cylinder("CanopyPost", parts, new Vector3(-18.75f, 1.38f, AnnexEntranceZ + dz), new Vector3(0.08f, 1.38f, 0.08f), Quaternion.identity, "Metal", false);
-            }
+            // ROOM-001: the entrance canopy now comes with the reception's street door (RoomsView). Glass link between the wings.
             var link = PlaceModel("GlassLink", parts, new Vector3(7.5f, PavedTop, 8f), 0f);
             if (link != null) CentreOn(link, new Vector3(7.5f, 0f, 8f));
             else
@@ -170,15 +158,16 @@ namespace Trainoro.EditorTools
             }
 
             // By the entrance: a bike rack and two benches facing out (ART-005 only).
-            var rack = PlaceModel("BikeRack", parts, new Vector3(-19f, PavedTop, 2f), 90f);
-            if (rack != null) CentreOn(rack, new Vector3(-19f, 0f, 2f));
+            // Between the car park and the building plot: a bike rack and two benches facing the car park.
+            var rack = PlaceModel("BikeRack", parts, new Vector3(-28.7f, PavedTop, 2f), 90f);
+            if (rack != null) CentreOn(rack, new Vector3(-28.7f, 0f, 2f));
             foreach (var z in new[] { -8f, 5.5f })
             {
-                var bench = PlaceModel("Bench_Outdoor", parts, new Vector3(-19.2f, PavedTop, z), -90f);
-                if (bench != null) CentreOn(bench, new Vector3(-19.2f, 0f, z));
+                var bench = PlaceModel("Bench_Outdoor", parts, new Vector3(-28.8f, PavedTop, z), -90f);
+                if (bench != null) CentreOn(bench, new Vector3(-28.8f, 0f, z));
             }
 
-            Sign(site, parts, new Vector3(-36f, 0f, -16.9f));
+            Sign(site, parts, new Vector3(-46f, 0f, -16.9f));
 
             MergeSurroundings(parts.gameObject, "Site", lightmapScale: 0.03f, castShadows: true);
         }
@@ -372,28 +361,20 @@ namespace Trainoro.EditorTools
             var t = facade.transform;
             const float o = FacadeT;
             float hx = HallLength / 2f, hz = HallWidth / 2f, h = HallHeight;
-            float ax0 = AnnexXMin - o, ax1 = AnnexXMax - o; // annex façade spans x −17.35 … −11.35
             var clubWalls = new MeshBuild();
-            var club = new FacadeCutaway.Wing { name = "Club", openArea = Rect.MinMaxRect(AnnexXMin - 0.5f, -hz - 0.5f, hx + 0.5f, hz + 0.5f) };
+            // ROOM-001: the rooms on the plot west of the hall join this wing at runtime (RoomsView) and widen where it opens.
+            var club = new FacadeCutaway.Wing { name = "Club", openArea = Rect.MinMaxRect(-hx - o - 0.5f, -hz - 0.5f, hx + 0.5f, hz + 0.5f) };
 
-            // Hall: north, east, south full height; west only above the annex roof.
+            // Hall: four full-height walls; the west one with the hall door, which leads onto the building plot.
             club.panels.Add(Side(t, clubWalls, "Hall_North", new Vector3(hx + o, 0f, hz + o), Vector3.left, HallLength + 2 * o, Vector3.forward, 0f, h, true, null));
             club.panels.Add(Side(t, clubWalls, "Hall_East", new Vector3(hx + o, 0f, -hz - o), Vector3.forward, HallWidth + 2 * o, Vector3.right, 0f, h, true, null));
             club.panels.Add(Side(t, clubWalls, "Hall_South", new Vector3(-hx - o, 0f, -hz - o), Vector3.right, HallLength + 2 * o, Vector3.back, 0f, h, true, null));
-            club.panels.Add(Side(t, clubWalls, "Hall_West", new Vector3(-hx - o, 0f, hz + o), Vector3.back, HallWidth + 2 * o, Vector3.left, AnnexHeight + RoofLift, h, false, null));
-
-            // Annex: north, south, west (with the entrance).
-            float annexLen = ax1 - ax0;
-            club.panels.Add(Side(t, clubWalls, "Annex_North", new Vector3(ax1, 0f, hz + o), Vector3.left, annexLen, Vector3.forward, 0f, AnnexHeight, true, null));
-            club.panels.Add(Side(t, clubWalls, "Annex_South", new Vector3(ax0, 0f, -hz - o), Vector3.right, annexLen, Vector3.back, 0f, AnnexHeight, true, null));
-            // West wall runs from z +7.35 to −7.35 (along −z): the door at z = −4 is u = 7.35 + 4.
-            float du = hz + o - AnnexEntranceZ;
-            var door = new List<Opening> { new Opening { u0 = du - AnnexEntranceWidth / 2f - 0.1f, u1 = du + AnnexEntranceWidth / 2f + 0.1f, top = 2.6f } };
-            club.panels.Add(Side(t, clubWalls, "Annex_West", new Vector3(ax0, 0f, hz + o), Vector3.back, HallWidth + 2 * o, Vector3.left, 0f, AnnexHeight, true, door));
+            // West wall runs from z +7.35 to −7.35 (along −z): the hall door at z = 0 is u = 7.35.
+            var hallDoor = new List<Opening> { new Opening { u0 = hz + o - HallDoorWidth / 2f, u1 = hz + o + HallDoorWidth / 2f, top = HallDoorTop } };
+            club.panels.Add(Side(t, clubWalls, "Hall_West", new Vector3(-hx - o, 0f, hz + o), Vector3.back, HallWidth + 2 * o, Vector3.left, 0f, h, true, hallDoor));
 
             club.closedWalls.Add(clubWalls.Save(t, "Club_Walls", "Facade", castShadows: true));
             club.roofs.Add(Roof(t, "Roof_Hall", -hx - o, hx + o, -hz - o, hz + o, h + RoofLift));
-            club.roofs.Add(Roof(t, "Roof_Annex", ax0, ax1, -hz - o, hz + o, AnnexHeight + RoofLift));
             facade.wings.Add(club);
 
             // Neighbour wing.

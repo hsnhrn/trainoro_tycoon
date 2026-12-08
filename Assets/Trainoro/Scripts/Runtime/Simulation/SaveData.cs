@@ -156,6 +156,8 @@ namespace Trainoro.Simulation
         public string id;
         /// <summary>LOC-001 (v9): locality, name and tenure ("" / false in older saves = the home hall, owned).</summary>
         public string localityId;
+        /// <summary>Phase B: "Small" / "Large" (empty = Medium, also in older saves).</summary>
+        public string size;
         public string hallName;
         public bool rented;
         public int rentPerDay, value;
@@ -182,6 +184,11 @@ namespace Trainoro.Simulation
         public bool hasLayout;
         public int nextItemId = 1;
         public List<PlacedItemSaveData> items = new List<PlacedItemSaveData>();
+        /// <summary>ROOM-001: rooms on the hall's plot (false in older saves: the starter rooms are kept).</summary>
+        public bool hasRooms;
+        public RoomsSaveData rooms;
+        /// <summary>ROOM-003: rooms built on the hall floor (null / not designed in older saves: none).</summary>
+        public RoomsSaveData hallRooms;
     }
 
     [Serializable]

@@ -4,6 +4,22 @@ using UnityEngine;
 
 namespace Trainoro.Simulation
 {
+    /// <summary>LOC-001 phase B: hall size classes (Small 14 × 10 m, Medium 22 × 14 m like the first hall, Large 30 × 18 m).</summary>
+    public enum HallSize { Medium = 0, Small = 1, Large = 2 }
+
+    /// <summary>Size, price and upkeep of one hall size class.</summary>
+    [Serializable]
+    public class HallSizeDefinition
+    {
+        public HallSize size = HallSize.Medium;
+        public string label = "Medium";
+        [Tooltip("Floor in metres (x = length, y = width).")]
+        public Vector2 floor = new Vector2(22f, 14f);
+        public string tablesHint = "4–6 tables";
+        public float priceFactor = 1f;
+        public float upkeepFactor = 1f;
+    }
+
     /// <summary>One place the club can open a hall (LOC-001, Feature_ClubLocations.md). Fictional names only.</summary>
     [Serializable]
     public class LocalityDefinition
@@ -24,6 +40,8 @@ namespace Trainoro.Simulation
         public int minReputation = 25;
         [Tooltip("The club's first hall stands here (no listings).")]
         public bool home;
+        [Tooltip("Hall sizes offered here (phase B: each locality has its own site for each size).")]
+        public HallSize[] sizes = { HallSize.Medium };
     }
 
     /// <summary>Region, demand and property rules (LOC-001). Lives on <see cref="ClubSettings"/>.</summary>
@@ -34,11 +52,11 @@ namespace Trainoro.Simulation
         {
             // Home is big enough that existing saves are never capped (≥ 160 potential at reputation 0).
             new LocalityDefinition { id = "home", displayName = "Home town", population = 150000, interest = 0.004f, incomeLevel = 1f, rivals = 1, priceLevel = 1f, minReputation = 0, home = true },
-            new LocalityDefinition { id = "village", displayName = "Willow Green (village)", population = 8000, interest = 0.005f, incomeLevel = 0.8f, rivals = 0, priceLevel = 0.5f, minReputation = 25 },
-            new LocalityDefinition { id = "smalltown", displayName = "Millbrook (small town)", population = 20000, interest = 0.0035f, incomeLevel = 1f, rivals = 0, priceLevel = 0.8f, minReputation = 25 },
-            new LocalityDefinition { id = "suburb", displayName = "Kingsmead (suburb)", population = 35000, interest = 0.004f, incomeLevel = 1.3f, rivals = 1, priceLevel = 1.5f, minReputation = 40 },
-            new LocalityDefinition { id = "unitown", displayName = "Ashford (university town)", population = 45000, interest = 0.006f, incomeLevel = 0.85f, rivals = 2, priceLevel = 1f, minReputation = 40 },
-            new LocalityDefinition { id = "city", displayName = "Central District (city)", population = 120000, interest = 0.003f, incomeLevel = 1.1f, rivals = 3, priceLevel = 2f, minReputation = 60 },
+            new LocalityDefinition { id = "village", displayName = "Willow Green (village)", population = 8000, interest = 0.005f, incomeLevel = 0.8f, rivals = 0, priceLevel = 0.5f, minReputation = 25, sizes = new[] { HallSize.Small, HallSize.Medium } },
+            new LocalityDefinition { id = "smalltown", displayName = "Millbrook (small town)", population = 20000, interest = 0.0035f, incomeLevel = 1f, rivals = 0, priceLevel = 0.8f, minReputation = 25, sizes = new[] { HallSize.Small, HallSize.Medium } },
+            new LocalityDefinition { id = "suburb", displayName = "Kingsmead (suburb)", population = 35000, interest = 0.004f, incomeLevel = 1.3f, rivals = 1, priceLevel = 1.5f, minReputation = 40, sizes = new[] { HallSize.Medium, HallSize.Large } },
+            new LocalityDefinition { id = "unitown", displayName = "Ashford (university town)", population = 45000, interest = 0.006f, incomeLevel = 0.85f, rivals = 2, priceLevel = 1f, minReputation = 40, sizes = new[] { HallSize.Medium, HallSize.Large } },
+            new LocalityDefinition { id = "city", displayName = "Central District (city)", population = 120000, interest = 0.003f, incomeLevel = 1.1f, rivals = 3, priceLevel = 2f, minReputation = 60, sizes = new[] { HallSize.Medium, HallSize.Large } },
         };
 
         [Header("Demand: potential members = population × interest × share")]
@@ -49,7 +67,21 @@ namespace Trainoro.Simulation
         [Tooltip("Each rival divides the share by (1 + this).")]
         public float rivalWeight = 0.5f;
 
-        [Header("Halls for sale (phase A: Medium only)")]
+        [Header("Hall sizes (phase B)")]
+        public HallSizeDefinition[] hallSizes =
+        {
+            new HallSizeDefinition { size = HallSize.Small, label = "Small", floor = new Vector2(14f, 10f), tablesHint = "about 2 tables", priceFactor = 0.55f, upkeepFactor = 0.6f },
+            new HallSizeDefinition { size = HallSize.Medium, label = "Medium", floor = new Vector2(22f, 14f), tablesHint = "4–6 tables", priceFactor = 1f, upkeepFactor = 1f },
+            new HallSizeDefinition { size = HallSize.Large, label = "Large", floor = new Vector2(30f, 18f), tablesHint = "8–10 tables", priceFactor = 1.8f, upkeepFactor = 1.6f },
+        };
+
+        public HallSizeDefinition Size(HallSize size)
+        {
+            if (hallSizes != null) foreach (var h in hallSizes) if (h != null && h.size == size) return h;
+            return new HallSizeDefinition { size = size, label = size.ToString() };
+        }
+
+        [Header("Halls for sale")]
         public int mediumHallPrice = 40000; // small town ≈ $32k: pays back in ~90 days at level 1 (balance test)
         [Tooltip("Rent per day = price × this (1/250: renting costs more than buying after ~8 months).")]
         public float rentPerDayOfPrice = 1f / 250f;
@@ -69,6 +101,7 @@ namespace Trainoro.Simulation
         public string LocalityId { get; internal set; }
         public string Name { get; internal set; }
         public int Price { get; internal set; }
+        public HallSize Size { get; internal set; } = HallSize.Medium;
         public int RentPerDay { get; internal set; }
         public int ExpiresDay { get; internal set; }
     }

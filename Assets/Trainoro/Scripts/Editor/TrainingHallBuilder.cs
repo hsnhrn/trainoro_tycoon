@@ -101,7 +101,7 @@ namespace Trainoro.EditorTools
             SetupEnvironment();
             SetupCamera();
             SetupGameSystems(hall, catalog);
-            ApplyAnnex(root.transform); // M6 ART-003: entrance annex west of the hall (no-op without the kit)
+            ConfigureRoomPlot(root, BuildRoomKit()); // ROOM-001: rooms on a building plot (was the fixed ART-003 annex)
             SetupBakedLighting();      // M6 step 8: baked LED panels, probes, settings (run Trainoro → Bake Lighting to bake)
 
             var scene = SceneManager.GetActiveScene();
@@ -318,7 +318,7 @@ namespace Trainoro.EditorTools
                     var bounds = renderers[0].bounds;
                     foreach (var r in renderers) bounds.Encapsulate(r.bounds);
 
-                    var dir = new Vector3(0.75f, 0.85f, -1f).normalized;
+                    var dir = new Vector3(0.75f, 0.85f, def.IsRoomItem ? 1f : -1f).normalized; // room items face +Z (ROOM-002)
                     float radius = bounds.extents.magnitude;
                     float dist = radius / Mathf.Sin(cam.fieldOfView * 0.5f * Mathf.Deg2Rad) * 1.02f;
                     cam.transform.position = bounds.center + dir * dist;

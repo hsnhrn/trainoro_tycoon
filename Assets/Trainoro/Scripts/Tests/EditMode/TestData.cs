@@ -47,6 +47,29 @@ namespace Trainoro.Tests
             Bench.waitingPlaces = 4;
             Robot = Addon("ball_robot", 800, 2, AddonSlot.Robot, 0.2f);
             CourtBasket = Addon("court_basket", 120, 1, AddonSlot.Basket, 0.05f);
+
+            // ROOM-002 room items (footprints in 0.5 m cells, facing +Z).
+            Locker = RoomItem("room.locker", 300, new Vector2Int(2, 1), RoomRole.Locker, 2);
+            ChangingBench = RoomItem("room.bench", 150, new Vector2Int(3, 1), RoomRole.Bench, 3);
+            Desk = RoomItem("room.desk", 800, new Vector2Int(4, 2), RoomRole.ReceptionDesk, 0);
+            WaitingChairs = RoomItem("room.chairs", 250, new Vector2Int(4, 1), RoomRole.WaitingChairs, 3);
+            Plant = RoomItem("room.plant", 60, new Vector2Int(1, 1), RoomRole.Plant, 0);
+            Hall.rooms.furniture = new List<EquipmentDefinition> { Locker, ChangingBench, Desk, WaitingChairs, Plant };
+        }
+
+        /// <summary>ROOM-002: locker bank (2 lockers), changing bench, reception desk, waiting chairs (3 seats), plant.</summary>
+        public EquipmentDefinition Locker { get; }
+        public EquipmentDefinition ChangingBench { get; }
+        public EquipmentDefinition Desk { get; }
+        public EquipmentDefinition WaitingChairs { get; }
+        public EquipmentDefinition Plant { get; }
+
+        EquipmentDefinition RoomItem(string id, int price, Vector2Int footprint, RoomRole role, int units)
+        {
+            var d = Equipment(id, price, footprint, 1, EquipmentCategory.Room);
+            d.roomRole = role;
+            d.roomUnits = units;
+            return d;
         }
 
         EquipmentDefinition Addon(string id, int price, int minLevel, AddonSlot slot, float bonus)
@@ -87,7 +110,7 @@ namespace Trainoro.Tests
 
         public EquipmentDefinition Find(string id)
         {
-            foreach (var d in new[] { Table, ProTable, Mini, Barrier, Bench, Robot, CourtBasket })
+            foreach (var d in new[] { Table, ProTable, Mini, Barrier, Bench, Robot, CourtBasket, Locker, ChangingBench, Desk, WaitingChairs, Plant })
                 if (d.id == id) return d;
             return null;
         }

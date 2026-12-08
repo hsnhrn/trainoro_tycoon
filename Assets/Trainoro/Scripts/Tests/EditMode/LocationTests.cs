@@ -20,7 +20,7 @@ namespace Trainoro.Tests
         {
             var sim = new ClubSimulation(money, _data.Find, new ClubSettings(), 3u);
             sim.AddFacility(_data.Facility(3, 20, 3));
-            sim.HallFactory = id => _data.Facility(1, 0, 4, id);
+            sim.HallFactory = (id, size, loc) => _data.Facility(1, 0, 4, id);
             sim.EnsureStarted();
             var save = sim.CreateSaveData();
             save.club.reputation = reputation;
@@ -238,7 +238,7 @@ namespace Trainoro.Tests
 
             var copy = new ClubSimulation(0, _data.Find, new ClubSettings(), 3u);
             copy.AddFacility(_data.Facility(3, 0, 3));
-            copy.HallFactory = id => _data.Facility(1, 0, 0, id);
+            copy.HallFactory = (id, size, loc) => _data.Facility(1, 0, 0, id);
             copy.Restore(data);
             Assert.AreEqual(2, copy.Facilities.Count);
             var a = copy.Facilities[1];
@@ -286,23 +286,28 @@ namespace Trainoro.Tests
         {
             int good = PaybackDays("smalltown", false, out int goodMembers, out int goodPrice);
             int saturated = PaybackDays("village", true, out int satMembers, out int satPrice);
+            int small = PaybackDays("smalltown", false, out int smallMembers, out int smallPrice, HallSize.Small, 2);
+            TestContext.WriteLine($"small town, Small hall with 2 tables: price ${smallPrice}, members {smallMembers}, payback {small} days");
+            Assert.That(small, Is.InRange(40, 150), "a Small hall (2 tables) pays back too");
             TestContext.WriteLine($"small town: price ${goodPrice}, members {goodMembers}, payback {good} days");
             TestContext.WriteLine($"2nd village hall: price ${satPrice}, members {satMembers}, payback {(saturated < 0 ? "none in 240 days" : saturated + " days")}");
             Assert.That(good, Is.InRange(60, 120), "a fitting locality pays back in 60–120 days");
             Assert.That(saturated < 0 || saturated > 200, "a saturated locality doesn't pay back");
         }
 
-        int PaybackDays(string locality, bool secondInSameLocality, out int members, out int price)
+        int PaybackDays(string locality, bool secondInSameLocality, out int members, out int price,
+                        HallSize size = HallSize.Medium, int tables = 4)
         {
             var sim = Club(50f, 400000);
+            sim.HallFactory = (id, s, loc) => _data.Facility(1, 0, tables, id);
             FacilityState hall;
             if (secondInSameLocality)
             {
-                sim.TryTakeHall(ListingIn(sim, locality).Id, false, out var first, out _);
+                sim.TryTakeHall(sim.Listings.First(l => l.LocalityId == locality && l.Size != size).Id, false, out var first, out _); // the other size
                 for (int d = 0; d < 60; d++) { Fair(sim); sim.AdvanceDay(); } // the first hall takes the village
             }
-            var listing = ListingIn(sim, locality);
-            price = listing.Price + 4 * _data.Table.price;
+            var listing = sim.Listings.First(l => l.LocalityId == locality && l.Size == size);
+            price = listing.Price + tables * _data.Table.price;
             Assert.IsTrue(sim.TryTakeHall(listing.Id, false, out hall, out string r), r);
             int earned = 0;
             for (int d = 1; d <= 240; d++)

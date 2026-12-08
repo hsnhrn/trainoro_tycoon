@@ -35,12 +35,20 @@ namespace Trainoro
         public List<GridRect> blockedAreas = new List<GridRect>();
         [Tooltip("Placed for free when a new game starts.")]
         public List<StarterItem> starterItems = new List<StarterItem>();
+        [Header("Building plot (ROOM-001)")]
+        [Tooltip("The hall has a plot beside it where the player builds rooms (reception, changing room, …).")]
+        public bool hasRoomPlot;
+        public RoomPlot roomPlot;
+        [Tooltip("Hall-local x / z of the plot's south-west corner (cell 0, 0); 1 m cells.")]
+        public Vector2 plotOrigin;
         [Tooltip("Transparent material for optimal (green) table play zones shown in build mode.")]
         public Material zoneMaterial;
         [Tooltip("Transparent materials for medium (yellow) and small (orange) play zones.")]
         public Material zoneMediumMaterial, zoneSmallMaterial;
 
         public FacilityState State { get; private set; }
+        /// <summary>LOC-001: the view now shows another hall (one view draws the active hall; the others are simulated only).</summary>
+        public event Action<FacilityState> Rebound;
 
         UpgradeLevelVisual[] _visuals;
         Light[] _lights;
@@ -73,7 +81,39 @@ namespace Trainoro
                 if (!layout.TryPlace(s.equipment, s.cell.x, s.cell.y, s.rotation, out _, out var error))
                     Debug.LogError($"[Trainoro] {name}: starter {s.equipment.displayName} at {s.cell} invalid ({error}).", this);
             }
-            return new FacilityState(facilityId, definition, layout, startLevel, startMembers);
+            return WithRooms(new FacilityState(facilityId, definition, layout, startLevel, startMembers));
+        }
+
+        /// <summary>Gives a new state this view's plot with the starter rooms (if the view has a plot).</summary>
+        public FacilityState WithRooms(FacilityState state)
+        {
+            if (hasRoomPlot && roomPlot.IsValid)
+            {
+                state.AttachRooms(RoomLayout.WithStarterRooms(Plot, definition.rooms));
+                // ROOM-003: rooms on the hall floor too (1 m grid over the 0.5 m equipment grid).
+                if (gridSize.x >= 6 && gridSize.y >= 6)
+                    state.AttachHallRooms(new RoomLayout(RoomPlot.HallFloor(gridSize.x / 2, gridSize.y / 2), definition.rooms));
+            }
+            return state;
+        }
+
+        /// <summary>The plot with its link to the hall grid (ROOM-003: where a hall door's floor is).</summary>
+        public RoomPlot Plot
+        {
+            get
+            {
+                var p = roomPlot;
+                p.hallCellShift = Mathf.RoundToInt((plotOrigin.y - gridOrigin.z) / HallLayout.CellSize);
+                return p;
+            }
+        }
+
+        /// <summary>LOC-001 phase A: a bought or rented hall: same size and blocked areas as this one, empty, no members.</summary>
+        public FacilityState CreateEmptyState(string id)
+        {
+            var layout = new HallLayout(gridSize.x, gridSize.y);
+            foreach (var b in blockedAreas) layout.Block(b);
+            return WithRooms(new FacilityState(id, definition, layout, 1, 0));
         }
 
         public void Bind(FacilityState state)
@@ -92,8 +132,10 @@ namespace Trainoro
             State.Layout.ItemAddonsChanged += RefreshAddons;
             State.Layout.SpaceChanged += RefreshZonePlates;
             foreach (var item in State.Layout.Items) SpawnItem(item);
+            SetZonesVisible(_zonesVisible);
             SeparatorJoints.For(this).MarkDirty(); // BUILD-008
             OnStateChanged();
+            Rebound?.Invoke(State);
         }
 
         void OnDestroy() => Unbind();
@@ -108,6 +150,13 @@ namespace Trainoro
             State.Layout.ItemRecolored -= ApplyColor;
             State.Layout.ItemAddonsChanged -= RefreshAddons;
             State.Layout.SpaceChanged -= RefreshZonePlates;
+            // LOC-001: the next hall brings its own items.
+            foreach (var go in _itemViews.Values) if (go != null) { go.SetActive(false); Destroy(go); }
+            _itemViews.Clear();
+            foreach (var plate in _zonePlates.Values) if (plate != null) Destroy(plate);
+            _zonePlates.Clear();
+            _wearStage.Clear();
+            State = null;
         }
 
         // ---------------------------------------------------------------- Grid <-> world
@@ -278,7 +327,9 @@ namespace Trainoro
             switch (tier)
             {
                 case SpaceTier.Medium: return zoneMediumMaterial != null ? zoneMediumMaterial : zoneMaterial;
-                case SpaceTier.Small: return zoneSmallMaterial != null ? zoneSmallMaterial : zoneMaterial;
+                case SpaceTier.Small:
+                case SpaceTier.None: // no space left (a wall across it): out of play, show it as the worst tier
+                    return zoneSmallMaterial != null ? zoneSmallMaterial : zoneMaterial;
                 default: return zoneMaterial;
             }
         }

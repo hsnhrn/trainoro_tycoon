@@ -7,7 +7,10 @@ using UnityEngine.Serialization;
 namespace Trainoro
 {
     /// <summary>Shop grouping and rule set of an equipment item. Order matters for existing assets (0 = Furniture).</summary>
-    public enum EquipmentCategory { Furniture = 0, Table = 1, Separator = 2, Addon = 3 }
+    public enum EquipmentCategory { Furniture = 0, Table = 1, Separator = 2, Addon = 3, Room = 4 }
+
+    /// <summary>ROOM-002: what a room item does in a room (its purpose needs some of them; capacity counts one).</summary>
+    public enum RoomRole { None = 0, Locker = 1, Bench = 2, CoatRail = 3, ReceptionDesk = 4, WaitingChairs = 5, TrophyCabinet = 6, NoticeBoard = 7, Plant = 8, DoorMat = 9 }
 
     /// <summary>BUILD-004: the slot a court add-on takes on a table (one of each per table).</summary>
     public enum AddonSlot { None = 0, Robot = 1, Basket = 2 }
@@ -60,6 +63,14 @@ namespace Trainoro
         [Min(0), Tooltip("Add-ons only: training quality bonus for its court (0.2 = +20 %).")]
         public float trainingBonus;
 
+        [Header("Room item (ROOM-002)")]
+        [Tooltip("Room items only: what it does in a room.")]
+        public RoomRole roomRole;
+        [Min(0), Tooltip("Room items only: places it gives (lockers in a locker bank, seats on waiting chairs).")]
+        public int roomUnits;
+        [Tooltip("Room items only: hangs on a wall (notice board): people walk past it.")]
+        public bool onWall;
+
         [Header("Seats (people in the hall)")]
         [Tooltip("How far in front of the footprint's centre line people sit, in metres (sofa 0.3: deep seat; bench 0).")]
         public float seatForward;
@@ -82,6 +93,7 @@ namespace Trainoro
         public List<Sprite> colorIcons = new List<Sprite>();
 
         public bool isTable => category == EquipmentCategory.Table;
+        public bool IsRoomItem => category == EquipmentCategory.Room;
         public bool IsAddon => category == EquipmentCategory.Addon && addonSlot != AddonSlot.None;
         public bool HasPlayZone => isTable && ZoneSize(SpaceTier.Small).x > 0 && ZoneSize(SpaceTier.Small).y > 0;
         public bool IsColorable => colorOptions != null && colorOptions.Count > 1;

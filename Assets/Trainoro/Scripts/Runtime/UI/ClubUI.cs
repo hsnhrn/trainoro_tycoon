@@ -16,9 +16,12 @@ namespace Trainoro
     /// </summary>
     public class ClubUI : MonoBehaviour
     {
-        public enum Tab { Staff, Squad, League, Clubs, Sponsors, Finance, Reputation, Trends }
-        static readonly string[] TabNames = { "Staff", "Squad", "League", "Clubs", "Sponsors", "Finance", "Reputation", "Trends" };
+        public enum Tab { Staff, Squad, League, Clubs, Sponsors, Region, Finance, Reputation, Trends }
+        static readonly string[] TabNames = { "Staff", "Squad", "League", "Clubs", "Sponsors", "Region", "Finance", "Reputation", "Trends" };
         int _clubPage = -1; // DR-035: rival club shown in the Clubs tab (-1 = the list)
+        string _localityPage;   // LOC-001: locality shown in the Region tab (null = the list)
+        string _confirmLeave;   // LOC-001: hall whose Sell / Give notice button waits for a second tap
+        int _movingCoach = -1;  // LOC-001: coach whose "send to" choices are shown in the Staff tab
 
         [Tooltip("People in the hall (tap → person card). Set by GameBootstrap.")]
         public ClubLifeDirector life;
@@ -87,6 +90,8 @@ namespace Trainoro
             _sim.Restored += MarkDirty;
             _sim.GoalCompleted += OnGoalCompleted;
             C.ContractRenewed += OnContractRenewed;
+            C.CoachUnhappy += OnCoachUnhappy; C.CoachStays += OnCoachStays; C.CoachQuit += OnCoachQuit;
+            _sim.HallsChanged += MarkDirty;
             SubscribeSponsors(true);
             SponsorBannerView.Attach(C);
             ClubSignView.Attach(C); // SITE-001: the club's name on the sign by the car park
@@ -105,6 +110,8 @@ namespace Trainoro
             _sim.Restored -= MarkDirty;
             _sim.GoalCompleted -= OnGoalCompleted;
             C.ContractRenewed -= OnContractRenewed;
+            C.CoachUnhappy -= OnCoachUnhappy; C.CoachStays -= OnCoachStays; C.CoachQuit -= OnCoachQuit;
+            _sim.HallsChanged -= MarkDirty;
             SubscribeSponsors(false);
             if (_sim.MainFacility != null) _sim.MainFacility.Changed -= MarkGoalDirty;
             if (_hud != null && _hud.build != null) _hud.build.StateChanged -= OnBuildStateChanged;
@@ -137,6 +144,21 @@ namespace Trainoro
                 b.Left -= OnSponsorLeft; b.Ended -= OnSponsorEnded; b.TargetMet -= OnSponsorTarget; b.Offered -= OnSponsorOffered;
                 _sim.League.MatchPlayed -= OnMatchPlayed; _sim.League.SeasonEnded -= OnSeasonEnded; _sim.League.TournamentPlayed -= OnTournament;
             }
+        }
+
+        // LOC-001 Q3: coach morale news.
+        void OnCoachUnhappy(Coach c)
+        {
+            ClubAudio.Ui(Sfx.UiError);
+            Toast($"{c.Name} is unhappy (morale {c.Morale:0}) and quits on day {c.QuitDay} unless kept at home");
+            MarkDirty();
+        }
+        void OnCoachStays(Coach c) { Toast($"{c.Name} feels better and stays"); MarkDirty(); }
+        void OnCoachQuit(Coach c)
+        {
+            ClubAudio.Ui(Sfx.UiError);
+            Toast($"{c.Name} has quit: too many moves between halls");
+            MarkDirty();
         }
 
         void OnSponsorSigned(Sponsor s, int bonus)
@@ -256,6 +278,13 @@ namespace Trainoro
         {
             if (IsOpen) Close();
             else Open(_tab);
+        }
+
+        /// <summary>Opens on <paramref name="tab"/>, or closes when it's already showing it (REGION button).</summary>
+        public void Toggle(Tab tab)
+        {
+            if (IsOpen && _tab == tab) Close();
+            else { _localityPage = null; _confirmLeave = null; Open(tab); }
         }
 
         public void Open(Tab tab)
@@ -556,8 +585,8 @@ namespace Trainoro
             for (int i = 0; i < TabNames.Length; i++)
             {
                 var t = (Tab)i;
-                var b = Btn($"Tab_{TabNames[i]}", header.transform, TabNames[i], 18, ButtonDark, () => { _tab = t; _clubPage = -1; _dirty = true; }, out _);
-                Size(b.gameObject, 110, 48); // 8 tabs (SYS-004 / DR-035)
+                var b = Btn($"Tab_{TabNames[i]}", header.transform, TabNames[i], 18, ButtonDark, () => { _tab = t; _clubPage = -1; _localityPage = null; _confirmLeave = null; _movingCoach = -1; _dirty = true; }, out _);
+                Size(b.gameObject, 100, 48); // 9 tabs (SYS-004 / DR-035 / LOC-001)
                 _tabImages[i] = b.GetComponent<Image>();
             }
             NewRect("Spacer", header.transform).gameObject.AddComponent<LayoutElement>().flexibleWidth = 1;
@@ -599,6 +628,7 @@ namespace Trainoro
                 case Tab.Sponsors: BuildSponsors(); break;
                 case Tab.League: BuildLeague(); break;
                 case Tab.Clubs: if (_clubPage > 0) BuildClubPage(_clubPage); else BuildClubs(); break;
+                case Tab.Region: BuildRegion(); break;
                 case Tab.Finance: BuildFinance(); break;
                 case Tab.Trends: BuildTrends(); break;
                 default: BuildReputation(); break;
@@ -613,21 +643,29 @@ namespace Trainoro
             Heading($"YOUR COACHES  ({C.Coaches.Count}/{C.CoachSlots(level)} slots — more with hall upgrades)");
             if (C.Coaches.Count == 0) Note("No coaches yet. A club coach makes members happier; a performance coach trains your squad.");
             else Note("In the hall: coaches wear red. Club coaches visit member tables; performance coaches stand beside the squad's table.");
+            bool halls = _sim.Facilities.Count > 1; // LOC-001: where each coach works, morale, lending
             foreach (var c in C.Coaches)
             {
                 var row = NewRow();
-                Cell(row, c.Name, 210, 18, FontStyle.Bold, Color.white);
-                Cell(row, C.Role(c.Role).title, 170, 17, FontStyle.Normal, Muted);
+                Cell(row, c.Name, halls ? 180 : 210, 18, FontStyle.Bold, Color.white);
+                Cell(row, C.Role(c.Role).title, halls ? 150 : 170, 17, FontStyle.Normal, Muted);
                 Stars(row, c.Stars);
-                Cell(row, WageText(c.Wage, C.MarketWage(c), c.ContractEndDay), 150, 17, FontStyle.Normal, Color.white);
-                Cell(row, CoachEffect(c), 250, 15, FontStyle.Normal, Muted);
+                Cell(row, WageText(c.Wage, C.MarketWage(c), c.ContractEndDay), halls ? 140 : 150, 17, FontStyle.Normal, Color.white);
+                Cell(row, halls ? CoachWhere(c) : CoachEffect(c), halls ? 220 : 250, 15, FontStyle.Normal, Muted);
                 Flex(row);
                 int pay = C.CoachSeverance(c);
                 int id = c.Id;
+                if (halls)
+                    SmallButton(row, _movingCoach == id ? "Cancel" : "Move", 110, ButtonBlue, true, () =>
+                    {
+                        _movingCoach = _movingCoach == id ? -1 : id;
+                        _dirty = true;
+                    });
                 SmallButton(row, $"Let go  ${pay:N0}", 170, ButtonDark, _sim.Ledger.CanAfford(pay), () =>
                 {
                     if (!_sim.TryDismissCoach(id, out string reason)) Toast(reason);
                 });
+                if (halls && _movingCoach == id) MoveCoachRow(c);
             }
 
             Gap(10);
@@ -651,6 +689,42 @@ namespace Trainoro
                     else { ClubAudio.Ui(Sfx.UiError); Toast(r); }
                 });
             }
+        }
+
+        /// <summary>LOC-001: "Willow Hall (lent) · morale 62" plus the coach's effect.</summary>
+        string CoachWhere(Coach c)
+        {
+            string work = C.WorkHallOf(c);
+            string name = _sim.TryGetFacility(work, out var f) ? f.DisplayName : "?";
+            var m = C.Settings.morale ?? new CoachMoraleSettings();
+            Color mc = c.Morale < m.quit ? Negative : c.Morale < m.low ? Warning : Positive;
+            string quit = c.QuitDay >= 0 ? $"  <color=#{Hex(Negative)}>quits day {c.QuitDay}</color>" : "";
+            return $"<color=#FFFFFF>{name}</color>{(c.Lent ? " (lent)" : "")}  ·  morale <color=#{Hex(mc)}>{c.Morale:0}</color>{quit}\n{CoachEffect(c)}";
+        }
+
+        /// <summary>LOC-001 Q3: the halls a coach can be sent to, with the price of moving.</summary>
+        void MoveCoachRow(Coach c)
+        {
+            var m = C.Settings.morale ?? new CoachMoraleSettings();
+            string home = C.HomeOf(c), work = C.WorkHallOf(c);
+            var row = NewRow(44f);
+            Cell(row, $"   Send {c.Name} to:", 240, 16, FontStyle.Italic, Accent);
+            foreach (var f in _sim.Facilities)
+            {
+                if (f.Id == work) continue;
+                var target = f;
+                SmallButton(row, f.Id == home ? $"{f.DisplayName} (home)" : f.DisplayName, 230, f.Id == home ? Accent : ButtonBlue, true, () =>
+                {
+                    if (_sim.TryMoveCoach(c.Id, target.Id, out string reason)) { ClubAudio.Ui(Sfx.UiConfirm); Toast($"{c.Name} now works at {target.DisplayName}"); }
+                    else { ClubAudio.Ui(Sfx.UiError); Toast(reason); }
+                    _movingCoach = -1;
+                    _dirty = true;
+                });
+            }
+            Flex(row);
+            Note($"Each move costs {m.moveCost:0} morale; away from home −{m.awayPerDay:0}/day, settled at home +{m.recoverPerDay:0}/day after {m.settleDays} days. " +
+                 $"Lending a coach away upsets the home hall's members (−{m.lendPenalty:0} happiness for {m.lendPenaltyDays} days). " +
+                 $"Below {m.low:0} the coach works at {m.lowFactor * 100:0} %; below {m.quit:0} they quit after {m.quitDays} days.");
         }
 
         string CoachEffect(Coach c)
@@ -925,6 +999,145 @@ namespace Trainoro
             Note($"Head to head this season: {wins} won, {losses} lost.");
         }
 
+        // ------------------------------------------------------------------ Region (LOC-001)
+
+        void BuildRegion()
+        {
+            if (_localityPage != null) { BuildLocalityPage(_localityPage); return; }
+            Heading($"YOUR HALLS ({_sim.Facilities.Count})  ·  the 3D view shows one hall at a time; the others keep running");
+            foreach (var f in _sim.Facilities) HallRow(f);
+            Gap(6);
+            Heading("LOCALITIES  ·  potential = people there who would join your club (grows with reputation; rival clubs take a share)");
+            var r = _sim.Region;
+            if (r.localities == null) return;
+            foreach (var l in r.localities)
+            {
+                if (l == null) continue;
+                int pot = _sim.LocalityPotential(l.id), ours = _sim.LocalityMembers(l.id), listings = 0;
+                foreach (var x in _sim.Listings) if (x.LocalityId == l.id) listings++;
+                var row = NewRow(40f);
+                Cell(row, l.displayName, 260, 18, FontStyle.Bold, Color.white);
+                Cell(row, $"{l.population:N0} people", 130, 16, FontStyle.Normal, Muted);
+                Cell(row, $"{ours} / {pot} potential", 160, 16, FontStyle.Normal, ours > 0 && ours >= pot ? Warning : Color.white);
+                Cell(row, l.rivals == 0 ? "no rival clubs" : $"{l.rivals} rival club{(l.rivals == 1 ? "" : "s")}", 130, 16, FontStyle.Normal, Muted);
+                Cell(row, $"fees ×{l.incomeLevel:0.0#}  ·  prices ×{l.priceLevel:0.0#}", 200, 16, FontStyle.Normal, Muted);
+                Flex(row);
+                string id = l.id;
+                if (l.home) Cell(row, "your first hall", 200, 16, FontStyle.Italic, Muted);
+                else if (C.Reputation < l.minReputation) Cell(row, $"needs reputation {l.minReputation}", 200, 16, FontStyle.Normal, Warning);
+                else SmallButton(row, listings > 0 ? $"{listings} hall{(listings == 1 ? "" : "s")} for sale" : "Nothing for sale", 200,
+                                 ButtonBlue, listings > 0, () => { _localityPage = id; _confirmLeave = null; _dirty = true; });
+            }
+            int next = -1;
+            foreach (var x in _sim.Listings) if (next < 0 || x.ExpiresDay < next) next = x.ExpiresDay;
+            Note($"Buy: pay once, sell later for {r.sellValueShare * 100:0} % of the price (plus the equipment). Rent: {r.rentDepositDays} days' rent as a deposit, " +
+                 $"then rent every day; {r.rentNoticeDays} days' notice. Each hall's members come from its own locality." +
+                 (next > 0 ? $" New halls on the market on day {next}." : ""));
+        }
+
+        void BuildLocalityPage(string id)
+        {
+            var l = _sim.Locality(id);
+            if (l == null) { _localityPage = null; BuildRegion(); return; }
+            var r = _sim.Region;
+            var top = NewRow();
+            SmallButton(top, "‹ Region", 140, ButtonDark, true, () => { _localityPage = null; _confirmLeave = null; _dirty = true; }, Sfx.UiBack);
+            Cell(top, $"  {l.displayName}", 600, 24, FontStyle.Bold, Accent);
+            int pot = _sim.LocalityPotential(id), ours = _sim.LocalityMembers(id);
+            Note($"{l.population:N0} people · {l.interest * 100:0.##} % play table tennis · {l.rivals} rival club{(l.rivals == 1 ? "" : "s")} · " +
+                 $"potential members for your club {pot} (you have {ours}) · fees ×{l.incomeLevel:0.0#} · prices ×{l.priceLevel:0.0#}");
+            Heading("HALLS FOR SALE OR RENT  ·  each comes empty: buy tables in SHOP  ·  your first hall is Medium (22 × 14 m)");
+            bool any = false;
+            foreach (var x in _sim.Listings)
+            {
+                if (x.LocalityId != id) continue;
+                any = true;
+                var listing = x;
+                int deposit = x.RentPerDay * Math.Max(0, r.rentDepositDays);
+                bool canBuy = _sim.CanTakeHall(x, false, out string whyBuy);
+                bool canRent = _sim.CanTakeHall(x, true, out string whyRent);
+                var row = NewRow();
+                var sz = r.Size(x.Size);
+                Cell(row, $"{x.Name}\n<size=14><color=#{Hex(Muted)}>{sz.label} · {sz.floor.x:0} × {sz.floor.y:0} m · {sz.tablesHint}</color></size>", 240, 18, FontStyle.Bold, Color.white);
+                Cell(row, $"${x.Price:N0}", 110, 17, FontStyle.Bold, Gold);
+                Cell(row, $"or ${x.RentPerDay:N0}/day rent", 170, 16, FontStyle.Normal, Muted);
+                Cell(row, canBuy || canRent ? "" : whyBuy, 180, 15, FontStyle.Normal, Warning);
+                Flex(row);
+                SmallButton(row, $"Buy  ${x.Price:N0}", 180, ButtonBlue, canBuy, () => TakeHall(listing.Id, false), null);
+                SmallButton(row, $"Rent  ${deposit:N0} deposit", 220, ButtonDark, canRent, () => TakeHall(listing.Id, true), null);
+            }
+            if (!any) Note("Nothing for sale here right now.");
+            bool mine = false;
+            foreach (var f in _sim.HallsIn(id))
+            {
+                if (!mine) { Gap(6); Heading("YOUR HALLS HERE"); mine = true; }
+                HallRow(f);
+            }
+        }
+
+        void TakeHall(int listingId, bool rent)
+        {
+            if (_sim.TryTakeHall(listingId, rent, out var hall, out string reason))
+            {
+                ClubAudio.Ui(Sfx.UiCash);
+                Close();
+                _hud?.ShowHall(hall);
+                Toast($"{hall.DisplayName} is yours: open SHOP and place tables so members can join");
+            }
+            else { ClubAudio.Ui(Sfx.UiError); Toast(reason); }
+            _dirty = true;
+        }
+
+        void HallRow(FacilityState f)
+        {
+            bool shown = _hud != null && _hud.ShownHall == f;
+            bool first = f == _sim.MainFacility;
+            var l = _sim.Locality(f.LocalityId);
+            int net = f.NetPerDay - (f.Tenure == HallTenure.Rented ? f.RentPerDay : 0);
+            var row = NewRow();
+            Cell(row, $"{f.DisplayName}{(shown ? "  (shown)" : "")}\n<size=14><color=#{Hex(Muted)}>{(l != null ? l.displayName : "")} · {_sim.Region.Size(f.Size).label}</color></size>",
+                 260, 18, FontStyle.Bold, shown ? Accent : Color.white);
+            Cell(row, $"{f.Members} members · {f.Tables} tables", 190, 16, FontStyle.Normal, Color.white);
+            Cell(row, $"{(net >= 0 ? "+" : "-")}${Math.Abs(net):N0}/day", 110, 16, FontStyle.Bold, net >= 0 ? Positive : Negative);
+            string tenure = first ? "first hall"
+                : f.Tenure == HallTenure.Rented ? (f.NoticeEndDay >= 0 ? $"closes on day {f.NoticeEndDay}" : $"rented ${f.RentPerDay:N0}/day")
+                : "owned";
+            Cell(row, tenure, 160, 16, FontStyle.Normal, f.NoticeEndDay >= 0 ? Warning : Muted);
+            Flex(row);
+            var hall = f;
+            if (!shown) SmallButton(row, "Show", 100, ButtonBlue, true, () => { Close(); _hud?.ShowHall(hall); });
+            if (first) return;
+            bool confirm = _confirmLeave == f.Id;
+            if (f.Tenure == HallTenure.Rented)
+            {
+                bool given = f.NoticeEndDay >= 0;
+                SmallButton(row, given ? "Notice given" : confirm ? "Confirm notice" : "Give notice", 180,
+                            confirm ? Negative * 0.85f : ButtonDark, !given, () => LeaveHall(hall));
+            }
+            else
+            {
+                int value = _sim.SaleValue(f);
+                SmallButton(row, confirm ? $"Confirm sale ${value:N0}" : $"Sell  ${value:N0}", 220, confirm ? Negative * 0.85f : ButtonDark, true, () => LeaveHall(hall));
+            }
+        }
+
+        /// <summary>Sell / give notice: the first tap asks, the second does it.</summary>
+        void LeaveHall(FacilityState f)
+        {
+            if (_confirmLeave != f.Id) { _confirmLeave = f.Id; _dirty = true; return; }
+            _confirmLeave = null;
+            bool rented = f.Tenure == HallTenure.Rented;
+            string name = f.DisplayName;
+            int value = _sim.SaleValue(f);
+            if (_sim.TryLeaveHall(f.Id, out string reason))
+            {
+                ClubAudio.Ui(rented ? Sfx.UiConfirm : Sfx.UiCash);
+                Toast(rented ? $"Notice given: {name} closes on day {f.NoticeEndDay}" : $"Sold {name} for ${value:N0}");
+            }
+            else { ClubAudio.Ui(Sfx.UiError); Toast(reason); }
+            _dirty = true;
+        }
+
         // ------------------------------------------------------------------ Finance
 
         void BuildFinance()
@@ -947,7 +1160,7 @@ namespace Trainoro
             NetChart(fin);
             var hall = _sim.MainFacility;
             if (hall != null)
-                Note($"Running costs now: upkeep ${hall.Current.upkeepPerDay:N0} + wages ${C.DailyWages:N0} per day. Purchases count on the day they are made.");
+                Note($"Running costs now: upkeep ${hall.UpkeepPerDay:N0} + wages ${C.DailyWages:N0} per day. Purchases count on the day they are made.");
         }
 
         void MoneyRow(string label, int lastDay, int week, bool total)

@@ -1,0 +1,943 @@
+using System.Collections.Generic;
+using System.Linq;
+using NUnit.Framework;
+using Trainoro.Persistence;
+using Trainoro.Simulation;
+
+namespace Trainoro.Tests
+{
+    /// <summary>ROOM-001…004: rooms on a hall's plot and floor: walls, rooms they close, hall doors, doors and windows,
+    /// furniture, name plates, money, save.</summary>
+    public class RoomTests
+    {
+        TestData _data;
+
+        /// <summary>Like the first hall: 16 × 21 m west of the hall (hall wall on y 6…20, the starter hall door on y 12–13),
+        /// street to the west. Hall grid row = 2 × plot y − 12.</summary>
+        static readonly RoomPlot Plot = new RoomPlot
+        {
+            width = 16, depth = 21, hallY0 = 6, hallY1 = 20, doorY0 = 12, doorY1 = 14, streetSide = PlotSide.West, starterDepth = 6,
+            hallCellShift = -12,
+        };
+
+        [SetUp] public void SetUp() => _data = new TestData();
+        [TearDown] public void TearDown() => _data.Dispose();
+
+        RoomSettings Settings => _data.Hall.rooms;
+
+        FacilityState Hall(int level = 3, int members = 20, int tables = 3)
+        {
+            var f = _data.Facility(level, members, tables);
+            f.AttachRooms(RoomLayout.WithStarterRooms(Plot, Settings));
+            return f;
+        }
+
+        ClubSimulation Sim(FacilityState hall, int money = 100000)
+        {
+            var sim = new ClubSimulation(money, _data.Find, new ClubSettings(), 5u);
+            sim.AddFacility(hall);
+            sim.EnsureStarted();
+            return sim;
+        }
+
+        static Room Of(FacilityState f, RoomType purpose) => f.Rooms.Rooms.First(r => r.Purpose == purpose);
+
+        static void Finish(ClubSimulation sim, Room room)
+        {
+            for (int i = 0; i < 60 && !room.IsBuilt; i++) sim.AdvanceDay();
+        }
+
+        /// <summary>Builds straight wall runs (grid point to grid point); runs that are all wall already are skipped.</summary>
+        static void Walls(FacilityState f, Ledger ledger, bool inHall, params (int x0, int y0, int x1, int y1)[] runs)
+        {
+            foreach (var r in runs)
+            {
+                var plan = f.PlanWalls(r.x0, r.y0, r.x1, r.y1, false, inHall);
+                if (plan.Error == WallError.Exists) continue;
+                Assert.IsTrue(f.TryApplyWalls(plan, inHall, ledger, out string why), $"{r}: {why}");
+            }
+        }
+
+        /// <summary>A rectangular room from four wall runs (shared or fixed walls are reused).</summary>
+        static Room Box(FacilityState f, Ledger ledger, int x, int y, int w, int h, bool inHall = false)
+        {
+            Walls(f, ledger, inHall, (x, y, x + w, y), (x + w, y, x + w, y + h), (x, y + h, x + w, y + h), (x, y, x, y + h));
+            var room = (inHall ? f.HallRooms : f.Rooms).RoomAt(x, y);
+            Assert.IsNotNull(room, $"walls round {x},{y} {w}×{h} close a room");
+            Assert.AreEqual(new GridRect(x, y, w, h), room.Rect);
+            return room;
+        }
+
+        /// <summary>The first spot (furniture cells, any rotation) where an item fits in a room.</summary>
+        static (int x, int y, int rot) FreeSpot(RoomLayout rooms, Room room, EquipmentDefinition def)
+        {
+            for (int rot = 0; rot < 4; rot++)
+                for (int y = 0; y < room.Rect.h * 2; y++)
+                    for (int x = 0; x < room.Rect.w * 2; x++)
+                        if (rooms.CheckItem(room, def, x, y, rot) == PlacementError.None) return (x, y, rot);
+            Assert.Fail($"no room for {def.id}");
+            return default;
+        }
+
+        [Test]
+        public void StarterRooms_AreFurnished_WithDoors_AndWork()
+        {
+            var rooms = RoomLayout.WithStarterRooms(Plot, Settings);
+            Assert.AreEqual(2, rooms.Rooms.Count);
+            var reception = rooms.Rooms[0];
+            var changing = rooms.Rooms[1];
+            Assert.AreEqual(new GridRect(10, 6, 6, 8), reception.Rect, "reception: x −17…−11, z −7…1 in the first hall");
+            Assert.AreEqual(new GridRect(10, 14, 6, 6), changing.Rect, "changing room: z 1…7");
+            Assert.AreEqual(RoomType.Room, reception.Type, "a room shell…");
+            Assert.AreEqual(RoomType.Reception, reception.Purpose, "…with a name plate");
+            Assert.AreEqual(RoomType.Changing, changing.Purpose);
+            Assert.IsTrue(rooms.Rooms.All(r => r.IsBuilt));
+            Assert.AreEqual(8 + 6 + 6 + 6 + 6, rooms.WallCount, "ROOM-004: walls round both rooms (the shared one once, the hall's wall is fixed)");
+            Assert.IsTrue(rooms.Walls.All(w => w.IsBuilt));
+
+            // Doors: a hall door into the reception, a door between the rooms, a street door on the reception's street side.
+            var hallDoor = rooms.Openings.Single(o => o.Kind == OpeningKind.HallDoor);
+            Assert.AreEqual((16, 12, true, 2), (hallDoor.X, hallDoor.Y, hallDoor.Vertical, hallDoor.Length), "where the fixed hall door was");
+            CollectionAssert.AreEqual(new[] { reception }, rooms.HallDoorRooms());
+            Assert.AreEqual(1, rooms.Openings.Count(o => o.Kind == OpeningKind.Door));
+            var street = rooms.Openings.Single(o => o.Kind == OpeningKind.StreetDoor);
+            Assert.IsTrue(street.Vertical);
+            Assert.AreEqual(10, street.X, "west wall of the reception");
+            Assert.IsTrue(rooms.Doors().Any(d => d.otherId == -2 && d.roomId == reception.Id && d.side == PlotSide.East), "the hall door");
+
+            // Furniture: a desk and waiting chairs, lockers and benches; everything works.
+            Assert.IsTrue(reception.Has(RoomRole.ReceptionDesk));
+            Assert.AreEqual(9, reception.Units(RoomRole.WaitingChairs), "48 m²: 3 sets of 3 chairs");
+            Assert.GreaterOrEqual(changing.Units(RoomRole.Locker), 10);
+            Assert.IsTrue(changing.Has(RoomRole.Bench));
+            Assert.IsTrue(rooms.Status(reception).Works, string.Join("; ", rooms.Status(reception).Problems));
+            Assert.IsTrue(rooms.Status(changing).Works, string.Join("; ", rooms.Status(changing).Problems));
+            Assert.AreEqual(reception, rooms.Entrance);
+            Assert.AreEqual(changing.Units(RoomRole.Locker), rooms.Capacity(RoomType.Changing));
+            Assert.AreEqual(9, rooms.Capacity(RoomType.Reception));
+            Assert.AreEqual(0, rooms.Upkeep, "the hall's upkeep already pays for the starter rooms");
+            Assert.IsEmpty(rooms.ClubProblems());
+
+            // Nothing stands in front of a door.
+            foreach (var room in rooms.Rooms)
+                foreach (var zone in rooms.ClearZones(room))
+                    Assert.IsFalse(room.Furniture.Items.Any(i => i.Definition.roomRole != RoomRole.DoorMat && i.Rect.Overlaps(zone)), $"{rooms.Title(room)}: a door is blocked");
+        }
+
+        [Test]
+        public void WallRules_OnTheGrid_InsideThePlot()
+        {
+            var rooms = RoomLayout.WithStarterRooms(Plot, Settings);
+            CollectionAssert.AreEqual(new[] { (0, 0, false), (1, 0, false), (2, 0, false) }, RoomLayout.Run(0, 0, 3, 1), "snapped to the longer axis");
+            CollectionAssert.AreEqual(new[] { (4, 2, true), (4, 3, true) }, RoomLayout.Run(4, 4, 5, 2));
+            Assert.AreEqual(WallError.Empty, rooms.PlanWalls(3, 3, 3, 3, false).Error);
+            Assert.AreEqual(WallError.OutOfPlot, rooms.PlanWalls(-1, 0, -1, 4, false).Error);
+            Assert.AreEqual(WallError.OutOfPlot, rooms.PlanWalls(0, 20, 0, 23, false).Error);
+            Assert.AreEqual(WallError.Exists, rooms.PlanWalls(10, 6, 10, 14, false).Error, "the reception's west wall");
+            Assert.AreEqual(WallError.Exists, rooms.PlanWalls(16, 6, 16, 10, false).Error, "the hall's wall");
+            Assert.AreEqual(WallError.NoWall, rooms.PlanWalls(5, 5, 5, 8, true).Error);
+            Assert.AreEqual(WallError.NoWall, rooms.PlanWalls(16, 6, 16, 10, true).Error, "the hall's wall can't be taken down");
+            var partly = rooms.PlanWalls(10, 2, 10, 8, false);
+            Assert.IsTrue(partly.Ok);
+            Assert.AreEqual(4, partly.Segments.Count, "only the new metres (y 2…5) are built and paid");
+            Assert.AreEqual(4 * Settings.wallPricePerM, partly.Cost);
+            Assert.AreEqual(0, partly.RoomsAdded, "an open wall closes nothing");
+        }
+
+        [Test]
+        public void Walls_CloseAnLShapedRoom_PaidPerMetreAndFloor_ThenItWorks()
+        {
+            var f = Hall();
+            var sim = Sim(f);
+            int money = sim.Ledger.Money;
+            // An L west of the changing room, using its west wall (x = 10, y 14…20):
+            // x 6…10 × y 14…20 plus x 2…6 × y 14…17 = 24 + 12 = 36 m².
+            Walls(f, sim.Ledger, false, (2, 14, 10, 14), (6, 20, 10, 20), (6, 17, 6, 20), (2, 17, 6, 17));
+            Assert.AreEqual(2, f.Rooms.Rooms.Count, "still open on the west");
+            Assert.AreEqual(money - 19 * Settings.wallPricePerM, sim.Ledger.Money, "walls only, no floor yet");
+
+            var plan = f.PlanWalls(2, 14, 2, 17, false);
+            Assert.IsTrue(plan.Ok, RoomLayout.Describe(plan.Error));
+            Assert.AreEqual(1, plan.RoomsAdded);
+            Assert.AreEqual(36, plan.CellsGained);
+            Assert.AreEqual(3 * Settings.wallPricePerM + 36 * Settings.floorPricePerM2, plan.Cost);
+            Assert.AreEqual(1, plan.Days, "3 m of wall: a day");
+            money = sim.Ledger.Money;
+            Assert.IsTrue(f.TryApplyWalls(plan, false, sim.Ledger, out string why), why);
+            Assert.AreEqual(money - plan.Cost, sim.Ledger.Money);
+
+            var room = f.Rooms.RoomAt(3, 15);
+            Assert.IsNotNull(room);
+            Assert.AreEqual(new GridRect(2, 14, 8, 6), room.Rect, "bounding box");
+            Assert.AreEqual(36, room.Area);
+            Assert.IsFalse(room.IsRectangle);
+            Assert.IsTrue(room.Contains(7, 19));
+            Assert.IsFalse(room.Contains(3, 18), "outside the L");
+            Assert.IsNull(f.Rooms.RoomAt(3, 18));
+            Assert.AreEqual(RoomType.Room, room.Purpose, "no name plate yet");
+            Assert.IsFalse(room.IsBuilt);
+            Finish(sim, room);
+            Assert.IsTrue(room.IsBuilt);
+
+            var status = f.Rooms.Status(room);
+            Assert.IsFalse(status.Works);
+            Assert.IsTrue(status.Problems.Any(p => p.StartsWith("No way in")));
+            Assert.IsTrue(status.Problems.Any(p => p.StartsWith("No name plate")));
+
+            // A door into the changing room (the wall line x = 10).
+            money = sim.Ledger.Money;
+            Assert.IsTrue(f.TryPlaceOpening(OpeningKind.Door, 10, 16, true, sim.Ledger, out var door, out why), why);
+            Assert.AreEqual(money - Settings.doorPrice, sim.Ledger.Money);
+            Assert.IsTrue(f.Rooms.Status(room).Reached);
+
+            int lockersBefore = f.Rooms.Capacity(RoomType.Changing);
+            Assert.IsTrue(f.TrySetRoomPlate(room.Id, RoomType.Changing, "  Ladies   changing ", out why), why);
+            Assert.AreEqual("Ladies changing", f.Rooms.Title(room));
+            Assert.IsTrue(f.Rooms.Status(room).Problems.Contains("Needs lockers"));
+
+            // Furniture only inside the L: not in the cut-out corner.
+            Assert.AreNotEqual(PlacementError.None, f.Rooms.CheckItem(room, _data.Locker, 1, 9, 0), "x 2.5 m, y 18.5 m: outside the shape");
+            var spot = FreeSpot(f.Rooms, room, _data.Locker);
+            Assert.IsTrue(f.TryPlaceRoomItem(room.Id, _data.Locker, spot.x, spot.y, spot.rot, sim.Ledger, out _, out why), why);
+            Assert.IsTrue(f.Rooms.Status(room).Works, string.Join("; ", f.Rooms.Status(room).Problems));
+            Assert.AreEqual(lockersBefore + 2, f.Rooms.Capacity(RoomType.Changing));
+
+            // Without its door it stops counting.
+            Assert.IsTrue(f.TryRemoveOpening(door.Id, sim.Ledger, out int refund));
+            Assert.AreEqual(Settings.doorPrice / 2, refund);
+            Assert.IsFalse(f.Rooms.Status(room).Works);
+            Assert.AreEqual(lockersBefore, f.Rooms.Capacity(RoomType.Changing));
+
+            // A second reception is refused.
+            Assert.IsFalse(f.CanSetRoomPlate(room.Id, RoomType.Reception, null, out why));
+            StringAssert.Contains("already", why);
+        }
+
+        [Test]
+        public void AWall_SplitsARoom_TheBiggerPartKeepsIt_RemovingItMergesThemBack()
+        {
+            var f = Hall();
+            var sim = Sim(f);
+            var changing = Of(f, RoomType.Changing); // x 10…16 × y 14…20
+            int id = changing.Id, items = changing.Furniture.Items.Count, openings = f.Rooms.Openings.Count;
+
+            var split = f.PlanWalls(12, 14, 12, 20, false);
+            Assert.IsTrue(split.Ok, RoomLayout.Describe(split.Error));
+            Assert.AreEqual(1, split.RoomsAdded);
+            Assert.AreEqual(0, split.RoomsGone);
+            Assert.AreEqual(0, split.CellsGained, "no new floor");
+            Assert.AreEqual(6 * Settings.wallPricePerM, split.Cost);
+            Assert.AreEqual(split.LostItems.Sum(i => i.Definition.SellValueFor(i.ColorIndex)), split.ItemRefund);
+            int money = sim.Ledger.Money;
+            Assert.IsTrue(f.TryApplyWalls(split, false, sim.Ledger, out string why), why);
+            Assert.AreEqual(money - split.Net, sim.Ledger.Money);
+            Assert.AreEqual(openings - split.LostOpenings.Count, f.Rooms.Openings.Count);
+
+            var east = f.Rooms.RoomAt(14, 16);
+            var west = f.Rooms.RoomAt(10, 16);
+            Assert.AreEqual(id, east.Id, "24 m² beats 12 m²");
+            Assert.AreEqual(RoomType.Changing, east.Purpose);
+            Assert.AreEqual(new GridRect(12, 14, 4, 6), east.Rect);
+            Assert.AreNotEqual(id, west.Id);
+            Assert.AreEqual(RoomType.Room, west.Purpose, "the new part has no name plate");
+            Assert.AreEqual(new GridRect(10, 14, 2, 6), west.Rect);
+            Assert.AreEqual(items, east.Furniture.Items.Count + west.Furniture.Items.Count + split.LostItems.Count,
+                            "furniture moves with the part it stands in, or is sold");
+
+            // Take the wall down again: one room, its id.
+            var merge = f.PlanWalls(12, 14, 12, 20, true);
+            Assert.IsTrue(merge.Ok);
+            Assert.AreEqual(1, merge.RoomsGone);
+            Assert.AreEqual(6 * (int)System.Math.Floor(Settings.wallPricePerM * Settings.refund), merge.WallRefund);
+            Assert.IsTrue(f.TryApplyWalls(merge, false, sim.Ledger, out why), why);
+            Assert.AreEqual(2, f.Rooms.Rooms.Count);
+            Assert.AreEqual(id, f.Rooms.RoomAt(10, 16).Id);
+            Assert.AreEqual(new GridRect(10, 14, 6, 6), f.Rooms.Find(id).Rect);
+        }
+
+        [Test]
+        public void RemovingAWall_OpensTheRoom_ItsFurnitureAndDoorsAreSold()
+        {
+            var f = Hall();
+            var sim = Sim(f);
+            var changing = Of(f, RoomType.Changing);
+            int items = changing.Furniture.Items.Count;
+            Assert.Greater(items, 0);
+            int doors = f.Rooms.Openings.Count(o => o.Kind == OpeningKind.Door);
+
+            var plan = f.PlanWalls(10, 20, 16, 20, true); // its north wall: it opens onto the plot
+            Assert.IsTrue(plan.Ok, RoomLayout.Describe(plan.Error));
+            Assert.AreEqual(1, plan.RoomsGone);
+            Assert.AreEqual(36, plan.CellsLost);
+            Assert.AreEqual(items, plan.LostItems.Count);
+            Assert.AreEqual(changing.Furniture.Items.Sum(i => i.Definition.SellValueFor(i.ColorIndex)), plan.ItemRefund);
+            Assert.AreEqual((int)System.Math.Floor(36 * Settings.floorPricePerM2 * Settings.refund), plan.FloorRefund);
+            Assert.AreEqual(0, plan.LostOpenings.Count, "the door from the reception now leads outside: it stays");
+            Assert.Less(plan.Net, 0, "money back");
+
+            int money = sim.Ledger.Money;
+            Assert.IsTrue(f.TryApplyWalls(plan, false, sim.Ledger, out string why), why);
+            Assert.AreEqual(money + plan.Refund, sim.Ledger.Money);
+            Assert.AreEqual(1, f.Rooms.Rooms.Count);
+            Assert.IsNull(f.Rooms.RoomAt(12, 16));
+            Assert.AreEqual(doors, f.Rooms.Openings.Count(o => o.Kind == OpeningKind.Door));
+            Assert.AreEqual(32 - 6, f.Rooms.WallCount, "the other walls stay");
+
+            // A stale plan is refused once the layout changed.
+            var stale = f.PlanWalls(0, 0, 0, 3, false);
+            Assert.IsTrue(f.TryWalls(4, 0, 4, 3, false, sim.Ledger, out _, out why), why);
+            Assert.IsFalse(f.TryApplyWalls(stale, false, sim.Ledger, out why));
+        }
+
+        [Test]
+        public void Openings_GoOnTheRightWalls()
+        {
+            var f = Hall();
+            var sim = Sim(f);
+            var rooms = f.Rooms;
+            // ROOM-004: any door or window on any wall with a room behind it.
+            Assert.AreEqual(OpeningError.None, rooms.CheckOpening(OpeningKind.Door, 10, 7, true, out _, out _), "a door to the outside");
+            Assert.AreEqual(OpeningError.None, rooms.CheckOpening(OpeningKind.Window, 13, 14, false, out _, out _), "a window between two rooms");
+            Assert.AreEqual(OpeningError.None, rooms.CheckOpening(OpeningKind.StreetDoor, 13, 14, false, out _, out _), "a wide door between two rooms");
+            Assert.AreEqual(OpeningError.HallWall, rooms.CheckOpening(OpeningKind.Window, 16, 8, true, out _, out _), "no windows in the hall's own wall");
+            Assert.AreEqual(OpeningError.NotAWall, rooms.CheckOpening(OpeningKind.Window, 12, 9, true, out _, out _), "in the middle of a room");
+            var street = rooms.Openings.Single(o => o.Kind == OpeningKind.StreetDoor);
+            Assert.AreEqual(OpeningError.Taken, rooms.CheckOpening(OpeningKind.Window, 10, street.Y, true, out _, out _), "the street door is there");
+
+            int money = sim.Ledger.Money;
+            Assert.IsTrue(f.TryPlaceOpening(OpeningKind.Window, 11, 6, false, sim.Ledger, out _, out string why), why); // reception's south wall
+            Assert.AreEqual(money - Settings.windowPrice, sim.Ledger.Money);
+            Assert.AreEqual(1, rooms.Windows().Count);
+            Assert.AreEqual(PlotSide.South, rooms.Windows()[0].side);
+            Assert.AreEqual(6, rooms.Windows()[0].line);
+
+            // ROOM-004: openings need a wall: none in thin air, none in a free-standing wall.
+            Assert.AreEqual(OpeningError.NotAWall, rooms.CheckOpening(OpeningKind.Window, 3, 2, true, out _, out _));
+            Walls(f, sim.Ledger, false, (3, 1, 3, 5));
+            Assert.AreEqual(OpeningError.NotAWall, rooms.CheckOpening(OpeningKind.Window, 3, 2, true, out _, out _), "no room on either side");
+        }
+
+        [Test]
+        public void Furniture_StaysInsideTheRoom_AndClearOfDoors_SellsForHalf()
+        {
+            var f = Hall();
+            var sim = Sim(f);
+            var reception = Of(f, RoomType.Reception);
+            var street = f.Rooms.Openings.Single(o => o.Kind == OpeningKind.StreetDoor);
+            int doorCell = (street.Y - reception.Rect.y) * 2 + 1; // just inside the street door
+            Assert.IsFalse(f.CanPlaceRoomItem(reception.Id, _data.Plant, 0, doorCell, 0, sim.Ledger, out string why));
+            Assert.AreEqual(RoomLayout.DescribeItem(PlacementError.Blocked), why);
+            Assert.IsFalse(f.CanPlaceRoomItem(reception.Id, _data.Plant, 12, 3, 0, sim.Ledger, out why));
+            Assert.AreEqual(RoomLayout.DescribeItem(PlacementError.OutOfBounds), why);
+            Assert.IsFalse(f.CanPlaceRoomItem(reception.Id, _data.Table, 4, 4, 0, sim.Ledger, out _), "hall equipment doesn't go in rooms");
+
+            var free = Enumerable.Range(0, 12).SelectMany(x => Enumerable.Range(0, 16).Select(y => (x, y)))
+                .First(c => f.Rooms.CheckItem(reception, _data.Plant, c.x, c.y, 0) == PlacementError.None);
+            int money = sim.Ledger.Money;
+            Assert.IsTrue(f.TryPlaceRoomItem(reception.Id, _data.Plant, free.x, free.y, 0, sim.Ledger, out var plant, out why), why);
+            Assert.AreEqual(money - _data.Plant.price, sim.Ledger.Money);
+            Assert.IsTrue(f.TrySellRoomItem(reception.Id, plant.Id, sim.Ledger, out int refund));
+            Assert.AreEqual(_data.Plant.SellValue, refund);
+            Assert.AreEqual(money - _data.Plant.price + refund, sim.Ledger.Money);
+        }
+
+        [Test]
+        public void ADoor_BlockedByFurniture_DoesntCount()
+        {
+            var f = Hall();
+            var sim = Sim(f);
+            var changing = Of(f, RoomType.Changing); // x 10…16 × y 14…20, reached from the reception through the door at y = 14
+            var inner = f.Rooms.Openings.Single(o => o.Kind == OpeningKind.Door);
+            Assert.IsTrue(f.TryRemoveOpening(inner.Id, sim.Ledger, out _));
+            Assert.IsFalse(f.Rooms.Status(changing).Reached);
+            // A spot on the shared wall where a door is free on both sides…
+            int lx = -1;
+            string why;
+            for (int x = 10; x < 16 && lx < 0; x++)
+            {
+                if (!f.TryPlaceOpening(OpeningKind.Door, x, 14, false, sim.Ledger, out var probe, out _)) continue;
+                bool free = !f.Rooms.IsBlocked(probe);
+                f.TryRemoveOpening(probe.Id, sim.Ledger, out _);
+                if (free && f.Rooms.CheckItem(changing, _data.Plant, (x - 10) * 2, 0, 0) == PlacementError.None) lx = (x - 10) * 2;
+            }
+            Assert.GreaterOrEqual(lx, 0, "a free spot along the shared wall");
+            // …then a plant just inside it, and the door right there: allowed, but blocked.
+            Assert.IsTrue(f.TryPlaceRoomItem(changing.Id, _data.Plant, lx, 0, 0, sim.Ledger, out var plant, out why), why);
+            Assert.IsTrue(f.TryPlaceOpening(OpeningKind.Door, 10 + lx / 2, 14, false, sim.Ledger, out var door, out why), why);
+            Assert.IsTrue(f.Rooms.IsBlocked(door));
+            var status = f.Rooms.Status(changing);
+            Assert.IsFalse(status.Works);
+            Assert.IsTrue(status.Problems.Any(p => p.Contains("blocked")), string.Join("; ", status.Problems));
+            Assert.IsTrue(f.TrySellRoomItem(changing.Id, plant.Id, sim.Ledger, out _));
+            Assert.IsTrue(f.Rooms.Status(changing).Works, string.Join("; ", f.Rooms.Status(changing).Problems));
+        }
+
+        [Test]
+        public void Reception_NeedsItsStreetDoor_ElseFewVisitors()
+        {
+            var f = Hall();
+            var sim = Sim(f);
+            Assert.AreEqual(1f, f.ReceptionFactor);
+            Assert.AreEqual((int)(9 * Settings.visitorsPerWaitingPlace), f.ReceptionVisitorCap, "9 waiting seats");
+            var street = f.Rooms.Openings.Single(o => o.Kind == OpeningKind.StreetDoor);
+            Assert.IsTrue(f.TryRemoveOpening(street.Id, sim.Ledger, out _));
+            Assert.IsNull(f.Rooms.Entrance);
+            Assert.IsTrue(f.Rooms.Status(Of(f, RoomType.Reception)).Problems.Any(p => p.Contains("street")));
+
+            Assert.AreEqual(Settings.noReceptionVisitorFactor, f.ReceptionFactor);
+            Assert.IsNotEmpty(f.Rooms.ClubProblems());
+
+            // Any door to the outside will do as the club's way in, as long as nothing stands inside it.
+            RoomOpening side = null;
+            for (int y = 6; y < 13 && side == null; y++)
+            {
+                if (!f.TryPlaceOpening(OpeningKind.Door, 10, y, true, sim.Ledger, out var d, out _)) continue;
+                if (f.Rooms.IsBlocked(d)) { f.TryRemoveOpening(d.Id, sim.Ledger, out _); continue; }
+                side = d;
+            }
+            Assert.IsNotNull(side, "a free spot on the reception's west wall");
+            Assert.AreEqual(Of(f, RoomType.Reception), f.Rooms.Entrance);
+            Assert.AreEqual(1f, f.ReceptionFactor);
+        }
+
+        [Test]
+        public void ChangingRoom_LockersFromFurniture_DriveMemberHappiness()
+        {
+            var b = new HappinessBreakdown { memberTarget = 80f };
+            Happiness.ApplyRooms(ref b, 40, true, 18, Settings);
+            Assert.AreEqual(10, b.lockersNeeded, "40 members × 25 % at the busiest time");
+            Assert.AreEqual(0f, b.changingPenalty, 1e-4);
+            b.memberTarget = 80f;
+            Happiness.ApplyRooms(ref b, 144, true, 18, Settings);
+            Assert.AreEqual(36, b.lockersNeeded);
+            Assert.AreEqual(Settings.changingPenalty * 0.5f, b.changingPenalty, 1e-3, "half the lockers needed: half the penalty");
+
+            Settings.changingPenalty = 30f; // clearly the biggest problem below (an unenclosed test court costs 20)
+            var f = Hall();
+            var sim = Sim(f);
+            float with = f.EvaluateHappiness().memberTarget;
+            Assert.AreEqual(0f, f.EvaluateHappiness().changingPenalty, 1e-4, "20 members, enough lockers");
+            Assert.IsTrue(f.TryDemolishRoom(Of(f, RoomType.Changing).Id, sim.Ledger, out int refund, out string why), why);
+            Assert.Greater(refund, 0);
+            var after = f.EvaluateHappiness();
+            Assert.AreEqual(Settings.changingPenalty, after.changingPenalty, 1e-4);
+            Assert.AreEqual(with - Settings.changingPenalty, after.memberTarget, 1e-3);
+            var problem = f.DiagnoseMembers();
+            Assert.AreEqual(HappinessCause.Changing, problem.cause);
+            StringAssert.Contains("No changing room", problem.advice);
+        }
+
+        [Test]
+        public void Halls_WithoutAPlot_AreUnaffected()
+        {
+            var f = _data.Facility(3, 20, 3);
+            Assert.IsNull(f.Rooms);
+            var b = f.EvaluateHappiness();
+            Assert.IsFalse(b.hasRooms);
+            Assert.AreEqual(0f, b.changingPenalty);
+            Assert.AreEqual(int.MaxValue, f.ReceptionVisitorCap);
+            Assert.AreEqual(f.UpkeepPerDay, f.TotalUpkeepPerDay);
+        }
+
+        [Test]
+        public void HallDoors_GoInTheHallWall_FromARoom_AndKeepTheHallFloorFree()
+        {
+            var f = Hall();
+            var sim = Sim(f);
+            var rooms = f.Rooms;
+            var changing = Of(f, RoomType.Changing);
+            Assert.AreEqual(OpeningError.None, rooms.CheckOpening(OpeningKind.HallDoor, 10, 16, true, out _, out _), "a wide door in an inner wall");
+            Assert.AreEqual(OpeningError.NotAWall, rooms.CheckOpening(OpeningKind.HallDoor, 16, 3, true, out _, out _), "south of the hall: no wall");
+            Assert.AreEqual(OpeningError.None, rooms.CheckOpening(OpeningKind.HallDoor, 12, 20, false, out _, out _), "a wide door to the outside");
+            Assert.AreEqual(OpeningError.NotAWall, rooms.CheckOpening(OpeningKind.HallDoor, 16, 13, true, out _, out _), "half reception, half changing room");
+            Assert.AreEqual(OpeningError.Taken, rooms.CheckOpening(OpeningKind.HallDoor, 16, 11, true, out _, out _), "overlaps the starter hall door");
+            Assert.AreEqual(OpeningError.None, rooms.CheckOpening(OpeningKind.Door, 16, 17, true, out _, out _), "a single door into the hall");
+
+            // Hall equipment in front doesn't refuse it, but the door is blocked: it doesn't count as a way in
+            // (hall rows 2 × 17 − 12 = 22…25, 2 m deep).
+            Assert.AreEqual(new GridRect(0, 22, 4, 4), f.HallDoorFront(17, 2));
+            Assert.IsTrue(f.Layout.TryPlace(_data.Bench, 0, 23, 0, out var bench, out _));
+            Assert.AreEqual(OpeningError.None, rooms.CheckOpening(OpeningKind.HallDoor, 16, 17, true, out _, out _));
+            Assert.IsTrue(f.TryPlaceOpening(OpeningKind.HallDoor, 16, 17, true, sim.Ledger, out var blockedDoor, out string why0), why0);
+            Assert.IsTrue(rooms.IsBlocked(blockedDoor));
+            CollectionAssert.DoesNotContain(rooms.HallDoorRooms(), changing, "its only way to the hall is blocked");
+            Assert.IsTrue(f.Layout.Remove(bench.Id, out _));
+            Assert.IsFalse(rooms.IsBlocked(blockedDoor));
+            Assert.IsTrue(f.TryRemoveOpening(blockedDoor.Id, sim.Ledger, out _));
+
+            int money = sim.Ledger.Money;
+            Assert.IsTrue(f.TryPlaceOpening(OpeningKind.HallDoor, 16, 17, true, sim.Ledger, out var door, out string why), why);
+            Assert.AreEqual(money - Settings.hallDoorPrice, sim.Ledger.Money);
+            Assert.AreEqual(2, rooms.HallDoorCount);
+            Assert.AreEqual(PlacementError.Blocked, f.Layout.Check(_data.Bench, 0, 23, 0), "the floor in front stays free");
+            Assert.AreEqual(PlacementError.None, f.Layout.Check(_data.Bench, 5, 23, 0), "2 m out it's free again");
+            Assert.IsTrue(rooms.ClearZones(changing).Any(z => z.x == changing.Rect.w * 2 - 2), "and 1 m inside the room");
+
+            // Removing it frees the hall floor again.
+            Assert.IsTrue(f.TryRemoveOpening(door.Id, sim.Ledger, out int refund));
+            Assert.AreEqual(Settings.hallDoorPrice / 2, refund);
+            Assert.AreEqual(PlacementError.None, f.Layout.Check(_data.Bench, 0, 23, 0));
+        }
+
+        [Test]
+        public void Rooms_AreReachedFromAnyHallDoor()
+        {
+            var f = Hall();
+            var sim = Sim(f);
+            var rooms = f.Rooms;
+            var reception = Of(f, RoomType.Reception);
+            var changing = Of(f, RoomType.Changing);
+            var inner = rooms.Openings.Single(o => o.Kind == OpeningKind.Door);
+            Assert.IsTrue(f.TryRemoveOpening(inner.Id, sim.Ledger, out _));
+            Assert.IsFalse(rooms.Status(changing).Reached, "no door to the reception any more");
+            Assert.IsTrue(f.TryPlaceOpening(OpeningKind.HallDoor, 16, 16, true, sim.Ledger, out _, out string why), why);
+            Assert.IsTrue(rooms.Status(changing).Works, "its own hall door: " + string.Join("; ", rooms.Status(changing).Problems));
+
+            var receptionDoor = rooms.Openings.Single(o => o.Kind == OpeningKind.HallDoor && o.Y == 12);
+            Assert.IsTrue(f.TryRemoveOpening(receptionDoor.Id, sim.Ledger, out _));
+            Assert.IsFalse(rooms.Status(reception).Reached);
+            Assert.IsNull(rooms.Entrance);
+            Assert.IsTrue(f.TryRemoveOpening(rooms.Openings.Single(o => o.Kind == OpeningKind.HallDoor).Id, sim.Ledger, out _));
+            Assert.IsTrue(rooms.ClubProblems().Any(p => p.StartsWith("No hall door")));
+        }
+
+        [Test]
+        public void Demolish_AnyRoom_EvenTheLast()
+        {
+            var f = Hall();
+            var sim = Sim(f);
+            int money = sim.Ledger.Money;
+            Assert.IsTrue(f.TryDemolishRoom(Of(f, RoomType.Reception).Id, sim.Ledger, out int refund, out string why), why);
+            Assert.Greater(refund, 0);
+            Assert.AreEqual(money + refund, sim.Ledger.Money);
+            Assert.AreEqual(32 - 14, f.Rooms.WallCount, "its west and south walls; the wall to the changing room stays");
+            Assert.IsNull(f.Rooms.Entrance);
+            Assert.IsNotEmpty(f.Rooms.ClubProblems(), "no entrance: a warning, not a refusal");
+            Assert.IsTrue(f.TryDemolishRoom(Of(f, RoomType.Changing).Id, sim.Ledger, out _, out why), why);
+            Assert.AreEqual(0, f.Rooms.Rooms.Count);
+            Assert.AreEqual(0, f.Rooms.WallCount);
+            Assert.IsFalse(f.CanDemolishRoom(12345, out _));
+
+            Assert.IsTrue(SaveService.TryFromJson(SaveService.ToJson(sim.CreateSaveData()), out var data, out string error), error);
+            var copy = Hall();
+            var copySim = new ClubSimulation(0, _data.Find, new ClubSettings(), 5u);
+            copySim.AddFacility(copy);
+            var warnings = copySim.Restore(data);
+            Assert.AreEqual(0, copy.Rooms.Rooms.Count, "an empty plot stays empty: " + string.Join("; ", warnings));
+        }
+
+        [Test]
+        public void Rooms_SurviveSaveAndLoad_WithTheirWallsAndDesign()
+        {
+            var f = Hall();
+            var sim = Sim(f);
+            var room = Box(f, sim.Ledger, 4, 14, 6, 6); // west of the changing room
+            Walls(f, sim.Ledger, false, (0, 2, 0, 6));  // a free-standing wall, still being built
+            Assert.IsTrue(f.TrySetRoomPlate(room.Id, RoomType.Changing, "Ladies changing", out string why), why);
+            Assert.IsTrue(f.TrySetRoomFinish(room.Id, 3, 5, sim.Ledger, out why), why);
+            Assert.IsTrue(f.TryPlaceOpening(OpeningKind.Door, 10, 16, true, sim.Ledger, out _, out why), why);
+            Assert.IsTrue(f.TryPlaceOpening(OpeningKind.Window, 4, 15, true, sim.Ledger, out _, out why), why);
+            var spot = FreeSpot(f.Rooms, room, _data.Locker);
+            Assert.IsTrue(f.TryPlaceRoomItem(room.Id, _data.Locker, spot.x, spot.y, spot.rot, sim.Ledger, out _, out why), why);
+            Assert.IsTrue(f.TryPlaceOpening(OpeningKind.HallDoor, 16, 17, true, sim.Ledger, out _, out why), why);
+            sim.AdvanceDay();
+
+            Assert.IsTrue(SaveService.TryFromJson(SaveService.ToJson(sim.CreateSaveData()), out var data, out string error), error);
+            var copy = Hall();
+            var copySim = new ClubSimulation(0, _data.Find, new ClubSettings(), 5u);
+            copySim.AddFacility(copy);
+            var warnings = copySim.Restore(data);
+            Assert.IsFalse(warnings.Any(w => w.Contains("room") || w.Contains("wall")), string.Join("; ", warnings));
+            Assert.AreEqual(f.Rooms.WallCount, copy.Rooms.WallCount);
+            foreach (var w in f.Rooms.Walls)
+                Assert.AreEqual(w.DaysLeft, copy.Rooms.WallAt(w.X, w.Y, w.Vertical)?.DaysLeft, $"wall {w.X},{w.Y}");
+            Assert.AreEqual(f.Rooms.Rooms.Count, copy.Rooms.Rooms.Count);
+            foreach (var o in f.Rooms.Rooms)
+            {
+                var c = copy.Rooms.Find(o.Id);
+                Assert.IsNotNull(c, $"room #{o.Id} keeps its id");
+                Assert.AreEqual(o.Rect, c.Rect);
+                Assert.AreEqual(o.Purpose, c.Purpose);
+                Assert.AreEqual(o.Furniture.Items.Count, c.Furniture.Items.Count);
+            }
+            var r = copy.Rooms.Find(room.Id);
+            Assert.AreEqual(RoomType.Changing, r.Purpose);
+            Assert.AreEqual("Ladies changing", r.Name);
+            Assert.AreEqual(3, r.Floor);
+            Assert.AreEqual(5, r.Wall);
+            Assert.AreEqual(room.DaysLeft, r.DaysLeft);
+            Assert.AreEqual(f.Rooms.Openings.Count, copy.Rooms.Openings.Count);
+            Assert.AreEqual(2, copy.Rooms.HallDoorCount);
+            Assert.AreEqual(PlacementError.Blocked, copy.Layout.Check(_data.Bench, 0, 23, 0), "the hall floor in front of the new hall door");
+            Assert.AreEqual(f.Rooms.IncludedUpkeep, copy.Rooms.IncludedUpkeep);
+            Assert.IsTrue(copy.TryPlaceOpening(OpeningKind.Window, 4, 17, true, copySim.Ledger, out var next, out why), why);
+            Assert.Greater(next.Id, f.Rooms.Openings.Max(o => o.Id), "ids continue after the saved ones");
+            var newRoom = Box(copy, copySim.Ledger, 4, 8, 4, 4);
+            Assert.Greater(newRoom.Id, f.Rooms.Rooms.Max(o => o.Id));
+
+            // Walls gone from a save: the rooms they closed are dropped with a warning (no starter rooms on top).
+            data.facilities[0].rooms.walls.RemoveAll(w => w.x == 4 && w.vertical);
+            var open = Hall();
+            var openSim = new ClubSimulation(0, _data.Find, new ClubSettings(), 5u);
+            openSim.AddFacility(open);
+            warnings = openSim.Restore(data);
+            Assert.IsNull(open.Rooms.Find(room.Id));
+            Assert.IsTrue(warnings.Any(w => w.Contains("closed by walls")), string.Join("; ", warnings));
+            Assert.AreEqual(2, open.Rooms.Rooms.Count, "the starter rooms are still there");
+        }
+
+        [Test]
+        public void Room003Saves_BecomeWalls_SameRoomsDoorsAndFurniture()
+        {
+            var f = Hall();
+            var sim = Sim(f);
+            var extra = Box(f, sim.Ledger, 4, 14, 6, 6);
+            Assert.IsTrue(f.TrySetRoomPlate(extra.Id, RoomType.Corridor, null, out string why), why);
+            Assert.IsTrue(f.TryPlaceOpening(OpeningKind.Door, 10, 16, true, sim.Ledger, out _, out why), why);
+            Finish(sim, extra);
+            Assert.IsTrue(SaveService.TryFromJson(SaveService.ToJson(sim.CreateSaveData()), out var data, out string error), error);
+
+            // What a ROOM-003 save held: rectangles (x, y, w, h), no walls.
+            var saved = data.facilities[0].rooms;
+            saved.freeWalls = false;
+            saved.walls.Clear();
+            foreach (var r in saved.rooms) { r.seedX = r.seedY = -1; if (r.purpose == "Corridor") r.type = "Corridor"; }
+            var old = Hall();
+            var oldSim = new ClubSimulation(0, _data.Find, new ClubSettings(), 5u);
+            oldSim.AddFacility(old);
+            var warnings = oldSim.Restore(data);
+            Assert.IsFalse(warnings.Any(w => w.Contains("room") || w.Contains("drop")), string.Join("; ", warnings));
+            Assert.AreEqual(f.Rooms.WallCount, old.Rooms.WallCount, "each rectangle's sides became walls (shared ones once)");
+            Assert.AreEqual(3, old.Rooms.Rooms.Count);
+            foreach (var o in f.Rooms.Rooms)
+            {
+                var c = old.Rooms.Find(o.Id);
+                Assert.IsNotNull(c);
+                Assert.AreEqual(o.Rect, c.Rect);
+                Assert.AreEqual(o.Purpose, c.Purpose);
+                Assert.AreEqual(o.Furniture.Items.Count, c.Furniture.Items.Count);
+                Assert.AreEqual(f.Rooms.Status(o).Works, old.Rooms.Status(c).Works);
+            }
+            Assert.AreEqual(f.Rooms.Openings.Count, old.Rooms.Openings.Count);
+            Assert.AreEqual(RoomType.Corridor, old.Rooms.Find(extra.Id).Purpose);
+
+            // A ROOM-002 save (the hall door was fixed): it becomes a placed hall door.
+            saved.hallDoors = false;
+            saved.openings.RemoveAll(o => o.kind == "HallDoor");
+            var mig = Hall();
+            var migSim = new ClubSimulation(0, _data.Find, new ClubSettings(), 5u);
+            migSim.AddFacility(mig);
+            migSim.Restore(data);
+            var migrated = mig.Rooms.Openings.Single(o => o.Kind == OpeningKind.HallDoor);
+            Assert.AreEqual((16, 12), (migrated.X, migrated.Y));
+            Assert.IsTrue(mig.Rooms.Status(mig.Rooms.Find(extra.Id)).Reached);
+
+            saved.rooms[0].x = 40; // no longer fits (the plot changed)
+            var moved = Hall();
+            var movedSim = new ClubSimulation(0, _data.Find, new ClubSettings(), 5u);
+            movedSim.AddFacility(moved);
+            warnings = movedSim.Restore(data);
+            Assert.AreEqual(2, moved.Rooms.Rooms.Count);
+            Assert.IsTrue(warnings.Any(w => w.Contains("starter rooms")));
+        }
+
+        [Test]
+        public void Room003Saves_AGapBetweenRooms_StaysOpen_UntilAWallTouchesIt()
+        {
+            var f = Hall();
+            var sim = Sim(f);
+            Assert.IsTrue(SaveService.TryFromJson(SaveService.ToJson(sim.CreateSaveData()), out var data, out string error), error);
+            var saved = data.facilities[0].rooms;
+            saved.freeWalls = false;
+            saved.walls.Clear();
+            foreach (var r in saved.rooms) r.seedX = r.seedY = -1;
+            // Three rectangles and the reception round a 6 × 2 m gap (x 4…10, y 10…12) that was never a room,
+            // with a window from the south room onto it.
+            saved.rooms.Add(new RoomSaveData { id = 10, type = "Room", purpose = "Room", x = 4, y = 6, w = 6, h = 4 });
+            saved.rooms.Add(new RoomSaveData { id = 11, type = "Room", purpose = "Room", x = 4, y = 12, w = 6, h = 4 });
+            saved.rooms.Add(new RoomSaveData { id = 12, type = "Room", purpose = "Room", x = 2, y = 10, w = 2, h = 2 });
+            saved.nextRoomId = 13;
+            saved.openings.RemoveAll(o => o.kind == "StreetDoor"); // the new rooms cover the reception's street side
+            saved.openings.Add(new OpeningSaveData { id = 100, kind = "Window", x = 5, y = 10, vertical = false, paid = Settings.windowPrice });
+
+            var old = Hall();
+            var oldSim = new ClubSimulation(100000, _data.Find, new ClubSettings(), 5u);
+            oldSim.AddFacility(old);
+            var warnings = oldSim.Restore(data);
+            Assert.IsFalse(warnings.Any(w => w.Contains("drop")), string.Join("; ", warnings));
+            Assert.AreEqual(5, old.Rooms.Rooms.Count, "no extra room in the gap");
+            Assert.IsNull(old.Rooms.RoomAt(6, 10));
+            Assert.IsTrue(old.Rooms.Openings.Any(o => o.Id == 100), "the window onto the gap stays");
+
+            // A wall the player builds there closes it: now it is a room (two, split by that wall).
+            var plan = old.PlanWalls(7, 10, 7, 12, false);
+            Assert.IsTrue(plan.Ok);
+            Assert.AreEqual(2, plan.RoomsAdded);
+            Assert.IsFalse(plan.LostOpenings.Any(o => o.Id == 100), "a window between two rooms stays");
+            // Taking a wall down next to it doesn't make it a room on its own.
+            var down = old.PlanWalls(4, 10, 4, 12, true);
+            Assert.IsTrue(down.Ok);
+            Assert.AreEqual(0, down.RoomsAdded);
+        }
+
+        [Test]
+        public void Room001Saves_GetDoorsFurnitureAndNamePlates()
+        {
+            var f = Hall();
+            var sim = Sim(f);
+            var data = sim.CreateSaveData();
+            // What a 2026-12-05 save held: typed rooms, no doors, no furniture.
+            data.facilities[0].rooms = new RoomsSaveData
+            {
+                nextRoomId = 4, includedUpkeep = 24,
+                rooms = new List<RoomSaveData>
+                {
+                    new RoomSaveData { id = 1, type = "Reception", x = 10, y = 6, w = 6, h = 8, paid = 3400 },
+                    new RoomSaveData { id = 2, type = "Changing", x = 10, y = 14, w = 6, h = 6, paid = 3660 },
+                    new RoomSaveData { id = 3, type = "Corridor", x = 6, y = 6, w = 4, h = 4, daysLeft = 1, paid = 320 },
+                },
+            };
+            var old = Hall();
+            var oldSim = new ClubSimulation(0, _data.Find, new ClubSettings(), 5u);
+            oldSim.AddFacility(old);
+            var warnings = oldSim.Restore(data);
+            Assert.IsFalse(warnings.Any(w => w.Contains("room")), string.Join("; ", warnings));
+            Assert.AreEqual(3, old.Rooms.Rooms.Count);
+            var reception = Of(old, RoomType.Reception);
+            Assert.AreEqual(RoomType.Room, reception.Type);
+            Assert.AreEqual(RoomType.Corridor, old.Rooms.Find(3).Purpose);
+            Assert.AreEqual(1, old.Rooms.Find(3).DaysLeft);
+            Assert.AreEqual(24, old.Rooms.IncludedUpkeep);
+            Assert.IsTrue(reception.Has(RoomRole.ReceptionDesk));
+            Assert.IsTrue(Of(old, RoomType.Changing).Has(RoomRole.Locker));
+            Assert.IsTrue(old.Rooms.Openings.Any(o => o.Kind == OpeningKind.StreetDoor));
+            Assert.AreEqual(1, old.Rooms.HallDoorCount);
+            Assert.AreEqual(2, old.Rooms.Openings.Count(o => o.Kind == OpeningKind.Door), "reception ↔ changing room, reception ↔ corridor");
+            Assert.IsTrue(old.Rooms.Status(Of(old, RoomType.Changing)).Works);
+            Assert.AreEqual(reception, old.Rooms.Entrance);
+            Assert.AreEqual(32 + 4 + 4 + 4, old.Rooms.WallCount, "the corridor shares the reception's west wall");
+
+            data.facilities[0].hasRooms = false; // a save from before rooms
+            var older = Hall();
+            var olderSim = new ClubSimulation(0, _data.Find, new ClubSettings(), 5u);
+            olderSim.AddFacility(older);
+            olderSim.Restore(data);
+            Assert.AreEqual(2, older.Rooms.Rooms.Count, "starter rooms");
+        }
+            // ---------------------------------------------------------------- ROOM-003 step 3: rooms on the hall floor
+
+        /// <summary>A hall with its plot and its floor for rooms (21 × 13 m; the 3 table zones fill hall rows 0…4 m).</summary>
+        FacilityState HallWithFloor()
+        {
+            var f = Hall();
+            f.AttachHallRooms(new RoomLayout(RoomPlot.HallFloor(TestData.GridWidth / 2, TestData.GridDepth / 2), Settings));
+            return f;
+        }
+
+        [Test]
+        public void HallWalls_MayCrossTableSpace_AndRoomsBlockEquipment()
+        {
+            var f = HallWithFloor();
+            var sim = Sim(f);
+            // Walls may cross a table's play space (the player's call): the table loses space, at none it earns nothing.
+            int cap = f.Capacity;
+            Assert.IsTrue(f.TryWalls(1, 1, 1, 3, false, sim.Ledger, out _, out string whyT, true), "across the tables' space: " + whyT);
+            var cut = f.Layout.Items.Where(i => i.Definition.HasPlayZone && i.Space == SpaceTier.None).ToList();
+            Assert.IsNotEmpty(cut, "a table lost its space: " + string.Join(",", f.Layout.Items.Select(i => i.Id + ":" + i.Space)));
+            Assert.AreEqual(cap - cut.Sum(i => f.TableCapacity(i.Definition)), f.Capacity, "no space, no members");
+            Assert.IsTrue(f.TryWalls(1, 1, 1, 3, true, sim.Ledger, out _, out whyT, true), whyT);
+            Assert.AreEqual(cap, f.Capacity, "wall gone: the table plays again");
+            Assert.AreEqual(WallError.HallFloorTaken, f.PlanWalls(3, 1, 3, 3, false, true).Error, "through the table itself");
+            // ROOM-004: walls may go in front of a door: it is then blocked (the player's choice).
+            var hallDoor = f.Rooms.Openings.Single(o => o.Kind == OpeningKind.HallDoor);
+            Assert.IsTrue(f.TryWalls(1, 5, 1, 10, false, sim.Ledger, out _, out string why0, true), "in front of the plot's hall door (hall y 6…8 m): " + why0);
+            Assert.IsTrue(f.Rooms.IsBlocked(hallDoor));
+            Assert.IsNull(f.Rooms.Entrance, "the reception can't be reached from the hall any more");
+            Assert.IsTrue(f.Rooms.Status(Of(f, RoomType.Reception)).Problems.Any(p => p.Contains("blocked")));
+            Assert.IsTrue(f.TryWalls(1, 5, 1, 10, true, sim.Ledger, out _, out why0, true), why0);
+            Assert.IsFalse(f.Rooms.IsBlocked(hallDoor));
+            Assert.IsNotNull(f.Rooms.Entrance);
+            Assert.AreEqual(WallError.OutOfPlot, f.PlanWalls(22, 6, 22, 9, false, true).Error, "outside the hall");
+            Assert.AreEqual(WallError.Exists, f.PlanWalls(21, 6, 21, 9, false, true).Error, "the hall's own wall");
+            Assert.IsTrue(f.Layout.TryPlace(_data.Bench, 30, 20, 0, out var bench, out _));
+            Assert.AreEqual(WallError.HallFloorTaken, f.PlanWalls(15, 8, 15, 12, false, true).Error, "through a bench");
+            Assert.IsTrue(f.Layout.Remove(bench.Id, out _));
+
+            int money = sim.Ledger.Money;
+            var room = Box(f, sim.Ledger, 8, 6, 4, 4, true);
+            Assert.AreEqual(money - 16 * Settings.wallPricePerM - 16 * Settings.floorPricePerM2, sim.Ledger.Money);
+            Assert.Greater(room.Id, RoomLayout.HallIdBase, "hall room ids don't clash with the plot's");
+            Assert.AreSame(f.HallRooms, f.LayoutOf(room.Id));
+            Assert.AreSame(room, f.FindRoom(room.Id));
+            Assert.AreEqual(2, f.Rooms.Rooms.Count, "the plot is untouched");
+            Assert.AreEqual(PlacementError.Blocked, f.Layout.Check(_data.Bench, 17, 14, 0), "hall equipment can't go on the room");
+            Assert.AreEqual(PlacementError.None, f.Layout.Check(_data.Bench, 26, 14, 0), "beside it is free");
+
+            // A room in the hall's corner uses the hall's walls: two runs close it.
+            money = sim.Ledger.Money;
+            Walls(f, sim.Ledger, true, (17, 9, 21, 9));
+            Assert.IsNull(f.HallRooms.RoomAt(18, 10));
+            Walls(f, sim.Ledger, true, (17, 9, 17, 13));
+            var corner = f.HallRooms.RoomAt(18, 10);
+            Assert.IsNotNull(corner);
+            Assert.AreEqual(new GridRect(17, 9, 4, 4), corner.Rect);
+            Assert.AreEqual(money - 8 * Settings.wallPricePerM - 16 * Settings.floorPricePerM2, sim.Ledger.Money);
+            Assert.AreEqual(2, f.HallRooms.Rooms.Count, "the open hall floor itself is not a room");
+
+            // Demolished: the floor is free again.
+            Assert.IsTrue(f.TryDemolishRoom(room.Id, sim.Ledger, out _, out string why), why);
+            Assert.AreEqual(PlacementError.None, f.Layout.Check(_data.Bench, 17, 14, 0));
+            Assert.AreEqual(8, f.HallRooms.WallCount, "the corner room's walls stay");
+        }
+
+        [Test]
+        public void HallRooms_OpenOntoTheHall_AndWorkLikePlotRooms()
+        {
+            var f = HallWithFloor();
+            var sim = Sim(f);
+            var room = Box(f, sim.Ledger, 8, 6, 4, 4, true);
+            Finish(sim, room);
+            Assert.IsFalse(f.HallRooms.Status(room).Reached, "no door yet");
+
+            Assert.IsTrue(f.CanPlaceOpening(OpeningKind.StreetDoor, 9, 6, false, sim.Ledger, out _, out string why, true), "any door on any wall: " + why);
+            Assert.IsFalse(f.CanPlaceOpening(OpeningKind.HallDoor, 10, 7, true, sim.Ledger, out _, out _, true), "in the middle of the room");
+
+            // A door in its south wall onto the hall floor (hall cells x 18…22, y 10…12 stay free).
+            int money = sim.Ledger.Money;
+            Assert.IsTrue(f.TryPlaceOpening(OpeningKind.HallDoor, 9, 6, false, sim.Ledger, out var door, out why, true), why);
+            Assert.AreEqual(money - Settings.hallDoorPrice, sim.Ledger.Money);
+            Assert.Greater(door.Id, RoomLayout.HallIdBase);
+            Assert.AreEqual(new GridRect(18, 10, 4, 2), f.HallFrontOf(f.HallRooms, door));
+            Assert.AreEqual(PlacementError.Blocked, f.Layout.Check(_data.Bench, 18, 10, 0), "the floor in front stays free");
+            Assert.AreEqual(PlacementError.None, f.Layout.Check(_data.Bench, 18, 9, 0), "1 m out it's free again");
+            Assert.IsTrue(f.HallRooms.Status(room).Reached);
+
+            // Equipment in front of a wall blocks a door there.
+            Assert.IsTrue(f.Layout.TryPlace(_data.Bench, 25, 13, 1, out _, out var e), e.ToString());
+            Assert.IsTrue(f.TryPlaceOpening(OpeningKind.HallDoor, 12, 7, true, sim.Ledger, out var eastDoor, out why, true), why);
+            Assert.IsTrue(f.HallRooms.IsBlocked(eastDoor), "a bench in front: blocked");
+            Assert.IsTrue(f.TryRemoveOpening(eastDoor.Id, sim.Ledger, out _));
+
+            // Name plate and furniture: its lockers count with the plot's.
+            Assert.IsFalse(f.CanSetRoomPlate(room.Id, RoomType.Reception, null, out why), "the reception needs a street door");
+            int lockers = f.RoomCapacity(RoomType.Changing);
+            Assert.IsTrue(f.TrySetRoomPlate(room.Id, RoomType.Changing, "Ladies changing", out why), why);
+            Assert.IsTrue(f.TryPlaceRoomItem(room.Id, _data.Locker, 2, 7, 2, sim.Ledger, out _, out why), why);
+            Assert.IsTrue(f.HallRooms.Status(room).Works, string.Join("; ", f.HallRooms.Status(room).Problems));
+            Assert.AreEqual(lockers + 2, f.RoomCapacity(RoomType.Changing));
+            Assert.AreEqual(2, f.RoomCount(RoomType.Changing));
+            Assert.IsEmpty(f.HallRooms.ClubProblems(), "the club's entrance is the plot's business");
+
+            // Without its door it stops counting; the floor in front is free again.
+            Assert.IsTrue(f.TryRemoveOpening(door.Id, sim.Ledger, out _));
+            Assert.AreEqual(lockers, f.RoomCapacity(RoomType.Changing));
+            Assert.AreEqual(PlacementError.None, f.Layout.Check(_data.Bench, 18, 10, 0));
+        }
+
+        [Test]
+        public void PlotHallDoor_IntoAHallRoom_PassesThroughIt()
+        {
+            var f = HallWithFloor();
+            var sim = Sim(f);
+            var hallDoor = f.Rooms.Openings.Single(o => o.Kind == OpeningKind.HallDoor); // hall y 6…8 m, front x 0…2 m
+            var room = Box(f, sim.Ledger, 0, 5, 4, 4, true);                          // a hall room round its front
+            Assert.IsTrue(f.Rooms.IsBlocked(hallDoor), "the hall room has no way onto the hall yet");
+            Assert.IsNull(f.Rooms.Entrance);
+            Assert.IsTrue(f.TryPlaceOpening(OpeningKind.HallDoor, 4, 6, true, sim.Ledger, out _, out string why, true), why);
+            Assert.IsTrue(f.Rooms.IsBlocked(hallDoor), "still a building site");
+            Finish(sim, f.HallRooms.Find(room.Id));
+            Assert.IsFalse(f.Rooms.IsBlocked(hallDoor), "through the hall room and its door");
+            Assert.IsNotNull(f.Rooms.Entrance);
+            Assert.IsTrue(f.Rooms.Status(Of(f, RoomType.Reception)).Works);
+            Assert.AreEqual(room.Id, f.HallRooms.RoomAt(1, 7).Id);
+        }
+
+        [Test]
+        public void HallRooms_SurviveSaveAndLoad()
+        {
+            var f = HallWithFloor();
+            var sim = Sim(f);
+            var room = Box(f, sim.Ledger, 8, 6, 4, 4, true);
+            Assert.IsTrue(f.TryPlaceOpening(OpeningKind.HallDoor, 9, 6, false, sim.Ledger, out var door, out string why, true), why);
+            Assert.IsTrue(f.TryPlaceOpening(OpeningKind.Window, 12, 7, true, sim.Ledger, out _, out why, true), why);
+            Assert.IsTrue(f.TrySetRoomPlate(room.Id, RoomType.Changing, null, out why), why);
+            Assert.IsTrue(f.TryPlaceRoomItem(room.Id, _data.Locker, 2, 7, 2, sim.Ledger, out _, out why), why);
+            Assert.IsTrue(f.TryWalls(1, 1, 1, 3, false, sim.Ledger, out _, out why, true), "a wall across a table's space: " + why);
+            int tables = f.Layout.TableCount, cap = f.Capacity;
+
+            Assert.IsTrue(SaveService.TryFromJson(SaveService.ToJson(sim.CreateSaveData()), out var data, out string error), error);
+            var copy = HallWithFloor();
+            var copySim = new ClubSimulation(0, _data.Find, new ClubSettings(), 5u);
+            copySim.AddFacility(copy);
+            var warnings = copySim.Restore(data);
+            Assert.IsFalse(warnings.Any(w => w.Contains("room")), string.Join("; ", warnings));
+            var r = copy.FindRoom(room.Id);
+            Assert.IsNotNull(r);
+            Assert.AreEqual(room.Rect, r.Rect);
+            Assert.AreEqual(RoomType.Changing, r.Purpose);
+            Assert.AreEqual(1, r.Furniture.Items.Count);
+            Assert.AreEqual(16 + 2, copy.HallRooms.WallCount, "the room and the loose wall");
+            Assert.AreEqual(2, copy.HallRooms.Openings.Count);
+            Assert.AreEqual(2, copy.Rooms.Rooms.Count, "the plot's rooms too");
+            Assert.AreEqual(1, copy.Rooms.HallDoorCount, "no extra hall door on the plot");
+            Assert.AreEqual(PlacementError.Blocked, copy.Layout.Check(_data.Bench, 17, 14, 0), "the room's floor");
+            Assert.AreEqual(PlacementError.Blocked, copy.Layout.Check(_data.Bench, 18, 10, 0), "its door's front");
+            Assert.AreEqual(tables, copy.Layout.TableCount, "a table whose space is under a wall is kept on load");
+            Assert.AreEqual(cap, copy.Capacity, "…and still earns nothing");
+            var next = Box(copy, copySim.Ledger, 14, 8, 2, 4, true);
+            Assert.Greater(next.Id, room.Id, "ids continue after the saved ones");
+        }
+            // ---------------------------------------------------------------- ROOM-003 step 4: room items on the hall floor
+
+        [Test]
+        public void RoomItems_OnTheHallFloor_FromTheShop_CountWithLimits()
+        {
+            var f = Hall();
+            var sim = Sim(f);
+            Assert.IsFalse(f.CanBuy(_data.Desk, sim.Ledger, out string why), "a reception desk belongs in a reception");
+            StringAssert.Contains("room", why);
+            CollectionAssert.DoesNotContain(Settings.HallFloorItems().ToList(), _data.Desk);
+            CollectionAssert.Contains(Settings.HallFloorItems().ToList(), _data.Locker);
+
+            Assert.IsTrue(f.TryBuy(_data.Locker, 10, 20, 0, sim.Ledger, out _, out why), why);
+            Assert.IsTrue(f.TryBuy(_data.Locker, 13, 20, 0, sim.Ledger, out _, out why), why);
+            Assert.AreEqual(4, f.HallLockers);
+            Assert.AreEqual(f.Rooms.Capacity(RoomType.Changing), f.RoomCapacity(RoomType.Changing), "room capacity only counts rooms");
+
+            // With a working changing room they simply add lockers.
+            var b = new HappinessBreakdown { memberTarget = 80f };
+            Happiness.ApplyRooms(ref b, 40, true, 6, Settings, 4); // 10 needed, 6 + 4
+            Assert.AreEqual(10, b.lockers);
+            Assert.AreEqual(0f, b.changingPenalty, 1e-4f);
+
+            // Without one they help, but at most half the penalty goes.
+            b = new HappinessBreakdown { memberTarget = 80f };
+            Happiness.ApplyRooms(ref b, 40, false, 6, Settings, 10);
+            Assert.AreEqual(10, b.lockers, "the room's lockers don't count without a working room");
+            Assert.AreEqual(Settings.changingPenalty * Settings.hallLockerPenaltyFloor, b.changingPenalty, 1e-4f);
+            b = new HappinessBreakdown { memberTarget = 80f };
+            Happiness.ApplyRooms(ref b, 40, false, 0, Settings, 2);
+            Assert.AreEqual(Settings.changingPenalty * 0.8f, b.changingPenalty, 1e-3f, "2 of 10: 80 % missing");
+            b = new HappinessBreakdown { memberTarget = 80f };
+            Happiness.ApplyRooms(ref b, 40, false, 0, Settings, 0);
+            Assert.AreEqual(Settings.changingPenalty, b.changingPenalty, 1e-4f, "as before: no lockers, full penalty");
+        }
+
+        [Test]
+        public void RoomItems_OnTheHallFloor_SurviveSaveAndLoad()
+        {
+            var f = Hall();
+            var sim = Sim(f);
+            Assert.IsTrue(f.TryBuy(_data.Locker, 10, 20, 0, sim.Ledger, out var locker, out string why), why);
+            Assert.IsTrue(SaveService.TryFromJson(SaveService.ToJson(sim.CreateSaveData()), out var data, out string error), error);
+            var copy = Hall();
+            // The game's catalog doesn't list room items: the hall's room furniture list finds them.
+            var copySim = new ClubSimulation(0, id => id == _data.Locker.id ? null : _data.Find(id), new ClubSettings(), 5u);
+            copySim.AddFacility(copy);
+            var warnings = copySim.Restore(data);
+            Assert.IsFalse(warnings.Any(w => w.Contains("locker")), string.Join("; ", warnings));
+            Assert.AreSame(_data.Locker, copy.Layout.Find(locker.Id)?.Definition);
+            Assert.AreEqual(2, copy.HallLockers);
+        }
+    }
+}
