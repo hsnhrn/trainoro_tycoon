@@ -10,7 +10,9 @@ namespace Trainoro
     public enum EquipmentCategory { Furniture = 0, Table = 1, Separator = 2, Addon = 3, Room = 4 }
 
     /// <summary>ROOM-002: what a room item does in a room (its purpose needs some of them; capacity counts one).</summary>
-    public enum RoomRole { None = 0, Locker = 1, Bench = 2, CoatRail = 3, ReceptionDesk = 4, WaitingChairs = 5, TrophyCabinet = 6, NoticeBoard = 7, Plant = 8, DoorMat = 9 }
+    public enum RoomRole { None = 0, Locker = 1, Bench = 2, CoatRail = 3, ReceptionDesk = 4, WaitingChairs = 5, TrophyCabinet = 6, NoticeBoard = 7, Plant = 8, DoorMat = 9,
+                           // ROOM-006
+                           CafeCounter = 10, CafeTable = 11, GymMachine = 12, TreatmentBed = 13, OfficeDesk = 14, StorageShelf = 15, Shower = 16 }
 
     /// <summary>BUILD-004: the slot a court add-on takes on a table (one of each per table).</summary>
     public enum AddonSlot { None = 0, Robot = 1, Basket = 2 }

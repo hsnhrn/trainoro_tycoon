@@ -450,3 +450,13 @@ _2026-11-30_ · **Context:** the capsule people (DR-014) are replaced by the MPF
   - The status cache also keys on `FacilityState.HallStamp` (bumped by hall item and room changes), so a bench put in front of a door updates the room's status.
 - **Trade-offs:** the game no longer protects the player from a bad layout; the room status, the red zone and the capacity drop are the feedback. Kind-specific prices stay (a hall door still costs $600), even though the position decides what it does.
 
+## DR-044: Room purposes have real effects; people visit furnished rooms (ROOM-006)
+- **Date:** 2026-12-08 · **Status:** accepted (built 2026-12-08).
+- **Context:** the user asked what makes people enter a room, and for rooms labelled e.g. café or gym to be understood by the game. They picked café, gym, physio room, office + storage and showers, and "spend per guest" for café money.
+- **Decision:**
+  - The name plate stays the label. Each purpose needs one required furniture item, and its capacity comes from furniture (`RoomTypeDef`: required role, capacity role, unit name). The room bar says what's missing ("Needs a café counter").
+  - Effects, all tunable in `RoomSettings`: café guests = min(seats × 6, 30 % of members + visitors), $4 each, $1 a seat upkeep, +5 happiness; gym +2 % training per machine (max +10 %); physio +1 match bonus per bed (max +2); office +1 coach morale a day and half the loss while lent; storage wear × 0.9; showers up to +8 happiness by the share of members × 15 % covered. Plot and hall-floor rooms count together.
+  - **Showers are a bonus, not a penalty** (the plan said penalty): existing saves have no shower room and would lose happiness the moment they load. Lockers keep their penalty.
+  - People are visual only: `RoomsView.Furnish` marks spots on furniture in working rooms, and `ClubLifeDirector` sends members, visitors, squad and coaches there by chance (`RoomVisitSettings`). Money and effects come from the simulation, not from who walked in.
+  - The furniture is placeholder boxes (`Editor/RoomPlaceholderItems.cs`) until Codex delivers ART-007.
+- **Trade-offs:** a café can earn ~$240 a day when full, kept below a busy hall's table income; to be tuned after the user plays. Visits don't feed back into the numbers (simpler, and the numbers stay the same at any frame rate).

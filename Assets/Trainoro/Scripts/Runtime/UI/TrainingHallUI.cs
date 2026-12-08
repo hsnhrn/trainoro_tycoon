@@ -376,7 +376,7 @@ namespace Trainoro
             string sepTip = $"courts {b.separatorCoverage * 100f:0}% enclosed";
             string comfortTip = b.comfort >= 99.5f ? "well equipped" : "add benches / ball baskets";
             _factorLabels.text = "Space\nSeparators\nComfort\nMember fee value\nVisit price value\nCoaching (members)\nCourt time (waiting)"
-                                 + (b.hasRooms ? "\nChanging room" : "");
+                                 + (b.hasRooms ? "\nChanging room\nCafé\nShowers" : "");
             _factorValues.text =
                 $"{Score(b.space)}  <size=16>{spaceTip}</size>\n" +
                 $"{Score(b.separators)}  <size=16>{sepTip}</size>\n" +
@@ -387,7 +387,11 @@ namespace Trainoro
                 (b.overflow == 0 ? $"{Score(100f)}  <size=16>nobody waits</size>"
                                  : $"{Score(b.courtTime)}  <size=16>{b.overflow} wait · {b.waitingPlaces} places</size>") +
                 (!b.hasRooms ? "" : !b.hasChangingRoom ? $"\n{Score(b.changing)}  <size=16>build one (EDIT HALL → ROOMS)</size>"
-                                  : $"\n{Score(b.changing)}  <size=16>{b.lockers} lockers · {b.lockersNeeded} needed</size>");
+                                  : $"\n{Score(b.changing)}  <size=16>{b.lockers} lockers · {b.lockersNeeded} needed</size>")
+                + (!b.hasRooms ? "" : (b.hasCafe ? $"\n<color=#{Hex(Positive)}>+{b.cafeBonus:0}</color>  <size=16>café open</size>"
+                                                 : $"\n<color=#{Hex(Muted)}>+0</color>  <size=16>build one (EDIT HALL → ROOMS)</size>")
+                                   + (b.showerBonus > 0.05f ? $"\n<color=#{Hex(Positive)}>+{b.showerBonus:0.#}</color>  <size=16>{b.showers} showers · {b.showersNeeded} wanted</size>"
+                                                            : $"\n<color=#{Hex(Muted)}>+0</color>  <size=16>add shower stalls (EDIT HALL → ROOMS)</size>"));
             string crowd = F.AdmissionLimit > F.OptimalMembers ? $" <color=#{Hex(Warning)}>+{F.AdmissionLimit - F.OptimalMembers}</color>" : "";
             _admitValue.text = $"{F.AdmissionLimit}  <size=16><color=#{Hex(Muted)}>optimal {F.OptimalMembers}</color>{crowd}</size>";
 

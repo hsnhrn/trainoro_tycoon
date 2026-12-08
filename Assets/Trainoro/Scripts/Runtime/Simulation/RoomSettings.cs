@@ -8,7 +8,7 @@ namespace Trainoro.Simulation
     /// ROOM-001/002: what is built on a hall's plot. <see cref="Room"/> and <see cref="Corridor"/> are the shells the player
     /// builds; the others are purposes a room gets on its name plate (Corridor is both). Saved by name; append only.
     /// </summary>
-    public enum RoomType { Corridor = 0, Reception = 1, Changing = 2, Gym = 3, Cafe = 4, Physio = 5, Office = 6, Storage = 7, TournamentHall = 8, Room = 9 }
+    public enum RoomType { Corridor = 0, Reception = 1, Changing = 2, Gym = 3, Cafe = 4, Physio = 5, Office = 6, Storage = 7, TournamentHall = 8, Room = 9, Showers = 10 }
 
     /// <summary>ROOM-002: kinds of opening in a room wall.</summary>
     public enum OpeningKind { Door = 0, StreetDoor = 1, Window = 2, HallDoor = 3 }
@@ -85,6 +85,40 @@ namespace Trainoro.Simulation
         [Tooltip("Drop-in visitors a day per waiting place at the reception (a small foyer limits a busy club).")]
         public float visitorsPerWaitingPlace = 10f;
 
+        [Header("Café (ROOM-006)")]
+        [Tooltip("Guests a café seat serves in a day.")]
+        public float cafeGuestsPerSeat = 6f;
+        [Range(0f, 1f), Tooltip("Share of the day's members + visitors who stop at the café.")]
+        public float cafeGuestShare = 0.3f;
+        [Tooltip("What a guest spends.")]
+        public int cafeSpendPerGuest = 4;
+        [Tooltip("Daily cost per café seat (staff, stock).")]
+        public float cafeUpkeepPerSeat = 1f;
+        [Tooltip("Member-target points while a café works.")]
+        public float cafeHappiness = 5f;
+
+        [Header("Gym, physio, office, storage (ROOM-006)")]
+        [Tooltip("Training quality + this share per gym machine…")]
+        public float gymBonusPerMachine = 0.02f;
+        [Tooltip("…up to this share.")]
+        public float gymMaxBonus = 0.1f;
+        [Tooltip("League match bonus per treatment bed…")]
+        public float physioBonusPerBed = 1f;
+        [Tooltip("…up to this many points.")]
+        public float physioMaxBonus = 2f;
+        [Tooltip("Extra coach morale regained per day with a working office.")]
+        public float officeMoraleRecover = 1f;
+        [Range(0f, 1f), Tooltip("Morale lost away from home × this with a working office.")]
+        public float officeAwayFactor = 0.5f;
+        [Range(0f, 1f), Tooltip("Equipment wear × this with a working storage room.")]
+        public float storageWearFactor = 0.9f;
+
+        [Header("Showers (ROOM-006)")]
+        [Tooltip("Share of members showering at the busiest time: showers wanted = members × this.")]
+        public float showerPeakShare = 0.15f;
+        [Tooltip("Member-target points when the showers cover everyone (less when too few).")]
+        public float showerHappiness = 8f;
+
         [Header("Room items, floors, doors and windows (ROOM-002)")]
         [Tooltip("Furniture the player can put in rooms (EquipmentDefinitions of category Room).")]
         public List<EquipmentDefinition> furniture = new List<EquipmentDefinition>();
@@ -137,6 +171,34 @@ namespace Trainoro.Simulation
         public int OpeningPrice(OpeningKind kind) => kind == OpeningKind.StreetDoor ? streetDoorPrice : kind == OpeningKind.Window ? windowPrice
             : kind == OpeningKind.HallDoor ? hallDoorPrice : doorPrice;
 
+        /// <summary>
+        /// The purpose a typed name means ("Gym", "cafe", "Showers", "physio"…), or null. Lets a player who writes the
+        /// purpose into the name box get that purpose, not just a plate with that name.
+        /// </summary>
+        public RoomTypeDef PurposeNamed(string name)
+        {
+            string n = Plain(name);
+            if (n.Length < 3) return null;
+            foreach (var d in Purposes())
+            {
+                string full = Plain(d.displayName), first = full.Split(' ')[0], type = Plain(d.type.ToString());
+                if (n == full || n == first || n == type || n == first + "s" || n + "s" == first || n == type + "s" || n + "s" == type) return d;
+            }
+            return null;
+        }
+
+        static string Plain(string s)
+        {
+            if (string.IsNullOrWhiteSpace(s)) return "";
+            var sb = new System.Text.StringBuilder();
+            foreach (char c in s.Normalize(System.Text.NormalizationForm.FormD))
+            {
+                if (System.Globalization.CharUnicodeInfo.GetUnicodeCategory(c) == System.Globalization.UnicodeCategory.NonSpacingMark) continue;
+                sb.Append(char.ToLowerInvariant(c));
+            }
+            return string.Join(" ", sb.ToString().Split(new[] { ' ' }, System.StringSplitOptions.RemoveEmptyEntries));
+        }
+
         /// <summary>Purposes a room can get on its name plate.</summary>
         public IEnumerable<RoomTypeDef> Purposes()
         {
@@ -182,6 +244,19 @@ namespace Trainoro.Simulation
                               maxCount = 1, requiredRole = RoomRole.ReceptionDesk, capacityRole = RoomRole.WaitingChairs, unitName = "waiting places" },
             new RoomTypeDef { type = RoomType.Changing, displayName = "Changing room", description = "Needs lockers: members want one at busy times. Benches and coat rails make it nicer.",
                               requiredRole = RoomRole.Locker, capacityRole = RoomRole.Locker, unitName = "lockers" },
+            // ROOM-006
+            new RoomTypeDef { type = RoomType.Cafe, displayName = "Café", description = "Needs a café counter; café tables give seats. Members and visitors stop for a drink after playing: income per guest, and members like it.",
+                              requiredRole = RoomRole.CafeCounter, capacityRole = RoomRole.CafeTable, unitName = "seats" },
+            new RoomTypeDef { type = RoomType.Gym, displayName = "Gym", description = "Needs gym machines (exercise bike, weight bench, mat). Players warm up here: training quality +2 % per machine, up to +10 %.",
+                              requiredRole = RoomRole.GymMachine, capacityRole = RoomRole.GymMachine, unitName = "machines" },
+            new RoomTypeDef { type = RoomType.Physio, displayName = "Physio room", description = "Needs a treatment bed. The squad recovers better: +1 league match bonus per bed, up to +2.",
+                              requiredRole = RoomRole.TreatmentBed, capacityRole = RoomRole.TreatmentBed, unitName = "beds" },
+            new RoomTypeDef { type = RoomType.Office, displayName = "Office", description = "Needs an office desk. Coaches have a base: they settle faster and mind working away less.",
+                              requiredRole = RoomRole.OfficeDesk, capacityRole = RoomRole.OfficeDesk, unitName = "desks" },
+            new RoomTypeDef { type = RoomType.Storage, displayName = "Storage", description = "Needs a storage shelf. Kit is stored properly: equipment wears 10 % slower.",
+                              requiredRole = RoomRole.StorageShelf, capacityRole = RoomRole.StorageShelf, unitName = "shelves" },
+            new RoomTypeDef { type = RoomType.Showers, displayName = "Shower room", description = "Needs shower stalls (they also count in a changing room). Members like a shower after playing: happier when there are enough.",
+                              requiredRole = RoomRole.Shower, capacityRole = RoomRole.Shower, unitName = "showers" },
         };
     }
 }

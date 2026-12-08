@@ -54,7 +54,15 @@ namespace Trainoro.Tests
             Desk = RoomItem("room.desk", 800, new Vector2Int(4, 2), RoomRole.ReceptionDesk, 0);
             WaitingChairs = RoomItem("room.chairs", 250, new Vector2Int(4, 1), RoomRole.WaitingChairs, 3);
             Plant = RoomItem("room.plant", 60, new Vector2Int(1, 1), RoomRole.Plant, 0);
-            Hall.rooms.furniture = new List<EquipmentDefinition> { Locker, ChangingBench, Desk, WaitingChairs, Plant };
+            CafeCounter = RoomItem("room.cafecounter", 900, new Vector2Int(4, 2), RoomRole.CafeCounter, 0);
+            CafeTable = RoomItem("room.cafetable", 300, new Vector2Int(3, 3), RoomRole.CafeTable, 4);
+            GymBike = RoomItem("room.bike", 700, new Vector2Int(2, 2), RoomRole.GymMachine, 1);
+            TreatmentBed = RoomItem("room.physiobed", 800, new Vector2Int(4, 2), RoomRole.TreatmentBed, 1);
+            OfficeDesk = RoomItem("room.officedesk", 400, new Vector2Int(3, 2), RoomRole.OfficeDesk, 1);
+            Shelf = RoomItem("room.shelf", 250, new Vector2Int(2, 1), RoomRole.StorageShelf, 1);
+            Shower = RoomItem("room.shower", 600, new Vector2Int(2, 2), RoomRole.Shower, 1);
+            Hall.rooms.furniture = new List<EquipmentDefinition> { Locker, ChangingBench, Desk, WaitingChairs, Plant,
+                                                                    CafeCounter, CafeTable, GymBike, TreatmentBed, OfficeDesk, Shelf, Shower };
         }
 
         /// <summary>ROOM-002: locker bank (2 lockers), changing bench, reception desk, waiting chairs (3 seats), plant.</summary>
@@ -63,6 +71,14 @@ namespace Trainoro.Tests
         public EquipmentDefinition Desk { get; }
         public EquipmentDefinition WaitingChairs { get; }
         public EquipmentDefinition Plant { get; }
+        /// <summary>ROOM-006: café counter, café table (4 seats), exercise bike, treatment bed, office desk, shelf, shower stall.</summary>
+        public EquipmentDefinition CafeCounter { get; }
+        public EquipmentDefinition CafeTable { get; }
+        public EquipmentDefinition GymBike { get; }
+        public EquipmentDefinition TreatmentBed { get; }
+        public EquipmentDefinition OfficeDesk { get; }
+        public EquipmentDefinition Shelf { get; }
+        public EquipmentDefinition Shower { get; }
 
         EquipmentDefinition RoomItem(string id, int price, Vector2Int footprint, RoomRole role, int units)
         {
@@ -110,7 +126,8 @@ namespace Trainoro.Tests
 
         public EquipmentDefinition Find(string id)
         {
-            foreach (var d in new[] { Table, ProTable, Mini, Barrier, Bench, Robot, CourtBasket, Locker, ChangingBench, Desk, WaitingChairs, Plant })
+            foreach (var d in new[] { Table, ProTable, Mini, Barrier, Bench, Robot, CourtBasket, Locker, ChangingBench, Desk, WaitingChairs, Plant,
+                                     CafeCounter, CafeTable, GymBike, TreatmentBed, OfficeDesk, Shelf, Shower })
                 if (d.id == id) return d;
             return null;
         }

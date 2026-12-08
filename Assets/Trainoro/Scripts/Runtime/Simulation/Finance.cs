@@ -26,6 +26,8 @@ namespace Trainoro.Simulation
         Equipment = 13,
         Construction = 14,
         Maintenance = 15,
+        /// <summary>ROOM-006: café takings.</summary>
+        Cafe = 16,
     }
 
     /// <summary>Money in and out for one closed day, per category.</summary>
@@ -46,11 +48,11 @@ namespace Trainoro.Simulation
     /// </summary>
     public sealed class FinanceHistory
     {
-        public const int CategorySlots = 16;
+        public const int CategorySlots = 17;
         public const int MaxDays = 30;
 
         public static readonly FinanceCategory[] IncomeCategories =
-            { FinanceCategory.MemberFees, FinanceCategory.Visitors, FinanceCategory.Sponsors, FinanceCategory.Prizes, FinanceCategory.Sales, FinanceCategory.Rewards };
+            { FinanceCategory.MemberFees, FinanceCategory.Visitors, FinanceCategory.Cafe, FinanceCategory.Sponsors, FinanceCategory.Prizes, FinanceCategory.Sales, FinanceCategory.Rewards };
         public static readonly FinanceCategory[] ExpenseCategories =
             { FinanceCategory.Upkeep, FinanceCategory.Rent, FinanceCategory.Maintenance, FinanceCategory.Wages, FinanceCategory.Signings, FinanceCategory.Equipment, FinanceCategory.Construction, FinanceCategory.Property, FinanceCategory.League, FinanceCategory.Other };
 
@@ -98,6 +100,7 @@ namespace Trainoro.Simulation
             {
                 case FinanceCategory.MemberFees: return "Membership fees";
                 case FinanceCategory.Visitors: return "Visitors";
+                case FinanceCategory.Cafe: return "Café";
                 case FinanceCategory.Sales: return "Sold equipment";
                 case FinanceCategory.Rewards: return "Goal rewards";
                 case FinanceCategory.Sponsors: return "Sponsors";

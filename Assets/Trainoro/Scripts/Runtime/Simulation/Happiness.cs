@@ -100,6 +100,11 @@ namespace Trainoro.Simulation
         /// <summary>ROOM-003: of <see cref="lockers"/>, the locker banks standing on the hall floor.</summary>
         public int hallLockers;
         public float changing, changingPenalty;
+        /// <summary>ROOM-006: café open (its bonus), showers vs showers wanted and their bonus.</summary>
+        public bool hasCafe;
+        public float cafeBonus;
+        public int showers, showersNeeded;
+        public float showerBonus;
     }
 
     public enum HappinessCause { None, Price, Space, Separators, Comfort, Condition, VisitPrice, CourtTime, Changing }
@@ -270,6 +275,21 @@ namespace Trainoro.Simulation
             b.changing = (1f - missing) * 100f;
             b.changingPenalty = missing * Mathf.Max(0f, r.changingPenalty);
             b.memberTarget = Mathf.Clamp(b.memberTarget - b.changingPenalty, 0f, 100f);
+        }
+
+        /// <summary>
+        /// ROOM-006: a working café adds its points; showers add up to <see cref="RoomSettings.showerHappiness"/> by the
+        /// share of members at the busiest time who find one (a bonus: clubs without showers lose nothing).
+        /// </summary>
+        public static void ApplyRoomBonuses(ref HappinessBreakdown b, int members, bool hasCafe, int showers, RoomSettings r)
+        {
+            b.hasCafe = hasCafe;
+            b.cafeBonus = hasCafe ? Mathf.Max(0f, r.cafeHappiness) : 0f;
+            b.showers = Math.Max(0, showers);
+            b.showersNeeded = (int)Math.Ceiling(Math.Max(0, members) * Mathf.Max(0f, r.showerPeakShare) - 1e-4);
+            float share = b.showersNeeded <= 0 ? (b.showers > 0 ? 1f : 0f) : Mathf.Clamp01(b.showers / (float)b.showersNeeded);
+            b.showerBonus = share * Mathf.Max(0f, r.showerHappiness);
+            b.memberTarget = Mathf.Clamp(b.memberTarget + b.cafeBonus + b.showerBonus, 0f, 100f);
         }
 
         // ---------------------------------------------------------------- Crowding (HAP-006)

@@ -165,7 +165,7 @@ namespace Trainoro.Simulation
             float best = 0f;
             foreach (var c in club.Coaches)
                 if (c.Role == CoachRole.Performance && !c.Lent) best = Mathf.Max(best, c.Stars * club.MoraleFactor(c));
-            return Settings.coachBonusPerStar * best;
+            return Settings.coachBonusPerStar * best + club.RoomMatchBonus; // ROOM-006: physio
         }
 
         /// <summary>Our lineup: the chosen players still in the squad, filled up with the best others (may be short).</summary>

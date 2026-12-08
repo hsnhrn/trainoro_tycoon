@@ -55,6 +55,9 @@ namespace Trainoro
         [Header("Changing room (M6 step 8)")]
         public ChangingRoomSettings changing = new ChangingRoomSettings();
 
+        [Header("Room visits (ROOM-006)")]
+        public RoomVisitSettings visits = new RoomVisitSettings();
+
         [Header("Pacing (real seconds)")]
         public Vector2 playSeconds = new Vector2(25f, 45f);
         public float spawnInterval = 2.5f;
@@ -133,6 +136,15 @@ namespace Trainoro
             public Person taken;
         }
 
+        /// <summary>ROOM-006: a place in a café, gym, physio room, office or shower room (markers under Annex/RoomSpots).</summary>
+        class VisitSpot
+        {
+            public string kind;
+            public Vector3 approach, spot, facing;
+            public bool sit;
+            public Person taken;
+        }
+
         /// <summary>A place to wait in the foyer for a free changing spot (markers under Annex/Foyer, DR-027).</summary>
         class FoyerSpot
         {
@@ -165,6 +177,7 @@ namespace Trainoro
         readonly List<StandSpot> _standSpots = new List<StandSpot>();
         Vector3 _insideDoor;
         readonly List<ChangeSpot> _changeSpots = new List<ChangeSpot>();
+        readonly List<VisitSpot> _visitSpots = new List<VisitSpot>();
         readonly List<FoyerSpot> _foyerSpots = new List<FoyerSpot>();
         readonly List<Person> _changeQueue = new List<Person>(); // first come, first served
         readonly List<bool> _spotIsBench = new List<bool>(), _spotIsFree = new List<bool>();
@@ -267,6 +280,7 @@ namespace Trainoro
             _entrance = FindEntrance();
             BuildStandSpots();
             BuildChangingSpots();
+            BuildVisitSpots();
         }
 
         RoomsView _roomsView;
@@ -748,6 +762,67 @@ namespace Trainoro
         /// <summary>Changing-room spots in use or reserved by someone on the way (for checks).</summary>
         public int PeopleChanging { get { int n = 0; foreach (var s in _changeSpots) if (s.taken != null) n++; return n; } }
 
+        // ---------------------------------------------------------------- Room visits (ROOM-006)
+
+        const string VisitSpotsPath = "Annex/RoomSpots";
+
+        void BuildVisitSpots()
+        {
+            _visitSpots.Clear();
+            var root = _hall.transform.Find(VisitSpotsPath);
+            if (root == null) return;
+            foreach (Transform t in root)
+            {
+                var facing = t.forward; facing.y = 0f;
+                if (facing.sqrMagnitude < 0.001f) continue;
+                facing.Normalize();
+                var a = t.Find("Approach");
+                var approach = Snap(a != null ? a.position : t.position);
+                if (!Reachable(approach)) continue;
+                int cut = t.name.IndexOf('_');
+                string kind = cut > 0 ? t.name.Substring(0, cut) : t.name;
+                _visitSpots.Add(new VisitSpot { kind = kind, approach = approach, spot = t.position, facing = facing, sit = t.name.Contains("_Seat") });
+            }
+        }
+
+        /// <summary>
+        /// Maybe sends <paramref name="p"/> (on the way out) to a free place in one of the club's rooms: members to the
+        /// showers, the café or the gym; visitors to the café; the squad to the gym, physio or showers; coaches to the
+        /// office. Purely visual: the money and effects come from the simulation.
+        /// </summary>
+        void TryRoomVisit(Person p)
+        {
+            if (_visitSpots.Count == 0 || p.OnErrand) return;
+            foreach (var (kind, chance) in visits.For(p.Role))
+            {
+                if (Random.value >= chance) continue;
+                var e = ReserveVisitSpot(p, kind);
+                if (e == null) continue;
+                if (p.PlanErrand(e)) return;
+                e.release();
+            }
+        }
+
+        Person.Errand ReserveVisitSpot(Person p, string kind)
+        {
+            VisitSpot spot = null; int free = 0;
+            foreach (var s in _visitSpots)
+                if (s.kind == kind && s.taken == null && Random.Range(0, ++free) == 0) spot = s; // a random free one
+            if (spot == null) return null;
+            spot.taken = p;
+            var e = new Person.Errand
+            {
+                approach = spot.approach, spot = spot.spot, facing = spot.facing, sit = spot.sit,
+                changing = false, changeTo = null, seconds = Random.Range(visits.seconds.x, visits.seconds.y),
+            };
+            e.release = () => { if (spot.taken == p) spot.taken = null; };
+            return e;
+        }
+
+        /// <summary>Room places in use or reserved (for checks).</summary>
+        public int PeopleVisiting(string kind) { int n = 0; foreach (var s in _visitSpots) if (s.kind == kind && s.taken != null) n++; return n; }
+        public int VisitSpots(string kind) { int n = 0; foreach (var s in _visitSpots) if (s.kind == kind) n++; return n; }
+
         // ---------------------------------------------------------------- Standing (W3)
 
         void BuildStandSpots()
@@ -903,6 +978,7 @@ namespace Trainoro
             {
                 if (pair.table != null && pair.table.coachAt == pair.coach) pair.table.coachAt = null;
                 pair.coach.StandUp();
+                TryRoomVisit(pair.coach); // ROOM-006: the office
                 pair.coach.WalkTo(_entrance, q => q.Despawn(), leaving: true);
             }
             if (pair.table != null)
@@ -915,6 +991,7 @@ namespace Trainoro
             {
                 if (Gone(p, pair)) continue; // already despawned / reused by someone else
                 p.StandUp();
+                if (!pair.turnedAway) TryRoomVisit(p); // ROOM-006: café, showers, gym, physio (else change back)
                 if (!pair.turnedAway) TryChangingStop(p, arriving: false);
                 p.WalkTo(_entrance, q => q.Despawn(), leaving: true);
             }

@@ -414,6 +414,14 @@ namespace Trainoro.Simulation
             return n;
         }
 
+        /// <summary>ROOM-006: places of <paramref name="role"/> furniture in the working rooms of a purpose (e.g. showers in changing rooms).</summary>
+        public int UnitsIn(RoomType purpose, RoomRole role)
+        {
+            int n = 0;
+            foreach (var r in _rooms) if (r.Purpose == purpose && Status(r).Works) n += r.Units(role);
+            return n;
+        }
+
         /// <summary>At least one room with this purpose works.</summary>
         public bool HasWorking(RoomType purpose)
         {
@@ -1023,18 +1031,27 @@ namespace Trainoro.Simulation
             return zones;
         }
 
-        /// <summary>Can this room item go at (x, y) in the room's 0.5 m grid?</summary>
-        public PlacementError CheckItem(Room room, EquipmentDefinition def, int x, int y, int rotation, int ignoreId = 0)
+        /// <summary>
+        /// Can this room item go at (x, y) in the room's 0.5 m grid? Furniture may go in front of a door (DR-043: the door
+        /// is then blocked, the player's choice; see <see cref="CoversDoor"/>). <paramref name="keepDoorsClear"/> refuses it
+        /// there, for the game's own furnishing of starter / migrated rooms.
+        /// </summary>
+        public PlacementError CheckItem(Room room, EquipmentDefinition def, int x, int y, int rotation, int ignoreId = 0, bool keepDoorsClear = false)
         {
             if (room == null || def == null || !def.IsRoomItem) return PlacementError.UnknownItem;
             var error = room.Furniture.Check(def, x, y, rotation, ignoreId);
             if (error != PlacementError.None) return error;
-            if (!def.onWall && def.roomRole != RoomRole.DoorMat)
-            {
-                var rect = def.RectAt(x, y, rotation);
-                foreach (var z in ClearZones(room)) if (rect.Overlaps(z)) return PlacementError.Blocked;
-            }
+            if (keepDoorsClear && CoversDoor(room, def, x, y, rotation)) return PlacementError.Blocked;
             return PlacementError.None;
+        }
+
+        /// <summary>Would this item stand in the 1 m inside one of the room's doors (and so block it)?</summary>
+        public bool CoversDoor(Room room, EquipmentDefinition def, int x, int y, int rotation)
+        {
+            if (room == null || def == null || def.onWall || def.roomRole == RoomRole.DoorMat) return false;
+            var rect = def.RectAt(x, y, rotation);
+            foreach (var z in ClearZones(room)) if (rect.Overlaps(z)) return true;
+            return false;
         }
 
         public static string DescribeItem(PlacementError e)
@@ -1137,6 +1154,13 @@ namespace Trainoro.Simulation
                 case RoomRole.NoticeBoard: return withArticle ? "a notice board" : "Notice board";
                 case RoomRole.Plant: return withArticle ? "a plant" : "Plant";
                 case RoomRole.DoorMat: return withArticle ? "a door mat" : "Door mat";
+                case RoomRole.CafeCounter: return withArticle ? "a café counter" : "Café counter";
+                case RoomRole.CafeTable: return withArticle ? "café tables" : "Café table";
+                case RoomRole.GymMachine: return withArticle ? "a gym machine" : "Gym machine";
+                case RoomRole.TreatmentBed: return withArticle ? "a treatment bed" : "Treatment bed";
+                case RoomRole.OfficeDesk: return withArticle ? "an office desk" : "Office desk";
+                case RoomRole.StorageShelf: return withArticle ? "a storage shelf" : "Storage shelf";
+                case RoomRole.Shower: return withArticle ? "shower stalls" : "Shower stall";
                 default: return role.ToString();
             }
         }
@@ -1360,7 +1384,7 @@ namespace Trainoro.Simulation
                 {
                     int x = alongX ? u : wall == PlotSide.West ? 0 : f.Width - size.x;
                     int y = alongX ? (wall == PlotSide.South ? 0 : f.Depth - size.y) : u;
-                    if (CheckItem(room, def, x, y, rot) != PlacementError.None) continue;
+                    if (CheckItem(room, def, x, y, rot, keepDoorsClear: true) != PlacementError.None) continue;
                     if (clear > 0)
                     {
                         var front = wall == PlotSide.South ? new GridRect(x, y + size.y, size.x, clear)
@@ -1392,7 +1416,7 @@ namespace Trainoro.Simulation
             {
                 int x = longX ? u : (f.Width - size.x) / 2;
                 int y = longX ? (f.Depth - size.y) / 2 : u;
-                if (CheckItem(room, def, x, y, rot) == PlacementError.None) f.TryPlace(def, x, y, rot, out _, out _);
+                if (CheckItem(room, def, x, y, rot, keepDoorsClear: true) == PlacementError.None) f.TryPlace(def, x, y, rot, out _, out _);
             }
         }
 

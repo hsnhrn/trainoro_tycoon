@@ -194,12 +194,136 @@ MonoBehaviour:
       shell: 0
       requiredRole: 1
       capacityRole: 1
+    - type: 4
+      displayName: "Caf\xE9"
+      description: "Needs a caf\xE9 counter; caf\xE9 tables give seats. Members and
+        visitors stop for a drink after playing: income per guest, and members like
+        it."
+      minSide: 3
+      minArea: 9
+      maxCount: 0
+      minHallLevel: 1
+      basePrice: 500
+      pricePerM2: 40
+      upkeepPerM2: 0.2
+      m2PerBuildDay: 25
+      m2PerUnit: 0
+      unitName: seats
+      height: 3.2
+      shell: 0
+      requiredRole: 10
+      capacityRole: 11
+    - type: 3
+      displayName: Gym
+      description: 'Needs gym machines (exercise bike, weight bench, mat). Players
+        warm up here: training quality +2 % per machine, up to +10 %.'
+      minSide: 3
+      minArea: 9
+      maxCount: 0
+      minHallLevel: 1
+      basePrice: 500
+      pricePerM2: 40
+      upkeepPerM2: 0.2
+      m2PerBuildDay: 25
+      m2PerUnit: 0
+      unitName: machines
+      height: 3.2
+      shell: 0
+      requiredRole: 12
+      capacityRole: 12
+    - type: 5
+      displayName: Physio room
+      description: 'Needs a treatment bed. The squad recovers better: +1 league match
+        bonus per bed, up to +2.'
+      minSide: 3
+      minArea: 9
+      maxCount: 0
+      minHallLevel: 1
+      basePrice: 500
+      pricePerM2: 40
+      upkeepPerM2: 0.2
+      m2PerBuildDay: 25
+      m2PerUnit: 0
+      unitName: beds
+      height: 3.2
+      shell: 0
+      requiredRole: 13
+      capacityRole: 13
+    - type: 6
+      displayName: Office
+      description: 'Needs an office desk. Coaches have a base: they settle faster
+        and mind working away less.'
+      minSide: 3
+      minArea: 9
+      maxCount: 0
+      minHallLevel: 1
+      basePrice: 500
+      pricePerM2: 40
+      upkeepPerM2: 0.2
+      m2PerBuildDay: 25
+      m2PerUnit: 0
+      unitName: desks
+      height: 3.2
+      shell: 0
+      requiredRole: 14
+      capacityRole: 14
+    - type: 7
+      displayName: Storage
+      description: 'Needs a storage shelf. Kit is stored properly: equipment wears
+        10 % slower.'
+      minSide: 3
+      minArea: 9
+      maxCount: 0
+      minHallLevel: 1
+      basePrice: 500
+      pricePerM2: 40
+      upkeepPerM2: 0.2
+      m2PerBuildDay: 25
+      m2PerUnit: 0
+      unitName: shelves
+      height: 3.2
+      shell: 0
+      requiredRole: 15
+      capacityRole: 15
+    - type: 10
+      displayName: Shower room
+      description: 'Needs shower stalls (they also count in a changing room). Members
+        like a shower after playing: happier when there are enough.'
+      minSide: 3
+      minArea: 9
+      maxCount: 0
+      minHallLevel: 1
+      basePrice: 500
+      pricePerM2: 40
+      upkeepPerM2: 0.2
+      m2PerBuildDay: 25
+      m2PerUnit: 0
+      unitName: showers
+      height: 3.2
+      shell: 0
+      requiredRole: 16
+      capacityRole: 16
     refund: 0.5
     moveCost: 0.25
     changingPeakShare: 0.25
     changingPenalty: 20
+    hallLockerPenaltyFloor: 0.5
     noReceptionVisitorFactor: 0.4
     visitorsPerWaitingPlace: 10
+    cafeGuestsPerSeat: 6
+    cafeGuestShare: 0.3
+    cafeSpendPerGuest: 4
+    cafeUpkeepPerSeat: 1
+    cafeHappiness: 5
+    gymBonusPerMachine: 0.02
+    gymMaxBonus: 0.1
+    physioBonusPerBed: 1
+    physioMaxBonus: 2
+    officeMoraleRecover: 1
+    officeAwayFactor: 0.5
+    storageWearFactor: 0.9
+    showerPeakShare: 0.15
+    showerHappiness: 8
     furniture:
     - {fileID: 11400000, guid: 93be01d7d13e99b51abc8a10656e72aa, type: 2}
     - {fileID: 11400000, guid: 52bcbd050c00c953785fe1a9e118d327, type: 2}
@@ -210,6 +334,15 @@ MonoBehaviour:
     - {fileID: 11400000, guid: beeb74476ebfad85fbeb73743212eb64, type: 2}
     - {fileID: 11400000, guid: 239916e56d71e9856be73b5206601cf9, type: 2}
     - {fileID: 11400000, guid: 33eb2063089b7a438b22539d1da5dcec, type: 2}
+    - {fileID: 11400000, guid: 9bfa20a8d78b39c6a8764164fc462824, type: 2}
+    - {fileID: 11400000, guid: 2a5eda116bd9da180978d3aaf1d1de9e, type: 2}
+    - {fileID: 11400000, guid: ddd4c8952233c1c22b7c73111d470ad9, type: 2}
+    - {fileID: 11400000, guid: 494dd23651b2f6736aa81ef995ed8514, type: 2}
+    - {fileID: 11400000, guid: 2f92a945ad2ffae5c9a60bdede6b1928, type: 2}
+    - {fileID: 11400000, guid: fd0033f2a809d024d8848d5ed4e9633c, type: 2}
+    - {fileID: 11400000, guid: c6fdc91d386ba2b26b781697e270727a, type: 2}
+    - {fileID: 11400000, guid: 083c8d71024bf19ec851e863a525721f, type: 2}
+    - {fileID: 11400000, guid: 6fe2b05ba34a9ccee8ddfed73894e816, type: 2}
     floors:
     - name: Concrete
       pricePerM2: 0
@@ -225,3 +358,8 @@ MonoBehaviour:
     doorPrice: 300
     streetDoorPrice: 900
     windowPrice: 400
+    hallDoorPrice: 600
+    wallPricePerM: 60
+    wallMetresPerDay: 8
+    floorPricePerM2: 30
+    minRoomArea: 2

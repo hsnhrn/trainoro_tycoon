@@ -152,6 +152,14 @@ namespace Trainoro.Simulation
                 if (l != null) e.priceMultiplier *= Math.Max(0.1f, l.incomeLevel); // LOC-001: richer localities pay more
                 f.SetEffects(e);
             }
+            // ROOM-006: club-wide effects of rooms in any hall (best physio, any office).
+            float physio = 0f; RoomSettings office = null;
+            foreach (var f in _facilities)
+            {
+                physio = Math.Max(physio, f.PhysioBonus);
+                if (office == null && f.Rooms != null && f.HasWorkingRoom(RoomType.Office)) office = f.RoomRules;
+            }
+            Club.SetRoomEffects(physio, office != null, office?.officeMoraleRecover ?? 0f, office?.officeAwayFactor ?? 1f);
             RefreshMarkets();
         }
 

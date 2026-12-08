@@ -119,6 +119,7 @@ namespace Trainoro
         Vector2 P(float x, float y) => _origin + new Vector2(Edge(x, _edgeW), Edge(y, _edgeD));
         float Edge(float u, int n) => !_hallPass ? u : u <= 0f ? u - HallMargin : u >= n ? u + HallMargin : u;
         int _edgeW, _edgeD;
+        Transform _visits;
         readonly List<(float at, int length)> _plotHallDoors = new List<(float, int)>(); // hall-floor y of the plot's hall doors
         const float HallMargin = 0.5f; // TrainingHallBuilder: gridOrigin = hall inner corner + 0.5 m
 
@@ -156,6 +157,7 @@ namespace Trainoro
             var colliders = Child("Colliders", root);
             var changing = Child("ChangingRoom", root);
             var foyer = Child("Foyer", root);
+            _visits = Child("RoomSpots", root); // ROOM-006: café seats, gym, physio, office, showers
             var facadeRoot = Child("Facade", root);
 
             var inside = new RoomMeshes();
@@ -805,7 +807,7 @@ namespace Trainoro
         /// </summary>
         void Furnish(RoomLayout rooms, Room room, Rect rect, List<RoomDoor> doors, RoomMeshes inside, Transform colliders, Transform changing, Transform foyer, Transform root)
         {
-            var origin = P(room.Rect.x, room.Rect.y);
+            var origin = _origin + new Vector2(room.Rect.x, room.Rect.y); // the room's own grid (not stretched to the hall's walls)
             bool works = rooms.Status(room).Works;
             const float cell = HallLayout.CellSize;
             foreach (var item in room.Furniture.Items)
@@ -822,7 +824,8 @@ namespace Trainoro
                     if (inside.AddInstance(inst, transform)) { inst.SetActive(false); Destroy(inst); }
                     else { inst.name = $"{def.id}_{item.Id}"; inst.transform.SetParent(root, true); } // meshes not readable: keep it
                 }
-                if (!def.onWall && def.roomRole != RoomRole.DoorMat)
+                // People walk onto mats and into shower stalls (ROOM-006): no collider for those.
+                if (!def.onWall && def.roomRole != RoomRole.DoorMat && def.roomRole != RoomRole.Shower && def.id != "room.gymmat")
                 {
                     var go = new GameObject($"Col_{def.id}_{item.Id}");
                     go.transform.SetParent(colliders, false);
@@ -845,6 +848,9 @@ namespace Trainoro
                         break;
                     case RoomRole.WaitingChairs when room.Purpose == RoomType.Reception:
                         foreach (var off in new[] { -0.57f, 0f, 0.57f }) Mark(foyer, "Wait_Seat", c + along * off, front);
+                        break;
+                    default:
+                        VisitSpots(room, def, c, front, along, fp, item.Rotation);
                         break;
                 }
             }
@@ -873,6 +879,50 @@ namespace Trainoro
             }
 
             if (works && room.Purpose == RoomType.Reception && rooms.Entrance == room) StandingSpots(rooms, room, origin, foyer, 5);
+        }
+
+        /// <summary>
+        /// ROOM-006: where people stop in a working café, gym, physio room, office or shower room. Marker = the spot (forward
+        /// = the way they face), its child "Approach" = where they walk to first (outside the item's collider).
+        /// </summary>
+        void VisitSpots(Room room, EquipmentDefinition def, Vector3 c, Vector3 front, Vector3 along, Vector2Int fp, int rotation)
+        {
+            if (_visits == null) return;
+            const float cell = HallLayout.CellSize, gap = 0.35f;
+            bool turned = rotation % 2 == 1;
+            float halfW = (turned ? fp.y : fp.x) * cell / 2f, halfD = (turned ? fp.x : fp.y) * cell / 2f; // along / front extents
+            switch (def.roomRole)
+            {
+                case RoomRole.CafeTable when room.Purpose == RoomType.Cafe:
+                    foreach (var d in new[] { along, -along, front, -front })
+                    {
+                        float half = Mathf.Abs(Vector3.Dot(d, along)) > 0.5f ? halfW : halfD;
+                        Visit("Cafe_Seat", c + d * 0.6f, -d, c + d * (half + gap));
+                    }
+                    break;
+                case RoomRole.GymMachine when room.Purpose == RoomType.Gym:
+                    if (def.id == "room.bike") Visit("Gym_Seat", c, front, c + along * (halfW + gap));
+                    else if (def.id == "room.gymmat") Visit("Gym", c, front, c);
+                    else Visit("Gym_Seat", c + front * 0.2f, front, c + along * (halfW + gap) + front * 0.2f);
+                    break;
+                case RoomRole.TreatmentBed when room.Purpose == RoomType.Physio:
+                    Visit("Physio_Seat", c + front * 0.15f, front, c + front * (halfD + gap));
+                    break;
+                case RoomRole.OfficeDesk when room.Purpose == RoomType.Office:
+                    Visit("Office_Seat", c + front * 0.25f, -front, c + front * (halfD + gap));
+                    break;
+                case RoomRole.Shower when room.Purpose == RoomType.Showers || room.Purpose == RoomType.Changing:
+                    Visit("Shower", c, -front, c);
+                    break;
+            }
+        }
+
+        void Visit(string name, Vector3 spot, Vector3 facing, Vector3 approach)
+        {
+            Mark(_visits, name, spot, facing);
+            var a = new GameObject("Approach").transform;
+            a.SetParent(_visits.GetChild(_visits.childCount - 1), false);
+            a.position = _visits.TransformPoint(approach);
         }
 
         static void Mark(Transform parent, string name, Vector3 at, Vector3 facing)

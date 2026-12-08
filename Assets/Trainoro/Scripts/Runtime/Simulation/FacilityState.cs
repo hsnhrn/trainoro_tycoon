@@ -48,7 +48,7 @@ namespace Trainoro.Simulation
         /// <summary>Daily upkeep of the current level for this hall's size.</summary>
         public int UpkeepPerDay => UpkeepFor(Current);
         /// <summary>ROOM-001: upkeep of the rooms beyond what the hall's upkeep includes (0 without a plot).</summary>
-        public int RoomUpkeep => (Rooms != null ? Rooms.Upkeep : 0) + (HallRooms != null ? HallRooms.Upkeep : 0);
+        public int RoomUpkeep => (Rooms != null ? Rooms.Upkeep : 0) + (HallRooms != null ? HallRooms.Upkeep : 0) + CafeUpkeep;
         /// <summary>Hall + rooms upkeep per day.</summary>
         public int TotalUpkeepPerDay => UpkeepPerDay + RoomUpkeep;
         public int UpkeepFor(FacilityLevel level) => level == null ? 0 : (int)Math.Round(level.upkeepPerDay * UpkeepFactor);
@@ -172,7 +172,7 @@ namespace Trainoro.Simulation
         /// <summary>Visit price visitors consider fair: level base × table quality × reputation.</summary>
         public int FairVisitPrice => RoundPrice(Current.visitPricePerVisit * AverageTableQuality * Effects.priceMultiplier);
         /// <summary>Hall level × capacity-weighted court training quality (table quality × (1 + add-on bonus), BUILD-004).</summary>
-        public float TrainingQuality => Current.trainingQuality * AverageCourtTraining;
+        public float TrainingQuality => Current.trainingQuality * AverageCourtTraining * (1f + GymBonus);
 
         /// <summary>Capacity-weighted table quality × (1 + the court's add-on training bonus); 1 with no tables.</summary>
         public float AverageCourtTraining
@@ -190,7 +190,7 @@ namespace Trainoro.Simulation
             }
         }
         /// <summary>Estimate for one day at today's members and yesterday's visitors (upkeep and maintenance included, wages not).</summary>
-        public int NetPerDay => Members * MemberFee + LastDayVisitors * VisitPrice - TotalUpkeepPerDay - (MaintenanceOn ? EstimatedMaintenance : 0);
+        public int NetPerDay => Members * MemberFee + LastDayVisitors * VisitPrice + CafeGuests(Members, LastDayVisitors) * RoomRules.cafeSpendPerGuest - TotalUpkeepPerDay - (MaintenanceOn ? EstimatedMaintenance : 0);
 
         // ---------------------------------------------------------------- Wear & maintenance (ECO-001)
 
@@ -223,8 +223,8 @@ namespace Trainoro.Simulation
         public float DailyWear(PlacedItem item)
         {
             var m = Upkeep;
-            if (!item.Definition.isTable) return m.otherWearPerDay;
-            return m.tableWearAtFullUse * (m.idleWearShare + (1f - m.idleWearShare) * Usage);
+            if (!item.Definition.isTable) return m.otherWearPerDay * StorageWearFactor;
+            return m.tableWearAtFullUse * (m.idleWearShare + (1f - m.idleWearShare) * Usage) * StorageWearFactor;
         }
 
         // Add-ons wear and are repaired with their table (BUILD-004).
@@ -275,7 +275,11 @@ namespace Trainoro.Simulation
             Happiness.ApplyCoaching(ref b, Effects.coachingBonus);
             Happiness.ApplyCondition(ref b, AverageTableCondition, Rules);
             Happiness.ApplyCrowding(ref b, Members, Capacity, WaitingPlaces, Crowd);
-            if (Rooms != null) Happiness.ApplyRooms(ref b, Members, HasWorkingRoom(RoomType.Changing), RoomCapacity(RoomType.Changing), RoomRules, HallLockers);
+            if (Rooms != null)
+            {
+                Happiness.ApplyRooms(ref b, Members, HasWorkingRoom(RoomType.Changing), RoomCapacity(RoomType.Changing), RoomRules, HallLockers);
+                Happiness.ApplyRoomBonuses(ref b, Members, HasWorkingRoom(RoomType.Cafe), Showers, RoomRules); // ROOM-006
+            }
             return b;
         }
 
@@ -735,6 +739,47 @@ namespace Trainoro.Simulation
             return n;
         }
 
+        // ---------------------------------------------------------------- ROOM-006: café, gym, physio, office, storage, showers
+
+        /// <summary>Seats of the working cafés.</summary>
+        public int CafeSeats => RoomCapacity(RoomType.Cafe);
+
+        /// <summary>Café guests for a day with these members and visitors: a share of them, up to what the seats serve.</summary>
+        public int CafeGuests(int members, int visitors)
+        {
+            if (Rooms == null || !HasWorkingRoom(RoomType.Cafe)) return 0;
+            var r = RoomRules;
+            int bySeats = (int)Math.Floor(CafeSeats * Math.Max(0f, r.cafeGuestsPerSeat) + 1e-4);
+            int byPeople = (int)Math.Floor((Math.Max(0, members) + Math.Max(0, visitors)) * Math.Max(0f, r.cafeGuestShare) + 1e-4);
+            return Math.Min(bySeats, byPeople);
+        }
+
+        /// <summary>Daily cost of the working cafés' seats.</summary>
+        public int CafeUpkeep => Rooms == null || !HasWorkingRoom(RoomType.Cafe) ? 0 : (int)Math.Ceiling(CafeSeats * Math.Max(0f, RoomRules.cafeUpkeepPerSeat) - 1e-4);
+
+        /// <summary>Training-quality bonus share from the gym machines.</summary>
+        public float GymBonus => Rooms == null ? 0f : Math.Min(RoomRules.gymMaxBonus, RoomCapacity(RoomType.Gym) * RoomRules.gymBonusPerMachine);
+
+        /// <summary>League match bonus points from the physio beds.</summary>
+        public float PhysioBonus => Rooms == null ? 0f : Math.Min(RoomRules.physioMaxBonus, RoomCapacity(RoomType.Physio) * RoomRules.physioBonusPerBed);
+
+        /// <summary>Equipment wear × this (a working storage room).</summary>
+        public float StorageWearFactor => Rooms != null && HasWorkingRoom(RoomType.Storage) ? RoomRules.storageWearFactor : 1f;
+
+        /// <summary>Shower stalls in working shower rooms and working changing rooms.</summary>
+        public int Showers
+        {
+            get
+            {
+                int n = RoomCapacity(RoomType.Showers);
+                foreach (var lay in RoomLayouts) n += lay.UnitsIn(RoomType.Changing, RoomRole.Shower);
+                return n;
+            }
+        }
+
+        /// <summary>Café guests yesterday.</summary>
+        public int LastDayCafeGuests { get; private set; }
+
         public bool HasWorkingRoom(RoomType purpose)
         {
             foreach (var lay in RoomLayouts) if (lay.HasWorking(purpose)) return true;
@@ -1025,15 +1070,19 @@ namespace Trainoro.Simulation
             int memberIncome = Members * MemberFee;   // new sign-ups pay from tomorrow; today they paid a visit
             Members += converted;
             int visitIncome = visitors * VisitPrice;
+            int cafeGuests = CafeGuests(Members, visitors); // ROOM-006
+            int cafeIncome = cafeGuests * Math.Max(0, RoomRules.cafeSpendPerGuest);
+            LastDayCafeGuests = cafeGuests;
 
             LastDayJoined = joined + converted;
             LastDayLeft = left;
             LastDayVisitors = visitors;
-            LastDayIncome = memberIncome + visitIncome;
+            LastDayIncome = memberIncome + visitIncome + cafeIncome;
             int roomUpkeep = RoomUpkeep;
             LastDayUpkeep = UpkeepPerDay + roomUpkeep;
             ledger.Add(memberIncome, $"{DisplayName} membership fees", FinanceCategory.MemberFees);
             if (visitIncome != 0) ledger.Add(visitIncome, $"{DisplayName} visitors", FinanceCategory.Visitors);
+            if (cafeIncome != 0) ledger.Add(cafeIncome, $"{DisplayName} café", FinanceCategory.Cafe);
             ledger.Add(-UpkeepPerDay, $"{DisplayName} upkeep", FinanceCategory.Upkeep);
             if (roomUpkeep != 0) ledger.Add(-roomUpkeep, $"{DisplayName} rooms upkeep", FinanceCategory.Upkeep);
             if (Tenure == HallTenure.Rented && RentPerDay > 0) ledger.Add(-RentPerDay, $"{DisplayName} rent", FinanceCategory.Rent);

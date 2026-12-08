@@ -1,10 +1,50 @@
 # Project Status
-_Last updated: 2026-12-08 (ROOM-004 done: draw your own walls, rooms of any shape; EditMode 287/287, Play Mode on a save copy)_
+_Last updated: 2026-12-08 (ROOM-006 done: café, gym, physio, office, storage and shower rooms with real effects, people use them; EditMode 291/291, Play Mode on a save copy)_
 
 **Phase:** 4 (vertical slice) done → 5 — Production (M7 next)
-**Milestone:** M0 partial · M1–M3b done · M4 done (core loop complete) · ECO-001 done · **M5 — Mobile prototype done** (UI-003 moved later) · STAFF-002 done · HAP-003 done · HAP-005 done · HAP-006 done · **M6 — Vertical slice done 2026-12-02** (visual bar approved on the phone) · **M7 in progress**: SPON-001 sponsors done · SYS-004 league phase A + tournaments done · SPON-002 sponsor market done · CHAR-006 shirt print done · BUILD-004 court add-ons done · SITE-001 sports centre blockout done · ROOM-001 steps 1–3 + ROOM-002 done · ROOM-003 steps 1–4 done · ROOM-004 done
+**Milestone:** M0 partial · M1–M3b done · M4 done (core loop complete) · ECO-001 done · **M5 — Mobile prototype done** (UI-003 moved later) · STAFF-002 done · HAP-003 done · HAP-005 done · HAP-006 done · **M6 — Vertical slice done 2026-12-02** (visual bar approved on the phone) · **M7 in progress**: SPON-001 sponsors done · SYS-004 league phase A + tournaments done · SPON-002 sponsor market done · CHAR-006 shirt print done · BUILD-004 court add-ons done · SITE-001 sports centre blockout done · ROOM-001 steps 1–3 + ROOM-002 done · ROOM-003 steps 1–4 done · ROOM-004 done · ROOM-006 done
 
 ## Done
+- 2026-12-08 **Hall-floor rooms can be selected and given a purpose (KI-069)** (Claude, user report: "the room in hall were not able to select properly… tried to make it gym it didn't work").
+  - **Cause:** the rooms editor follows the zone (plot or hall floor) under the pointer, even through the panels. While a hall room was selected, moving to the Name plate tab or a purpose card switched to the plot zone, the hall room wasn't found there, and the selection was dropped. The card list was also rebuilt every frame, which swallowed clicks.
+  - **Fix:** the selected room always uses its own layout; the panels don't switch zones.
+  - **Verified:** EditMode **292/292**. **Play Mode** on a copy of the user's save (restored byte-for-byte):
+    - the corner hall room #10002 stayed selected through the tab switch, and the Gym card stayed the same object over 67 frames;
+    - **Make it a Gym** → works (the weight bench counts), training +2 %;
+    - room #10003 with "cafe" typed → **Make it a Café** → "Needs a café counter", Furniture opened with café items first;
+    - 0 errors.
+
+    Script-driven through the editor's own methods, **not by hand**.
+- 2026-12-08 **Name plate flow made clear (KI-068)** (Claude, user report: naming a hall room "Gym" didn't feel done).
+  - **Picking a purpose card:** the bar asks "Make this room a Gym?" and says what it needs. The button reads **Make it a Gym** (or Rename / Take plate down).
+  - **Typing a purpose as the name** ("Gym", "cafe", "showers"…) now sets that purpose, not just the name.
+  - **After setting it:** "This room is now a Gym. Next: add a gym machine…", and the Furniture list opens with the gym items first.
+  - **Verified:** `dotnet build` of runtime and tests OK; new test `ATypedPurpose_IsRecognised`. EditMode **292/292** later the same day.
+- 2026-12-08 **Furniture can go in front of doors (KI-067)** (Claude, user report: "not able to place furniture… because of door. but doors are everywhere").
+  - Room furniture was still refused in the 1 m inside every door, a rule left from before DR-043. Now it is allowed; the door it covers is blocked (that room or the rooms behind may stop working), and the placing bar warns in red.
+  - Starter and migrated rooms are still furnished clear of doors.
+  - **Verified:** `dotnet build` of runtime and tests OK. EditMode **292/292** later the same day.
+- 2026-12-08 **ROOM-006: rooms people use: café, gym, physio, office, storage, showers** (Claude, DR-044, [Feature_Rooms.md](Feature_Rooms.md)). The user asked what makes people enter a room, and for a room labelled "café" to be known as a café by the game.
+  - **Label → furniture → effect:** the name plate is the label. Each new purpose needs one item, and the room bar says what's missing ("Needs a café counter").
+    - **Café:** spend per guest. Guests = min(seats × 6, 30 % of members + visitors), $4 each, "Café" ledger line, $1 a seat upkeep, +5 happiness.
+    - **Gym:** +2 % training per machine, up to +10 %.
+    - **Physio:** +1 match bonus per bed, up to +2.
+    - **Office:** coach morale +1 a day, half the loss while lent away.
+    - **Storage:** equipment wear × 0.9.
+    - **Showers:** up to +8 happiness.
+  - **9 new items** (placeholder boxes until ART-007): café counter $900, café table + 4 chairs $300, exercise bike $700, weight bench $500, gym mat $150, treatment bed $800, office desk $400, storage shelf $250, shower stall $600. Shop icons rendered. The furniture list shows the items that suit the selected room first.
+  - **People:** furniture in working rooms gets marker spots. Members and visitors sit in the café or shower after playing; the squad uses the gym, physio and showers; coaches sit in the office. This is visual only: the money comes from the simulation.
+  - **Fixed on the way:** furniture in hall rooms at the hall's edge would have been placed 0.5 m off (stretched edge coordinates used as the origin).
+  - **Verified:** EditMode **291/291** (new tests for the café and the five other purposes).
+  - **Play Mode** on a copy of the user's save, restored byte-for-byte afterwards:
+    - a plot room labelled Café → "Needs a café counter" → counter + 3 tables → works, 12 seats;
+    - a hall room labelled Gym → 4 machines, +8 % training;
+    - the corner room labelled Shower room → 3 stalls;
+    - one day later: 16 café guests, $64 café income;
+    - with the clock running, guests sat at the café tables and one used a shower (`Captures/room006_*.png`);
+    - 0 console errors.
+
+    Driven by script, **not by hand**. In that run nobody used the gym, physio or office. Draw calls were not compared, and the phone was not tested.
 - 2026-12-08 **A plot room's hall door opening into a hall room** (Claude, user report: the door showed in the room but not on the hall side).
   - **Cause:** the user's hall door #15 opens into the corner room built in the hall. That room's lining on the hall wall, added earlier the same day, covered the door's opening, and the game counted the door as blocked.
   - **Fix:** the lining leaves the plot's hall doors open. Such a door now works as a way through the hall room, as long as that room is built, has its own unblocked door onto the hall, and has no furniture in front of the door.
@@ -362,7 +402,7 @@ _Last updated: 2026-12-08 (ROOM-004 done: draw your own walls, rooms of any shap
 - 2026-11-27 Pre-production docs, MVP, roadmap, backlog, readiness report (this folder). Global skill `game-development-director` created.
 
 ## In progress
-- **ROOM-001 build your own rooms (DR-039) + ROOM-002 design your own rooms (DR-040):** ROOM-001 steps 1–3 and ROOM-002 done 2026-12-05 (first hall). Next: the user designs a room in EDIT HALL → ROOMS; then step 4 sites, step 5 gym / café / physio / office / storage, step 6 tournament hall, step 7 balance, draw calls and ART-007 (Codex).
+- **ROOM-001 build your own rooms (DR-039) + ROOM-002 design your own rooms (DR-040):** ROOM-001 steps 1–3 and ROOM-002 done 2026-12-05 (first hall). Next: the user designs a room in EDIT HALL → ROOMS; then step 4 sites, step 6 tournament hall, step 7 balance and draw calls. Step 5 (gym / café / physio / office / storage, plus showers) done 2026-12-08 as ROOM-006; ART-007 (Codex) next.
 - **LOC-001 halls in other localities: A2 done 2026-12-05; phase B (own site per locality, hall sizes) in progress — steps 1–5 done (sizes, site switching, all 10 sites built and baked); next: the user looks at the sites, then ART-006 (Codex)** (user resumed it 2026-12-05; M7; spec `Feature_ClubLocations.md`, DR-033).
   - **A2 UI + 3D done 2026-12-05:** REGION button → Region tab in CLUB (your halls, localities, Buy / Rent / Sell / Give notice); the top-bar hall button switches halls; one hall view re-binds to the shown hall, with the people, SHOP and EDIT HALL following; Staff tab: coach hall + morale + Move. Verified in Play Mode on a copy of the user's save (restored): buy, switch, lend, reload, sell; 0 game errors; EditMode 261/261.
   - **A3 next:** SHOP in a bought hall and members joining there in Play Mode, renting / notice in Play Mode, and the phone check.
@@ -377,6 +417,7 @@ _Last updated: 2026-12-08 (ROOM-004 done: draw your own walls, rooms of any shap
 - **M6 — Vertical slice (art)**: steps 1–7 done (equipment, characters, animations, hall kit, entrance annex; 5–7 via Codex). Sofa sitting fixed (KI-045). CHAR-003 sportswear + staff outfits done (Codex + Claude; club coaches Coach_B, performance coaches Coach_A). Phone check 2026-11-30 (measured): 60 fps steady, GPU 12.9 ms, 211–217 draw calls, Unity 195 MB. User found torn-looking clothes / scalp showing: texture side fixed (KI-047, KI-048), mesh side fixed by Codex (CHAR-004: hidden body removed, scalps painted), and characters no longer receive the low-res sun shadows that looked like tears (KI-049). Verified in Play Mode; phone check pending. Step 7 reception/changing room **done 2026-12-01** ([ART-003](Handoffs/ART-003_ReceptionAndChangingRoom.md)): built from `layout.json`; people enter and leave through the annex entrance. Step 8 (2026-12-01): members use the changing room; own locker / shoe-tying clips by Codex integrated ([ANIM-001](Handoffs/ANIM-001_ChangingRoomAnimations.md)). Audio system done with placeholders (DR-028); real sounds with Codex (AUD-001). Then lighting, device baseline.
 
 ## Next task
+-7. **ROOM-006 (user):** label rooms Café / Gym / Physio room / Office / Storage / Shower room (EDIT HALL → ROOMS → Name plate), furnish them from the list ("for this café" items first), watch people use them, check the café line in the day's money. Feedback on the effect sizes and café income. **Codex:** ART-007 real furniture (prompt given 2026-12-08); then Claude reviews and integrates.
 -6. **Walls anywhere:** user checked by hand ("looking good now", 2026-12-08). Open: phone check, and doors in the hall's own outer walls if wanted.
 -5. **ROOM-004 (user):** draw rooms by hand: EDIT HALL → ROOMS → Walls, drag runs along the grid (mouse release builds; E or the second card takes walls down). Your save migrates on first load (same rooms). Feedback on the feel of drawing, prices and the split / merge rule. Then Claude: KI-064 guard, draw calls with odd shapes, the phone.
 -4. **ROOM-003 (user):** try it by hand: EDIT HALL → ROOMS on the hall floor (point at the hall to build there; it needs free floor away from tables), and SHOP → Club items. Feedback on the look of hall-room walls (plain, no roof) and the effect sizes.
@@ -415,6 +456,10 @@ _Last updated: 2026-12-08 (ROOM-004 done: draw your own walls, rooms of any shap
 ## Change log
 | Date | Summary |
 |---|---|
+| 2026-12-08 | KI-069: hall-floor rooms stay selected when the pointer is over the panels or the plot; hall room → Gym and → Café checked in Play Mode; EditMode 292/292 |
+| 2026-12-08 | KI-068: name plate asks "Make this room a Gym?", typed purposes count, then opens Furniture; EditMode 292/292 + Play Mode on a save copy |
+| 2026-12-08 | KI-067: room furniture allowed in front of doors (door then blocked, bar warns); EditMode 292/292 |
+| 2026-12-08 | ROOM-006 (DR-044): café (spend per guest), gym, physio, office, storage, shower rooms with real effects; 9 placeholder items; people visit furnished rooms; ART-007 handoff for Codex; EditMode 291/291 + Play Mode on a save copy |
 | 2026-12-08 | User on walls anywhere / hall-floor rooms / plot door into a hall room: "looking good now". Phone not tested |
 | 2026-12-08 | Plot hall doors that open into a hall room: shown on the hall side and passable through that room; EditMode 289/289 + Play Mode on a save copy |
 | 2026-12-08 | Hall-floor rooms reach the hall's walls (no 0.5 m gap / extra box walls); doors and windows aim at the wall face under the pointer; EditMode 288/288 + Play Mode on a save copy |

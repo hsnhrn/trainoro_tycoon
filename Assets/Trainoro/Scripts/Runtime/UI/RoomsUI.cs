@@ -88,8 +88,11 @@ namespace Trainoro
             if (_inHall == inHall && _rooms != null && _rooms.Zone == Layout) return;
             _inHall = inHall;
             if (_rooms != null) _rooms.Zone = Layout;
-            _listDirty = true;
+            if (_selected == null) _listDirty = true; // a selected room's list doesn't depend on where the pointer is
         }
+
+        /// <summary>The layout a room belongs to (plot or hall floor), whatever zone the pointer is over.</summary>
+        RoomLayout LayoutFor(Room room) => room != null && _hall != null && _hall.State != null ? _hall.State.LayoutOf(room.Id) ?? Layout : Layout;
 
         static bool InHall(Room room) => room != null && room.Id > RoomLayout.HallIdBase;
 
@@ -254,7 +257,7 @@ namespace Trainoro
         void Demolish()
         {
             if (_selected == null) return;
-            string title = Layout.Title(_selected);
+            string title = LayoutFor(_selected).Title(_selected);
             if (_hall.State.TryDemolishRoom(_selected.Id, _sim.Ledger, out int refund, out string reason))
             {
                 ClubAudio.Ui(Sfx.UiCash);
@@ -333,7 +336,7 @@ namespace Trainoro
             if (cam == null) return;
             _ray = cam.ScreenPointToRay(ptr.position);
             bool hasLocal = LocalUnder(_ray, out var local);
-            if (hasLocal && !ZoneLocked) SetZone(ZoneAt(local));
+            if (hasLocal && !ZoneLocked && !PointerInput.IsOverUI(ptr.position)) SetZone(ZoneAt(local)); // not through the panels
             var cell = hasLocal ? _rooms.CellAt(local) : default;
 
             if (_dragging)
@@ -541,7 +544,7 @@ namespace Trainoro
         /// <summary>"<b>Name</b> (24 m²)".</summary>
         string RoomLine(Room room)
         {
-            string title = Layout.Title(room);
+            string title = LayoutFor(room).Title(room);
             string size = room.IsRectangle ? $"{room.Rect.w}×{room.Rect.h} m" : $"{room.Area} m²";
             string building = room.IsBuilt ? "" : $"  <color=#{Hex(Warning)}>walls going up: {room.DaysLeft} day{(room.DaysLeft == 1 ? "" : "s")} left</color>";
             return $"<b>{title}</b> ({size}){building}";
@@ -550,7 +553,7 @@ namespace Trainoro
         /// <summary>Works (and what it does) or what it is missing.</summary>
         string StatusLine(Room room)
         {
-            var st = Layout.Status(room);
+            var st = LayoutFor(room).Status(room);
             if (st.Works) return $"<color=#{Hex(Positive)}>Works</color> · {EffectNow(room)}";
             return $"<color=#{Hex(Warning)}>{string.Join(" · ", st.Problems)}</color>";
         }
@@ -576,6 +579,25 @@ namespace Trainoro
                     return $"{f.RoomCapacity(RoomType.Reception)} waiting places: up to {f.ReceptionVisitorCap} visitors a day";
                 case RoomType.Corridor:
                     return "Joins rooms together";
+                // ROOM-006
+                case RoomType.Cafe:
+                {
+                    int guests = f.CafeGuests(f.Members, f.LastDayVisitors);
+                    return $"{room.Units(RoomRole.CafeTable)} seats here · all cafés: {f.CafeSeats} seats → ~{guests} guests a day, ≈ ${guests * f.RoomRules.cafeSpendPerGuest:N0} a day (seats cost ${f.CafeUpkeep:N0}); members +{f.RoomRules.cafeHappiness:0} happiness";
+                }
+                case RoomType.Gym:
+                    return $"{room.Units(RoomRole.GymMachine)} machines here · training quality +{f.GymBonus * 100f:0} % (up to +{f.RoomRules.gymMaxBonus * 100f:0} %)";
+                case RoomType.Physio:
+                    return $"{room.Units(RoomRole.TreatmentBed)} beds here · league match bonus +{f.PhysioBonus:0.#} (up to +{f.RoomRules.physioMaxBonus:0.#})";
+                case RoomType.Office:
+                    return $"Coaches have a base: +{f.RoomRules.officeMoraleRecover:0} morale a day when settled, {(1f - f.RoomRules.officeAwayFactor) * 100f:0} % less lost when lent out";
+                case RoomType.Storage:
+                    return $"Kit stored properly: equipment wears {(1f - f.RoomRules.storageWearFactor) * 100f:0} % slower";
+                case RoomType.Showers:
+                {
+                    var b = f.EvaluateHappiness();
+                    return $"{room.Units(RoomRole.Shower)} showers here · all: {b.showers} · {b.showersNeeded} wanted at the busiest time → members +{b.showerBonus:0.#} happiness";
+                }
                 default:
                     return Def(room.Purpose)?.description ?? "";
             }
@@ -604,7 +626,7 @@ namespace Trainoro
         void Refresh()
         {
             if (_canvasRoot == null) return;
-            if (_selected != null && Layout.Find(_selected.Id) == null) _selected = null;
+            if (_selected != null && _hall.State.FindRoom(_selected.Id) == null) _selected = null; // its own zone: the pointer may be over the other one
             _lastText = null;
             _listDirty = true;
             foreach (var (tool, bg) in _tabs) bg.color = tool == _tool ? ButtonBlue : ButtonDark;
@@ -614,7 +636,7 @@ namespace Trainoro
         /// <summary>Rebuilds the left list when what it shows changed (tool, room, rooms, money, picks).</summary>
         void RefreshListIfNeeded()
         {
-            var key = (_tool, _selected != null ? _selected.Id : 0, Layout.Version, (int)_mode, DesignListKey(), _selected != null ? _selected.Floor * 100 + _selected.Wall : -1, _inHall ? 1 : 0);
+            var key = (_tool, _selected != null ? _selected.Id : 0, LayoutFor(_selected).Version, (int)_mode, DesignListKey(), _selected != null ? _selected.Floor * 100 + _selected.Wall : -1, _selected == null && _inHall ? 1 : 0);
             if (!_listDirty && key.Equals(_listKey)) return;
             _listDirty = false;
             _listKey = key;

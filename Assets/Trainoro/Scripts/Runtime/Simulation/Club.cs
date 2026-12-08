@@ -83,6 +83,19 @@ namespace Trainoro.Simulation
         /// <summary>The player's club name (sign, league table); <see cref="ClubNames.Default"/> until renamed.</summary>
         public string Name { get; private set; } = ClubNames.Default;
         public float Reputation { get; private set; }
+        /// <summary>ROOM-006: league match bonus from the best physio room.</summary>
+        public float RoomMatchBonus { get; private set; }
+        /// <summary>ROOM-006: a working office in any hall (coach morale).</summary>
+        public bool HasOffice { get; private set; }
+        float _officeRecover, _officeAwayFactor = 1f;
+
+        internal void SetRoomEffects(float matchBonus, bool office, float officeRecover = 1f, float officeAwayFactor = 0.5f)
+        {
+            RoomMatchBonus = Math.Max(0f, matchBonus);
+            HasOffice = office;
+            _officeRecover = office ? officeRecover : 0f;
+            _officeAwayFactor = office ? officeAwayFactor : 1f;
+        }
         public ReputationBreakdown LastReputation { get; private set; }
         public IReadOnlyList<Coach> Coaches => _coaches;
         public IReadOnlyList<ClubPlayer> Players => _players;
@@ -162,8 +175,8 @@ namespace Trainoro.Simulation
             for (int i = _coaches.Count - 1; i >= 0; i--)
             {
                 var c = _coaches[i];
-                if (c.Lent) c.Morale -= m.awayPerDay;
-                else if (day - c.LastMoveDay >= m.settleDays) c.Morale += m.recoverPerDay;
+                if (c.Lent) c.Morale -= m.awayPerDay * _officeAwayFactor;
+                else if (day - c.LastMoveDay >= m.settleDays) c.Morale += m.recoverPerDay + _officeRecover;
                 c.Morale = Mathf.Clamp(c.Morale, 0f, 100f);
                 if (CheckQuit(c, day)) { _coaches.RemoveAt(i); CoachQuit?.Invoke(c); }
             }

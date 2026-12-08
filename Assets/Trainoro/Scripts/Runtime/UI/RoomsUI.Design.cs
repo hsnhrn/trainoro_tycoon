@@ -342,15 +342,29 @@ namespace Trainoro
                 case Tool.Plate:
                 {
                     if (_selected == null) return;
-                    var purpose = _platePicked ? _platePurpose : _selected.Purpose;
-                    string name = _nameInput != null ? _nameInput.text : _plateName ?? _selected.Name;
+                    var purpose = PlateTarget();
+                    string name = PlateName();
+                    // A typed purpose ("Gym") becomes the purpose; the plate then just says it, no extra own name.
+                    if (name != null && f.RoomRules.PurposeNamed(name) is RoomTypeDef typed && typed.type == purpose) name = null; // "cafe" → the plate says "Café"
+                    bool changed = purpose != _selected.Purpose;
                     if (f.TrySetRoomPlate(_selected.Id, purpose, name, out why))
                     {
                         ClubAudio.Ui(Sfx.UiConfirm);
-                        Toast(purpose == RoomType.Room && string.IsNullOrEmpty(_selected.Name) ? "Name plate taken down" : $"Name plate: {Layout.Title(_selected)}");
                         _platePicked = false;
                         _plateName = null;
                         _listDirty = true;
+                        if (purpose == RoomType.Room) { Toast(string.IsNullOrEmpty(_selected.Name) ? "Name plate taken down" : $"Name plate: {LayoutFor(_selected).Title(_selected)}"); break; }
+                        var def = f.RoomRules.Find(purpose);
+                        var status = LayoutFor(_selected).Status(_selected);
+                        if (status.Works) { Toast(changed ? $"This room is now a {def.displayName}, and it works" : $"Name plate: {LayoutFor(_selected).Title(_selected)}"); break; }
+                        bool needsItem = status.Problems.Exists(p => p.StartsWith("Needs "));
+                        if (needsItem)
+                        {
+                            // Next step: furnish it. The items it needs are listed first.
+                            Toast($"This room is now a {def.displayName}. Next: add {RoomLayout.RoleName(def.requiredRole, true)} so people can use it");
+                            PickTool(Tool.Furniture);
+                        }
+                        else Toast($"This room is now a {def.displayName}. Still missing: {string.Join(", ", status.Problems)}");
                     }
                     else Fail(why);
                     break;
@@ -375,14 +389,36 @@ namespace Trainoro
                     if (_movingItem) label = "Apply";
                     return true;
                 case Tool.Plate:
+                {
                     if (_selected == null) return false;
-                    label = "Put up";
-                    ok = _hall.State.CanSetRoomPlate(_selected.Id, _platePicked ? _platePurpose : _selected.Purpose,
-                                                      _nameInput != null ? _nameInput.text : _selected.Name, out _);
+                    var target = PlateTarget();
+                    if (target != _selected.Purpose)
+                        label = target == RoomType.Room ? "Take plate down" : $"Make it a {_hall.State.RoomRules.Find(target)?.displayName}";
+                    else if (!string.Equals(PlateName() ?? "", _selected.Name ?? "")) label = "Rename";
+                    else return false; // nothing to change
+                    ok = _hall.State.CanSetRoomPlate(_selected.Id, target, PlateName(), out _);
                     return true;
+                }
                 default:
                     return false;
             }
+        }
+
+        /// <summary>The name in the box (null when empty).</summary>
+        string PlateName()
+        {
+            string n = _nameInput != null ? _nameInput.text : _plateName ?? _selected?.Name;
+            return string.IsNullOrWhiteSpace(n) ? null : n;
+        }
+
+        /// <summary>The purpose the plate will give: the picked card, else a purpose typed as the name ("Gym"), else the current one.</summary>
+        RoomType PlateTarget()
+        {
+            if (_selected == null) return RoomType.Room;
+            if (_platePicked) return _platePurpose;
+            var typed = _hall.State.RoomRules.PurposeNamed(PlateName());
+            if (typed != null && _selected.Type != RoomType.Corridor && _hall.State.CanSetRoomPlate(_selected.Id, typed.type, null, out _)) return typed.type;
+            return _selected.Purpose;
         }
 
         bool EvaluateSpot(out int price, out string why)
@@ -404,7 +440,7 @@ namespace Trainoro
             if (_pick == null || _selected == null) return false;
             if (_movingItem)
             {
-                var e = Layout.CheckItem(_selected, _pick, _itemX, _itemY, _rot, _selItem != null ? _selItem.Id : 0);
+                var e = LayoutFor(_selected).CheckItem(_selected, _pick, _itemX, _itemY, _rot, _selItem != null ? _selItem.Id : 0);
                 why = RoomLayout.DescribeItem(e);
                 return e == PlacementError.None;
             }
@@ -561,6 +597,8 @@ namespace Trainoro
                         if (!_hasItemSpot) return $"{head}\n<size=18>{(touch ? "Drag a finger" : "Point")} inside a room to place it</size>";
                         bool ok = EvaluateItem(out string why);
                         string how = touch ? $"Drag to adjust · Rotate · {(_movingItem ? "Apply" : "Place")}" : $"Click to {(_movingItem ? "drop" : "place")} · R rotates · right click / Esc stops";
+                        if (ok && LayoutFor(_selected).CoversDoor(_selected, _pick, _itemX, _itemY, _rot))
+                            how = $"<color=#{Hex(Negative)}>Blocks a door: rooms behind it can't be reached</color> · " + how;
                         return head + (ok ? $"\n<size=18>{how}</size>" : $"\n<color=#{Hex(Negative)}>{why}</color>");
                     }
                     if (_selItem != null)
@@ -568,13 +606,32 @@ namespace Trainoro
                     return $"{RoomLine(_selected)}\n<size=18>{StatusLine(_selected)}</size>";
                 }
                 case Tool.Plate:
+                {
                     if (_selected == null) return $"{tap} a room to put up its name plate.{ClubProblemsText()}";
+                    var target = PlateTarget();
+                    if (target != _selected.Purpose && target != RoomType.Room)
+                    {
+                        var def = _hall.State.RoomRules.Find(target);
+                        string needs = def.requiredRole != RoomRole.None ? $"It needs {RoomLayout.RoleName(def.requiredRole, true)}{(target == RoomType.Reception ? " and a street door" : "")}; people use it once it's furnished and has a way in." : "";
+                        return $"<b>Make this room a {def.displayName}?</b>\n<size=18>{needs} Press <b>Make it a {def.displayName}</b>.</size>";
+                    }
                     return $"{RoomLine(_selected)}\n<size=18>{StatusLine(_selected)}</size>";
+                }
             }
             return "";
         }
 
         string SelectedStatus() => _selected != null ? $"\n<size=18>{RoomLine(_selected)}: {StatusLine(_selected)}</size>" : $"<size=18>{ClubProblemsText()}</size>";
+
+        /// <summary>ROOM-006: the item is what a room with this name plate needs or counts (showers also in a changing room).</summary>
+        static bool Suits(RoomSettings rules, RoomType purpose, EquipmentDefinition d)
+        {
+            var def = rules.Find(purpose);
+            if (def == null || def.shell) return false;
+            if (d.roomRole == RoomRole.None) return false;
+            return d.roomRole == def.requiredRole || d.roomRole == def.capacityRole
+                   || purpose == RoomType.Changing && (d.roomRole == RoomRole.Shower || d.roomRole == RoomRole.Bench);
+        }
 
         static string UnitsText(EquipmentDefinition d)
         {
@@ -584,6 +641,12 @@ namespace Trainoro
                 case RoomRole.Locker: return $" · {d.roomUnits} lockers";
                 case RoomRole.WaitingChairs: return $" · {d.roomUnits} waiting places";
                 case RoomRole.Bench: return $" · {d.roomUnits} seats";
+                case RoomRole.CafeTable: return $" · {d.roomUnits} café seats";
+                case RoomRole.GymMachine: return $" · {d.roomUnits} gym machine";
+                case RoomRole.TreatmentBed: return $" · {d.roomUnits} bed";
+                case RoomRole.OfficeDesk: return $" · {d.roomUnits} desk";
+                case RoomRole.StorageShelf: return $" · {d.roomUnits} shelf";
+                case RoomRole.Shower: return $" · {d.roomUnits} shower";
                 default: return $" · {d.roomUnits} places";
             }
         }
@@ -612,7 +675,7 @@ namespace Trainoro
                     break;
                 case Tool.Finish:
                     if (!RoomHint("choose its floor and wall colour")) break;
-                    _hint.text = $"{Layout.Title(_selected)}: {_selected.Area} m²";
+                    _hint.text = $"{LayoutFor(_selected).Title(_selected)}: {_selected.Area} m²";
                     Label("Floor");
                     for (int i = 0; i < rules.floors.Count; i++)
                     {
@@ -628,21 +691,24 @@ namespace Trainoro
                     break;
                 case Tool.Furniture:
                     if (!RoomHint("furnish it")) break;
-                    if (!_selected.IsBuilt) { _hint.text = $"{Layout.Title(_selected)} is still being built."; break; }
-                    _hint.text = $"Pick an item, {(PointerInput.TouchMode ? "drag it" : "point")} into {Layout.Title(_selected)}, then Place. Keep 1 m free inside doors.";
-                    foreach (var d in rules.furniture)
-                    {
-                        if (d == null) continue;
-                        var def = d;
-                        bool locked = f.Level < d.minHallLevel || d.price > _sim.Ledger.Money;
-                        Card($"<b>{d.displayName}</b>  <color=#{Hex(Gold)}>${d.price:N0}</color><size=18>{UnitsText(d)}\n<color=#{Hex(Muted)}>{d.description}</color></size>",
-                             _pick == d && !_movingItem, locked, () => PickItem(def));
-                    }
+                    if (!_selected.IsBuilt) { _hint.text = $"{LayoutFor(_selected).Title(_selected)} is still being built."; break; }
+                    _hint.text = $"Pick an item, {(PointerInput.TouchMode ? "drag it" : "point")} into {LayoutFor(_selected).Title(_selected)}, then Place. Furniture in front of a door blocks it.";
+                    // ROOM-006: what this room's name plate needs comes first, marked.
+                    for (int pass = 0; pass < 2; pass++)
+                        foreach (var d in rules.furniture)
+                        {
+                            if (d == null || Suits(rules, _selected.Purpose, d) != (pass == 0)) continue;
+                            var def = d;
+                            bool locked = f.Level < d.minHallLevel || d.price > _sim.Ledger.Money;
+                            string suits = pass == 0 ? $"  <color=#{Hex(Positive)}>for this {LayoutFor(_selected).Title(_selected)}</color>" : "";
+                            Card($"<b>{d.displayName}</b>  <color=#{Hex(Gold)}>${d.price:N0}</color><size=18>{UnitsText(d)}{suits}\n<color=#{Hex(Muted)}>{d.description}</color></size>",
+                                 _pick == d && !_movingItem, locked, () => PickItem(def));
+                        }
                     break;
                 case Tool.Plate:
                     if (!RoomHint("put up its name plate")) break;
-                    _hint.text = "The name plate says what the room is; its furniture decides how well it works.";
-                    var picked = _platePicked ? _platePurpose : _selected.Purpose;
+                    _hint.text = "Pick what this room is for, then press Make it… below. Its furniture decides how well it works.";
+                    var picked = PlateTarget();
                     if (_selected.Type == RoomType.Corridor)
                         PlateCard(rules.Find(RoomType.Corridor), picked);
                     else
@@ -654,7 +720,7 @@ namespace Trainoro
                     _nameInput = InputField("Name", _content, 480, 60, 22, "e.g. Ladies changing", ClubNames.MaxLength);
                     _nameInput.gameObject.AddComponent<LayoutElement>().preferredHeight = 60;
                     _nameInput.text = _plateName ?? _selected.Name ?? "";
-                    _nameInput.onValueChanged.AddListener(t => _plateName = t);
+                    _nameInput.onValueChanged.AddListener(t => { _plateName = t; if (!_platePicked) _listDirty = true; }); // a typed purpose highlights its card
                     break;
             }
         }

@@ -97,8 +97,28 @@ A reception also needs an unblocked **door to the street** (any door on an outsi
 | Changing room | a locker bank | lockers | Members want a locker at the busiest time: lockers needed = members × 25 %. Happiness factor "Changing room": penalty (1 − lockers ÷ needed) × 20, or the full 20 with no working changing room. |
 | Reception | a reception desk + street door | waiting places | Visitors a day are capped at waiting places × 10. With no working reception, few visitors come. |
 | Corridor | — | — | joins rooms |
+| Café (ROOM-006) | a café counter | seats (café table = 4) | Guests a day = min(seats × 6, 30 % of yesterday's members + visitors). Income = guests × $4 (ledger line "Café"); upkeep $1 per seat a day. Happiness: +5 while a café works. |
+| Gym (ROOM-006) | 1+ gym machine (bike, weight bench, mat) | machines | Training quality × (1 + 2 % per machine, max +10 %): squad skill grows faster. |
+| Physio room (ROOM-006) | a treatment bed | beds | Match bonus +1 per bed, max +2 (league / tournament matches). |
+| Office (ROOM-006) | an office desk | desks | Coach morale: +1 a day extra recovery, loss while lent away halved. |
+| Storage (ROOM-006) | a storage shelf | shelves | Equipment wear × 0.9. One storage counts. |
+| Shower room (ROOM-006) | a shower stall | stalls | Showers wanted = members × 15 %. Happiness bonus up to +8 by the share covered. A bonus, not a penalty, so older clubs lose nothing (DR-044). |
 
-Gym, café, physio, office, storage and the tournament hall come in ROOM-001 steps 5–6, each with its own furniture.
+All numbers are in `RoomSettings` (tunable). Purposes and effects combine the plot and the hall-floor rooms.
+
+**What makes people go in (ROOM-006):** `RoomsView.Furnish` puts marker spots (`Annex/RoomSpots`) on furniture in working rooms. `ClubLifeDirector` sends people there now and then: purely visual, the money and effects come from the simulation (chances in `RoomVisitSettings`).
+
+| Room | Who | When | Chance |
+|---|---|---|---|
+| Café | members, visitors | after playing | 30 % |
+| Shower room | members, squad | after playing, before changing | 35 % |
+| Gym | members 15 %, squad 30 % | after playing | see "Who" |
+| Physio | squad | after playing | 20 % |
+| Office | coach | while idle | 40 % |
+
+Stops last 20–45 s. Only reachable spots are used.
+
+The tournament hall comes in ROOM-001 step 6.
 
 ## Money
 - **Building a run:** metres × $60, plus $30 per m² of floor it closes off. Every change is planned first (`RoomLayout.PlanWalls` → `WallPlan`: cost, refunds, rooms added / gone, floor gained / lost, furniture sold, openings removed, build days) and applied only if the layout hasn't changed since.

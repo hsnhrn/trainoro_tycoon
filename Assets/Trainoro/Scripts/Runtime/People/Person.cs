@@ -77,7 +77,7 @@ namespace Trainoro
         /// <summary>Planned, on the way to, or busy with a changing-room stop.</summary>
         public bool OnErrand => _errandPhase != ErrandPhase.None;
         /// <summary>Waiting in the foyer for a free changing spot (DR-027).</summary>
-        public bool InQueue => _errand != null && !_errand.changing;
+        public bool InQueue => _errand != null && !_errand.changing && float.IsPositiveInfinity(_errand.seconds); // ROOM-006: room visits are timed
         // M6 skinned character (null = capsule placeholder)
         CharacterKit _kit;
         CharacterBody _character;
