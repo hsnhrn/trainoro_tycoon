@@ -47,10 +47,10 @@ User's choices:
 
 ### Plots on the other sides (DR-048, built 2026-12-09)
 - **Every side of the hall that no other building touches gets a plot.** The west / street plot keeps the starter rooms; the east, south and north plots start empty.
-  - First hall: east 12 × 14 m and south 22 × 5 m (the badminton wing closes the north). Sites: Phase 3 (four plots each).
+  - First hall: east 12 × 14 m and south 22 × 5 m (the badminton wing closes the north). Sites: four plots each: east 8 / 10 / 12 m (Small / Medium / Large), south and north 6 m (8 m on Large).
   - Each plot is its own layout (`FacilityState.SidePlots`, `RoomPlot.side`) with its own id range (east 20000, south 30000, north 40000).
 - **Hall doors** go in the hall's wall along each plot. The floor in front is kept free along that wall (`FacilityState.HallDoorFront(plot, along, length)`).
-- **Windows give way:** `RoomsView` builds the hall's wall along each plot at runtime. Its windows (`hallWallOpenings`) are glazed, except where a room stands against them: there the wall is plain.
+- **Windows give way:** `RoomsView` builds the hall's wall along each plot at runtime. Its windows (`hallWallOpenings`) are glazed, except where a room stands against them: there the wall is plain. Reveals and frames show only while the camera is on the hall side of that wall (`HallWallDetail`), so a wall the façade cutaway drops leaves nothing standing.
 - **One club:** a reception can be on any plot. The warnings count every plot. People's NavMesh covers them all. EDIT HALL → ROOMS picks the plot (or the hall floor) under the pointer.
 - **Save:** `FacilitySaveData.sidePlots` (optional; older saves get empty side plots).
 

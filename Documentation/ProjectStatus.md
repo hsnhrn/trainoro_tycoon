@@ -1,5 +1,5 @@
 # Project Status
-_Last updated: 2026-12-08 (ROOM-006 done: café, gym, physio, office, storage and shower rooms with real effects, people use them; EditMode 291/291, Play Mode on a save copy)_
+_Last updated: 2026-12-09 (DR-047/048 Phase 3: 10 unique sites with plots on all four sides; EditMode 303/303, Play Mode on a save copy)_
 
 **Phase:** 4 (vertical slice) done → 5 — Production (M7 next)
 **Milestone:** M0 partial · M1–M3b done · M4 done (core loop complete) · ECO-001 done · **M5 — Mobile prototype done** (UI-003 moved later) · STAFF-002 done · HAP-003 done · HAP-005 done · HAP-006 done · **M6 — Vertical slice done 2026-12-02** (visual bar approved on the phone) · **M7 in progress**: SPON-001 sponsors done · SYS-004 league phase A + tournaments done · SPON-002 sponsor market done · CHAR-006 shirt print done · BUILD-004 court add-ons done · SITE-001 sports centre blockout done · ROOM-001 steps 1–3 + ROOM-002 done · ROOM-003 steps 1–4 done · ROOM-004 done · ROOM-006 done
@@ -435,7 +435,25 @@ _Last updated: 2026-12-08 (ROOM-006 done: café, gym, physio, office, storage an
       - 0 console errors; 205 draw calls / 199 batches in the editor (measured in the editor, not on the phone).
       - In the user's save, most of the south wall's hall floor is taken (a Gym hall room in the south-west corner, table play spaces): only 18–20 m along the wall is free for a hall door. The game says "a door is blocked", as designed.
     - **Not checked:** people walking through the new doors (the test rooms had no purpose); the phone.
-  - **Phase 3 (10 unique sites with four plots each):** not started.
+  - **Phase 3 (10 unique sites with four plots each):** built 2026-12-09, not committed yet.
+    - **5 new hall themes** with their own landscapes (`SiteBuilder`, `SiteSpec.theme` / `layout`). The themes reuse ART-005/006 textures, some tinted.
+
+      | Site | Theme | Landscape |
+      |---|---|---|
+      | village Small | Willow Green Chapel Hall | chapel, pond, cottages |
+      | small town Small | Millbrook Drill Hall | market square, terraces, railway |
+      | suburb Large | Kingsmead Sports Arena, glass and panels | retail park, big car park |
+      | campus Large | Ashford University Sports Hall | running track, playing fields, halls of residence |
+      | city Medium | Central Tram Shed | rail viaduct, canal, sawtooth sheds |
+
+      The other 5 sites keep their earlier look, so all 10 sites differ.
+    - **Plots on every side:** east 8 / 10 / 12 m, south and north 6 m (8 m on Large), plus the west plot. The landscape lines move out past the plots. The site halls have no baked walls any more: `RoomsView` builds all four at runtime, with windows that give way to rooms. The paving, ground collider, probes and camera bounds cover all plots.
+    - **All 10 sites rebuilt and baked** (3–4 s each, 0 errors).
+    - **Fixed during the check: frames standing on a cut-away wall.** Window frames and reveals stood at full height on the near wall once the façade cutaway dropped it. Frame bars now go with the façade. Reveals, frames and hall-door frames are in a per-wall mesh (`HallWallDetail`) that only shows while the camera is on the hall side of that wall, the same rule the culled inner face follows.
+    - **Verified:**
+      - EditMode 303/303 (`HallSizeTests` checks each site's three side plots and that a new hall there gets 4 plot layouts);
+      - Play Mode on a copy of the user's save (restored after, cmp-verified): the 5 new sites shown, a room with a hall door built on the east, south and north plot at suburb Large, windows give way, home hall unchanged after the fix, 0 console errors. Screenshots in `Library/TrainoroShots/p3_*.png`.
+    - **Not checked:** the 5 unchanged sites with side rooms, people walking to side-plot rooms at a site, draw calls per site (the one editor reading came from a camera screenshot, so it isn't usable), the phone.
 - **ROOM-001 build your own rooms (DR-039) + ROOM-002 design your own rooms (DR-040):** ROOM-001 steps 1–3 and ROOM-002 done 2026-12-05 (first hall). Step 4 (a plot at each of the 10 sites, DR-046) done 2026-12-09, site lighting baked the same day. Next: step 6 tournament hall, step 7 balance and draw calls. Step 5 (gym / café / physio / office / storage, plus showers) done 2026-12-08 as ROOM-006; ART-007 furniture integrated 2026-12-09.
 - **LOC-001 halls in other localities: A2 done 2026-12-05; phase B (own site per locality, hall sizes) in progress — steps 1–5 done (sizes, site switching, all 10 sites built and baked); ART-006 site art integrated 2026-12-09; next: the user looks at the sites, draw calls per site, phone check** (user resumed it 2026-12-05; M7; spec `Feature_ClubLocations.md`, DR-033).
   - **A2 UI + 3D done 2026-12-05:** REGION button → Region tab in CLUB (your halls, localities, Buy / Rent / Sell / Give notice); the top-bar hall button switches halls; one hall view re-binds to the shown hall, with the people, SHOP and EDIT HALL following; Staff tab: coach hall + morale + Move. Verified in Play Mode on a copy of the user's save (restored): buy, switch, lend, reload, sell; 0 game errors; EditMode 261/261.

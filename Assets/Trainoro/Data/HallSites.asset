@@ -22,6 +22,7 @@ MonoBehaviour:
     roomPlot:
       width: 14
       depth: 14
+      side: 0
       hallY0: 0
       hallY1: 14
       doorY0: 6
@@ -29,6 +30,43 @@ MonoBehaviour:
       streetSide: 0
       starterDepth: 6
     roomPlotHallShift: -1
+    sidePlots:
+    - plot:
+        width: 10
+        depth: 14
+        side: 3
+        hallY0: 0
+        hallY1: 14
+        doorY0: 0
+        doorY1: 1
+        streetSide: 3
+        starterDepth: 0
+      origin: {x: 11.35, y: -7}
+      hallShift: -1
+    - plot:
+        width: 22
+        depth: 6
+        side: 1
+        hallY0: 0
+        hallY1: 22
+        doorY0: 0
+        doorY1: 1
+        streetSide: 1
+        starterDepth: 0
+      origin: {x: -11, y: -13.35}
+      hallShift: -1
+    - plot:
+        width: 22
+        depth: 6
+        side: 2
+        hallY0: 0
+        hallY1: 22
+        doorY0: 0
+        doorY1: 1
+        streetSide: 2
+        starterDepth: 0
+      origin: {x: -11, y: 7.35}
+      hallShift: -1
   - localityId: village
     size: 1
     sceneName: Site_village_Small
@@ -38,6 +76,7 @@ MonoBehaviour:
     roomPlot:
       width: 12
       depth: 10
+      side: 0
       hallY0: 0
       hallY1: 10
       doorY0: 4
@@ -45,6 +84,43 @@ MonoBehaviour:
       streetSide: 0
       starterDepth: 6
     roomPlotHallShift: -1
+    sidePlots:
+    - plot:
+        width: 8
+        depth: 10
+        side: 3
+        hallY0: 0
+        hallY1: 10
+        doorY0: 0
+        doorY1: 1
+        streetSide: 3
+        starterDepth: 0
+      origin: {x: 7.35, y: -5}
+      hallShift: -1
+    - plot:
+        width: 14
+        depth: 6
+        side: 1
+        hallY0: 0
+        hallY1: 14
+        doorY0: 0
+        doorY1: 1
+        streetSide: 1
+        starterDepth: 0
+      origin: {x: -7, y: -11.35}
+      hallShift: -1
+    - plot:
+        width: 14
+        depth: 6
+        side: 2
+        hallY0: 0
+        hallY1: 14
+        doorY0: 0
+        doorY1: 1
+        streetSide: 2
+        starterDepth: 0
+      origin: {x: -7, y: 5.35}
+      hallShift: -1
   - localityId: village
     size: 0
     sceneName: Site_village_Medium
@@ -54,6 +130,7 @@ MonoBehaviour:
     roomPlot:
       width: 14
       depth: 14
+      side: 0
       hallY0: 0
       hallY1: 14
       doorY0: 6
@@ -61,6 +138,43 @@ MonoBehaviour:
       streetSide: 0
       starterDepth: 6
     roomPlotHallShift: -1
+    sidePlots:
+    - plot:
+        width: 10
+        depth: 14
+        side: 3
+        hallY0: 0
+        hallY1: 14
+        doorY0: 0
+        doorY1: 1
+        streetSide: 3
+        starterDepth: 0
+      origin: {x: 11.35, y: -7}
+      hallShift: -1
+    - plot:
+        width: 22
+        depth: 6
+        side: 1
+        hallY0: 0
+        hallY1: 22
+        doorY0: 0
+        doorY1: 1
+        streetSide: 1
+        starterDepth: 0
+      origin: {x: -11, y: -13.35}
+      hallShift: -1
+    - plot:
+        width: 22
+        depth: 6
+        side: 2
+        hallY0: 0
+        hallY1: 22
+        doorY0: 0
+        doorY1: 1
+        streetSide: 2
+        starterDepth: 0
+      origin: {x: -11, y: 7.35}
+      hallShift: -1
   - localityId: smalltown
     size: 1
     sceneName: Site_smalltown_Small
@@ -70,6 +184,7 @@ MonoBehaviour:
     roomPlot:
       width: 12
       depth: 10
+      side: 0
       hallY0: 0
       hallY1: 10
       doorY0: 4
@@ -77,6 +192,43 @@ MonoBehaviour:
       streetSide: 0
       starterDepth: 6
     roomPlotHallShift: -1
+    sidePlots:
+    - plot:
+        width: 8
+        depth: 10
+        side: 3
+        hallY0: 0
+        hallY1: 10
+        doorY0: 0
+        doorY1: 1
+        streetSide: 3
+        starterDepth: 0
+      origin: {x: 7.35, y: -5}
+      hallShift: -1
+    - plot:
+        width: 14
+        depth: 6
+        side: 1
+        hallY0: 0
+        hallY1: 14
+        doorY0: 0
+        doorY1: 1
+        streetSide: 1
+        starterDepth: 0
+      origin: {x: -7, y: -11.35}
+      hallShift: -1
+    - plot:
+        width: 14
+        depth: 6
+        side: 2
+        hallY0: 0
+        hallY1: 14
+        doorY0: 0
+        doorY1: 1
+        streetSide: 2
+        starterDepth: 0
+      origin: {x: -7, y: 5.35}
+      hallShift: -1
   - localityId: suburb
     size: 0
     sceneName: Site_suburb_Medium
@@ -86,6 +238,7 @@ MonoBehaviour:
     roomPlot:
       width: 14
       depth: 14
+      side: 0
       hallY0: 0
       hallY1: 14
       doorY0: 6
@@ -93,6 +246,43 @@ MonoBehaviour:
       streetSide: 0
       starterDepth: 6
     roomPlotHallShift: -1
+    sidePlots:
+    - plot:
+        width: 10
+        depth: 14
+        side: 3
+        hallY0: 0
+        hallY1: 14
+        doorY0: 0
+        doorY1: 1
+        streetSide: 3
+        starterDepth: 0
+      origin: {x: 11.35, y: -7}
+      hallShift: -1
+    - plot:
+        width: 22
+        depth: 6
+        side: 1
+        hallY0: 0
+        hallY1: 22
+        doorY0: 0
+        doorY1: 1
+        streetSide: 1
+        starterDepth: 0
+      origin: {x: -11, y: -13.35}
+      hallShift: -1
+    - plot:
+        width: 22
+        depth: 6
+        side: 2
+        hallY0: 0
+        hallY1: 22
+        doorY0: 0
+        doorY1: 1
+        streetSide: 2
+        starterDepth: 0
+      origin: {x: -11, y: 7.35}
+      hallShift: -1
   - localityId: suburb
     size: 2
     sceneName: Site_suburb_Large
@@ -102,6 +292,7 @@ MonoBehaviour:
     roomPlot:
       width: 16
       depth: 18
+      side: 0
       hallY0: 0
       hallY1: 18
       doorY0: 8
@@ -109,6 +300,43 @@ MonoBehaviour:
       streetSide: 0
       starterDepth: 7
     roomPlotHallShift: -1
+    sidePlots:
+    - plot:
+        width: 12
+        depth: 18
+        side: 3
+        hallY0: 0
+        hallY1: 18
+        doorY0: 0
+        doorY1: 1
+        streetSide: 3
+        starterDepth: 0
+      origin: {x: 15.35, y: -9}
+      hallShift: -1
+    - plot:
+        width: 30
+        depth: 8
+        side: 1
+        hallY0: 0
+        hallY1: 30
+        doorY0: 0
+        doorY1: 1
+        streetSide: 1
+        starterDepth: 0
+      origin: {x: -15, y: -17.35}
+      hallShift: -1
+    - plot:
+        width: 30
+        depth: 8
+        side: 2
+        hallY0: 0
+        hallY1: 30
+        doorY0: 0
+        doorY1: 1
+        streetSide: 2
+        starterDepth: 0
+      origin: {x: -15, y: 9.35}
+      hallShift: -1
   - localityId: unitown
     size: 0
     sceneName: Site_unitown_Medium
@@ -118,6 +346,7 @@ MonoBehaviour:
     roomPlot:
       width: 14
       depth: 14
+      side: 0
       hallY0: 0
       hallY1: 14
       doorY0: 6
@@ -125,6 +354,43 @@ MonoBehaviour:
       streetSide: 0
       starterDepth: 6
     roomPlotHallShift: -1
+    sidePlots:
+    - plot:
+        width: 10
+        depth: 14
+        side: 3
+        hallY0: 0
+        hallY1: 14
+        doorY0: 0
+        doorY1: 1
+        streetSide: 3
+        starterDepth: 0
+      origin: {x: 11.35, y: -7}
+      hallShift: -1
+    - plot:
+        width: 22
+        depth: 6
+        side: 1
+        hallY0: 0
+        hallY1: 22
+        doorY0: 0
+        doorY1: 1
+        streetSide: 1
+        starterDepth: 0
+      origin: {x: -11, y: -13.35}
+      hallShift: -1
+    - plot:
+        width: 22
+        depth: 6
+        side: 2
+        hallY0: 0
+        hallY1: 22
+        doorY0: 0
+        doorY1: 1
+        streetSide: 2
+        starterDepth: 0
+      origin: {x: -11, y: 7.35}
+      hallShift: -1
   - localityId: unitown
     size: 2
     sceneName: Site_unitown_Large
@@ -134,6 +400,7 @@ MonoBehaviour:
     roomPlot:
       width: 16
       depth: 18
+      side: 0
       hallY0: 0
       hallY1: 18
       doorY0: 8
@@ -141,6 +408,43 @@ MonoBehaviour:
       streetSide: 0
       starterDepth: 7
     roomPlotHallShift: -1
+    sidePlots:
+    - plot:
+        width: 12
+        depth: 18
+        side: 3
+        hallY0: 0
+        hallY1: 18
+        doorY0: 0
+        doorY1: 1
+        streetSide: 3
+        starterDepth: 0
+      origin: {x: 15.35, y: -9}
+      hallShift: -1
+    - plot:
+        width: 30
+        depth: 8
+        side: 1
+        hallY0: 0
+        hallY1: 30
+        doorY0: 0
+        doorY1: 1
+        streetSide: 1
+        starterDepth: 0
+      origin: {x: -15, y: -17.35}
+      hallShift: -1
+    - plot:
+        width: 30
+        depth: 8
+        side: 2
+        hallY0: 0
+        hallY1: 30
+        doorY0: 0
+        doorY1: 1
+        streetSide: 2
+        starterDepth: 0
+      origin: {x: -15, y: 9.35}
+      hallShift: -1
   - localityId: city
     size: 0
     sceneName: Site_city_Medium
@@ -150,6 +454,7 @@ MonoBehaviour:
     roomPlot:
       width: 14
       depth: 14
+      side: 0
       hallY0: 0
       hallY1: 14
       doorY0: 6
@@ -157,6 +462,43 @@ MonoBehaviour:
       streetSide: 0
       starterDepth: 6
     roomPlotHallShift: -1
+    sidePlots:
+    - plot:
+        width: 10
+        depth: 14
+        side: 3
+        hallY0: 0
+        hallY1: 14
+        doorY0: 0
+        doorY1: 1
+        streetSide: 3
+        starterDepth: 0
+      origin: {x: 11.35, y: -7}
+      hallShift: -1
+    - plot:
+        width: 22
+        depth: 6
+        side: 1
+        hallY0: 0
+        hallY1: 22
+        doorY0: 0
+        doorY1: 1
+        streetSide: 1
+        starterDepth: 0
+      origin: {x: -11, y: -13.35}
+      hallShift: -1
+    - plot:
+        width: 22
+        depth: 6
+        side: 2
+        hallY0: 0
+        hallY1: 22
+        doorY0: 0
+        doorY1: 1
+        streetSide: 2
+        starterDepth: 0
+      origin: {x: -11, y: 7.35}
+      hallShift: -1
   - localityId: city
     size: 2
     sceneName: Site_city_Large
@@ -166,6 +508,7 @@ MonoBehaviour:
     roomPlot:
       width: 16
       depth: 18
+      side: 0
       hallY0: 0
       hallY1: 18
       doorY0: 8
@@ -173,3 +516,40 @@ MonoBehaviour:
       streetSide: 0
       starterDepth: 7
     roomPlotHallShift: -1
+    sidePlots:
+    - plot:
+        width: 12
+        depth: 18
+        side: 3
+        hallY0: 0
+        hallY1: 18
+        doorY0: 0
+        doorY1: 1
+        streetSide: 3
+        starterDepth: 0
+      origin: {x: 15.35, y: -9}
+      hallShift: -1
+    - plot:
+        width: 30
+        depth: 8
+        side: 1
+        hallY0: 0
+        hallY1: 30
+        doorY0: 0
+        doorY1: 1
+        streetSide: 1
+        starterDepth: 0
+      origin: {x: -15, y: -17.35}
+      hallShift: -1
+    - plot:
+        width: 30
+        depth: 8
+        side: 2
+        hallY0: 0
+        hallY1: 30
+        doorY0: 0
+        doorY1: 1
+        streetSide: 2
+        starterDepth: 0
+      origin: {x: -15, y: 9.35}
+      hallShift: -1

@@ -8245,6 +8245,7 @@ MonoBehaviour:
     vent: 1
   hallGlassMaterial: {fileID: 2100000, guid: 3cc34647a06920137932a909214a73dc, type: 2}
   hallWindowFrameMaterial: {fileID: 2100000, guid: a46198bbde69ad8d09a484648d28427e, type: 2}
+  hallWindowInsideMaterial: {fileID: 0}
 --- !u!1 &1454189076
 GameObject:
   m_ObjectHideFlags: 0

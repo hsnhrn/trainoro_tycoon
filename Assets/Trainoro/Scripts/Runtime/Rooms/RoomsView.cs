@@ -40,6 +40,8 @@ namespace Trainoro
         [Tooltip("Windows and vent holes of those walls (hall-local centre along the wall, width, sill, head). A window gives way (plain wall) where a room stands against it.")]
         public List<HallWallOpening> hallWallOpenings = new List<HallWallOpening>();
         public Material hallGlassMaterial, hallWindowFrameMaterial;
+        [Tooltip("Optional: the windows' look from inside the hall (else the glass). Sites: a light pane.")]
+        public Material hallWindowInsideMaterial;
 
         /// <summary>DR-048: a window or vent hole in a runtime hall wall.</summary>
         [Serializable]
@@ -305,8 +307,9 @@ namespace Trainoro
             LooseWalls(rooms, owner, doors, windows, b.inside, b.colliders);
 
             var hallStub = new RoomMeshes();
+            var hallDetail = new RoomMeshes(); // reveals and frames: hidden while the camera is outside this wall
             bool ownWall = BuildsHallWall(plot.side);
-            if (ownWall) BuildHallWall(rooms, plot, doors, owner, b.inside, b.closed, hallStub, b.colliders);
+            if (ownWall) BuildHallWall(rooms, plot, doors, owner, b.inside, b.closed, hallStub, hallDetail, b.colliders);
 
             // Door reveals: floor and sides through the hall wall (façade plane → hall inner wall).
             float t = HallWallThickness(plot);
@@ -321,9 +324,20 @@ namespace Trainoro
                 if (t <= 0.01f) continue;
                 var f0 = HallW(plot.side, s - hw, -0.1f, t); var f1 = HallW(plot.side, s + hw, 0.002f, 0f);
                 b.inside.Box(FloorOf(rooms.Find(d.roomId)), Vector3.Min(f0, f1), Vector3.Max(f0, f1));
-                b.inside.Quad(Wall, HallW(plot.side, s - hw, 0f, t), HallW(plot.side, s - hw, 0f, 0f), HallW(plot.side, s - hw, HallDoorTop, 0f), HallW(plot.side, s - hw, HallDoorTop, t), axis);
-                b.inside.Quad(Wall, HallW(plot.side, s + hw, 0f, 0f), HallW(plot.side, s + hw, 0f, t), HallW(plot.side, s + hw, HallDoorTop, t), HallW(plot.side, s + hw, HallDoorTop, 0f), -axis);
-                b.inside.Quad(Wall, HallW(plot.side, s - hw, HallDoorTop, t), HallW(plot.side, s + hw, HallDoorTop, t), HallW(plot.side, s + hw, HallDoorTop, 0f), HallW(plot.side, s - hw, HallDoorTop, 0f), Vector3.down);
+                var dm = ownWall ? hallDetail : b.inside;
+                dm.Quad(Wall, HallW(plot.side, s - hw, 0f, t), HallW(plot.side, s - hw, 0f, 0f), HallW(plot.side, s - hw, HallDoorTop, 0f), HallW(plot.side, s - hw, HallDoorTop, t), axis);
+                dm.Quad(Wall, HallW(plot.side, s + hw, 0f, 0f), HallW(plot.side, s + hw, 0f, t), HallW(plot.side, s + hw, HallDoorTop, t), HallW(plot.side, s + hw, HallDoorTop, 0f), -axis);
+                dm.Quad(Wall, HallW(plot.side, s - hw, HallDoorTop, t), HallW(plot.side, s + hw, HallDoorTop, t), HallW(plot.side, s + hw, HallDoorTop, 0f), HallW(plot.side, s - hw, HallDoorTop, 0f), Vector3.down);
+            }
+            if (ownWall)
+            {
+                var holder = new GameObject("HallWallDetail_" + plot.side).transform;
+                holder.SetParent(b.visual, false);
+                var rs = Keep(hallDetail.Save(holder, "Detail"));
+                if (rs.Count > 0)
+                    holder.gameObject.AddComponent<HallWallDetail>().Init(rs.ToArray(),
+                        transform.TransformPoint(HallW(plot.side, PlotAlong(plot, (plot.hallY0 + plot.hallY1) / 2f), 0f, 0f)),
+                        transform.TransformDirection(n));
             }
 
             // Façade cutaway: this plot's outer walls, one panel per side and material.
@@ -413,7 +427,7 @@ namespace Trainoro
         /// stands in front (shown while it is open and the camera is outside); colliders; door frames.
         /// </summary>
         void BuildHallWall(RoomLayout rooms, RoomPlot plot, List<RoomDoor> doors, Room[,] owner,
-                           RoomMeshes inside, RoomMeshes closed, RoomMeshes stub, Transform colliders)
+                           RoomMeshes inside, RoomMeshes closed, RoomMeshes stub, RoomMeshes detail, Transform colliders)
         {
             float t = HallWallThickness(plot); // façade plane → inner face
             if (t <= 0.01f) return;
@@ -468,10 +482,10 @@ namespace Trainoro
             void Reveal(Gap v, Material mat)
             {
                 float a = v.c - v.w / 2f, c = v.c + v.w / 2f;
-                inside.Quad(mat, W(a, v.bottom, t), W(a, v.bottom, 0f), W(a, v.top, 0f), W(a, v.top, t), axis);
-                inside.Quad(mat, W(c, v.bottom, 0f), W(c, v.bottom, t), W(c, v.top, t), W(c, v.top, 0f), -axis);
-                inside.Quad(mat, W(a, v.bottom, 0f), W(c, v.bottom, 0f), W(c, v.bottom, t), W(a, v.bottom, t), Vector3.up);
-                inside.Quad(mat, W(a, v.top, t), W(c, v.top, t), W(c, v.top, 0f), W(a, v.top, 0f), Vector3.down);
+                detail.Quad(mat, W(a, v.bottom, t), W(a, v.bottom, 0f), W(a, v.top, 0f), W(a, v.top, t), axis);
+                detail.Quad(mat, W(c, v.bottom, 0f), W(c, v.bottom, t), W(c, v.top, t), W(c, v.top, 0f), -axis);
+                detail.Quad(mat, W(a, v.bottom, 0f), W(c, v.bottom, 0f), W(c, v.bottom, t), W(a, v.bottom, t), Vector3.up);
+                detail.Quad(mat, W(a, v.top, t), W(c, v.top, t), W(c, v.top, 0f), W(a, v.top, 0f), Vector3.down);
             }
             foreach (var v in vents)
             {
@@ -486,25 +500,26 @@ namespace Trainoro
                 Reveal(g, hallWallMaterial);
                 float a = g.c - g.w / 2f, c = g.c + g.w / 2f, mid = t * 0.5f;
                 // Glass: seen from the hall (always) and from outside (with the façade, while the wing is closed).
-                inside.Quad(glass, W(a, g.bottom, mid), W(c, g.bottom, mid), W(c, g.top, mid), W(a, g.top, mid), n);
+                inside.Quad(hallWindowInsideMaterial != null ? hallWindowInsideMaterial : glass, W(a, g.bottom, mid), W(c, g.bottom, mid), W(c, g.top, mid), W(a, g.top, mid), n);
                 closed.Quad(glass, W(a, g.bottom, mid), W(c, g.bottom, mid), W(c, g.top, mid), W(a, g.top, mid), -n);
                 if (frame != null)
                 {
-                    var fa = W(a, g.bottom, mid - 0.04f); var fb = W(c, g.bottom + FrameW, mid + 0.04f);
-                    inside.Box(frame, Vector3.Min(fa, fb), Vector3.Max(fa, fb), true);
-                    fa = W(a, g.top - FrameW, mid - 0.04f); fb = W(c, g.top, mid + 0.04f);
-                    inside.Box(frame, Vector3.Min(fa, fb), Vector3.Max(fa, fb), true);
-                    for (float m = a; m < c - 0.01f; m += Mathf.Max(0.5f, (c - a) / Mathf.Max(1, Mathf.RoundToInt((c - a) / 1.2f))))
+                    // Solid bars with the façade (closed wing) and with the hall-side detail (shown from the hall side only).
+                    void Bar(float s0, float y0, float s1, float y1)
                     {
-                        fa = W(m, g.bottom, mid - 0.04f); fb = W(m + FrameW, g.top, mid + 0.04f);
-                        inside.Box(frame, Vector3.Min(fa, fb), Vector3.Max(fa, fb), true);
+                        var fa = W(s0, y0, mid - 0.04f); var fb = W(s1, y1, mid + 0.04f);
+                        closed.Box(frame, Vector3.Min(fa, fb), Vector3.Max(fa, fb), true);
+                        detail.Box(frame, Vector3.Min(fa, fb), Vector3.Max(fa, fb), true);
                     }
-                    fa = W(c - FrameW, g.bottom, mid - 0.04f); fb = W(c, g.top, mid + 0.04f);
-                    inside.Box(frame, Vector3.Min(fa, fb), Vector3.Max(fa, fb), true);
+                    Bar(a, g.bottom, c, g.bottom + FrameW);
+                    Bar(a, g.top - FrameW, c, g.top);
+                    for (float m = a; m < c - 0.01f; m += Mathf.Max(0.5f, (c - a) / Mathf.Max(1, Mathf.RoundToInt((c - a) / 1.2f))))
+                        Bar(m, g.bottom, m + FrameW, g.top);
+                    Bar(c - FrameW, g.bottom, c, g.top);
                 }
             }
             // Door frames (through the wall) on the hall side.
-            foreach (var gp in doorGaps) FrameAround(inside, W, gp, gp.top, -0.01f, t + 0.01f);
+            foreach (var gp in doorGaps) FrameAround(detail, W, gp, gp.top, -0.01f, t + 0.01f);
 
             // Façade face (to the parapet top, past the corners like the other façades) and the low stub where no room is in front.
             float f0 = z0 - t, f1 = z1 + t;

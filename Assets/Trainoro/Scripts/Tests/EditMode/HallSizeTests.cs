@@ -88,6 +88,18 @@ namespace Trainoro.Tests
                     Assert.AreEqual(UnityEngine.Mathf.RoundToInt(floor.y), site.roomPlot.depth, $"{site.sceneName}: plot as deep as the hall");
                     Assert.AreEqual(site.roomPlot.depth, site.roomPlot.hallY1, "the hall's wall runs the plot's whole east edge");
                     Assert.IsEmpty(site.blockedAreas, "no fixed patch in front of the old door");
+                    // DR-048: plots on the other three sides too, each along its whole hall wall.
+                    var sides = site.sidePlots.Select(s => s.plot.side).OrderBy(s => s).ToList();
+                    CollectionAssert.AreEqual(new[] { PlotSide.South, PlotSide.North, PlotSide.East }.OrderBy(s => s).ToList(), sides, $"{site.sceneName}: east, south and north plots");
+                    foreach (var sp in site.sidePlots)
+                    {
+                        Assert.IsTrue(sp.plot.IsValid, $"{site.sceneName} {sp.plot.side} plot");
+                        int along = sp.plot.side == PlotSide.East ? UnityEngine.Mathf.RoundToInt(floor.y) : UnityEngine.Mathf.RoundToInt(floor.x);
+                        Assert.AreEqual(along, sp.plot.hallY1, $"{site.sceneName} {sp.plot.side}: along the whole hall wall");
+                        Assert.AreEqual(-1, sp.hallShift, "plot cell 0 is one 0.5 m cell before the hall grid");
+                    }
+                    var state = site.CreateEmptyState("site_test", _data.Hall);
+                    Assert.AreEqual(4, state.PlotLayouts.Count(), $"{site.sceneName}: a new hall there gets all four plots");
                 }
         }
 
