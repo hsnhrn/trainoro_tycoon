@@ -3,6 +3,7 @@ _Last updated: 2026-11-27_
 
 | ID | Issue | Severity | Status | Notes |
 |---|---|---|---|---|
+| KI-073 | A hall wall the façade cutaway has dropped still casts its sun shadow (with window holes) onto the ground in front of the hall, so the shadow of an invisible wall shows at some sun angles (seen at the village Small site) | Low | open (seen 2026-12-09) | The wall's inner face is hidden from the camera by back-face culling, not switched off, so it still casts a shadow. Possible fix: a shadows-only switch per hall wall driven by the same camera-side test as `HallWallDetail` |
 | KI-001 | No save/load — progress lost on exit | High | fixed 2026-11-27 | CORE-004: autosave daily + pause/quit |
 | KI-002 | HUD uses legacy Text font; not touch-optimized | Low | fixed 2026-12-02 (TextMeshPro, DR-031) | UI-003 |
 | KI-003 | Clicking any hall collider (incl. walls) selects the hall; ground excluded by name check | Low | open | Replace with layer-based selection in M2 |

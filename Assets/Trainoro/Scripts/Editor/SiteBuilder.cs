@@ -128,8 +128,7 @@ namespace Trainoro.EditorTools
                 tile = new Color(0.4f, 0.32f, 0.28f), facade = new Color(1f, 1f, 1f), roof = new Color(1f, 1f, 1f),
                 trim = new Color(0.9f, 0.88f, 0.82f), windowInside = new Color(0.9f, 0.92f, 0.86f), floorSmooth = 0.5f,
                 winLow = 1.6f, winHigh = -0.6f, paneW = 0.9f, paneGap = 1.7f, pitched = true,
-                facadeTex = "T_Land_BrickRed", roofTex = "T_Land_RoofSlate", floorTex = "T_Site_WillowGreen_Floor", tintFloor = true,
-                tiles = (2f, 2f, 2f),
+                tiles = (2f, 2f, 2f), // ART-008: own flint-and-brick façade, small slate, dark pine boards
             },
             // Drill hall: yellow stock brick, slate roof, red sports floor, cream walls, maroon dado, round-the-wall windows.
             "MillbrookDrill" => new SiteTheme
@@ -139,8 +138,7 @@ namespace Trainoro.EditorTools
                 tile = new Color(0.5f, 0.45f, 0.4f), facade = new Color(1f, 1f, 1f), roof = new Color(1f, 1f, 1f),
                 trim = new Color(0.42f, 0.12f, 0.14f), windowInside = new Color(0.86f, 0.9f, 0.94f),
                 winLow = 2.4f, winHigh = -1.2f, paneW = 1.6f, paneGap = 1f, pitched = true,
-                facadeTex = "T_Land_BrickYellow", roofTex = "T_Land_RoofSlate", floorTex = "T_Site_Millbrook_Floor", tintFloor = true,
-                tiles = (2f, 2f, 4f),
+                tiles = (2f, 2f, 4f), // ART-008: own yellow stock brick, Welsh slate, red sports floor
             },
             // Sports arena: pale blue panels, wide glazing, green sports floor, white walls, teal dado.
             "KingsmeadArena" => new SiteTheme
@@ -150,8 +148,7 @@ namespace Trainoro.EditorTools
                 tile = new Color(0.7f, 0.74f, 0.76f), facade = new Color(0.74f, 0.84f, 0.95f), roof = new Color(1f, 1f, 1f),
                 trim = new Color(0.1f, 0.45f, 0.48f), windowInside = new Color(0.82f, 0.92f, 1f),
                 winLow = 2f, winHigh = -0.8f, paneW = 4.2f, paneGap = 0.4f, radiators = false,
-                facadeTex = "T_Land_PanelWhite", roofTex = "T_Site_Kingsmead_Roof", floorTex = "T_Site_Kingsmead_Floor",
-                tintFacade = true, tintFloor = true, tiles = (3f, 4f, 4f),
+                tiles = (3f, 4f, 4f), // ART-008: own pale-blue cladding, membrane with rooflights, green sports floor
             },
             // University sports hall: red brick, high clerestory band, terracotta floor, light grey walls, maroon dado.
             "AshfordHall" => new SiteTheme
@@ -161,8 +158,7 @@ namespace Trainoro.EditorTools
                 tile = new Color(0.45f, 0.42f, 0.42f), facade = new Color(1f, 1f, 1f), roof = new Color(1f, 1f, 1f),
                 trim = new Color(0.38f, 0.1f, 0.14f), windowInside = new Color(0.84f, 0.9f, 0.96f), floorSmooth = 0.55f,
                 winLow = -2.3f, winHigh = -0.6f, paneW = 3f, paneGap = 1f,
-                facadeTex = "T_Land_BrickRed", roofTex = "T_Site_Ashford_Roof", floorTex = "T_Site_Ashford_Floor", tintFloor = true,
-                tiles = (2f, 4f, 2f),
+                tiles = (3f, 4f, 4f), // ART-008: own 1960s brick with concrete bands, felt roof, terracotta floor
             },
             // Tram shed: sooty buff brick, slate roof, tall shed windows, light concrete floor, white-painted brick walls.
             "CentralTramShed" => new SiteTheme
@@ -172,8 +168,7 @@ namespace Trainoro.EditorTools
                 tile = new Color(0.35f, 0.35f, 0.36f), facade = new Color(0.72f, 0.66f, 0.56f), roof = new Color(1f, 1f, 1f),
                 trim = new Color(0.16f, 0.24f, 0.3f), windowInside = new Color(0.8f, 0.86f, 0.9f), floorSmooth = 0.35f,
                 winLow = 1.2f, winHigh = -1f, paneW = 1.7f, paneGap = 1.3f, radiators = false, pitched = true,
-                facadeTex = "T_Land_BrickYellow", roofTex = "T_Land_RoofSlate", floorTex = "T_Site_Central_Floor",
-                tintFacade = true, tintFloor = true, tiles = (2f, 2f, 4f),
+                tiles = (3f, 3f, 4f), // ART-008: own sooty buff brick with blue piers, slate with glazed ridge, floor with old tram rails
             },
             _ => null,
         };

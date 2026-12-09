@@ -1,10 +1,12 @@
-"""Render the ART-006 reviews from Sites.blend. Run serially in Blender background mode.
+"""Render site reviews from Sites.blend. Run serially in Blender background mode.
 
   blender -b Sites.blend --python-exit-code 1 -P render_reviews.py -- all
   blender -b Sites.blend --python-exit-code 1 -P render_reviews.py -- models
   blender -b Sites.blend --python-exit-code 1 -P render_reviews.py -- streets
+  blender -b Sites.blend --python-exit-code 1 -P render_reviews.py -- art008
 """
 import argparse
+from dataclasses import dataclass
 import json
 import math
 from pathlib import Path
@@ -29,6 +31,38 @@ THEMES = {
 }
 CONTEXT = ("Tree_Deciduous_A", "Tree_Deciduous_B", "Hedge_2m", "Car_Saloon", "Car_Hatchback",
            "Bench_Outdoor", "LampPost", "BikeRack")
+
+
+@dataclass(frozen=True)
+class HallSpec:
+    size: tuple
+    windows: tuple
+    wall: tuple
+    dado: tuple
+    trim: tuple
+    pitched: bool = False
+
+
+# SiteSpecs and ThemeFor in SiteBuilder.cs. Windows are sill, head, pane width and gap.
+HALLS = {
+    "WillowChapel": HallSpec((14, 10, 5.5), (1.6, -0.6, 0.9, 1.7), (.78, .84, .74), (.24, .30, .22), (.90, .88, .82), True),
+    "MillbrookDrill": HallSpec((14, 10, 6.5), (2.4, -1.2, 1.6, 1), (.92, .88, .78), (.42, .12, .14), (.42, .12, .14), True),
+    "KingsmeadArena": HallSpec((30, 18, 8), (2, -0.8, 4.2, 0.4), (.95, .96, .96), (.10, .45, .48), (.10, .45, .48)),
+    "AshfordHall": HallSpec((30, 18, 7.5), (-2.3, -0.6, 3, 1), (.86, .86, .84), (.38, .10, .14), (.38, .10, .14)),
+    "CentralTramShed": HallSpec((22, 14, 8), (1.2, -1, 1.7, 1.3), (.90, .90, .88), (.16, .24, .30), (.16, .24, .30), True),
+    "WillowGreen": HallSpec((22, 14, 6), (1.3, 3.1, 1.3, 2), (.90, .87, .77), (.38, .25, .15), (.32, .22, .14), True),
+    "Millbrook": HallSpec((22, 14, 7), (-2.4, -0.8, 2.4, 0.6), (.80, .71, .58), (.13, .27, .20), (.82, .79, .72)),
+    "Kingsmead": HallSpec((22, 14, 7.5), (1.2, -1.2, 3.4, 0.3), (.94, .94, .93), (.42, .56, .66), (.30, .45, .60)),
+    "Ashford": HallSpec((22, 14, 7), (1.6, -0.9, 0.7, 2.3), (.70, .70, .68), (.14, .18, .32), (.85, .65, .15)),
+    "Central": HallSpec((30, 18, 8.5), (2.2, -1, 2, 1.4), (.46, .24, .18), (.12, .12, .13), (.15, .16, .17)),
+}
+LOCAL_PAIRS = {
+    "WillowChapel": "WillowGreen",
+    "MillbrookDrill": "Millbrook",
+    "KingsmeadArena": "Kingsmead",
+    "AshfordHall": "Ashford",
+    "CentralTramShed": "Central",
+}
 
 
 def mat(name, rgb, roughness=0.76, metal=0):
@@ -294,6 +328,119 @@ def hall(stage, theme, originals):
         table(stage, x, y)
 
 
+def art008_hall(stage, theme):
+    spec = HALLS[theme]
+    width, depth, height = spec.size
+    hx, hy = width / 2, depth / 2
+    plinth = theme == "WillowGreen"
+    facade = tile(f"Site_{theme}_Facade{'Plinth' if plinth else ''}")
+    upper = tile("Land_Render") if plinth else facade
+    roof = tile(f"Site_{theme}_Roof")
+    floor = tile(f"Site_{theme}_Floor")
+    glass = tile("Site_WindowFrame")
+    lining = mat(f"{theme} painted wall", spec.wall)
+    dado = mat(f"{theme} wainscot", spec.dado)
+    trim = mat(f"{theme} painted trim", spec.trim, 0.6)
+    patch(stage, "Paved forecourt", tile("Land_Paving"), 0, 0, width + 4, depth + 4, 0.021)
+    box(stage, "Playing floor", floor, 0, 0, 0, width, depth, 0.065)
+
+    def wall(name, start, end, top, along_y, positive):
+        fixed = (hx if along_y else hy) * (1 if positive else -1)
+        inward = -1 if positive else 1
+        length = end - start
+
+        def part(label, material, offset, z, thickness, h):
+            centre = (start + end) / 2
+            across = fixed + offset * inward
+            x, y, w, d = (across, centre, thickness, length) if along_y else (centre, across, length, thickness)
+            box(stage, f"{name} {label}", material, x, y, z, w, d, h)
+
+        base = min(top, 2) if plinth else top
+        part("façade", facade, 0, 0, 0.23, base)
+        if top > base:
+            part("upper render", upper, 0, base, 0.23, top - base)
+        part("interior", lining, 0.123, 0.065, 0.02, top - 0.065)
+        part("dado", dado, 0.137, 0.065, 0.014, min(1.02, top - 0.065))
+        if top < height:
+            part("cut coping", trim, 0, top, 0.29, 0.048)
+
+    low, high, pane_width, gap = spec.windows
+    low = low if low >= 0 else height + low
+    high = high if high >= 0 else height + high
+    count = max(1, math.floor((width - 2 + gap) / (pane_width + gap)))
+    row_width = count * pane_width + (count - 1) * gap
+    first = -row_width / 2 + pane_width / 2
+    full_bays = max(2, count // 3)
+    cut_x = first + (full_bays - 1) * (pane_width + gap) + (pane_width + gap) / 2
+    cut_y = -0.07 * depth
+    wall("Front window bays", -hx, cut_x, height, False, False)
+    wall("Front cut", cut_x, hx, 0.60, False, False)
+    wall("Rear wall", -hx, hx, height, False, True)
+    wall("Far end", -hy, hy, height, True, False)
+    wall("Near end", cut_y, hy, height, True, True)
+    wall("Near end cut", -hy, cut_y, 0.78, True, True)
+
+    def window(x, y):
+        pane(stage, "Glazing and frame", glass, x, y, low, high, pane_width)
+        box(stage, "Window sill", trim, x, y, low - 0.052, pane_width + 0.05, 0.12, 0.052)
+
+    for i in range(count):
+        x = first + i * (pane_width + gap)
+        window(x, hy - 0.147)
+        window(x, hy + 0.131)
+        if i < full_bays:
+            window(x, -hy + 0.147)
+            window(x, -hy - 0.131)
+
+    overhang = 0.28
+    if spec.pitched:
+        eave = hy + overhang
+        rise = depth * 0.32
+        ridge = height + rise
+        end = hx + overhang
+        # Retain the rear slope and a short return across the ridge. Measure V
+        # along each slope from the ridge to align the tram shed texture.
+        for y in (eave, -depth * 0.095):
+            z = ridge - rise * abs(y) / eave
+            slope = math.hypot(y, ridge - z)
+            bands = [(0, 0), (slope, slope)]
+            if theme == "CentralTramShed":
+                # The tile's V=0 strip is a ridge detail. Mirror only the slate
+                # interval farther downhill so the strip appears once.
+                edge, tile_v = 0.28, 3.0
+                bands = [(0, 0), (edge, edge)]
+                direction = 1
+                while bands[-1][0] < slope:
+                    start, v = bands[-1]
+                    length = min(slope - start, tile_v - 2 * edge)
+                    bands.append((start + length, v + direction * length))
+                    direction *= -1
+            winding = (0, 1, 2, 3) if y > 0 else (3, 2, 1, 0)
+            for (s0, v0), (s1, v1) in zip(bands, bands[1:]):
+                y0, y1 = y * s0 / slope, y * s1 / slope
+                z0, z1 = ridge + (z - ridge) * s0 / slope, ridge + (z - ridge) * s1 / slope
+                points = [(-end, y0, z0), (end, y0, z0), (end, y1, z1), (-end, y1, z1)]
+                coords = [(-end, v0), (end, v0), (end, v1), (-end, v1)]
+                mesh(stage, "Roof slope", roof, points, [winding], [[coords[i] for i in winding]])
+            box(stage, "Eave or cut flashing", trim, 0, y, z - 0.075, 2 * end, 0.09, 0.105)
+        for x in (-hx, hx):
+            y = -depth * 0.095 if x < 0 else cut_y
+            z = ridge - rise * abs(y) / eave
+            points = [(x, y, height), (x, hy, height), (x, hy, height + rise * (1 - hy / eave)),
+                      (x, 0, ridge), (x, y, z)]
+            mesh(stage, "Gable", upper, points, [(0, 1, 2, 3, 4)])
+    else:
+        start, end = depth * 0.10, hy + overhang
+        box(stage, "Flat roof sample", roof, 0, (start + end) / 2, height, width + 0.56, end - start, 0.19)
+        box(stage, "Cut roof flashing", trim, 0, start, height - 0.035, width + 0.60, 0.085, 0.24)
+        box(stage, "Rear coping", trim, 0, hy, height + 0.19, width + 0.60, 0.31, 0.09)
+
+    for y in (-0.25 * depth, 0.14 * depth):
+        across = max(2, round(width / 6))
+        for i in range(across):
+            table(stage, width * ((i + 0.5) / across - 0.5), y)
+
+
 def block(stage, name, material, x, y, w, d, height, front_floor, step, tall=1.5):
     box(stage, name, material, x, y, 0, w, d, height)
     frame = mat("Context window shadow metal", (0.27, 0.30, 0.31))
@@ -307,7 +454,7 @@ def block(stage, name, material, x, y, w, d, height, front_floor, step, tall=1.5
     box(stage, "Block coping", frame, x, y, height, w + 0.10, d + 0.10, 0.095)
 
 
-def street(stage, theme, originals):
+def street(stage, theme, originals, hall_theme=None):
     paving = tile("Land_Paving")
     grass = art005_surface("Grass")
     asphalt = art005_surface("Asphalt")
@@ -392,15 +539,34 @@ def street(stage, theme, originals):
             place(stage, originals, "Planter_Tree", x, y, 0.021)
             box(stage, "Planting soil", soil, x, y, 0.286, 1.568, 1.568, 0.172)
             tree(x, y, 0.58, 0.455, alt=True)
-    hall(stage, theme, originals)
+    if hall_theme:
+        # ART-006's scenery uses a 22 × 14 m blockout. Move nearby objects
+        # outward for the wider hall while keeping the existing context meshes.
+        if HALLS[hall_theme].size[0] > 22:
+            for obj in stage.objects:
+                if obj.type != "EMPTY":
+                    continue
+                if abs(obj.location.x) >= 12:
+                    obj.location.x += math.copysign(4.5, obj.location.x)
+                if obj.location.y >= 8:
+                    obj.location.y += 2.5
+                if -9.0 < obj.location.y < -8.5:
+                    obj.location.y -= 2.0
+        art008_hall(stage, hall_theme)
+    else:
+        hall(stage, theme, originals)
 
 
-def street_reviews(originals, themes):
+def load_street_context(originals):
     with bpy.data.libraries.load(str(BASE.parent / "Environment/Environment.blend"), link=False) as (source, target):
         target.collections = [name for name in CONTEXT if name in source.collections]
     for collection in target.collections:
         originals[collection.name] = collection.objects[collection.name]
     assert set(CONTEXT) <= originals.keys(), "Missing ART-005 context models"
+
+
+def street_reviews(originals, themes):
+    load_street_context(originals)
     for theme in themes:
         stage = new_stage(theme, True)
         street(stage, theme, originals)
@@ -416,15 +582,48 @@ def street_reviews(originals, themes):
         clear_stage(stage)
 
 
+def art008_reviews(originals, themes):
+    load_street_context(originals)
+    offset = (13, -13, 18.4)
+    for theme in themes:
+        reference = LOCAL_PAIRS[theme]
+        stage = new_stage(f"{theme} street", True)
+        street(stage, reference, originals, hall_theme=theme)
+        w, d, h = HALLS[theme].size
+        camera(stage, (0.4, 1.8, h * 0.54), offset, max(39, 1.38 * (w + d) / math.sqrt(2)))
+        capture(stage, REVIEW / f"street_{theme}.png")
+        clear_stage(stage)
+
+        stage = new_stage(f"{theme} and {reference}", True)
+        stage.render.resolution_x, stage.render.resolution_y = 1500, 760
+        backdrop = mat("Comparison backdrop", (0.50, 0.52, 0.52))
+        patch(stage, "Comparison ground", backdrop, 0, 0, 150, 150, 0)
+        ref_w, ref_d, ref_h = HALLS[reference].size
+        projections = [(w + d) / math.sqrt(2), (ref_w + ref_d) / math.sqrt(2)]
+        span = sum(projections) + 13
+        for sign, name, other in [(-1, theme, 1), (1, reference, 0)]:
+            old_objects = set(stage.objects)
+            art008_hall(stage, name)
+            shift = sign * (projections[other] / 2 + 2.0) / math.sqrt(2)
+            for obj in set(stage.objects) - old_objects:
+                obj.location.x += shift
+                obj.location.y += shift
+        camera(stage, (0, 0, max(h, ref_h) * 0.53), offset, span)
+        capture(stage, REVIEW / f"compare_{theme}_{reference}.png")
+        clear_stage(stage)
+
+
 if __name__ == "__main__":
     parser = argparse.ArgumentParser()
-    parser.add_argument("mode", choices=("all", "models", "streets"))
+    parser.add_argument("mode", choices=("all", "models", "streets", "art008"))
     parser.add_argument("--names", nargs="+", help="Render selected model or theme names in this mode.")
     args = parser.parse_args(sys.argv[sys.argv.index("--") + 1:])
     originals = {name: bpy.data.objects[name] for name in SPEC}
     if args.names and args.mode == "all":
-        parser.error("--names requires models or streets mode")
+        parser.error("--names requires models, streets or art008 mode")
     if args.mode in ("models", "all"):
         model_reviews(originals, args.names or SPEC)
     if args.mode in ("streets", "all"):
         street_reviews(originals, args.names or THEMES)
+    if args.mode == "art008":
+        art008_reviews(originals, args.names or LOCAL_PAIRS)

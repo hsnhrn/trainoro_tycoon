@@ -629,5 +629,342 @@
     "description": "Light grey 0.6 m paving slabs.",
     "edge_difference_max": 0,
     "file_bytes": 199128
+  },
+  "T_Site_WillowChapel_Facade": {
+    "file": "T_Site_WillowChapel_Facade.png",
+    "pixels": [
+      512,
+      512
+    ],
+    "tile_metres": [
+      2,
+      2
+    ],
+    "unity_texture_scale": [
+      0.5,
+      0.5
+    ],
+    "material": "Site_WillowChapel_Facade",
+    "colour_space": "sRGB",
+    "channels": "RGB",
+    "description": "Knapped flint in lime mortar with red brick quoins and bands.",
+    "edge_difference_max": 0,
+    "file_bytes": 332329
+  },
+  "T_Site_WillowChapel_Roof": {
+    "file": "T_Site_WillowChapel_Roof.png",
+    "pixels": [
+      512,
+      512
+    ],
+    "tile_metres": [
+      2,
+      2
+    ],
+    "unity_texture_scale": [
+      0.5,
+      0.5
+    ],
+    "material": "Site_WillowChapel_Roof",
+    "colour_space": "sRGB",
+    "channels": "RGB",
+    "description": "Small dark slate with muted moss.",
+    "edge_difference_max": 0,
+    "file_bytes": 289239
+  },
+  "T_Site_WillowChapel_Floor": {
+    "file": "T_Site_WillowChapel_Floor.png",
+    "pixels": [
+      512,
+      512
+    ],
+    "tile_metres": [
+      2,
+      2
+    ],
+    "unity_texture_scale": [
+      0.5,
+      0.5
+    ],
+    "material": "Site_WillowChapel_Floor",
+    "colour_space": "sRGB",
+    "channels": "RGB",
+    "description": "Dark old pine in 200 mm boards.",
+    "edge_difference_max": 0,
+    "file_bytes": 99349
+  },
+  "T_Site_MillbrookDrill_Facade": {
+    "file": "T_Site_MillbrookDrill_Facade.png",
+    "pixels": [
+      512,
+      512
+    ],
+    "tile_metres": [
+      2,
+      2
+    ],
+    "unity_texture_scale": [
+      0.5,
+      0.5
+    ],
+    "material": "Site_MillbrookDrill_Facade",
+    "colour_space": "sRGB",
+    "channels": "RGB",
+    "description": "Flemish-bond yellow stock brick with red bands and a stone string course.",
+    "edge_difference_max": 0,
+    "file_bytes": 262832
+  },
+  "T_Site_MillbrookDrill_Roof": {
+    "file": "T_Site_MillbrookDrill_Roof.png",
+    "pixels": [
+      512,
+      512
+    ],
+    "tile_metres": [
+      2,
+      2
+    ],
+    "unity_texture_scale": [
+      0.5,
+      0.5
+    ],
+    "material": "Site_MillbrookDrill_Roof",
+    "colour_space": "sRGB",
+    "channels": "RGB",
+    "description": "Blue-grey Welsh slate in regular courses.",
+    "edge_difference_max": 0,
+    "file_bytes": 290322
+  },
+  "T_Site_MillbrookDrill_Floor": {
+    "file": "T_Site_MillbrookDrill_Floor.png",
+    "pixels": [
+      512,
+      512
+    ],
+    "tile_metres": [
+      4,
+      4
+    ],
+    "unity_texture_scale": [
+      0.25,
+      0.25
+    ],
+    "material": "Site_MillbrookDrill_Floor",
+    "colour_space": "sRGB",
+    "channels": "RGB",
+    "description": "Brick-red sports PVC without court lines.",
+    "edge_difference_max": 0,
+    "file_bytes": 182932
+  },
+  "T_Site_KingsmeadArena_Facade": {
+    "file": "T_Site_KingsmeadArena_Facade.png",
+    "pixels": [
+      512,
+      512
+    ],
+    "tile_metres": [
+      3,
+      3
+    ],
+    "unity_texture_scale": [
+      0.3333333333333333,
+      0.3333333333333333
+    ],
+    "material": "Site_KingsmeadArena_Facade",
+    "colour_space": "sRGB",
+    "channels": "RGB",
+    "description": "Pale blue-white metal cladding in 1 m horizontal courses.",
+    "edge_difference_max": 0,
+    "file_bytes": 197571
+  },
+  "T_Site_KingsmeadArena_Roof": {
+    "file": "T_Site_KingsmeadArena_Roof.png",
+    "pixels": [
+      512,
+      512
+    ],
+    "tile_metres": [
+      4,
+      4
+    ],
+    "unity_texture_scale": [
+      0.25,
+      0.25
+    ],
+    "material": "Site_KingsmeadArena_Roof",
+    "colour_space": "sRGB",
+    "channels": "RGB",
+    "description": "Light single-ply membrane with pale rooflight strips.",
+    "edge_difference_max": 0,
+    "file_bytes": 244971
+  },
+  "T_Site_KingsmeadArena_Floor": {
+    "file": "T_Site_KingsmeadArena_Floor.png",
+    "pixels": [
+      512,
+      512
+    ],
+    "tile_metres": [
+      4,
+      4
+    ],
+    "unity_texture_scale": [
+      0.25,
+      0.25
+    ],
+    "material": "Site_KingsmeadArena_Floor",
+    "colour_space": "sRGB",
+    "channels": "RGB",
+    "description": "Green sports PU without court lines.",
+    "edge_difference_max": 0,
+    "file_bytes": 164781
+  },
+  "T_Site_AshfordHall_Facade": {
+    "file": "T_Site_AshfordHall_Facade.png",
+    "pixels": [
+      512,
+      512
+    ],
+    "tile_metres": [
+      3,
+      3
+    ],
+    "unity_texture_scale": [
+      0.3333333333333333,
+      0.3333333333333333
+    ],
+    "material": "Site_AshfordHall_Facade",
+    "colour_space": "sRGB",
+    "channels": "RGB",
+    "description": "Brown-red stretcher-bond brick with a concrete band at 3 m intervals.",
+    "edge_difference_max": 0,
+    "file_bytes": 287866
+  },
+  "T_Site_AshfordHall_Roof": {
+    "file": "T_Site_AshfordHall_Roof.png",
+    "pixels": [
+      512,
+      512
+    ],
+    "tile_metres": [
+      4,
+      4
+    ],
+    "unity_texture_scale": [
+      0.25,
+      0.25
+    ],
+    "material": "Site_AshfordHall_Roof",
+    "colour_space": "sRGB",
+    "channels": "RGB",
+    "description": "Dark felt with lead-grey upstand seams.",
+    "edge_difference_max": 0,
+    "file_bytes": 263065
+  },
+  "T_Site_AshfordHall_Floor": {
+    "file": "T_Site_AshfordHall_Floor.png",
+    "pixels": [
+      512,
+      512
+    ],
+    "tile_metres": [
+      4,
+      4
+    ],
+    "unity_texture_scale": [
+      0.25,
+      0.25
+    ],
+    "material": "Site_AshfordHall_Floor",
+    "colour_space": "sRGB",
+    "channels": "RGB",
+    "description": "Terracotta sports PVC without court lines.",
+    "edge_difference_max": 0,
+    "file_bytes": 191019
+  },
+  "T_Site_CentralTramShed_Facade": {
+    "file": "T_Site_CentralTramShed_Facade.png",
+    "pixels": [
+      512,
+      512
+    ],
+    "tile_metres": [
+      3,
+      3
+    ],
+    "unity_texture_scale": [
+      0.3333333333333333,
+      0.3333333333333333
+    ],
+    "material": "Site_CentralTramShed_Facade",
+    "colour_space": "sRGB",
+    "channels": "RGB",
+    "description": "Sooty buff brick with blue-brick piers and a stone basal course.",
+    "edge_difference_max": 0,
+    "file_bytes": 289149
+  },
+  "T_Site_CentralTramShed_Roof": {
+    "file": "T_Site_CentralTramShed_Roof.png",
+    "pixels": [
+      512,
+      512
+    ],
+    "tile_metres": [
+      3,
+      3
+    ],
+    "unity_texture_scale": [
+      0.3333333333333333,
+      0.3333333333333333
+    ],
+    "material": "Site_CentralTramShed_Roof",
+    "colour_space": "sRGB",
+    "channels": "RGB",
+    "description": "Slate with a lighter ridge strip centred on V=0.",
+    "edge_difference_max": 0,
+    "file_bytes": 269764
+  },
+  "T_Site_CentralTramShed_Floor": {
+    "file": "T_Site_CentralTramShed_Floor.png",
+    "pixels": [
+      512,
+      512
+    ],
+    "tile_metres": [
+      4,
+      4
+    ],
+    "unity_texture_scale": [
+      0.25,
+      0.25
+    ],
+    "material": "Site_CentralTramShed_Floor",
+    "colour_space": "sRGB",
+    "channels": "RGB",
+    "description": "Light concrete with two filled-in rail traces 1.435 m apart.",
+    "edge_difference_max": 0,
+    "file_bytes": 176715
+  },
+  "T_Site_WillowGreen_FacadePlinth": {
+    "file": "T_Site_WillowGreen_FacadePlinth.png",
+    "pixels": [
+      512,
+      512
+    ],
+    "tile_metres": [
+      2,
+      2
+    ],
+    "unity_texture_scale": [
+      0.5,
+      0.5
+    ],
+    "material": "Site_WillowGreen_FacadePlinth",
+    "colour_space": "sRGB",
+    "channels": "RGB",
+    "description": "Cream render with a 0.354 m stone plinth and no timber panels.",
+    "edge_difference_max": 0,
+    "file_bytes": 230873,
+    "placement": "Register V=0 at ground level and use the tile on the bottom 2 m only."
   }
 }
