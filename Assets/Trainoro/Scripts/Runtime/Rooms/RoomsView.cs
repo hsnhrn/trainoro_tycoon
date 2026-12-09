@@ -901,12 +901,18 @@ namespace Trainoro
                     }
                     break;
                 case RoomRole.GymMachine when room.Purpose == RoomType.Gym:
-                    if (def.id == "room.bike") Visit("Gym_Seat", c - front * 0.25f + Vector3.up * BikeSeatLift, front, c + along * (halfW + gap) - front * 0.25f); // ART-007 saddle 0.25 m behind the centre, 0.85 m high
+                    if (def.id == "room.bike") // ART-007 saddle 0.25 m behind the centre, 0.85 m high
+                        Visit("Gym_Seat", c - front * 0.25f + Vector3.up * BikeSeatLift, front,
+                            c + along * (halfW + gap) - front * 0.25f, c - along * (halfW + gap) - front * 0.25f, c - front * (halfD + gap));
                     else if (def.id == "room.gymmat") Visit("Gym", c, front, c);
-                    else Visit("Gym_Seat", c + front * 0.2f, front, c + along * (halfW + gap) + front * 0.2f);
+                    else // weight bench: either side, else either end (a bench beside a bench or a wall still gets used)
+                        Visit("Gym_Seat", c + front * 0.2f, front,
+                            c + along * (halfW + gap) + front * 0.2f, c - along * (halfW + gap) + front * 0.2f,
+                            c + front * (halfD + gap), c - front * (halfD + gap));
                     break;
                 case RoomRole.TreatmentBed when room.Purpose == RoomType.Physio:
-                    Visit("Physio_Seat", c + front * 0.15f, front, c + front * (halfD + gap));
+                    Visit("Physio_Seat", c + front * 0.15f, front, c + front * (halfD + gap),
+                        c + along * (halfW + gap) + front * 0.15f, c - along * (halfW + gap) + front * 0.15f);
                     break;
                 case RoomRole.OfficeDesk when room.Purpose == RoomType.Office:
                     Visit("Office_Seat", c + front * 0.25f, -front, c + front * (halfD + gap));
@@ -920,12 +926,18 @@ namespace Trainoro
         /// <summary>ART-007 bike saddle (0.85 m) minus the ~0.45 m seat the sitting pose is made for.</summary>
         const float BikeSeatLift = 0.40f;
 
-        void Visit(string name, Vector3 spot, Vector3 facing, Vector3 approach)
+        /// <summary>Marks a visit spot with its walk-up points ("Approach", "Approach_1"…) in order of preference; people
+        /// use the first one they can reach.</summary>
+        void Visit(string name, Vector3 spot, Vector3 facing, params Vector3[] approaches)
         {
             Mark(_visits, name, spot, facing);
-            var a = new GameObject("Approach").transform;
-            a.SetParent(_visits.GetChild(_visits.childCount - 1), false);
-            a.position = _visits.TransformPoint(approach);
+            var marker = _visits.GetChild(_visits.childCount - 1);
+            for (int i = 0; i < approaches.Length; i++)
+            {
+                var a = new GameObject(i == 0 ? "Approach" : $"Approach_{i}").transform;
+                a.SetParent(marker, false);
+                a.position = _visits.TransformPoint(approaches[i]);
+            }
         }
 
         static void Mark(Transform parent, string name, Vector3 at, Vector3 facing)

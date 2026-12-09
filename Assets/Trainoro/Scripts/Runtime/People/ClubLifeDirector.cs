@@ -772,20 +772,59 @@ namespace Trainoro
             _visitSpots.Clear();
             var root = _hall.transform.Find(VisitSpotsPath);
             if (root == null) return;
+            Physics.SyncTransforms(); // the rooms' wall / furniture colliders may be new this frame (line-of-sight test)
             foreach (Transform t in root)
             {
                 var facing = t.forward; facing.y = 0f;
                 if (facing.sqrMagnitude < 0.001f) continue;
                 facing.Normalize();
-                var a = t.Find("Approach");
-                var approach = Snap(a != null ? a.position : t.position);
-                if (!Reachable(approach)) continue;
+                if (!FirstReachableApproach(t, out var approach)) continue;
                 int cut = t.name.IndexOf('_');
                 string kind = cut > 0 ? t.name.Substring(0, cut) : t.name;
                 var lp = t.localPosition; // marker height above the floor = seat lift (bike saddle)
                 var spot = root.TransformPoint(new Vector3(lp.x, 0f, lp.z));
                 _visitSpots.Add(new VisitSpot { kind = kind, approach = approach, spot = spot, facing = facing, sit = t.name.Contains("_Seat"), lift = Mathf.Max(0f, lp.y) });
             }
+        }
+
+        /// <summary>The first walk-up point ("Approach", "Approach_1"…; none = the spot itself) that is on the floor right
+        /// there (not snapped through a wall) and reachable from the door.</summary>
+        bool FirstReachableApproach(Transform marker, out Vector3 approach)
+        {
+            bool any = false;
+            foreach (Transform a in marker)
+            {
+                if (!a.name.StartsWith("Approach")) continue;
+                any = true;
+                if (InSight(marker.position, a.position) && TryApproach(a.position, out approach)) return true;
+            }
+            approach = default;
+            return !any && TryApproach(marker.position, out approach);
+        }
+
+        /// <summary>On the floor right there (not moved round a counter) and reachable from the door.</summary>
+        bool TryApproach(Vector3 at, out Vector3 approach)
+        {
+            approach = Snap(at);
+            var off = approach - at; off.y = 0f;
+            return off.sqrMagnitude < 0.35f * 0.35f && Reachable(approach);
+        }
+
+        static readonly RaycastHit[] _sightHits = new RaycastHit[8];
+
+        /// <summary>Nothing solid (a wall, other furniture) between the spot and its walk-up point, at chest height: a
+        /// point behind a wall can be reachable the long way round, and the person would then sit down through the wall.
+        /// The item's own collider doesn't count (the ray starts inside it); people are ignored.</summary>
+        static bool InSight(Vector3 spot, Vector3 approach)
+        {
+            var from = new Vector3(spot.x, approach.y + 0.9f, spot.z);
+            var d = new Vector3(approach.x - spot.x, 0f, approach.z - spot.z);
+            float len = d.magnitude;
+            if (len < 0.01f) return true;
+            int n = Physics.RaycastNonAlloc(from, d / len, _sightHits, len, ~0, QueryTriggerInteraction.Ignore);
+            for (int i = 0; i < n; i++)
+                if (_sightHits[i].collider.GetComponentInParent<Person>() == null) return false;
+            return true;
         }
 
         /// <summary>
