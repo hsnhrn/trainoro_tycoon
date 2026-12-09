@@ -3,9 +3,10 @@ using UnityEngine;
 namespace Trainoro
 {
     /// <summary>
-    /// DR-048: the runtime hall wall's window reveals, frames and door frames. Like the wall's inner face (which back-face
-    /// culling hides from outside), they only show while the camera is on the hall side of that wall, so a near wall the
-    /// façade cutaway has dropped leaves nothing standing.
+    /// DR-048: the hall side of a runtime hall wall: its inner face, the glass seen from the hall, window reveals, frames
+    /// and door frames. It only shows while the camera is on the hall side of that wall, so a near wall the façade
+    /// cutaway has dropped leaves nothing standing and casts no sun shadow (KI-073; culling alone hid the face but kept
+    /// its shadow).
     /// </summary>
     public sealed class HallWallDetail : MonoBehaviour
     {

@@ -272,6 +272,9 @@ namespace Trainoro.EditorTools
             }
             AddSiteToBuildSettings(s.ScenePath);
             EditorSceneManager.SaveScene(main);
+            // Mat() edits existing materials without marking them dirty: mark every one this build touched, so what the
+            // scene shows is what lands on disk (ART-008 materials were once saved with stale textures).
+            foreach (var m in _mats.Values) if (m != null && AssetDatabase.Contains(m)) EditorUtility.SetDirty(m);
             AssetDatabase.SaveAssets();
             Debug.Log($"[Trainoro] Site {s.SceneName} built ({s.w}×{s.d} m hall). Bake it: Trainoro → Sites → Bake Site Lighting.");
         }
@@ -590,8 +593,11 @@ namespace Trainoro.EditorTools
             ground.AddComponent<BoxCollider>().size = new Vector3(gx1 - gx0, 0.1f, 2f * gz);
 
             // Lamp fittings (the bake's area lights sit just under them).
+            // No shadows: under the roof they never see the sun, and with the roof cut away they would drop
+            // floating sun shadows onto the paving outside (KI-073).
             foreach (var p in HallPanelSpots(s))
-                Box("Lamp", shell, new Vector3(p.x, h - 0.1f, p.z), new Vector3(2.4f, 0.08f, 0.7f), "Metal", false);
+                Box("Lamp", shell, new Vector3(p.x, h - 0.1f, p.z), new Vector3(2.4f, 0.08f, 0.7f), "Metal", false)
+                    .GetComponent<MeshRenderer>().shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
         }
 
         /// <summary>Window panes on a long wall: x range and height range (same for both long walls).</summary>

@@ -480,7 +480,7 @@ namespace Trainoro
                 {
                     var m = mat != null ? mat : hallWallMaterial;
                     float y0 = Mathf.Max(sp.y0, l0), y1 = Mathf.Min(top, l1);
-                    if (y1 > y0 + 0.001f) inside.Quad(m, W(sp.s0, y0, 0f), W(sp.s1, y0, 0f), W(sp.s1, y1, 0f), W(sp.s0, y1, 0f), n);
+                    if (y1 > y0 + 0.001f) detail.Quad(m, W(sp.s0, y0, 0f), W(sp.s1, y0, 0f), W(sp.s1, y1, 0f), W(sp.s0, y1, 0f), n);
                 }
             }
             // Holes (vents, windows): line their sides so the wall reads as thick; a vent's back is the façade.
@@ -496,7 +496,7 @@ namespace Trainoro
             {
                 Reveal(v, hallWallMaterial);
                 float a = v.c - v.w / 2f, c = v.c + v.w / 2f;
-                inside.Quad(Facade, W(a, v.bottom, t), W(c, v.bottom, t), W(c, v.top, t), W(a, v.top, t), n); // back of the hole
+                detail.Quad(Facade, W(a, v.bottom, t), W(c, v.bottom, t), W(c, v.top, t), W(a, v.top, t), n); // back of the hole
             }
             var glass = hallGlassMaterial != null ? hallGlassMaterial : kit.glass;
             var frame = hallWindowFrameMaterial != null ? hallWindowFrameMaterial : Frame;
@@ -505,7 +505,7 @@ namespace Trainoro
                 Reveal(g, hallWallMaterial);
                 float a = g.c - g.w / 2f, c = g.c + g.w / 2f, mid = t * 0.5f;
                 // Glass: seen from the hall (always) and from outside (with the façade, while the wing is closed).
-                inside.Quad(hallWindowInsideMaterial != null ? hallWindowInsideMaterial : glass, W(a, g.bottom, mid), W(c, g.bottom, mid), W(c, g.top, mid), W(a, g.top, mid), n);
+                detail.Quad(hallWindowInsideMaterial != null ? hallWindowInsideMaterial : glass, W(a, g.bottom, mid), W(c, g.bottom, mid), W(c, g.top, mid), W(a, g.top, mid), n);
                 closed.Quad(glass, W(a, g.bottom, mid), W(c, g.bottom, mid), W(c, g.top, mid), W(a, g.top, mid), -n);
                 if (frame != null)
                 {
