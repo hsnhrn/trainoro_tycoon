@@ -34,7 +34,7 @@ namespace Trainoro
             (EquipmentCategory.Separator, "Separators"),
             (EquipmentCategory.Furniture, "Furniture"),
             (EquipmentCategory.Addon, "Court add-ons"), // BUILD-004: pick here, then tap a table
-            (EquipmentCategory.Room, "Club items"),     // ROOM-003: lockers, plants, trophies… on the hall floor
+            (EquipmentCategory.Room, "Room furniture"), // ROOM-003 / DR-045: into a room, or (most items) onto the hall floor
         };
 
         static readonly Color CardBg = new Color(0.14f, 0.17f, 0.23f, 1f);
@@ -67,6 +67,14 @@ namespace Trainoro
         EquipmentCategory _tab = EquipmentCategory.Table;
         bool _shopOpen;
         string _lastBarText;
+        /// <summary>DR-045: where the shop was opened from (EDIT HALL or its ROOMS, with the room), to go back after buying.</summary>
+        Session _returnTo;
+        int _returnRoom;
+        /// <summary>The room the shop was opened for: its Room furniture comes first and a picked item starts there.</summary>
+        int _forRoom;
+
+        /// <summary>The shop is placing a room item (through the rooms editor; on the hall floor build mode places it).</summary>
+        bool RoomShop => _session == Session.Shop && _roomsUi != null && _roomsUi.ShopPlacing;
 
         public bool ShopOpen => _shopOpen;
         public bool Editing => _session == Session.Edit || _session == Session.Rooms;
@@ -97,6 +105,8 @@ namespace Trainoro
             _roomsUi = gameObject.AddComponent<RoomsUI>();
             _roomsUi.Bind(_sim, _hallUi, _build);
             _roomsUi.OnHallShown(_hall);
+            _roomsUi.ShopRequested += OpenShopFor;
+            _build.PointerElsewhere = () => _roomsUi != null && _roomsUi.ShopOwnsPointer();
 
             _build.StateChanged += Refresh;
             _build.Notice += OnNotice;
@@ -151,6 +161,13 @@ namespace Trainoro
         {
             if (open)
             {
+                if (_session != Session.Shop)
+                {
+                    // Opened from EDIT HALL (or its ROOMS): go back there after buying.
+                    _returnTo = _session == Session.Edit || _session == Session.Rooms ? _session : Session.None;
+                    _returnRoom = _session == Session.Rooms && _roomsUi != null ? _roomsUi.SelectedRoomId : 0;
+                    _forRoom = _returnRoom;
+                }
                 LeaveRooms();
                 _refreshing = true; // the restart below raises StateChanged; don't let Refresh end the session meanwhile
                 if (_build.IsActive) _build.SetActive(false); // drop any selection, placing or move
@@ -160,6 +177,37 @@ namespace Trainoro
             }
             _shopOpen = open;
             Refresh();
+        }
+
+        /// <summary>DR-045: the shop on Room furniture for a room (its needs first); back to that room in ROOMS afterwards.</summary>
+        public void OpenShopFor(Room room)
+        {
+            if (room == null) return;
+            SetShopOpen(true);
+            _returnTo = Session.Rooms;
+            _returnRoom = _forRoom = room.Id;
+            SelectTab(EquipmentCategory.Room);
+        }
+
+        /// <summary>The shop session ended (bought, cancelled, closed): back to where it was opened from.</summary>
+        void EndShopSession()
+        {
+            var back = _returnTo;
+            int room = _returnRoom;
+            _returnTo = Session.None;
+            _returnRoom = _forRoom = 0;
+            if (_roomsUi != null && _roomsUi.ShopPlacing) _roomsUi.Close();
+            _session = Session.None;
+            _shopOpen = false;
+            _refreshing = true;
+            if (_build.IsActive) _build.SetActive(false);
+            _refreshing = false;
+            if (back == Session.Edit) StartEdit();
+            else if (back == Session.Rooms)
+            {
+                ToggleRooms();
+                if (_session == Session.Rooms && room != 0) _roomsUi.SelectForFurniture(room);
+            }
         }
 
         /// <summary>EDIT HALL: move / rotate / sell / repaint what is already placed. No shop in this mode.</summary>
@@ -213,6 +261,16 @@ namespace Trainoro
                 Refresh();
                 return;
             }
+            if (def.IsRoomItem && _roomsUi != null && _roomsUi.Available)
+            {
+                // DR-045: into a room (the rooms editor's placer) or, if it may stand there, onto the hall floor.
+                if (!_hall.State.CanBuyRoomItem(def, _sim.Ledger, out string why)) { OnNotice(why); return; }
+                _shopOpen = false;
+                _roomsUi.BeginShopPlace(_hall, def, _forRoom);
+                if (RoomSettings.FitsHallFloor(def)) _build.BeginPlace(def, c);
+                Refresh();
+                return;
+            }
             if (!_hall.State.CanBuy(def, _sim.Ledger, out string reason, c)) { OnNotice(reason); return; }
             _shopOpen = false;
             _build.BeginPlace(def, c);
@@ -230,19 +288,24 @@ namespace Trainoro
         void Refresh()
         {
             if (_bar == null || _refreshing) return;
-            // A shop session ends when placing ends (cancelled / out of money) or the window closes without a pick.
-            if (_session == Session.Shop && !_shopOpen && _build.IsActive && _build.CurrentMode == BuildModeController.Mode.Idle)
+            // A shop session ends when placing ends (cancelled / out of money) or the window closes without a pick; then
+            // back to EDIT HALL if it was opened from there (DR-045). A room-only item keeps build mode idle meanwhile.
+            if (_session == Session.Shop && !_shopOpen)
             {
-                _session = Session.None;
-                _refreshing = true;
-                _build.SetActive(false);
-                _refreshing = false;
+                bool placing = _build.IsActive && _build.CurrentMode != BuildModeController.Mode.Idle
+                               || _build.IsActive && _roomsUi != null && _roomsUi.ShopPlacing && !_roomsUi.ShopHallFloor;
+                if (!placing)
+                {
+                    bool back = _returnTo != Session.None;
+                    EndShopSession();
+                    if (back) return; // StartEdit / ToggleRooms refreshed
+                }
             }
             bool rooms = _session == Session.Rooms;
             bool active = _build.IsActive;
             if (!active && !rooms) { _shopOpen = false; _session = Session.None; }
             bool editing = _session == Session.Edit || rooms;
-            _shopButton.SetActive(!_shopOpen && !rooms);
+            _shopButton.SetActive(!_shopOpen); // DR-045: also in EDIT HALL (both views): buying is always here
             _editButton.SetActive(!_shopOpen && !editing);
             _doneButton.SetActive(editing);
             _roomsButton.SetActive(editing && _roomsUi != null && _roomsUi.Available);
@@ -261,6 +324,16 @@ namespace Trainoro
         void RefreshCards()
         {
             var f = _hall.State;
+            // DR-045: opened for a room, what its name plate needs comes first.
+            var forRoom = _forRoom != 0 ? f.FindRoom(_forRoom) : null;
+            var rules = f.RoomRules;
+            for (int k = 0; k < _cards.Count; k++) _cards[k].go.transform.SetSiblingIndex(k);
+            if (forRoom != null && rules != null)
+            {
+                int first = 0;
+                foreach (var c in _cards)
+                    if (c.def.IsRoomItem && RoomsUI.Suits(rules, forRoom.Purpose, c.def)) c.go.transform.SetSiblingIndex(first++);
+            }
             foreach (var c in _cards)
             {
                 var d = c.def;
@@ -269,10 +342,17 @@ namespace Trainoro
                 if (!visible) continue;
                 int colour = Mathf.Max(0, c.colorIndex);
                 string reason;
-                bool can = d.IsAddon ? f.CanFitAddonSomewhere(d, _sim.Ledger, out reason) : f.CanBuy(d, _sim.Ledger, out reason, colour);
+                bool can = d.IsAddon ? f.CanFitAddonSomewhere(d, _sim.Ledger, out reason)
+                         : d.IsRoomItem ? f.CanBuyRoomItem(d, _sim.Ledger, out reason)
+                         : f.CanBuy(d, _sim.Ledger, out reason, colour);
                 c.group.alpha = can ? 1f : 0.55f;
                 c.price.text = $"${d.PriceFor(colour):N0}";
                 c.stats.text = CardStats(d, f);
+                if (forRoom != null && d.IsRoomItem && RoomsUI.Suits(rules, forRoom.Purpose, d))
+                {
+                    string title = f.LayoutOf(forRoom.Id)?.Title(forRoom) ?? "room";
+                    c.stats.text = $"<color=#{Hex(Positive)}>For {title}</color>  " + c.stats.text;
+                }
                 c.lockText.text = can ? "" : reason;
             }
             for (int i = 0; i < Tabs.Length; i++)
@@ -288,6 +368,7 @@ namespace Trainoro
             if (d.IsAddon) return $"+{d.trainingBonus * 100f:0}% training on its court · comfort +{d.comfort:0.#}\none per table: tap a table to fit it";
             if (d.IsRoomItem && d.roomRole == RoomRole.Locker)
                 return $"{size} · {d.roomUnits} lockers\nfull value only with a changing room";
+            if (d.IsRoomItem && !RoomSettings.FitsHallFloor(d)) return $"{size}\ngoes inside a room";
             var parts = new List<string>();
             if (d.comfort > 0) parts.Add($"comfort +{d.comfort:0.#}");
             if (d.waitingPlaces > 0) parts.Add($"{d.waitingPlaces} waiting places");
@@ -302,10 +383,13 @@ namespace Trainoro
             bool line = placing && def.category == EquipmentCategory.Separator;
             bool idleSel = mode == BuildModeController.Mode.Idle && _build.Selected != null;
 
-            SetActive(_rotateBtn, (placing && !line) || idleSel || mode == BuildModeController.Mode.Moving);
-            SetActive(_placeBtn, _build.TouchPlacing);
-            if (_build.TouchPlacing) _placeImage.color = _build.GhostValid ? PlaceGreen : ButtonDark;
-            SetActive(_cancelBtn, (placing && !line) || mode == BuildModeController.Mode.Fitting);
+            bool roomShop = RoomShop;
+            bool roomOwns = roomShop && _roomsUi.ShopOwnsPointer();
+            SetActive(_rotateBtn, (placing && !line) || idleSel || mode == BuildModeController.Mode.Moving || roomShop);
+            bool touchPlace = _build.TouchPlacing || roomShop && PointerInput.TouchMode;
+            SetActive(_placeBtn, touchPlace);
+            if (touchPlace) _placeImage.color = (roomOwns ? _roomsUi.ShopSpotValid : _build.GhostValid) ? PlaceGreen : ButtonDark;
+            SetActive(_cancelBtn, (placing && !line) || mode == BuildModeController.Mode.Fitting || roomShop);
             SetActive(_doneLineBtn, line);
             SetActive(_sellBtn, idleSel);
             SetActive(_barSwatchRow, idleSel && _build.Selected.Definition.IsColorable);
@@ -332,6 +416,7 @@ namespace Trainoro
         string BarText()
         {
             bool touch = PointerInput.TouchMode;
+            if (RoomShop && (_roomsUi.ShopOwnsPointer() || _build.CurrentMode != BuildModeController.Mode.Placing)) return _roomsUi.ShopBarText();
             string bad = _build.InvalidReason != null
                 ? $"\n<color=#{Hex(Negative)}>{_build.InvalidReason}</color>" : "";
             var def = _build.GhostDefinition;
@@ -343,6 +428,7 @@ namespace Trainoro
                     return $"<b>{def.displayName}</b> ${def.price}: {(touch ? "drag a finger" : "click-drag")} along the floor to draw a line";
                 case BuildModeController.Mode.Placing when def != null:
                     string what = def.IsColorable ? $"{def.displayName} ({def.ColorName(_build.SelectedColor)})" : def.displayName;
+                    if (def.IsRoomItem) what += "</b> → on the hall floor<b>"; // DR-045: or point into a room
                     return touch
                         ? $"<b>{what}</b> ${def.PriceFor(_build.SelectedColor):N0}: touch the floor to move it, then Place.{SpaceHint(def)}{bad}"
                         : $"<b>{what}</b> ${def.PriceFor(_build.SelectedColor):N0}: click to place · R rotate · right-click / Esc to stop.{SpaceHint(def)}{bad}";
@@ -461,12 +547,24 @@ namespace Trainoro
                 _addonButtons.Add((def, go, go.GetComponent<Image>(), label));
                 go.SetActive(false);
             }
-            _rotateBtn = BarButton(rt, "Rotate", "Rotate", ButtonDark, () => _build.Rotate(), 150, out _);
-            var place = Btn("Place", rt, "Place", 24, PlaceGreen, () => _build.ConfirmPlacement(), out _);
+            _rotateBtn = BarButton(rt, "Rotate", "Rotate", ButtonDark, () =>
+            {
+                if (RoomShop) _roomsUi.ShopRotate();
+                if (_build.GhostDefinition != null || _build.Selected != null) _build.Rotate();
+            }, 150, out _);
+            var place = Btn("Place", rt, "Place", 24, PlaceGreen, () =>
+            {
+                if (RoomShop && _roomsUi.ShopOwnsPointer()) _roomsUi.ShopConfirm();
+                else _build.ConfirmPlacement();
+            }, out _);
             Size(place.gameObject, 170, 88);
             _placeBtn = place.gameObject;
             _placeImage = place.GetComponent<Image>();
-            _cancelBtn = BarButton(rt, "Cancel", "Cancel", ButtonDark, () => _build.Cancel(), 150, out _, Sfx.UiBack);
+            _cancelBtn = BarButton(rt, "Cancel", "Cancel", ButtonDark, () =>
+            {
+                if (RoomShop) { _roomsUi.Close(); if (_build.CurrentMode != BuildModeController.Mode.Placing) { Refresh(); return; } }
+                _build.Cancel();
+            }, 150, out _, Sfx.UiBack);
             _doneLineBtn = BarButton(rt, "DoneLine", "Done", Accent, () => _build.Cancel(), 150, out _);
             _sellBtn = BarButton(rt, "Sell", "Sell", SellRed, () => _build.SellSelected(), 190, out _sellLabel);
         }
@@ -533,7 +631,8 @@ namespace Trainoro
             // ROOM-003: room items that may stand on the hall floor (the room furniture list of the hall's definition).
             var shopItems = new List<EquipmentDefinition>(_catalog.items);
             var roomRules = _hall.State.Definition.rooms;
-            if (roomRules != null) foreach (var d in roomRules.HallFloorItems()) if (!shopItems.Contains(d)) shopItems.Add(d);
+            // DR-045: every room item is sold here; those that may stand on the hall floor can go there too.
+            if (roomRules != null && roomRules.furniture != null) foreach (var d in roomRules.furniture) if (d != null && !shopItems.Contains(d)) shopItems.Add(d);
             foreach (var d in shopItems)
             {
                 if (d == null) continue;

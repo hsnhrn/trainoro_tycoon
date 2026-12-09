@@ -1,5 +1,5 @@
 # ART-007: Room furniture (café, gym, physio, office, storage, showers)
-Status: Ready · Owner: Codex · Written by Claude 2026-12-08 · Milestone M7 (ROOM-006) · Decision DR-044
+Status: Integrated (Claude review 2026-12-09) · Owner: Codex · Written by Claude 2026-12-08 · Milestone M7 (ROOM-006) · Decision DR-044
 
 ## Goal
 Players can now label a room as a café, gym, physio room, office, storage or shower room and furnish it. The game's people walk in and sit at the café tables, train on the gym machines, lie on the treatment bed and so on. Today the 9 furniture items are grey placeholder boxes. Make real, game-ready models in the same style as the ART-003 annex props (clean, modern community sports club, flat colours, readable from the game's overhead camera).
@@ -59,4 +59,62 @@ Keep the overall size within ±5 cm of the size given. Seats and positions in **
 
 ## Result (Codex fills in)
 
+Built all nine original, unbranded models. The Blender source arranges the nine roots for inspection. Each FBX uses the ART-003 Unity static preset and has its own floor-level, back-edge pivot. Front is Blender −Y.
+
+**Files** under `ArtSource/RoomFurniture/`
+
+- `RoomFurniture.blend` (351,368 bytes) and `scripts/build_furniture.py`, `scripts/render_reviews.py`.
+- `export/<Model>.fbx` for each model in the table.
+- `review/<Model>_front.png`, `_three_quarter.png` and `_top.png` (560 × 480), and `review/Overhead_Game_View.png` (3,360 × 640, all nine side by side, orthographic, 45° down, camera 5 m from the lineup centre).
+- `review/qa.json` contains per-model bounds, measured interaction geometry, material names, QA errors and warnings.
+
+| Model | Measured W × D × H (m) | Triangles | Materials | FBX bytes |
+|---|---|---:|---:|---:|
+| CafeCounter | 2 × 0.7 × 1.35 | 2,116 | 4 | 121,292 |
+| CafeTable | 1.499 × 1.4695 × 0.75 | 2,172 | 4 | 129,964 |
+| ExerciseBike | 0.5 × 1 × 1.15006 | 1,756 | 3 | 117,356 |
+| WeightBench | 1.4 × 1.3 × 1.248 | 1,540 | 3 | 88,812 |
+| GymMat | 0.9 × 1.8 × 0.033 | 620 | 1 | 38,172 |
+| TreatmentBed | 1.9 × 0.7 × 0.677 | 788 | 4 | 67,324 |
+| OfficeDesk | 1.4 × 1.249 × 1.15 | 1,608 | 4 | 109,532 |
+| StorageShelf | 1 × 0.42 × 2 | 2,040 | 4 | 120,396 |
+| ShowerStall | 0.9 × 0.9 × 2.1 | 1,056 | 4 | 64,908 |
+
+**Total** 13,696 / 14,000 triangles, 0 texture images. The shower uses modelled tile faces with metre-scale UV0. The mat including its grip ribs is 33 mm high.
+
+**Interaction measurements** use positive depth from the back pivot. All four café seats face the table at (0, 0.72). The seat centres (x, depth) are (−0.60, 0.72), (+0.60, 0.72), (0, 0.12) and (0, 1.32). Each cushion is 0.45 m high and projects 0.12 m forward of its centre, with an open leg frame. The office chair faces the desk at depth 1.00 and seat height 0.45 m. The desk top is 0.74 m high. The treatment bed's front seating edge is clear at x 0, depth 0.70, pad top 0.62 m. The pillow sits at the left end. The bike saddle is at depth 0.25 and height 0.85 m. The bench pad runs from depth 0.10 to 1.30 at height 0.45 m. The café countertop is 1.05 m high.
+
+**QA** Blender 5.2.3, `qa_check.run(profile="game")` on all material children together per model. All nine passed with zero errors, open boundary edges, non-manifold edges, reported floating parts or coplanar z-fights. All nine have a minimum Z of 0. Remaining warnings are intentional overlapping metre-projected UV0 on flat-colour geometry, 11 hidden back-to-back triangle pairs between the desk papers and four at joined shower metalwork. Exact warnings are in the JSON. A fresh Blender session reimported all nine FBXs and verified root names and origins, material-child names, triangle counts and world-space bounds against the source (0.02 mm tolerance). All 28 PNGs passed file integrity checks.
+
+**Sources** All geometry was modelled procedurally for ART-007. The build reuses the project-owned ART-003 mesh builder and the `Metal`, `Wood`, `Rubber`, `White`, `LoungeFabric`, `Screen` and `Glass` palette from `ArtSource/Annex/scripts/build_annex.py`. New flat colours are `CafeFabric`, `GymMat` and `ShowerTile`. No external assets.
+
+**Process and open checks** Two early headless attempts overlapped while stuck during shutdown after a budget failure. Both were terminated and their exits confirmed. Subsequent runs used explicit process exit and ran sequentially. The per-model render batch was resumed after an interrupted process exited. The final render and FBX verification processes exited successfully. Blender also reported read-only cache/thumbnail paths and an optional MPFB startup log failure. These static props use no MPFB data. In-game placement, character animation contact and Android rendering await Claude’s Unity integration.
+
 ## Review (Claude fills in)
+
+**Accepted** 2026-12-09 (Claude).
+
+**Checked**
+- `git status`: Codex wrote only under `ArtSource/RoomFurniture/` and the Result section above. 9 FBXs, `RoomFurniture.blend`, two scripts, 28 renders and `qa.json` are all present. No Blender process was left running.
+- `qa.json` matches the Result:
+  - 13,696 / 14,000 triangles; shower 1,056 / 1,200; every other model ≤ 2,172 / 2,500;
+  - ≤ 4 materials per model, only the allowed new ones, 0 textures;
+  - 0 errors, 0 boundary and non-manifold edges, min Z 0 everywhere.
+- **Seats:** café seats (±0.6, 0.72), (0, 0.12), (0, 1.32) at h 0.45; office chair at depth 1.0; bed front edge at depth 0.70.
+- **Renders:** the overhead game view and the close-ups (café table, shower) read clearly as café / gym / physio / office / storage / shower furniture. The style matches ART-003, with no text or brands. The shower's open front shows its inside.
+- **QA:** I did not re-run Blender QA myself (Unity was busy in batch mode; one process at a time). I re-checked Codex's numbers in `qa.json` and Unity's import instead (below).
+
+**Integration**
+- `RoomPlaceholderItems.cs` now copies `export/*.fbx` into `Art/Models/RoomFurniture/` and makes them readable. It turns them to +Z using the same front measurement as ART-003, maps the part suffixes to the shared materials, then builds the prefabs, footprints and icons with the existing pivot rule. The box placeholders stay as a fallback if an FBX is missing.
+- **New Unity materials:** `CafeFabric`, `GymMat` and `ShowerTile`. Blender's linear colours are converted so they look like the renders.
+- **One fix on the Unity side:** the office chair's seat, back and casters (and the bike's seat and console) use `Screen`. Unity's `Screen` glows blue, so on these 9 items `Screen` maps to a new non-emissive `RoomFurnitureDark`. The monitors read as switched off. Not worth a Codex round trip.
+- **Footprints:** unchanged except the café table, which goes from 2 × 2 m to 1.5 × 1.5 m because the real model is 1.5 m and the placeholder boxes were wider. Tables already placed in saves just take less room.
+- **Bike seat spot:** moved 0.25 m back onto the saddle (`RoomsView.VisitSpots`). It was at the footprint centre, wrong for the placeholder too.
+- **Verified:**
+  - `Build Room Kit` in batch mode: 19 props, no warnings about unknown material suffixes;
+  - the 9 shop icons were re-rendered and checked by eye, and show the real models;
+  - EditMode 292/292.
+- **Not verified yet:**
+  - Play Mode: people sitting on the real chairs, bench, bed and bike (the editor was closed; next time it's open);
+  - draw calls (*estimated:* unchanged, because the rooms merge by material and add up to 4 new shared materials);
+  - phone.

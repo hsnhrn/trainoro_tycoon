@@ -126,7 +126,7 @@ namespace Trainoro.EditorTools
                 finally { Object.DestroyImmediate(root); }
             }
 
-            BuildPlaceholderItems(kit, furniture); // ROOM-006: café, gym, physio, office, storage, showers (until ART-007)
+            BuildPlaceholderItems(kit, furniture, toPlusZ); // ROOM-006: café, gym, physio, office, storage, showers (ART-007 models)
 
             // The hall definition: shells + purposes (ROOM-002) and the furniture list.
             var hallDef = AssetDatabase.LoadAssetAtPath<FacilityDefinition>(DefinitionPath);

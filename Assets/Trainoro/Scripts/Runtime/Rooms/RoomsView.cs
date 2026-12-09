@@ -901,7 +901,7 @@ namespace Trainoro
                     }
                     break;
                 case RoomRole.GymMachine when room.Purpose == RoomType.Gym:
-                    if (def.id == "room.bike") Visit("Gym_Seat", c, front, c + along * (halfW + gap));
+                    if (def.id == "room.bike") Visit("Gym_Seat", c - front * 0.25f, front, c + along * (halfW + gap) - front * 0.25f); // ART-007 saddle 0.25 m behind the centre
                     else if (def.id == "room.gymmat") Visit("Gym", c, front, c);
                     else Visit("Gym_Seat", c + front * 0.2f, front, c + along * (halfW + gap) + front * 0.2f);
                     break;

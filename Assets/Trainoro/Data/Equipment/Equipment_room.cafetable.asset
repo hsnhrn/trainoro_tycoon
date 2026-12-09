@@ -18,7 +18,7 @@ MonoBehaviour:
   category: 4
   price: 300
   sellRefund: 0.5
-  footprint: {x: 4, y: 4}
+  footprint: {x: 3, y: 3}
   zoneOptimal: {x: 0, y: 0}
   zoneMedium: {x: 0, y: 0}
   zoneSmall: {x: 0, y: 0}

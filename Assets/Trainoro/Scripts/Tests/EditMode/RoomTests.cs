@@ -1009,6 +1009,9 @@ namespace Trainoro.Tests
             var sim = Sim(f);
             Assert.IsFalse(f.CanBuy(_data.Desk, sim.Ledger, out string why), "a reception desk belongs in a reception");
             StringAssert.Contains("room", why);
+            // DR-045: the shop still sells it; it is placed into a room.
+            Assert.IsTrue(f.CanBuyRoomItem(_data.Desk, sim.Ledger, out why), why);
+            Assert.IsFalse(f.CanBuyRoomItem(_data.Bench, sim.Ledger, out _), "hall equipment is not a room item");
             CollectionAssert.DoesNotContain(Settings.HallFloorItems().ToList(), _data.Desk);
             CollectionAssert.Contains(Settings.HallFloorItems().ToList(), _data.Locker);
 

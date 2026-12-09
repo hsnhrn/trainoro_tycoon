@@ -460,3 +460,18 @@ _2026-11-30_ · **Context:** the capsule people (DR-014) are replaced by the MPF
   - People are visual only: `RoomsView.Furnish` marks spots on furniture in working rooms, and `ClubLifeDirector` sends members, visitors, squad and coaches there by chance (`RoomVisitSettings`). Money and effects come from the simulation, not from who walked in.
   - The furniture is placeholder boxes (`Editor/RoomPlaceholderItems.cs`) until Codex delivers ART-007.
 - **Trade-offs:** a café can earn ~$240 a day when full, kept below a busy hall's table income; to be tuned after the user plays. Visits don't feed back into the numbers (simpler, and the numbers stay the same at any frame rate).
+
+## DR-045: Everything is bought in the SHOP; EDIT HALL only changes what is there
+- **Date:** 2026-12-09 · **Status:** accepted (built 2026-12-09; Play Mode checked by script).
+- **Context:** the user picked a room item in SHOP → Club items and pointed it into a room. It said "Doesn't fit inside the hall", because that shop only placed on the hall floor. Room furniture was bought in a second place (EDIT HALL → ROOMS → Furniture). The user: "edit hall only edits the hall like making walls, floors… moving the furniture… buying any equipment it should come from shop… add a shop link from edit hall".
+- **Decision:**
+  - **SHOP sells everything,** including every room item (tab "Room furniture"). A picked room item goes where you point:
+    - inside a room (plot or hall floor), on the room's grid (the rooms editor's placer, `RoomsUI.Shop.cs`, without its panels);
+    - on the open hall floor (build mode), if the item may stand there (`RoomSettings.FitsHallFloor`).
+    - One owner a frame: `RoomsUI.ShopOwnsPointer()`; `BuildModeController.PointerElsewhere` hides its ghost meanwhile. `FacilityState.CanBuyRoomItem` locks the cards (level, money).
+  - **EDIT HALL** moves, turns, sells and repaints. ROOMS → Furniture lists the room's items and has **Buy furniture for this room**, which opens the shop with what the room needs first. The SHOP button shows in both EDIT HALL views. After buying (or Cancel), the game goes back to the EDIT HALL view and room it came from.
+  - The name plate's "Next: buy a café counter" opens the shop for that room.
+  - In ROOMS, a tap on furniture in any room selects it from any tool (user, after trying it), switching to the Furniture tool with Move / Rotate / Sell.
+  - **Walls, doors, windows and floors still cost money in ROOMS:** they are building work, not shop items.
+- **Trade-offs:** two placers share the pointer during a room-item purchase. On touch, the owner follows where the finger last was down. The hall ghost and the room ghost rotate separately.
+

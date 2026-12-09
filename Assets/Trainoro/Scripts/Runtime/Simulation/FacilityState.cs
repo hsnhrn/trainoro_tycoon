@@ -394,7 +394,7 @@ namespace Trainoro.Simulation
         public bool CanBuy(EquipmentDefinition def, Ledger ledger, out string reason, int colorIndex = 0)
         {
             if (def == null) { reason = "No item"; return false; }
-            if (def.IsRoomItem && !RoomSettings.FitsHallFloor(def)) { reason = "This goes in a room (EDIT HALL → ROOMS)"; return false; }
+            if (def.IsRoomItem && !RoomSettings.FitsHallFloor(def)) { reason = "This goes inside a room"; return false; }
             if (Level < def.minHallLevel) { reason = $"Requires hall level {def.minHallLevel}"; return false; }
             int price = def.PriceFor(colorIndex);
             if (ledger == null || !ledger.CanAfford(price))
@@ -402,6 +402,19 @@ namespace Trainoro.Simulation
                 reason = $"Need ${price - (ledger?.Money ?? 0):N0} more";
                 return false;
             }
+            reason = null;
+            return true;
+        }
+
+        /// <summary>
+        /// DR-045: can the SHOP sell this room item at all (hall level, money)? Where it goes (a room, or the hall floor if it
+        /// may stand there) is checked when it is placed.
+        /// </summary>
+        public bool CanBuyRoomItem(EquipmentDefinition def, Ledger ledger, out string reason)
+        {
+            if (def == null || !def.IsRoomItem) { reason = "Not a room item"; return false; }
+            if (Level < def.minHallLevel) { reason = $"Requires hall level {def.minHallLevel}"; return false; }
+            if (ledger == null || !ledger.CanAfford(def.price)) { reason = $"Need ${def.price - (ledger?.Money ?? 0):N0} more"; return false; }
             reason = null;
             return true;
         }

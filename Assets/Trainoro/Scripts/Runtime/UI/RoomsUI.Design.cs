@@ -49,6 +49,7 @@ namespace Trainoro
             int k = (int)_doorKind;
             k = k * 31 + (_pick != null ? _pick.GetHashCode() : 0);
             k = k * 31 + (_platePicked ? (int)_platePurpose + 1 : 0);
+            k = k * 31 + (_selItem != null ? _selItem.Id : 0);
             return k;
         }
 
@@ -159,7 +160,7 @@ namespace Trainoro
                     if (o != null) { _pickedOpening = o; _hasSpot = false; ClubAudio.Ui(Sfx.UiClick); break; }
                     _pickedOpening = null;
                     _hasSpot = NearestWall(WallAim(_ray, local), Kind, out _spotX, out _spotY, out _spotV);
-                    if (!_hasSpot) { Select(RoomAt(cell)); break; }
+                    if (!_hasSpot) { if (!SelectItemAt(local, cell)) Select(RoomAt(cell)); break; }
                     if (!PointerInput.TouchMode) ConfirmDesign(); // mouse: a click fits it (touch: Place)
                     break;
                 }
@@ -176,7 +177,7 @@ namespace Trainoro
                     break;
                 }
                 default:
-                    Select(RoomAt(cell));
+                    if (!SelectItemAt(local, cell)) Select(RoomAt(cell));
                     break;
             }
         }
@@ -360,9 +361,9 @@ namespace Trainoro
                         bool needsItem = status.Problems.Exists(p => p.StartsWith("Needs "));
                         if (needsItem)
                         {
-                            // Next step: furnish it. The items it needs are listed first.
-                            Toast($"This room is now a {def.displayName}. Next: add {RoomLayout.RoleName(def.requiredRole, true)} so people can use it");
-                            PickTool(Tool.Furniture);
+                            // Next step: furnish it. The shop opens with the items it needs first (DR-045).
+                            Toast($"This room is now a {def.displayName}. Next: buy {RoomLayout.RoleName(def.requiredRole, true)} so people can use it");
+                            RequestShop(_selected);
                         }
                         else Toast($"This room is now a {def.displayName}. Still missing: {string.Join(", ", status.Problems)}");
                     }
@@ -456,7 +457,7 @@ namespace Trainoro
         {
             // Desktop: a picked item follows the mouse (into whichever built room it points at); doors / windows preview
             // on the wall under the mouse.
-            if (!_dragging && !PointerInput.TouchMode && Mouse.current != null)
+            if (!_shop && !_dragging && !PointerInput.TouchMode && Mouse.current != null)
             {
                 var pos = Mouse.current.position.ReadValue();
                 var cam = Camera.main;
@@ -624,7 +625,7 @@ namespace Trainoro
         string SelectedStatus() => _selected != null ? $"\n<size=18>{RoomLine(_selected)}: {StatusLine(_selected)}</size>" : $"<size=18>{ClubProblemsText()}</size>";
 
         /// <summary>ROOM-006: the item is what a room with this name plate needs or counts (showers also in a changing room).</summary>
-        static bool Suits(RoomSettings rules, RoomType purpose, EquipmentDefinition d)
+        internal static bool Suits(RoomSettings rules, RoomType purpose, EquipmentDefinition d)
         {
             var def = rules.Find(purpose);
             if (def == null || def.shell) return false;
@@ -690,21 +691,25 @@ namespace Trainoro
                     Swatches();
                     break;
                 case Tool.Furniture:
-                    if (!RoomHint("furnish it")) break;
-                    if (!_selected.IsBuilt) { _hint.text = $"{LayoutFor(_selected).Title(_selected)} is still being built."; break; }
-                    _hint.text = $"Pick an item, {(PointerInput.TouchMode ? "drag it" : "point")} into {LayoutFor(_selected).Title(_selected)}, then Place. Furniture in front of a door blocks it.";
-                    // ROOM-006: what this room's name plate needs comes first, marked.
-                    for (int pass = 0; pass < 2; pass++)
-                        foreach (var d in rules.furniture)
-                        {
-                            if (d == null || Suits(rules, _selected.Purpose, d) != (pass == 0)) continue;
-                            var def = d;
-                            bool locked = f.Level < d.minHallLevel || d.price > _sim.Ledger.Money;
-                            string suits = pass == 0 ? $"  <color=#{Hex(Positive)}>for this {LayoutFor(_selected).Title(_selected)}</color>" : "";
-                            Card($"<b>{d.displayName}</b>  <color=#{Hex(Gold)}>${d.price:N0}</color><size=18>{UnitsText(d)}{suits}\n<color=#{Hex(Muted)}>{d.description}</color></size>",
-                                 _pick == d && !_movingItem, locked, () => PickItem(def));
-                        }
+                {
+                    if (!RoomHint("see its furniture")) break;
+                    string title = LayoutFor(_selected).Title(_selected);
+                    if (!_selected.IsBuilt) { _hint.text = $"{title} is still being built."; break; }
+                    // DR-045: buying is in the SHOP; here placed items are moved, turned or sold.
+                    _hint.text = $"{tap} an item to move, turn or sell it. New furniture comes from the SHOP. Furniture in front of a door blocks it.";
+                    var room = _selected;
+                    Card($"<b>Buy furniture for {title}</b>\n<size=18><color=#{Hex(Muted)}>Opens the SHOP on Room furniture, with what this room needs first.</color></size>",
+                         false, false, () => RequestShop(room));
+                    if (_selected.Furniture.Items.Count == 0) { Label("Nothing in it yet"); break; }
+                    Label("In this room");
+                    foreach (var i in _selected.Furniture.Items)
+                    {
+                        var item = i;
+                        Card($"<b>{i.Definition.displayName}</b><size=18>{UnitsText(i.Definition)}  <color=#{Hex(Muted)}>sells for ${i.Definition.SellValueFor(i.ColorIndex):N0}</color></size>",
+                             _selItem == i, false, () => { _selItem = item; _movingItem = false; _pick = null; _listDirty = true; });
+                    }
                     break;
+                }
                 case Tool.Plate:
                     if (!RoomHint("put up its name plate")) break;
                     _hint.text = "Pick what this room is for, then press Make it… below. Its furniture decides how well it works.";

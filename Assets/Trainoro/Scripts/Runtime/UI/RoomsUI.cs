@@ -15,7 +15,7 @@ namespace Trainoro
     ///   room to see it or Demolish it;
     /// • <b>Doors</b> / <b>Windows</b>: tap a wall to put one there (Place), tap one to remove it;
     /// • <b>Floor &amp; walls</b>: tap a room, pick its floor and wall colour;
-    /// • <b>Furniture</b>: tap a room, pick an item, drag it into place, Rotate, Place; tap an item to move, turn or sell it;
+    /// • <b>Furniture</b>: tap a room, tap an item to move, turn or sell it; new furniture comes from the SHOP (DR-045);
     /// • <b>Name plate</b>: tap a room, pick what it is and give it a name. The plate is what makes it a changing room…
     /// The bar shows what a room is missing. The camera goes over the plot (roofs open); two fingers / right mouse move it.
     /// Runtime-built prototype UI like <see cref="BuildUI"/>. Design tools: RoomsUI.Design.cs.
@@ -141,6 +141,7 @@ namespace Trainoro
             _rooms = _hall.GetComponent<RoomsView>();
             if (_canvasRoot == null) BuildCanvas();
             IsOpen = AnyOpen = true;
+            _shop = false;
             _canvasRoot.SetActive(true);
             if (_hallUi != null) _hallUi.HidePanel();
             _sim.Ledger.MoneyChanged -= OnMoney;
@@ -155,6 +156,8 @@ namespace Trainoro
         {
             if (!IsOpen) return;
             IsOpen = AnyOpen = false;
+            _shop = _shopHallFloor = false;
+            _dragging = _press = false;
             _sim.Ledger.MoneyChanged -= OnMoney;
             _plot?.Hide();
             _outline?.Hide();
@@ -221,6 +224,28 @@ namespace Trainoro
             if (room != null) ClubAudio.Ui(Sfx.UiClick);
             if (room != null && _tool == Tool.Furniture) FocusRoom(room);
             Refresh();
+        }
+
+        /// <summary>
+        /// UI-004: a tap on furniture in any room selects it (Furniture tool) for Move / Rotate / Sell, whatever tool is
+        /// on. False when there is no item there.
+        /// </summary>
+        bool SelectItemAt(Vector3 local, Vector2Int cell)
+        {
+            var room = RoomAt(cell);
+            if (room == null || !room.IsBuilt) return false;
+            var item = ItemAt(room, local);
+            if (item == null) return false;
+            if (_tool != Tool.Furniture) { _tool = Tool.Furniture; ClearDesign(); }
+            _mode = Mode.Browse;
+            _hasRun = false;
+            _selected = room;
+            _selItem = item;
+            _pick = null;
+            _movingItem = false;
+            ClubAudio.Ui(Sfx.UiClick);
+            Refresh();
+            return true;
         }
 
         void StartMove()
@@ -291,6 +316,7 @@ namespace Trainoro
         {
             if (!IsOpen) return;
             if (!Available) { Close(); return; }
+            if (_shop) { ShopUpdate(); return; } // DR-045: placing an item bought in the shop
             if (_selected != null)
             {
                 // ROOM-004: a wall change can give the room a new shape (a new object, same id) or close it away.
@@ -359,7 +385,7 @@ namespace Trainoro
                     _press = false;
                     if ((ptr.position - _pressPos).magnitude <= PointerInput.DragThreshold && hasLocal)
                     {
-                        if (_tool == Tool.Build) { if (_mode == Mode.Browse) Select(RoomAt(cell)); }
+                        if (_tool == Tool.Build) { if (_mode == Mode.Browse && !SelectItemAt(local, cell)) Select(RoomAt(cell)); }
                         else DesignTap(local, cell);
                     }
                 }
@@ -534,7 +560,7 @@ namespace Trainoro
                         return $"{RoomLine(_selected)} · upkeep ${Upkeep(Def(RoomType.Room), _selected.Area)}/day\n<size=18>{StatusLine(_selected)}{DemolishNote()}</size>";
                     var rooms = f.Rooms;
                     int count = rooms.Rooms.Count, inHall = f.HallRooms != null ? f.HallRooms.Rooms.Count : 0;
-                    return $"<b>Rooms</b>: pick Build walls on the left and draw walls on the plot or the hall floor; a closed space becomes a room. {(touch ? "Tap" : "Click")} a room to see it.\n" +
+                    return $"<b>Rooms</b>: pick Build walls on the left and draw walls on the plot or the hall floor; a closed space becomes a room. {(touch ? "Tap" : "Click")} a room to see it, or its furniture to move, turn or sell it.\n" +
                            $"<size=18>{count + inHall} room{(count + inHall == 1 ? "" : "s")}{(inHall > 0 ? $" ({inHall} in the hall)" : "")} · room upkeep ${f.RoomUpkeep}/day{(rooms.IncludedUpkeep > 0 ? " (starter rooms included in the hall's)" : "")}{ClubProblemsText()}</size>";
             }
         }
@@ -652,7 +678,7 @@ namespace Trainoro
         void BuildList()
         {
             var r = _hall.State.RoomRules;
-            _hint.text = "Draw walls: any space they close off becomes a room. Then give it doors, a floor, furniture and a name plate.";
+            _hint.text = $"Draw walls: any space they close off becomes a room. Then give it doors, a floor, furniture (SHOP) and a name plate. {(PointerInput.TouchMode ? "Tap" : "Click")} furniture in a room to move, turn or sell it.";
             Card($"<b>Build walls</b>  <color=#{Hex(Gold)}>${r.wallPricePerM}/m</color>\n" +
                  $"<size=18><color=#{Hex(Muted)}>Straight along the 1 m grid; {r.wallMetresPerDay:0.#} m a day. A closed space of {r.minRoomArea} m² or more is a room: its floor costs ${r.floorPricePerM2}/m². The hall's own walls count.</color></size>",
                  _mode == Mode.Draw, false, () => PickWallMode(Mode.Draw));

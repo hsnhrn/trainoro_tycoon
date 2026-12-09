@@ -6,12 +6,17 @@ using UnityEngine;
 namespace Trainoro.EditorTools
 {
     /// <summary>
-    /// ROOM-006: placeholder furniture for the café, gym, physio room, office, storage and shower room, built from boxes
-    /// at real sizes (front = +Z, back against the footprint's back edge) until Codex delivers the models (ART-007).
+    /// ROOM-006: furniture for the café, gym, physio room, office, storage and shower room (front = +Z, back against the
+    /// footprint's back edge). Uses the ART-007 models from ArtSource/RoomFurniture when present, else boxes at real sizes.
     /// </summary>
     public static partial class TrainingHallBuilder
     {
         const string PlaceholderMeshFolder = "Assets/Trainoro/Art/Meshes/RoomPlaceholders";
+        const string RoomFurnitureSource = "ArtSource/RoomFurniture/export";
+        const string RoomFurnitureFolder = "Assets/Trainoro/Art/Models/RoomFurniture";
+
+        /// <summary>ART-007 material suffixes: the shared ART-003 palette plus three new flat colours (Blender's linear values).</summary>
+        static readonly string[] RoomFurnitureMaterialKeys = { "CafeFabric", "GymMat", "ShowerTile", "LoungeFabric", "Screen", "White", "Rubber", "Metal", "Glass", "Wood" };
 
         struct PBox
         {
@@ -88,29 +93,19 @@ namespace Trainoro.EditorTools
             { "Tile", (new Color(0.86f, 0.9f, 0.92f), 0.7f, 0f) },
         };
 
-        /// <summary>Builds the placeholder props and their equipment (added to <paramref name="furniture"/> and the kit).</summary>
-        static void BuildPlaceholderItems(RoomKit kit, List<EquipmentDefinition> furniture)
+        /// <summary>Builds the ROOM-006 props and their equipment (added to <paramref name="furniture"/> and the kit).</summary>
+        static void BuildPlaceholderItems(RoomKit kit, List<EquipmentDefinition> furniture, Quaternion toPlusZ)
         {
             EnsureFolder(PlaceholderMeshFolder);
+            ImportRoomFurniture();
             foreach (var it in PlaceholderItems)
             {
                 var root = new GameObject(it.model);
                 try
                 {
-                    var byMat = new Dictionary<string, List<PBox>>();
-                    foreach (var b in it.boxes)
-                    {
-                        if (!byMat.TryGetValue(b.mat, out var l)) byMat[b.mat] = l = new List<PBox>();
-                        l.Add(b);
-                    }
-                    foreach (var kv in byMat)
-                    {
-                        var (colour, smooth, metal) = PlaceholderMats[kv.Key];
-                        var go = new GameObject(kv.Key);
-                        go.transform.SetParent(root.transform, false);
-                        go.AddComponent<MeshFilter>().sharedMesh = SaveBoxMesh($"{it.model}_{kv.Key}", kv.Value);
-                        go.AddComponent<MeshRenderer>().sharedMaterial = Mat($"RoomPH_{kv.Key}", colour, smooth, metal);
-                    }
+                    var model = AssetDatabase.LoadAssetAtPath<GameObject>($"{RoomFurnitureFolder}/{it.model}.fbx");
+                    if (model != null) PlaceRoomFurniture(model, root.transform, toPlusZ, it.model);
+                    else BuildBoxes(root, it.model, it.boxes);
                     var bounds = Measure(root);
                     var fp = new Vector2Int(Mathf.Max(1, Mathf.CeilToInt(bounds.size.x / HallLayout.CellSize - 0.1f)),
                                             Mathf.Max(1, Mathf.CeilToInt(bounds.size.z / HallLayout.CellSize - 0.1f)));
@@ -128,6 +123,74 @@ namespace Trainoro.EditorTools
                     furniture.Add(def);
                 }
                 finally { Object.DestroyImmediate(root); }
+            }
+        }
+
+        /// <summary>Copies the ART-007 FBXs into the project (only when newer) and makes them readable (merged at runtime).</summary>
+        static void ImportRoomFurniture()
+        {
+            if (!System.IO.Directory.Exists(RoomFurnitureSource)) return;
+            EnsureFolder(RoomFurnitureFolder);
+            foreach (var it in PlaceholderItems)
+            {
+                string src = $"{RoomFurnitureSource}/{it.model}.fbx", dst = $"{RoomFurnitureFolder}/{it.model}.fbx";
+                if (!System.IO.File.Exists(src)) continue;
+                if (!System.IO.File.Exists(dst) || System.IO.File.GetLastWriteTimeUtc(dst) < System.IO.File.GetLastWriteTimeUtc(src))
+                    System.IO.File.Copy(src, dst, true);
+            }
+            AssetDatabase.Refresh();
+            foreach (var it in PlaceholderItems) MakeReadable($"{RoomFurnitureFolder}/{it.model}.fbx");
+        }
+
+        /// <summary>One ART-007 model under <paramref name="parent"/>, turned to face +Z, parts on the shared materials.</summary>
+        static void PlaceRoomFurniture(GameObject model, Transform parent, Quaternion toPlusZ, string name)
+        {
+            var inst = (GameObject)Object.Instantiate(model, parent);
+            inst.name = name;
+            inst.transform.localPosition = Vector3.zero;
+            inst.transform.localRotation = toPlusZ;
+            foreach (var r in inst.GetComponentsInChildren<MeshRenderer>(true))
+            {
+                string key = null;
+                foreach (var k in RoomFurnitureMaterialKeys) if (r.name.EndsWith("_" + k)) { key = k; break; }
+                if (key != null) r.sharedMaterial = RoomFurnitureMaterial(key);
+                else Debug.LogWarning($"[Trainoro] Room furniture {name}: part '{r.name}' has no known material suffix.");
+            }
+        }
+
+        static Material RoomFurnitureMaterial(string key)
+        {
+            // ART-007 uses "Screen" for dark upholstery too (office chair): no glow, the screens read as switched off.
+            if (key == "Screen") key = "RoomFurnitureDark";
+            if (_mats.TryGetValue(key, out var m) && m != null) return m;
+            // New ART-007 colours: Blender's linear values, converted so they look like the review renders.
+            switch (key)
+            {
+                case "CafeFabric": m = Mat("CafeFabric", new Color(0.54f, 0.199f, 0.101f).gamma, 0.15f); break;
+                case "GymMat": m = Mat("GymMat", new Color(0.038f, 0.169f, 0.181f).gamma, 0.2f); break;
+                case "RoomFurnitureDark": m = Mat("RoomFurnitureDark", new Color(0.05f, 0.08f, 0.12f).gamma, 0.5f); break;
+                case "ShowerTile": m = Mat("ShowerTile", new Color(0.69f, 0.81f, 0.80f).gamma, 0.7f); break;
+                default: m = Mat("RoomPH_Light", new Color(0.9f, 0.9f, 0.88f), 0.4f); Debug.LogWarning($"[Trainoro] Room furniture: no material '{key}'."); break;
+            }
+            return _mats[key] = m;
+        }
+
+        /// <summary>The placeholder: one child per material, boxes merged into one mesh each.</summary>
+        static void BuildBoxes(GameObject root, string model, PBox[] boxes)
+        {
+            var byMat = new Dictionary<string, List<PBox>>();
+            foreach (var b in boxes)
+            {
+                if (!byMat.TryGetValue(b.mat, out var l)) byMat[b.mat] = l = new List<PBox>();
+                l.Add(b);
+            }
+            foreach (var kv in byMat)
+            {
+                var (colour, smooth, metal) = PlaceholderMats[kv.Key];
+                var go = new GameObject(kv.Key);
+                go.transform.SetParent(root.transform, false);
+                go.AddComponent<MeshFilter>().sharedMesh = SaveBoxMesh($"{model}_{kv.Key}", kv.Value);
+                go.AddComponent<MeshRenderer>().sharedMaterial = Mat($"RoomPH_{kv.Key}", colour, smooth, metal);
             }
         }
 

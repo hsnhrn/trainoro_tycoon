@@ -405,7 +405,7 @@ namespace Trainoro.Simulation
                     break;
                 case HappinessCause.Changing:
                     best.advice = b.hasChangingRoom
-                        ? $"Not enough lockers: {b.lockers} for {b.lockersNeeded} members at busy times. Add locker banks (EDIT HALL → ROOMS)"
+                        ? $"Not enough lockers: {b.lockers} for {b.lockersNeeded} members at busy times. Add locker banks (SHOP → Room furniture)"
                         : b.hallLockers > 0
                             ? "Lockers in the hall, but nowhere to change: build a changing room (EDIT HALL → ROOMS)"
                             : "No changing room that works: a room named Changing room, with lockers and a door (EDIT HALL → ROOMS)";

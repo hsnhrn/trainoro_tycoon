@@ -154,13 +154,16 @@ The tournament hall comes in ROOM-001 step 6.
 - The NavMesh is re-baked after each change. The rooms aren't baked: they get realtime sun and probes.
 
 ## UI: EDIT HALL → ROOMS
-- The **tool strip** (left): Build · Doors · Windows · Floor & walls · Furniture · Name plate.
+- The **tool strip** (left): Build · Doors · Windows · Floor & walls · Furniture · Name plate. A **SHOP** button (top right) opens the shop from here.
   - **Walls** (ROOM-004): pick **Build walls** or **Take walls down** (E switches) and drag along a grid line; the run snaps to its longer axis. The ghost is green or red with the reason, and the bar shows metres, price, build days and what it does ("closes 1 new room · +18 m² floor $540", "1 room opens up", "2 items sold", "1 door or window removed"). With a mouse, releasing builds; on touch, drag then Build / Take down. Tap a room for Demolish.
   - **Doors / Windows:** pick Hall door, Door or Street door, then tap a wall. The snap goes to the nearest real wall within 0.6 m, and a ghost shows green or red with the reason and price. With a mouse the click fits it; on touch, Place. Tap a placed one to Remove it.
   - **Floor & walls:** tap a room; floor cards show their price, and there are 8 colour swatches.
-  - **Furniture:** tap a room (the camera goes to it) and pick an item.
-    - **Mouse:** the item follows the pointer into any built room, and a click places it. R rotates; right click or Esc stops. Drag a placed item to move it (it snaps back with the reason if the spot is wrong). Click it for Rotate or Sell.
-    - **Touch:** drag, then Place. The item stays picked so you can place another.
+  - **Any tool:** a tap on furniture in a room selects it (the Furniture tool comes on) for Move / Rotate / Sell.
+  - **Furniture** (DR-045: no buying here): tap a room (the camera goes to it). Its items are listed; tap one (or the item in the room) to Move, Rotate or Sell it, or drag it to move it (it snaps back with the reason if the spot is wrong). **Buy furniture for this room** opens the SHOP on Room furniture, with what the room's name plate needs first; afterwards the game comes back here.
+- **Buying furniture (SHOP → Room furniture, DR-045):** pick an item, then point into any built room (plot or hall floor) or, for items that may stand there, onto the open hall floor. The bar says where it goes ("→ into Café", "→ on the hall floor").
+  - **Mouse:** the item follows the pointer and a click places it. R rotates; right click or Esc stops.
+  - **Touch:** drag, then Place. The item stays picked so you can place another; Cancel stops.
+  - Room-only items (reception desk, notice board) only go into rooms.
   - **Name plate:** tap a room, pick the purpose (locked ones say why), type a name, then Put up.
 - The **bar** shows the room's name, size and state: "Works · 4 lockers here · all changing rooms 16 · 14 needed", or what it's missing. With nothing selected, it lists the club-wide warnings.
 - **Desktop:** Esc cancels, Enter confirms, Del removes / sells / demolishes, R rotates, E switches build / take down.

@@ -98,6 +98,14 @@ namespace Trainoro
         bool _fitPress;                 // Fitting: press on the world, fit on release unless it became a camera pan
         Vector2 _fitPressPos;
 
+        /// <summary>
+        /// DR-045: true while another placer owns the pointer (the SHOP placing a room item into a room). Build mode then
+        /// hides its ghost and ignores presses; keys (Esc, R) still work.
+        /// </summary>
+        public System.Func<bool> PointerElsewhere;
+
+        bool Elsewhere => PointerElsewhere != null && PointerElsewhere();
+
         public void Bind(ClubSimulation simulation, TrainingHallView hall)
         {
             _sim = simulation;
@@ -259,7 +267,7 @@ namespace Trainoro
             if (GhostDefinition == null) return;
             _rotation = (_rotation + 1) % 4;
             _grabOffset = Vector2Int.zero; // the footprint changed: centre the ghost on the pointer again
-            if (TouchPlacing && _ghosts.Count > 0) EvaluateGhostAt(_ghosts[0], _cell); // ghost stays where it is
+            if (TouchPlacing && _ghosts.Count > 0 && _hasCell && !Elsewhere) EvaluateGhostAt(_ghosts[0], _cell); // ghost stays where it is
             else _hasCell = false;
         }
 
@@ -344,6 +352,13 @@ namespace Trainoro
                 }
             }
             if (ptr.touchCount >= 2 && !_dragMove && !_dragging) { _pressPending = false; _ghostDrag = false; return; } // camera gesture
+            if (Elsewhere)
+            {
+                foreach (var g in _ghosts) ShowGhost(g, false);
+                _hasCell = false; _ghostDrag = false; _pressPending = false; _emptyPress = false;
+                InvalidReason = null; GhostTier = SpaceTier.None; GhostDowngrades = 0;
+                return;
+            }
 
             var cam = Camera.main;
             if (cam == null) return;
