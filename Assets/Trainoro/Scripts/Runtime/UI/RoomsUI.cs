@@ -77,33 +77,58 @@ namespace Trainoro
         /// <summary>The hall shown has a plot to build rooms on.</summary>
         public bool Available => _hall != null && _hall.State != null && _hall.State.Rooms != null && _hall.GetComponent<RoomsView>() != null;
 
-        /// <summary>The zone being edited: the plot beside the hall, or (ROOM-003) the hall floor.</summary>
-        RoomLayout Layout => _inHall && _hall.State.HallRooms != null ? _hall.State.HallRooms : _hall.State.Rooms;
+        /// <summary>The zone being edited: a plot beside the hall (DR-048: on any of its free sides), or (ROOM-003) the hall floor.</summary>
+        RoomLayout Layout => _zone != null && _hall.State.LayoutOf(_zone.IdBase + 1) == _zone ? _zone : _hall.State.Rooms;
 
-        bool _inHall;
+        RoomLayout _zone;
+        bool _inHall => Layout.Plot.inHall;
+        /// <summary>Tells layouts apart in the UI's change keys (west 0, hall floor 1, east 2…).</summary>
+        int ZoneKey => Layout.IdBase / RoomLayout.HallIdBase;
 
-        void SetZone(bool inHall)
+        void SetZone(RoomLayout zone)
         {
-            if (inHall && _hall.State.HallRooms == null) inHall = false;
-            if (_inHall == inHall && _rooms != null && _rooms.Zone == Layout) return;
-            _inHall = inHall;
+            if (zone == null) zone = _hall.State.Rooms;
+            if (_zone == zone && _rooms != null && _rooms.Zone == Layout) return;
+            _zone = zone;
             if (_rooms != null) _rooms.Zone = Layout;
             if (_selected == null) _listDirty = true; // a selected room's list doesn't depend on where the pointer is
         }
 
+        void SetZone(bool inHall) => SetZone(inHall && _hall.State.HallRooms != null ? _hall.State.HallRooms : _hall.State.Rooms);
+
         /// <summary>The layout a room belongs to (plot or hall floor), whatever zone the pointer is over.</summary>
         RoomLayout LayoutFor(Room room) => room != null && _hall != null && _hall.State != null ? _hall.State.LayoutOf(room.Id) ?? Layout : Layout;
 
-        static bool InHall(Room room) => room != null && room.Id > RoomLayout.HallIdBase;
+        /// <summary>The layout a room is in (null: the west plot).</summary>
+        RoomLayout ZoneOf(Room room) => room != null ? _hall.State.LayoutOf(room.Id) ?? _hall.State.Rooms : _hall.State.Rooms;
 
-        /// <summary>The hall floor (inside the hall's walls; the strip along the plot wall counts as the plot, where its hall
-        /// doors are).</summary>
-        bool ZoneAt(Vector3 local)
+        /// <summary>Over the hall floor (inside the hall's walls; the strip along a plot's wall counts as that plot, where
+        /// its hall doors are)?</summary>
+        bool OverHall(Vector3 local)
         {
             var v = _hall;
             float x0 = v.gridOrigin.x - 0.5f, z0 = v.gridOrigin.z - 0.5f;
             float x1 = v.gridOrigin.x + v.gridSize.x * HallLayout.CellSize + 0.5f, z1 = v.gridOrigin.z + v.gridSize.y * HallLayout.CellSize + 0.5f;
-            return local.x > x0 + 0.3f && local.x < x1 && local.z > z0 && local.z < z1;
+            float m(PlotSide s) => _hall.State.PlotOn(s) != null ? 0.3f : 0f;
+            return local.x > x0 + m(PlotSide.West) && local.x < x1 - m(PlotSide.East) && local.z > z0 + m(PlotSide.South) && local.z < z1 - m(PlotSide.North);
+        }
+
+        /// <summary>The zone under a hall-local point: the hall floor, else the plot it is on (or nearest to).</summary>
+        RoomLayout ZoneAt(Vector3 local)
+        {
+            var f = _hall.State;
+            if (f.HallRooms != null && OverHall(local)) return f.HallRooms;
+            RoomLayout best = f.Rooms;
+            float bestD = float.MaxValue;
+            foreach (var p in f.PlotLayouts)
+            {
+                var o = _hall.PlotOriginOf(p.Plot.side);
+                float dx = Mathf.Max(0f, Mathf.Max(o.x - local.x, local.x - (o.x + p.Plot.width)));
+                float dz = Mathf.Max(0f, Mathf.Max(o.y - local.z, local.z - (o.y + p.Plot.depth)));
+                float d = dx * dx + dz * dz;
+                if (d < bestD) { bestD = d; best = p; }
+            }
+            return best;
         }
 
         /// <summary>While a rectangle or an item is being dragged / moved the zone stays put.</summary>
@@ -147,7 +172,7 @@ namespace Trainoro
             _sim.Ledger.MoneyChanged -= OnMoney;
             _sim.Ledger.MoneyChanged += OnMoney;
             _tool = Tool.Build;
-            SetZone(false);
+            SetZone(_hall.State.Rooms);
             ToBrowse(null);
             FocusPlot();
         }
@@ -261,7 +286,7 @@ namespace Trainoro
             if (!Evaluate(out string reason)) { Fail(reason); return; }
             var plan = _evalPlan;
             int before = Layout.Rooms.Count;
-            if (!f.TryApplyWalls(plan, _inHall, _sim.Ledger, out reason)) { Fail(reason); return; }
+            if (!f.TryApplyWalls(plan, Layout, _sim.Ledger, out reason)) { Fail(reason); return; }
             ClubAudio.Ui(Sfx.UiCash);
             Toast(WallToast(plan));
             _hasRun = false;
@@ -324,7 +349,7 @@ namespace Trainoro
                 if (now == null) { _selected = null; ClearDesign(); _listDirty = true; }
                 else if (now != _selected) { _selected = now; _selItem = null; _listDirty = true; }
             }
-            if (_selected != null) SetZone(InHall(_selected));
+            if (_selected != null) SetZone(ZoneOf(_selected));
             var kb = Keyboard.current;
             bool typing = _nameInput != null && _nameInput.isFocused;
             if (kb != null && !typing)
@@ -486,7 +511,7 @@ namespace Trainoro
         bool Evaluate(out string reason)
         {
             var f = _hall.State;
-            var key = (_mode, _runA, _runB, _hasRun, Layout.Version * 2 + (_inHall ? 1 : 0), _sim.Ledger.Money);
+            var key = (_mode, _runA, _runB, _hasRun, Layout.Version * 8 + ZoneKey, _sim.Ledger.Money);
             if (!_evalKey.Equals(key))
             {
                 _evalKey = key;
@@ -495,7 +520,7 @@ namespace Trainoro
                 _evalOk = false;
                 if (_hasRun && _mode != Mode.Browse)
                 {
-                    _evalPlan = f.PlanWalls(_runA.x, _runA.y, _runB.x, _runB.y, _mode == Mode.Erase, _inHall);
+                    _evalPlan = f.PlanWalls(Layout, _runA.x, _runA.y, _runB.x, _runB.y, _mode == Mode.Erase);
                     _evalOk = f.CanApplyWalls(_evalPlan, _sim.Ledger, out _evalReason);
                 }
             }
@@ -527,7 +552,9 @@ namespace Trainoro
                 Layout.RoomsOf(o, out var a, out _);
                 if (a == _selected) hallDoors++;
             }
-            return hallDoors > 0 && !_inHall && Layout.HallDoorCount == hallDoors ? $" · <color=#{Hex(Warning)}>it has the only hall door</color>" : "";
+            int clubHallDoors = 0;
+            foreach (var p in _hall.State.PlotLayouts) clubHallDoors += p.HallDoorCount;
+            return hallDoors > 0 && !_inHall && clubHallDoors == hallDoors ? $" · <color=#{Hex(Warning)}>it has the only hall door</color>" : "";
         }
 
         string BarText()
@@ -559,7 +586,8 @@ namespace Trainoro
                     if (_selected != null)
                         return $"{RoomLine(_selected)} · upkeep ${Upkeep(Def(RoomType.Room), _selected.Area)}/day\n<size=18>{StatusLine(_selected)}{DemolishNote()}</size>";
                     var rooms = f.Rooms;
-                    int count = rooms.Rooms.Count, inHall = f.HallRooms != null ? f.HallRooms.Rooms.Count : 0;
+                    int count = 0; foreach (var p in f.PlotLayouts) count += p.Rooms.Count;
+                    int inHall = f.HallRooms != null ? f.HallRooms.Rooms.Count : 0;
                     return $"<b>Rooms</b>: pick Build walls on the left and draw walls on the plot or the hall floor; a closed space becomes a room. {(touch ? "Tap" : "Click")} a room to see it, or its furniture to move, turn or sell it.\n" +
                            $"<size=18>{count + inHall} room{(count + inHall == 1 ? "" : "s")}{(inHall > 0 ? $" ({inHall} in the hall)" : "")} · room upkeep ${f.RoomUpkeep}/day{(rooms.IncludedUpkeep > 0 ? " (starter rooms included in the hall's)" : "")}{ClubProblemsText()}</size>";
             }
@@ -662,7 +690,7 @@ namespace Trainoro
         /// <summary>Rebuilds the left list when what it shows changed (tool, room, rooms, money, picks).</summary>
         void RefreshListIfNeeded()
         {
-            var key = (_tool, _selected != null ? _selected.Id : 0, LayoutFor(_selected).Version, (int)_mode, DesignListKey(), _selected != null ? _selected.Floor * 100 + _selected.Wall : -1, _selected == null && _inHall ? 1 : 0);
+            var key = (_tool, _selected != null ? _selected.Id : 0, LayoutFor(_selected).Version, (int)_mode, DesignListKey(), _selected != null ? _selected.Floor * 100 + _selected.Wall : -1, _selected == null ? ZoneKey : -1);
             if (!_listDirty && key.Equals(_listKey)) return;
             _listDirty = false;
             _listKey = key;

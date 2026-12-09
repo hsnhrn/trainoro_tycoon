@@ -200,7 +200,10 @@ namespace Trainoro.Simulation
             }
         }
 
-        /// <summary>New listings in every locality except home (each listing period).</summary>
+        /// <summary>
+        /// New prices for every hall on the market (each listing period). DR-047: each site (locality + size) is one
+        /// unique hall: it is listed once, and only while the club doesn't own or rent a hall there.
+        /// </summary>
         public void RefreshListings()
         {
             var r = Region;
@@ -210,20 +213,68 @@ namespace Trainoro.Simulation
             foreach (var l in r.localities)
             {
                 if (l == null || l.home) continue;
-                var sizes = l.sizes != null && l.sizes.Length > 0 ? l.sizes : new[] { HallSize.Medium };
-                for (int i = 0; i < Math.Max(0, r.listingsPerLocality); i++)
-                {
-                    var size = sizes[i % sizes.Length]; // phase B: one of each size the locality offers
-                    float sizePrice = Math.Max(0.1f, r.Size(size).priceFactor);
-                    int price = (int)Math.Round(r.mediumHallPrice * sizePrice * Math.Max(0.1f, l.priceLevel) * Club.Rng.Range(0.9f, 1.1f) / 500f) * 500;
-                    _listings.Add(new PropertyListing
-                    {
-                        Id = _nextListingId++, LocalityId = l.id, Name = HallNames.Next(Club.Rng), Price = price, Size = size,
-                        RentPerDay = LocalityDemand.RentPerDay(price, r), ExpiresDay = _nextListingDay,
-                    });
-                }
+                foreach (var size in SitesOf(l)) if (!HasHallAt(l.id, size)) AddListing(l, size);
             }
             HallsChanged?.Invoke();
+        }
+
+        static HallSize[] SitesOf(LocalityDefinition l) => l.sizes != null && l.sizes.Length > 0 ? l.sizes : new[] { HallSize.Medium };
+
+        /// <summary>True if the club owns or rents a hall on this site (locality + size).</summary>
+        public bool HasHallAt(string localityId, HallSize size)
+        {
+            foreach (var f in _facilities) if (f.LocalityId == localityId && f.Size == size) return true;
+            return false;
+        }
+
+        /// <summary>The site's fixed name (DR-047); a generated street name if the region data has none.</summary>
+        string SiteName(LocalityDefinition l, HallSize size) => l.HallName(size) ?? HallNames.Next(Club.Rng);
+
+        void AddListing(LocalityDefinition l, HallSize size)
+        {
+            var r = Region;
+            float sizePrice = Math.Max(0.1f, r.Size(size).priceFactor);
+            int price = (int)Math.Round(r.mediumHallPrice * sizePrice * Math.Max(0.1f, l.priceLevel) * Club.Rng.Range(0.9f, 1.1f) / 500f) * 500;
+            _listings.Add(new PropertyListing
+            {
+                Id = _nextListingId++, LocalityId = l.id, Name = SiteName(l, size), Price = price, Size = size,
+                RentPerDay = LocalityDemand.RentPerDay(price, r), ExpiresDay = _nextListingDay,
+            });
+        }
+
+        /// <summary>A site the club just left goes back on the market at once (DR-047).</summary>
+        void RelistSite(string localityId, HallSize size)
+        {
+            var l = Locality(localityId);
+            if (l == null || l.home || HasHallAt(localityId, size) || Array.IndexOf(SitesOf(l), size) < 0) return;
+            if (_listings.Exists(x => x.LocalityId == localityId && x.Size == size)) return;
+            AddListing(l, size);
+        }
+
+        /// <summary>
+        /// Keeps the market to unique, unowned sites with their fixed names (older saves listed random names, two per
+        /// locality, and lost the listing size).
+        /// </summary>
+        void TidyListings()
+        {
+            var seen = new HashSet<string>();
+            _listings.RemoveAll(x =>
+            {
+                var l = Locality(x.LocalityId);
+                if (l == null || l.home || Array.IndexOf(SitesOf(l), x.Size) < 0 || HasHallAt(x.LocalityId, x.Size)) return true;
+                if (!seen.Add(x.LocalityId + "/" + x.Size)) return true;
+                var name = l.HallName(x.Size);
+                if (name != null) x.Name = name;
+                return false;
+            });
+            // Sites the old market never listed (lost sizes) come back now rather than at the next period.
+            if (_listings.Count == 0 || Region.localities == null) return;
+            foreach (var l in Region.localities)
+            {
+                if (l == null || l.home) continue;
+                foreach (var size in SitesOf(l))
+                    if (!HasHallAt(l.id, size) && !_listings.Exists(x => x.LocalityId == l.id && x.Size == size)) AddListing(l, size);
+            }
         }
 
         public bool CanTakeHall(PropertyListing listing, bool rent, out string reason)
@@ -291,6 +342,7 @@ namespace Trainoro.Simulation
             int value = SaleValue(hall);
             Ledger.Add(value, $"Sold {hall.DisplayName}", FinanceCategory.Sales);
             RemoveHall(hall);
+            RelistSite(hall.LocalityId, hall.Size);
             reason = null;
             return true;
         }
@@ -306,6 +358,7 @@ namespace Trainoro.Simulation
                 if (refund > 0) Ledger.Add(refund, $"Sold the equipment of {h.DisplayName}", FinanceCategory.Sales);
                 string name = h.DisplayName;
                 RemoveHall(h);
+                RelistSite(h.LocalityId, h.Size);
                 HallClosed?.Invoke(name);
             }
         }
@@ -363,7 +416,8 @@ namespace Trainoro.Simulation
             };
             foreach (var f in _facilities) data.facilities.Add(f.ToSaveData());
             foreach (var l in _listings)
-                data.listings.Add(new ListingSaveData { id = l.Id, localityId = l.LocalityId, name = l.Name, price = l.Price, rentPerDay = l.RentPerDay, expiresDay = l.ExpiresDay });
+                data.listings.Add(new ListingSaveData { id = l.Id, localityId = l.LocalityId, name = l.Name, price = l.Price, rentPerDay = l.RentPerDay, expiresDay = l.ExpiresDay,
+                                                       size = l.Size == HallSize.Medium ? null : l.Size.ToString() });
             return data;
         }
 
@@ -424,11 +478,13 @@ namespace Trainoro.Simulation
             if (data.listings != null)
                 foreach (var l in data.listings)
                     if (l != null && Locality(l.localityId) != null)
-                        _listings.Add(new PropertyListing { Id = l.id, LocalityId = l.localityId, Name = l.name, Price = l.price, RentPerDay = l.rentPerDay, ExpiresDay = l.expiresDay });
+                        _listings.Add(new PropertyListing { Id = l.id, LocalityId = l.localityId, Name = l.name, Price = l.price, RentPerDay = l.rentPerDay, ExpiresDay = l.expiresDay,
+                                                          Size = FacilityState.ParseSize(l.size) });
             _nextHallNumber = Math.Max(2, data.nextHallNumber);
             _nextListingId = Math.Max(1, data.nextListingId);
             foreach (var l in _listings) _nextListingId = Math.Max(_nextListingId, l.Id + 1);
             _nextListingDay = data.nextListingDay; // 0 (pre-v9): new listings on the next day
+            TidyListings();
             League.Restore(data.league);             // pre-v10: not started → the Local division starts tomorrow
             RefreshEffects();
         }

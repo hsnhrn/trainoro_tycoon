@@ -557,18 +557,45 @@ namespace Trainoro.Simulation
         /// <summary>A room finished construction today.</summary>
         public event Action<Room> RoomFinished;
 
-        /// <summary>Both room layouts that exist (plot first).</summary>
-        public IEnumerable<RoomLayout> RoomLayouts
+        /// <summary>DR-048: plots on the hall's other free sides (east / south / north), each its own layout.</summary>
+        readonly List<RoomLayout> _sidePlots = new List<RoomLayout>();
+        public IReadOnlyList<RoomLayout> SidePlots => _sidePlots;
+
+        /// <summary>Every plot beside the hall (the west / street plot first), not the hall floor.</summary>
+        public IEnumerable<RoomLayout> PlotLayouts
         {
             get
             {
                 if (Rooms != null) yield return Rooms;
+                foreach (var p in _sidePlots) yield return p;
+            }
+        }
+
+        /// <summary>Every room layout that exists (plots first, then the hall floor).</summary>
+        public IEnumerable<RoomLayout> RoomLayouts
+        {
+            get
+            {
+                foreach (var p in PlotLayouts) yield return p;
                 if (HallRooms != null) yield return HallRooms;
             }
         }
 
-        /// <summary>The layout a room (or opening) id belongs to.</summary>
-        public RoomLayout LayoutOf(int id) => id > RoomLayout.HallIdBase ? HallRooms : Rooms;
+        /// <summary>The layout a room (or opening) id belongs to (each layout has its own id range).</summary>
+        public RoomLayout LayoutOf(int id)
+        {
+            if (id <= RoomLayout.HallIdBase) return Rooms;
+            if (id <= 2 * RoomLayout.HallIdBase) return HallRooms;
+            foreach (var p in _sidePlots) if (id > p.IdBase && id <= p.IdBase + RoomLayout.HallIdBase) return p;
+            return null;
+        }
+
+        /// <summary>The plot on this side of the hall (null if it has none).</summary>
+        public RoomLayout PlotOn(PlotSide side)
+        {
+            foreach (var p in PlotLayouts) if (p.Plot.side == side) return p;
+            return null;
+        }
 
         /// <summary>The plot (false) or the hall floor (true).</summary>
         public RoomLayout Zone(bool inHall) => inHall ? HallRooms : Rooms;
@@ -581,6 +608,20 @@ namespace Trainoro.Simulation
             if (Rooms != null) { Rooms.Changed -= OnRoomsChanged; Rooms.HallSideFree = null; }
             Rooms = rooms;
             if (Rooms != null) { Rooms.Changed += OnRoomsChanged; Rooms.HallSideFree = o => HallFloorFree(HallFrontOf(Rooms, o), true); HookHallStamp(Rooms); }
+            UpdateHallDoorBlocks();
+            Changed?.Invoke();
+        }
+
+        /// <summary>DR-048: gives the hall a plot on another side (east / south / north; replaces one on the same side).</summary>
+        public void AttachSidePlot(RoomLayout plot)
+        {
+            if (plot == null || plot.Plot.inHall || plot.Plot.side == PlotSide.West) return;
+            var old = _sidePlots.Find(p => p.Plot.side == plot.Plot.side);
+            if (old != null) { old.Changed -= OnRoomsChanged; old.HallSideFree = null; _sidePlots.Remove(old); }
+            _sidePlots.Add(plot);
+            plot.Changed += OnRoomsChanged;
+            plot.HallSideFree = o => HallFloorFree(HallFrontOf(plot, o), true);
+            HookHallStamp(plot);
             UpdateHallDoorBlocks();
             Changed?.Invoke();
         }
@@ -622,19 +663,35 @@ namespace Trainoro.Simulation
             Changed?.Invoke();
         }
 
-        /// <summary>ROOM-003: hall floor cells (0.5 m) kept free in front of a plot hall door on plot rows [y, y + length).</summary>
-        public GridRect HallDoorFront(int y, int length)
+        /// <summary>ROOM-003: hall floor cells (0.5 m) kept free in front of a west-plot hall door on plot rows [y, y + length).</summary>
+        public GridRect HallDoorFront(int y, int length) => Rooms == null ? default : HallDoorFront(Rooms.Plot, y, length);
+
+        /// <summary>
+        /// DR-048: hall floor cells (0.5 m) kept free in front of a hall door of a plot on any side, at
+        /// [<paramref name="along"/>, along + length) of the plot's hall edge: a strip along that hall wall.
+        /// </summary>
+        public GridRect HallDoorFront(RoomPlot plot, int along, int length)
         {
-            int y0 = 2 * y + (Rooms?.Plot.hallCellShift ?? 0), y1 = y0 + 2 * length;
-            y0 = Math.Max(0, y0); y1 = Math.Min(Layout.Depth, y1);
-            return y1 > y0 ? new GridRect(0, y0, Math.Min(Layout.Width, RoomLayout.HallDoorClearDepth * 2), y1 - y0) : default;
+            int a0 = 2 * along + plot.hallCellShift, a1 = a0 + 2 * length;
+            int d = RoomLayout.HallDoorClearDepth * 2;
+            if (plot.AlongX)
+            {
+                a0 = Math.Max(0, a0); a1 = Math.Min(Layout.Width, a1);
+                if (a1 <= a0) return default;
+                int dd = Math.Min(Layout.Depth, d);
+                return plot.side == PlotSide.South ? new GridRect(a0, 0, a1 - a0, dd) : new GridRect(a0, Layout.Depth - dd, a1 - a0, dd);
+            }
+            a0 = Math.Max(0, a0); a1 = Math.Min(Layout.Depth, a1);
+            if (a1 <= a0) return default;
+            int dw = Math.Min(Layout.Width, d);
+            return plot.side == PlotSide.East ? new GridRect(Layout.Width - dw, a0, dw, a1 - a0) : new GridRect(0, a0, dw, a1 - a0);
         }
 
-        /// <summary>Hall floor cells (0.5 m) in front of a hall door of either layout (the side away from its room).</summary>
+        /// <summary>Hall floor cells (0.5 m) in front of a hall door of any layout (the side away from its room).</summary>
         public GridRect HallFrontOf(RoomLayout layout, RoomOpening o)
         {
             if (layout == null || o == null) return default;
-            if (!layout.Plot.inHall) return HallDoorFront(o.Y, o.Length);
+            if (!layout.Plot.inHall) return HallDoorFront(layout.Plot, layout.Plot.AlongX ? o.X : o.Y, o.Length);
             layout.RoomsOf(o, out var room, out _);
             int d = RoomLayout.HallFloorDoorClearDepth * 2, len = o.Length * 2;
             GridRect r;
@@ -806,8 +863,27 @@ namespace Trainoro.Simulation
             return n;
         }
 
-        /// <summary>What the club's rooms are missing (no hall door, no entrance).</summary>
-        public List<string> RoomProblems() => Rooms != null ? Rooms.ClubProblems() : new List<string>();
+        /// <summary>What the club's rooms are missing (no hall door, no entrance), over every plot (DR-048).</summary>
+        public List<string> RoomProblems()
+        {
+            var list = new List<string>();
+            if (Rooms == null) return list;
+            int doors = 0;
+            foreach (var p in PlotLayouts) doors += p.HallDoorCount;
+            if (doors == 0) list.Add(RoomLayout.NoHallDoorProblem);
+            if (Entrance == null) list.Add(RoomLayout.NoEntranceProblem);
+            return list;
+        }
+
+        /// <summary>The working reception people come in through (first one, west plot first; null if none).</summary>
+        public Room Entrance
+        {
+            get
+            {
+                foreach (var p in PlotLayouts) { var e = p.Entrance; if (e != null) return e; }
+                return null;
+            }
+        }
 
         /// <summary>Visitors × this: few come while there is no finished reception.</summary>
         public float ReceptionFactor => Rooms == null || HasWorkingRoom(RoomType.Reception) ? 1f : RoomRules.noReceptionVisitorFactor;
@@ -836,6 +912,9 @@ namespace Trainoro.Simulation
         /// without that zone).</summary>
         public WallPlan PlanWalls(int x0, int y0, int x1, int y1, bool remove, bool inHall = false) => Zone(inHall)?.PlanWalls(x0, y0, x1, y1, remove);
 
+        /// <summary>DR-048: the same on a given layout (any plot or the hall floor).</summary>
+        public WallPlan PlanWalls(RoomLayout zone, int x0, int y0, int x1, int y1, bool remove) => zone?.PlanWalls(x0, y0, x1, y1, remove);
+
         /// <summary>Taking a room down: its own walls (null without that room).</summary>
         public WallPlan PlanDemolishRoom(int roomId)
         {
@@ -856,10 +935,11 @@ namespace Trainoro.Simulation
         }
 
         /// <summary>Builds or removes the walls of a plan (made just now on this hall) and settles the money.</summary>
-        public bool TryApplyWalls(WallPlan plan, bool inHall, Ledger ledger, out string reason)
+        public bool TryApplyWalls(WallPlan plan, bool inHall, Ledger ledger, out string reason) => TryApplyWalls(plan, Zone(inHall), ledger, out reason);
+
+        public bool TryApplyWalls(WallPlan plan, RoomLayout zone, Ledger ledger, out string reason)
         {
             if (!CanApplyWalls(plan, ledger, out reason)) return false;
-            var zone = Zone(inHall);
             if (zone == null || !zone.ApplyWalls(plan)) { reason = "The layout changed; try again"; return false; }
             int metres = plan.Segments.Count;
             if (plan.Cost > 0) ledger.TrySpend(plan.Cost, $"Built {metres} m of wall ({DisplayName})", FinanceCategory.Construction);
@@ -888,7 +968,7 @@ namespace Trainoro.Simulation
             refund = 0;
             if (!CanDemolishRoom(roomId, out reason)) return false;
             var plan = PlanDemolishRoom(roomId);
-            if (!TryApplyWalls(plan, roomId > RoomLayout.HallIdBase, ledger, out reason)) return false;
+            if (!TryApplyWalls(plan, LayoutOf(roomId), ledger, out reason)) return false;
             refund = plan.Refund;
             return true;
         }
@@ -896,10 +976,12 @@ namespace Trainoro.Simulation
         // ---------------------------------------------------------------- Room design (ROOM-002)
 
         /// <summary>Can a door, street door, window or hall door go on this wall line of the plot (or the hall floor)?</summary>
-        public bool CanPlaceOpening(OpeningKind kind, int x, int y, bool vertical, Ledger ledger, out int price, out string reason, bool inHall = false)
+        public bool CanPlaceOpening(OpeningKind kind, int x, int y, bool vertical, Ledger ledger, out int price, out string reason, bool inHall = false) =>
+            CanPlaceOpening(Zone(inHall), kind, x, y, vertical, ledger, out price, out reason);
+
+        public bool CanPlaceOpening(RoomLayout zone, OpeningKind kind, int x, int y, bool vertical, Ledger ledger, out int price, out string reason)
         {
             price = RoomRules.OpeningPrice(kind);
-            var zone = Zone(inHall);
             if (zone == null) { reason = "This hall has no building plot"; return false; }
             var e = zone.CheckOpening(kind, x, y, vertical, out _, out _);
             if (e != OpeningError.None) { reason = RoomLayout.Describe(e); return false; }
@@ -908,13 +990,16 @@ namespace Trainoro.Simulation
             return true;
         }
 
-        public bool TryPlaceOpening(OpeningKind kind, int x, int y, bool vertical, Ledger ledger, out RoomOpening opening, out string reason, bool inHall = false)
+        public bool TryPlaceOpening(OpeningKind kind, int x, int y, bool vertical, Ledger ledger, out RoomOpening opening, out string reason, bool inHall = false) =>
+            TryPlaceOpening(Zone(inHall), kind, x, y, vertical, ledger, out opening, out reason);
+
+        public bool TryPlaceOpening(RoomLayout zone, OpeningKind kind, int x, int y, bool vertical, Ledger ledger, out RoomOpening opening, out string reason)
         {
             opening = null;
-            if (!CanPlaceOpening(kind, x, y, vertical, ledger, out int price, out reason, inHall)) return false;
+            if (!CanPlaceOpening(zone, kind, x, y, vertical, ledger, out int price, out reason)) return false;
             string what = RoomLayout.OpeningName(kind);
             if (price > 0 && !ledger.TrySpend(price, $"Fitted a {what} ({DisplayName})", FinanceCategory.Construction)) { reason = "Not enough money"; return false; }
-            opening = Zone(inHall).AddOpening(kind, x, y, vertical, price);
+            opening = zone.AddOpening(kind, x, y, vertical, price);
             return true;
         }
 
@@ -1138,6 +1223,7 @@ namespace Trainoro.Simulation
             };
             if (Rooms != null) { data.hasRooms = true; data.rooms = Rooms.ToSaveData(); }
             if (HallRooms != null) data.hallRooms = HallRooms.ToSaveData();
+            foreach (var p in _sidePlots) data.sidePlots.Add(new SidePlotSaveData { side = (int)p.Plot.side, rooms = p.ToSaveData() });
             foreach (var i in Layout.Items)
             {
                 var s = new PlacedItemSaveData { id = i.Id, equipmentId = i.Definition.id, x = i.X, y = i.Y, rotation = i.Rotation, colorIndex = i.ColorIndex, condition = i.Condition };
@@ -1204,6 +1290,12 @@ namespace Trainoro.Simulation
             NoticeEndDay = data.noticeEndDay;
             if (Rooms != null && data.hasRooms && data.rooms != null) Rooms.Restore(data.rooms, warnings, Id); // older saves keep the starter rooms
             if (HallRooms != null && data.hallRooms != null && data.hallRooms.designed) HallRooms.Restore(data.hallRooms, warnings, Id); // ROOM-003
+            if (data.sidePlots != null) // DR-048 (empty in older saves)
+                foreach (var s in data.sidePlots)
+                {
+                    var p = s == null ? null : PlotOn((PlotSide)s.side);
+                    if (p != null && p != Rooms && s.rooms != null) p.Restore(s.rooms, warnings, Id);
+                }
             Changed?.Invoke();
         }
 

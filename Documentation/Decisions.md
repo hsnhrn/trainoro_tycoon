@@ -490,3 +490,25 @@ _2026-11-30_ · **Context:** the capsule people (DR-014) are replaced by the MPF
   - plots are rectangles beside the hall only (no L-shaped land);
   - landscapes moved west by 6–9 m, checked by eye in Play Mode, not on a phone;
   - the rooms are built at runtime, so they get light from probes only, not from lightmaps (as in the first hall).
+
+## DR-047: The market offers only the designed halls, each once
+- **Date:** 2026-12-09 · **Status:** accepted (the user: "only offer halls that are unique. if we have currently 4 halls designed then show only to user buy from these 4 halls").
+- **Context:** the market listed one hall per locality and size every 30 days with no limit. The player could own several halls of the same site, which looked the same apart from the sign text. Listings had random names.
+- **Decision:**
+  - **One designed site = one hall.** Each site (locality + size) has a fixed, unique name (`LocalityDefinition.hallNames`, e.g. "Millbrook Drill Hall"). It is listed only while the club neither owns nor rents a hall there (`ClubSimulation.HasHallAt`).
+  - **Prices** still change every 30 days. A sold hall, or a rental that ends, puts its site back on the market at once (`RelistSite`).
+  - **Old saves** are tidied on load (`TidyListings`): owned or duplicate listings go, names are fixed, missing unowned sites are listed. Halls the player already owns twice stay and keep working; their saved names stay.
+  - The listing's size is now saved (it was lost on load: KI-072).
+- **Trade-offs:** at most 10 halls besides the first one, until more sites are designed. A new site is a builder run plus a name in the region data.
+
+## DR-048: Rooms on every free side of the hall; hall windows give way to rooms
+- **Date:** 2026-12-09 · **Status:** accepted (the user: "we are able to build the room around all sides of the hall"; "when in design there is another hall then the building of new rooms should be available on other sides and not on this side"; windows: "Windows give way").
+- **Decision:**
+  - **A plot on each side of the hall that no other building touches.** The west / street plot stays as it is (`FacilityState.Rooms`). The east, south and north plots are extra room layouts (`FacilityState.SidePlots`, `RoomPlot.side`), each with its own id range: west 0, hall floor 10000, east 20000, south 30000, north 40000. They start empty; the starter rooms stay on the street side.
+  - **The first hall:** east (12 × 14 m) and south (22 × 5 m) plots. The north is closed by the badminton wing. The paving runs over both plots, and the trees in front of the south plot went.
+  - **Hall walls towards a plot are built at runtime** (`RoomsView.BuildHallWall`, per side), with the player's hall doors in them. Their windows (`RoomsView.hallWallOpenings`) **give way to plain wall wherever a room stands against them**; the rest stay glazed. Vent grilles stay baked. The first hall's baked south and east walls are taken out by `Trainoro → Rooms → Open Side Plots At The First Hall (DR-048)`.
+  - **One club across its plots:** a reception may be on any plot; the warnings (no hall door, no entrance) count every plot. The floor in front of each hall door is kept free on its own wall. People's NavMesh covers every plot.
+  - **Saves:** an optional `sidePlots` list (no version bump); older saves get empty side plots.
+- **Trade-offs:**
+  - side plots are rectangles along one hall wall; corners between two plots stay paved;
+  - the runtime hall walls get light from probes, not lightmaps, so they can look a little different from the baked walls (checked by eye only).

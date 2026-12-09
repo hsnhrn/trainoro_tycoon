@@ -94,6 +94,8 @@ namespace Trainoro.Simulation
         public int id;
         public string localityId, name;
         public int price, rentPerDay, expiresDay;
+        /// <summary>KI-072: the listing's hall size (null = Medium; missing in older saves, which listed every size as Medium).</summary>
+        public string size;
     }
 
     [Serializable]
@@ -189,6 +191,16 @@ namespace Trainoro.Simulation
         public RoomsSaveData rooms;
         /// <summary>ROOM-003: rooms built on the hall floor (null / not designed in older saves: none).</summary>
         public RoomsSaveData hallRooms;
+        /// <summary>DR-048: rooms on the hall's other plots (east / south / north; empty in older saves).</summary>
+        public List<SidePlotSaveData> sidePlots = new List<SidePlotSaveData>();
+    }
+
+    [Serializable]
+    public class SidePlotSaveData
+    {
+        /// <summary><see cref="Trainoro.Simulation.PlotSide"/> as an int.</summary>
+        public int side;
+        public RoomsSaveData rooms;
     }
 
     [Serializable]

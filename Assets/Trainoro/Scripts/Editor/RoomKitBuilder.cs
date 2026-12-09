@@ -47,6 +47,23 @@ namespace Trainoro.EditorTools
         };
         public static readonly Vector2 FirstHallPlotOrigin = new Vector2(-27.35f, -12f);
 
+        /// <summary>DR-048: the first hall's other free sides (the badminton wing closes the north): an east plot 12 m wide
+        /// over the hall's east wall (z −7…7, open grass before) and a south plot 5 m deep along its south wall (x −11…11, up
+        /// to the road's tree line). Hall grid cell of plot cell 0 along the wall: (−7 − −6.5) / 0.5 = −1, (−11 − −10.5) / 0.5 = −1.</summary>
+        public static readonly SidePlotSpec[] FirstHallSidePlots =
+        {
+            new SidePlotSpec
+            {
+                plot = new RoomPlot { side = PlotSide.East, width = 12, depth = 14, hallY0 = 0, hallY1 = 14, doorY0 = 0, doorY1 = 1, streetSide = PlotSide.East },
+                origin = new Vector2(11.35f, -7f), hallShift = -1,
+            },
+            new SidePlotSpec
+            {
+                plot = new RoomPlot { side = PlotSide.South, width = 22, depth = 5, hallY0 = 0, hallY1 = 22, doorY0 = 0, doorY1 = 1, streetSide = PlotSide.South },
+                origin = new Vector2(-11f, -12.35f), hallShift = -1,
+            },
+        };
+
         [MenuItem("Trainoro/Rooms/Build Room Kit")]
         public static RoomKit BuildRoomKit()
         {

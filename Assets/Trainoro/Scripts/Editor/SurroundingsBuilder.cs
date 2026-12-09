@@ -92,7 +92,7 @@ namespace Trainoro.EditorTools
             if (orbit == null) return;
             Undo.RecordObject(orbit, "Camera bounds");
             orbit.focusBoundsMin = new Vector2(-36f, -14f); // ROOM-001: plot and car park
-            orbit.focusBoundsMax = new Vector2(12f, 25f);
+            orbit.focusBoundsMax = new Vector2(24f, 25f);   // DR-048: the east plot
             EditorUtility.SetDirty(orbit);
         }
 
@@ -108,7 +108,8 @@ namespace Trainoro.EditorTools
             Slab("Grass", -75f, 55f, -45f, 60f, GroundTop, "Grass");
             Slab("Road", -75f, 55f, -23f, -16f, PavedTop, "Asphalt");
             Slab("CarPark", -48f, -30f, -16f, 14f, PavedTop, "Asphalt");
-            Slab("Apron_Club", -30f, 13.5f, -12.5f, 8f, PavedTop, "Pavement"); // incl. the building plot
+            Slab("Apron_Club", -30f, 13.5f, -12.5f, 8f, PavedTop, "Pavement"); // incl. the building plot (and DR-048 the south plot)
+            Slab("Apron_East", 13.5f, 24.5f, -12.5f, 8f, PavedTop, "Pavement");  // DR-048: the east plot (x 11.35 … 23.35)
             Slab("Apron_Neighbour", -13.5f, 13.5f, 8f, 29.5f, PavedTop, "Pavement");
             Slab("Path_Neighbour", -30f, -13.5f, 11f, 13f, PavedTop, "Pavement");
 
@@ -140,7 +141,8 @@ namespace Trainoro.EditorTools
             Hedge(parts, new Vector3(-48.1f, 0f, -15.6f), new Vector3(-43.5f, 0f, -15.6f));
             Hedge(parts, new Vector3(-35.2f, 0f, -15.6f), new Vector3(-30f, 0f, -15.6f));
             var trees = new List<Vector3>();
-            for (float x = -70f; x <= 50f; x += 9f) if (x < -50f || x > -9f) trees.Add(new Vector3(x, 0f, -13.5f));
+            // DR-048: none in front of the south plot (x −11 … 11) or beside the east plot: their rooms reach the paving's edge.
+            for (float x = -70f; x <= 50f; x += 9f) if (x < -50f || x > 26f) trees.Add(new Vector3(x, 0f, -13.5f));
             for (float x = -70f; x <= 50f; x += 9f) trees.Add(new Vector3(x, 0f, -27f));
             for (float z = -6f; z <= 52f; z += 9f) { trees.Add(new Vector3(-56f, 0f, z)); trees.Add(new Vector3(30f, 0f, z)); }
             for (float x = -40f; x <= 25f; x += 9f) trees.Add(new Vector3(x, 0f, 42f));

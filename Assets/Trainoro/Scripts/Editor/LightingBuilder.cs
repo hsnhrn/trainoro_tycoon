@@ -136,6 +136,11 @@ namespace Trainoro.EditorTools
                 bool glass = r.sharedMaterial != null && r.sharedMaterial.name.Contains("Glass");
                 bool shell = IsUnder(r.transform, "Shell") || IsUnder(r.transform, AnnexRootName) || IsUnder(r.transform, "ClubBanner");
                 if (!shell) continue;
+                // An emptied mesh (a hall wall taken out: the first hall's door leaf, its south windows' glass) crashes
+                // the lightmapper's UV packing (xatlas, 2026-12-09): keep it out of the bake.
+                var mf = r.GetComponent<MeshFilter>();
+                bool empty = mf == null || mf.sharedMesh == null || mf.sharedMesh.triangles.Length == 0;
+                if (empty) { r.enabled = false; GameObjectUtility.SetStaticEditorFlags(go, flags & ~StaticEditorFlags.ContributeGI); continue; }
                 if (glass) flags &= ~StaticEditorFlags.ContributeGI;
                 else flags |= StaticEditorFlags.ContributeGI | StaticEditorFlags.BatchingStatic;
                 GameObjectUtility.SetStaticEditorFlags(go, flags);
@@ -176,6 +181,14 @@ namespace Trainoro.EditorTools
                 for (float x = view.plotOrigin.x + 0.75f; x < view.plotOrigin.x + view.roomPlot.width; x += 1.5f)
                     for (float z = view.plotOrigin.y + 0.75f; z < view.plotOrigin.y + view.roomPlot.depth; z += 1.5f)
                         foreach (var h in heights) pts.Add(new Vector3(x, h, z));
+            if (view != null && view.hasRoomPlot && view.sidePlots != null) // DR-048: the plots on the other sides
+                foreach (var s in view.sidePlots)
+                {
+                    if (s == null || !s.plot.IsValid) continue;
+                    for (float x = s.origin.x + 0.75f; x < s.origin.x + s.plot.width; x += 1.5f)
+                        for (float z = s.origin.y + 0.75f; z < s.origin.y + s.plot.depth; z += 1.5f)
+                            foreach (var h in heights) pts.Add(new Vector3(x, h, z));
+                }
             if (neighbour) // SITE-001: badminton players next door
                 for (int ix = 0; ix < 8; ix++)
                     for (int iz = 0; iz < 7; iz++)

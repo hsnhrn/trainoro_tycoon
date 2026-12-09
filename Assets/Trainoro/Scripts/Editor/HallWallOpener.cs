@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using UnityEditor;
 using UnityEditor.SceneManagement;
+using Trainoro.Simulation;
 using UnityEngine;
 
 namespace Trainoro.EditorTools
@@ -57,6 +58,7 @@ namespace Trainoro.EditorTools
             var rooms = view != null ? view.GetComponent<RoomsView>() : null;
             if (rooms == null || !rooms.buildHallWall || !view.hasRoomPlot) return;
             int n = StripHallWall(view);
+            foreach (var side in rooms.builtHallWalls) n += StripSideWall(view, side); // DR-048
             if (n > 0) Debug.Log($"[Trainoro] Hall wall towards the plot: {n} rebuilt baked parts removed again (RoomsView builds it).");
         }
 
@@ -110,6 +112,113 @@ namespace Trainoro.EditorTools
             return removed;
         }
 
+        // ---------------------------------------------------------------- DR-048: plots on the first hall's other free sides
+
+        [MenuItem("Trainoro/Rooms/Open Side Plots At The First Hall (DR-048)")]
+        public static void OpenFirstHallSidePlots()
+        {
+            if (EditorApplication.isPlayingOrWillChangePlaymode) { Debug.LogWarning("[Trainoro] Leave Play Mode first."); return; }
+            var view = UnityEngine.Object.FindFirstObjectByType<TrainingHallView>();
+            var rooms = view != null ? view.GetComponent<RoomsView>() : null;
+            if (rooms == null || !view.hasRoomPlot || view.gameObject.scene.name != "TrainingHall")
+            { Debug.LogError("[Trainoro] Open the TrainingHall scene (the first hall, with its building plot) first."); return; }
+            ConfigureFirstHallSidePlots(view, rooms);
+            int removed = 0;
+            foreach (var side in rooms.builtHallWalls) removed += StripSideWall(view, side);
+            EditorSceneManager.MarkSceneDirty(view.gameObject.scene);
+            EditorSceneManager.SaveScene(view.gameObject.scene);
+            Debug.Log($"[Trainoro] First hall: plots east and south ({removed} baked triangles / colliders of those walls removed; RoomsView builds them). Rebuild the surroundings and bake lighting.");
+        }
+
+        /// <summary>The first hall's east and south plots, and what RoomsView needs to build those walls: the south wall's
+        /// window bays (2 m, sill 1.2 m, transom 4 m) and the east wall's vent grilles (they stay baked).</summary>
+        static void ConfigureFirstHallSidePlots(TrainingHallView view, RoomsView rooms)
+        {
+            Undo.RecordObject(view, "Side plots");
+            view.sidePlots = new List<SidePlotSpec>();
+            foreach (var s in FirstHallSidePlots)
+                view.sidePlots.Add(new SidePlotSpec { plot = s.plot, origin = s.origin, hallShift = s.hallShift });
+            EditorUtility.SetDirty(view);
+
+            var kit = view.transform.Find("Shell/HallKit");
+            Material Mat(string mesh) => kit != null && kit.Find(mesh) is Transform t && t.TryGetComponent<MeshRenderer>(out var r) ? r.sharedMaterial : null;
+            Undo.RecordObject(rooms, "Side plots");
+            if (rooms.hallWallMaterial == null) rooms.hallWallMaterial = Mat("Mesh_Wall");
+            if (rooms.hallWainscotMaterial == null) rooms.hallWainscotMaterial = Mat("Mesh_Wainscot");
+            if (rooms.hallSkirtingMaterial == null) rooms.hallSkirtingMaterial = Mat("Mesh_Metal");
+            rooms.hallGlassMaterial = Mat("Mesh_Glass");
+            rooms.hallWindowFrameMaterial = Mat("Mesh_Metal");
+            rooms.builtHallWalls = new List<PlotSide> { PlotSide.East, PlotSide.South };
+            rooms.hallWallOpenings = new List<RoomsView.HallWallOpening>();
+            for (int i = 0; i < 11; i++)
+                rooms.hallWallOpenings.Add(new RoomsView.HallWallOpening { side = PlotSide.South, centre = -10f + 2f * i, width = 2f, sill = 1.2f, head = 4f });
+            foreach (var z in new[] { -6f, 6f })
+                rooms.hallWallOpenings.Add(new RoomsView.HallWallOpening { side = PlotSide.East, centre = z, width = 0.9f, sill = 4.72f, head = 5.28f, vent = true });
+            EditorUtility.SetDirty(rooms);
+        }
+
+        /// <summary>
+        /// Takes a baked side wall of the first hall out (RoomsView builds it at runtime): its inner face, wainscot and
+        /// skirting; on the south wall the whole window band (glass, frames, sill, transom); its façade face; its blockout
+        /// colliders. The east wall's vent grilles and the hall's corner trims stay. Safe to run again.
+        /// </summary>
+        static int StripSideWall(TrainingHallView view, PlotSide side)
+        {
+            var root = view.transform;
+            const float cell = HallLayout.CellSize;
+            bool alongX = side == PlotSide.South || side == PlotSide.North;
+            float inner = side == PlotSide.East ? view.gridOrigin.x + view.gridSize.x * cell + 0.5f
+                        : side == PlotSide.West ? view.gridOrigin.x - 0.5f
+                        : side == PlotSide.South ? view.gridOrigin.z - 0.5f : view.gridOrigin.z + view.gridSize.y * cell + 0.5f;
+            float outward = side == PlotSide.East || side == PlotSide.North ? 1f : -1f;
+            float outer = inner + outward * 0.35f;
+            float a0 = alongX ? view.gridOrigin.x - 0.5f : view.gridOrigin.z - 0.5f;
+            float a1 = alongX ? view.gridOrigin.x + view.gridSize.x * cell + 0.5f : view.gridOrigin.z + view.gridSize.y * cell + 0.5f;
+            float Perp(Vector3 p) => alongX ? p.z : p.x;
+            float Along(Vector3 p) => alongX ? p.x : p.z;
+            bool OnInnerFace(Vector3 p) => Mathf.Abs(Perp(p) - inner) < 0.006f && Along(p) > a0 - 0.002f && Along(p) < a1 + 0.002f;
+            // The south window band: everything within 0.12 m of the inner face between the corners, up to the wall top.
+            bool InBand(Vector3 p) => Mathf.Abs(Perp(p) - inner) < 0.12f && Along(p) > a0 - 0.06f && Along(p) < a1 + 0.06f && p.y < 6.001f;
+            bool windows = side == PlotSide.South;
+            int removed = 0;
+
+            var kit = root.Find("Shell/HallKit");
+            if (kit != null)
+                foreach (var mf in kit.GetComponentsInChildren<MeshFilter>(true))
+                {
+                    switch (mf.name)
+                    {
+                        case "Mesh_Wall":
+                        case "Mesh_Wainscot":
+                            removed += Strip(mf, OnInnerFace);
+                            break;
+                        case "Mesh_Metal":
+                            removed += Strip(mf, windows ? InBand : (Func<Vector3, bool>)(p => OnInnerFace(p) && p.y < 0.101f));
+                            break;
+                        case "Mesh_Glass":
+                            if (windows) removed += Strip(mf, InBand);
+                            break;
+                    }
+                }
+
+            foreach (var mf in root.GetComponentsInChildren<MeshFilter>(true))
+                if (mf.name == "Club_Walls")
+                    removed += Strip(mf, p => Mathf.Abs(Perp(p) - outer) < 0.006f && Along(p) > a0 - 0.4f && Along(p) < a1 + 0.4f);
+
+            string[] colliders = side == PlotSide.South ? new[] { "Wall_South_Lower", "Wall_South_Upper", "Windows" }
+                               : side == PlotSide.East ? new[] { "Wall_East", "Wainscot_East" }
+                               : side == PlotSide.North ? new[] { "Wall_North", "Wainscot_North" } : new string[0];
+            foreach (var name in colliders)
+            {
+                var t = root.Find("Shell/Walls/" + name);
+                if (t == null) continue;
+                Undo.DestroyObjectImmediate(t.gameObject);
+                removed++;
+            }
+            if (removed > 0) AssetDatabase.SaveAssets();
+            return removed;
+        }
+
         /// <summary>Removes the triangles whose three corners (world space) all match; returns how many went.</summary>
         static int Strip(MeshFilter mf, Func<Vector3, bool> match)
         {
@@ -135,6 +244,15 @@ namespace Trainoro.EditorTools
             for (int s = 0; s < subs.Count; s++) mesh.SetTriangles(subs[s], s);
             mesh.RecalculateBounds();
             EditorUtility.SetDirty(mesh);
+            // Nothing left (the first hall's glass was all in its south windows): the lightmapper crashes packing an empty
+            // mesh (xatlas, 2026-12-09), so it leaves the bake and the view.
+            int left = 0; foreach (var sub in subs) left += sub.Length;
+            if (left == 0 && mf.TryGetComponent<MeshRenderer>(out var mr))
+            {
+                mr.enabled = false;
+                GameObjectUtility.SetStaticEditorFlags(mf.gameObject, GameObjectUtility.GetStaticEditorFlags(mf.gameObject) & ~StaticEditorFlags.ContributeGI);
+                EditorUtility.SetDirty(mf.gameObject);
+            }
             Debug.Log($"[Trainoro] Hall wall: {removed} triangles out of {mesh.name} ({mf.name}).");
             return removed;
         }

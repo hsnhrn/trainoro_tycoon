@@ -423,6 +423,19 @@ _Last updated: 2026-12-08 (ROOM-006 done: café, gym, physio, office, storage an
 - 2026-11-27 Pre-production docs, MVP, roadmap, backlog, readiness report (this folder). Global skill `game-development-director` created.
 
 ## In progress
+- **Unique halls + rooms on every free side (DR-047, DR-048; started 2026-12-09):**
+  - **Phase 1, market of unique sites:** done. Fixed site names; a site is listed only while unowned; listing size saved (KI-072). EditMode tests pass.
+  - **Phase 2, plots on every free side:**
+    - **Done:** simulation, save, view, UI, people. Side plots via `FacilityState.SidePlots` and `RoomPlot.side`; the hall wall is built per side at runtime and windows give way to rooms. `SidePlotTests` added. EditMode 303/303 (2026-12-09, before the home-hall editor step).
+    - **First hall:** east (12 × 14 m) and south (22 × 5 m) plots configured; baked south / east walls stripped (`Trainoro → Rooms → Open Side Plots At The First Hall`); surroundings rebuilt (paving east, no trees before the south plot, camera to x 24). Scene saved.
+    - **Lighting bake crash fixed:** the first bake crashed Unity (segfault in the lightmapper's UV packing, `xatlas::AddUvMesh`; not out of memory). The cause was the hall kit's empty wood mesh in the bake. Empty meshes are now kept out of the bake and hidden (`LightingBuilder`, `HallWallOpener.Strip`). Re-baked 2026-12-09: 8 s, 2 lightmaps, 1,353 probes.
+    - **Play Mode check on the user's save (restored after, cmp-verified), 2026-12-09:**
+      - an east room and a south room, each with a hall door, are built and reached;
+      - the south windows give way where rooms stand, the bays between stay glazed; screenshots in `Library/TrainoroShots/dr048_*.png`;
+      - 0 console errors; 205 draw calls / 199 batches in the editor (measured in the editor, not on the phone).
+      - In the user's save, most of the south wall's hall floor is taken (a Gym hall room in the south-west corner, table play spaces): only 18–20 m along the wall is free for a hall door. The game says "a door is blocked", as designed.
+    - **Not checked:** people walking through the new doors (the test rooms had no purpose); the phone.
+  - **Phase 3 (10 unique sites with four plots each):** not started.
 - **ROOM-001 build your own rooms (DR-039) + ROOM-002 design your own rooms (DR-040):** ROOM-001 steps 1–3 and ROOM-002 done 2026-12-05 (first hall). Step 4 (a plot at each of the 10 sites, DR-046) done 2026-12-09, site lighting baked the same day. Next: step 6 tournament hall, step 7 balance and draw calls. Step 5 (gym / café / physio / office / storage, plus showers) done 2026-12-08 as ROOM-006; ART-007 furniture integrated 2026-12-09.
 - **LOC-001 halls in other localities: A2 done 2026-12-05; phase B (own site per locality, hall sizes) in progress — steps 1–5 done (sizes, site switching, all 10 sites built and baked); ART-006 site art integrated 2026-12-09; next: the user looks at the sites, draw calls per site, phone check** (user resumed it 2026-12-05; M7; spec `Feature_ClubLocations.md`, DR-033).
   - **A2 UI + 3D done 2026-12-05:** REGION button → Region tab in CLUB (your halls, localities, Buy / Rent / Sell / Give notice); the top-bar hall button switches halls; one hall view re-binds to the shown hall, with the people, SHOP and EDIT HALL following; Staff tab: coach hall + morale + Move. Verified in Play Mode on a copy of the user's save (restored): buy, switch, lend, reload, sell; 0 game errors; EditMode 261/261.

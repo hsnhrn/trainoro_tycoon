@@ -424,11 +424,16 @@ namespace Trainoro
             var rooms = _hall.GetComponent<RoomsView>();
             if (rooms != null && rooms.Rooms != null)
             {
-                var plot = rooms.Rooms.Plot;
-                float minX = Mathf.Min(_surface.center.x - _surface.size.x / 2f, _hall.plotOrigin.x - 0.5f);
-                float maxX = Mathf.Max(_surface.center.x + _surface.size.x / 2f, _hall.plotOrigin.x + plot.width + 0.5f);
-                float minZ = Mathf.Min(_surface.center.z - _surface.size.z / 2f, _hall.plotOrigin.y - 0.5f);
-                float maxZ = Mathf.Max(_surface.center.z + _surface.size.z / 2f, _hall.plotOrigin.y + plot.depth + 0.5f);
+                // DR-048: over every plot (west, and any on the other sides).
+                float minX = _surface.center.x - _surface.size.x / 2f, maxX = _surface.center.x + _surface.size.x / 2f;
+                float minZ = _surface.center.z - _surface.size.z / 2f, maxZ = _surface.center.z + _surface.size.z / 2f;
+                foreach (var layout in _hall.State.PlotLayouts)
+                {
+                    var plot = layout.Plot;
+                    var o = _hall.PlotOriginOf(plot.side);
+                    minX = Mathf.Min(minX, o.x - 0.5f); maxX = Mathf.Max(maxX, o.x + plot.width + 0.5f);
+                    minZ = Mathf.Min(minZ, o.y - 0.5f); maxZ = Mathf.Max(maxZ, o.y + plot.depth + 0.5f);
+                }
                 _surface.center = new Vector3((minX + maxX) / 2f, _surface.center.y, (minZ + maxZ) / 2f);
                 _surface.size = new Vector3(maxX - minX, _surface.size.y, maxZ - minZ);
             }

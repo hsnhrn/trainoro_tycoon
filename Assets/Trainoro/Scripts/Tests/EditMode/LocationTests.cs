@@ -127,6 +127,66 @@ namespace Trainoro.Tests
             Assert.IsFalse(sim.CanTakeHall(listing, false, out _), "a listing is bought once");
         }
 
+        // ---------------------------------------------------------------- DR-047: a market of unique sites
+
+        [Test]
+        public void Market_ListsEveryUnownedSiteOnce_WithItsFixedName()
+        {
+            var sim = Club(80f);
+            var sites = R.localities.Where(l => !l.home).SelectMany(l => l.sizes.Select(s => (l, s))).ToList();
+            Assert.AreEqual(sites.Count, sim.Listings.Count, "one listing per site");
+            foreach (var (l, s) in sites)
+            {
+                var listing = sim.Listings.Single(x => x.LocalityId == l.id && x.Size == s);
+                Assert.AreEqual(l.HallName(s), listing.Name, $"{l.id} {s} has its own name");
+            }
+            Assert.AreEqual(sim.Listings.Count, sim.Listings.Select(x => x.Name).Distinct().Count(), "every site name is unique");
+
+            for (int i = 0; i < 3; i++) sim.RefreshListings();
+            Assert.AreEqual(sites.Count, sim.Listings.Count, "new periods give new prices, not more halls");
+        }
+
+        [Test]
+        public void Market_NeverListsASiteTheClubHas_ASoldSiteComesBack()
+        {
+            var sim = Club(80f);
+            var listing = sim.Listings.First(x => x.LocalityId == "village" && x.Size == HallSize.Small);
+            Assert.IsTrue(sim.TryTakeHall(listing.Id, false, out var hall, out string r), r);
+            Assert.IsTrue(sim.HasHallAt("village", HallSize.Small));
+            Assert.IsFalse(sim.Listings.Any(x => x.LocalityId == "village" && x.Size == HallSize.Small), "bought: off the market");
+            sim.RefreshListings();
+            Assert.IsFalse(sim.Listings.Any(x => x.LocalityId == "village" && x.Size == HallSize.Small), "and it stays off at the next period");
+            Assert.IsTrue(sim.Listings.Any(x => x.LocalityId == "village" && x.Size == HallSize.Medium), "the locality's other site is still offered");
+
+            Assert.IsTrue(sim.TryLeaveHall(hall.Id, out r), r);
+            var back = sim.Listings.SingleOrDefault(x => x.LocalityId == "village" && x.Size == HallSize.Small);
+            Assert.IsNotNull(back, "sold: the site is on the market again at once");
+            Assert.AreEqual(listing.Name, back.Name);
+        }
+
+        [Test]
+        public void ListingSizes_SurviveSaveAndLoad_OldSavesAreTidied()
+        {
+            var sim = Club(80f);
+            Assert.IsTrue(SaveService.TryFromJson(SaveService.ToJson(sim.CreateSaveData()), out var data, out string error), error);
+            var copy = new ClubSimulation(0, _data.Find, new ClubSettings(), 3u);
+            copy.AddFacility(_data.Facility(3, 0, 3));
+            copy.HallFactory = (id, size, loc) => _data.Facility(1, 0, 0, id);
+            copy.Restore(data);
+            CollectionAssert.AreEquivalent(sim.Listings.Select(x => x.LocalityId + x.Size + x.Name),
+                                           copy.Listings.Select(x => x.LocalityId + x.Size + x.Name), "KI-072: sizes kept");
+
+            // An older save: random names, every listing saved without a size (read back as Medium), two per locality.
+            foreach (var l in data.listings) { l.size = null; l.name = "Riverside Gym"; }
+            var old = new ClubSimulation(0, _data.Find, new ClubSettings(), 3u);
+            old.AddFacility(_data.Facility(3, 0, 3));
+            old.HallFactory = (id, size, loc) => _data.Facility(1, 0, 0, id);
+            old.Restore(data);
+            Assert.AreEqual(sim.Listings.Count, old.Listings.Count, "duplicates dropped, missing sites added");
+            Assert.AreEqual(old.Listings.Count, old.Listings.Select(x => x.LocalityId + x.Size).Distinct().Count());
+            Assert.IsTrue(old.Listings.All(x => x.Name != "Riverside Gym"), "fixed site names");
+        }
+
         [Test]
         public void Renting_PaysADepositThenDailyRent_NoticeClosesAfter14Days()
         {

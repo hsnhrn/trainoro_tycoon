@@ -5,6 +5,19 @@ using UnityEngine;
 
 namespace Trainoro
 {
+    /// <summary>DR-048: a building plot on another side of the hall (east / south / north).</summary>
+    [Serializable]
+    public class SidePlotSpec
+    {
+        public RoomPlot plot;
+        [Tooltip("Hall-local x / z of the plot's south-west corner (cell 0, 0); 1 m cells.")]
+        public Vector2 origin;
+        [Tooltip("Hall grid cell (0.5 m) of plot cell 0 along the hall edge (= RoomPlot.hallCellShift; the catalog stores it).")]
+        public int hallShift;
+
+        public RoomPlot Plot { get { var p = plot; p.hallCellShift = hallShift; return p; } }
+    }
+
     /// <summary>
     /// Scene presence of an upgradeable hall. Holds its authoring data (id, definition, grid, starter layout)
     /// and shows the bound <see cref="FacilityState"/>: spawns a prefab per placed item, shows children with
@@ -41,6 +54,8 @@ namespace Trainoro
         public RoomPlot roomPlot;
         [Tooltip("Hall-local x / z of the plot's south-west corner (cell 0, 0); 1 m cells.")]
         public Vector2 plotOrigin;
+        [Tooltip("DR-048: plots on the hall's other free sides (east / south / north). The west plot stays in roomPlot.")]
+        public List<SidePlotSpec> sidePlots = new List<SidePlotSpec>();
         [Tooltip("Transparent material for optimal (green) table play zones shown in build mode.")]
         public Material zoneMaterial;
         [Tooltip("Transparent materials for medium (yellow) and small (orange) play zones.")]
@@ -93,8 +108,27 @@ namespace Trainoro
                 // ROOM-003: rooms on the hall floor too (1 m grid over the 0.5 m equipment grid).
                 if (gridSize.x >= 6 && gridSize.y >= 6)
                     state.AttachHallRooms(new RoomLayout(RoomPlot.HallFloor(gridSize.x / 2, gridSize.y / 2), definition.rooms));
+                foreach (var s in sidePlots)
+                    if (s != null && s.plot.IsValid && s.plot.side != PlotSide.West) state.AttachSidePlot(new RoomLayout(SidePlot(s), definition.rooms));
             }
             return state;
+        }
+
+        /// <summary>DR-048: a side plot with its link to the hall grid (where its hall doors' floor is).</summary>
+        public RoomPlot SidePlot(SidePlotSpec s)
+        {
+            var p = s.plot;
+            p.hallCellShift = p.AlongX ? Mathf.RoundToInt((s.origin.x - gridOrigin.x) / HallLayout.CellSize)
+                                       : Mathf.RoundToInt((s.origin.y - gridOrigin.z) / HallLayout.CellSize);
+            return p;
+        }
+
+        /// <summary>Hall-local x / z of the south-west corner of the plot on this side (the west plot: <see cref="plotOrigin"/>).</summary>
+        public Vector2 PlotOriginOf(PlotSide side)
+        {
+            if (side == PlotSide.West) return plotOrigin;
+            foreach (var s in sidePlots) if (s != null && s.plot.side == side) return s.origin;
+            return plotOrigin;
         }
 
         /// <summary>The plot with its link to the hall grid (ROOM-003: where a hall door's floor is).</summary>

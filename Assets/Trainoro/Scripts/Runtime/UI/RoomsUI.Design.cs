@@ -313,7 +313,7 @@ namespace Trainoro
                 case Tool.Doors:
                 case Tool.Windows:
                     if (!_hasSpot) return;
-                    if (f.TryPlaceOpening(Kind, _spotX, _spotY, _spotV, _sim.Ledger, out var o, out why, _inHall))
+                    if (f.TryPlaceOpening(Layout, Kind, _spotX, _spotY, _spotV, _sim.Ledger, out var o, out why))
                     {
                         ClubAudio.Ui(Sfx.UiCash);
                         Toast($"{Cap(Describe(Kind))} fitted (−${o.Paid:N0})");
@@ -424,11 +424,11 @@ namespace Trainoro
 
         bool EvaluateSpot(out int price, out string why)
         {
-            var key = (Kind, _spotX, _spotY, _spotV, Layout.Version * 2 + (_inHall ? 1 : 0), _sim.Ledger.Money);
+            var key = (Kind, _spotX, _spotY, _spotV, Layout.Version * 8 + ZoneKey, _sim.Ledger.Money);
             if (!_spotKey.Equals(key))
             {
                 _spotKey = key;
-                _spotOk = _hall.State.CanPlaceOpening(Kind, _spotX, _spotY, _spotV, _sim.Ledger, out _, out _spotWhy, _inHall);
+                _spotOk = _hall.State.CanPlaceOpening(Layout, Kind, _spotX, _spotY, _spotV, _sim.Ledger, out _, out _spotWhy);
             }
             price = _hall.State.RoomRules.OpeningPrice(Kind);
             why = _spotWhy;
@@ -474,7 +474,7 @@ namespace Trainoro
                             if (other != null && other.IsBuilt) _selected = other;
                         }
                         if (_selected != null && InsideRoom(_selected, hover, 0f)) DesignDrag(hover);
-                        else if (_selected != null) SetZone(InHall(_selected));
+                        else if (_selected != null) SetZone(ZoneOf(_selected));
                     }
                     else if ((_tool == Tool.Doors || _tool == Tool.Windows) && _pickedOpening == null)
                         _hasSpot = NearestWall(WallAim(hoverRay, hover), Kind, out _spotX, out _spotY, out _spotV);

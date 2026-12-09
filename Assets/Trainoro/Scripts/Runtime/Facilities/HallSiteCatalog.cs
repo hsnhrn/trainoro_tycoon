@@ -25,6 +25,8 @@ namespace Trainoro
             public RoomPlot roomPlot;
             [Tooltip("ROOM-003: hall grid row (0.5 m) of plot row 0 (= RoomPlot.hallCellShift; the plot's hall doors map to the hall floor with it).")]
             public int roomPlotHallShift;
+            [Tooltip("DR-048: plots on the hall's other free sides (with their hall shift).")]
+            public List<SidePlotSpec> sidePlots = new List<SidePlotSpec>();
 
             /// <summary>The plot with its link to the hall grid.</summary>
             public RoomPlot Plot { get { var p = roomPlot; p.hallCellShift = roomPlotHallShift; return p; } }
@@ -42,6 +44,8 @@ namespace Trainoro
                     state.AttachRooms(RoomLayout.WithStarterRooms(Plot, definition.rooms));
                     if (gridSize.x >= 6 && gridSize.y >= 6)
                         state.AttachHallRooms(new RoomLayout(RoomPlot.HallFloor(gridSize.x / 2, gridSize.y / 2), definition.rooms));
+                    foreach (var s in sidePlots)
+                        if (s != null && s.plot.IsValid && s.plot.side != PlotSide.West) state.AttachSidePlot(new RoomLayout(s.Plot, definition.rooms));
                 }
                 return state;
             }

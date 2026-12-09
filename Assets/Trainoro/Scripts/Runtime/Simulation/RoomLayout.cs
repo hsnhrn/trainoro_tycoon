@@ -7,14 +7,19 @@ namespace Trainoro.Simulation
     public enum PlotSide { West = 0, South = 1, North = 2, East = 3 }
 
     /// <summary>
-    /// ROOM-001: the building plot beside a hall, on a 1 m grid. Cell (0, 0) is its south-west corner; the hall's west
-    /// wall runs along the plot's east edge (x = width) for y in [hallY0, hallY1). [doorY0, doorY1) is where the old
-    /// fixed hall door was (ROOM-003: the starter rooms' hall door goes there).
+    /// ROOM-001: the building plot beside a hall, on a 1 m grid. Cell (0, 0) is its south-west corner. DR-048: the plot can
+    /// stand on any free side of the hall (<see cref="side"/>); the hall's wall runs along the plot's edge facing the hall:
+    /// a west plot's east edge (x = width), an east plot's west edge (x = 0), a south plot's north edge (y = depth), a north
+    /// plot's south edge (y = 0), over [hallY0, hallY1) along that edge (y for west / east plots, x for south / north).
+    /// [doorY0, doorY1) is where the old fixed hall door was (ROOM-003: the starter rooms' hall door goes there).
     /// </summary>
     [Serializable]
     public struct RoomPlot
     {
         public int width, depth;
+        [UnityEngine.Tooltip("DR-048: which side of the hall the plot stands on (West = the street side, as before).")]
+        public PlotSide side;
+        /// <summary>The hall's span along the plot's hall edge (plot y for west / east plots, plot x for south / north).</summary>
         public int hallY0, hallY1;
         public int doorY0, doorY1;
         [UnityEngine.Tooltip("Side the street door prefers (towards the street or car park).")]
@@ -35,9 +40,58 @@ namespace Trainoro.Simulation
             width = width, depth = depth, hallY0 = 0, hallY1 = 0, doorY0 = 0, doorY1 = 1, streetSide = PlotSide.West, inHall = true,
         };
 
-        public bool IsValid => width > 0 && depth > 0 && doorY1 > doorY0 && doorY0 >= 0 && doorY1 <= depth;
+        public bool IsValid => width > 0 && depth > 0 && doorY1 > doorY0 && doorY0 >= 0 && doorY1 <= (AlongX ? width : depth);
         public bool Contains(GridRect r) => r.IsInside(width, depth);
-        public bool HallAt(int y) => y >= hallY0 && y < hallY1;
+        /// <summary>Is the hall's wall at this position along the hall edge (see <see cref="hallY0"/>)?</summary>
+        public bool HallAt(int along) => along >= hallY0 && along < hallY1;
+
+        /// <summary>DR-048: the hall edge runs along x (south / north plots) rather than y (west / east plots).</summary>
+        public bool AlongX => side == PlotSide.South || side == PlotSide.North;
+
+        /// <summary>The plot's own side that touches the hall (a west plot's east side…).</summary>
+        public PlotSide HallEdge => side == PlotSide.West ? PlotSide.East : side == PlotSide.East ? PlotSide.West
+                                  : side == PlotSide.South ? PlotSide.North : PlotSide.South;
+
+        /// <summary>Is this cell (just beyond the plot) the hall?</summary>
+        public bool IsHallCell(int x, int y)
+        {
+            if (inHall) return false;
+            switch (side)
+            {
+                case PlotSide.East: return x < 0 && HallAt(y);
+                case PlotSide.South: return y >= depth && HallAt(x);
+                case PlotSide.North: return y < 0 && HallAt(x);
+                default: return x >= width && HallAt(y);
+            }
+        }
+
+        /// <summary>Is this wall segment the hall's own wall (the plot's fixed edge towards the hall)?</summary>
+        public bool IsHallSegment(int x, int y, bool vertical)
+        {
+            if (inHall) return false;
+            switch (side)
+            {
+                case PlotSide.East: return vertical && x == 0 && HallAt(y);
+                case PlotSide.South: return !vertical && y == depth && HallAt(x);
+                case PlotSide.North: return !vertical && y == 0 && HallAt(x);
+                default: return vertical && x == width && HallAt(y);
+            }
+        }
+
+        /// <summary>The wall line of the hall edge (x for west / east plots, y for south / north) and whether it is vertical.</summary>
+        public int HallLine => side == PlotSide.East || side == PlotSide.North ? 0 : side == PlotSide.South ? depth : width;
+
+        /// <summary>The plot cell against the hall wall at position <paramref name="along"/> of the hall edge.</summary>
+        public void CellAtHall(int along, out int x, out int y)
+        {
+            switch (side)
+            {
+                case PlotSide.East: x = 0; y = along; break;
+                case PlotSide.South: x = along; y = depth - 1; break;
+                case PlotSide.North: x = along; y = 0; break;
+                default: x = width - 1; y = along; break;
+            }
+        }
     }
 
     /// <summary>
@@ -283,6 +337,11 @@ namespace Trainoro.Simulation
         /// <summary>Ids of rooms and openings in the hall-floor layout start above this (unique across both layouts).</summary>
         public const int HallIdBase = 10000;
 
+        /// <summary>DR-048: ids of the other plots (east 20000+, south 30000+, north 40000+; the west plot keeps 0+).</summary>
+        public static int IdBaseFor(RoomPlot plot) => plot.inHall ? HallIdBase
+            : plot.side == PlotSide.East ? 2 * HallIdBase : plot.side == PlotSide.South ? 3 * HallIdBase
+            : plot.side == PlotSide.North ? 4 * HallIdBase : 0;
+
         public RoomPlot Plot { get; }
         /// <summary>0 for the plot, <see cref="HallIdBase"/> for the hall floor.</summary>
         public int IdBase { get; }
@@ -326,7 +385,7 @@ namespace Trainoro.Simulation
             if (!plot.IsValid) throw new ArgumentException("Room plot needs a size and a hall door.", nameof(plot));
             Plot = plot;
             Settings = settings ?? new RoomSettings();
-            IdBase = plot.inHall ? HallIdBase : 0;
+            IdBase = IdBaseFor(plot);
             NextId = NextOpeningId = IdBase + 1;
         }
 
@@ -457,7 +516,7 @@ namespace Trainoro.Simulation
             return null;
         }
 
-        bool IsHall(int x, int y) => x >= Plot.width && Plot.HallAt(y);
+        bool IsHall(int x, int y) => Plot.IsHallCell(x, y);
 
         /// <summary>Rooms with a door onto the hall that isn't blocked (people come in from the hall there).</summary>
         public List<Room> HallDoorRooms()
@@ -499,7 +558,7 @@ namespace Trainoro.Simulation
             if (Plot.inHall)
                 return vertical ? (x == 0 || x == Plot.width) && y >= 0 && y < Plot.depth
                                 : (y == 0 || y == Plot.depth) && x >= 0 && x < Plot.width;
-            return vertical && x == Plot.width && Plot.HallAt(y);
+            return Plot.IsHallSegment(x, y, vertical);
         }
 
         /// <summary>Any wall (the player's or fixed) on this segment?</summary>
@@ -901,7 +960,8 @@ namespace Trainoro.Simulation
                 if (kind == OpeningKind.Window) return OpeningError.HallWall;
                 for (int i = 0; i < len; i++)
                 {
-                    var a = RoomAt(x - 1, y + i);
+                    Plot.CellAtHall((vertical ? y : x) + i, out int cx, out int cy);
+                    var a = RoomAt(cx, cy);
                     if (a == null) return OpeningError.NeedsRoomAtHall;
                     if (i == 0) roomA = a;
                     else if (a != roomA) return OpeningError.NotAWall;
@@ -935,8 +995,9 @@ namespace Trainoro.Simulation
         /// <summary>Is this run on the plot's fixed wall to the hall?</summary>
         bool OnHallWall(int x, int y, bool vertical, int len)
         {
-            if (Plot.inHall || !vertical || x != Plot.width) return false;
-            for (int i = 0; i < len; i++) if (!Plot.HallAt(y + i)) return false;
+            if (Plot.inHall) return false;
+            for (int i = 0; i < len; i++)
+                if (!(vertical ? Plot.IsHallSegment(x, y + i, true) : Plot.IsHallSegment(x + i, y, false))) return false;
             return true;
         }
 
@@ -1086,13 +1147,16 @@ namespace Trainoro.Simulation
             }
         }
 
+        public const string NoHallDoorProblem = "No hall door: put one in the hall's wall from a room";
+        public const string NoEntranceProblem = "No entrance: name a room Reception, give it a reception desk and a street door, and join it to the hall with doors";
+
         /// <summary>What the whole plot is missing (no entrance…).</summary>
         public List<string> ClubProblems()
         {
             var list = new List<string>();
             if (Plot.inHall) return list;
-            if (HallDoorCount == 0) list.Add("No hall door: put one in the hall's wall from a room");
-            if (Entrance == null) list.Add("No entrance: name a room Reception, give it a reception desk and a street door, and join it to the hall with doors");
+            if (HallDoorCount == 0) list.Add(NoHallDoorProblem);
+            if (Entrance == null) list.Add(NoEntranceProblem);
             return list;
         }
 
@@ -1190,8 +1254,8 @@ namespace Trainoro.Simulation
         /// <summary>Is the cell outside the plot or free (no room in <paramref name="rects"/>), and not the hall?</summary>
         static bool Outside(RoomPlot p, List<GridRect> rects, int x, int y)
         {
-            if (x >= p.width) return !p.HallAt(y);
-            if (x < 0 || y < 0 || y >= p.depth) return true;
+            if (p.IsHallCell(x, y)) return false;
+            if (x < 0 || x >= p.width || y < 0 || y >= p.depth) return true;
             foreach (var r in rects) if (x >= r.x && x < r.XMax && y >= r.y && y < r.YMax) return false;
             return true;
         }
@@ -1299,7 +1363,7 @@ namespace Trainoro.Simulation
         /// <summary>ROOM-003: the hall door that used to be fixed becomes a placed one (if a room is in front of it).</summary>
         void AddOldHallDoor()
         {
-            if (Plot.inHall) return;
+            if (Plot.inHall || Plot.side != PlotSide.West) return; // older saves only had the west plot
             int y = Plot.doorY0;
             if (CheckOpening(OpeningKind.HallDoor, Plot.width, y, true, out _, out _) == OpeningError.Taken) return;
             Room room = null;

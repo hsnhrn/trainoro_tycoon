@@ -1032,7 +1032,8 @@ namespace Trainoro
             foreach (var x in _sim.Listings) if (next < 0 || x.ExpiresDay < next) next = x.ExpiresDay;
             Note($"Buy: pay once, sell later for {r.sellValueShare * 100:0} % of the price (plus the equipment). Rent: {r.rentDepositDays} days' rent as a deposit, " +
                  $"then rent every day; {r.rentNoticeDays} days' notice. Each hall's members come from its own locality." +
-                 (next > 0 ? $" New halls on the market on day {next}." : ""));
+                 " Every hall is one of a kind: each can be bought or rented once." +
+                 (next > 0 ? $" New prices on day {next}." : ""));
         }
 
         void BuildLocalityPage(string id)
@@ -1066,7 +1067,7 @@ namespace Trainoro
                 SmallButton(row, $"Buy  ${x.Price:N0}", 180, ButtonBlue, canBuy, () => TakeHall(listing.Id, false), null);
                 SmallButton(row, $"Rent  ${deposit:N0} deposit", 220, ButtonDark, canRent, () => TakeHall(listing.Id, true), null);
             }
-            if (!any) Note("Nothing for sale here right now.");
+            if (!any) Note("Every hall here is already yours.");
             bool mine = false;
             foreach (var f in _sim.HallsIn(id))
             {

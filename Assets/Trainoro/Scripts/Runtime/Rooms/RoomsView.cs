@@ -34,6 +34,25 @@ namespace Trainoro
         [Tooltip("Holes in the hall's inner face for fittings that stay baked (x = centre z, y = width, z = bottom, w = top): the vent grilles.")]
         public List<Vector4> hallWallVents = new List<Vector4> { new Vector4(-4f, 0.9f, 4.72f, 5.28f), new Vector4(4f, 0.9f, 4.72f, 5.28f) };
 
+        [Header("DR-048: the hall's walls towards the side plots (east / south / north)")]
+        [Tooltip("Sides whose baked hall wall was taken out (the runtime one is built here, with hall doors and windows).")]
+        public List<PlotSide> builtHallWalls = new List<PlotSide>();
+        [Tooltip("Windows and vent holes of those walls (hall-local centre along the wall, width, sill, head). A window gives way (plain wall) where a room stands against it.")]
+        public List<HallWallOpening> hallWallOpenings = new List<HallWallOpening>();
+        public Material hallGlassMaterial, hallWindowFrameMaterial;
+
+        /// <summary>DR-048: a window or vent hole in a runtime hall wall.</summary>
+        [Serializable]
+        public struct HallWallOpening
+        {
+            public PlotSide side;
+            [Tooltip("Hall-local centre along the wall (z for west / east walls, x for south / north).")]
+            public float centre;
+            public float width, sill, head;
+            [Tooltip("A vent hole (its grille stays baked) rather than a window.")]
+            public bool vent;
+        }
+
         /// <summary>Raised after the rooms were rebuilt (the people re-bake their NavMesh).</summary>
         public event Action<RoomsView> Rebuilt;
 
@@ -48,15 +67,16 @@ namespace Trainoro
         /// <summary>Hall-local x / z of the hall floor's room grid origin.</summary>
         public Vector2 HallOrigin => new Vector2(View.gridOrigin.x, View.gridOrigin.z);
 
-        Vector2 OriginOf(RoomLayout l) => l != null && l.Plot.inHall ? HallOrigin : View.plotOrigin;
-        Vector2 OriginOf(Room r) => r != null && r.Id > RoomLayout.HallIdBase ? HallOrigin : View.plotOrigin;
+        Vector2 OriginOf(RoomLayout l) => l == null ? View.plotOrigin : l.Plot.inHall ? HallOrigin : View.PlotOriginOf(l.Plot.side);
+        Vector2 OriginOf(Room r) => r != null && View.State != null ? OriginOf(View.State.LayoutOf(r.Id)) : View.plotOrigin;
         Vector2 ZoneOrigin => Zone != null ? OriginOf(Zone) : View.plotOrigin;
 
         const float OuterT = 0.25f, PartitionT = 0.12f, StubH = 1.2f;
         const float StreetDoorTop = 2.5f, InnerDoorTop = 2.1f, WindowSill = 0.9f, WindowTop = 2.1f, OpeningInset = 0.1f, FrameW = 0.05f;
         const float HallDoorW = 1.8f, HallDoorTop = 2.56f, BuildingWallH = 1f;
 
-        RoomLayout _subscribed, _subscribedHall;
+        readonly List<RoomLayout> _subscribed = new List<RoomLayout>();
+        RoomLayout _layout; // the plot being built
         Vector2 _origin;
         bool _hallPass;
         bool _dirty;
@@ -76,33 +96,24 @@ namespace Trainoro
         {
             if (View != null) View.Rebound -= OnRebound;
             Subscribe(null);
-            SubscribeHall(null);
         }
 
         void OnDestroy() => FreeMeshes();
 
         void OnRebound(FacilityState state)
         {
-            Subscribe(state != null ? state.Rooms : null);
-            SubscribeHall(state != null ? state.HallRooms : null);
+            Subscribe(state);
             Zone = state != null ? state.Rooms : null;
             Rebuild();
         }
 
-        void Subscribe(RoomLayout rooms)
+        /// <summary>Listens to every room layout of the hall (plots and hall floor).</summary>
+        void Subscribe(FacilityState state)
         {
-            if (_subscribed == rooms) return;
-            if (_subscribed != null) _subscribed.Changed -= MarkDirty;
-            _subscribed = rooms;
-            if (_subscribed != null) _subscribed.Changed += MarkDirty;
-        }
-
-        void SubscribeHall(RoomLayout rooms)
-        {
-            if (_subscribedHall == rooms) return;
-            if (_subscribedHall != null) _subscribedHall.Changed -= MarkDirty;
-            _subscribedHall = rooms;
-            if (_subscribedHall != null) _subscribedHall.Changed += MarkDirty;
+            foreach (var l in _subscribed) l.Changed -= MarkDirty;
+            _subscribed.Clear();
+            if (state == null) return;
+            foreach (var l in state.RoomLayouts) { _subscribed.Add(l); l.Changed += MarkDirty; }
         }
 
         void MarkDirty() => _dirty = true;
@@ -120,7 +131,7 @@ namespace Trainoro
         float Edge(float u, int n) => !_hallPass ? u : u <= 0f ? u - HallMargin : u >= n ? u + HallMargin : u;
         int _edgeW, _edgeD;
         Transform _visits;
-        readonly List<(float at, int length)> _plotHallDoors = new List<(float, int)>(); // hall-floor y of the plot's hall doors
+        readonly List<(PlotSide wall, float at, int length)> _plotHallDoors = new List<(PlotSide, float, int)>(); // hall-floor metres along that wall of the plots' hall doors
         const float HallMargin = 0.5f; // TrainingHallBuilder: gridOrigin = hall inner corner + 0.5 m
 
         Material Facade => facadeOverride != null ? facadeOverride : kit != null ? kit.facade : null;
@@ -142,6 +153,7 @@ namespace Trainoro
             FreeMeshes();
             _origin = View.plotOrigin;
             _hallPass = false;
+            var state = View.State;
             var rooms = Rooms;
             if (_facade == null) _facade = FindFacade();
             if (rooms == null || kit == null)
@@ -150,31 +162,109 @@ namespace Trainoro
                 Rebuilt?.Invoke(this);
                 return;
             }
+            // A change to the plots since the last bind (a new side plot): listen to it too.
+            int layouts = 0; foreach (var _ in state.RoomLayouts) layouts++;
+            if (layouts != _subscribed.Count) Subscribe(state);
 
             var root = new GameObject(RootName).transform;
             root.SetParent(transform, false);
-            var visual = Child("Visual", root);
-            var colliders = Child("Colliders", root);
-            var changing = Child("ChangingRoom", root);
-            var foyer = Child("Foyer", root);
+            var b = new Build
+            {
+                visual = Child("Visual", root),
+                colliders = Child("Colliders", root),
+                changing = Child("ChangingRoom", root),
+                foyer = Child("Foyer", root),
+                facadeRoot = Child("Facade", root),
+                root = root,
+                inside = new RoomMeshes(), closed = new RoomMeshes(), roofs = new RoomMeshes(),
+                space = _facade != null ? _facade.transform : transform,
+            };
             _visits = Child("RoomSpots", root); // ROOM-006: café seats, gym, physio, office, showers
-            var facadeRoot = Child("Facade", root);
 
-            var inside = new RoomMeshes();
-            var closed = new RoomMeshes();
-            var full = new Dictionary<PlotSide, RoomMeshes>();
-            var stub = new Dictionary<PlotSide, RoomMeshes>();
+            // DR-048: every plot beside the hall (west / street plot first), each from its own origin.
+            _plotHallDoors.Clear();
+            foreach (var layout in state.PlotLayouts) BuildPlot(layout, b);
+            _layout = null;
+
+            // ROOM-003: rooms on the hall floor: thin walls all round (lower, so the camera sees in), no roof or façade.
+            var hallRooms = HallRooms;
+            if (hallRooms != null && hallRooms.Rooms.Count > 0)
+            {
+                _origin = HallOrigin;
+                _hallPass = true;
+                _layout = hallRooms;
+                var hp = hallRooms.Plot;
+                _edgeW = hp.width; _edgeD = hp.depth;
+                var hDoors = hallRooms.Doors();
+                var hWindows = hallRooms.Windows();
+                var hOwner = Owners(hallRooms);
+                var full = Sides(); var stub = Sides();
+                var sideCentre = new Dictionary<PlotSide, (Vector3 sum, int n)>();
+                foreach (var room in hallRooms.Rooms)
+                {
+                    bool built = room.IsBuilt;
+                    float h = built ? partitionHeight : BuildingWallH;
+                    var g = room.Rect;
+                    // Furniture and plates use the room's own grid (not stretched to the hall's walls).
+                    var a = _origin + new Vector2(g.x, g.y);
+                    var c = _origin + new Vector2(g.XMax, g.YMax);
+                    var rect = Rect.MinMaxRect(a.x, a.y, c.x, c.y);
+                    FloorStrips(room, built, b.inside, 0.004f);
+                    BuildSides(room, h, built, hp, hOwner, hDoors, hWindows, b.inside, b.closed, full, stub, sideCentre, b.colliders);
+                    if (built)
+                    {
+                        Furnish(hallRooms, room, rect, hDoors, b.inside, b.colliders, b.changing, b.foyer, root);
+                        NamePlate(hallRooms, room, rect, hDoors, b.inside, root);
+                    }
+                }
+                LooseWalls(hallRooms, hOwner, hDoors, hWindows, b.inside, b.colliders);
+                _origin = View.plotOrigin;
+                _hallPass = false;
+                _layout = null;
+            }
+
+            Keep(b.inside.Save(b.visual, "Rooms"));
+            var closedR = Keep(b.closed.Save(b.facadeRoot, "Closed"));
+            var roofR = Keep(b.roofs.Save(b.facadeRoot, "Roof"));
+            foreach (var r in closedR) r.shadowCastingMode = ShadowCastingMode.On;
+
+            if (_facade != null)
+                _facade.SetRuntimeParts("Club", b.panels, new List<Renderer>(closedR), new List<Renderer>(roofR), b.hasArea ? b.area : (Rect?)null);
+            else foreach (var r in roofR) r.enabled = false; // no cutaway here: keep the rooms visible
+
+            Rebuilt?.Invoke(this);
+        }
+
+        /// <summary>What one rebuild collects (shared by all plots).</summary>
+        sealed class Build
+        {
+            public Transform visual, colliders, changing, foyer, facadeRoot, root, space;
+            public RoomMeshes inside, closed, roofs;
+            public readonly List<FacadeCutaway.Panel> panels = new List<FacadeCutaway.Panel>();
+            public Rect area;
+            public bool hasArea;
+        }
+
+        static Dictionary<PlotSide, RoomMeshes> Sides()
+        {
+            var d = new Dictionary<PlotSide, RoomMeshes>();
+            foreach (PlotSide s in Enum.GetValues(typeof(PlotSide))) d[s] = new RoomMeshes();
+            return d;
+        }
+
+        /// <summary>One plot's rooms, outer walls, roofs, the hall's wall towards it and its share of the façade cutaway.</summary>
+        void BuildPlot(RoomLayout rooms, Build b)
+        {
+            _layout = rooms;
+            _origin = OriginOf(rooms);
+            _hallPass = false;
+            var full = Sides(); var stub = Sides();
             var sideCentre = new Dictionary<PlotSide, (Vector3 sum, int n)>();
-            foreach (PlotSide s in Enum.GetValues(typeof(PlotSide))) { full[s] = new RoomMeshes(); stub[s] = new RoomMeshes(); }
-            var roofs = new RoomMeshes();
 
             var plot = rooms.Plot;
             var doors = rooms.Doors();
             var windows = rooms.Windows();
-            float hallWallX = View.gridOrigin.x - 0.5f; // the hall's inner west wall
-
-            // Who owns each plot cell.
-            var owner = Owners(rooms);
+            var owner = Owners(rooms); // who owns each plot cell
 
             int index = 0;
             foreach (var room in rooms.Rooms)
@@ -184,13 +274,13 @@ namespace Trainoro
                 float h = built ? (def != null ? def.height : 3.2f) : BuildingWallH;
                 var g = room.Rect;
                 var a = P(g.x, g.y);
-                var b = P(g.XMax, g.YMax);
-                var rect = Rect.MinMaxRect(a.x, a.y, b.x, b.y);
+                var c = P(g.XMax, g.YMax);
+                var rect = Rect.MinMaxRect(a.x, a.y, c.x, c.y);
 
                 // Floor (top at 0, over the ground / paving), strip by strip of the room's shape.
-                FloorStrips(room, built, inside, 0.002f);
+                FloorStrips(room, built, b.inside, 0.002f);
 
-                BuildSides(room, h, built, plot, owner, doors, windows, hallWallX, inside, closed, full, stub, sideCentre, colliders);
+                BuildSides(room, h, built, plot, owner, doors, windows, b.inside, b.closed, full, stub, sideCentre, b.colliders);
 
                 if (built)
                 {
@@ -203,141 +293,164 @@ namespace Trainoro
                             float w0 = room.Contains(cx - 1, cy) ? 0f : OuterT, e0 = room.Contains(cx + 1, cy) ? 0f : OuterT;
                             float s0 = room.Contains(cx, cy - 1) ? 0f : OuterT, n0 = room.Contains(cx, cy + 1) ? 0f : OuterT;
                             var c0 = P(cx, cy); var c1 = P(cx + 1, cy + 1);
-                            roofs.Quad(Roof, new Vector3(c0.x - w0, y, c0.y - s0), new Vector3(c1.x + e0, y, c0.y - s0),
-                                       new Vector3(c1.x + e0, y, c1.y + n0), new Vector3(c0.x - w0, y, c1.y + n0), Vector3.up);
+                            b.roofs.Quad(Roof, new Vector3(c0.x - w0, y, c0.y - s0), new Vector3(c1.x + e0, y, c0.y - s0),
+                                         new Vector3(c1.x + e0, y, c1.y + n0), new Vector3(c0.x - w0, y, c1.y + n0), Vector3.up);
                         }
-                    Furnish(rooms, room, rect, doors, inside, colliders, changing, foyer, root);
-                    NamePlate(rooms, room, rect, doors, inside, root);
+                    Furnish(rooms, room, rect, doors, b.inside, b.colliders, b.changing, b.foyer, b.root);
+                    NamePlate(rooms, room, rect, doors, b.inside, b.root);
                 }
                 index++;
             }
 
-            LooseWalls(rooms, owner, doors, windows, inside, colliders);
+            LooseWalls(rooms, owner, doors, windows, b.inside, b.colliders);
 
             var hallStub = new RoomMeshes();
-            if (buildHallWall) BuildHallWall(rooms, plot, doors, owner, hallWallX, inside, closed, hallStub, colliders);
+            bool ownWall = BuildsHallWall(plot.side);
+            if (ownWall) BuildHallWall(rooms, plot, doors, owner, b.inside, b.closed, hallStub, b.colliders);
 
             // Door reveals: floor and sides through the hall wall (façade plane → hall inner wall).
+            float t = HallWallThickness(plot);
+            var n = Inward(plot.side);
+            var axis = plot.AlongX ? Vector3.right : Vector3.forward;
             foreach (var d in doors)
             {
                 if (d.otherId != -2) continue;
-                float z = P(0, d.at).y, x0 = P(plot.width, 0).x, hw = (d.length - 2f * OpeningInset) / 2f;
-                float x1 = hallWallX;
-                if (x1 <= x0) break;
-                inside.Box(FloorOf(rooms.Find(d.roomId)), new Vector3(x0, -0.1f, z - hw), new Vector3(x1, 0.002f, z + hw));
-                inside.Quad(Wall, new Vector3(x0, 0f, z - hw), new Vector3(x1, 0f, z - hw), new Vector3(x1, HallDoorTop, z - hw), new Vector3(x0, HallDoorTop, z - hw), Vector3.forward);
-                inside.Quad(Wall, new Vector3(x1, 0f, z + hw), new Vector3(x0, 0f, z + hw), new Vector3(x0, HallDoorTop, z + hw), new Vector3(x1, HallDoorTop, z + hw), Vector3.back);
-                inside.Quad(Wall, new Vector3(x0, HallDoorTop, z - hw), new Vector3(x1, HallDoorTop, z - hw), new Vector3(x1, HallDoorTop, z + hw), new Vector3(x0, HallDoorTop, z + hw), Vector3.down);
+                float s = PlotAlong(plot, d.at), hw = (d.length - 2f * OpeningInset) / 2f;
+                // The hall floor's rooms keep these doors open (hall-floor metres along the same wall).
+                _plotHallDoors.Add((plot.side, s - (plot.AlongX ? HallOrigin.x : HallOrigin.y), d.length));
+                if (t <= 0.01f) continue;
+                var f0 = HallW(plot.side, s - hw, -0.1f, t); var f1 = HallW(plot.side, s + hw, 0.002f, 0f);
+                b.inside.Box(FloorOf(rooms.Find(d.roomId)), Vector3.Min(f0, f1), Vector3.Max(f0, f1));
+                b.inside.Quad(Wall, HallW(plot.side, s - hw, 0f, t), HallW(plot.side, s - hw, 0f, 0f), HallW(plot.side, s - hw, HallDoorTop, 0f), HallW(plot.side, s - hw, HallDoorTop, t), axis);
+                b.inside.Quad(Wall, HallW(plot.side, s + hw, 0f, 0f), HallW(plot.side, s + hw, 0f, t), HallW(plot.side, s + hw, HallDoorTop, t), HallW(plot.side, s + hw, HallDoorTop, 0f), -axis);
+                b.inside.Quad(Wall, HallW(plot.side, s - hw, HallDoorTop, t), HallW(plot.side, s + hw, HallDoorTop, t), HallW(plot.side, s + hw, HallDoorTop, 0f), HallW(plot.side, s - hw, HallDoorTop, 0f), Vector3.down);
             }
 
-            // ROOM-003: rooms on the hall floor: thin walls all round (lower, so the camera sees in), no roof or façade.
-            var hallRooms = HallRooms;
-            if (hallRooms != null && hallRooms.Rooms.Count > 0)
-            {
-                _origin = HallOrigin;
-                _hallPass = true;
-                var hp = hallRooms.Plot;
-                _edgeW = hp.width; _edgeD = hp.depth;
-                // The plot's hall doors open through the hall's west wall: a hall room lining that wall leaves them open.
-                _plotHallDoors.Clear();
-                foreach (var d in doors)
-                    if (d.otherId == -2) _plotHallDoors.Add((View.plotOrigin.y + d.at - HallOrigin.y, d.length));
-                var hDoors = hallRooms.Doors();
-                var hWindows = hallRooms.Windows();
-                var hOwner = Owners(hallRooms);
-                foreach (var room in hallRooms.Rooms)
-                {
-                    bool built = room.IsBuilt;
-                    float h = built ? partitionHeight : BuildingWallH;
-                    var g = room.Rect;
-                    // Furniture and plates use the room's own grid (not stretched to the hall's walls).
-                    var a = _origin + new Vector2(g.x, g.y);
-                    var b = _origin + new Vector2(g.XMax, g.YMax);
-                    var rect = Rect.MinMaxRect(a.x, a.y, b.x, b.y);
-                    FloorStrips(room, built, inside, 0.004f);
-                    BuildSides(room, h, built, hp, hOwner, hDoors, hWindows, hallWallX, inside, closed, full, stub, sideCentre, colliders);
-                    if (built)
-                    {
-                        Furnish(hallRooms, room, rect, hDoors, inside, colliders, changing, foyer, root);
-                        NamePlate(hallRooms, room, rect, hDoors, inside, root);
-                    }
-                }
-                LooseWalls(hallRooms, hOwner, hDoors, hWindows, inside, colliders);
-                _origin = View.plotOrigin;
-                _hallPass = false;
-            }
-
-            Keep(inside.Save(visual, "Rooms"));
-            var closedR = Keep(closed.Save(facadeRoot, "Closed"));
-            var roofR = Keep(roofs.Save(facadeRoot, "Roof"));
-            var panels = new List<FacadeCutaway.Panel>();
-            var space = _facade != null ? _facade.transform : transform;
+            // Façade cutaway: this plot's outer walls, one panel per side and material.
+            string tag = plot.side == PlotSide.West ? "" : "_" + plot.side;
             foreach (PlotSide s in Enum.GetValues(typeof(PlotSide)))
             {
                 if (full[s].IsEmpty) continue;
-                var fr = Keep(full[s].Save(facadeRoot, $"Full_{s}"));
-                var sr = Keep(stub[s].Save(facadeRoot, $"Stub_{s}", false));
+                var fr = Keep(full[s].Save(b.facadeRoot, $"Full_{s}{tag}"));
+                var sr = Keep(stub[s].Save(b.facadeRoot, $"Stub_{s}{tag}", false));
                 var c = sideCentre.TryGetValue(s, out var acc) && acc.n > 0 ? acc.sum / acc.n : Vector3.zero;
                 var normal = -Inward(s);
                 // A side may need several renderers (one per material): one panel each, sharing normal and centre.
-                int n = Mathf.Max(fr.Count, sr.Count);
-                for (int i = 0; i < n; i++)
-                    panels.Add(new FacadeCutaway.Panel
+                int k = Mathf.Max(fr.Count, sr.Count);
+                for (int i = 0; i < k; i++)
+                    b.panels.Add(new FacadeCutaway.Panel
                     {
                         cap = i < fr.Count ? fr[i] : null,
                         stub = i < sr.Count ? sr[i] : null,
-                        normal = space.InverseTransformDirection(transform.TransformDirection(normal)),
-                        centre = space.InverseTransformPoint(transform.TransformPoint(c)),
+                        normal = b.space.InverseTransformDirection(transform.TransformDirection(normal)),
+                        centre = b.space.InverseTransformPoint(transform.TransformPoint(c)),
                     });
             }
             if (!hallStub.IsEmpty)
             {
-                var x0 = P(plot.width, 0).x;
-                foreach (var r in Keep(hallStub.Save(facadeRoot, "Stub_HallWall", false)))
-                    panels.Add(new FacadeCutaway.Panel
+                var mid = HallW(plot.side, PlotAlong(plot, (plot.hallY0 + plot.hallY1) / 2f), StubH / 2f, t);
+                foreach (var r in Keep(hallStub.Save(b.facadeRoot, "Stub_HallWall" + tag, false)))
+                    b.panels.Add(new FacadeCutaway.Panel
                     {
                         stub = r,
-                        normal = space.InverseTransformDirection(transform.TransformDirection(Vector3.left)),
-                        centre = space.InverseTransformPoint(transform.TransformPoint(new Vector3(x0, StubH / 2f, P(0, (plot.hallY0 + plot.hallY1) / 2f).y))),
+                        normal = b.space.InverseTransformDirection(transform.TransformDirection(-n)),
+                        centre = b.space.InverseTransformPoint(transform.TransformPoint(mid)),
                     });
             }
-            foreach (var r in closedR) r.shadowCastingMode = ShadowCastingMode.On;
 
-            if (_facade != null)
-            {
-                var pa = P(0, 0); var pb = P(plot.width, plot.depth);
-                var w0 = space.InverseTransformPoint(transform.TransformPoint(new Vector3(pa.x - 0.5f, 0f, pa.y - 0.5f)));
-                var w1 = space.InverseTransformPoint(transform.TransformPoint(new Vector3(pb.x + 0.5f, 0f, pb.y + 0.5f)));
-                var area = Rect.MinMaxRect(Mathf.Min(w0.x, w1.x), Mathf.Min(w0.z, w1.z), Mathf.Max(w0.x, w1.x), Mathf.Max(w0.z, w1.z));
-                _facade.SetRuntimeParts("Club", panels, new List<Renderer>(closedR), new List<Renderer>(roofR), area);
-            }
-            else foreach (var r in roofR) r.enabled = false; // no cutaway here: keep the rooms visible
-
-            Rebuilt?.Invoke(this);
+            // The cutaway's open area takes in every plot.
+            var pa = P(0, 0); var pb = P(plot.width, plot.depth);
+            var q0 = b.space.InverseTransformPoint(transform.TransformPoint(new Vector3(pa.x - 0.5f, 0f, pa.y - 0.5f)));
+            var q1 = b.space.InverseTransformPoint(transform.TransformPoint(new Vector3(pb.x + 0.5f, 0f, pb.y + 0.5f)));
+            var area = Rect.MinMaxRect(Mathf.Min(q0.x, q1.x), Mathf.Min(q0.z, q1.z), Mathf.Max(q0.x, q1.x), Mathf.Max(q0.z, q1.z));
+            if (!b.hasArea) { b.area = area; b.hasArea = true; }
+            else b.area = Rect.MinMaxRect(Mathf.Min(b.area.xMin, area.xMin), Mathf.Min(b.area.yMin, area.yMin),
+                                          Mathf.Max(b.area.xMax, area.xMax), Mathf.Max(b.area.yMax, area.yMax));
         }
 
-        // ---------------------------------------------------------------- The hall's wall (ROOM-003)
+        // ---------------------------------------------------------------- The hall's wall (ROOM-003, DR-048)
 
-        bool _bakedStubOff;
+        bool BuildsHallWall(PlotSide side) => side == PlotSide.West ? buildHallWall : builtHallWalls.Contains(side);
+
+        /// <summary>Hall-local position of the hall's inner wall face on this side (x for west / east, z for south / north).</summary>
+        float HallInner(PlotSide side)
+        {
+            const float cell = HallLayout.CellSize;
+            switch (side)
+            {
+                case PlotSide.East: return View.gridOrigin.x + View.gridSize.x * cell + HallMargin;
+                case PlotSide.South: return View.gridOrigin.z - HallMargin;
+                case PlotSide.North: return View.gridOrigin.z + View.gridSize.y * cell + HallMargin;
+                default: return View.gridOrigin.x - HallMargin;
+            }
+        }
+
+        /// <summary>A point on the hall's wall on <paramref name="side"/>: <paramref name="s"/> hall-local metres along it,
+        /// <paramref name="o"/> metres from its inner face towards the plot.</summary>
+        Vector3 HallW(PlotSide side, float s, float y, float o)
+        {
+            float inner = HallInner(side);
+            bool alongX = side == PlotSide.South || side == PlotSide.North;
+            return (alongX ? new Vector3(s, y, inner) : new Vector3(inner, y, s)) - Inward(side) * o;
+        }
+
+        /// <summary>Hall-local metres along the hall edge of plot position <paramref name="a"/> (current plot origin).</summary>
+        float PlotAlong(RoomPlot plot, float a) => plot.AlongX ? P(a, 0).x : P(0, a).y;
+
+        /// <summary>Façade plane (the plot's hall edge) → hall inner face, in metres.</summary>
+        float HallWallThickness(RoomPlot plot)
+        {
+            float edge = plot.AlongX ? P(0, plot.HallLine).y : P(plot.HallLine, 0).x;
+            return Mathf.Abs(HallInner(plot.side) - edge);
+        }
+
+        readonly HashSet<PlotSide> _bakedStubOff = new HashSet<PlotSide>();
 
         /// <summary>
-        /// The hall's wall along the plot (its baked one was taken out): the inner face (wall, wainscot, skirting) with a gap
-        /// at every hall door and holes for the vent grilles; the façade face (shown while the wing is closed); a low stub
-        /// where no room stands in front (shown while it is open and the camera is outside); colliders; door frames.
+        /// The hall's wall along a plot (its baked one was taken out): the inner face (wall, wainscot, skirting) with a gap
+        /// at every hall door, holes for the vent grilles and (DR-048) its windows, except where a room stands against a
+        /// window (it gives way to plain wall); the façade face (shown while the wing is closed); a low stub where no room
+        /// stands in front (shown while it is open and the camera is outside); colliders; door frames.
         /// </summary>
-        void BuildHallWall(RoomLayout rooms, RoomPlot plot, List<RoomDoor> doors, Room[,] owner, float hallWallX,
+        void BuildHallWall(RoomLayout rooms, RoomPlot plot, List<RoomDoor> doors, Room[,] owner,
                            RoomMeshes inside, RoomMeshes closed, RoomMeshes stub, Transform colliders)
         {
-            float x0 = P(plot.width, 0).x, t = hallWallX - x0; // façade plane → inner face
+            float t = HallWallThickness(plot); // façade plane → inner face
             if (t <= 0.01f) return;
-            float z0 = P(0, plot.hallY0).y, z1 = P(0, plot.hallY1).y;
-            Vector3 W(float z, float y, float o) => new Vector3(hallWallX - o, y, z); // o: metres from the inner face towards the plot
+            var side = plot.side;
+            var n = Inward(side);               // into the hall
+            var axis = plot.AlongX ? Vector3.right : Vector3.forward;
+            float z0 = PlotAlong(plot, plot.hallY0), z1 = PlotAlong(plot, plot.hallY1);
+            float originAlong = PlotAlong(plot, 0f);
+            Vector3 W(float s, float y, float o) => HallW(side, s, y, o);
+
+            // Is a room against the hall wall anywhere over [s0, s1] (hall-local metres)?
+            bool RoomAgainst(float s0, float s1)
+            {
+                for (int a = Mathf.FloorToInt(s0 - originAlong); a < Mathf.CeilToInt(s1 - originAlong); a++)
+                {
+                    if (!plot.HallAt(a)) continue;
+                    plot.CellAtHall(a, out int x, out int y);
+                    if (x >= 0 && y >= 0 && x < plot.width && y < plot.depth && owner[x, y] != null) return true;
+                }
+                return false;
+            }
 
             var doorGaps = new List<Gap>();
             foreach (var d in doors)
-                if (d.otherId == -2) doorGaps.Add(new Gap { c = P(0, d.at).y, w = d.length - 2f * OpeningInset, top = HallDoorTop });
-            var innerGaps = new List<Gap>(doorGaps);
-            foreach (var v in hallWallVents) innerGaps.Add(new Gap { c = v.x, w = v.y, bottom = v.z, top = v.w, window = true });
+                if (d.otherId == -2) doorGaps.Add(new Gap { c = PlotAlong(plot, d.at), w = d.length - 2f * OpeningInset, top = HallDoorTop });
+            var vents = new List<Gap>();
+            var glazed = new List<Gap>();
+            if (side == PlotSide.West)
+                foreach (var v in hallWallVents) vents.Add(new Gap { c = v.x, w = v.y, bottom = v.z, top = v.w, window = true });
+            foreach (var o in hallWallOpenings)
+            {
+                if (o.side != side) continue;
+                var gp = new Gap { c = o.centre, w = o.width, bottom = o.sill, top = o.head, window = true };
+                if (o.vent) vents.Add(gp);
+                else if (!RoomAgainst(o.centre - o.width / 2f, o.centre + o.width / 2f)) glazed.Add(gp); // windows give way
+            }
+            var innerGaps = new List<Gap>(doorGaps); innerGaps.AddRange(vents); innerGaps.AddRange(glazed);
 
             // Inner face, in its three bands.
             var bands = new[] { (hallSkirtingMaterial, 0f, hallSkirtingTop), (hallWainscotMaterial, hallSkirtingTop, hallWainscotTop), (hallWallMaterial, hallWainscotTop, hallHeight) };
@@ -348,45 +461,76 @@ namespace Trainoro
                 {
                     var m = mat != null ? mat : hallWallMaterial;
                     float y0 = Mathf.Max(sp.y0, l0), y1 = Mathf.Min(top, l1);
-                    if (y1 > y0 + 0.001f) inside.Quad(m, W(sp.s0, y0, 0f), W(sp.s1, y0, 0f), W(sp.s1, y1, 0f), W(sp.s0, y1, 0f), Vector3.right);
+                    if (y1 > y0 + 0.001f) inside.Quad(m, W(sp.s0, y0, 0f), W(sp.s1, y0, 0f), W(sp.s1, y1, 0f), W(sp.s0, y1, 0f), n);
                 }
             }
-            // Vent holes: the baked grilles sit in them; line their sides so the wall reads as thick.
-            foreach (var v in hallWallVents)
+            // Holes (vents, windows): line their sides so the wall reads as thick; a vent's back is the façade.
+            void Reveal(Gap v, Material mat)
             {
-                float a = v.x - v.y / 2f, b = v.x + v.y / 2f;
-                inside.Quad(hallWallMaterial, W(a, v.z, t), W(a, v.z, 0f), W(a, v.w, 0f), W(a, v.w, t), Vector3.forward);
-                inside.Quad(hallWallMaterial, W(b, v.z, 0f), W(b, v.z, t), W(b, v.w, t), W(b, v.w, 0f), Vector3.back);
-                inside.Quad(hallWallMaterial, W(a, v.z, 0f), W(b, v.z, 0f), W(b, v.z, t), W(a, v.z, t), Vector3.up);
-                inside.Quad(hallWallMaterial, W(a, v.w, t), W(b, v.w, t), W(b, v.w, 0f), W(a, v.w, 0f), Vector3.down);
-                inside.Quad(Facade, W(a, v.z, t), W(b, v.z, t), W(b, v.w, t), W(a, v.w, t), Vector3.right); // back of the hole
+                float a = v.c - v.w / 2f, c = v.c + v.w / 2f;
+                inside.Quad(mat, W(a, v.bottom, t), W(a, v.bottom, 0f), W(a, v.top, 0f), W(a, v.top, t), axis);
+                inside.Quad(mat, W(c, v.bottom, 0f), W(c, v.bottom, t), W(c, v.top, t), W(c, v.top, 0f), -axis);
+                inside.Quad(mat, W(a, v.bottom, 0f), W(c, v.bottom, 0f), W(c, v.bottom, t), W(a, v.bottom, t), Vector3.up);
+                inside.Quad(mat, W(a, v.top, t), W(c, v.top, t), W(c, v.top, 0f), W(a, v.top, 0f), Vector3.down);
+            }
+            foreach (var v in vents)
+            {
+                Reveal(v, hallWallMaterial);
+                float a = v.c - v.w / 2f, c = v.c + v.w / 2f;
+                inside.Quad(Facade, W(a, v.bottom, t), W(c, v.bottom, t), W(c, v.top, t), W(a, v.top, t), n); // back of the hole
+            }
+            var glass = hallGlassMaterial != null ? hallGlassMaterial : kit.glass;
+            var frame = hallWindowFrameMaterial != null ? hallWindowFrameMaterial : Frame;
+            foreach (var g in glazed)
+            {
+                Reveal(g, hallWallMaterial);
+                float a = g.c - g.w / 2f, c = g.c + g.w / 2f, mid = t * 0.5f;
+                // Glass: seen from the hall (always) and from outside (with the façade, while the wing is closed).
+                inside.Quad(glass, W(a, g.bottom, mid), W(c, g.bottom, mid), W(c, g.top, mid), W(a, g.top, mid), n);
+                closed.Quad(glass, W(a, g.bottom, mid), W(c, g.bottom, mid), W(c, g.top, mid), W(a, g.top, mid), -n);
+                if (frame != null)
+                {
+                    var fa = W(a, g.bottom, mid - 0.04f); var fb = W(c, g.bottom + FrameW, mid + 0.04f);
+                    inside.Box(frame, Vector3.Min(fa, fb), Vector3.Max(fa, fb), true);
+                    fa = W(a, g.top - FrameW, mid - 0.04f); fb = W(c, g.top, mid + 0.04f);
+                    inside.Box(frame, Vector3.Min(fa, fb), Vector3.Max(fa, fb), true);
+                    for (float m = a; m < c - 0.01f; m += Mathf.Max(0.5f, (c - a) / Mathf.Max(1, Mathf.RoundToInt((c - a) / 1.2f))))
+                    {
+                        fa = W(m, g.bottom, mid - 0.04f); fb = W(m + FrameW, g.top, mid + 0.04f);
+                        inside.Box(frame, Vector3.Min(fa, fb), Vector3.Max(fa, fb), true);
+                    }
+                    fa = W(c - FrameW, g.bottom, mid - 0.04f); fb = W(c, g.top, mid + 0.04f);
+                    inside.Box(frame, Vector3.Min(fa, fb), Vector3.Max(fa, fb), true);
+                }
             }
             // Door frames (through the wall) on the hall side.
             foreach (var gp in doorGaps) FrameAround(inside, W, gp, gp.top, -0.01f, t + 0.01f);
 
             // Façade face (to the parapet top, past the corners like the other façades) and the low stub where no room is in front.
             float f0 = z0 - t, f1 = z1 + t;
-            foreach (var sp in Spans(f0, f1, doorGaps))
+            var outerGaps = new List<Gap>(doorGaps); outerGaps.AddRange(glazed);
+            foreach (var sp in Spans(f0, f1, outerGaps))
             {
                 float top = sp.cap < 0f ? hallParapetTop : Mathf.Min(sp.cap, hallParapetTop);
-                if (top > sp.y0) closed.Quad(Facade, W(sp.s0, sp.y0, t), W(sp.s1, sp.y0, t), W(sp.s1, top, t), W(sp.s0, top, t), Vector3.left);
+                if (top > sp.y0) closed.Quad(Facade, W(sp.s0, sp.y0, t), W(sp.s1, sp.y0, t), W(sp.s1, top, t), W(sp.s0, top, t), -n);
             }
             float runStart = f0;
             bool open = true;
-            for (int y = plot.hallY0; y <= plot.hallY1; y++)
+            for (int a = plot.hallY0; a <= plot.hallY1; a++)
             {
-                bool free = y >= plot.hallY1 || owner[plot.width - 1, y] == null;
-                float z = y >= plot.hallY1 ? f1 : P(0, y).y;
+                bool free = true;
+                if (a < plot.hallY1) { plot.CellAtHall(a, out int x, out int y); free = owner[x, y] == null; }
+                float s = a >= plot.hallY1 ? f1 : PlotAlong(plot, a);
                 if (free == open) continue;
-                if (open && z > runStart) StubRun(runStart, z);
-                runStart = y == plot.hallY0 ? f0 : z;
+                if (open && s > runStart) StubRun(runStart, s);
+                runStart = a == plot.hallY0 ? f0 : s;
                 open = free;
             }
             if (open && f1 > runStart) StubRun(runStart, f1);
-            void StubRun(float a, float b)
+            void StubRun(float a, float c)
             {
-                stub.Quad(Facade, W(a, 0f, t), W(b, 0f, t), W(b, StubH, t), W(a, StubH, t), Vector3.left);
-                stub.Quad(Facade, W(a, StubH, 0f), W(b, StubH, 0f), W(b, StubH, t), W(a, StubH, t), Vector3.up);
+                stub.Quad(Facade, W(a, 0f, t), W(c, 0f, t), W(c, StubH, t), W(a, StubH, t), -n);
+                stub.Quad(Facade, W(a, StubH, 0f), W(c, StubH, 0f), W(c, StubH, t), W(a, StubH, t), Vector3.up);
             }
 
             // Colliders: the wall between the hall doors.
@@ -396,14 +540,11 @@ namespace Trainoro
                 Collider(colliders, Vector3.Min(W(sp.s0, 0f, 0f), W(sp.s1, hallHeight, t)), Vector3.Max(W(sp.s0, 0f, 0f), W(sp.s1, hallHeight, t)));
             }
 
-            // The baked low stub had the old door in it: the runtime one replaces it.
-            if (!_bakedStubOff && _facade != null)
-            {
-                _bakedStubOff = true;
+            // The baked low stub of this wall (the west one had the old door in it): the runtime one replaces it.
+            if (_facade != null && _bakedStubOff.Add(side))
                 foreach (var wing in _facade.wings)
                     foreach (var p in wing.panels)
-                        if (p.stub != null && p.stub.name == "Hall_West_Stub") { p.stub.enabled = false; p.stub = null; }
-            }
+                        if (p.stub != null && p.stub.name == $"Hall_{side}_Stub") { p.stub.enabled = false; p.stub = null; }
         }
 
         List<MeshRenderer> Keep(List<MeshRenderer> renderers)
@@ -465,14 +606,14 @@ namespace Trainoro
         /// ROOM-004: every wall round a room of any shape: its outline edges grouped by side and line into runs of the
         /// same neighbour (another room = a partition, the hall's wall = an inner skin, outside = an outer wall).
         /// </summary>
-        void BuildSides(Room room, float h, bool built, RoomPlot plot, Room[,] owner, List<RoomDoor> doors, List<RoomDoor> windows, float hallWallX,
+        void BuildSides(Room room, float h, bool built, RoomPlot plot, Room[,] owner, List<RoomDoor> doors, List<RoomDoor> windows,
                         RoomMeshes inside, RoomMeshes closed, Dictionary<PlotSide, RoomMeshes> full, Dictionary<PlotSide, RoomMeshes> stub,
                         Dictionary<PlotSide, (Vector3 sum, int n)> centres, Transform colliders)
         {
             var g = room.Rect;
             (Beyond kind, Room other) At(int x, int y)
             {
-                if (!_hallPass && x >= plot.width) return plot.HallAt(y) ? (Beyond.Hall, null) : (Beyond.Outside, null);
+                if (!_hallPass && plot.IsHallCell(x, y)) return (Beyond.Hall, null);
                 // Hall floor: past the grid edge is the hall's own wall: the room lines it (inner skin).
                 if (x < 0 || y < 0 || x >= plot.width || y >= plot.depth) return (_hallPass ? Beyond.Hall : Beyond.Outside, null);
                 var o = owner[x, y];
@@ -497,7 +638,7 @@ namespace Trainoro
                             int lineCell = alongX ? g.y + k : g.x + k;
                             float line = side == PlotSide.West || side == PlotSide.South ? lineCell : lineCell + 1;
                             int u0 = (alongX ? g.x : g.y) + start, u1 = (alongX ? g.x : g.y) + c;
-                            Run(room, side, line, u0, u1, cur.kind, cur.other, h, built, doors, windows, hallWallX, inside, closed, full, stub, centres, colliders);
+                            Run(room, side, line, u0, u1, cur.kind, cur.other, h, built, doors, windows, inside, closed, full, stub, centres, colliders);
                             start = -1;
                         }
                         if (edge && start < 0) { start = c; cur = here; }
@@ -527,7 +668,7 @@ namespace Trainoro
             }
         }
 
-        void Run(Room room, PlotSide side, float line, int u0, int u1, Beyond kind, Room other, float h, bool built, List<RoomDoor> doors, List<RoomDoor> windows, float hallWallX,
+        void Run(Room room, PlotSide side, float line, int u0, int u1, Beyond kind, Room other, float h, bool built, List<RoomDoor> doors, List<RoomDoor> windows,
                  RoomMeshes inside, RoomMeshes closed, Dictionary<PlotSide, RoomMeshes> full, Dictionary<PlotSide, RoomMeshes> stub,
                  Dictionary<PlotSide, (Vector3 sum, int n)> centres, Transform colliders)
         {
@@ -585,9 +726,11 @@ namespace Trainoro
                 foreach (var d in doors)
                     if (d.otherId == -2 && d.roomId == room.Id && d.line == (int)line && d.at > u0 && d.at < u1)
                         gaps.Add(new Gap { c = d.at, w = d.length - 2f * OpeningInset, top = HallDoorTop });
-                if (_hallPass && side == PlotSide.West && line <= 0f)
-                    foreach (var (at, length) in _plotHallDoors)
-                        if (at > u0 && at < u1) gaps.Add(new Gap { c = at, w = length - 2f * OpeningInset, top = HallDoorTop });
+                // The plots' hall doors open through the hall's walls: a hall room lining that wall leaves them open.
+                bool onEdge = side == PlotSide.West || side == PlotSide.South ? line <= 0f : line >= (side == PlotSide.East ? _edgeW : _edgeD);
+                if (_hallPass && onEdge)
+                    foreach (var (hallWall, at, length) in _plotHallDoors)
+                        if (hallWall == side && at > u0 && at < u1) gaps.Add(new Gap { c = at, w = length - 2f * OpeningInset, top = HallDoorTop });
                 foreach (var sp in Spans(u0, u1, gaps))
                 {
                     float y1 = sp.cap < 0f ? h : Mathf.Min(sp.cap, h);
@@ -735,14 +878,14 @@ namespace Trainoro
         /// </summary>
         bool CornerFree(Room room, PlotSide side, int line, int end, bool low)
         {
-            var rooms = Rooms;
+            var rooms = _layout ?? Rooms;
             int rowY = side == PlotSide.South ? line : line - 1;        // the room's row
             int outY = side == PlotSide.South ? line - 1 : line;        // the row outside the wall
             int cx = low ? end - 1 : end;                               // the column past the end
             if (room.Contains(cx, rowY)) return false;                  // the room goes on: a concave joint
             foreach (var r in rooms.Rooms)
                 if (r.Contains(cx, outY) || r.Contains(cx, rowY)) return false;
-            return cx < rooms.Plot.width || !rooms.Plot.HallAt(outY);
+            return !rooms.Plot.IsHallCell(cx, outY);
         }
 
         /// <summary>An opening in a wall run: centre and width (plot cells = metres along the wall), sill (0 for doors) and head.</summary>

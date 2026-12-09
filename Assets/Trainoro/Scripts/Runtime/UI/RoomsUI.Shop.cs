@@ -49,7 +49,7 @@ namespace Trainoro
             PickItem(def);
             if (_selected != null)
             {
-                SetZone(InHall(_selected));
+                SetZone(ZoneOf(_selected));
                 var fp = def.FootprintFor(_rot);
                 _itemX = Mathf.Max(0, (_selected.Furniture.Width - fp.x) / 2);
                 _itemY = Mathf.Max(0, (_selected.Furniture.Depth - fp.y) / 2);
@@ -75,7 +75,7 @@ namespace Trainoro
             var cam = Camera.main;
             if (track && cam != null && LocalUnder(cam.ScreenPointToRay(ptr.position), out var local))
             {
-                if (!ZoneAt(local)) _own = true;
+                if (!OverHall(local)) _own = true;
                 else if (_hall.State.HallRooms == null) _own = false;
                 else
                 {
@@ -189,7 +189,7 @@ namespace Trainoro
             if (room == null) return;
             _tool = Tool.Furniture;
             ClearDesign();
-            SetZone(InHall(room));
+            SetZone(ZoneOf(room));
             ToBrowse(room);
             FocusRoom(room);
         }

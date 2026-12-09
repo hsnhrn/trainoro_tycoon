@@ -45,6 +45,15 @@ User's choices:
   - missing furniture;
   - no street door.
 
+### Plots on the other sides (DR-048, built 2026-12-09)
+- **Every side of the hall that no other building touches gets a plot.** The west / street plot keeps the starter rooms; the east, south and north plots start empty.
+  - First hall: east 12 × 14 m and south 22 × 5 m (the badminton wing closes the north). Sites: Phase 3 (four plots each).
+  - Each plot is its own layout (`FacilityState.SidePlots`, `RoomPlot.side`) with its own id range (east 20000, south 30000, north 40000).
+- **Hall doors** go in the hall's wall along each plot. The floor in front is kept free along that wall (`FacilityState.HallDoorFront(plot, along, length)`).
+- **Windows give way:** `RoomsView` builds the hall's wall along each plot at runtime. Its windows (`hallWallOpenings`) are glazed, except where a room stands against them: there the wall is plain.
+- **One club:** a reception can be on any plot. The warnings count every plot. People's NavMesh covers them all. EDIT HALL → ROOMS picks the plot (or the hall floor) under the pointer.
+- **Save:** `FacilitySaveData.sidePlots` (optional; older saves get empty side plots).
+
 ## Building blocks
 - **Walls** (`RoomSettings`): **$60 per metre** (`wallPricePerM`), built at **8 m a day** per run (`wallMetresPerDay`; a run takes at least a day). A room works once every wall around it is built; until then its floor is a building site.
 - **Floor:** **$30 per m²** (`floorPricePerM2`) for every square metre that becomes room when a run closes it.

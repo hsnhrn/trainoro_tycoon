@@ -28,6 +28,7 @@ Grow the club from one hall into a network of halls across the region. Each loca
 
 ### Properties (halls for sale)
 - **Listings:** each locality lists 1–3 halls, refreshed now and then.
+  - **Since DR-047 (2026-12-09): only the designed halls, each once.** Each site (locality + size) has a fixed name and is listed only while the club neither owns nor rents a hall there. Prices change every 30 days; a sold or ended hall comes back on the market at once. The listing's size is saved (KI-072).
 
 | Size class | Floor | Fits about | Example price (small town) |
 |---|---|---|---|
