@@ -67,7 +67,7 @@ Face: 🟢 happy · 🟡 so-so · 🔴 unhappy. "Sim factor" is what the reason 
   - "Why it matters: Space costs every member −8 happiness"
   - a **fix button** (Q4) that opens the right place: hall panel, SHOP, EDIT HALL or CLUB.
   - The card closes when you tap elsewhere, after 6 s, or when the person leaves.
-- **Picking:** the nearest visible person within 48 px of the tap, in screen space. That gives forgiving touch targets on the phone. Taps go through only when not over UI and not in build mode. A tap on the hall away from people keeps today's behaviour (opens the hall panel).
+- **Picking:** the nearest visible person within 48 px of the tap, in screen space. That gives forgiving touch targets on the phone. Taps go through only when not over UI and not in build mode. A tap on the hall away from people only closes the hall panel; the panel opens from its button (KI-077, 2026-12-09).
 
 ## Data (configurable values & where they live)
 New `MoodSettings` (serializable, on `FacilityDefinition` like `HappinessSettings`):

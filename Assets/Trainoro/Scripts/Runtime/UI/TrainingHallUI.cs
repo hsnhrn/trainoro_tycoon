@@ -168,23 +168,10 @@ namespace Trainoro
             if (mouse == null || !mouse.leftButton.wasPressedThisFrame) return;
             if (EventSystem.current != null && EventSystem.current.IsPointerOverGameObject()) return;
             if (_hallMenu != null) _hallMenu.SetActive(false);
-            var cam = Camera.main;
-            if (cam == null) return;
             if (life != null && life.PersonAt(mouse.position.ReadValue()) != null) return; // the person card handles it
-
-            if (Physics.Raycast(cam.ScreenPointToRay(mouse.position.ReadValue()), out var hit, 500f)
-                && hit.collider.name != "Ground"
-                && hit.collider.GetComponentInParent<TrainingHallView>() is TrainingHallView clicked
-                && clicked.State != null)
-            {
-                if (clicked != hall) { hall = clicked; Watch(F); }
-                _panel.SetActive(true);
-                Refresh();
-            }
-            else
-            {
-                _panel.SetActive(false);
-            }
+            // KI-077: tapping the world used to open the hall panel (annoying while looking around); it opens only from
+            // its button now. A tap away from it still closes it.
+            _panel.SetActive(false);
         }
 
         void Watch(FacilityState f)

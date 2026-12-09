@@ -21,6 +21,8 @@ namespace Trainoro
         public Material memberShirt;
         public Material visitorShirt;
         public Material batMaterial;
+        [Tooltip("ART-009: the table tennis bat held in the right hand (grip centre at the root). Empty: the grey box bat.")]
+        public GameObject batModel;
         public Material ballMaterial;
 
         /// <summary>One character body with its four role materials (set by the builder).</summary>
@@ -208,7 +210,7 @@ namespace Trainoro
         /// club's people (same bodies and materials). Not ticked, tapped or heard by this director.
         /// </summary>
         public Person CreateExtraPerson(Transform parent, int index) =>
-            Person.Create(parent, skinMaterial, memberShirt, batMaterial, 1000 + index, _kit);
+            Person.Create(parent, skinMaterial, memberShirt, batMaterial, 1000 + index, _kit, batModel);
 
 
         public int PeopleInHall { get { int n = 0; foreach (var p in _pool) if (p.Current != Person.State.Pooled) n++; return n; } }
@@ -236,7 +238,7 @@ namespace Trainoro
             var kit = BuildCharacterKit();
             _kit = kit;
             for (int i = 0; i < ClubLifeModel.MaxPeople + ClubLifeModel.MaxStaffShown; i++)
-                _pool.Add(Person.Create(_peopleRoot, skinMaterial, memberShirt, batMaterial, i, kit));
+                _pool.Add(Person.Create(_peopleRoot, skinMaterial, memberShirt, batMaterial, i, kit, batModel));
             _moodSprites = new[] { MoodSprite(Mood.Happy), MoodSprite(Mood.Neutral), MoodSprite(Mood.Unhappy) };
             _build = FindFirstObjectByType<BuildModeController>();
             _nameSeed = Random.Range(0, 1000);

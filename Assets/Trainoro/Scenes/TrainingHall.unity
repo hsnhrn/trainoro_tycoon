@@ -2006,6 +2006,7 @@ MonoBehaviour:
   memberShirt: {fileID: 2100000, guid: db77aa2441eb3a1ba96eff143bf8e272, type: 2}
   visitorShirt: {fileID: 2100000, guid: 47b0be9067200da51b927c6a493be912, type: 2}
   batMaterial: {fileID: 2100000, guid: 37a47711cb95f706784f63539d100e75, type: 2}
+  batModel: {fileID: 3609594646223609472, guid: cba5bcfff03eae18ab6e04f33cc2b45f, type: 3}
   ballMaterial: {fileID: 2100000, guid: 54e7dcf2c32c0fa04b84fc26668f87b2, type: 2}
   characters:
   - prefab: {fileID: 3293962097821542333, guid: 3128841b403be4e3facb945e6739ed01, type: 3}

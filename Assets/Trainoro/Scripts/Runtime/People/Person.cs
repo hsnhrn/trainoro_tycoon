@@ -84,6 +84,7 @@ namespace Trainoro
         CharacterKit _kit;
         CharacterBody _character;
         Animator _anim;
+        Grip _grip;
         Renderer _body;
         int _animState = -1;
         bool IsCharacter => _anim != null;
@@ -96,7 +97,8 @@ namespace Trainoro
         /// Builds the figure: the skinned character from <paramref name="kit"/> when given (M6), otherwise the capsule
         /// placeholder from primitives. Shared materials, no colliders, no shadows.
         /// </summary>
-        public static Person Create(Transform parent, Material skin, Material shirt, Material bat, int index, CharacterKit kit = null)
+        public static Person Create(Transform parent, Material skin, Material shirt, Material bat, int index, CharacterKit kit = null,
+            GameObject batModel = null)
         {
             var root = new GameObject($"Person_{index}");
             root.transform.SetParent(parent, false);
@@ -104,6 +106,7 @@ namespace Trainoro
             visual.SetParent(root.transform, false);
             var batPivot = new GameObject("BatPivot").transform;
             Animator anim = null;
+            Grip grip = null;
             Renderer body = null;
             Renderer[] outfits = null;
             var character = kit != null && kit.Valid ? kit.BodyFor(index) : null;
@@ -128,12 +131,20 @@ namespace Trainoro
                 outfits = FindOutfits(ch.transform, ref body);
                 var hand = anim.isHuman ? anim.GetBoneTransform(HumanBodyBones.RightHand) : null;
                 batPivot.SetParent(hand != null ? hand : visual, false);
-                // Hand bone: +Y runs along the fingers, Z is the palm normal. Handle in the palm, blade past the fingertips,
-                // blade face parallel to the palm (shakehand grip, simplified; reads as a bat at game distance).
-                batPivot.localPosition = hand != null ? new Vector3(0f, 0.06f, 0f) : new Vector3(0.27f, 1.0f, 0.1f);
+                batPivot.localPosition = new Vector3(0.27f, 1.0f, 0.1f);
                 batPivot.localRotation = Quaternion.identity;
-                Part(PrimitiveType.Cube, "Handle", batPivot, Vector3.zero, new Vector3(0.028f, 0.1f, 0.024f), bat);
-                Part(PrimitiveType.Cube, "Bat", batPivot, new Vector3(0, 0.13f, 0), new Vector3(0.15f, 0.16f, 0.012f), bat);
+                if (hand != null) grip = Grip.Make(anim, hand, batPivot); // KI-078: shakehand grip, fingers round the handle
+                if (batModel != null)
+                {
+                    // ART-009 / KI-076: the real bat; its root is the grip centre, blade along +Y, faces along ±Z.
+                    var model = Instantiate(batModel, batPivot, false);
+                    model.name = "BatModel";
+                }
+                else
+                {
+                    Part(PrimitiveType.Cube, "Handle", batPivot, Vector3.zero, new Vector3(0.028f, 0.1f, 0.024f), bat);
+                    Part(PrimitiveType.Cube, "Bat", batPivot, new Vector3(0, 0.13f, 0), new Vector3(0.15f, 0.16f, 0.012f), bat);
+                }
             }
             else
             {
@@ -172,6 +183,7 @@ namespace Trainoro
             p._kit = anim != null ? kit : null;
             p._character = anim != null ? character : null;
             p._anim = anim;
+            p._grip = grip;
             p._body = body;
             p._outfits = outfits;
             if (anim != null) p.SetShirt(shirt);
@@ -458,6 +470,8 @@ namespace Trainoro
             }
             bool useModel = racket && made != null;
             if (made != null) made.gameObject.SetActive(useModel);
+            var realBat = _bat.Find("BatModel");
+            if (realBat != null) realBat.gameObject.SetActive(!useModel);
             foreach (var part in new[] { handle, head })
                 if (part != null && part.TryGetComponent<Renderer>(out var r)) r.enabled = !useModel;
             if (head == null || useModel) return;
@@ -594,10 +608,140 @@ namespace Trainoro
             _animState = want;
         }
 
+
+        /// <summary>
+        /// KI-078: a shakehand grip. The frame comes from the character's own hand bones: the handle lies diagonally
+        /// across the palm (butt at the heel on the little-finger side), the blade comes out past the thumb–index web,
+        /// the forehand (red, +Z) face is on the palm side. The fingers get a fixed curled pose, made once from the
+        /// bind pose and set after the animation each frame (idempotent, so culled animators don't accumulate it).
+        /// </summary>
+        sealed class Grip
+        {
+            /// <summary>Handle angle from the finger direction towards the index side, degrees.</summary>
+            const float HandleAngle = 50f;
+            /// <summary>Hand bone to the handle's centre line, along the palm normal (palm flesh + half the handle).</summary>
+            const float PalmOffset = 0.026f;
+            /// <summary>Bat root (grip centre) to the top of the handle, where the blade starts (ART-009 model).</summary>
+            const float GripToHandleTop = 0.05f;
+            /// <summary>Handle moved towards the knuckles so the fingers close on it and only its butt shows at the heel.</summary>
+            const float TowardsKnuckles = 0.025f;
+            /// <summary>Half the blade's thickness (ART-009: 10 mm with rubbers) and a finger's radius, metres.</summary>
+            const float BladeHalfThickness = 0.005f, FingerRadius = 0.008f;
+            /// <summary>Distal bone length estimated as this fraction of the intermediate one (no tip bone in the rig).</summary>
+            const float TipFactor = 0.8f;
+
+            Transform[] _bones;
+            Quaternion[] _curled;
+
+            public static Grip Make(Animator anim, Transform hand, Transform pivot)
+            {
+                Transform B(HumanBodyBones b) => anim.GetBoneTransform(b);
+                var index = B(HumanBodyBones.RightIndexProximal);
+                var middle = B(HumanBodyBones.RightMiddleProximal);
+                var little = B(HumanBodyBones.RightLittleProximal);
+                if (little == null) little = B(HumanBodyBones.RightRingProximal);
+                var thumb = B(HumanBodyBones.RightThumbProximal);
+                if (index == null || middle == null || little == null || thumb == null)
+                {
+                    pivot.localPosition = new Vector3(0f, 0.06f, 0f); // no finger bones: the old flat hold
+                    return null;
+                }
+                Vector3 L(Transform t) => hand.InverseTransformPoint(t.position);
+                Vector3 fingers = L(middle).normalized;                                   // wrist → knuckles
+                Vector3 across = Vector3.ProjectOnPlane(L(index) - L(little), fingers).normalized; // little → index side
+                Vector3 palm = Vector3.Cross(fingers, across).normalized;
+                var thumbTip = B(HumanBodyBones.RightThumbDistal);
+                if (thumbTip == null) thumbTip = thumb;
+                if (Vector3.Dot(palm, L(thumbTip)) < 0f) palm = -palm;                    // the thumb closes on the palm side
+
+                float a = HandleAngle * Mathf.Deg2Rad;
+                Vector3 handle = (Mathf.Cos(a) * fingers + Mathf.Sin(a) * across).normalized;
+                Vector3 web = (L(thumb) + L(index)) * 0.5f + palm * PalmOffset;
+                pivot.localPosition = web - handle * GripToHandleTop + fingers * TowardsKnuckles;
+                pivot.localRotation = Quaternion.LookRotation(palm, handle);
+
+                // Middle, ring and little fingers curl about the little-finger axis round the handle (tips towards the
+                // palm; proximal → distal, children follow). Index and thumb are laid flat on the blade's two faces:
+                // index along the back (black), thumb on the front (red) — never through it (KI-079).
+                var g = new Grip();
+                var bones = new System.Collections.Generic.List<Transform>();
+                var angles = new System.Collections.Generic.List<float>();
+                Transform[] Chain(HumanBodyBones p, HumanBodyBones i, HumanBodyBones d)
+                {
+                    var list = new System.Collections.Generic.List<Transform>(3);
+                    foreach (var b in new[] { p, i, d }) { var t = B(b); if (t != null) list.Add(t); }
+                    return list.ToArray();
+                }
+                void Curl(Transform[] chain, float ap, float ai, float ad)
+                {
+                    var deg = new[] { ap, ai, ad };
+                    for (int k = 0; k < chain.Length; k++) { bones.Add(chain[k]); angles.Add(deg[Mathf.Min(k, 2)]); }
+                }
+                Curl(Chain(HumanBodyBones.RightMiddleProximal, HumanBodyBones.RightMiddleIntermediate, HumanBodyBones.RightMiddleDistal), 70f, 85f, 50f);
+                Curl(Chain(HumanBodyBones.RightRingProximal, HumanBodyBones.RightRingIntermediate, HumanBodyBones.RightRingDistal), 72f, 85f, 50f);
+                Curl(Chain(HumanBodyBones.RightLittleProximal, HumanBodyBones.RightLittleIntermediate, HumanBodyBones.RightLittleDistal), 75f, 85f, 50f);
+                var indexChain = Chain(HumanBodyBones.RightIndexProximal, HumanBodyBones.RightIndexIntermediate, HumanBodyBones.RightIndexDistal);
+                var thumbChain = Chain(HumanBodyBones.RightThumbProximal, HumanBodyBones.RightThumbIntermediate, HumanBodyBones.RightThumbDistal);
+                Curl(indexChain, 0f, 0f, 0f); // posed by LayOnFace below
+                Curl(thumbChain, 0f, 0f, 0f);
+
+                g._bones = bones.ToArray();
+                g._curled = new Quaternion[bones.Count];
+                var before = new Quaternion[bones.Count];
+                for (int k = 0; k < bones.Count; k++) before[k] = bones[k].localRotation;
+                Vector3 axis = hand.TransformDirection(-across);
+                for (int k = 0; k < bones.Count; k++)
+                    if (angles[k] != 0f) bones[k].rotation = Quaternion.AngleAxis(angles[k], axis) * bones[k].rotation;
+                const float OnFace = BladeHalfThickness + FingerRadius;
+                LayOnFace(indexChain, pivot, -OnFace);
+                LayOnFace(thumbChain, pivot, OnFace);
+                for (int k = 0; k < bones.Count; k++) g._curled[k] = bones[k].localRotation;
+                for (int k = 0; k < bones.Count; k++) bones[k].localRotation = before[k];
+                return g;
+            }
+
+            /// <summary>
+            /// Turns each joint of <paramref name="chain"/> (proximal → distal) so the next joint — for the last bone, its
+            /// estimated tip — lies at <paramref name="z"/> along the blade normal (pivot +Z, the red face): the finger
+            /// rests on that face instead of passing through the blade.
+            /// </summary>
+            static void LayOnFace(Transform[] chain, Transform pivot, float z)
+            {
+                float Z(Vector3 p) => Vector3.Dot(p - pivot.position, pivot.forward);
+                for (int k = 0; k < chain.Length; k++)
+                {
+                    var bone = chain[k];
+                    Vector3 next;
+                    if (k + 1 < chain.Length) next = chain[k + 1].position;
+                    else if (k > 0) next = bone.position + (bone.position - chain[k - 1].position) * TipFactor;
+                    else break;
+                    Vector3 v = next - bone.position;
+                    float len = v.magnitude;
+                    Vector3 turnAxis = Vector3.Cross(v, pivot.forward);
+                    if (len < 1e-4f || turnAxis.sqrMagnitude < 1e-10f) continue;
+                    float bz = Z(bone.position);
+                    float want = Mathf.Asin(Mathf.Clamp((z - bz) / len, -1f, 1f));
+                    float now = Mathf.Asin(Mathf.Clamp((Z(next) - bz) / len, -1f, 1f));
+                    float deg = (want - now) * Mathf.Rad2Deg;
+                    var q1 = Quaternion.AngleAxis(deg, turnAxis);
+                    var q2 = Quaternion.AngleAxis(-deg, turnAxis);
+                    var q = Mathf.Abs(Z(bone.position + q1 * v) - z) <= Mathf.Abs(Z(bone.position + q2 * v) - z) ? q1 : q2;
+                    bone.rotation = q * bone.rotation;
+                }
+            }
+
+            public void Apply()
+            {
+                for (int k = 0; k < _bones.Length; k++) _bones[k].localRotation = _curled[k];
+            }
+        }
+
         bool HasState(int hash) => _anim.HasState(0, hash);
 
         void LateUpdate()
         {
+            // KI-078: after the animation, the fingers close round the handle while the bat is in hand.
+            if (_grip != null && _bat.gameObject.activeSelf) _grip.Apply();
             if (!_bubble.enabled) return;
             var cam = Camera.main;
             if (cam != null) _bubble.transform.rotation = cam.transform.rotation; // billboard
