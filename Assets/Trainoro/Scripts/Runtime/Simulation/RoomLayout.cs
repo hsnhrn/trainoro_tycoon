@@ -318,6 +318,8 @@ namespace Trainoro.Simulation
     {
         public bool Reached, StreetDoor, Works;
         public readonly List<string> Problems = new List<string>();
+        /// <summary>KI-081: things worth fixing that don't stop the room working (e.g. café seats against a wall).</summary>
+        public readonly List<string> Notes = new List<string>();
     }
 
     /// <summary>
@@ -1201,8 +1203,43 @@ namespace Trainoro.Simulation
                     s.Problems.Add($"Needs {RoleName(def.requiredRole, true)}");
                 if (r.Purpose == RoomType.Reception && !s.StreetDoor) s.Problems.Add("Needs a door to the street on an outside wall");
                 s.Works = s.Problems.Count == 0;
+                if (r.Purpose == RoomType.Cafe)
+                {
+                    int lost = BlockedCafeSeats(r);
+                    if (lost > 0)
+                        s.Notes.Add($"{lost} café seat{(lost == 1 ? " is" : "s are")} unusable: leave 1 m of free floor beside each side of a table (walls and furniture block it)");
+                }
                 _status[r.Id] = s;
             }
+        }
+
+        /// <summary>Free floor a café seat needs beside its table, in furniture cells (0.5 m).</summary>
+        public const int SeatDepth = 2;
+
+        /// <summary>
+        /// KI-081: café seats nobody can sit on. A café table seats one person on each side (the view puts a chair
+        /// there); a side loses its seat unless the strip next to the table, <see cref="SeatDepth"/> cells (1 m) deep, is
+        /// inside the room and free of other furniture. 1 m, not the chair's half metre: the person walks up to a
+        /// point 0.35 m past the table's edge and needs their own 0.25 m radius clear of the wall (checked in Play Mode:
+        /// a seat 0.5 m from a wall was never used, every seat with 1 m was).
+        /// </summary>
+        public static int BlockedCafeSeats(Room room)
+        {
+            const int d = SeatDepth;
+            int lost = 0;
+            var grid = room.Furniture;
+            foreach (var item in grid.Items)
+            {
+                if (item.Definition.roomRole != RoomRole.CafeTable) continue;
+                var t = item.Rect;
+                foreach (var side in new[]
+                {
+                    new GridRect(t.x - d, t.y, d, t.h), new GridRect(t.XMax, t.y, d, t.h),
+                    new GridRect(t.x, t.y - d, t.w, d), new GridRect(t.x, t.YMax, t.w, d),
+                })
+                    if (!grid.SpaceFree(side, item.Id)) lost++;
+            }
+            return lost;
         }
 
         public static string RoleName(RoomRole role, bool withArticle = false)

@@ -169,6 +169,10 @@ namespace Trainoro.Simulation
         /// <summary>Checks a physical footprint with an optional play zone (empty rect = none).</summary>
         public PlacementError Check(GridRect rect, GridRect zone = default, int ignoreId = 0) => Check(rect, zone, ignoreId, true);
 
+        /// <summary>Room for a person (a café seat, a walk-up place): inside, not walled off, no other item there. Door
+        /// clearances don't count (people may sit or stand in them).</summary>
+        public bool SpaceFree(GridRect rect, int ignoreId = 0) => Check(rect, default, ignoreId, false) == PlacementError.None;
+
         PlacementError Check(GridRect rect, GridRect zone, int ignoreId, bool extraBlocks)
         {
             bool hasZone = !zone.IsEmpty;

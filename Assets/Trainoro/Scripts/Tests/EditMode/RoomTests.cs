@@ -907,6 +907,43 @@ namespace Trainoro.Tests
         }
 
         [Test]
+        public void Cafe_TableAgainstAWall_LosesSeats_WarnsButStillWorks()
+        {
+            var f = HallWithFloor();
+            var sim = Sim(f);
+            var room = ReachableHallRoom(f, sim);
+            Label(f, room, RoomType.Cafe, _data.CafeCounter, sim);
+            var grid = room.Furniture;
+            var fp = _data.CafeTable.footprint;
+            // A table in a corner of the room: two of its four sides are against walls (KI-081).
+            PlacedItem table = null;
+            string why = "";
+            foreach (var (x, y) in new[] { (0, 0), (grid.Width - fp.x, 0), (0, grid.Depth - fp.y), (grid.Width - fp.x, grid.Depth - fp.y) })
+            {
+                if (!f.TryPlaceRoomItem(room.Id, _data.CafeTable, x, y, 0, sim.Ledger, out table, out why)) continue;
+                if (f.HallRooms.Status(room).Reached) break;
+                Assert.IsTrue(f.TrySellRoomItem(room.Id, table.Id, sim.Ledger, out _)); // that corner is in front of the door
+                table = null;
+            }
+            Assert.IsNotNull(table, why);
+            Assert.GreaterOrEqual(RoomLayout.BlockedCafeSeats(room), 2, "a corner table has walls on two sides");
+            var st = f.HallRooms.Status(room);
+            Assert.IsTrue(st.Works, "blocked seats don't switch the café off: " + string.Join("; ", st.Problems));
+            StringAssert.Contains("unusable", string.Join("; ", st.Notes));
+
+            // Moved to where every side has 1 m free (in this 4 × 4 m room only the middle, so the counter goes): no warning.
+            foreach (var it in new System.Collections.Generic.List<PlacedItem>(grid.Items))
+                if (it.Id != table.Id) Assert.IsTrue(f.TrySellRoomItem(room.Id, it.Id, sim.Ledger, out _));
+            bool moved = false;
+            int d = RoomLayout.SeatDepth;
+            for (int y = d; y <= grid.Depth - fp.y - d && !moved; y++)
+                for (int x = d; x <= grid.Width - fp.x - d && !moved; x++)
+                    if (f.TryMoveRoomItem(room.Id, table.Id, x, y, 0, out _) && RoomLayout.BlockedCafeSeats(room) == 0) moved = true;
+            Assert.IsTrue(moved, "a free place in the middle of the room");
+            Assert.IsEmpty(f.HallRooms.Status(room).Notes);
+        }
+
+        [Test]
         public void Gym_Physio_Office_Storage_Showers_Work_WhenLabelledAndFurnished()
         {
             var f = HallWithFloor();

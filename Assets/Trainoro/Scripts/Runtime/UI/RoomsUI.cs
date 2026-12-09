@@ -608,8 +608,9 @@ namespace Trainoro
         string StatusLine(Room room)
         {
             var st = LayoutFor(room).Status(room);
-            if (st.Works) return $"<color=#{Hex(Positive)}>Works</color> · {EffectNow(room)}";
-            return $"<color=#{Hex(Warning)}>{string.Join(" · ", st.Problems)}</color>";
+            string notes = st.Notes.Count > 0 ? $" · <color=#{Hex(Warning)}>{string.Join(" · ", st.Notes)}</color>" : "";
+            if (st.Works) return $"<color=#{Hex(Positive)}>Works</color> · {EffectNow(room)}{notes}";
+            return $"<color=#{Hex(Warning)}>{string.Join(" · ", st.Problems)}</color>{notes}";
         }
 
         string ClubProblemsText()
