@@ -57,6 +57,7 @@ User's choices:
 ## Building blocks
 - **Walls** (`RoomSettings`): **$60 per metre** (`wallPricePerM`), built at **8 m a day** per run (`wallMetresPerDay`; a run takes at least a day). A room works once every wall around it is built; until then its floor is a building site.
 - **Floor:** **$30 per m²** (`floorPricePerM2`) for every square metre that becomes room when a run closes it.
+- **Where the name plate hangs (KI-080, 2026-12-09):** always on the outside of the room, over the door people come in by: on the neighbour's side of an inner door, on the hall's own wall face over a hall door, and for the entrance (reception) over its street door, standing on the front edge of the entrance canopy, facing the street. The canopy stays visible when the façade cutaway drops the street wall to a stub; a plain wall face would not.
 - **Room identity across edits:** each new area inherits the old room it overlaps most (largest overlap first): id, name plate, floor and wall colour, paid amount and its furniture.
   - **Split** by a wall: the bigger part keeps the room; the other part is a new, unnamed room.
   - **Merge** (a wall taken down): the bigger room's id survives.

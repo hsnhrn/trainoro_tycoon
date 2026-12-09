@@ -227,7 +227,7 @@ namespace Trainoro
                     if (built)
                     {
                         Furnish(hallRooms, room, rect, hDoors, b.inside, b.colliders, b.changing, b.foyer, root);
-                        NamePlate(hallRooms, room, rect, hDoors, b.inside, root);
+                        NamePlate(hallRooms, room, rect, hDoors, b.inside, b.inside, null, root);
                     }
                 }
                 LooseWalls(hallRooms, hOwner, hDoors, hWindows, b.inside, b.colliders);
@@ -241,8 +241,10 @@ namespace Trainoro
             var roofR = Keep(b.roofs.Save(b.facadeRoot, "Roof"));
             foreach (var r in closedR) r.shadowCastingMode = ShadowCastingMode.On;
 
+            var closedAll = new List<Renderer>(closedR);
+            closedAll.AddRange(b.closedTexts);
             if (_facade != null)
-                _facade.SetRuntimeParts("Club", b.panels, new List<Renderer>(closedR), new List<Renderer>(roofR), b.hasArea ? b.area : (Rect?)null);
+                _facade.SetRuntimeParts("Club", b.panels, closedAll, new List<Renderer>(roofR), b.hasArea ? b.area : (Rect?)null);
             else foreach (var r in roofR) r.enabled = false; // no cutaway here: keep the rooms visible
 
             Rebuilt?.Invoke(this);
@@ -264,6 +266,8 @@ namespace Trainoro
         {
             public Transform visual, colliders, changing, foyer, facadeRoot, root, space;
             public RoomMeshes inside, closed, roofs;
+            /// <summary>KI-080: street-door name plates' text, shown with the closed outer walls.</summary>
+            public readonly List<Renderer> closedTexts = new List<Renderer>();
             public readonly List<FacadeCutaway.Panel> panels = new List<FacadeCutaway.Panel>();
             public Rect area;
             public bool hasArea;
@@ -321,7 +325,7 @@ namespace Trainoro
                                          new Vector3(c1.x + e0, y, c1.y + n0), new Vector3(c0.x - w0, y, c1.y + n0), Vector3.up);
                         }
                     Furnish(rooms, room, rect, doors, b.inside, b.colliders, b.changing, b.foyer, b.root);
-                    NamePlate(rooms, room, rect, doors, b.inside, b.root);
+                    NamePlate(rooms, room, rect, doors, b.inside, b.closed, b.closedTexts, b.root);
                 }
                 index++;
             }
@@ -1190,10 +1194,14 @@ namespace Trainoro
         }
 
         /// <summary>
-        /// The name plate: a small dark sign with the room's name over the door people come in by (on their side), else
-        /// over its hall door or street door (inside).
+        /// The name plate: a small dark sign with the room's name over the door people come in by, else over its hall
+        /// door or street door — always on the outside of the room (KI-080): on the neighbour's side of an inner door,
+        /// on the hall's own wall face over a hall door, on the street face of the outer wall over a street door. A
+        /// street plate goes with the closed outer walls (<paramref name="closed"/>, text in <paramref name="closedTexts"/>):
+        /// it hides with them when the façade cutaway drops that wall to a stub.
         /// </summary>
-        void NamePlate(RoomLayout rooms, Room room, Rect rect, List<RoomDoor> doors, RoomMeshes inside, Transform root)
+        void NamePlate(RoomLayout rooms, Room room, Rect rect, List<RoomDoor> doors, RoomMeshes inside, RoomMeshes closed,
+                       List<Renderer> closedTexts, Transform root)
         {
             if (kit.plateFont == null) return;
             if (string.IsNullOrEmpty(room.Name) && (!room.HasPurpose || room.Purpose == RoomType.Corridor)) return;
@@ -1212,25 +1220,43 @@ namespace Trainoro
             if (own == 0 || pick == null)
                 foreach (var d in doors) if (d.otherId == -2 && d.roomId == room.Id) { pick = d; break; }
             if (pick == null) foreach (var d in doors) if (d.otherId == -1 && d.roomId == room.Id) { pick = d; break; }
+            // The club's entrance (reception) is entered from the street: its plate goes over its street door, outside.
+            if (rooms.Entrance == room)
+                foreach (var d in doors) if (d.otherId == -1 && d.roomId == room.Id) { pick = d; break; }
             if (pick == null) return;
             var door = pick.Value;
             var side = door.roomId == room.Id ? door.side : Opposite(door.side);
-            bool hallSide = door.otherId == -2 && rooms.Plot.inHall; // ROOM-003: a hall room's door onto the hall: on the hall side
-            bool outsideFace = door.otherId >= 0 || hallSide;          // inner door: on the neighbour's side
+            bool inHall = rooms.Plot.inHall;
+            bool hallDoor = door.otherId == -2, street = door.otherId == -1;
             var inward = Inward(side);
-            var faceDir = outsideFace ? -inward : inward;
-            float offset = hallSide ? 0.012f : outsideFace ? PartitionT / 2f + 0.012f : 0.012f; // a hall room's wall stands inside its edge
+            var faceDir = -inward; // out of the room
+            float offset;
+            if (hallDoor && inHall) offset = 0.012f;                       // ROOM-003: a hall room's wall stands inside its edge
+            else if (hallDoor) offset = HallWallThickness(rooms.Plot) + 0.012f; // façade plane → the hall's inner face
+            else if (street) offset = OuterT + 0.012f;                   // the outer wall's street face
+            else offset = PartitionT / 2f + 0.012f;                      // inner door: the neighbour's side
+            var plateMesh = street && !inHall ? closed : inside;
+            // A street door's canopy is always shown (the wall behind it drops to a stub whenever the camera looks
+            // into the rooms): the sign stands on the canopy's front edge, facing the street, like a shop sign.
+            var canopy = street && door.kind == OpeningKind.StreetDoor ? kit.Find("Canopy_Entrance") : null;
+            float? baseY = null;
+            if (canopy != null)
+            {
+                offset = OuterT + canopy.size.z - 0.06f;
+                baseY = canopy.size.y + 0.01f;
+                plateMesh = inside;
+            }
             bool alongX = side == PlotSide.South || side == PlotSide.North;
             // Centred over the door, just above its head (furniture never covers it).
             const float w = 0.8f, hgt = 0.2f;
-            float head = door.otherId == -2 && !rooms.Plot.inHall ? HallDoorTop : door.otherId == -1 ? StreetDoorTop : InnerDoorTop;
-            var at = DoorPoint(door) + faceDir * offset + Vector3.up * (head + 0.06f + hgt / 2f);
+            float head = hallDoor && !inHall ? HallDoorTop : street ? StreetDoorTop : InnerDoorTop;
+            var at = DoorPoint(door) + faceDir * offset + Vector3.up * ((baseY ?? head + 0.06f) + hgt / 2f);
             var axis = alongX ? Vector3.right : Vector3.forward;
             if (kit.plate != null)
             {
-                var a = at - axis * (w / 2f) - Vector3.up * (hgt / 2f) - faceDir * 0.01f;
+                var a = at - axis * (w / 2f) - Vector3.up * (hgt / 2f) - faceDir * (canopy != null ? 0.04f : 0.01f);
                 var b = at + axis * (w / 2f) + Vector3.up * (hgt / 2f);
-                inside.Box(kit.plate, Vector3.Min(a, b), Vector3.Max(a, b), true);
+                plateMesh.Box(kit.plate, Vector3.Min(a, b), Vector3.Max(a, b), true);
             }
             var go = new GameObject("NamePlate_" + room.Id);
             go.transform.SetParent(root, false);
@@ -1247,7 +1273,11 @@ namespace Trainoro
             text.color = new Color(0.95f, 0.95f, 0.92f);
             text.fontStyle = FontStyles.Bold;
             var mr = go.GetComponent<MeshRenderer>();
-            if (mr != null) mr.shadowCastingMode = ShadowCastingMode.Off;
+            if (mr != null)
+            {
+                mr.shadowCastingMode = ShadowCastingMode.Off;
+                if (plateMesh == closed && closedTexts != null) closedTexts.Add(mr);
+            }
         }
 
         /// <summary>Plot-cell coordinate along a side → hall-local metres (x for S/N, z for W/E).</summary>
