@@ -10,11 +10,12 @@ using UnityEngine.SceneManagement;
 namespace Trainoro.EditorTools
 {
     /// <summary>
-    /// LOC-001 phase B: builds the locality sites. Each site is its own additive scene (hall, entrance block, façade,
-    /// landscape, sign, baked lighting) shown by <see cref="HallStage"/> when a hall there is selected. The hall view and
-    /// its markers follow the first hall's conventions: hall centred on the origin, door in the middle of the west wall,
-    /// entrance block west of it with <c>Annex/EntrancePoint</c>, <c>Annex/ChangingRoom</c> and <c>Annex/Foyer</c>.
-    /// Blockout geometry (Claude); ART-006 (Codex) replaces it later.
+    /// LOC-001 phase B: builds the locality sites. Each site is its own additive scene (hall, façade, landscape, sign,
+    /// baked lighting) shown by <see cref="HallStage"/> when a hall there is selected. The hall view follows the first
+    /// hall's conventions: hall centred on the origin, hall door in the middle of the west wall. ROOM-001 step 4: west of
+    /// the hall is the site's building plot (as wide as the hall is deep is not enough: 12 / 14 / 16 m for Small / Medium /
+    /// Large); <see cref="RoomsView"/> builds the rooms there at runtime, the hall's west wall with the player's hall doors
+    /// included, and the people's <c>Annex/…</c> markers with them. Blockout geometry (Claude); ART-006 (Codex) replaces it later.
     /// </summary>
     public static partial class TrainingHallBuilder
     {
@@ -28,28 +29,27 @@ namespace Trainoro.EditorTools
             public string locality, theme;
             public HallSize size;
             public float w, d, h;                       // hall inside: x length, z width, wall height
-            public float blockDepth = 6f, blockZ1, blockHeight = 3.2f; // entrance block: x −w/2−depth … −w/2, z −d/2 … blockZ1
-            public bool mirror;                         // entrance block on the north side (changing room north)
             public string Key => $"{locality}_{size}";
             public string SceneName => $"Site_{Key}";
             public string ScenePath => $"{SiteSceneFolder}/{SceneName}.unity";
-            /// <summary>The block's z range after mirroring.</summary>
-            public float ZLo => mirror ? -blockZ1 : -d / 2f;
-            public float ZHi => mirror ? d / 2f : blockZ1;
+            /// <summary>ROOM-001 step 4: the building plot's width (x, west of the hall's façade); its depth is the hall's.</summary>
+            public int PlotW => size == HallSize.Small ? 12 : size == HallSize.Medium ? 14 : 16;
+            /// <summary>Hall-local x of the plot's west edge (the street side).</summary>
+            public float PlotX0 => -w / 2f - FacadeT - PlotW;
         }
 
         static readonly SiteSpec[] SiteSpecs =
         {
-            new SiteSpec { locality = "village", size = HallSize.Small, theme = "WillowGreen", w = 14f, d = 10f, h = 5.5f, blockZ1 = 2.5f, blockDepth = 5.5f, blockHeight = 3f },
-            new SiteSpec { locality = "village", size = HallSize.Medium, theme = "WillowGreen", w = 22f, d = 14f, h = 6f, blockZ1 = 3f, blockHeight = 3f, mirror = true },
-            new SiteSpec { locality = "smalltown", size = HallSize.Small, theme = "Millbrook", w = 14f, d = 10f, h = 6.5f, blockZ1 = 2.5f, blockDepth = 5.5f, mirror = true },
-            new SiteSpec { locality = "smalltown", size = HallSize.Medium, theme = "Millbrook", w = 22f, d = 14f, h = 7f, blockZ1 = 3f },
-            new SiteSpec { locality = "suburb", size = HallSize.Medium, theme = "Kingsmead", w = 22f, d = 14f, h = 7.5f, blockZ1 = 7f, blockHeight = 3.6f },
-            new SiteSpec { locality = "suburb", size = HallSize.Large, theme = "Kingsmead", w = 30f, d = 18f, h = 8f, blockZ1 = 4f, blockHeight = 3.6f, blockDepth = 7f, mirror = true },
-            new SiteSpec { locality = "unitown", size = HallSize.Medium, theme = "Ashford", w = 22f, d = 14f, h = 7f, blockZ1 = 3f, mirror = true },
-            new SiteSpec { locality = "unitown", size = HallSize.Large, theme = "Ashford", w = 30f, d = 18f, h = 7.5f, blockZ1 = 4f, blockDepth = 7f },
-            new SiteSpec { locality = "city", size = HallSize.Medium, theme = "Central", w = 22f, d = 14f, h = 8f, blockZ1 = 3f, blockHeight = 3.4f },
-            new SiteSpec { locality = "city", size = HallSize.Large, theme = "Central", w = 30f, d = 18f, h = 8.5f, blockZ1 = 5f, blockHeight = 3.4f, blockDepth = 7f, mirror = true },
+            new SiteSpec { locality = "village", size = HallSize.Small, theme = "WillowGreen", w = 14f, d = 10f, h = 5.5f },
+            new SiteSpec { locality = "village", size = HallSize.Medium, theme = "WillowGreen", w = 22f, d = 14f, h = 6f },
+            new SiteSpec { locality = "smalltown", size = HallSize.Small, theme = "Millbrook", w = 14f, d = 10f, h = 6.5f },
+            new SiteSpec { locality = "smalltown", size = HallSize.Medium, theme = "Millbrook", w = 22f, d = 14f, h = 7f },
+            new SiteSpec { locality = "suburb", size = HallSize.Medium, theme = "Kingsmead", w = 22f, d = 14f, h = 7.5f },
+            new SiteSpec { locality = "suburb", size = HallSize.Large, theme = "Kingsmead", w = 30f, d = 18f, h = 8f },
+            new SiteSpec { locality = "unitown", size = HallSize.Medium, theme = "Ashford", w = 22f, d = 14f, h = 7f },
+            new SiteSpec { locality = "unitown", size = HallSize.Large, theme = "Ashford", w = 30f, d = 18f, h = 7.5f },
+            new SiteSpec { locality = "city", size = HallSize.Medium, theme = "Central", w = 22f, d = 14f, h = 8f },
+            new SiteSpec { locality = "city", size = HallSize.Large, theme = "Central", w = 30f, d = 18f, h = 8.5f },
         };
 
         sealed class SiteTheme
@@ -152,7 +152,6 @@ namespace Trainoro.EditorTools
             SiteThemeMaterials(theme);
             LandMaterials();
             EnsureFolder(SiteSceneFolder);
-            EnsureFolder(MeshFolder + "/Sites");
             EnsureFolder(SiteMeshFolder);
 
             var main = SceneManager.GetActiveScene();
@@ -171,17 +170,16 @@ namespace Trainoro.EditorTools
                 var hallGo = new GameObject("Hall");
                 hallGo.transform.SetParent(root.transform, false);
                 var view = hallGo.AddComponent<TrainingHallView>();
-                ConfigureSiteView(view, s);
+                ConfigureSiteView(view, s, theme);
                 info.view = view;
 
                 BuildSiteHall(hallGo.transform, s, theme);
-                BuildSiteEntrance(hallGo.transform, s, theme);
                 BuildSiteFacade(root.transform, s, theme);
                 var sign = BuildSiteLandscape(root.transform, s);
                 info.signName = sign.name;
                 info.signHall = sign.hall;
 
-                float hx = s.w / 2f, hz = s.d / 2f, bx0 = -hx - s.blockDepth;
+                float hx = s.w / 2f, hz = s.d / 2f, bx0 = s.PlotX0;
                 info.entranceWestX = bx0;
                 info.focusBoundsMin = new Vector2(bx0 + 1f, -hz + 1f);
                 info.focusBoundsMax = new Vector2(hx - 1f, hz - 1f);
@@ -214,7 +212,7 @@ namespace Trainoro.EditorTools
             Debug.Log($"[Trainoro] Site {s.SceneName} built ({s.w}×{s.d} m hall). Bake it: Trainoro → Sites → Bake Site Lighting.");
         }
 
-        static void ConfigureSiteView(TrainingHallView view, SiteSpec s)
+        static void ConfigureSiteView(TrainingHallView view, SiteSpec s, SiteTheme t)
         {
             view.facilityId = "site_" + s.Key;
             view.definition = AssetDatabase.LoadAssetAtPath<FacilityDefinition>(DefinitionPath);
@@ -227,17 +225,51 @@ namespace Trainoro.EditorTools
             view.zoneMaterial = _mats["ZoneOptimal"];
             view.zoneMediumMaterial = _mats["ZoneMedium"];
             view.zoneSmallMaterial = _mats["ZoneSmall"];
+
+            // ROOM-001 step 4: the building plot west of the hall, and the rooms view that builds on it (the hall's
+            // west wall with the player's hall doors included), in the site's own façade / roof / hall wall look.
+            view.hasRoomPlot = true;
+            view.roomPlot = SitePlot(s);
+            view.plotOrigin = new Vector2(s.PlotX0, -s.d / 2f);
+            var rooms = view.GetComponent<RoomsView>();
+            if (rooms == null) rooms = view.gameObject.AddComponent<RoomsView>();
+            rooms.kit = AssetDatabase.LoadAssetAtPath<RoomKit>(RoomKitPath);
+            rooms.facadeOverride = _mats[TM(t, "Facade")];
+            rooms.roofOverride = _mats[TM(t, "Roof")];
+            rooms.buildHallWall = true;
+            rooms.hallWallMaterial = _mats[TM(t, "Wall")];
+            rooms.hallWainscotMaterial = _mats[TM(t, "Wainscot")];
+            rooms.hallSkirtingMaterial = _mats[TM(t, "Wainscot")];
+            rooms.hallHeight = s.h;
+            rooms.hallParapetTop = s.h + ParapetHeight;
+            rooms.hallWainscotTop = 1.2f;
+            rooms.hallSkirtingTop = 0.1f;
+            rooms.hallWallVents = new List<Vector4>();
         }
+
+        /// <summary>The site's plot on the 1 m grid: as deep as the hall (the hall's west wall runs its whole east edge),
+        /// starter reception + changing room along the hall wall, their hall door in line with the middle of the hall.</summary>
+        static RoomPlot SitePlot(SiteSpec s)
+        {
+            int depth = Mathf.RoundToInt(s.d), mid = depth / 2;
+            return new RoomPlot
+            {
+                width = s.PlotW, depth = depth, hallY0 = 0, hallY1 = depth, doorY0 = mid - 1, doorY1 = mid + 1,
+                streetSide = PlotSide.West, starterDepth = s.size == HallSize.Large ? 7 : 6,
+            };
+        }
+
+        /// <summary>Hall grid row (0.5 m cells) of plot row 0 (see <see cref="TrainingHallView.Plot"/>).</summary>
+        static int SitePlotHallShift(SiteSpec s) =>
+            Mathf.RoundToInt((-s.d / 2f - (-s.d / 2f + 0.5f)) / HallLayout.CellSize);
 
         static Vector2Int SiteGrid(SiteSpec s) =>
             new Vector2Int(Mathf.RoundToInt((s.w - 1f) / HallLayout.CellSize), Mathf.RoundToInt((s.d - 1f) / HallLayout.CellSize));
 
-        /// <summary>A 2 × 2 m clearance inside the west door (the first blocked area is the entrance: stand spots use it).</summary>
-        static List<GridRect> SiteBlocked(SiteSpec s)
-        {
-            int doorZ = Mathf.RoundToInt((s.d / 2f - 0.5f) / HallLayout.CellSize);
-            return new List<GridRect> { new GridRect(0, doorZ - 2, 4, 4) };
-        }
+        /// <summary>None, like the first hall since ROOM-003: the floor in front of each hall door the player builds is kept
+        /// free as the doors change (a fixed patch here would read as "something in front of the door" and block it).
+        /// The people's standing spots fall back to the same 2 × 2 m inside the middle of the west wall.</summary>
+        static List<GridRect> SiteBlocked(SiteSpec s) => new List<GridRect>();
 
         static HallSiteCatalog UpdateSiteCatalog(SiteSpec s)
         {
@@ -252,6 +284,9 @@ namespace Trainoro.EditorTools
             site.sceneName = s.SceneName;
             site.gridSize = SiteGrid(s);
             site.blockedAreas = SiteBlocked(s);
+            site.hasRoomPlot = true;
+            site.roomPlot = SitePlot(s);
+            site.roomPlotHallShift = SitePlotHallShift(s);
             EditorUtility.SetDirty(catalog);
             return catalog;
         }
@@ -312,7 +347,7 @@ namespace Trainoro.EditorTools
         /// colliders for the NavMesh, windows, lamps. Everything under <c>Shell</c> (the people's NavMesh source).</summary>
         static void BuildSiteHall(Transform hall, SiteSpec s, SiteTheme t)
         {
-            float hx = s.w / 2f, hz = s.d / 2f, h = s.h, dw = SiteDoorWidth / 2f;
+            float hx = s.w / 2f, hz = s.d / 2f, h = s.h;
             var shell = Child("Shell", hall);
             var walls = Child("Walls", shell);
             var cols = Child("Colliders", shell);
@@ -335,10 +370,7 @@ namespace Trainoro.EditorTools
             Face("North", new Vector3(0f, h / 2f, hz), s.w, h, Vector3.back);
             Face("South", new Vector3(0f, h / 2f, -hz), s.w, h, Vector3.forward);
             Face("East", new Vector3(hx, h / 2f, 0f), s.d, h, Vector3.left);
-            float seg = hz - dw;
-            Face("West_S", new Vector3(-hx, h / 2f, -(dw + seg / 2f)), seg, h, Vector3.right);
-            Face("West_N", new Vector3(-hx, h / 2f, dw + seg / 2f), seg, h, Vector3.right);
-            InnerWall("Wall_West_Lintel", walls, new Vector3(-hx, SiteDoorTop + (h - SiteDoorTop) / 2f, 0f), SiteDoorWidth, h - SiteDoorTop, Vector3.right, TM(t, "Wall"));
+            // The west wall (towards the plot) is built at runtime by RoomsView, with the player's hall doors.
 
             // Windows on both long walls (light panes inside; the façade has the glass), same layout as outside.
             foreach (var (x0, x1, y0, y1) in HallPanes(s, t))
@@ -350,16 +382,17 @@ namespace Trainoro.EditorTools
                 for (float x = -hx + 3f; x <= hx - 2.5f; x += 4f)
                     Box("Radiator", walls, new Vector3(x, 0.45f, -hz + 0.06f), new Vector3(1.4f, 0.6f, 0.08f), TM(t, "Trim"), false);
 
-            // Door frame in the west wall.
-            Box("Jamb_S", walls, new Vector3(-hx - SiteWallT / 2f, SiteDoorTop / 2f, -dw - 0.05f), new Vector3(SiteWallT + 0.04f, SiteDoorTop, 0.1f), TM(t, "Trim"), false);
-            Box("Jamb_N", walls, new Vector3(-hx - SiteWallT / 2f, SiteDoorTop / 2f, dw + 0.05f), new Vector3(SiteWallT + 0.04f, SiteDoorTop, 0.1f), TM(t, "Trim"), false);
-
             float tw = SiteWallT;
             ColBox("Col_North", cols, -hx - tw, hx + tw, hz, hz + tw);
             ColBox("Col_South", cols, -hx - tw, hx + tw, -hz - tw, -hz);
             ColBox("Col_East", cols, hx, hx + tw, -hz, hz);
-            ColBox("Col_West_S", cols, -hx - tw, -hx, -hz, -dw);
-            ColBox("Col_West_N", cols, -hx - tw, -hx, dw, hz);
+            // ROOM-001 step 4: the plot's ground, walkable up to the hall floor (the people's NavMesh is baked from
+            // colliders; the paving drawn there has none, and RoomsView's room floors are visual only).
+            var ground = new GameObject("PlotGround");
+            ground.transform.SetParent(cols, false);
+            float gx0 = s.PlotX0 - 0.5f, gx1 = -hx;
+            ground.transform.localPosition = new Vector3((gx0 + gx1) / 2f, -0.05f, 0f);
+            ground.AddComponent<BoxCollider>().size = new Vector3(gx1 - gx0, 0.1f, s.d + 1f);
 
             // Lamp fittings (the bake's area lights sit just under them).
             foreach (var p in HallPanelSpots(s))
@@ -401,113 +434,10 @@ namespace Trainoro.EditorTools
             go.AddComponent<BoxCollider>().size = new Vector3(Mathf.Max(x1 - x0, 0.1f), h, Mathf.Max(z1 - z0, 0.1f));
         }
 
-        // ------------------------------------------------------------------ Entrance block
-
-        /// <summary>
-        /// Entrance block west of the hall: street door on its west wall (z = 0, in line with the hall door), foyer with
-        /// reception and waiting chairs, changing room behind a partition (south, or north when mirrored). ART-003 furniture.
-        /// Laid out for the south variant; <see cref="SiteSpec.mirror"/> flips z.
-        /// </summary>
-        static void BuildSiteEntrance(Transform hall, SiteSpec s, SiteTheme t)
-        {
-            float hx = s.w / 2f, hz = s.d / 2f, dw = SiteDoorWidth / 2f, bh = s.blockHeight, tw = SiteWallT;
-            float bx0 = -hx - s.blockDepth, bxi = -hx - tw, bz0 = -hz, bz1 = s.blockZ1;
-            float zp = bz0 + 3.5f; // partition: changing room on the bz0 side of it, foyer on the bz1 side
-            float pdx = bxi - 0.9f, pdw = 0.45f;
-            float m = s.mirror ? -1f : 1f;
-            Vector3 F(Vector3 v) => new Vector3(v.x, v.y, v.z * m);
-            Vector3 P(float x, float y, float z) => new Vector3(x, y, z * m);
-
-            var annex = Child(AnnexRootName, hall);
-            var visual = Child("Visual", annex);
-            var cols = Child("Colliders", annex);
-            var changing = Child("ChangingRoom", annex);
-            var foyer = Child("Foyer", annex);
-
-            var floor = Box("EntranceFloor", annex, P((bx0 - hx) / 2f, -0.05f, (bz0 + bz1) / 2f),
-                            new Vector3(s.blockDepth, 0.1f, bz1 - bz0), TM(t, "Tile"));
-            floor.GetComponent<MeshRenderer>().shadowCastingMode = ShadowCastingMode.Off;
-
-            string wall = TM(t, "Wall");
-            // West wall with the street door.
-            float segS = -dw - bz0, segN = bz1 - dw;
-            InnerWall("Wall_West_A", visual, P(bx0, bh / 2f, bz0 + segS / 2f), segS, bh, Vector3.right, wall);
-            InnerWall("Wall_West_B", visual, P(bx0, bh / 2f, dw + segN / 2f), segN, bh, Vector3.right, wall);
-            InnerWall("Wall_West_Lintel", visual, new Vector3(bx0, 2.4f + (bh - 2.4f) / 2f, 0f), SiteDoorWidth, bh - 2.4f, Vector3.right, wall);
-            InnerWall("Wall_Far", visual, P((bx0 + bxi) / 2f, bh / 2f, bz1), bxi - bx0, bh, F(Vector3.back), wall);
-            InnerWall("Wall_Near", visual, P((bx0 + bxi) / 2f, bh / 2f, bz0), bxi - bx0, bh, F(Vector3.forward), wall);
-            // The hall's west wall seen from the block (hall door in it).
-            if (segS > 0.05f) InnerWall("Wall_East_A", visual, P(bxi, bh / 2f, bz0 + segS / 2f), segS, bh, Vector3.left, wall);
-            if (segN > 0.05f) InnerWall("Wall_East_B", visual, P(bxi, bh / 2f, dw + segN / 2f), segN, bh, Vector3.left, wall);
-            InnerWall("Wall_East_Lintel", visual, new Vector3(bxi, SiteDoorTop + (bh - SiteDoorTop) / 2f, 0f), SiteDoorWidth, bh - SiteDoorTop, Vector3.left, wall);
-            // Partition with the changing-room door.
-            Box("Partition_W", visual, P((bx0 + pdx - pdw) / 2f, 1.2f, zp), new Vector3(pdx - pdw - bx0, 2.4f, 0.12f), wall, false);
-            Box("Partition_E", visual, P((pdx + pdw + bxi) / 2f, 1.2f, zp), new Vector3(bxi - pdx - pdw, 2.4f, 0.12f), wall, false);
-
-            ColBox("Col_West_A", cols, bx0 - tw, bx0, (bz0 - tw) * m, -dw * m);
-            ColBox("Col_West_B", cols, bx0 - tw, bx0, dw * m, (bz1 + tw) * m);
-            ColBox("Col_Far", cols, bx0 - tw, bxi, bz1 * m, (bz1 + tw) * m);
-            ColBox("Col_Near", cols, bx0 - tw, bxi, (bz0 - tw) * m, bz0 * m);
-            ColBox("Col_Partition_W", cols, bx0, pdx - pdw, (zp - 0.06f) * m, (zp + 0.06f) * m, 2.4f);
-            ColBox("Col_Partition_E", cols, pdx + pdw, bxi, (zp - 0.06f) * m, (zp + 0.06f) * m, 2.4f);
-
-            // ART-003 furniture.
-            var models = new Dictionary<string, GameObject>();
-            foreach (var mdl in AnnexModels)
-            {
-                var go = AssetDatabase.LoadAssetAtPath<GameObject>($"{AnnexModelFolder}/{mdl}.fbx");
-                if (go != null) models[mdl] = go;
-            }
-            var front = models.TryGetValue("Annex_Wall_Plain", out var plain)
-                ? Quaternion.Inverse(FaceRotation(plain, "_Wall", Vector3.forward)) * Vector3.forward : Vector3.forward;
-            void Prop(string model, float x, float z, Vector3 want)
-            {
-                if (!models.TryGetValue(model, out var asset)) { Debug.LogWarning($"[Trainoro] Site: missing annex model {model}."); return; }
-                want = F(want);
-                var rot = Quaternion.Euler(0f, Vector3.SignedAngle(front, want, Vector3.up), 0f);
-                var pos = P(x, 0f, z);
-                PlaceAnnex(asset, visual, pos, rot, model);
-                if (AnnexSolidProps.Contains(model)) AnnexPropCollider(cols, asset, pos, rot, model);
-                if (model == "ChangingBench" || model == "LockerBank") ChangingSpots(changing, model, pos, want);
-                if (model == "WaitingChairs") WaitingChairSeats(foyer, pos, want);
-            }
-            Prop("ReceptionDesk", bx0 + 3.8f, bz1 - 0.8f, Vector3.back);
-            Prop("WaitingChairs", bx0 + 1.4f, bz1 - 0.45f, Vector3.back);
-            Prop("PlantPot", bxi - 0.45f, bz1 - 0.45f, Vector3.back);
-            Prop("TrophyCabinet", bx0 + 3.4f, zp + 0.35f, Vector3.forward);
-            if (bz1 - 2.4f > 1.2f) Prop("NoticeBoard", bx0 + 0.05f, 1.6f, Vector3.right);
-            Prop("DoorMat", bx0 + 0.5f, 0f, Vector3.right);
-            Prop("ChangingBench", bx0 + 2.4f, zp - 1.9f, Vector3.forward);
-            Prop("LockerBank", bx0 + 0.3f, zp - 1.7f, Vector3.right);
-            Prop("LockerBank", bxi - 1.9f, bz0 + 0.3f, Vector3.forward);
-            foreach (var x in new[] { 0.7f, 1.4f, 2.1f })
-            {
-                var stand = Child($"Wait_Stand_{foyer.childCount}", foyer);
-                stand.localPosition = P(bx0 + x, 0f, zp + 0.55f);
-                stand.localRotation = Quaternion.LookRotation(F(Vector3.forward), Vector3.up);
-            }
-
-            var entrance = Child(AnnexEntranceName, annex);
-            entrance.localPosition = new Vector3(bx0 + 0.6f, 0f, 0f);
-
-            foreach (var p in EntrancePanelSpots(s))
-                Box("Lamp", annex, new Vector3(p.x, bh - 0.06f, p.z), new Vector3(1.6f, 0.06f, 0.6f), "Metal", false);
-
-            MergeByMaterial(visual.gameObject, $"Sites/{s.Key}_Entrance", castShadows: true, addCollider: false, lightmapUVs: true);
-            foreach (var r in visual.GetComponentsInChildren<MeshRenderer>())
-                r.shadowCastingMode = r.sharedMaterial == _mats["Glass"] ? ShadowCastingMode.Off : ShadowCastingMode.TwoSided;
-        }
-
-        static IEnumerable<Vector3> EntrancePanelSpots(SiteSpec s)
-        {
-            float bx = -s.w / 2f - s.blockDepth / 2f, zp = -s.d / 2f + 3.5f, m = s.mirror ? -1f : 1f;
-            yield return new Vector3(bx, 0f, (zp + s.blockZ1) / 2f * m);
-            yield return new Vector3(bx, 0f, (-s.d / 2f + zp) / 2f * m);
-        }
-
         // ------------------------------------------------------------------ Façade
 
-        /// <summary>Outer walls and roofs (one cut-away wing over hall and entrance block), in the theme's materials.</summary>
+        /// <summary>Outer walls and roofs of the hall (one cut-away wing), in the theme's materials. The west face and the
+        /// rooms on the plot join the wing at runtime (<see cref="RoomsView"/>).</summary>
         static void BuildSiteFacade(Transform root, SiteSpec s, SiteTheme t)
         {
             var go = new GameObject("Facade");
@@ -515,8 +445,8 @@ namespace Trainoro.EditorTools
             var facade = go.AddComponent<FacadeCutaway>();
             var tr = go.transform;
             const float o = FacadeT;
-            float hx = s.w / 2f, hz = s.d / 2f, h = s.h, bh = s.blockHeight;
-            float ax0 = -hx - s.blockDepth - o, ax1 = -hx - o, zLo = s.ZLo, zHi = s.ZHi;
+            float hx = s.w / 2f, hz = s.d / 2f, h = s.h;
+            float ax0 = s.PlotX0 - 0.25f; // the plot's west edge (rooms' outer walls stand 0.25 m beyond it)
             string k = s.Key + "_";
 
             // Side() and Roof() use the "Facade" / "Roof" material keys: point them at the theme while building.
@@ -530,24 +460,10 @@ namespace Trainoro.EditorTools
                 wing.panels.Add(Side(tr, walls, k + "Hall_North", new Vector3(hx + o, 0f, hz + o), Vector3.left, s.w + 2 * o, Vector3.forward, 0f, h, true, null));
                 wing.panels.Add(Side(tr, walls, k + "Hall_East", new Vector3(hx + o, 0f, -hz - o), Vector3.forward, s.d + 2 * o, Vector3.right, 0f, h, true, null));
                 wing.panels.Add(Side(tr, walls, k + "Hall_South", new Vector3(-hx - o, 0f, -hz - o), Vector3.right, s.w + 2 * o, Vector3.back, 0f, h, true, null));
-                // West wall (runs from +z to −z): full height beside the block, above the block roof over it.
-                float zTop = hz + o, zBot = -hz - o, bTop = zHi + o, bBot = zLo - o;
-                if (zTop - bTop > 0.05f)
-                    wing.panels.Add(Side(tr, walls, k + "Hall_West_N", new Vector3(-hx - o, 0f, zTop), Vector3.back, zTop - bTop, Vector3.left, 0f, h, true, null));
-                if (bBot - zBot > 0.05f)
-                    wing.panels.Add(Side(tr, walls, k + "Hall_West_S", new Vector3(-hx - o, 0f, bBot), Vector3.back, bBot - zBot, Vector3.left, 0f, h, true, null));
-                wing.panels.Add(Side(tr, walls, k + "Hall_West", new Vector3(-hx - o, 0f, bTop), Vector3.back, bTop - bBot, Vector3.left, bh + RoofLift, h, false, null));
-
-                float blockLen = ax1 - ax0;
-                wing.panels.Add(Side(tr, walls, k + "Block_North", new Vector3(ax1, 0f, bTop), Vector3.left, blockLen, Vector3.forward, 0f, bh, true, null));
-                wing.panels.Add(Side(tr, walls, k + "Block_South", new Vector3(ax0, 0f, bBot), Vector3.right, blockLen, Vector3.back, 0f, bh, true, null));
-                float du = bTop; // the street door (z = 0) is bTop along the west wall
-                var door = new List<Opening> { new Opening { u0 = du - SiteDoorWidth / 2f - 0.1f, u1 = du + SiteDoorWidth / 2f + 0.1f, top = 2.5f } };
-                wing.panels.Add(Side(tr, walls, k + "Block_West", new Vector3(ax0, 0f, bTop), Vector3.back, bTop - bBot, Vector3.left, 0f, bh, true, door));
-
+                // No west face: RoomsView builds the hall's wall towards the plot (with the hall doors) and adds it here.
                 wing.closedWalls.Add(walls.Save(tr, k + "Walls", "Facade", castShadows: true));
 
-                // Windows: the hall's panes on both long walls, two on the block's street side.
+                // Windows: the hall's panes on both long walls.
                 var win = new MeshBuild();
                 float n = hz + o + 0.01f;
                 foreach (var (x0, x1, y0, y1) in HallPanes(s, t))
@@ -555,10 +471,6 @@ namespace Trainoro.EditorTools
                     win.Quad(new Vector3(x1, y0, n), new Vector3(x0, y0, n), new Vector3(x0, y1, n), new Vector3(x1, y1, n), Vector3.forward);
                     win.Quad(new Vector3(x0, y0, -n), new Vector3(x1, y0, -n), new Vector3(x1, y1, -n), new Vector3(x0, y1, -n), Vector3.back);
                 }
-                float wx = ax0 - 0.01f;
-                foreach (var zc in new[] { zLo + 1.4f, zHi - 1.4f })
-                    if (Mathf.Abs(zc) > SiteDoorWidth / 2f + 1f)
-                        win.Quad(new Vector3(wx, 1f, zc - 0.6f), new Vector3(wx, 1f, zc + 0.6f), new Vector3(wx, 2.2f, zc + 0.6f), new Vector3(wx, 2.2f, zc - 0.6f), Vector3.left);
                 wing.closedWalls.Add(win.Save(tr, k + "Windows", "Land_Window", castShadows: false));
 
                 if (t.pitched)
@@ -568,7 +480,6 @@ namespace Trainoro.EditorTools
                     wing.roofs.Add(pr.Save(tr, k + "Roof_Hall", "Roof", castShadows: true));
                 }
                 else wing.roofs.Add(Roof(tr, k + "Roof_Hall", -hx - o, hx + o, -hz - o, hz + o, h + RoofLift));
-                wing.roofs.Add(Roof(tr, k + "Roof_Block", ax0, ax1, bBot, bTop, bh + RoofLift));
                 facade.wings.Add(wing);
             }
             finally
@@ -598,7 +509,7 @@ namespace Trainoro.EditorTools
             const float o = FacadeT;
             var p = new Plot
             {
-                hx = s.w / 2f, hz = s.d / 2f, front = -s.w / 2f - s.blockDepth - o,
+                hx = s.w / 2f, hz = s.d / 2f, front = s.PlotX0 - 0.25f, // the plot's street edge (room walls stand 0.25 m out)
                 south = -s.d / 2f - o, north = s.d / 2f + o, east = s.w / 2f + o,
             };
             SiteSign sign = s.locality switch
@@ -609,8 +520,8 @@ namespace Trainoro.EditorTools
                 "city" => CityLandscape(land, flat, solid, p),
                 _ => SmallTownLandscape(land, flat, solid, p),
             };
-            // Club entrance canopy, bike rack (every site).
-            PlaceModel("Canopy_Entrance", solid, new Vector3(p.front, GroundTop, 0f), 270f);
+            // ROOM-001 step 4: the building plot is paved (rooms stand on it; the canopy comes with the street door).
+            Flat(flat, "Plot", p.front, -p.hx - o, p.south, p.north, "Land_Paving", 0.012f);
             MergeSurroundings(flat.gameObject, $"Site_{s.Key}_Flat", 0.08f, castShadows: false);
             MergeSurroundings(solid.gameObject, $"Site_{s.Key}_Solid", 0.1f, castShadows: true);
             return sign;
@@ -1071,9 +982,6 @@ namespace Trainoro.EditorTools
             float k = Mathf.Clamp((s.h / 7f) * (s.h / 7f), 0.55f, 1.15f);
             foreach (var p in HallPanelSpots(s))
                 Panel(lighting, $"{PanelPrefix}Hall_{++n}", new Vector3(p.x, s.h - 0.2f, p.z), new Vector2(4f, 2f), HallPanelIntensity * k);
-            n = 0;
-            foreach (var p in EntrancePanelSpots(s))
-                Panel(lighting, $"{PanelPrefix}Entrance_{++n}", new Vector3(p.x, s.blockHeight - 0.15f, p.z), new Vector2(2.4f, 1.5f), AnnexPanelIntensity);
             MarkStaticForBake(root);
 
             var go = new GameObject("Probes");
@@ -1085,11 +993,11 @@ namespace Trainoro.EditorTools
                 for (int j = 0; j <= nz; j++)
                     foreach (var y in new[] { 0.3f, 1.3f, 2.5f })
                         pts.Add(new Vector3(-hx + 0.5f + (s.w - 1f) * i / nx, y, -hz + 0.5f + (s.d - 1f) * j / nz));
-            float bx0 = -hx - s.blockDepth, bxi = -hx - SiteWallT, zLo = s.ZLo, zHi = s.ZHi;
-            for (int i = 0; i <= 4; i++)
-                for (int j = 0; j <= 6; j++)
-                    foreach (var y in new[] { 0.3f, 1.3f, 2.4f })
-                        pts.Add(new Vector3(bx0 + 0.4f + (bxi - bx0 - 0.8f) * i / 4f, y, zLo + 0.4f + (zHi - zLo - 0.8f) * j / 6f));
+            // ROOM-001 step 4: the plot (rooms are built at runtime: people and rooms use these probes).
+            for (float x = s.PlotX0 + 0.75f; x < -hx - FacadeT; x += 1.5f)
+                for (float z = -hz + 0.75f; z < hz; z += 1.5f)
+                    foreach (var y in new[] { 0.3f, 1.3f, 2.5f })
+                        pts.Add(new Vector3(x, y, z));
             go.AddComponent<LightProbeGroup>().probePositions = pts.ToArray();
         }
 

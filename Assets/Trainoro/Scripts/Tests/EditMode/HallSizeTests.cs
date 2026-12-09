@@ -66,7 +66,7 @@ namespace Trainoro.Tests
         }
 
         /// <summary>Phase B: every (locality, size) the market can list has a built site scene in the build, with a grid
-        /// that matches the size's floor (0.5 m cells, 0.5 m wall margin).</summary>
+        /// that matches the size's floor (0.5 m cells, 0.5 m wall margin) and (ROOM-001 step 4) a building plot.</summary>
         [Test]
         public void SiteCatalog_CoversEveryListableHall_GridMatchesFloor()
         {
@@ -82,7 +82,12 @@ namespace Trainoro.Tests
                     var floor = R.Size(size).floor;
                     Assert.AreEqual(new UnityEngine.Vector2Int(UnityEngine.Mathf.RoundToInt((floor.x - 1f) * 2f), UnityEngine.Mathf.RoundToInt((floor.y - 1f) * 2f)),
                                     site.gridSize, $"{l.id} {size}: grid fits the {floor.x}×{floor.y} m floor");
-                    Assert.IsTrue(site.blockedAreas.Count > 0, "the door clearance is blocked");
+                    // ROOM-001 step 4: a building plot as deep as the hall, its hall door mid-wall; the floor in front of
+                    // hall doors is kept free as they change (no fixed blocked patch, which would block the door).
+                    Assert.IsTrue(site.hasRoomPlot && site.roomPlot.IsValid, $"{site.sceneName} has a building plot");
+                    Assert.AreEqual(UnityEngine.Mathf.RoundToInt(floor.y), site.roomPlot.depth, $"{site.sceneName}: plot as deep as the hall");
+                    Assert.AreEqual(site.roomPlot.depth, site.roomPlot.hallY1, "the hall's wall runs the plot's whole east edge");
+                    Assert.IsEmpty(site.blockedAreas, "no fixed patch in front of the old door");
                 }
         }
 

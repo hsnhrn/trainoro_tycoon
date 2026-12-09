@@ -475,3 +475,18 @@ _2026-11-30_ · **Context:** the capsule people (DR-014) are replaced by the MPF
   - **Walls, doors, windows and floors still cost money in ROOMS:** they are building work, not shop items.
 - **Trade-offs:** two placers share the pointer during a room-item purchase. On touch, the owner follows where the finger last was down. The hall ghost and the room ghost rotate separately.
 
+## DR-046: Every site gets a building plot; the fixed entrance block goes (ROOM-001 step 4)
+- **Date:** 2026-12-09 · **Status:** accepted (Claude; the user asked for step 4).
+- **Context:** only the first hall had a plot. The 10 locality sites had a fixed entrance block (reception + changing room baked into the scene), so rooms couldn't be built there and had no effect.
+- **Decision:**
+  - **Plot:** west of the hall's façade, as deep as the hall, 12 / 14 / 16 m wide (Small / Medium / Large; the first hall's is 16 m). The hall's wall runs its whole east edge; the starter hall door is mid-wall, where the old door was.
+  - **Starter rooms:** reception + changing room along the hall wall (6 m deep, 7 m in Large halls), furnished as in the first hall.
+  - **Building:** the Site builder drops the entrance block, the hall's west wall and the west façade panels. `RoomsView` builds the hall wall with the player's hall doors in the site's own wall, dado, façade and roof materials. The landscape's street front moves out to the plot's edge, the plot is paved, and a ground collider makes it walkable. The entrance canopy now comes with the street door. Light probes cover the plot.
+  - **No fixed blocked patch** inside the old hall door (as in the first hall since ROOM-003): the floor in front of each hall door is kept free as doors change. A fixed patch counted as "something in front of the door" and blocked it.
+  - **Catalog:** each site stores its plot and the plot's link to the hall grid (`roomPlotHallShift`); a new site hall gets the plot, the starter rooms and the hall floor for rooms.
+  - **Saves:** no version bump. A site hall saved without rooms keeps the starter rooms it is created with on load.
+- **Why:** same building game in every hall; the size of the plot grows with the hall.
+- **Trade-offs:**
+  - plots are rectangles beside the hall only (no L-shaped land);
+  - landscapes moved west by 6–9 m, checked by eye in Play Mode, not on a phone;
+  - the rooms are built at runtime, so they get light from probes only, not from lightmaps (as in the first hall).

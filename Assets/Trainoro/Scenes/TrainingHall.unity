@@ -2132,6 +2132,16 @@ MonoBehaviour:
     benchShare: 0.55
     benchSeconds: {x: 8, y: 14}
     lockerSeconds: {x: 5, y: 9}
+  visits:
+    memberShower: 0.35
+    memberCafe: 0.3
+    memberGym: 0.15
+    visitorCafe: 0.3
+    squadGym: 0.3
+    squadPhysio: 0.2
+    squadShower: 0.35
+    coachOffice: 0.4
+    seconds: {x: 20, y: 45}
   playSeconds: {x: 25, y: 45}
   spawnInterval: 2.5
   moodInterval: {x: 9, y: 18}

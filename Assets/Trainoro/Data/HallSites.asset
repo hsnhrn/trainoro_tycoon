@@ -17,89 +17,159 @@ MonoBehaviour:
     size: 0
     sceneName: Site_smalltown_Medium
     gridSize: {x: 42, y: 26}
-    blockedAreas:
-    - x: 0
-      y: 11
-      w: 4
-      h: 4
+    blockedAreas: []
+    hasRoomPlot: 1
+    roomPlot:
+      width: 14
+      depth: 14
+      hallY0: 0
+      hallY1: 14
+      doorY0: 6
+      doorY1: 8
+      streetSide: 0
+      starterDepth: 6
+    roomPlotHallShift: -1
   - localityId: village
     size: 1
     sceneName: Site_village_Small
     gridSize: {x: 26, y: 18}
-    blockedAreas:
-    - x: 0
-      y: 7
-      w: 4
-      h: 4
+    blockedAreas: []
+    hasRoomPlot: 1
+    roomPlot:
+      width: 12
+      depth: 10
+      hallY0: 0
+      hallY1: 10
+      doorY0: 4
+      doorY1: 6
+      streetSide: 0
+      starterDepth: 6
+    roomPlotHallShift: -1
   - localityId: village
     size: 0
     sceneName: Site_village_Medium
     gridSize: {x: 42, y: 26}
-    blockedAreas:
-    - x: 0
-      y: 11
-      w: 4
-      h: 4
+    blockedAreas: []
+    hasRoomPlot: 1
+    roomPlot:
+      width: 14
+      depth: 14
+      hallY0: 0
+      hallY1: 14
+      doorY0: 6
+      doorY1: 8
+      streetSide: 0
+      starterDepth: 6
+    roomPlotHallShift: -1
   - localityId: smalltown
     size: 1
     sceneName: Site_smalltown_Small
     gridSize: {x: 26, y: 18}
-    blockedAreas:
-    - x: 0
-      y: 7
-      w: 4
-      h: 4
+    blockedAreas: []
+    hasRoomPlot: 1
+    roomPlot:
+      width: 12
+      depth: 10
+      hallY0: 0
+      hallY1: 10
+      doorY0: 4
+      doorY1: 6
+      streetSide: 0
+      starterDepth: 6
+    roomPlotHallShift: -1
   - localityId: suburb
     size: 0
     sceneName: Site_suburb_Medium
     gridSize: {x: 42, y: 26}
-    blockedAreas:
-    - x: 0
-      y: 11
-      w: 4
-      h: 4
+    blockedAreas: []
+    hasRoomPlot: 1
+    roomPlot:
+      width: 14
+      depth: 14
+      hallY0: 0
+      hallY1: 14
+      doorY0: 6
+      doorY1: 8
+      streetSide: 0
+      starterDepth: 6
+    roomPlotHallShift: -1
   - localityId: suburb
     size: 2
     sceneName: Site_suburb_Large
     gridSize: {x: 58, y: 34}
-    blockedAreas:
-    - x: 0
-      y: 15
-      w: 4
-      h: 4
+    blockedAreas: []
+    hasRoomPlot: 1
+    roomPlot:
+      width: 16
+      depth: 18
+      hallY0: 0
+      hallY1: 18
+      doorY0: 8
+      doorY1: 10
+      streetSide: 0
+      starterDepth: 7
+    roomPlotHallShift: -1
   - localityId: unitown
     size: 0
     sceneName: Site_unitown_Medium
     gridSize: {x: 42, y: 26}
-    blockedAreas:
-    - x: 0
-      y: 11
-      w: 4
-      h: 4
+    blockedAreas: []
+    hasRoomPlot: 1
+    roomPlot:
+      width: 14
+      depth: 14
+      hallY0: 0
+      hallY1: 14
+      doorY0: 6
+      doorY1: 8
+      streetSide: 0
+      starterDepth: 6
+    roomPlotHallShift: -1
   - localityId: unitown
     size: 2
     sceneName: Site_unitown_Large
     gridSize: {x: 58, y: 34}
-    blockedAreas:
-    - x: 0
-      y: 15
-      w: 4
-      h: 4
+    blockedAreas: []
+    hasRoomPlot: 1
+    roomPlot:
+      width: 16
+      depth: 18
+      hallY0: 0
+      hallY1: 18
+      doorY0: 8
+      doorY1: 10
+      streetSide: 0
+      starterDepth: 7
+    roomPlotHallShift: -1
   - localityId: city
     size: 0
     sceneName: Site_city_Medium
     gridSize: {x: 42, y: 26}
-    blockedAreas:
-    - x: 0
-      y: 11
-      w: 4
-      h: 4
+    blockedAreas: []
+    hasRoomPlot: 1
+    roomPlot:
+      width: 14
+      depth: 14
+      hallY0: 0
+      hallY1: 14
+      doorY0: 6
+      doorY1: 8
+      streetSide: 0
+      starterDepth: 6
+    roomPlotHallShift: -1
   - localityId: city
     size: 2
     sceneName: Site_city_Large
     gridSize: {x: 58, y: 34}
-    blockedAreas:
-    - x: 0
-      y: 15
-      w: 4
-      h: 4
+    blockedAreas: []
+    hasRoomPlot: 1
+    roomPlot:
+      width: 16
+      depth: 18
+      hallY0: 0
+      hallY1: 18
+      doorY0: 8
+      doorY1: 10
+      streetSide: 0
+      starterDepth: 7
+    roomPlotHallShift: -1

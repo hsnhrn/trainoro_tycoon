@@ -30,7 +30,10 @@ User's choices:
 ## The plot
 - A 1 m grid west of the hall, touching the hall's west wall where its door is.
   - First hall: 16 × 20 m at x −27.35…−11.35, z −12…8 (hall-local).
-  - Sites get theirs in ROOM-001 step 4. Until then a site hall has no plot and rooms have no effect there.
+  - **Sites (ROOM-001 step 4, built 2026-12-09, DR-046):** every site has a plot west of its hall, as deep as the hall (10 / 14 / 18 m) and **12 / 14 / 16 m wide** for Small / Medium / Large. The hall's wall runs its whole east edge (hall door mid-wall). The fixed entrance block is gone.
+    - A new site hall starts with a reception and a changing room along the hall wall, like the first hall, plus the hall floor for rooms.
+    - A site hall saved before this has no rooms in the save: it gets those starter rooms on load.
+    - `RoomsView` builds the hall's west wall at sites too (site materials, no vents); the plot is paved and has a walkable ground collider.
 - **Rooms are what walls close off (ROOM-004).** The player draws 1 m wall segments on the grid lines. After each change a flood fill finds the closed areas; an area of at least `minRoomArea` (2 m²) is a room. Doors don't break a room.
   - **Fixed walls that close rooms too:** on the plot the hall's wall (x = width along the hall); on the hall floor the hall's own outer walls. The rest of the plot border is open land.
   - **Hard rules:** walls stay inside the plot / hall floor; on the hall floor a wall can't cross equipment, a table's play space or a door's front (the 0.5 m cells either side of its line must be free).

@@ -23,13 +23,26 @@ namespace Trainoro
             [Tooltip("ROOM-001: the site's building plot (rooms are built there).")]
             public bool hasRoomPlot;
             public RoomPlot roomPlot;
+            [Tooltip("ROOM-003: hall grid row (0.5 m) of plot row 0 (= RoomPlot.hallCellShift; the plot's hall doors map to the hall floor with it).")]
+            public int roomPlotHallShift;
 
+            /// <summary>The plot with its link to the hall grid.</summary>
+            public RoomPlot Plot { get { var p = roomPlot; p.hallCellShift = roomPlotHallShift; return p; } }
+
+            /// <summary>An empty hall at this site: its grid, and (ROOM-001 step 4) the plot with the starter rooms and
+            /// rooms on the hall floor, like the first hall. Saved rooms replace the starter rooms on load; a hall saved
+            /// before its site had a plot keeps them (it gets a reception and a changing room).</summary>
             public FacilityState CreateEmptyState(string id, FacilityDefinition definition)
             {
                 var layout = new HallLayout(gridSize.x, gridSize.y);
                 foreach (var b in blockedAreas) layout.Block(b);
                 var state = new FacilityState(id, definition, layout, 1, 0);
-                if (hasRoomPlot && roomPlot.IsValid) state.AttachRooms(RoomLayout.WithStarterRooms(roomPlot, definition.rooms));
+                if (hasRoomPlot && roomPlot.IsValid)
+                {
+                    state.AttachRooms(RoomLayout.WithStarterRooms(Plot, definition.rooms));
+                    if (gridSize.x >= 6 && gridSize.y >= 6)
+                        state.AttachHallRooms(new RoomLayout(RoomPlot.HallFloor(gridSize.x / 2, gridSize.y / 2), definition.rooms));
+                }
                 return state;
             }
         }

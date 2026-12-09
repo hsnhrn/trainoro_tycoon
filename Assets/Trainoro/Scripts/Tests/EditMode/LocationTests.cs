@@ -31,6 +31,45 @@ namespace Trainoro.Tests
 
         static PropertyListing ListingIn(ClubSimulation sim, string locality) => sim.Listings.First(l => l.LocalityId == locality);
 
+        // ---------------------------------------------------------------- ROOM-001 step 4: a plot at every site
+
+        [Test]
+        public void SiteHall_HasAPlot_WithWorkingStarterRooms_AndOlderSiteSavesGetThem()
+        {
+            // A Small site as the Site builder makes it: 12 × 10 m plot along the hall's west wall, hall door mid-wall.
+            var site = new HallSiteCatalog.Site
+            {
+                localityId = "village", size = HallSize.Small, gridSize = new Vector2Int(26, 18), hasRoomPlot = true,
+                roomPlot = new RoomPlot { width = 12, depth = 10, hallY0 = 0, hallY1 = 10, doorY0 = 4, doorY1 = 6, streetSide = PlotSide.West, starterDepth = 6 },
+                roomPlotHallShift = -1,
+            };
+            var sim = Club(60f);
+            sim.HallFactory = (id, size, loc) => site.CreateEmptyState(id, _data.Hall);
+            Assert.IsTrue(sim.TryTakeHall(ListingIn(sim, "village").Id, false, out var hall, out string r), r);
+
+            Assert.IsNotNull(hall.HallRooms, "rooms on the hall floor too, like the first hall");
+            Assert.AreEqual(2, hall.Rooms.Rooms.Count, "reception + changing room");
+            foreach (var room in hall.Rooms.Rooms)
+                Assert.IsTrue(hall.Rooms.Status(room).Works, $"{hall.Rooms.Title(room)}: {string.Join("; ", hall.Rooms.Status(room).Problems)}");
+            Assert.IsEmpty(hall.Rooms.ClubProblems());
+            Assert.Greater(hall.RoomCapacity(RoomType.Changing), 0, "lockers");
+            Assert.AreEqual(new GridRect(0, 7, 4, 4), hall.HallDoorFront(4, 2), "plot rows 4–5 = hall rows 7–10 (2y − 1)");
+
+            // A site hall saved before sites had plots (no rooms in the save): it gets the starter rooms on load.
+            var data = sim.CreateSaveData();
+            var saved = data.facilities.First(x => x.id == hall.Id);
+            saved.hasRooms = false;
+            saved.rooms = null;
+            saved.hallRooms = null;
+            var load = new ClubSimulation(0, _data.Find, new ClubSettings(), 3u);
+            load.AddFacility(_data.Facility(3, 20, 3));
+            load.HallFactory = sim.HallFactory;
+            var warnings = load.Restore(data);
+            Assert.IsTrue(load.TryGetFacility(hall.Id, out var loaded), string.Join("; ", warnings));
+            Assert.AreEqual(2, loaded.Rooms.Rooms.Count);
+            foreach (var room in loaded.Rooms.Rooms) Assert.IsTrue(loaded.Rooms.Status(room).Works, loaded.Rooms.Title(room));
+        }
+
         // ---------------------------------------------------------------- AC1: demand
 
         [Test]
