@@ -45,6 +45,8 @@ namespace Trainoro
         {
             public Vector3 approach, spot, facing;
             public bool sit;
+            /// <summary>Metres the seat is higher than a normal chair (~0.45 m), e.g. a bike saddle: the sitting figure is raised.</summary>
+            public float lift;
             /// <summary>Changing (locker / shoes animation, bat away). False = just waiting, e.g. in the foyer queue.</summary>
             public bool changing = true;
             /// <summary>Clothes put on during the stop (halfway; at the latest when it ends). Null = no change (queue).</summary>
@@ -339,7 +341,7 @@ namespace Trainoro
                 _bat.gameObject.SetActive(false);
                 if (!_errand.sit && Heard) ClubAudio.Play(Sfx.LockerOpen, _errand.spot);
             }
-            if (_errand.sit) { Sit(_errand.spot, _errand.facing); return; }
+            if (_errand.sit) { Sit(_errand.spot, _errand.facing, _errand.lift); return; }
             if (_agent.enabled && _agent.isOnNavMesh) _agent.isStopped = true;
             var dir = new Vector3(_errand.facing.x, 0f, _errand.facing.z);
             if (dir.sqrMagnitude > 0.001f) { _faceRotation = Quaternion.LookRotation(dir, Vector3.up); _face = true; }
@@ -377,15 +379,17 @@ namespace Trainoro
             Current = leaving ? State.Leaving : State.Walking;
         }
 
-        /// <summary>Sits on a bench seat (agent off so others can pass; visual lowered).</summary>
-        public void Sit(Vector3 seat, Vector3 facing)
+        /// <summary>Sits on a bench seat (agent off so others can pass; visual lowered). <paramref name="lift"/> raises the
+        /// figure for seats higher than a chair (the position stays on the floor, so getting up needs no fix).</summary>
+        public void Sit(Vector3 seat, Vector3 facing, float lift = 0f)
         {
             _agent.enabled = false;
             transform.position = seat;
             if (facing.sqrMagnitude > 0.001f) transform.rotation = Quaternion.LookRotation(facing, Vector3.up);
+            _visual.localPosition = new Vector3(0, lift, 0);
             if (!IsCharacter)
             {
-                _visual.localPosition = new Vector3(0, 0.02f, 0);
+                _visual.localPosition = new Vector3(0, 0.02f + lift, 0);
                 _visual.localScale = new Vector3(1f, 0.78f, 1f); // knees bent: shorter
             }
             Current = State.Sitting;

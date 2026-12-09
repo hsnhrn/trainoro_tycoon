@@ -901,7 +901,7 @@ namespace Trainoro
                     }
                     break;
                 case RoomRole.GymMachine when room.Purpose == RoomType.Gym:
-                    if (def.id == "room.bike") Visit("Gym_Seat", c - front * 0.25f, front, c + along * (halfW + gap) - front * 0.25f); // ART-007 saddle 0.25 m behind the centre
+                    if (def.id == "room.bike") Visit("Gym_Seat", c - front * 0.25f + Vector3.up * BikeSeatLift, front, c + along * (halfW + gap) - front * 0.25f); // ART-007 saddle 0.25 m behind the centre, 0.85 m high
                     else if (def.id == "room.gymmat") Visit("Gym", c, front, c);
                     else Visit("Gym_Seat", c + front * 0.2f, front, c + along * (halfW + gap) + front * 0.2f);
                     break;
@@ -916,6 +916,9 @@ namespace Trainoro
                     break;
             }
         }
+
+        /// <summary>ART-007 bike saddle (0.85 m) minus the ~0.45 m seat the sitting pose is made for.</summary>
+        const float BikeSeatLift = 0.40f;
 
         void Visit(string name, Vector3 spot, Vector3 facing, Vector3 approach)
         {

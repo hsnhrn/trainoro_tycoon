@@ -142,6 +142,7 @@ namespace Trainoro
             public string kind;
             public Vector3 approach, spot, facing;
             public bool sit;
+            public float lift;
             public Person taken;
         }
 
@@ -781,7 +782,9 @@ namespace Trainoro
                 if (!Reachable(approach)) continue;
                 int cut = t.name.IndexOf('_');
                 string kind = cut > 0 ? t.name.Substring(0, cut) : t.name;
-                _visitSpots.Add(new VisitSpot { kind = kind, approach = approach, spot = t.position, facing = facing, sit = t.name.Contains("_Seat") });
+                var lp = t.localPosition; // marker height above the floor = seat lift (bike saddle)
+                var spot = root.TransformPoint(new Vector3(lp.x, 0f, lp.z));
+                _visitSpots.Add(new VisitSpot { kind = kind, approach = approach, spot = spot, facing = facing, sit = t.name.Contains("_Seat"), lift = Mathf.Max(0f, lp.y) });
             }
         }
 
@@ -812,7 +815,7 @@ namespace Trainoro
             spot.taken = p;
             var e = new Person.Errand
             {
-                approach = spot.approach, spot = spot.spot, facing = spot.facing, sit = spot.sit,
+                approach = spot.approach, spot = spot.spot, facing = spot.facing, sit = spot.sit, lift = spot.lift,
                 changing = false, changeTo = null, seconds = Random.Range(visits.seconds.x, visits.seconds.y),
             };
             e.release = () => { if (spot.taken == p) spot.taken = null; };
