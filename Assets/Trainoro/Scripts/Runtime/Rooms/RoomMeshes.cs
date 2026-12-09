@@ -29,10 +29,58 @@ namespace Trainoro
 
         public bool IsEmpty => _order.Count == 0;
 
+        // ART-008: a plinth strip at the foot of the façade (one texture band, so it can't tile up the wall).
+        Material _plinthOf, _plinth;
+        float _plinthTop;
+
+        /// <summary>Vertical faces drawn with <paramref name="facade"/> get <paramref name="plinth"/> below
+        /// <paramref name="top"/> (local y, the floor at 0), its V measured up from the ground so the band sits at the foot.</summary>
+        public RoomMeshes WithPlinth(Material facade, Material plinth, float top)
+        {
+            if (facade != null && plinth != null && top > 0f) { _plinthOf = facade; _plinth = plinth; _plinthTop = top; }
+            return this;
+        }
+
         /// <summary>A quad a-b-c-d (counter-clockwise seen from the side <paramref name="normal"/> points to).</summary>
         public void Quad(Material m, Vector3 a, Vector3 b, Vector3 c, Vector3 d, Vector3 normal)
         {
             if (m == null) return;
+            if (_plinth != null && m == _plinthOf && Mathf.Abs(normal.y) < 0.01f)
+            {
+                float y0 = Mathf.Min(Mathf.Min(a.y, b.y), Mathf.Min(c.y, d.y));
+                float y1 = Mathf.Max(Mathf.Max(a.y, b.y), Mathf.Max(c.y, d.y));
+                if (y0 < _plinthTop - 0.001f)
+                {
+                    // A vertical rectangle: the part below the plinth top in the plinth material, the rest as asked.
+                    Vector3 Lo(Vector3 x) { x.y = Mathf.Min(x.y, _plinthTop); return x; }
+                    Vector3 Hi(Vector3 x) { x.y = Mathf.Max(x.y, _plinthTop); return x; }
+                    PlinthQuad(Lo(a), Lo(b), Lo(c), Lo(d), normal);
+                    if (y1 > _plinthTop + 0.001f) AddQuad(m, Hi(a), Hi(b), Hi(c), Hi(d), normal);
+                    return;
+                }
+            }
+            AddQuad(m, a, b, c, d, normal);
+        }
+
+        void PlinthQuad(Vector3 a, Vector3 b, Vector3 c, Vector3 d, Vector3 normal)
+        {
+            var p = For(_plinth);
+            int i = p.v.Count;
+            var u = Vector3.Cross(Vector3.up, normal).normalized; // along the wall
+            p.v.Add(a); p.v.Add(b); p.v.Add(c); p.v.Add(d);
+            foreach (var x in new[] { a, b, c, d }) { p.n.Add(normal); p.uv.Add(new Vector2(Vector3.Dot(x, u), x.y)); }
+            Wind(p, i, a, b, c, normal);
+        }
+
+        static void Wind(Part p, int i, Vector3 a, Vector3 b, Vector3 c, Vector3 normal)
+        {
+            bool along = Vector3.Dot(Vector3.Cross(b - a, c - a), normal) > 0f;
+            if (along) { p.t.Add(i); p.t.Add(i + 1); p.t.Add(i + 2); p.t.Add(i); p.t.Add(i + 2); p.t.Add(i + 3); }
+            else { p.t.Add(i); p.t.Add(i + 2); p.t.Add(i + 1); p.t.Add(i); p.t.Add(i + 3); p.t.Add(i + 2); }
+        }
+
+        void AddQuad(Material m, Vector3 a, Vector3 b, Vector3 c, Vector3 d, Vector3 normal)
+        {
             var p = For(m);
             int i = p.v.Count;
             p.v.Add(a); p.v.Add(b); p.v.Add(c); p.v.Add(d);

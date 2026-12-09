@@ -1,5 +1,5 @@
 # Project Status
-_Last updated: 2026-12-09 (ART-008 own textures for the 5 new site halls integrated; EditMode 303/303, Play Mode on a save copy)_
+_Last updated: 2026-12-09 (ART-008 integrated + WillowGreen plinth strip; EditMode 306/306, Play Mode on a save copy)_
 
 **Phase:** 4 (vertical slice) done → 5 — Production (M7 next)
 **Milestone:** M0 partial · M1–M3b done · M4 done (core loop complete) · ECO-001 done · **M5 — Mobile prototype done** (UI-003 moved later) · STAFF-002 done · HAP-003 done · HAP-005 done · HAP-006 done · **M6 — Vertical slice done 2026-12-02** (visual bar approved on the phone) · **M7 in progress**: SPON-001 sponsors done · SYS-004 league phase A + tournaments done · SPON-002 sponsor market done · CHAR-006 shirt print done · BUILD-004 court add-ons done · SITE-001 sports centre blockout done · ROOM-001 steps 1–3 + ROOM-002 done · ROOM-003 steps 1–4 done · ROOM-004 done · ROOM-006 done
@@ -435,7 +435,7 @@ _Last updated: 2026-12-09 (ART-008 own textures for the 5 new site halls integra
       - 0 console errors; 205 draw calls / 199 batches in the editor (measured in the editor, not on the phone).
       - In the user's save, most of the south wall's hall floor is taken (a Gym hall room in the south-west corner, table play spaces): only 18–20 m along the wall is free for a hall door. The game says "a door is blocked", as designed.
     - **Not checked:** people walking through the new doors (the test rooms had no purpose); the phone.
-  - **Phase 3 (10 unique sites with four plots each):** done 2026-12-09 (commit 6cefe35). **ART-008 integrated 2026-12-09:** the 5 new halls have their own façade, roof and floor textures (tints off), and all 10 sites were rebuilt and re-baked. Checked in Play Mode with 0 errors; EditMode 303/303. Still open: the WillowGreen plinth texture needs a separate plinth strip in `SiteBuilder`, and a cut-away wall still casts its sun shadow (see the ART-008 Review).
+  - **Phase 3 (10 unique sites with four plots each):** done 2026-12-09 (commit 6cefe35). **ART-008 integrated 2026-12-09:** the 5 new halls have their own façade, roof and floor textures (tints off), and all 10 sites were rebuilt and re-baked. Checked in Play Mode with 0 errors; EditMode 303/303. WillowGreen plinth strip added the same day (`RoomMeshes.WithPlinth`, EditMode 306/306, checked in Play Mode). Still open: KI-073 (a cut-away wall still casts its sun shadow).
     - **5 new hall themes** with their own landscapes (`SiteBuilder`, `SiteSpec.theme` / `layout`). The themes reuse ART-005/006 textures, some tinted.
 
       | Site | Theme | Landscape |

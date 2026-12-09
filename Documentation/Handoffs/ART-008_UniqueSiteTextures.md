@@ -182,4 +182,9 @@ export SDL_AUDIODRIVER=dummy ALSOFT_DRIVERS=null
   - All 10 sites re-baked in 6–7 s each.
   - EditMode tests pass 303/303.
 - **Seen on the way (not caused by ART-008):** a cut-away near wall still casts its sun shadow onto the paving in front of the hall. Its inner face still casts a shadow, because it is culled for the camera, not for the sun.
+- **Plinth strip done 2026-12-09 (follow-up):**
+  - `RoomMeshes.WithPlinth` splits every vertical façade face at 0.5 m. Below that it uses `Site_WillowGreen_FacadePlinth`, with V measured up from the ground, so the band sits once at the foot. Above it stays plain render.
+  - This covers the hall's runtime walls, stubs and plot rooms' outer walls (`RoomsView.facadePlinthMaterial` / `facadePlinthHeight`; `SiteTheme.plinthTex`).
+  - Village Medium was rebuilt and baked; checked in Play Mode on the user's own village hall (save restored, cmp) with 0 errors; screenshot `Library/TrainoroShots/plinth_village_medium_ext.png`. `FacadePlinthTests` added; EditMode 306/306.
+  - The same rebuild also saved the 5 new themes' façade materials, which the ART-008 commit had stored with the old borrowed textures (the editor had the new ones only in memory).
 

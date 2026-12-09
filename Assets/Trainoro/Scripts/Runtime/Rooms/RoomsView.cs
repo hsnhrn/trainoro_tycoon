@@ -23,6 +23,9 @@ namespace Trainoro
         public RoomKit kit;
         [Tooltip("Optional: this site's façade / roof / wall / floor look (else the kit's).")]
         public Material facadeOverride, roofOverride, wallOverride, floorOverride;
+        [Tooltip("ART-008: optional plinth strip at the foot of every façade face (its texture's band in the bottom metres).")]
+        public Material facadePlinthMaterial;
+        public float facadePlinthHeight = 0.5f;
         [Tooltip("Height of the partitions between rooms (lower than the outer walls, so the camera sees in).")]
         public float partitionHeight = 2.6f;
 
@@ -137,6 +140,8 @@ namespace Trainoro
         const float HallMargin = 0.5f; // TrainingHallBuilder: gridOrigin = hall inner corner + 0.5 m
 
         Material Facade => facadeOverride != null ? facadeOverride : kit != null ? kit.facade : null;
+        /// <summary>A mesh set whose façade faces get the plinth strip (ART-008), if this hall has one.</summary>
+        RoomMeshes Meshes() => new RoomMeshes().WithPlinth(Facade, facadePlinthMaterial, facadePlinthHeight);
         Material Roof => roofOverride != null ? roofOverride : kit != null ? kit.roof : null;
         Material Wall => wallOverride != null ? wallOverride : kit != null ? kit.interiorWall : null;
         Material WallOf(Room r) => kit != null && kit.wallColours != null && kit.wallColours.Count > 0 ? kit.WallColour(r.Wall) : Wall;
@@ -178,7 +183,7 @@ namespace Trainoro
                 foyer = Child("Foyer", root),
                 facadeRoot = Child("Facade", root),
                 root = root,
-                inside = new RoomMeshes(), closed = new RoomMeshes(), roofs = new RoomMeshes(),
+                inside = Meshes(), closed = Meshes(), roofs = new RoomMeshes(),
                 space = _facade != null ? _facade.transform : transform,
             };
             _visits = Child("RoomSpots", root); // ROOM-006: café seats, gym, physio, office, showers
@@ -247,10 +252,10 @@ namespace Trainoro
             public bool hasArea;
         }
 
-        static Dictionary<PlotSide, RoomMeshes> Sides()
+        Dictionary<PlotSide, RoomMeshes> Sides()
         {
             var d = new Dictionary<PlotSide, RoomMeshes>();
-            foreach (PlotSide s in Enum.GetValues(typeof(PlotSide))) d[s] = new RoomMeshes();
+            foreach (PlotSide s in Enum.GetValues(typeof(PlotSide))) d[s] = Meshes();
             return d;
         }
 
@@ -306,7 +311,7 @@ namespace Trainoro
 
             LooseWalls(rooms, owner, doors, windows, b.inside, b.colliders);
 
-            var hallStub = new RoomMeshes();
+            var hallStub = Meshes();
             var hallDetail = new RoomMeshes(); // reveals and frames: hidden while the camera is outside this wall
             bool ownWall = BuildsHallWall(plot.side);
             if (ownWall) BuildHallWall(rooms, plot, doors, owner, b.inside, b.closed, hallStub, hallDetail, b.colliders);

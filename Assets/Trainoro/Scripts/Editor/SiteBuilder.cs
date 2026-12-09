@@ -69,6 +69,7 @@ namespace Trainoro.EditorTools
             /// <summary>DR-047: textures borrowed from another theme / the landscape set (file names; null = the theme's
             /// own T_Site_&lt;name&gt;_*), and whether the theme's colour tints them (so a borrowed texture looks its own).</summary>
             public string facadeTex, roofTex, floorTex;
+            public string plinthTex; // ART-008: a plinth strip at the foot of the façade (RoomsView.facadePlinthMaterial)
             public bool tintFacade, tintRoof, tintFloor;
             public (float facade, float roof, float floor) tiles = (0f, 0f, 0f);
         }
@@ -83,6 +84,7 @@ namespace Trainoro.EditorTools
                 tile = new Color(0.5f, 0.36f, 0.28f), facade = new Color(0.88f, 0.84f, 0.72f), roof = new Color(0.46f, 0.22f, 0.15f),
                 trim = new Color(0.32f, 0.22f, 0.14f), windowInside = new Color(0.86f, 0.9f, 0.92f), floorSmooth = 0.55f,
                 winLow = 1.3f, winHigh = 3.1f, paneW = 1.3f, paneGap = 2f, pitched = true,
+                plinthTex = "T_Site_WillowGreen_FacadePlinth",
             },
             // Red-brick town sports hall: blue floor, buff painted brick, green dado.
             "Millbrook" => new SiteTheme
@@ -297,6 +299,8 @@ namespace Trainoro.EditorTools
             if (rooms == null) rooms = view.gameObject.AddComponent<RoomsView>();
             rooms.kit = AssetDatabase.LoadAssetAtPath<RoomKit>(RoomKitPath);
             rooms.facadeOverride = _mats[TM(t, "Facade")];
+            rooms.facadePlinthMaterial = _mats.TryGetValue(TM(t, "FacadePlinth"), out var plinth) ? plinth : null;
+            rooms.facadePlinthHeight = 0.5f;
             rooms.roofOverride = _mats[TM(t, "Roof")];
             rooms.buildHallWall = true;
             rooms.hallWallMaterial = _mats[TM(t, "Wall")];
@@ -412,7 +416,7 @@ namespace Trainoro.EditorTools
             // ART-006 textures (white base colour: the maps carry the theme's colour). Tile sizes from the manifest.
             var tiles = t.tiles.facade > 0f ? t.tiles : ThemeTiles(t.name);
             // The village strip's small timber panels read as dark slots along every wall at game distance (ART-006
-            // integration check): plain render until a plinth-only version exists.
+            // integration check): plain render, with ART-008's plinth strip at the foot (plinthTex).
             SiteTex(TM(t, "Facade"), t.facadeTex ?? (t.name == "WillowGreen" ? "T_Land_Render" : $"T_Site_{t.name}_Facade"), tiles.facade);
             SiteTex(TM(t, "Roof"), t.roofTex ?? $"T_Site_{t.name}_Roof", tiles.roof);
             SiteTex(TM(t, "Floor"), t.floorTex ?? $"T_Site_{t.name}_Floor", tiles.floor);
@@ -421,6 +425,11 @@ namespace Trainoro.EditorTools
             if (t.tintFacade) Tint("Facade", t.facade);
             if (t.tintRoof) Tint("Roof", t.roof);
             if (t.tintFloor) Tint("Floor", t.floor);
+            if (t.plinthTex != null)
+            {
+                Add("FacadePlinth", t.facade, 0.1f);
+                SiteTex(TM(t, "FacadePlinth"), t.plinthTex, 2f); // V from the ground: the band in the bottom 0.5 m
+            }
             // Hall window glass (outside): the frame texture stretched once over each pane (UV 0–1).
             _mats["Site_WindowFrame"] = Mat("Site_WindowFrame", new Color(0.2f, 0.27f, 0.32f), 0.8f);
             SiteTex("Site_WindowFrame", "T_Site_WindowFrame", 1f);

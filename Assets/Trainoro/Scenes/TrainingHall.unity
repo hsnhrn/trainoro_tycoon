@@ -8151,6 +8151,8 @@ MonoBehaviour:
   roofOverride: {fileID: 0}
   wallOverride: {fileID: 0}
   floorOverride: {fileID: 0}
+  facadePlinthMaterial: {fileID: 0}
+  facadePlinthHeight: 0.5
   partitionHeight: 2.6
   buildHallWall: 1
   hallWallMaterial: {fileID: 2100000, guid: a619a0c7675fbf8d885cfdd3ef919c19, type: 2}
