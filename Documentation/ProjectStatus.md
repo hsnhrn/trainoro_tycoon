@@ -435,7 +435,7 @@ _Last updated: 2026-12-09 (DR-047/048 Phase 3: 10 unique sites with plots on all
       - 0 console errors; 205 draw calls / 199 batches in the editor (measured in the editor, not on the phone).
       - In the user's save, most of the south wall's hall floor is taken (a Gym hall room in the south-west corner, table play spaces): only 18–20 m along the wall is free for a hall door. The game says "a door is blocked", as designed.
     - **Not checked:** people walking through the new doors (the test rooms had no purpose); the phone.
-  - **Phase 3 (10 unique sites with four plots each):** built 2026-12-09, not committed yet.
+  - **Phase 3 (10 unique sites with four plots each):** done 2026-12-09 (commit 6cefe35). Next: **ART-008** (Codex, own textures for the 5 new halls + a plinth-only village façade; handoff `Handoffs/ART-008_UniqueSiteTextures.md`).
     - **5 new hall themes** with their own landscapes (`SiteBuilder`, `SiteSpec.theme` / `layout`). The themes reuse ART-005/006 textures, some tinted.
 
       | Site | Theme | Landscape |
