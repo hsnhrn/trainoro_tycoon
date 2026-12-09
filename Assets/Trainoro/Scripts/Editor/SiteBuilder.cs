@@ -315,6 +315,41 @@ namespace Trainoro.EditorTools
             Add("Roof", t.roof, 0.1f);
             Add("Trim", t.trim, 0.2f);
             Add("WindowInside", t.windowInside, 0.6f, t.windowInside * 0.35f);
+
+            // ART-006 textures (white base colour: the maps carry the theme's colour). Tile sizes from the manifest.
+            var tiles = ThemeTiles(t.name);
+            // The village strip's small timber panels read as dark slots along every wall at game distance (ART-006
+            // integration check): plain render until a plinth-only version exists.
+            SiteTex(TM(t, "Facade"), t.name == "WillowGreen" ? "T_Land_Render" : $"T_Site_{t.name}_Facade", tiles.facade);
+            SiteTex(TM(t, "Roof"), $"T_Site_{t.name}_Roof", tiles.roof);
+            SiteTex(TM(t, "Floor"), $"T_Site_{t.name}_Floor", tiles.floor);
+            // Hall window glass (outside): the frame texture stretched once over each pane (UV 0–1).
+            _mats["Site_WindowFrame"] = Mat("Site_WindowFrame", new Color(0.2f, 0.27f, 0.32f), 0.8f);
+            SiteTex("Site_WindowFrame", "T_Site_WindowFrame", 1f);
+        }
+
+        const string SiteTextureFolder = "Assets/Trainoro/Art/Textures/Sites";
+
+        /// <summary>Façade / roof / floor tile sizes in metres per theme (ART-006 texture_manifest.json).</summary>
+        static (float facade, float roof, float floor) ThemeTiles(string theme) => theme switch
+        {
+            "WillowGreen" => (2f, 2f, 2f),
+            "Millbrook" => (2f, 4f, 4f),
+            "Kingsmead" => (3f, 4f, 4f),
+            "Ashford" => (3f, 4f, 2f),
+            _ => (3f, 4f, 4f), // Central
+        };
+
+        /// <summary>An ART-006 texture on a site material: white base colour, tiling 1 / tile size (UVs in metres).
+        /// Leaves the flat colour if the texture is missing.</summary>
+        static void SiteTex(string mat, string file, float tileX, float tileY = 0f)
+        {
+            var tex = AssetDatabase.LoadAssetAtPath<Texture2D>($"{SiteTextureFolder}/{file}.png");
+            if (tex == null || !_mats.TryGetValue(mat, out var m)) return;
+            m.SetTexture("_BaseMap", tex);
+            m.SetTextureScale("_BaseMap", new Vector2(1f / tileX, 1f / (tileY > 0f ? tileY : tileX)));
+            m.SetColor("_BaseColor", Color.white);
+            EditorUtility.SetDirty(m);
         }
 
         /// <summary>Shared landscape materials for the site blockouts (houses, shops, roofs, windows, fields, towers).</summary>
@@ -339,12 +374,84 @@ namespace Trainoro.EditorTools
             Add("Land_TowerGlass", new Color(0.22f, 0.3f, 0.38f), 0.85f, 0.3f);
             Add("Land_Paving", new Color(0.7f, 0.68f, 0.64f), 0.1f);
             Add("Land_PanelWhite", new Color(0.9f, 0.9f, 0.88f), 0.3f);
+            Add("Land_WindowBand", new Color(0.12f, 0.15f, 0.2f), 0.85f);
+
+            // ART-006 textures. Land_Window stays plain dark glass (model windows, house panes).
+            SiteTex("Land_BrickRed", "T_Land_BrickRed", 2f);
+            SiteTex("Land_BrickBrown", "T_Land_BrickBrown", 2f);
+            SiteTex("Land_BrickYellow", "T_Land_BrickYellow", 2f);
+            SiteTex("Land_Render", "T_Land_Render", 2f);
+            SiteTex("Land_Concrete", "T_Land_Concrete", 3f);
+            SiteTex("Land_PanelWhite", "T_Land_PanelWhite", 3f);
+            SiteTex("Land_TowerGlass", "T_Land_TowerGlass", 3f, 3.6f);
+            SiteTex("Land_RoofSlate", "T_Land_RoofSlate", 2f);
+            SiteTex("Land_RoofTile", "T_Land_RoofTile", 2f);
+            SiteTex("Land_Gravel", "T_Land_Gravel", 4f);
+            SiteTex("Land_Field", "T_Land_Field", 8f);
+            SiteTex("Land_FieldGreen", "T_Land_FieldGreen", 8f);
+            SiteTex("Land_Paving", "T_Land_Paving", 2.4f);
+            // Window bands: u in metres (one pane per 1.5 m), v stretched once over the band's height.
+            SiteTex("Land_WindowBand", "T_Land_WindowBand", 1.5f, 1f);
         }
 
         // ------------------------------------------------------------------ Hall (inside)
 
         /// <summary>Hall shell: floor, inward wall faces (culled from behind, so the camera looks in), invisible wall
         /// colliders for the NavMesh, windows, lamps. Everything under <c>Shell</c> (the people's NavMesh source).</summary>
+        /// <summary>
+        /// ART-006: gives a cube / quad primitive UVs in metres, planar by each face's direction in the parent's space
+        /// (so tileable textures keep their real size and line up between neighbouring boxes; v = height above 0, which
+        /// the clamped village façade strip relies on). In memory for parts the merge combines; saved (with lightmap UVs)
+        /// under <paramref name="saveAs"/> for parts that stay on their own.
+        /// </summary>
+        static void MetreUVs(GameObject go, string saveAs = null)
+        {
+            var mf = go.GetComponent<MeshFilter>();
+            if (mf == null || mf.sharedMesh == null) return;
+            var src = mf.sharedMesh;
+            var tr = go.transform;
+            var v = src.vertices; var n = src.normals;
+            var uv = new Vector2[v.Length];
+            for (int i = 0; i < v.Length; i++)
+            {
+                var p = tr.localPosition + tr.localRotation * Vector3.Scale(v[i], tr.localScale);
+                var d = tr.localRotation * n[i];
+                uv[i] = Mathf.Abs(d.y) > 0.5f ? new Vector2(p.x, p.z) : Mathf.Abs(d.x) > 0.5f ? new Vector2(p.z, p.y) : new Vector2(p.x, p.y);
+            }
+            Mesh mesh;
+            if (saveAs != null)
+            {
+                string path = $"{SiteMeshFolder}/{saveAs}.asset";
+                mesh = AssetDatabase.LoadAssetAtPath<Mesh>(path);
+                bool isNew = mesh == null;
+                if (isNew) mesh = new Mesh();
+                mesh.Clear();
+                mesh.vertices = v; mesh.normals = n; mesh.uv = uv; mesh.triangles = src.triangles;
+                mesh.RecalculateTangents(); mesh.RecalculateBounds();
+                mesh.name = saveAs;
+                Unwrapping.GenerateSecondaryUVSet(mesh);
+                if (isNew) AssetDatabase.CreateAsset(mesh, path); else EditorUtility.SetDirty(mesh);
+            }
+            else
+            {
+                mesh = Object.Instantiate(src);
+                mesh.name = src.name + "_m";
+                mesh.uv = uv;
+            }
+            mf.sharedMesh = mesh;
+        }
+
+        /// <summary>Metre UVs on every built-in cube / quad under <paramref name="root"/> (before the merge).</summary>
+        static void MetreUVsUnder(Transform root)
+        {
+            foreach (var mf in root.GetComponentsInChildren<MeshFilter>(true))
+            {
+                var m = mf.sharedMesh;
+                if (m != null && (m.name == "Cube" || m.name == "Quad") && !AssetDatabase.GetAssetPath(m).StartsWith("Assets/"))
+                    MetreUVs(mf.gameObject);
+            }
+        }
+
         static void BuildSiteHall(Transform hall, SiteSpec s, SiteTheme t)
         {
             float hx = s.w / 2f, hz = s.d / 2f, h = s.h;
@@ -352,7 +459,8 @@ namespace Trainoro.EditorTools
             var walls = Child("Walls", shell);
             var cols = Child("Colliders", shell);
 
-            Box("HallFloor", shell, new Vector3(0f, -0.05f, 0f), new Vector3(s.w, 0.1f, s.d), TM(t, "Floor"));
+            var floor = Box("HallFloor", shell, new Vector3(0f, -0.05f, 0f), new Vector3(s.w, 0.1f, s.d), TM(t, "Floor"));
+            MetreUVs(floor, $"Site_{s.Key}_HallFloor"); // ART-006 floor texture tiles in metres
             // Court boundary line 0.6 m in from the walls.
             float li = 0.6f, lw = 0.06f;
             Box("Line_N", shell, new Vector3(0f, 0.003f, hz - li), new Vector3(s.w - 2 * li, 0.006f, lw), "White", false);
@@ -466,12 +574,14 @@ namespace Trainoro.EditorTools
                 // Windows: the hall's panes on both long walls.
                 var win = new MeshBuild();
                 float n = hz + o + 0.01f;
+                // ART-006: the frame texture stretched once over each pane (UV 0–1, seen from outside).
+                Vector2 u00 = new Vector2(0f, 0f), u10 = new Vector2(1f, 0f), u11 = new Vector2(1f, 1f), u01 = new Vector2(0f, 1f);
                 foreach (var (x0, x1, y0, y1) in HallPanes(s, t))
                 {
-                    win.Quad(new Vector3(x1, y0, n), new Vector3(x0, y0, n), new Vector3(x0, y1, n), new Vector3(x1, y1, n), Vector3.forward);
-                    win.Quad(new Vector3(x0, y0, -n), new Vector3(x1, y0, -n), new Vector3(x1, y1, -n), new Vector3(x0, y1, -n), Vector3.back);
+                    win.QuadUV(new Vector3(x1, y0, n), new Vector3(x0, y0, n), new Vector3(x0, y1, n), new Vector3(x1, y1, n), Vector3.forward, u00, u10, u11, u01);
+                    win.QuadUV(new Vector3(x0, y0, -n), new Vector3(x1, y0, -n), new Vector3(x1, y1, -n), new Vector3(x0, y1, -n), Vector3.back, u00, u10, u11, u01);
                 }
-                wing.closedWalls.Add(win.Save(tr, k + "Windows", "Land_Window", castShadows: false));
+                wing.closedWalls.Add(win.Save(tr, k + "Windows", _mats.ContainsKey("Site_WindowFrame") ? "Site_WindowFrame" : "Land_Window", castShadows: false));
 
                 if (t.pitched)
                 {
@@ -522,6 +632,9 @@ namespace Trainoro.EditorTools
             };
             // ROOM-001 step 4: the building plot is paved (rooms stand on it; the canopy comes with the street door).
             Flat(flat, "Plot", p.front, -p.hx - o, p.south, p.north, "Land_Paving", 0.012f);
+            // ART-006: the boxes and quads get UVs in metres so the tileable textures keep their real size.
+            MetreUVsUnder(flat);
+            MetreUVsUnder(solid);
             MergeSurroundings(flat.gameObject, $"Site_{s.Key}_Flat", 0.08f, castShadows: false);
             MergeSurroundings(solid.gameObject, $"Site_{s.Key}_Solid", 0.1f, castShadows: true);
             return sign;
@@ -542,6 +655,17 @@ namespace Trainoro.EditorTools
         {
             var mid = (a + b) / 2f; float len = Vector3.Distance(a, b);
             bool alongZ = Mathf.Abs(b.z - a.z) > Mathf.Abs(b.x - a.x);
+            // ART-006: 3 m post-and-rail segments, stretched a little to fit the run exactly.
+            int segs = Mathf.Max(1, Mathf.RoundToInt(len / 3f));
+            float segLen = len / segs;
+            var dir = (b - a).normalized;
+            bool placed = false;
+            for (int i = 0; i < segs; i++)
+            {
+                var at = a + dir * (segLen * (i + 0.5f));
+                placed |= PlaceModel("Fence_Wood_3m", solid, new Vector3(at.x, GroundTop, at.z), alongZ ? 90f : 0f, new Vector3(segLen / 3f, 1f, 1f)) != null;
+            }
+            if (placed) return;
             foreach (var y in new[] { 0.5f, 0.95f })
                 Box("Rail", solid, new Vector3(mid.x, GroundTop + y, mid.z), alongZ ? new Vector3(0.06f, 0.1f, len) : new Vector3(len, 0.1f, 0.06f), "Wood", false);
             int posts = Mathf.Max(2, Mathf.RoundToInt(len / 3f) + 1);
@@ -556,6 +680,10 @@ namespace Trainoro.EditorTools
         static void Building(Transform solid, Transform flat, Vector3 c, Vector3 size, string body, float floorH, string windowMat = "Land_Window", float firstY = 1f, float band = 1.4f)
         {
             Box("Building", solid, new Vector3(c.x, GroundTop + size.y / 2f, c.z), size, body, false);
+            // ART-006: window bands with the band texture (u in metres, v once over the band) when the window material
+            // is the default; other window materials keep the plain quads.
+            bool textured = windowMat == "Land_Window" && _mats.ContainsKey("Land_WindowBand");
+            var bands = new MeshBuild();
             int floors = Mathf.Max(1, Mathf.FloorToInt((size.y - firstY - 0.5f) / floorH) + 1);
             for (int f = 0; f < floors; f++)
             {
@@ -564,9 +692,31 @@ namespace Trainoro.EditorTools
                 foreach (var face in new[] { Vector3.forward, Vector3.back, Vector3.left, Vector3.right })
                 {
                     float half = Mathf.Abs(face.x) > 0.5f ? size.x / 2f : size.z / 2f, len = Mathf.Abs(face.x) > 0.5f ? size.z : size.x;
-                    Primitive(PrimitiveType.Quad, "Band", flat, new Vector3(c.x, y, c.z) + face * (half + 0.02f), new Vector3(len - 1.2f, band, 1f),
-                              Quaternion.LookRotation(-face, Vector3.up), windowMat, false);
+                    var mid = new Vector3(c.x, y, c.z) + face * (half + 0.02f);
+                    if (!textured)
+                    {
+                        Primitive(PrimitiveType.Quad, "Band", flat, mid, new Vector3(len - 1.2f, band, 1f),
+                                  Quaternion.LookRotation(-face, Vector3.up), windowMat, false);
+                        continue;
+                    }
+                    // Whole panes only: the band's length rounded down to 1.5 m steps, centred on the face.
+                    float l = Mathf.Max(1.5f, Mathf.Floor((len - 1.2f) / 1.5f) * 1.5f);
+                    var along = Vector3.Cross(Vector3.up, face).normalized; // left to right seen from outside
+                    var a = mid - along * (l / 2f) - Vector3.up * (band / 2f);
+                    var b = mid + along * (l / 2f) - Vector3.up * (band / 2f);
+                    bands.QuadUV(a, b, b + Vector3.up * band, a + Vector3.up * band, face,
+                                 new Vector2(0f, 0f), new Vector2(l, 0f), new Vector2(l, 1f), new Vector2(0f, 1f));
                 }
+            }
+            if (textured)
+            {
+                var go = new GameObject("Bands");
+                go.transform.SetParent(flat, false);
+                go.AddComponent<MeshFilter>().sharedMesh = bands.ToMesh("Bands");
+                go.AddComponent<MeshRenderer>().sharedMaterial = _mats["Land_WindowBand"];
+                GameObjectUtility.SetStaticEditorFlags(go, StaticEditorFlags.BatchingStatic);
+                // ART-006 roof-top plant on the flat roof.
+                PlaceModel("RoofUnits", solid, new Vector3(c.x + size.x * 0.2f, GroundTop + size.y, c.z - size.z * 0.15f), 0f);
             }
         }
 
@@ -605,9 +755,12 @@ namespace Trainoro.EditorTools
             // Farmyard south-east: farmhouse and barn.
             Flat(flat, "Farmyard", p.east + 2f, p.east + 32f, -56f, -34f, "Land_Gravel", 0.008f);
             Flat(flat, "FarmTrack", p.east - 2f, p.east + 2f, -56f, p.south - 3f, "Land_Gravel", 0.008f);
-            House(solid, flat, new Vector3(p.east + 8f, 0f, -45f), 9f, 7f, 5.6f, Vector3.left, "Land_Render", "Land_RoofTile", false, 0);
-            Box("Barn", solid, new Vector3(p.east + 23f, GroundTop + 3.5f, -45f), new Vector3(10f, 7f, 16f), "Land_Barn", false);
-            GableRoof(solid, "BarnRoof", new Vector3(p.east + 23f, GroundTop + 7f, -45f), 10.6f, 16.6f, 3.4f, true, "Land_RoofSlate");
+            House(solid, flat, new Vector3(p.east + 8f, 0f, -45f), 9f, 7f, 5.6f, Vector3.left, "Land_Render", "Land_RoofTile", false, 0, "Farmhouse");
+            if (PlaceSiteModel("Barn", solid, new Vector3(p.east + 23f, 0f, -45f), Vector3.forward, 10f, 16f, 7f, null, null) == null)
+            {
+                Box("Barn", solid, new Vector3(p.east + 23f, GroundTop + 3.5f, -45f), new Vector3(10f, 7f, 16f), "Land_Barn", false);
+                GableRoof(solid, "BarnRoof", new Vector3(p.east + 23f, GroundTop + 7f, -45f), 10.6f, 16.6f, 3.4f, true, "Land_RoofSlate");
+            }
             Car(solid, p.east + 14f, -38f, 0f, ci++);
 
             // Conifers along the lane, a few broadleaf trees by the hall.
@@ -848,7 +1001,8 @@ namespace Trainoro.EditorTools
             for (float x = p.front + 2f; x < p.east - 1f; x += 7f)
                 foreach (var z in new[] { p.south - 6f, p.south - 13f })
                 {
-                    Box("Planter", solid, new Vector3(x, GroundTop + 0.25f, z), new Vector3(2f, 0.5f, 2f), "Land_Concrete", false);
+                    if (PlaceModel("Planter_Tree", solid, new Vector3(x, GroundTop, z), 0f) == null)
+                        Box("Planter", solid, new Vector3(x, GroundTop + 0.25f, z), new Vector3(2f, 0.5f, 2f), "Land_Concrete", false);
                     Tree(solid, new Vector3(x, 0.5f, z), 0.6f, ti++);
                 }
             for (float x = p.front + 5.5f; x < p.east - 1f; x += 14f)
@@ -866,8 +1020,14 @@ namespace Trainoro.EditorTools
         /// <summary>A terraced or detached house / shop: body, gable roof (ridge along the street), windows and a door on the
         /// street face; shops get a shopfront and an awning.</summary>
         static void House(Transform solid, Transform flat, Vector3 c, float width, float depth, float height, Vector3 face,
-                          string wallMat, string roofMat, bool shop, int i)
+                          string wallMat, string roofMat, bool shop, int i, string model = null)
         {
+            // ART-006: the real models when imported (terrace / shop with A/B variants, detached house, farmhouse),
+            // scaled to this house's size; the box blockout below otherwise.
+            model ??= shop ? (i % 2 == 0 ? "Shop_Terrace" : "Shop_Terrace_B")
+                    : width >= 8f ? "House_Detached" : (i % 2 == 0 ? "House_Terrace" : "House_Terrace_B");
+            if (PlaceSiteModel(model, solid, c, face, width, depth, height, wallMat, roofMat) != null) return;
+
             bool alongZ = Mathf.Abs(face.x) > 0.5f; // street face points ±x: the house runs along z
             var size = alongZ ? new Vector3(depth, height, width) : new Vector3(width, height, depth);
             Box("House", solid, new Vector3(c.x, height / 2f + GroundTop, c.z), size, wallMat, false);
@@ -894,6 +1054,41 @@ namespace Trainoro.EditorTools
                 Pane(f0 + along * (width / 2f - 1.2f) + Vector3.up * (1.6f + GroundTop), 1.4f, 1.3f, "Land_Window");
                 Pane(f0 - along * (width / 2f - 1.1f) + Vector3.up * (1.05f + GroundTop), 0.95f, 2.1f, "Land_Door");
             }
+        }
+
+        /// <summary>ART-006 model sizes: width × depth and wall height (eaves) as delivered.</summary>
+        static readonly Dictionary<string, Vector3> SiteModelSize = new Dictionary<string, Vector3>
+        {
+            { "House_Terrace", new Vector3(5.4f, 6.6f, 9f) }, { "House_Terrace_B", new Vector3(5.4f, 6.6f, 9f) },
+            { "Shop_Terrace", new Vector3(5.8f, 7f, 9f) }, { "Shop_Terrace_B", new Vector3(5.8f, 7f, 9f) },
+            { "House_Detached", new Vector3(10f, 6.2f, 8f) }, { "Farmhouse", new Vector3(9f, 5.6f, 7f) },
+            { "Barn", new Vector3(10f, 7f, 16f) },
+        };
+
+        /// <summary>
+        /// Places an ART-006 building model centred on <paramref name="c"/>, its street face towards
+        /// <paramref name="face"/>, scaled to width × height × depth (small stretches only), with the wall colour and
+        /// roof material swapped in. Null if the model isn't imported.
+        /// </summary>
+        static GameObject PlaceSiteModel(string model, Transform parent, Vector3 c, Vector3 face, float width, float depth, float height,
+                                         string wallMat, string roofMat)
+        {
+            if (!SiteModelSize.TryGetValue(model, out var size)) return null;
+            float yaw = Mathf.Atan2(face.x, face.z) * Mathf.Rad2Deg;
+            var go = PlaceModel(model, parent, new Vector3(c.x, GroundTop, c.z), yaw);
+            if (go == null) return null;
+            // The FBX root carries Blender's axes (−90° about x): turn the wanted width / height / depth stretch into the
+            // root's own axes.
+            var want = new Vector3(width / size.x, height / size.y, depth / size.z);
+            var rootRot = Quaternion.Inverse(Quaternion.Euler(0f, yaw, 0f)) * go.transform.localRotation;
+            float Axis(Vector3 e) { var d = rootRot * e; return Mathf.Abs(d.x) * want.x + Mathf.Abs(d.y) * want.y + Mathf.Abs(d.z) * want.z; }
+            go.transform.localScale = Vector3.Scale(go.transform.localScale, new Vector3(Axis(Vector3.right), Axis(Vector3.up), Axis(Vector3.forward)));
+            foreach (var r in go.GetComponentsInChildren<MeshRenderer>(true))
+            {
+                if (r.name.EndsWith("_Wall") && wallMat != null) r.sharedMaterial = _mats[wallMat];
+                else if (roofMat != null && (r.name.EndsWith("_Land_RoofSlate") || r.name.EndsWith("_Land_RoofTile"))) r.sharedMaterial = _mats[roofMat];
+            }
+            return go;
         }
 
         static MeshBuild GableRoofMesh(Vector3 c, float sx, float sz, float rise, bool ridgeAlongZ)

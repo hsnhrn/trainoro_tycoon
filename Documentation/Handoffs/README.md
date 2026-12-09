@@ -29,6 +29,7 @@ Status values: `Ready` · `In progress (Codex)` · `Done (Codex), awaiting Claud
 | [ART-004](ART-004_BallRobot.md) | Table-mounted ball robot model (BUILD-004 court add-on), replaces the grey placeholder | Integrated 2026-12-03 |
 | [ART-005](ART-005_SportsCentreExterior.md) | Sports-centre exterior: cars, trees, hedge, lamp, bike rack, bench, canopy, sign, glass link, badminton net/racket/shuttle + 6 tileable textures (SITE-001) | Integrated 2026-12-03 |
 | [ART-007](ART-007_RoomFurniture.md) | Room furniture: café counter, café table + 4 chairs, exercise bike, weight bench, gym mat, treatment bed, office desk + chair, storage shelf, shower stall (ROOM-006, replaces grey placeholders) | Integrated 2026-12-09 |
+| [ART-006](ART-006_LocalitySites.md) | Locality sites: tileable façade / roof / floor textures for the 5 hall themes, landscape textures (brick, render, window bands, glass towers, fields), terraced houses, shops, detached house, farmhouse, barn, roof units, planter, fence (LOC-001 phase B) | Integrated 2026-12-09 |
 
 ## Template
 ```markdown

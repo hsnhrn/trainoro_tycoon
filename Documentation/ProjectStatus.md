@@ -424,7 +424,7 @@ _Last updated: 2026-12-08 (ROOM-006 done: café, gym, physio, office, storage an
 
 ## In progress
 - **ROOM-001 build your own rooms (DR-039) + ROOM-002 design your own rooms (DR-040):** ROOM-001 steps 1–3 and ROOM-002 done 2026-12-05 (first hall). Step 4 (a plot at each of the 10 sites, DR-046) done 2026-12-09, site lighting baked the same day. Next: step 6 tournament hall, step 7 balance and draw calls. Step 5 (gym / café / physio / office / storage, plus showers) done 2026-12-08 as ROOM-006; ART-007 furniture integrated 2026-12-09.
-- **LOC-001 halls in other localities: A2 done 2026-12-05; phase B (own site per locality, hall sizes) in progress — steps 1–5 done (sizes, site switching, all 10 sites built and baked); next: the user looks at the sites, then ART-006 (Codex)** (user resumed it 2026-12-05; M7; spec `Feature_ClubLocations.md`, DR-033).
+- **LOC-001 halls in other localities: A2 done 2026-12-05; phase B (own site per locality, hall sizes) in progress — steps 1–5 done (sizes, site switching, all 10 sites built and baked); ART-006 site art integrated 2026-12-09; next: the user looks at the sites, draw calls per site, phone check** (user resumed it 2026-12-05; M7; spec `Feature_ClubLocations.md`, DR-033).
   - **A2 UI + 3D done 2026-12-05:** REGION button → Region tab in CLUB (your halls, localities, Buy / Rent / Sell / Give notice); the top-bar hall button switches halls; one hall view re-binds to the shown hall, with the people, SHOP and EDIT HALL following; Staff tab: coach hall + morale + Move. Verified in Play Mode on a copy of the user's save (restored): buy, switch, lend, reload, sell; 0 game errors; EditMode 261/261.
   - **A3 next:** SHOP in a bought hall and members joining there in Play Mode, renting / notice in Play Mode, and the phone check.
   - **A1 simulation done 2026-12-02:**
@@ -444,7 +444,7 @@ _Last updated: 2026-12-08 (ROOM-006 done: café, gym, physio, office, storage an
 -5. **ROOM-004 (user):** draw rooms by hand: EDIT HALL → ROOMS → Walls, drag runs along the grid (mouse release builds; E or the second card takes walls down). Your save migrates on first load (same rooms). Feedback on the feel of drawing, prices and the split / merge rule. Then Claude: KI-064 guard, draw calls with odd shapes, the phone.
 -4. **ROOM-003 (user):** try it by hand: EDIT HALL → ROOMS on the hall floor (point at the hall to build there; it needs free floor away from tables), and SHOP → Club items. Feedback on the look of hall-room walls (plain, no roof) and the effect sizes.
 -3. **ROOM-002 / ROOM-001:** the user designs a room by hand in EDIT HALL → ROOMS (Build a room → Doors → Floor & walls → Furniture → Name plate) and gives feedback, on desktop and the phone. Then Claude: comfort from floors / windows / benches, room item icons, then ROOM-001 step 4 (plots at the 10 sites).
--2. **LOC-001 phase B:** user looks at the 10 sites (REGION → rent one per locality → switch). Then Claude writes `Handoffs/ART-006_LocalitySites.md` + the Codex prompt; Play Mode with tables and people in a Small and a Large site.
+-2. **LOC-001 phase B:** ART-006 site art integrated 2026-12-09. Open: the user looks at the sites (REGION → rent → switch); Claude measures draw calls per site and does the phone check; optional Codex follow-up: a plinth-only village façade strip. Still open: Play Mode with tables and people in a Small and a Large site.
 -1. **SITE-001:**
     - User approved the look ("looks good", 2026-12-03). Still open: a measured phone run (fps, draw calls) for the badminton view.
 0. **User:** play the league on your save (Regional) and look at the squad shirts; give feedback on balance. Then Claude: phone check (draw calls, shirt print readability).
@@ -478,6 +478,8 @@ _Last updated: 2026-12-08 (ROOM-006 done: café, gym, physio, office, storage an
 ## Change log
 | Date | Summary |
 |---|---|
+| 2026-12-09 | ART-006 integrated: Codex's site art reviewed (QA re-run) and integrated: 30 textures on the hall themes and landscape materials (metre UVs), terraced houses / shops / detached houses / farmhouse / barn / fences / planters / roof units as models; all 10 sites rebuilt + baked; EditMode 293/293 + Play Mode on a save copy (4 sites + the user's Millbrook hall with people); village façade uses plain render for now |
+| 2026-12-09 | ART-006 handoff written (Codex: hall-theme and landscape textures, terraced houses / shops / detached house / farmhouse / barn and props for the 10 locality sites); Ready |
 | 2026-12-09 | ROOM-001 step 4 / DR-046: every site has a building plot (12/14/16 m × hall depth) with starter reception + changing room; entrance blocks removed, landscapes moved, saved site halls get the rooms on load; EditMode 293/293 + Play Mode on a save copy (all 10 sites shown); all 10 sites' lighting baked (5–7 s each), baked Millbrook site checked in Play Mode |
 | 2026-12-09 | KI-071: room visit spots try several walk-up points (in sight, not through walls); café line checked in Finance (+$64/day for 16 guests); EditMode 292/292 + Play Mode on a save copy |
 | 2026-12-09 | People on the ART-007 furniture checked in Play Mode (save copy, restored): all rooms fine except the bike; KI-070 bike rider raised onto the saddle (seat lift on visit spots); EditMode 292/292 |

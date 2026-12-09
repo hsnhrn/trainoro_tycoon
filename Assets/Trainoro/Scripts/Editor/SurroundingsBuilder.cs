@@ -561,7 +561,9 @@ namespace Trainoro.EditorTools
 
         /// <summary>Material suffixes the ART-005 models use (child <c>&lt;Model&gt;_&lt;Material&gt;</c>); CarPaint takes the car's paint.</summary>
         static readonly string[] EnvMaterialKeys =
-            { "CarPaint", "CarGlass", "LampHead", "CourtGreen", "Metal", "White", "Net", "Wood", "Glass", "Roof", "Bark", "Leaves", "Rubber" };
+            { "CarPaint", "CarGlass", "LampHead", "CourtGreen", "Metal", "White", "Net", "Wood", "Glass", "Roof", "Bark", "Leaves", "Rubber",
+              // ART-006 site models (the Land_* materials exist only while a site is built)
+              "Wall", "Land_Window", "Land_RoofSlate", "Land_RoofTile", "Land_AwningB", "Land_Awning", "Land_Barn", "Land_Concrete" };
 
         static bool HasModel(string model) => AssetDatabase.LoadAssetAtPath<GameObject>($"{EnvModelFolder}/{model}.fbx") != null;
 
@@ -573,7 +575,8 @@ namespace Trainoro.EditorTools
         static GameObject PlaceModel(string model, Transform parent, Vector3 pos, float yaw, Vector3? scale = null,
                                      string paint = "CarRed", params string[] twoSided)
         {
-            var asset = AssetDatabase.LoadAssetAtPath<GameObject>($"{EnvModelFolder}/{model}.fbx");
+            var asset = AssetDatabase.LoadAssetAtPath<GameObject>($"{EnvModelFolder}/{model}.fbx")
+                        ?? AssetDatabase.LoadAssetAtPath<GameObject>($"{EnvModelFolder}/Sites/{model}.fbx"); // ART-006
             if (asset == null) return null;
             var inst = (GameObject)Object.Instantiate(asset, parent);
             inst.name = model;
@@ -585,6 +588,7 @@ namespace Trainoro.EditorTools
                 string key = null;
                 foreach (var k in EnvMaterialKeys) if (r.name.EndsWith("_" + k)) { key = k; break; }
                 if (key == null) { Debug.LogWarning($"[Trainoro] {model}: part '{r.name}' has no known material suffix."); continue; }
+                if (key == "Wall") continue; // ART-006: the colour variant, set by the caller (PlaceSiteModel)
                 r.sharedMaterial = _mats[key == "CarPaint" ? paint : key];
                 if (System.Array.IndexOf(twoSided, key) >= 0)
                 {
@@ -727,6 +731,18 @@ namespace Trainoro.EditorTools
                 _v.Add(a); _v.Add(b); _v.Add(c); _v.Add(d);
                 foreach (var p in new[] { a, b, c, d })
                     _uv.Add(Mathf.Abs(normal.y) > 0.5f ? new Vector2(p.x, p.z) : Mathf.Abs(normal.x) > 0.5f ? new Vector2(p.z, p.y) : new Vector2(p.x, p.y));
+                bool flip = Vector3.Dot(Vector3.Cross(b - a, c - a), normal) < 0f;
+                if (flip) _t.AddRange(new[] { i, i + 2, i + 1, i, i + 3, i + 2 });
+                else _t.AddRange(new[] { i, i + 1, i + 2, i, i + 2, i + 3 });
+            }
+
+            /// <summary>A quad with its own UVs per corner (a, b, c, d), e.g. a window texture stretched once over a pane.</summary>
+            public void QuadUV(Vector3 a, Vector3 b, Vector3 c, Vector3 d, Vector3 normal, Vector2 uvA, Vector2 uvB, Vector2 uvC, Vector2 uvD)
+            {
+                if ((b - a).sqrMagnitude < 1e-6f || (d - a).sqrMagnitude < 1e-6f) return;
+                int i = _v.Count;
+                _v.Add(a); _v.Add(b); _v.Add(c); _v.Add(d);
+                _uv.Add(uvA); _uv.Add(uvB); _uv.Add(uvC); _uv.Add(uvD);
                 bool flip = Vector3.Dot(Vector3.Cross(b - a, c - a), normal) < 0f;
                 if (flip) _t.AddRange(new[] { i, i + 2, i + 1, i, i + 3, i + 2 });
                 else _t.AddRange(new[] { i, i + 1, i + 2, i, i + 2, i + 3 });

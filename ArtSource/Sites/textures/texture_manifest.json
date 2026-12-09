@@ -1,0 +1,633 @@
+{
+  "T_Site_WillowGreen_Facade": {
+    "file": "T_Site_WillowGreen_Facade.png",
+    "pixels": [
+      512,
+      512
+    ],
+    "tile_metres": [
+      2,
+      2
+    ],
+    "unity_texture_scale": [
+      0.5,
+      0.5
+    ],
+    "material": "Site_WillowGreen_Facade",
+    "colour_space": "sRGB",
+    "channels": "RGB",
+    "description": "Cream render, dark plinth and occasional vertical timber panels.",
+    "edge_difference_max": 0,
+    "file_bytes": 216930,
+    "placement": "Use the decorative tile on the bottom 2 m strip. Upper render and optional placement are explained in the handoff Result."
+  },
+  "T_Site_WillowGreen_Roof": {
+    "file": "T_Site_WillowGreen_Roof.png",
+    "pixels": [
+      512,
+      512
+    ],
+    "tile_metres": [
+      2,
+      2
+    ],
+    "unity_texture_scale": [
+      0.5,
+      0.5
+    ],
+    "material": "Site_WillowGreen_Roof",
+    "colour_space": "sRGB",
+    "channels": "RGB",
+    "description": "Warm clay roof tiles.",
+    "edge_difference_max": 0,
+    "file_bytes": 257495
+  },
+  "T_Site_WillowGreen_Floor": {
+    "file": "T_Site_WillowGreen_Floor.png",
+    "pixels": [
+      512,
+      512
+    ],
+    "tile_metres": [
+      2,
+      2
+    ],
+    "unity_texture_scale": [
+      0.5,
+      0.5
+    ],
+    "material": "Site_WillowGreen_Floor",
+    "colour_space": "sRGB",
+    "channels": "RGB",
+    "description": "Worn warm strip wood, without court lines.",
+    "edge_difference_max": 0,
+    "file_bytes": 93483
+  },
+  "T_Site_Millbrook_Facade": {
+    "file": "T_Site_Millbrook_Facade.png",
+    "pixels": [
+      512,
+      512
+    ],
+    "tile_metres": [
+      2,
+      2
+    ],
+    "unity_texture_scale": [
+      0.5,
+      0.5
+    ],
+    "material": "Site_Millbrook_Facade",
+    "colour_space": "sRGB",
+    "channels": "RGB",
+    "description": "English-bond red brick with a soldier course.",
+    "edge_difference_max": 0,
+    "file_bytes": 293430
+  },
+  "T_Site_Millbrook_Roof": {
+    "file": "T_Site_Millbrook_Roof.png",
+    "pixels": [
+      512,
+      512
+    ],
+    "tile_metres": [
+      4,
+      4
+    ],
+    "unity_texture_scale": [
+      0.25,
+      0.25
+    ],
+    "material": "Site_Millbrook_Roof",
+    "colour_space": "sRGB",
+    "channels": "RGB",
+    "description": "Grey roll membrane with staggered laps.",
+    "edge_difference_max": 0,
+    "file_bytes": 212809
+  },
+  "T_Site_Millbrook_Floor": {
+    "file": "T_Site_Millbrook_Floor.png",
+    "pixels": [
+      512,
+      512
+    ],
+    "tile_metres": [
+      4,
+      4
+    ],
+    "unity_texture_scale": [
+      0.25,
+      0.25
+    ],
+    "material": "Site_Millbrook_Floor",
+    "colour_space": "sRGB",
+    "channels": "RGB",
+    "description": "Blue sports PVC without court lines.",
+    "edge_difference_max": 0,
+    "file_bytes": 185560
+  },
+  "T_Site_Kingsmead_Facade": {
+    "file": "T_Site_Kingsmead_Facade.png",
+    "pixels": [
+      512,
+      512
+    ],
+    "tile_metres": [
+      3,
+      3
+    ],
+    "unity_texture_scale": [
+      0.3333333333333333,
+      0.3333333333333333
+    ],
+    "material": "Site_Kingsmead_Facade",
+    "colour_space": "sRGB",
+    "channels": "RGB",
+    "description": "Light composite panels with thin joints.",
+    "edge_difference_max": 0,
+    "file_bytes": 189118
+  },
+  "T_Site_Kingsmead_Roof": {
+    "file": "T_Site_Kingsmead_Roof.png",
+    "pixels": [
+      512,
+      512
+    ],
+    "tile_metres": [
+      4,
+      4
+    ],
+    "unity_texture_scale": [
+      0.25,
+      0.25
+    ],
+    "material": "Site_Kingsmead_Roof",
+    "colour_space": "sRGB",
+    "channels": "RGB",
+    "description": "Grey standing-seam metal at 0.5 m pitch.",
+    "edge_difference_max": 0,
+    "file_bytes": 77943
+  },
+  "T_Site_Kingsmead_Floor": {
+    "file": "T_Site_Kingsmead_Floor.png",
+    "pixels": [
+      512,
+      512
+    ],
+    "tile_metres": [
+      4,
+      4
+    ],
+    "unity_texture_scale": [
+      0.25,
+      0.25
+    ],
+    "material": "Site_Kingsmead_Floor",
+    "colour_space": "sRGB",
+    "channels": "RGB",
+    "description": "Light grey sports PVC without court lines.",
+    "edge_difference_max": 0,
+    "file_bytes": 199462
+  },
+  "T_Site_Ashford_Facade": {
+    "file": "T_Site_Ashford_Facade.png",
+    "pixels": [
+      512,
+      512
+    ],
+    "tile_metres": [
+      3,
+      3
+    ],
+    "unity_texture_scale": [
+      0.3333333333333333,
+      0.3333333333333333
+    ],
+    "material": "Site_Ashford_Facade",
+    "colour_space": "sRGB",
+    "channels": "RGB",
+    "description": "Board-marked concrete with tie holes.",
+    "edge_difference_max": 0,
+    "file_bytes": 211779
+  },
+  "T_Site_Ashford_Roof": {
+    "file": "T_Site_Ashford_Roof.png",
+    "pixels": [
+      512,
+      512
+    ],
+    "tile_metres": [
+      4,
+      4
+    ],
+    "unity_texture_scale": [
+      0.25,
+      0.25
+    ],
+    "material": "Site_Ashford_Roof",
+    "colour_space": "sRGB",
+    "channels": "RGB",
+    "description": "Fine grey gravel ballast.",
+    "edge_difference_max": 0,
+    "file_bytes": 300735
+  },
+  "T_Site_Ashford_Floor": {
+    "file": "T_Site_Ashford_Floor.png",
+    "pixels": [
+      512,
+      512
+    ],
+    "tile_metres": [
+      2,
+      2
+    ],
+    "unity_texture_scale": [
+      0.5,
+      0.5
+    ],
+    "material": "Site_Ashford_Floor",
+    "colour_space": "sRGB",
+    "channels": "RGB",
+    "description": "Narrow maple boards without court lines.",
+    "edge_difference_max": 0,
+    "file_bytes": 94131
+  },
+  "T_Site_Central_Facade": {
+    "file": "T_Site_Central_Facade.png",
+    "pixels": [
+      512,
+      512
+    ],
+    "tile_metres": [
+      3,
+      3
+    ],
+    "unity_texture_scale": [
+      0.3333333333333333,
+      0.3333333333333333
+    ],
+    "material": "Site_Central_Facade",
+    "colour_space": "sRGB",
+    "channels": "RGB",
+    "description": "Dark weathered brick with soot and a stone band.",
+    "edge_difference_max": 0,
+    "file_bytes": 305028
+  },
+  "T_Site_Central_Roof": {
+    "file": "T_Site_Central_Roof.png",
+    "pixels": [
+      512,
+      512
+    ],
+    "tile_metres": [
+      4,
+      4
+    ],
+    "unity_texture_scale": [
+      0.25,
+      0.25
+    ],
+    "material": "Site_Central_Roof",
+    "colour_space": "sRGB",
+    "channels": "RGB",
+    "description": "Dark bituminous membrane.",
+    "edge_difference_max": 0,
+    "file_bytes": 213358
+  },
+  "T_Site_Central_Floor": {
+    "file": "T_Site_Central_Floor.png",
+    "pixels": [
+      512,
+      512
+    ],
+    "tile_metres": [
+      4,
+      4
+    ],
+    "unity_texture_scale": [
+      0.25,
+      0.25
+    ],
+    "material": "Site_Central_Floor",
+    "colour_space": "sRGB",
+    "channels": "RGB",
+    "description": "Polished concrete with faint saw joints.",
+    "edge_difference_max": 0,
+    "file_bytes": 190528
+  },
+  "T_Site_WindowFrame": {
+    "file": "T_Site_WindowFrame.png",
+    "pixels": [
+      512,
+      512
+    ],
+    "tile_metres": [
+      1,
+      1
+    ],
+    "unity_texture_scale": [
+      1.0,
+      1.0
+    ],
+    "material": "Site_WindowFrame",
+    "colour_space": "sRGB",
+    "channels": "RGB",
+    "description": "Shared hall pane with a thin perimeter frame. Stretch once per pane.",
+    "edge_difference_max": 0,
+    "file_bytes": 41922
+  },
+  "T_Land_BrickRed": {
+    "file": "T_Land_BrickRed.png",
+    "pixels": [
+      512,
+      512
+    ],
+    "tile_metres": [
+      2,
+      2
+    ],
+    "unity_texture_scale": [
+      0.5,
+      0.5
+    ],
+    "material": "Land_BrickRed",
+    "colour_space": "sRGB",
+    "channels": "RGB",
+    "description": "Red stretcher-bond brick.",
+    "edge_difference_max": 0,
+    "file_bytes": 295876
+  },
+  "T_Land_BrickBrown": {
+    "file": "T_Land_BrickBrown.png",
+    "pixels": [
+      512,
+      512
+    ],
+    "tile_metres": [
+      2,
+      2
+    ],
+    "unity_texture_scale": [
+      0.5,
+      0.5
+    ],
+    "material": "Land_BrickBrown",
+    "colour_space": "sRGB",
+    "channels": "RGB",
+    "description": "Brown stretcher-bond brick.",
+    "edge_difference_max": 0,
+    "file_bytes": 297533
+  },
+  "T_Land_BrickYellow": {
+    "file": "T_Land_BrickYellow.png",
+    "pixels": [
+      512,
+      512
+    ],
+    "tile_metres": [
+      2,
+      2
+    ],
+    "unity_texture_scale": [
+      0.5,
+      0.5
+    ],
+    "material": "Land_BrickYellow",
+    "colour_space": "sRGB",
+    "channels": "RGB",
+    "description": "Buff stretcher-bond brick.",
+    "edge_difference_max": 0,
+    "file_bytes": 294927
+  },
+  "T_Land_Render": {
+    "file": "T_Land_Render.png",
+    "pixels": [
+      512,
+      512
+    ],
+    "tile_metres": [
+      2,
+      2
+    ],
+    "unity_texture_scale": [
+      0.5,
+      0.5
+    ],
+    "material": "Land_Render",
+    "colour_space": "sRGB",
+    "channels": "RGB",
+    "description": "Warm off-white painted render.",
+    "edge_difference_max": 0,
+    "file_bytes": 222188
+  },
+  "T_Land_Concrete": {
+    "file": "T_Land_Concrete.png",
+    "pixels": [
+      512,
+      512
+    ],
+    "tile_metres": [
+      3,
+      3
+    ],
+    "unity_texture_scale": [
+      0.3333333333333333,
+      0.3333333333333333
+    ],
+    "material": "Land_Concrete",
+    "colour_space": "sRGB",
+    "channels": "RGB",
+    "description": "Precast concrete panels with assembly joints.",
+    "edge_difference_max": 0,
+    "file_bytes": 215154
+  },
+  "T_Land_PanelWhite": {
+    "file": "T_Land_PanelWhite.png",
+    "pixels": [
+      512,
+      512
+    ],
+    "tile_metres": [
+      3,
+      3
+    ],
+    "unity_texture_scale": [
+      0.3333333333333333,
+      0.3333333333333333
+    ],
+    "material": "Land_PanelWhite",
+    "colour_space": "sRGB",
+    "channels": "RGB",
+    "description": "White enamel cladding modules.",
+    "edge_difference_max": 0,
+    "file_bytes": 158147
+  },
+  "T_Land_WindowBand": {
+    "file": "T_Land_WindowBand.png",
+    "pixels": [
+      512,
+      512
+    ],
+    "tile_metres": [
+      1.5,
+      1.5
+    ],
+    "unity_texture_scale": [
+      0.6666666666666666,
+      0.6666666666666666
+    ],
+    "material": "Land_Window",
+    "colour_space": "sRGB",
+    "channels": "RGB",
+    "description": "Opaque glass band with a 1.5 m mullion pitch and a sill.",
+    "edge_difference_max": 0,
+    "file_bytes": 55358
+  },
+  "T_Land_TowerGlass": {
+    "file": "T_Land_TowerGlass.png",
+    "pixels": [
+      512,
+      512
+    ],
+    "tile_metres": [
+      3,
+      3.6
+    ],
+    "unity_texture_scale": [
+      0.3333333333333333,
+      0.2777777777777778
+    ],
+    "material": "Land_TowerGlass",
+    "colour_space": "sRGB",
+    "channels": "RGB",
+    "description": "Curtain wall with 1.5 m mullion pitch and 3.6 m floor pitch.",
+    "edge_difference_max": 0,
+    "file_bytes": 58445
+  },
+  "T_Land_RoofSlate": {
+    "file": "T_Land_RoofSlate.png",
+    "pixels": [
+      512,
+      512
+    ],
+    "tile_metres": [
+      2,
+      2
+    ],
+    "unity_texture_scale": [
+      0.5,
+      0.5
+    ],
+    "material": "Land_RoofSlate",
+    "colour_space": "sRGB",
+    "channels": "RGB",
+    "description": "Blue-grey staggered slate.",
+    "edge_difference_max": 0,
+    "file_bytes": 292591
+  },
+  "T_Land_RoofTile": {
+    "file": "T_Land_RoofTile.png",
+    "pixels": [
+      512,
+      512
+    ],
+    "tile_metres": [
+      2,
+      2
+    ],
+    "unity_texture_scale": [
+      0.5,
+      0.5
+    ],
+    "material": "Land_RoofTile",
+    "colour_space": "sRGB",
+    "channels": "RGB",
+    "description": "Brown-red clay roof tiles.",
+    "edge_difference_max": 0,
+    "file_bytes": 287408
+  },
+  "T_Land_Gravel": {
+    "file": "T_Land_Gravel.png",
+    "pixels": [
+      512,
+      512
+    ],
+    "tile_metres": [
+      4,
+      4
+    ],
+    "unity_texture_scale": [
+      0.25,
+      0.25
+    ],
+    "material": "Land_Gravel",
+    "colour_space": "sRGB",
+    "channels": "RGB",
+    "description": "Warm mixed gravel for parking and farmyards.",
+    "edge_difference_max": 0,
+    "file_bytes": 309215
+  },
+  "T_Land_Field": {
+    "file": "T_Land_Field.png",
+    "pixels": [
+      512,
+      512
+    ],
+    "tile_metres": [
+      8,
+      8
+    ],
+    "unity_texture_scale": [
+      0.125,
+      0.125
+    ],
+    "material": "Land_Field",
+    "colour_space": "sRGB",
+    "channels": "RGB",
+    "description": "Muted wheat stubble in cultivation rows.",
+    "edge_difference_max": 0,
+    "file_bytes": 289374
+  },
+  "T_Land_FieldGreen": {
+    "file": "T_Land_FieldGreen.png",
+    "pixels": [
+      512,
+      512
+    ],
+    "tile_metres": [
+      8,
+      8
+    ],
+    "unity_texture_scale": [
+      0.125,
+      0.125
+    ],
+    "material": "Land_FieldGreen",
+    "colour_space": "sRGB",
+    "channels": "RGB",
+    "description": "Mixed pasture with short grass.",
+    "edge_difference_max": 0,
+    "file_bytes": 225800
+  },
+  "T_Land_Paving": {
+    "file": "T_Land_Paving.png",
+    "pixels": [
+      512,
+      512
+    ],
+    "tile_metres": [
+      2.4,
+      2.4
+    ],
+    "unity_texture_scale": [
+      0.4166666666666667,
+      0.4166666666666667
+    ],
+    "material": "Land_Paving",
+    "colour_space": "sRGB",
+    "channels": "RGB",
+    "description": "Light grey 0.6 m paving slabs.",
+    "edge_difference_max": 0,
+    "file_bytes": 199128
+  }
+}

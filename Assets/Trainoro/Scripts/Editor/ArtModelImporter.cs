@@ -13,6 +13,7 @@ namespace Trainoro.EditorTools
         const string CharacterFolder = "Assets/Trainoro/Art/Characters/";
         const string AnimationFolder = "Assets/Trainoro/Art/Animations/";
         const string EnvironmentTextureFolder = "Assets/Trainoro/Art/Textures/Environment/";
+        const string SitesTextureFolder = "Assets/Trainoro/Art/Textures/Sites/";
 
         void OnPreprocessModel()
         {
@@ -103,11 +104,14 @@ namespace Trainoro.EditorTools
 
         void OnPreprocessTexture()
         {
-            if (assetPath.StartsWith(EnvironmentTextureFolder))
+            if (assetPath.StartsWith(EnvironmentTextureFolder) || assetPath.StartsWith(SitesTextureFolder))
             {
-                // ART-005 tileable surfaces (UVs in metres, tiled by the material).
+                // ART-005 / ART-006 tileable surfaces (UVs in metres, tiled by the material).
                 var t = (TextureImporter)assetImporter;
                 t.wrapMode = UnityEngine.TextureWrapMode.Repeat;
+                // The village façade is a 2 m ground strip whose top row is plain render: clamped upwards, the strip
+                // shows once at the foot of the wall and plain render continues above (ART-006 review).
+                if (assetPath.EndsWith("T_Site_WillowGreen_Facade.png")) t.wrapModeV = UnityEngine.TextureWrapMode.Clamp;
                 t.maxTextureSize = 512;
                 t.mipmapEnabled = true;
                 t.sRGBTexture = true;
