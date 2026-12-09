@@ -576,10 +576,15 @@ namespace Trainoro.EditorTools
             MetreUVs(floor, $"Site_{s.Key}_HallFloor"); // ART-006 floor texture tiles in metres
             // Court boundary line 0.6 m in from the walls.
             float li = 0.6f, lw = 0.06f;
-            Box("Line_N", shell, new Vector3(0f, 0.003f, hz - li), new Vector3(s.w - 2 * li, 0.006f, lw), "White", false);
-            Box("Line_S", shell, new Vector3(0f, 0.003f, -hz + li), new Vector3(s.w - 2 * li, 0.006f, lw), "White", false);
-            Box("Line_E", shell, new Vector3(hx - li, 0.003f, 0f), new Vector3(lw, 0.006f, s.d - 2 * li), "White", false);
-            Box("Line_W", shell, new Vector3(-hx + li, 0.003f, 0f), new Vector3(lw, 0.006f, s.d - 2 * li), "White", false);
+            var lineN = Box("Line_N", shell, new Vector3(0f, 0.003f, hz - li), new Vector3(s.w - 2 * li, 0.006f, lw), "White", false);
+            var lineS = Box("Line_S", shell, new Vector3(0f, 0.003f, -hz + li), new Vector3(s.w - 2 * li, 0.006f, lw), "White", false);
+            var lineE = Box("Line_E", shell, new Vector3(hx - li, 0.003f, 0f), new Vector3(lw, 0.006f, s.d - 2 * li), "White", false);
+            var lineW = Box("Line_W", shell, new Vector3(-hx + li, 0.003f, 0f), new Vector3(lw, 0.006f, s.d - 2 * li), "White", false);
+            // KI-074: RoomsView breaks the line in front of the player's hall doors (PlotSide order: W, S, N, E).
+            shell.gameObject.AddComponent<Trainoro.HallBoundaryLines>().lines = new Renderer[]
+            {
+                lineW.GetComponent<Renderer>(), lineS.GetComponent<Renderer>(), lineN.GetComponent<Renderer>(), lineE.GetComponent<Renderer>(),
+            };
 
             // DR-048: all four hall walls (with their windows and the player's hall doors) are built at runtime by
             // RoomsView, as every side has a plot.

@@ -179,6 +179,13 @@ namespace Trainoro.EditorTools
             bool OnInnerFace(Vector3 p) => Mathf.Abs(Perp(p) - inner) < 0.006f && Along(p) > a0 - 0.002f && Along(p) < a1 + 0.002f;
             // The south window band: everything within 0.12 m of the inner face between the corners, up to the wall top.
             bool InBand(Vector3 p) => Mathf.Abs(Perp(p) - inner) < 0.12f && Along(p) > a0 - 0.06f && Along(p) < a1 + 0.06f && p.y < 6.001f;
+            // KI-075: the windows' sill ledge on top of the wainscot sticks 0.145 m into the hall, past the band; left in, it ran
+            // across the doors of the rooms built against that wall. RoomsView draws a ledge under each window it builds.
+            bool OnLedge(Vector3 p)
+            {
+                float into = (inner - Perp(p)) * outward; // metres from the inner face into the hall (negative: inside the wall)
+                return into > -0.12f && into < 0.2f && Along(p) > a0 - 0.06f && Along(p) < a1 + 0.06f && p.y > 1.1f && p.y < 1.25f;
+            }
             bool windows = side == PlotSide.South;
             int removed = 0;
 
@@ -193,7 +200,7 @@ namespace Trainoro.EditorTools
                             removed += Strip(mf, OnInnerFace);
                             break;
                         case "Mesh_Metal":
-                            removed += Strip(mf, windows ? InBand : (Func<Vector3, bool>)(p => OnInnerFace(p) && p.y < 0.101f));
+                            removed += Strip(mf, windows ? (p => InBand(p) || OnLedge(p)) : (Func<Vector3, bool>)(p => OnInnerFace(p) && p.y < 0.101f || OnLedge(p)));
                             break;
                         case "Mesh_Glass":
                             if (windows) removed += Strip(mf, InBand);

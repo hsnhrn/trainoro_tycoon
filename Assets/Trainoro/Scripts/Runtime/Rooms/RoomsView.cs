@@ -77,6 +77,7 @@ namespace Trainoro
         Vector2 ZoneOrigin => Zone != null ? OriginOf(Zone) : View.plotOrigin;
 
         const float OuterT = 0.25f, PartitionT = 0.12f, StubH = 1.2f;
+        const float SillLedgeDepth = 0.145f, SillLedgeH = 0.04f; // KI-075: as the first hall's baked ledge
         const float StreetDoorTop = 2.5f, InnerDoorTop = 2.1f, WindowSill = 0.9f, WindowTop = 2.1f, OpeningInset = 0.1f, FrameW = 0.05f;
         const float HallDoorW = 1.8f, HallDoorTop = 2.56f, BuildingWallH = 1f;
 
@@ -137,6 +138,9 @@ namespace Trainoro
         int _edgeW, _edgeD;
         Transform _visits;
         readonly List<(PlotSide wall, float at, int length)> _plotHallDoors = new List<(PlotSide, float, int)>(); // hall-floor metres along that wall of the plots' hall doors
+        readonly List<(PlotSide wall, Vector3 centre, float width)> _hallDoorCentres = new List<(PlotSide, Vector3, float)>(); // KI-074: world centres, for the floor line's gaps
+        HallBoundaryLines _boundaryLines;
+        TrainingHallView _boundaryLinesOf;
         const float HallMargin = 0.5f; // TrainingHallBuilder: gridOrigin = hall inner corner + 0.5 m
 
         Material Facade => facadeOverride != null ? facadeOverride : kit != null ? kit.facade : null;
@@ -190,8 +194,10 @@ namespace Trainoro
 
             // DR-048: every plot beside the hall (west / street plot first), each from its own origin.
             _plotHallDoors.Clear();
+            _hallDoorCentres.Clear();
             foreach (var layout in state.PlotLayouts) BuildPlot(layout, b);
             _layout = null;
+            CutBoundaryLines();
 
             // ROOM-003: rooms on the hall floor: thin walls all round (lower, so the camera sees in), no roof or façade.
             var hallRooms = HallRooms;
@@ -240,6 +246,17 @@ namespace Trainoro
             else foreach (var r in roofR) r.enabled = false; // no cutaway here: keep the rooms visible
 
             Rebuilt?.Invoke(this);
+        }
+
+        /// <summary>KI-074: the hall's floor boundary line breaks in front of the plots' hall doors (sites only).</summary>
+        void CutBoundaryLines()
+        {
+            if (_boundaryLinesOf != View)
+            {
+                _boundaryLinesOf = View;
+                _boundaryLines = View != null ? View.GetComponentInChildren<HallBoundaryLines>(true) : null;
+            }
+            if (_boundaryLines != null) _boundaryLines.Cut(_hallDoorCentres);
         }
 
         /// <summary>What one rebuild collects (shared by all plots).</summary>
@@ -326,6 +343,7 @@ namespace Trainoro
                 float s = PlotAlong(plot, d.at), hw = (d.length - 2f * OpeningInset) / 2f;
                 // The hall floor's rooms keep these doors open (hall-floor metres along the same wall).
                 _plotHallDoors.Add((plot.side, s - (plot.AlongX ? HallOrigin.x : HallOrigin.y), d.length));
+                _hallDoorCentres.Add((plot.side, transform.TransformPoint(HallW(plot.side, s, 0f, 0f)), d.length - 2f * OpeningInset));
                 if (t <= 0.01f) continue;
                 var f0 = HallW(plot.side, s - hw, -0.1f, t); var f1 = HallW(plot.side, s + hw, 0.002f, 0f);
                 b.inside.Box(FloorOf(rooms.Find(d.roomId)), Vector3.Min(f0, f1), Vector3.Max(f0, f1));
@@ -504,6 +522,13 @@ namespace Trainoro
             {
                 Reveal(g, hallWallMaterial);
                 float a = g.c - g.w / 2f, c = g.c + g.w / 2f, mid = t * 0.5f;
+                // KI-075: a window standing on the wainscot gets its sill ledge (the first hall's baked one ran the whole wall,
+                // across the doors of the rooms built against it; HallWallOpener strips it).
+                if (frame != null && Mathf.Abs(g.bottom - hallWainscotTop) < 0.01f)
+                {
+                    var la = W(a, g.bottom - SillLedgeH, -SillLedgeDepth); var lb = W(c, g.bottom, 0f);
+                    detail.Box(frame, Vector3.Min(la, lb), Vector3.Max(la, lb), true);
+                }
                 // Glass: seen from the hall (always) and from outside (with the façade, while the wing is closed).
                 detail.Quad(hallWindowInsideMaterial != null ? hallWindowInsideMaterial : glass, W(a, g.bottom, mid), W(c, g.bottom, mid), W(c, g.top, mid), W(a, g.top, mid), n);
                 closed.Quad(glass, W(a, g.bottom, mid), W(c, g.bottom, mid), W(c, g.top, mid), W(a, g.top, mid), -n);

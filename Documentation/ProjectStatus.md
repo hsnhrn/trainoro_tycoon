@@ -1,10 +1,12 @@
 # Project Status
-_Last updated: 2026-12-09 (ART-008 integrated + WillowGreen plinth strip; EditMode 306/306, Play Mode on a save copy)_
+_Last updated: 2026-12-09 (KI-074 + KI-075 bars across hall doors fixed; EditMode 306/306, Play Mode)_
 
 **Phase:** 4 (vertical slice) done → 5 — Production (M7 next)
 **Milestone:** M0 partial · M1–M3b done · M4 done (core loop complete) · ECO-001 done · **M5 — Mobile prototype done** (UI-003 moved later) · STAFF-002 done · HAP-003 done · HAP-005 done · HAP-006 done · **M6 — Vertical slice done 2026-12-02** (visual bar approved on the phone) · **M7 in progress**: SPON-001 sponsors done · SYS-004 league phase A + tournaments done · SPON-002 sponsor market done · CHAR-006 shirt print done · BUILD-004 court add-ons done · SITE-001 sports centre blockout done · ROOM-001 steps 1–3 + ROOM-002 done · ROOM-003 steps 1–4 done · ROOM-004 done · ROOM-006 done
 
 ## Done
+- 2026-12-09 **Sill ledge no longer runs across home-hall doors (KI-075)** (Claude, user's phone screenshot of a storage room on the south plot). The old baked window-sill ledge on the south wainscot had survived the wall opening; `HallWallOpener` strips it now (re-run, `HallKit_0` changed) and `RoomsView` draws a ledge under each runtime window instead. **Verified:** EditMode 306/306; Play Mode with the phone's save. **Not checked:** on the phone (needs a new build).
+- 2026-12-09 **Hall floor line no longer runs across a plot room's hall door (KI-074)** (Claude, user report: "some border shown in the middle of the door of hall"). The bar was the site hall's white boundary line, 0.6 m in from the wall. `HallBoundaryLines` (new) lets `RoomsView` redraw the line with a gap in front of every hall door (door width + 0.6 m each side). All 10 sites rebuilt and baked. **Verified:** EditMode 306/306; Play Mode on a copy of the user's save (café door, Millbrook Medium), seen from the café and from the hall. **Not checked:** phone.
 - 2026-12-09 **All buying in the SHOP, EDIT HALL only changes what is there (UI-004, DR-045)** (Claude, user request after "Doesn't fit inside the hall" when pointing a shop room item into a room).
   - **SHOP → Room furniture** sells every room item, including the café, gym, physio, office, storage and shower items, which weren't in the shop before. A picked item goes into whichever room you point at (plot or hall floor), or onto the open hall floor if it may stand there. The bar says where.
   - **EDIT HALL → ROOMS → Furniture:** move, turn and sell only, plus "Buy furniture for this room". The SHOP button now also shows in EDIT HALL. After buying you go back to where you were. The name plate's "Next: buy…" opens the shop for that room.
