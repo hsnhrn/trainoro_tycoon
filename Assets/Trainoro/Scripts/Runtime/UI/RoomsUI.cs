@@ -449,7 +449,7 @@ namespace Trainoro
             var ptr = PointerInput.Current;
             if (!ptr.active) return;
             var mouse = PointerInput.TouchMode ? null : Mouse.current;
-            if (mouse != null && mouse.rightButton.wasPressedThisFrame && !_dragging && (_mode != Mode.Browse || DesignPending)) { Cancel(); return; }
+            if (mouse != null && PointerInput.RightClicked && !_dragging && (_mode != Mode.Browse || DesignPending)) { Cancel(); return; }
             if (ptr.touchCount >= 2 && !_dragging) { _press = false; return; } // camera gesture
 
             var cam = Camera.main;

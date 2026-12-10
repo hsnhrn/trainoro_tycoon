@@ -81,6 +81,37 @@ namespace Trainoro
             return f;
         }
 
+        /// <summary>
+        /// CAM-001: the right mouse button was clicked (released this frame without dragging, held briefly). Right-drag pans
+        /// the camera, so build mode cancels on this instead of on the press.
+        /// </summary>
+        public static bool RightClicked
+        {
+            get
+            {
+                if (_rightFrame != Time.frameCount) { _rightClicked = ReadRight(); _rightFrame = Time.frameCount; }
+                return _rightClicked;
+            }
+        }
+        static int _rightFrame = -1;
+        static bool _rightClicked, _rightValid;
+        static Vector2 _rightPressPos;
+        static float _rightPressTime;
+
+        static bool ReadRight()
+        {
+            if (TouchMode) return false;
+            var m = Mouse.current;
+            if (m == null) return false;
+            var pos = m.position.ReadValue();
+            if (m.rightButton.wasPressedThisFrame) { _rightValid = true; _rightPressPos = pos; _rightPressTime = Time.unscaledTime; }
+            if (_rightValid && (pos - _rightPressPos).magnitude > DragThreshold) _rightValid = false;
+            if (!m.rightButton.wasReleasedThisFrame) return false;
+            bool click = _rightValid && Time.unscaledTime - _rightPressTime <= 0.35f;
+            _rightValid = false;
+            return click;
+        }
+
         /// <summary>Pixels a press may travel before it counts as a drag (bigger on high-dpi phones).</summary>
         public static float DragThreshold => Mathf.Max(8f, Screen.dpi > 0 ? Screen.dpi * 0.06f : 8f);
 

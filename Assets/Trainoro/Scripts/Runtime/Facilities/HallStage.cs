@@ -121,6 +121,7 @@ namespace Trainoro
                 _orbit.focusBoundsMin = min;
                 _orbit.focusBoundsMax = max;
                 _orbit.JumpTo(focus);
+                _orbit.SetHome(focus); // CAM-001: ⌂ returns to this hall's view
             }
             HallShown?.Invoke(view, hall);
         }

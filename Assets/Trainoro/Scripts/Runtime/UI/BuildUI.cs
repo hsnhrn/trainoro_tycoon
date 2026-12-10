@@ -550,7 +550,7 @@ namespace Trainoro
                     }
                     return touch
                         ? "<b>Edit hall</b>: tap equipment to select it, drag to move it.\n<size=17>One finger on the floor: move view · two fingers: zoom / rotate</size>"
-                        : "<b>Edit hall</b>: click equipment to select it, drag to move it · R rotate · Del sell.";
+                        : "<b>Edit hall</b>: click equipment to select it, drag to move it · R rotate · Del sell.\n<size=17>Right-drag: move view · middle-drag: turn · scroll: zoom</size>";
             }
         }
 

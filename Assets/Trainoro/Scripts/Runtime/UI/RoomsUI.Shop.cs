@@ -126,7 +126,7 @@ namespace Trainoro
             if (!ptr.active) return;
             var mouse = PointerInput.TouchMode ? null : Mouse.current;
             // Right click stops; with a hall-floor item build mode already does that.
-            if (mouse != null && mouse.rightButton.wasPressedThisFrame && !_dragging && !_shopHallFloor) { _build.Cancel(); return; }
+            if (mouse != null && PointerInput.RightClicked && !_dragging && !_shopHallFloor) { _build.Cancel(); return; }
             if (ptr.touchCount >= 2 && !_dragging) return; // camera gesture
             var cam = Camera.main;
             if (cam == null) return;

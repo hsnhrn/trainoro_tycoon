@@ -562,13 +562,32 @@ namespace Trainoro
         void BuildZoomButtons(Transform root)
         {
             var col = NewRect("Zoom", root);
-            Place(col, new Vector2(1, 0.5f), new Vector2(1, 0.5f), new Vector2(-24, 40), new Vector2(84, 184));
+            // CAM-001: zoom, turn 45° either way, back to the hall's view. Between SHOP / UNDO (top right) and
+            // EDIT HALL / ROOMS (bottom right).
+            Place(col, new Vector2(1, 0.5f), new Vector2(1, 0.5f), new Vector2(-24, -15), new Vector2(76, 5 * 76 + 4 * 12));
             var v = col.gameObject.AddComponent<VerticalLayoutGroup>();
-            v.spacing = 16;
+            v.spacing = 12;
             v.childControlWidth = v.childControlHeight = true;
             v.childForceExpandWidth = v.childForceExpandHeight = true;
             Btn("ZoomIn", col, "+", 40, ButtonDark, () => { if (_orbit != null) _orbit.ZoomBy(0.8f); }, out _);
             Btn("ZoomOut", col, "−", 40, ButtonDark, () => { if (_orbit != null) _orbit.ZoomBy(1.25f); }, out _);
+            // The arrow shows how the hall turns on screen: clockwise = the camera heading turns the other way.
+            IconBtn("TurnAnticlockwise", col, CameraIcons.Turn(false), () => { if (_orbit != null) _orbit.RotateBy(_orbit.rotateStep); });
+            IconBtn("TurnClockwise", col, CameraIcons.Turn(true), () => { if (_orbit != null) _orbit.RotateBy(-_orbit.rotateStep); });
+            IconBtn("Home", col, CameraIcons.Home(), () => { if (_orbit != null) _orbit.GoHome(); });
+        }
+
+        void IconBtn(string name, Transform parent, Sprite icon, System.Action onClick)
+        {
+            var btn = Btn(name, parent, "", 40, ButtonDark, onClick, out _);
+            var img = Img("Icon", btn.transform, Color.white);
+            img.sprite = icon;
+            img.preserveAspect = true;
+            img.raycastTarget = false;
+            var rt = img.rectTransform;
+            rt.anchorMin = rt.anchorMax = new Vector2(0.5f, 0.5f);
+            rt.sizeDelta = new Vector2(44, 44);
+            rt.anchoredPosition = Vector2.zero;
         }
 
 

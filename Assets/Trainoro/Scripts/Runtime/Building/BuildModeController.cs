@@ -343,7 +343,7 @@ namespace Trainoro
             var ptr = PointerInput.Current;
             if (!ptr.active) return;
             var mouse = PointerInput.TouchMode ? null : Mouse.current;
-            if (mouse != null && mouse.rightButton.wasPressedThisFrame && (CurrentMode == Mode.Placing || CurrentMode == Mode.Moving || CurrentMode == Mode.Fitting))
+            if (mouse != null && PointerInput.RightClicked && (CurrentMode == Mode.Placing || CurrentMode == Mode.Moving || CurrentMode == Mode.Fitting))
             {
                 Cancel();
                 return;
