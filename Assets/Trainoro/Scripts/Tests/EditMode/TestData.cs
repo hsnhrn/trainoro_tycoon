@@ -61,8 +61,22 @@ namespace Trainoro.Tests
             OfficeDesk = RoomItem("room.officedesk", 400, new Vector2Int(3, 2), RoomRole.OfficeDesk, 1);
             Shelf = RoomItem("room.shelf", 250, new Vector2Int(2, 1), RoomRole.StorageShelf, 1);
             Shower = RoomItem("room.shower", 600, new Vector2Int(2, 2), RoomRole.Shower, 1);
+            // ROOM-007 club items.
+            Vending = RoomItem("room.vending.drinks", 1200, new Vector2Int(2, 2), RoomRole.VendingMachine, 0);
+            Sofa = RoomItem("room.sofa", 600, new Vector2Int(4, 2), RoomRole.LoungeSeat, 3);
+            Sofa.waitingPlaces = 3;
+            Tv = RoomItem("room.tv", 800, new Vector2Int(3, 1), RoomRole.TvScreen, 0);
+            Tv.onWall = true;
+            Computer = RoomItem("room.computer", 900, new Vector2Int(3, 3), RoomRole.Computer, 1);
+            InfoScreen = RoomItem("room.infoscreen", 700, new Vector2Int(2, 1), RoomRole.InfoScreen, 0);
+            InfoScreen.onWall = true;
+            ProShop = RoomItem("room.proshop", 1100, new Vector2Int(3, 1), RoomRole.ProShop, 0);
+            Cooler = RoomItem("room.water", 250, new Vector2Int(1, 1), RoomRole.WaterCooler, 0);
+            Scoreboard = RoomItem("room.scoreboard", 2500, new Vector2Int(4, 1), RoomRole.Scoreboard, 0);
+            Umpire = RoomItem("room.umpire", 350, new Vector2Int(2, 2), RoomRole.UmpireChair, 0);
             Hall.rooms.furniture = new List<EquipmentDefinition> { Locker, ChangingBench, Desk, WaitingChairs, Plant,
-                                                                    CafeCounter, CafeTable, GymBike, TreatmentBed, OfficeDesk, Shelf, Shower };
+                                                                    CafeCounter, CafeTable, GymBike, TreatmentBed, OfficeDesk, Shelf, Shower,
+                                                                    Vending, Sofa, Tv, Computer, InfoScreen, ProShop, Cooler, Scoreboard, Umpire };
         }
 
         /// <summary>ROOM-002: locker bank (2 lockers), changing bench, reception desk, waiting chairs (3 seats), plant.</summary>
@@ -79,6 +93,16 @@ namespace Trainoro.Tests
         public EquipmentDefinition OfficeDesk { get; }
         public EquipmentDefinition Shelf { get; }
         public EquipmentDefinition Shower { get; }
+        /// <summary>ROOM-007: vending machine, lounge sofa (3 seats), wall TV, computer, info screen, pro-shop rack, water cooler, scoreboard, umpire chair.</summary>
+        public EquipmentDefinition Vending { get; }
+        public EquipmentDefinition Sofa { get; }
+        public EquipmentDefinition Tv { get; }
+        public EquipmentDefinition Computer { get; }
+        public EquipmentDefinition InfoScreen { get; }
+        public EquipmentDefinition ProShop { get; }
+        public EquipmentDefinition Cooler { get; }
+        public EquipmentDefinition Scoreboard { get; }
+        public EquipmentDefinition Umpire { get; }
 
         EquipmentDefinition RoomItem(string id, int price, Vector2Int footprint, RoomRole role, int units)
         {

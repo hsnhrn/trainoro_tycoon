@@ -48,7 +48,7 @@ namespace Trainoro.Simulation
         /// <summary>Daily upkeep of the current level for this hall's size.</summary>
         public int UpkeepPerDay => UpkeepFor(Current);
         /// <summary>ROOM-001: upkeep of the rooms beyond what the hall's upkeep includes (0 without a plot).</summary>
-        public int RoomUpkeep => (Rooms != null ? Rooms.Upkeep : 0) + (HallRooms != null ? HallRooms.Upkeep : 0) + CafeUpkeep;
+        public int RoomUpkeep => (Rooms != null ? Rooms.Upkeep : 0) + (HallRooms != null ? HallRooms.Upkeep : 0) + CafeUpkeep + ItemUpkeep;
         /// <summary>Hall + rooms upkeep per day.</summary>
         public int TotalUpkeepPerDay => UpkeepPerDay + RoomUpkeep;
         public int UpkeepFor(FacilityLevel level) => level == null ? 0 : (int)Math.Round(level.upkeepPerDay * UpkeepFactor);
@@ -190,7 +190,7 @@ namespace Trainoro.Simulation
             }
         }
         /// <summary>Estimate for one day at today's members and yesterday's visitors (upkeep and maintenance included, wages not).</summary>
-        public int NetPerDay => Members * MemberFee + LastDayVisitors * VisitPrice + CafeGuests(Members, LastDayVisitors) * RoomRules.cafeSpendPerGuest - TotalUpkeepPerDay - (MaintenanceOn ? EstimatedMaintenance : 0);
+        public int NetPerDay => Members * MemberFee + LastDayVisitors * VisitPrice + CafeGuests(Members, LastDayVisitors) * RoomRules.cafeSpendPerGuest + ShopIncome(Members, LastDayVisitors) + ScoreboardSponsor - TotalUpkeepPerDay - (MaintenanceOn ? EstimatedMaintenance : 0);
 
         // ---------------------------------------------------------------- Wear & maintenance (ECO-001)
 
@@ -280,6 +280,7 @@ namespace Trainoro.Simulation
                 Happiness.ApplyRooms(ref b, Members, HasWorkingRoom(RoomType.Changing), RoomCapacity(RoomType.Changing), RoomRules, HallLockers);
                 Happiness.ApplyRoomBonuses(ref b, Members, HasWorkingRoom(RoomType.Cafe), Showers, RoomRules); // ROOM-006
             }
+            Happiness.ApplyItemBonuses(ref b, WorkingItems(RoomRole.LoungeSeat), WorkingItems(RoomRole.WaterCooler), CafeTv, RoomRules); // ROOM-007
             return b;
         }
 
@@ -820,7 +821,8 @@ namespace Trainoro.Simulation
             if (Rooms == null || !HasWorkingRoom(RoomType.Cafe)) return 0;
             var r = RoomRules;
             int bySeats = (int)Math.Floor(CafeSeats * Math.Max(0f, r.cafeGuestsPerSeat) + 1e-4);
-            int byPeople = (int)Math.Floor((Math.Max(0, members) + Math.Max(0, visitors)) * Math.Max(0f, r.cafeGuestShare) + 1e-4);
+            float share = Math.Max(0f, r.cafeGuestShare) * (CafeTv ? 1f + Math.Max(0f, r.tvCafeBoost) : 1f); // ROOM-007: a TV keeps people
+            int byPeople = (int)Math.Floor((Math.Max(0, members) + Math.Max(0, visitors)) * share + 1e-4);
             return Math.Min(bySeats, byPeople);
         }
 
@@ -846,6 +848,67 @@ namespace Trainoro.Simulation
                 return n;
             }
         }
+
+        // ---------------------------------------------------------------- ROOM-007: club items
+
+        /// <summary>Club items of a role that have their effect: in the working rooms where they count, plus on the hall floor if allowed there.</summary>
+        public int WorkingItems(RoomRole role)
+        {
+            if (!RoomSettings.ItemWorks(role, out _, out bool hallFloor)) return 0;
+            int n = 0;
+            foreach (var lay in RoomLayouts) n += lay.ItemsWorking(role);
+            if (hallFloor) foreach (var i in Layout.Items) if (i.Definition.roomRole == role) n++;
+            return n;
+        }
+
+        static int Buyers(int items, float perItem, int members, int visitors, float share) =>
+            Math.Min((int)Math.Floor(items * Math.Max(0f, perItem) + 1e-4),
+                     (int)Math.Floor((Math.Max(0, members) + Math.Max(0, visitors)) * Math.Max(0f, share) + 1e-4));
+
+        /// <summary>Vending machine buyers for a day: a share of the people, up to what the machines serve.</summary>
+        public int VendingBuyers(int members, int visitors) =>
+            Buyers(WorkingItems(RoomRole.VendingMachine), RoomRules.vendingBuyersPerMachine, members, visitors, RoomRules.vendingShare);
+
+        /// <summary>Pro-shop buyers for a day.</summary>
+        public int ShopBuyers(int members, int visitors) =>
+            Buyers(WorkingItems(RoomRole.ProShop), RoomRules.shopBuyersPerRack, members, visitors, RoomRules.shopShare);
+
+        /// <summary>Shop and vending takings for a day.</summary>
+        public int ShopIncome(int members, int visitors) =>
+            VendingBuyers(members, visitors) * Math.Max(0, RoomRules.vendingSpend) + ShopBuyers(members, visitors) * Math.Max(0, RoomRules.shopSpend);
+
+        /// <summary>Daily cost of the working vending machines and pro-shop racks.</summary>
+        public int ItemUpkeep => (int)Math.Ceiling(WorkingItems(RoomRole.VendingMachine) * Math.Max(0f, RoomRules.vendingUpkeep)
+                                                 + WorkingItems(RoomRole.ProShop) * Math.Max(0f, RoomRules.shopUpkeep) - 1e-4);
+
+        /// <summary>Sponsor money a day from a scoreboard on the hall floor (one counts).</summary>
+        public int ScoreboardSponsor => WorkingItems(RoomRole.Scoreboard) > 0 ? Math.Max(0, RoomRules.scoreboardSponsorPerDay) : 0;
+
+        /// <summary>Visitors × this: info screen, scoreboard, umpire chairs (one per table).</summary>
+        public float ItemVisitorFactor
+        {
+            get
+            {
+                var r = RoomRules;
+                float f = 1f;
+                if (WorkingItems(RoomRole.InfoScreen) > 0) f += Math.Max(0f, r.infoScreenVisitorBoost);
+                if (WorkingItems(RoomRole.Scoreboard) > 0) f += Math.Max(0f, r.scoreboardVisitorBoost);
+                f += Math.Min(WorkingItems(RoomRole.UmpireChair), TableCount) * Math.Max(0f, r.umpireVisitorBoost);
+                return f;
+            }
+        }
+
+        int TableCount { get { int n = 0; foreach (var i in Layout.Items) if (i.Definition.isTable) n++; return n; } }
+
+        /// <summary>A TV in a working café.</summary>
+        public bool CafeTv => WorkingItems(RoomRole.TvScreen) > 0;
+
+        /// <summary>Office morale recovery × this (computers in working offices, capped).</summary>
+        public float OfficeComputerFactor =>
+            1f + Math.Min(WorkingItems(RoomRole.Computer), Math.Max(0, RoomRules.computerMaxCounted)) * Math.Max(0f, RoomRules.computerOfficeBoost);
+
+        /// <summary>Shop and vending takings yesterday.</summary>
+        public int LastDayShopIncome { get; private set; }
 
         /// <summary>Café guests yesterday.</summary>
         public int LastDayCafeGuests { get; private set; }
@@ -1161,7 +1224,7 @@ namespace Trainoro.Simulation
 
             // LOC-001: drop-ins come from the locality's interested people who aren't members yet (a full locality sends none).
             int visitorRoom = PotentialMembers == int.MaxValue ? cap - Members : Math.Min(cap - Members, Math.Max(0, PotentialMembers - Members));
-            int visitors = Happiness.Visitors(visitorRoom, Current.visitorDemand * Effects.visitorMultiplier * rules.visitorFill * ReceptionFactor, VisitorHappiness, VisitPrice, FairVisitPrice);
+            int visitors = Happiness.Visitors(visitorRoom, Current.visitorDemand * Effects.visitorMultiplier * rules.visitorFill * ReceptionFactor * ItemVisitorFactor, VisitorHappiness, VisitPrice, FairVisitPrice);
             visitors = Math.Min(visitors, Happiness.VisitorCap(Members, rules)); // HAP-004: drop-ins come where people play
             visitors = Math.Min(visitors, ReceptionVisitorCap);
             int converted = Happiness.Conversions(visitors, VisitorHappiness, limit - Members, rules);
@@ -1171,16 +1234,21 @@ namespace Trainoro.Simulation
             int cafeGuests = CafeGuests(Members, visitors); // ROOM-006
             int cafeIncome = cafeGuests * Math.Max(0, RoomRules.cafeSpendPerGuest);
             LastDayCafeGuests = cafeGuests;
+            int shopIncome = ShopIncome(Members, visitors); // ROOM-007
+            int scoreboard = ScoreboardSponsor;
+            LastDayShopIncome = shopIncome;
 
             LastDayJoined = joined + converted;
             LastDayLeft = left;
             LastDayVisitors = visitors;
-            LastDayIncome = memberIncome + visitIncome + cafeIncome;
+            LastDayIncome = memberIncome + visitIncome + cafeIncome + shopIncome + scoreboard;
             int roomUpkeep = RoomUpkeep;
             LastDayUpkeep = UpkeepPerDay + roomUpkeep;
             ledger.Add(memberIncome, $"{DisplayName} membership fees", FinanceCategory.MemberFees);
             if (visitIncome != 0) ledger.Add(visitIncome, $"{DisplayName} visitors", FinanceCategory.Visitors);
             if (cafeIncome != 0) ledger.Add(cafeIncome, $"{DisplayName} café", FinanceCategory.Cafe);
+            if (shopIncome != 0) ledger.Add(shopIncome, $"{DisplayName} shop & vending", FinanceCategory.Shop);
+            if (scoreboard != 0) ledger.Add(scoreboard, $"{DisplayName} scoreboard advertising", FinanceCategory.Sponsors);
             ledger.Add(-UpkeepPerDay, $"{DisplayName} upkeep", FinanceCategory.Upkeep);
             if (roomUpkeep != 0) ledger.Add(-roomUpkeep, $"{DisplayName} rooms upkeep", FinanceCategory.Upkeep);
             if (Tenure == HallTenure.Rented && RentPerDay > 0) ledger.Add(-RentPerDay, $"{DisplayName} rent", FinanceCategory.Rent);

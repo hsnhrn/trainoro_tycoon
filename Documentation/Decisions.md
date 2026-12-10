@@ -514,3 +514,21 @@ _2026-11-30_ · **Context:** the capsule people (DR-014) are replaced by the MPF
 - **Trade-offs:**
   - side plots are rectangles along one hall wall; corners between two plots stay paved;
   - the runtime hall walls get light from probes, not lightmaps, so they can look a little different from the baked walls (checked by eye only).
+
+## DR-049: Club items with real effects (ROOM-007)
+- **Date:** 2026-12-09 · **Status:** accepted (the user: "add more assets like vending machines, furniture, computers, lcd screens etc… which will make this game more interesting to design"; answers: **real effects**; groups café & lounge, office & reception tech, gym & hall sport; no decor).
+- **Decision:** 14 new room items. 9 new `RoomRole`s are appended (17–25); the gym machines and the filing cabinet reuse existing roles. Each item counts only where it belongs (`RoomSettings.ItemWorks`): in a **working** room of the right purpose and/or on the hall floor. Anywhere else the room gets a note ("Computer does nothing here: it works in an office"); the room still works. Caps stop spamming.
+  - **Vending machine** (drinks, snacks): any working room or the hall floor. Buyers = min(15 per machine, 15 % of members + visitors) × $2, upkeep $1 a day. Booked in a new finance category **Shop & vending** (`FinanceCategory.Shop = 17`).
+  - **Pro-shop rack:** reception or hall floor. min(8 per rack, 5 %) × $6, upkeep $2. Same category.
+  - **Lounge sofa:** café, reception or hall floor. Members +1.5 happiness per sofa, up to 3 sofas. On the hall floor it is also a 3-seat lounge for waiting members.
+  - **Water cooler:** anywhere. Members +1 per cooler, up to 2.
+  - **Wall TV:** in a café. +10 % café guests (the share, not the seats) and +1 happiness.
+  - **Computer:** in an office. Coaches' morale recovery × (1 + 0.25 per computer, up to 2).
+  - **Info screen:** in a reception. +5 % visitors. **LED scoreboard** (hall floor, one counts): +$8 a day **Sponsors** money and +3 % visitors. **Umpire chair** (hall floor): +2 % visitors each, at most one per table. The visitor factors multiply visitor demand; the reception cap still applies.
+  - **Treadmill, rowing machine, dumbbell rack:** gym machines (the existing +2 % training each, up to +10 %). **Filing cabinet:** a storage shelf.
+  - All numbers are tunables in `RoomSettings` ("Club items (ROOM-007)"), balanced by feel and not yet play-tested over a season.
+- **People:** they stop at vending machines, coolers and pro-shop racks ("Snack" spots, rooms and hall floor) and sit on sofas in rooms ("Lounge"). They run on the treadmill: a new "stand on" errand puts them on the belt. They row, use the dumbbells, and coaches sit at the computers (office spots). Purely visual.
+- **Saves:** no format change. Items are saved like any room or hall item, and older finance days load with an empty Shop column.
+- **Art:** placeholder boxes first (gameplay first); the real models are ART-010 (Codex).
+- **Trade-offs:** wall items (TV, info screen) are not forced against a wall, the same as the notice board. The plan's sofa with a coffee table became a plain sofa, so the hall's waiting seats and the room seats need no walk-around.
+

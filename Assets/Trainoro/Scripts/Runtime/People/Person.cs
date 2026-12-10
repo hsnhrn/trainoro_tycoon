@@ -47,6 +47,8 @@ namespace Trainoro
             public bool sit;
             /// <summary>Metres the seat is higher than a normal chair (~0.45 m), e.g. a bike saddle: the sitting figure is raised.</summary>
             public float lift;
+            /// <summary>ROOM-007: stand on the spot itself, raised by <see cref="lift"/> (a treadmill belt), not at the walk-up point.</summary>
+            public bool standOn;
             /// <summary>Changing (locker / shoes animation, bat away). False = just waiting, e.g. in the foyer queue.</summary>
             public bool changing = true;
             /// <summary>Clothes put on during the stop (halfway; at the latest when it ends). Null = no change (queue).</summary>
@@ -354,6 +356,15 @@ namespace Trainoro
                 if (!_errand.sit && Heard) ClubAudio.Play(Sfx.LockerOpen, _errand.spot);
             }
             if (_errand.sit) { Sit(_errand.spot, _errand.facing, _errand.lift); return; }
+            if (_errand.standOn)
+            {
+                _agent.enabled = false; // like sitting: off the NavMesh so others pass; GetUp puts the agent back
+                transform.position = _errand.spot;
+                if (_errand.facing.sqrMagnitude > 0.001f) transform.rotation = Quaternion.LookRotation(new Vector3(_errand.facing.x, 0f, _errand.facing.z), Vector3.up);
+                _visual.localPosition = new Vector3(0f, _errand.lift, 0f);
+                Current = State.Waiting;
+                return;
+            }
             if (_agent.enabled && _agent.isOnNavMesh) _agent.isStopped = true;
             var dir = new Vector3(_errand.facing.x, 0f, _errand.facing.z);
             if (dir.sqrMagnitude > 0.001f) { _faceRotation = Quaternion.LookRotation(dir, Vector3.up); _face = true; }

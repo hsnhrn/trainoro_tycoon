@@ -1,0 +1,44 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 2efd9db96d0243dfea815a9a6c1c1f9e, type: 3}
+  m_Name: Equipment_room.sofa
+  m_EditorClassIdentifier: Trainoro.Runtime::Trainoro.EquipmentDefinition
+  id: room.sofa
+  displayName: Lounge sofa
+  description: "3 seats to relax: members +1.5 happiness per sofa (up to 3) in a
+    caf\xE9, a reception or on the hall floor."
+  category: 4
+  price: 600
+  sellRefund: 0.5
+  footprint: {x: 4, y: 2}
+  zoneOptimal: {x: 0, y: 0}
+  zoneMedium: {x: 0, y: 0}
+  zoneSmall: {x: 0, y: 0}
+  minHallLevel: 1
+  capacityFactor: 1
+  quality: 1
+  comfort: 0
+  waitingPlaces: 3
+  addonSlot: 0
+  trainingBonus: 0
+  roomRole: 18
+  roomUnits: 3
+  onWall: 0
+  seatForward: 0.1
+  seatAlongOffset: 0
+  seatLength: 1.6
+  icon: {fileID: 4770064081914489203, guid: 4e5c0851be7582c4aa8c2062194f998a, type: 3}
+  prefab: {fileID: 8917281308267292406, guid: 074977a25a9413595944e967383a2415, type: 3}
+  colorOptions: []
+  colorNames: []
+  colorPriceFactors: []
+  colorIcons: []

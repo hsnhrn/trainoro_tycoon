@@ -16,7 +16,7 @@ namespace Trainoro.EditorTools
         const string RoomFurnitureFolder = "Assets/Trainoro/Art/Models/RoomFurniture";
 
         /// <summary>ART-007 material suffixes: the shared ART-003 palette plus three new flat colours (Blender's linear values).</summary>
-        static readonly string[] RoomFurnitureMaterialKeys = { "CafeFabric", "GymMat", "ShowerTile", "LoungeFabric", "Screen", "White", "Rubber", "Metal", "Glass", "Wood" };
+        static readonly string[] RoomFurnitureMaterialKeys = { "CafeFabric", "GymMat", "ShowerTile", "LoungeFabric", "Screen", "White", "Rubber", "Metal", "Glass", "Wood", "Accent", "Water" };
 
         struct PBox
         {
@@ -82,6 +82,111 @@ namespace Trainoro.EditorTools
             }),
         };
 
+        const string ClubItemSource = "ArtSource/ClubItems/export";
+        const string ClubItemFolder = "Assets/Trainoro/Art/Models/ClubItems";
+
+        /// <summary>
+        /// ROOM-007 club items (ART-010 models from ArtSource/ClubItems when present, else these boxes). Same conventions;
+        /// wall items have their back on the footprint's back edge and hang at their real height.
+        /// </summary>
+        static readonly (string model, string id, string name, RoomRole role, int units, int price, bool onWall, string description, PBox[] boxes)[] ClubPlaceholderItems =
+        {
+            ("VendingDrinks", "room.vending.drinks", "Drinks vending machine", RoomRole.VendingMachine, 0, 1200, false,
+             "Cold drinks: up to 15 buyers a day spend $2 each (costs $1 a day). Works in any room or on the hall floor.", new[]
+            {
+                new PBox(0f, 0.925f, 0.4f, 0.9f, 1.85f, 0.8f, "Accent"), new PBox(-0.1f, 1.15f, 0.81f, 0.55f, 1.2f, 0.02f, "Screen"),
+                new PBox(0.3f, 1.15f, 0.81f, 0.18f, 0.45f, 0.02f, "Dark"), new PBox(-0.1f, 0.3f, 0.81f, 0.55f, 0.18f, 0.02f, "Dark"),
+            }),
+            ("VendingSnacks", "room.vending.snacks", "Snack vending machine", RoomRole.VendingMachine, 0, 1200, false,
+             "Snacks and energy bars: up to 15 buyers a day spend $2 each (costs $1 a day). Works in any room or on the hall floor.", new[]
+            {
+                new PBox(0f, 0.925f, 0.4f, 0.9f, 1.85f, 0.8f, "Dark"), new PBox(-0.1f, 1.1f, 0.81f, 0.6f, 1.3f, 0.02f, "Screen"),
+                new PBox(0.32f, 1.15f, 0.81f, 0.16f, 0.4f, 0.02f, "Light"), new PBox(-0.1f, 0.25f, 0.81f, 0.6f, 0.15f, 0.02f, "Light"),
+            }),
+            ("LoungeSofa", "room.sofa", "Lounge sofa", RoomRole.LoungeSeat, 3, 600, false,
+             "3 seats to relax: members +1.5 happiness per sofa (up to 3) in a café, a reception or on the hall floor.", new[]
+            {
+                new PBox(0f, 0.24f, 0.5f, 1.8f, 0.48f, 0.8f, "Lounge"), new PBox(0f, 0.58f, 0.12f, 2.0f, 0.76f, 0.24f, "Lounge"),
+                new PBox(-0.95f, 0.33f, 0.45f, 0.1f, 0.66f, 0.9f, "Lounge"), new PBox(0.95f, 0.33f, 0.45f, 0.1f, 0.66f, 0.9f, "Lounge"),
+            }),
+            ("WallTv", "room.tv", "Wall TV", RoomRole.TvScreen, 0, 800, true,
+             "Matches on the big screen: +10 % café guests and members +1 happiness. Hangs on a café wall.", new[]
+            {
+                new PBox(0f, 1.75f, 0.03f, 1.25f, 0.72f, 0.06f, "Dark"), new PBox(0f, 1.75f, 0.065f, 1.18f, 0.66f, 0.01f, "Screen"),
+            }),
+            ("ComputerDesk", "room.computer", "Computer workstation", RoomRole.Computer, 1, 900, false,
+             "Coaches plan sessions faster: office morale recovery +25 % per computer (up to 2). Works in an office.", new[]
+            {
+                new PBox(0f, 0.74f, 0.33f, 1.2f, 0.04f, 0.65f, "Wood"), new PBox(-0.56f, 0.36f, 0.33f, 0.05f, 0.72f, 0.6f, "Metal"),
+                new PBox(0.56f, 0.36f, 0.33f, 0.05f, 0.72f, 0.6f, "Metal"), new PBox(0f, 1.0f, 0.15f, 0.55f, 0.34f, 0.03f, "Screen"),
+                new PBox(0f, 0.8f, 0.15f, 0.06f, 0.1f, 0.06f, "Dark"), new PBox(0f, 0.77f, 0.42f, 0.45f, 0.02f, 0.15f, "Dark"),
+                new PBox(0.42f, 0.22f, 0.3f, 0.2f, 0.44f, 0.45f, "Dark"), new PBox(0f, 0.25f, 0.95f, 0.48f, 0.5f, 0.48f, "Fabric"),
+            }),
+            ("InfoScreen", "room.infoscreen", "Info screen", RoomRole.InfoScreen, 0, 700, true,
+             "Timetable, prices and results at the door: +5 % visitors. Hangs on a reception wall.", new[]
+            {
+                new PBox(0f, 1.55f, 0.03f, 0.62f, 1.06f, 0.06f, "Dark"), new PBox(0f, 1.55f, 0.065f, 0.56f, 1.0f, 0.01f, "Screen"),
+            }),
+            ("FilingCabinet", "room.filing", "Filing cabinet", RoomRole.StorageShelf, 1, 200, false,
+             "Counts as a storage shelf: kit and paperwork stored properly (storage room).", new[]
+            {
+                new PBox(0f, 0.66f, 0.31f, 0.47f, 1.32f, 0.62f, "Metal"), new PBox(0f, 0.33f, 0.625f, 0.4f, 0.26f, 0.01f, "Light"),
+                new PBox(0f, 0.66f, 0.625f, 0.4f, 0.26f, 0.01f, "Light"), new PBox(0f, 0.99f, 0.625f, 0.4f, 0.26f, 0.01f, "Light"),
+            }),
+            ("ProShopRack", "room.proshop", "Pro-shop rack", RoomRole.ProShop, 0, 1100, false,
+             "Bats, balls and rubbers for sale: up to 8 buyers a day spend $6 each (costs $2 a day). In a reception or on the hall floor.", new[]
+            {
+                new PBox(0f, 0.9f, 0.04f, 1.2f, 1.8f, 0.08f, "Light"), new PBox(0f, 0.05f, 0.25f, 1.2f, 0.1f, 0.5f, "Dark"),
+                new PBox(0f, 0.5f, 0.27f, 1.15f, 0.03f, 0.42f, "Wood"), new PBox(0f, 0.95f, 0.22f, 1.15f, 0.03f, 0.32f, "Wood"),
+                new PBox(0f, 1.4f, 0.18f, 1.15f, 0.03f, 0.24f, "Wood"), new PBox(-0.3f, 0.6f, 0.27f, 0.4f, 0.18f, 0.3f, "Accent"),
+                new PBox(0.3f, 1.05f, 0.22f, 0.4f, 0.16f, 0.22f, "Fabric"), new PBox(0f, 1.5f, 0.18f, 0.6f, 0.17f, 0.16f, "Accent"),
+            }),
+            ("Treadmill", "room.treadmill", "Treadmill", RoomRole.GymMachine, 1, 1400, false,
+             "1 gym machine: running fitness for the squad.", new[]
+            {
+                new PBox(0f, 0.12f, 0.85f, 0.8f, 0.24f, 1.7f, "Dark"), new PBox(0f, 0.25f, 0.8f, 0.55f, 0.02f, 1.4f, "Mat"),
+                new PBox(-0.36f, 0.75f, 1.6f, 0.06f, 1.05f, 0.06f, "Metal"), new PBox(0.36f, 0.75f, 1.6f, 0.06f, 1.05f, 0.06f, "Metal"),
+                new PBox(0f, 1.32f, 1.62f, 0.76f, 0.24f, 0.16f, "Dark"), new PBox(-0.38f, 1.05f, 1.3f, 0.04f, 0.04f, 0.55f, "Metal"),
+                new PBox(0.38f, 1.05f, 1.3f, 0.04f, 0.04f, 0.55f, "Metal"),
+            }),
+            ("Rower", "room.rower", "Rowing machine", RoomRole.GymMachine, 1, 900, false,
+             "1 gym machine: whole-body endurance.", new[]
+            {
+                new PBox(0f, 0.25f, 0.25f, 2.0f, 0.06f, 0.12f, "Metal"), new PBox(0.88f, 0.35f, 0.25f, 0.4f, 0.5f, 0.45f, "Dark"),
+                new PBox(-0.45f, 0.42f, 0.25f, 0.35f, 0.06f, 0.3f, "Fabric"), new PBox(0.5f, 0.3f, 0.25f, 0.2f, 0.05f, 0.4f, "Dark"),
+                new PBox(-1.0f, 0.12f, 0.25f, 0.1f, 0.24f, 0.5f, "Metal"),
+            }),
+            ("DumbbellRack", "room.dumbbells", "Dumbbell rack", RoomRole.GymMachine, 1, 600, false,
+             "1 gym place: free weights for strength.", new[]
+            {
+                new PBox(-0.6f, 0.45f, 0.25f, 0.06f, 0.9f, 0.5f, "Metal"), new PBox(0.6f, 0.45f, 0.25f, 0.06f, 0.9f, 0.5f, "Metal"),
+                new PBox(0f, 0.4f, 0.32f, 1.2f, 0.04f, 0.3f, "Metal"), new PBox(0f, 0.75f, 0.2f, 1.2f, 0.04f, 0.25f, "Metal"),
+                new PBox(0f, 0.48f, 0.32f, 1.1f, 0.12f, 0.14f, "Dark"), new PBox(0f, 0.83f, 0.2f, 1.1f, 0.1f, 0.12f, "Dark"),
+            }),
+            ("WaterCooler", "room.water", "Water cooler", RoomRole.WaterCooler, 0, 250, false,
+             "Free water: members +1 happiness per cooler (up to 2). Works in any room or on the hall floor.", new[]
+            {
+                new PBox(0f, 0.5f, 0.17f, 0.33f, 1.0f, 0.33f, "Light"), new PBox(0f, 1.2f, 0.17f, 0.27f, 0.4f, 0.27f, "Water"),
+                new PBox(0f, 0.85f, 0.34f, 0.12f, 0.06f, 0.02f, "Dark"),
+            }),
+            ("Scoreboard", "room.scoreboard", "LED scoreboard", RoomRole.Scoreboard, 0, 2500, false,
+             "Big score display with sponsor spots: +$8 a day sponsor money and +3 % visitors. Hall floor only (one counts).", new[]
+            {
+                new PBox(-0.7f, 0.7f, 0.22f, 0.08f, 1.4f, 0.08f, "Metal"), new PBox(0.7f, 0.7f, 0.22f, 0.08f, 1.4f, 0.08f, "Metal"),
+                new PBox(-0.7f, 0.03f, 0.22f, 0.12f, 0.06f, 0.45f, "Dark"), new PBox(0.7f, 0.03f, 0.22f, 0.12f, 0.06f, 0.45f, "Dark"),
+                new PBox(0f, 1.75f, 0.22f, 1.6f, 0.8f, 0.12f, "Dark"), new PBox(0f, 1.75f, 0.285f, 1.5f, 0.7f, 0.01f, "Screen"),
+            }),
+            ("UmpireChair", "room.umpire", "Umpire chair", RoomRole.UmpireChair, 0, 350, false,
+             "Proper matches draw a crowd: +2 % visitors per chair (one per table). Hall floor only.", new[]
+            {
+                new PBox(-0.25f, 0.55f, 0.2f, 0.05f, 1.1f, 0.05f, "Metal"), new PBox(0.25f, 0.55f, 0.2f, 0.05f, 1.1f, 0.05f, "Metal"),
+                new PBox(-0.25f, 0.55f, 0.6f, 0.05f, 1.1f, 0.05f, "Metal"), new PBox(0.25f, 0.55f, 0.6f, 0.05f, 1.1f, 0.05f, "Metal"),
+                new PBox(0f, 1.12f, 0.4f, 0.55f, 0.06f, 0.5f, "Fabric"), new PBox(0f, 1.45f, 0.17f, 0.55f, 0.6f, 0.05f, "Fabric"),
+                new PBox(0f, 1.3f, 0.75f, 0.6f, 0.04f, 0.3f, "Wood"), new PBox(0f, 0.4f, 0.65f, 0.45f, 0.04f, 0.15f, "Metal"),
+                new PBox(0f, 0.75f, 0.65f, 0.45f, 0.04f, 0.15f, "Metal"),
+            }),
+        };
+
         static readonly Dictionary<string, (Color colour, float smooth, float metal)> PlaceholderMats = new Dictionary<string, (Color, float, float)>
         {
             { "Wood", (new Color(0.6f, 0.44f, 0.3f), 0.35f, 0f) },
@@ -91,6 +196,11 @@ namespace Trainoro.EditorTools
             { "Fabric", (new Color(0.22f, 0.36f, 0.55f), 0.15f, 0f) },
             { "Mat", (new Color(0.2f, 0.55f, 0.5f), 0.2f, 0f) },
             { "Tile", (new Color(0.86f, 0.9f, 0.92f), 0.7f, 0f) },
+            // ROOM-007
+            { "Accent", (new Color(0.72f, 0.16f, 0.13f), 0.45f, 0f) },
+            { "Screen", (new Color(0.05f, 0.08f, 0.12f), 0.85f, 0f) },
+            { "Lounge", (new Color(0.36f, 0.42f, 0.38f), 0.15f, 0f) },
+            { "Water", (new Color(0.55f, 0.75f, 0.9f), 0.8f, 0f) },
         };
 
         /// <summary>Builds the ROOM-006 props and their equipment (added to <paramref name="furniture"/> and the kit).</summary>
@@ -99,47 +209,70 @@ namespace Trainoro.EditorTools
             EnsureFolder(PlaceholderMeshFolder);
             ImportRoomFurniture();
             foreach (var it in PlaceholderItems)
+                furniture.Add(BuildRoomItem(kit, toPlusZ, RoomFurnitureFolder, it.model, it.id, it.name, it.role, it.units, it.price, false, it.description, it.boxes));
+            // ROOM-007: club items (ART-010)
+            ImportModels(ClubItemSource, ClubItemFolder, System.Linq.Enumerable.Select(ClubPlaceholderItems, c => c.model));
+            foreach (var it in ClubPlaceholderItems)
             {
-                var root = new GameObject(it.model);
-                try
+                var def = BuildRoomItem(kit, toPlusZ, ClubItemFolder, it.model, it.id, it.name, it.role, it.units, it.price, it.onWall, it.description, it.boxes);
+                if (it.role == RoomRole.LoungeSeat)
                 {
-                    var model = AssetDatabase.LoadAssetAtPath<GameObject>($"{RoomFurnitureFolder}/{it.model}.fbx");
-                    if (model != null) PlaceRoomFurniture(model, root.transform, toPlusZ, it.model);
-                    else BuildBoxes(root, it.model, it.boxes);
-                    var bounds = Measure(root);
-                    var fp = new Vector2Int(Mathf.Max(1, Mathf.CeilToInt(bounds.size.x / HallLayout.CellSize - 0.1f)),
-                                            Mathf.Max(1, Mathf.CeilToInt(bounds.size.z / HallLayout.CellSize - 0.1f)));
-                    float shiftZ = bounds.min.z + fp.y * HallLayout.CellSize / 2f;
-                    foreach (Transform child in root.transform) child.localPosition -= new Vector3(bounds.center.x, 0f, shiftZ);
-                    var prop = SaveRoomProp(root, it.model, true);
-                    kit.props.RemoveAll(p => p.key == it.model);
-                    kit.props.Add(prop);
-                    var def = Equip(it.id, it.name, it.description, it.price, fp, 1, EquipmentCategory.Room, prop.prefab, d => d.roomUnits = it.units);
-                    def.roomRole = it.role;
-                    def.onWall = false;
-                    def.prefab = prop.prefab;
-                    def.footprint = fp;
+                    // On the hall floor a sofa is a lounge: members waiting for a table sit on it (HAP-006).
+                    def.waitingPlaces = it.units; def.seatForward = 0.1f; def.seatLength = 1.6f; def.seatAlongOffset = 0f;
                     EditorUtility.SetDirty(def);
-                    furniture.Add(def);
                 }
-                finally { Object.DestroyImmediate(root); }
+                furniture.Add(def);
             }
         }
 
-        /// <summary>Copies the ART-007 FBXs into the project (only when newer) and makes them readable (merged at runtime).</summary>
-        static void ImportRoomFurniture()
+        /// <summary>One room item: the model (or its boxes), footprint from its size, prefab, kit prop and equipment.</summary>
+        static EquipmentDefinition BuildRoomItem(RoomKit kit, Quaternion toPlusZ, string modelFolder, string modelKey, string id, string name,
+                                                 RoomRole role, int units, int price, bool onWall, string description, PBox[] boxes)
         {
-            if (!System.IO.Directory.Exists(RoomFurnitureSource)) return;
-            EnsureFolder(RoomFurnitureFolder);
-            foreach (var it in PlaceholderItems)
+            var root = new GameObject(modelKey);
+            try
             {
-                string src = $"{RoomFurnitureSource}/{it.model}.fbx", dst = $"{RoomFurnitureFolder}/{it.model}.fbx";
+                var model = AssetDatabase.LoadAssetAtPath<GameObject>($"{modelFolder}/{modelKey}.fbx");
+                if (model != null) PlaceRoomFurniture(model, root.transform, toPlusZ, modelKey);
+                else BuildBoxes(root, modelKey, boxes);
+                var bounds = Measure(root);
+                var fp = new Vector2Int(Mathf.Max(1, Mathf.CeilToInt(bounds.size.x / HallLayout.CellSize - 0.1f)),
+                                        Mathf.Max(1, Mathf.CeilToInt(bounds.size.z / HallLayout.CellSize - 0.1f)));
+                float shiftZ = bounds.min.z + fp.y * HallLayout.CellSize / 2f;
+                foreach (Transform child in root.transform) child.localPosition -= new Vector3(bounds.center.x, 0f, shiftZ);
+                var prop = SaveRoomProp(root, modelKey, !onWall);
+                kit.props.RemoveAll(p => p.key == modelKey);
+                kit.props.Add(prop);
+                var def = Equip(id, name, description, price, fp, 1, EquipmentCategory.Room, prop.prefab, d => d.roomUnits = units);
+                def.roomRole = role;
+                def.onWall = onWall;
+                def.prefab = prop.prefab;
+                def.footprint = fp;
+                EditorUtility.SetDirty(def);
+                return def;
+            }
+            finally { Object.DestroyImmediate(root); }
+        }
+
+        /// <summary>Copies the ART-007 FBXs into the project (only when newer) and makes them readable (merged at runtime).</summary>
+        static void ImportRoomFurniture() =>
+            ImportModels(RoomFurnitureSource, RoomFurnitureFolder, System.Linq.Enumerable.Select(PlaceholderItems, p => p.model));
+
+        /// <summary>Copies exported FBXs into the project (only when newer) and makes them readable (merged at runtime).</summary>
+        static void ImportModels(string source, string folder, IEnumerable<string> models)
+        {
+            if (!System.IO.Directory.Exists(source)) return;
+            EnsureFolder(folder);
+            var keys = new List<string>(models);
+            foreach (var key in keys)
+            {
+                string src = $"{source}/{key}.fbx", dst = $"{folder}/{key}.fbx";
                 if (!System.IO.File.Exists(src)) continue;
                 if (!System.IO.File.Exists(dst) || System.IO.File.GetLastWriteTimeUtc(dst) < System.IO.File.GetLastWriteTimeUtc(src))
                     System.IO.File.Copy(src, dst, true);
             }
             AssetDatabase.Refresh();
-            foreach (var it in PlaceholderItems) MakeReadable($"{RoomFurnitureFolder}/{it.model}.fbx");
+            foreach (var key in keys) if (System.IO.File.Exists($"{folder}/{key}.fbx")) MakeReadable($"{folder}/{key}.fbx");
         }
 
         /// <summary>One ART-007 model under <paramref name="parent"/>, turned to face +Z, parts on the shared materials.</summary>
@@ -170,6 +303,9 @@ namespace Trainoro.EditorTools
                 case "GymMat": m = Mat("GymMat", new Color(0.038f, 0.169f, 0.181f).gamma, 0.2f); break;
                 case "RoomFurnitureDark": m = Mat("RoomFurnitureDark", new Color(0.05f, 0.08f, 0.12f).gamma, 0.5f); break;
                 case "ShowerTile": m = Mat("ShowerTile", new Color(0.69f, 0.81f, 0.80f).gamma, 0.7f); break;
+                // ART-010 (ROOM-007): club colour on vending machines / shop, water bottle
+                case "Accent": m = Mat("ClubAccent", new Color(0.72f, 0.16f, 0.13f), 0.45f); break;
+                case "Water": m = Mat("CoolerWater", new Color(0.55f, 0.75f, 0.9f), 0.8f); break;
                 default: m = Mat("RoomPH_Light", new Color(0.9f, 0.9f, 0.88f), 0.4f); Debug.LogWarning($"[Trainoro] Room furniture: no material '{key}'."); break;
             }
             return _mats[key] = m;

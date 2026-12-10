@@ -240,3 +240,30 @@ The tournament hall comes in ROOM-001 step 6.
     - plant +0.5;
     - coat rail +0.5.
 - **Save:** hall layout items whose id isn't in the equipment catalog are looked up in the hall's room furniture list.
+
+## Club items (ROOM-007, built 2026-12-09, DR-049)
+Items with their own effect. Each counts only where it belongs; anywhere else the room gets a note saying where it works (the room still works). Tunables: `RoomSettings` → "Club items (ROOM-007)".
+
+| Item | Works in | Effect | Cap |
+|---|---|---|---|
+| Drinks / snack vending machine | any working room, hall floor | min(15 / machine, 15 % of members + visitors) buyers × $2 → **Shop & vending**; $1 / day upkeep | by people |
+| Pro-shop rack | reception, hall floor | min(8 / rack, 5 %) buyers × $6 → **Shop & vending**; $2 / day | by people |
+| Lounge sofa (3 seats) | café, reception, hall floor | members +1.5 each; on the hall floor also 3 waiting places | 3 sofas |
+| Water cooler | any working room, hall floor | members +1 each | 2 |
+| Wall TV (wall) | café | +10 % café guest share; members +1 | 1 |
+| Computer workstation | office | coach morale recovery × (1 + 0.25 each) | 2 |
+| Info screen (wall) | reception | visitors +5 % | 1 |
+| LED scoreboard | hall floor | +$8 / day **Sponsors**; visitors +3 % | 1 |
+| Umpire chair | hall floor | visitors +2 % each | 1 per table |
+| Treadmill, rowing machine, dumbbell rack | gym | gym machines (+2 % training each, up to +10 %) | gym cap |
+| Filing cabinet | storage | a storage shelf | — |
+
+- **Where it shows:** the room status line lists what each room's items add. The happiness panel (HALL) has a line for sofas, coolers and the café TV. The finance panel has a "Shop & vending" row. Shop entries are highlighted for rooms they suit (`RoomsUI.Suits`).
+- **People:**
+  - "Snack" spots 0.45 m in front of vending machines, coolers and racks, in rooms (`RoomsView.VisitSpots`) and on the hall floor (`ClubLifeDirector.RefreshHallVisitSpots`);
+  - "Lounge" seats on sofas in rooms;
+  - treadmill: people stand on the belt (`Errand.standOn`, marker `Gym_On`, lifted 0.26 m);
+  - rower seat, dumbbell rack, computers (office seat);
+  - chances are in `RoomVisitSettings` (memberSnack, visitorSnack, squadSnack, memberLounge, visitorLounge).
+- **Models:** ART-010 (Codex, integrated 2026-12-10). "Build Room Kit" copies them from `ArtSource/ClubItems/export` into `Art/Models/ClubItems/`. The placeholder boxes in `RoomPlaceholderItems.ClubPlaceholderItems` are the fallback if an FBX is missing.
+- **Wall items** (TV, info screen, notice board) hang only on a wall: their back must be on the room's outline, not over a door or window. While dragging, they snap along the walls, facing into the room. On an outer wall they belong to that wall, so they hide when the camera cuts it down (KI-082).

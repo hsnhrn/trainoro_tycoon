@@ -153,13 +153,15 @@ namespace Trainoro.Simulation
                 f.SetEffects(e);
             }
             // ROOM-006: club-wide effects of rooms in any hall (best physio, any office).
-            float physio = 0f; RoomSettings office = null;
+            float physio = 0f, computers = 1f; RoomSettings office = null;
             foreach (var f in _facilities)
             {
                 physio = Math.Max(physio, f.PhysioBonus);
-                if (office == null && f.Rooms != null && f.HasWorkingRoom(RoomType.Office)) office = f.RoomRules;
+                if (f.Rooms == null || !f.HasWorkingRoom(RoomType.Office)) continue;
+                if (office == null) office = f.RoomRules;
+                computers = Math.Max(computers, f.OfficeComputerFactor); // ROOM-007: the best-equipped office
             }
-            Club.SetRoomEffects(physio, office != null, office?.officeMoraleRecover ?? 0f, office?.officeAwayFactor ?? 1f);
+            Club.SetRoomEffects(physio, office != null, (office?.officeMoraleRecover ?? 0f) * computers, office?.officeAwayFactor ?? 1f);
             RefreshMarkets();
         }
 

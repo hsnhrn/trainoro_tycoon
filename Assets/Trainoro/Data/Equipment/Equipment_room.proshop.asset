@@ -1,0 +1,44 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 2efd9db96d0243dfea815a9a6c1c1f9e, type: 3}
+  m_Name: Equipment_room.proshop
+  m_EditorClassIdentifier: Trainoro.Runtime::Trainoro.EquipmentDefinition
+  id: room.proshop
+  displayName: Pro-shop rack
+  description: 'Bats, balls and rubbers for sale: up to 8 buyers a day spend $6 each
+    (costs $2 a day). In a reception or on the hall floor.'
+  category: 4
+  price: 1100
+  sellRefund: 0.5
+  footprint: {x: 3, y: 1}
+  zoneOptimal: {x: 0, y: 0}
+  zoneMedium: {x: 0, y: 0}
+  zoneSmall: {x: 0, y: 0}
+  minHallLevel: 1
+  capacityFactor: 1
+  quality: 1
+  comfort: 0
+  waitingPlaces: 0
+  addonSlot: 0
+  trainingBonus: 0
+  roomRole: 22
+  roomUnits: 0
+  onWall: 0
+  seatForward: 0
+  seatAlongOffset: 0
+  seatLength: 0
+  icon: {fileID: 8514911312954149043, guid: 0bd02c72972f9229aaae9c9f83ba7af2, type: 3}
+  prefab: {fileID: 5597555121391274915, guid: 7d58a067363e40fc18f98beba91545c5, type: 3}
+  colorOptions: []
+  colorNames: []
+  colorPriceFactors: []
+  colorIcons: []

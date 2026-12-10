@@ -119,6 +119,46 @@ namespace Trainoro.Simulation
         [Tooltip("Member-target points when the showers cover everyone (less when too few).")]
         public float showerHappiness = 8f;
 
+        [Header("Club items (ROOM-007)")]
+        [Tooltip("Buyers a vending machine serves in a day…")]
+        public float vendingBuyersPerMachine = 15f;
+        [Range(0f, 1f), Tooltip("…of this share of the day's members + visitors.")]
+        public float vendingShare = 0.15f;
+        public int vendingSpend = 2;
+        [Tooltip("Daily cost per vending machine (stock, power).")]
+        public float vendingUpkeep = 1f;
+        [Tooltip("Buyers a pro-shop rack serves in a day…")]
+        public float shopBuyersPerRack = 8f;
+        [Range(0f, 1f), Tooltip("…of this share of the day's members + visitors.")]
+        public float shopShare = 0.05f;
+        public int shopSpend = 6;
+        [Tooltip("Daily cost per pro-shop rack (stock).")]
+        public float shopUpkeep = 2f;
+        [Tooltip("Member-target points per lounge sofa…")]
+        public float loungeHappiness = 1.5f;
+        [Tooltip("…counting at most this many sofas.")]
+        public int loungeMaxCounted = 3;
+        [Tooltip("Member-target points per water cooler…")]
+        public float waterHappiness = 1f;
+        [Tooltip("…counting at most this many coolers.")]
+        public int waterMaxCounted = 2;
+        [Tooltip("Café guests × (1 + this) with a TV in a working café.")]
+        public float tvCafeBoost = 0.1f;
+        [Tooltip("Member-target points with a TV in a working café.")]
+        public float tvHappiness = 1f;
+        [Tooltip("Office morale recovery × (1 + this per computer in a working office)…")]
+        public float computerOfficeBoost = 0.25f;
+        [Tooltip("…counting at most this many computers.")]
+        public int computerMaxCounted = 2;
+        [Tooltip("Visitors × (1 + this) with an info screen in a working reception.")]
+        public float infoScreenVisitorBoost = 0.05f;
+        [Tooltip("Daily sponsor money from a scoreboard on the hall floor (one counts).")]
+        public int scoreboardSponsorPerDay = 8;
+        [Tooltip("Visitors × (1 + this) with a scoreboard on the hall floor.")]
+        public float scoreboardVisitorBoost = 0.03f;
+        [Tooltip("Visitors × (1 + this per umpire chair on the hall floor, at most one per table).")]
+        public float umpireVisitorBoost = 0.02f;
+
         [Header("Room items, floors, doors and windows (ROOM-002)")]
         [Tooltip("Furniture the player can put in rooms (EquipmentDefinitions of category Room).")]
         public List<EquipmentDefinition> furniture = new List<EquipmentDefinition>();
@@ -152,6 +192,41 @@ namespace Trainoro.Simulation
         /// desk (it belongs to a reception) and nothing hung on a wall.</summary>
         public static bool FitsHallFloor(EquipmentDefinition d) =>
             d != null && d.IsRoomItem && !d.onWall && d.roomRole != RoomRole.ReceptionDesk;
+
+        /// <summary>
+        /// ROOM-007: where a club item has its effect. <paramref name="purposes"/> = the working rooms it counts in
+        /// (null = any working room); <paramref name="hallFloor"/> = it also counts standing on the hall floor.
+        /// False for roles without an item effect of their own.
+        /// </summary>
+        static readonly RoomType[] CafeReception = { RoomType.Cafe, RoomType.Reception }, ReceptionOnly = { RoomType.Reception },
+            CafeOnly = { RoomType.Cafe }, OfficeOnly = { RoomType.Office }, NoRoom = new RoomType[0];
+
+        public static bool ItemWorks(RoomRole role, out RoomType[] purposes, out bool hallFloor)
+        {
+            purposes = null; hallFloor = false;
+            switch (role)
+            {
+                case RoomRole.VendingMachine:
+                case RoomRole.WaterCooler: hallFloor = true; return true;
+                case RoomRole.LoungeSeat: purposes = CafeReception; hallFloor = true; return true;
+                case RoomRole.ProShop: purposes = ReceptionOnly; hallFloor = true; return true;
+                case RoomRole.TvScreen: purposes = CafeOnly; return true;
+                case RoomRole.Computer: purposes = OfficeOnly; return true;
+                case RoomRole.InfoScreen: purposes = ReceptionOnly; return true;
+                case RoomRole.Scoreboard:
+                case RoomRole.UmpireChair: purposes = NoRoom; hallFloor = true; return true;
+                default: return false;
+            }
+        }
+
+        /// <summary>ROOM-007: does a club item work in this room (by its purpose)? True for items without a rule.</summary>
+        public static bool ItemWorksIn(RoomRole role, RoomType purpose)
+        {
+            if (!ItemWorks(role, out var purposes, out _)) return true;
+            if (purposes == null) return true;
+            foreach (var p in purposes) if (p == purpose) return true;
+            return false;
+        }
 
         /// <summary>The room items the hall's shop sells.</summary>
         public IEnumerable<EquipmentDefinition> HallFloorItems()
@@ -247,7 +322,7 @@ namespace Trainoro.Simulation
             // ROOM-006
             new RoomTypeDef { type = RoomType.Cafe, displayName = "Café", description = "Needs a café counter; café tables give seats. Members and visitors stop for a drink after playing: income per guest, and members like it.",
                               requiredRole = RoomRole.CafeCounter, capacityRole = RoomRole.CafeTable, unitName = "seats" },
-            new RoomTypeDef { type = RoomType.Gym, displayName = "Gym", description = "Needs gym machines (exercise bike, weight bench, mat). Players warm up here: training quality +2 % per machine, up to +10 %.",
+            new RoomTypeDef { type = RoomType.Gym, displayName = "Gym", description = "Needs gym machines (exercise bike, weight bench, mat, treadmill, rowing machine, dumbbells). Players warm up here: training quality +2 % per machine, up to +10 %.",
                               requiredRole = RoomRole.GymMachine, capacityRole = RoomRole.GymMachine, unitName = "machines" },
             new RoomTypeDef { type = RoomType.Physio, displayName = "Physio room", description = "Needs a treatment bed. The squad recovers better: +1 league match bonus per bed, up to +2.",
                               requiredRole = RoomRole.TreatmentBed, capacityRole = RoomRole.TreatmentBed, unitName = "beds" },

@@ -12,7 +12,10 @@ namespace Trainoro
     /// <summary>ROOM-002: what a room item does in a room (its purpose needs some of them; capacity counts one).</summary>
     public enum RoomRole { None = 0, Locker = 1, Bench = 2, CoatRail = 3, ReceptionDesk = 4, WaitingChairs = 5, TrophyCabinet = 6, NoticeBoard = 7, Plant = 8, DoorMat = 9,
                            // ROOM-006
-                           CafeCounter = 10, CafeTable = 11, GymMachine = 12, TreatmentBed = 13, OfficeDesk = 14, StorageShelf = 15, Shower = 16 }
+                           CafeCounter = 10, CafeTable = 11, GymMachine = 12, TreatmentBed = 13, OfficeDesk = 14, StorageShelf = 15, Shower = 16,
+                           // ROOM-007: club items with their own effects (RoomSettings "Club items")
+                           VendingMachine = 17, LoungeSeat = 18, TvScreen = 19, Computer = 20, InfoScreen = 21, ProShop = 22,
+                           WaterCooler = 23, Scoreboard = 24, UmpireChair = 25 }
 
     /// <summary>BUILD-004: the slot a court add-on takes on a table (one of each per table).</summary>
     public enum AddonSlot { None = 0, Robot = 1, Basket = 2 }

@@ -619,8 +619,39 @@ namespace Trainoro
             return p.Count > 0 ? $"\n<color=#{Hex(Warning)}>{string.Join(" · ", p)}</color>" : "";
         }
 
-        /// <summary>What the room does for the club right now.</summary>
+        /// <summary>What the room does for the club right now, with its club items (ROOM-007).</summary>
         string EffectNow(Room room)
+        {
+            string items = ItemsEffect(room);
+            string main = PurposeEffect(room);
+            return items.Length == 0 ? main : main + " · " + items;
+        }
+
+        /// <summary>ROOM-007: what this room's club items add (only those that work here).</summary>
+        string ItemsEffect(Room room)
+        {
+            var f = _hall.State;
+            var r = f.RoomRules;
+            var parts = new List<string>();
+            int Here(RoomRole role)
+            {
+                if (!RoomSettings.ItemWorksIn(role, room.Purpose)) return 0;
+                int n = 0;
+                foreach (var i in room.Furniture.Items) if (i.Definition.roomRole == role) n++;
+                return n;
+            }
+            int vending = Here(RoomRole.VendingMachine), shop = Here(RoomRole.ProShop), sofas = Here(RoomRole.LoungeSeat), coolers = Here(RoomRole.WaterCooler);
+            if (vending > 0) parts.Add($"{vending} vending machine{(vending == 1 ? "" : "s")}: up to {vending * r.vendingBuyersPerMachine:0} buyers a day × ${r.vendingSpend}");
+            if (shop > 0) parts.Add($"pro shop: up to {shop * r.shopBuyersPerRack:0} buyers a day × ${r.shopSpend}");
+            if (sofas > 0) parts.Add($"{sofas} sofa{(sofas == 1 ? "" : "s")}: members +{r.loungeHappiness:0.#} each (up to {r.loungeMaxCounted})");
+            if (coolers > 0) parts.Add($"water: members +{r.waterHappiness:0.#} per cooler (up to {r.waterMaxCounted})");
+            if (Here(RoomRole.TvScreen) > 0) parts.Add($"TV: +{r.tvCafeBoost * 100f:0} % café guests, members +{r.tvHappiness:0.#}");
+            if (Here(RoomRole.Computer) > 0) parts.Add($"computers: coaches recover morale ×{f.OfficeComputerFactor:0.##}");
+            if (Here(RoomRole.InfoScreen) > 0) parts.Add($"info screen: +{r.infoScreenVisitorBoost * 100f:0} % visitors");
+            return string.Join(" · ", parts);
+        }
+
+        string PurposeEffect(Room room)
         {
             var f = _hall.State;
             switch (room.Purpose)

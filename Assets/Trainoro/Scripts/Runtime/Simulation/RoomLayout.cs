@@ -483,6 +483,18 @@ namespace Trainoro.Simulation
             return n;
         }
 
+        /// <summary>ROOM-007: club items of <paramref name="role"/> in working rooms where they have their effect.</summary>
+        public int ItemsWorking(RoomRole role)
+        {
+            int n = 0;
+            foreach (var r in _rooms)
+            {
+                if (!r.HasPurpose || !RoomSettings.ItemWorksIn(role, r.Purpose) || !Status(r).Works) continue;
+                foreach (var i in r.Furniture.Items) if (i.Definition.roomRole == role) n++;
+            }
+            return n;
+        }
+
         /// <summary>At least one room with this purpose works.</summary>
         public bool HasWorking(RoomType purpose)
         {
@@ -1104,8 +1116,91 @@ namespace Trainoro.Simulation
             if (room == null || def == null || !def.IsRoomItem) return PlacementError.UnknownItem;
             var error = room.Furniture.Check(def, x, y, rotation, ignoreId);
             if (error != PlacementError.None) return error;
+            if (def.onWall && !AgainstWall(room, def, x, y, rotation)) return PlacementError.NotOnWall; // KI-082
             if (keepDoorsClear && CoversDoor(room, def, x, y, rotation)) return PlacementError.Blocked;
             return PlacementError.None;
+        }
+
+        /// <summary>
+        /// KI-082: a wall item's back edge (the side opposite its front, by rotation: 0 faces +y, 1 +x, 2 −y, 3 −x) lies
+        /// on the room's outline along its whole width, with no door or window in that stretch of wall.
+        /// </summary>
+        public bool AgainstWall(Room room, EquipmentDefinition def, int x, int y, int rotation)
+        {
+            var r = def.RectAt(x, y, rotation);
+            var g = room.Rect;
+            int rot = ((rotation % 4) + 4) % 4;
+            bool vertical = rot == 1 || rot == 3;           // the back edge runs along y (a west / east wall)
+            int edge = rot == 0 ? r.y : rot == 1 ? r.x : rot == 2 ? r.YMax : r.XMax; // furniture cells
+            if (edge % 2 != 0) return false;                 // walls run on whole metres
+            int line = (vertical ? g.x : g.y) + edge / 2;    // the wall line, plot metres
+            int from = vertical ? r.y : r.x, to = vertical ? r.YMax : r.XMax;
+            for (int c = from; c < to; c++)
+            {
+                int along = (vertical ? g.y : g.x) + c / 2;  // plot metre cell along the wall
+                int inX = vertical ? (rot == 1 ? line : line - 1) : along, inY = vertical ? along : (rot == 0 ? line : line - 1);
+                int outX = vertical ? (rot == 1 ? line - 1 : line) : along, outY = vertical ? along : (rot == 0 ? line - 1 : line);
+                if (!room.Contains(inX, inY) || room.Contains(outX, outY)) return false;
+                foreach (var o in _openings)
+                    if (o.Vertical == vertical && (vertical ? o.X : o.Y) == line && along >= (vertical ? o.Y : o.X) && along < (vertical ? o.Y : o.X) + o.Length)
+                        return false;
+            }
+            return true;
+        }
+
+        /// <summary>
+        /// KI-082: the plot cells (1 m) right behind an item's back edge, and the side of the room that wall is on.
+        /// For a wall item: the cells on the far side of its wall (outside, the hall, or a neighbouring room).
+        /// </summary>
+        public List<(int x, int y)> CellsBehind(Room room, EquipmentDefinition def, int x, int y, int rotation, out PlotSide side)
+        {
+            var r = def.RectAt(x, y, rotation);
+            var g = room.Rect;
+            int rot = ((rotation % 4) + 4) % 4;
+            side = rot == 0 ? PlotSide.South : rot == 1 ? PlotSide.West : rot == 2 ? PlotSide.North : PlotSide.East;
+            var list = new List<(int x, int y)>();
+            bool vertical = rot == 1 || rot == 3;
+            int from = vertical ? r.y : r.x, to = vertical ? r.YMax : r.XMax;
+            for (int c = from; c < to; c++)
+            {
+                int along = (vertical ? g.y : g.x) + c / 2;
+                // the furniture row / column just behind the back edge, in plot metres (floor division: it may be −1)
+                (int, int) cell = rot == 0 ? (along, g.y + FloorHalf(r.y - 1))
+                                : rot == 2 ? (along, g.y + FloorHalf(r.YMax))
+                                : rot == 1 ? (g.x + FloorHalf(r.x - 1), along)
+                                : (g.x + FloorHalf(r.XMax), along);
+                if (!list.Contains(cell)) list.Add(cell);
+            }
+            return list;
+        }
+
+        static int FloorHalf(int cells) => (int)Math.Floor(cells / 2.0);
+
+        /// <summary>Is this plot cell open air (no room, not the hall)?</summary>
+        public bool IsOutside(int x, int y) => RoomAt(x, y) == null && !IsHall(x, y);
+
+        /// <summary>
+        /// KI-082: the free wall spot (any rotation) whose centre is nearest to (<paramref name="gx"/>, <paramref name="gy"/>)
+        /// in the room's 0.5 m grid: wall items slide along the walls while the player drags them. False if none is free.
+        /// </summary>
+        public bool NearestWallSpot(Room room, EquipmentDefinition def, float gx, float gy, int ignoreId, out int x, out int y, out int rotation)
+        {
+            x = y = rotation = 0;
+            if (room == null || def == null) return false;
+            float best = float.MaxValue;
+            var f = room.Furniture;
+            for (int rot = 0; rot < 4; rot++)
+            {
+                var fp = def.FootprintFor(rot);
+                for (int yy = 0; yy + fp.y <= f.Depth; yy++)
+                    for (int xx = 0; xx + fp.x <= f.Width; xx++)
+                    {
+                        float dx = xx + fp.x / 2f - gx, dy = yy + fp.y / 2f - gy, d = dx * dx + dy * dy;
+                        if (d >= best || CheckItem(room, def, xx, yy, rot, ignoreId) != PlacementError.None) continue;
+                        best = d; x = xx; y = yy; rotation = rot;
+                    }
+            }
+            return best < float.MaxValue;
         }
 
         /// <summary>Would this item stand in the 1 m inside one of the room's doors (and so block it)?</summary>
@@ -1125,6 +1220,7 @@ namespace Trainoro.Simulation
                 case PlacementError.OutOfBounds: return "Doesn't fit inside the room";
                 case PlacementError.Blocked: return "Keep 1 m free inside the doors";
                 case PlacementError.Overlaps: return "Overlaps other furniture";
+                case PlacementError.NotOnWall: return "Hangs on a wall: put its back against a wall without a door or window";
                 default: return "Can't go there";
             }
         }
@@ -1209,8 +1305,40 @@ namespace Trainoro.Simulation
                     if (lost > 0)
                         s.Notes.Add($"{lost} café seat{(lost == 1 ? " is" : "s are")} unusable: leave 1 m of free floor beside each side of a table (walls and furniture block it)");
                 }
+                ItemNotes(r, s.Notes); // ROOM-007
                 _status[r.Id] = s;
             }
+        }
+
+        /// <summary>ROOM-007: a note for each kind of club item standing in a room where it does nothing.</summary>
+        void ItemNotes(Room r, List<string> notes)
+        {
+            List<RoomRole> seen = null;
+            foreach (var i in r.Furniture.Items)
+            {
+                var role = i.Definition.roomRole;
+                if (!RoomSettings.ItemWorks(role, out var purposes, out bool hallFloor)) continue;
+                if (!r.HasPurpose || RoomSettings.ItemWorksIn(role, r.Purpose)) continue; // unnamed: the plate problem says it
+                if (seen == null) seen = new List<RoomRole>();
+                if (seen.Contains(role)) continue;
+                seen.Add(role);
+                notes.Add($"{RoleName(role)} does nothing here: it works {WhereItWorks(purposes, hallFloor)}");
+            }
+        }
+
+        /// <summary>"in a café or a reception, or on the hall floor"…</summary>
+        public string WhereItWorks(RoomType[] purposes, bool hallFloor)
+        {
+            if (purposes == null) return "in any room with a name plate" + (hallFloor ? ", or on the hall floor" : "");
+            var names = new List<string>();
+            foreach (var p in purposes)
+            {
+                string n = (Settings.Find(p)?.displayName ?? p.ToString()).ToLowerInvariant();
+                names.Add(("aeiou".IndexOf(n[0]) >= 0 ? "an " : "a ") + n);
+            }
+            string rooms = names.Count == 0 ? "" : "in " + string.Join(" or ", names);
+            if (!hallFloor) return rooms;
+            return rooms.Length == 0 ? "on the hall floor only" : rooms + ", or on the hall floor";
         }
 
         /// <summary>Free floor a café seat needs beside its table, in furniture cells (0.5 m).</summary>
@@ -1262,6 +1390,15 @@ namespace Trainoro.Simulation
                 case RoomRole.OfficeDesk: return withArticle ? "an office desk" : "Office desk";
                 case RoomRole.StorageShelf: return withArticle ? "a storage shelf" : "Storage shelf";
                 case RoomRole.Shower: return withArticle ? "shower stalls" : "Shower stall";
+                case RoomRole.VendingMachine: return withArticle ? "a vending machine" : "Vending machine";
+                case RoomRole.LoungeSeat: return withArticle ? "a lounge sofa" : "Lounge sofa";
+                case RoomRole.TvScreen: return withArticle ? "a TV" : "TV";
+                case RoomRole.Computer: return withArticle ? "a computer" : "Computer";
+                case RoomRole.InfoScreen: return withArticle ? "an info screen" : "Info screen";
+                case RoomRole.ProShop: return withArticle ? "a pro-shop rack" : "Pro-shop rack";
+                case RoomRole.WaterCooler: return withArticle ? "a water cooler" : "Water cooler";
+                case RoomRole.Scoreboard: return withArticle ? "a scoreboard" : "Scoreboard";
+                case RoomRole.UmpireChair: return withArticle ? "an umpire chair" : "Umpire chair";
                 default: return role.ToString();
             }
         }

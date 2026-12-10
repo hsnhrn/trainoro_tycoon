@@ -1,10 +1,33 @@
 # Project Status
-_Last updated: 2026-12-09 (café seat warning KI-081; room name plates outside KI-080; index finger through the bat fixed KI-079; natural bat grip KI-078; hall panel opens only from its button KI-077; EditMode 306/306, Play Mode)_
+_Last updated: 2026-12-10 (wall items only on a wall KI-082; ART-010 club item models integrated; 14 club items with real effects ROOM-007 + ART-010 handoff; café seat warning KI-081; room name plates outside KI-080; index finger through the bat fixed KI-079; natural bat grip KI-078; hall panel opens only from its button KI-077; EditMode 306/306, Play Mode)_
 
 **Phase:** 4 (vertical slice) done → 5 — Production (M7 next)
-**Milestone:** M0 partial · M1–M3b done · M4 done (core loop complete) · ECO-001 done · **M5 — Mobile prototype done** (UI-003 moved later) · STAFF-002 done · HAP-003 done · HAP-005 done · HAP-006 done · **M6 — Vertical slice done 2026-12-02** (visual bar approved on the phone) · **M7 in progress**: SPON-001 sponsors done · SYS-004 league phase A + tournaments done · SPON-002 sponsor market done · CHAR-006 shirt print done · BUILD-004 court add-ons done · SITE-001 sports centre blockout done · ROOM-001 steps 1–3 + ROOM-002 done · ROOM-003 steps 1–4 done · ROOM-004 done · ROOM-006 done
+**Milestone:** M0 partial · M1–M3b done · M4 done (core loop complete) · ECO-001 done · **M5 — Mobile prototype done** (UI-003 moved later) · STAFF-002 done · HAP-003 done · HAP-005 done · HAP-006 done · **M6 — Vertical slice done 2026-12-02** (visual bar approved on the phone) · **M7 in progress**: SPON-001 sponsors done · SYS-004 league phase A + tournaments done · SPON-002 sponsor market done · CHAR-006 shirt print done · BUILD-004 court add-ons done · SITE-001 sports centre blockout done · ROOM-001 steps 1–3 + ROOM-002 done · ROOM-003 steps 1–4 done · ROOM-004 done · ROOM-006 done · ROOM-007 club items done (ART-010 models integrated)
 
 ## Done
+- 2026-12-10 **KI-082 fixed: wall items hang only on a wall.** Not mid-room and not over a door or window; they snap along the walls while dragging. On an outer wall they hide with the wall when the camera cuts it down. Verified: EditMode **313/313** (1 new test), Play Mode on a copy of the user's save (restored, cmp), screenshots with the wall cut and full, 0 errors. Not checked: dragging by hand, the phone.
+- 2026-12-10 **ART-010 club item models reviewed and integrated** (Codex built them, Claude reviewed). The 14 ROOM-007 items use real models in place of the boxes: 18,524 triangles in total, 2 new materials, icons re-rendered.
+  - **Verified:** Play Mode on a copy of the user's save (restored, cmp), with all models placed in the Training Hall. A person stood on the treadmill belt (the new stand-on errand). 0 errors.
+  - **Found:** KI-082 (wall items can be placed where there is no wall), fixed the same day.
+  - **Not checked:** sofa seats in use, draw calls, the phone.
+- 2026-12-09 **14 club items with real effects (ROOM-007, DR-049)** (user: "add more assets like vending machines, furniture, computers, lcd screens etc"; chose real effects, and the groups café & lounge, office & reception tech, gym & hall sport).
+  - **Items:** drinks and snack vending machines, a pro-shop rack (new finance row "Shop & vending"), a lounge sofa, a water cooler, a wall TV (café), a computer workstation (office), an info screen (reception), an LED scoreboard (sponsor money, visitors), an umpire chair (visitors), a treadmill, a rowing machine, a dumbbell rack (gym machines) and a filing cabinet (storage).
+  - **Rules:** each item works only where it belongs; elsewhere the room shows a note saying where it works. Caps stop spamming. All tunables are in `RoomSettings`.
+  - **People:** they stop at vending machines, coolers and racks (rooms and hall floor), sit on sofas, step onto the treadmill (new "stand on" errand), row, and use the dumbbells and the computers.
+  - **Models:** coloured placeholder boxes for now. Real models are handed to Codex as ART-010 (`Handoffs/ART-010_ClubItems.md`).
+  - **Verified:**
+    - EditMode **312/312** (5 new tests: shop income and ledger, where items work and their notes, happiness caps and café TV, visitors and sponsor money, save round trip);
+    - Build Room Kit: 14 prefabs and icons;
+    - **Play Mode on a copy of the user's save** (restored, cmp): 11 items placed by script in the Training Hall (hall floor, reception, gym). The effects read back: visitors ×1.10, $8 sponsor money, about $28 a day of shop takings, lounge +1.5 and water +1 happiness, 4 gym machines. Up to 3 people at the snack spots at once (screenshot: two at the vending machine and cooler on the hall floor). 0 console errors.
+  - **Found and fixed:** a treadmill with its back to a wall had no walk-up point, so side approaches were added. Compiled; **not re-checked in Play Mode**.
+  - **Not checked:**
+    - the gym's new machines in use (no squad visited the gym during the 2-minute window);
+    - a sofa in a room;
+    - the UI text by eye;
+    - draw calls (*estimated:* + up to 4 placeholder materials, merged per room);
+    - the phone;
+    - balance over a season.
+- 2026-12-09 **User phone check:** "phone test is also looking fine for now" (user's own build and test, after the bat / grip / name plate / café seat work). Not measured: fps and draw calls on the phone with side rooms and at the sites are still open.
 - 2026-12-09 **Café seat warning (KI-081).** A café room warns when its tables have seats nobody can reach (less than 1 m of free floor on a side); the café keeps working. Matches the game at Elm Street (2 of 8 seats). **Verified:** EditMode 307/307 (new test), Play Mode on a save copy. **Open question:** income still counts every seat.
 - 2026-12-09 **People use rooms on the side plots (check, no code change).** Home hall: a test café (east plot) and a test gym (south plot), each reached only by its hall door; people sat at the café table and on the gym bench. Site: three people sat in the north-plot café at Elm Street Centre. Play Mode on a copy of the user's save (restored, cmp), 0 errors. Not checked: the phone.
 - 2026-12-09 **Room name plates always outside the room (KI-080)** (user report). Over a hall door the plate is on the hall's wall face; the reception's stands on its entrance canopy, facing the street (`RoomsView.NamePlate`). **Verified:** Play Mode on a save copy (every plate rendered, plus a test room with a hall door), EditMode 306/306. **Not checked:** sites, phone.

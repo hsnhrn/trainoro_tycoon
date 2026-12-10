@@ -226,7 +226,7 @@ namespace Trainoro
                     BuildSides(room, h, built, hp, hOwner, hDoors, hWindows, b.inside, b.closed, full, stub, sideCentre, b.colliders);
                     if (built)
                     {
-                        Furnish(hallRooms, room, rect, hDoors, b.inside, b.colliders, b.changing, b.foyer, root);
+                        Furnish(hallRooms, room, rect, hDoors, b.inside, null, b.colliders, b.changing, b.foyer, root);
                         NamePlate(hallRooms, room, rect, hDoors, b.inside, b.inside, null, root);
                     }
                 }
@@ -324,7 +324,7 @@ namespace Trainoro
                             b.roofs.Quad(Roof, new Vector3(c0.x - w0, y, c0.y - s0), new Vector3(c1.x + e0, y, c0.y - s0),
                                          new Vector3(c1.x + e0, y, c1.y + n0), new Vector3(c0.x - w0, y, c1.y + n0), Vector3.up);
                         }
-                    Furnish(rooms, room, rect, doors, b.inside, b.colliders, b.changing, b.foyer, b.root);
+                    Furnish(rooms, room, rect, doors, b.inside, full, b.colliders, b.changing, b.foyer, b.root);
                     NamePlate(rooms, room, rect, doors, b.inside, b.closed, b.closedTexts, b.root);
                 }
                 index++;
@@ -997,7 +997,8 @@ namespace Trainoro
         /// material; colliders for solid items; people's markers from the furniture of a room that works; the canopy over
         /// each street door.
         /// </summary>
-        void Furnish(RoomLayout rooms, Room room, Rect rect, List<RoomDoor> doors, RoomMeshes inside, Transform colliders, Transform changing, Transform foyer, Transform root)
+        void Furnish(RoomLayout rooms, Room room, Rect rect, List<RoomDoor> doors, RoomMeshes inside, Dictionary<PlotSide, RoomMeshes> full,
+                     Transform colliders, Transform changing, Transform foyer, Transform root)
         {
             var origin = _origin + new Vector2(room.Rect.x, room.Rect.y); // the room's own grid (not stretched to the hall's walls)
             bool works = rooms.Status(room).Works;
@@ -1013,7 +1014,16 @@ namespace Trainoro
                     var inst = Instantiate(def.prefab, transform);
                     inst.transform.localPosition = c;
                     inst.transform.localRotation = rot;
-                    if (inside.AddInstance(inst, transform)) { inst.SetActive(false); Destroy(inst); }
+                    // KI-082: a screen or board on an outer wall goes with that wall's full height (hidden with it when the
+                    // cutaway drops the wall to a stub), not floating over the stub.
+                    var meshes = inside;
+                    if (def.onWall && full != null)
+                    {
+                        var behind = rooms.CellsBehind(room, def, item.X, item.Y, item.Rotation, out var wallSide);
+                        foreach (var back in behind)
+                            if (rooms.IsOutside(back.x, back.y) && full.TryGetValue(wallSide, out var outer)) { meshes = outer; break; }
+                    }
+                    if (meshes.AddInstance(inst, transform)) { inst.SetActive(false); Destroy(inst); }
                     else { inst.name = $"{def.id}_{item.Id}"; inst.transform.SetParent(root, true); } // meshes not readable: keep it
                 }
                 // People walk onto mats and into shower stalls (ROOM-006): no collider for those.
@@ -1097,6 +1107,13 @@ namespace Trainoro
                         Visit("Gym_Seat", c - front * 0.25f + Vector3.up * BikeSeatLift, front,
                             c + along * (halfW + gap) - front * 0.25f, c - along * (halfW + gap) - front * 0.25f, c - front * (halfD + gap));
                     else if (def.id == "room.gymmat") Visit("Gym", c, front, c);
+                    else if (def.id == "room.treadmill") // ROOM-007: on the belt facing the console, stepped on from behind or a side (back to a wall)
+                        Visit("Gym_On", c - front * 0.1f + Vector3.up * TreadmillBelt, front, c - front * (halfD + gap),
+                            c + along * (halfW + gap) - front * 0.1f, c - along * (halfW + gap) - front * 0.1f);
+                    else if (def.id == "room.rower") // seat towards the back end, facing the flywheel (+X), climbed on from the side
+                        Visit("Gym_Seat", c - along * 0.45f, along, c - along * 0.45f + front * (halfD + gap), c - along * 0.45f - front * (halfD + gap));
+                    else if (def.id == "room.dumbbells") // standing in front of the rack
+                        Visit("Gym", c + front * (halfD + 0.4f), -front, c + front * (halfD + 0.4f));
                     else // weight bench: either side, else either end (a bench beside a bench or a wall still gets used)
                         Visit("Gym_Seat", c + front * 0.2f, front,
                             c + along * (halfW + gap) + front * 0.2f, c - along * (halfW + gap) + front * 0.2f,
@@ -1106,17 +1123,32 @@ namespace Trainoro
                     Visit("Physio_Seat", c + front * 0.15f, front, c + front * (halfD + gap),
                         c + along * (halfW + gap) + front * 0.15f, c - along * (halfW + gap) + front * 0.15f);
                     break;
+                case RoomRole.Computer when room.Purpose == RoomType.Office: // ROOM-007: like a desk
                 case RoomRole.OfficeDesk when room.Purpose == RoomType.Office:
                     Visit("Office_Seat", c + front * 0.25f, -front, c + front * (halfD + gap));
                     break;
                 case RoomRole.Shower when room.Purpose == RoomType.Showers || room.Purpose == RoomType.Changing:
                     Visit("Shower", c, -front, c);
                     break;
+                // ROOM-007: vending machines, water coolers and pro-shop racks: stand in front; sofas: three seats.
+                case RoomRole.VendingMachine:
+                case RoomRole.WaterCooler:
+                case RoomRole.ProShop:
+                    if (!RoomSettings.ItemWorksIn(def.roomRole, room.Purpose)) break;
+                    Visit("Snack", c + front * (halfD + 0.45f), -front, c + front * (halfD + 0.45f));
+                    break;
+                case RoomRole.LoungeSeat when RoomSettings.ItemWorksIn(RoomRole.LoungeSeat, room.Purpose):
+                    foreach (var off in new[] { -0.6f, 0f, 0.6f })
+                        Visit("Lounge_Seat", c + front * def.seatForward + along * off, front, c + front * (halfD + gap) + along * off);
+                    break;
             }
         }
 
         /// <summary>ART-007 bike saddle (0.85 m) minus the ~0.45 m seat the sitting pose is made for.</summary>
         const float BikeSeatLift = 0.40f;
+
+        /// <summary>ROOM-007 treadmill: height of the belt people stand on.</summary>
+        const float TreadmillBelt = 0.26f;
 
         /// <summary>Marks a visit spot with its walk-up points ("Approach", "Approach_1"…) in order of preference; people
         /// use the first one they can reach.</summary>

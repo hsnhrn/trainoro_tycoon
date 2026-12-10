@@ -31,6 +31,7 @@ Status values: `Ready` · `In progress (Codex)` · `Done (Codex), awaiting Claud
 | [ART-007](ART-007_RoomFurniture.md) | Room furniture: café counter, café table + 4 chairs, exercise bike, weight bench, gym mat, treatment bed, office desk + chair, storage shelf, shower stall (ROOM-006, replaces grey placeholders) | Integrated 2026-12-09 |
 | [ART-009](ART-009_TableTennisBat.md) | Real table tennis bat held by the players (red/black rubber, wooden flared handle), replaces the grey two-box bat | Integrated 2026-12-09 |
 | [ART-006](ART-006_LocalitySites.md) | Locality sites: tileable façade / roof / floor textures for the 5 hall themes, landscape textures (brick, render, window bands, glass towers, fields), terraced houses, shops, detached house, farmhouse, barn, roof units, planter, fence (LOC-001 phase B) | Integrated 2026-12-09 |
+| [ART-010](ART-010_ClubItems.md) | Club items: drinks + snack vending machines, lounge sofa, wall TV, computer workstation, info screen, filing cabinet, pro-shop rack, treadmill, rowing machine, dumbbell rack, water cooler, LED scoreboard, umpire chair (ROOM-007, replaces placeholders) | Integrated 2026-12-10 |
 
 ## Template
 ```markdown

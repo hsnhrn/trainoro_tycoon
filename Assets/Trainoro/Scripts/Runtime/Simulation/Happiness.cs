@@ -105,6 +105,10 @@ namespace Trainoro.Simulation
         public float cafeBonus;
         public int showers, showersNeeded;
         public float showerBonus;
+        /// <summary>ROOM-007: lounge sofas, water coolers and a café TV (counted sofas/coolers and their points).</summary>
+        public int loungeSofas, waterCoolers;
+        public bool cafeTv;
+        public float loungeBonus, waterBonus, tvBonus;
     }
 
     public enum HappinessCause { None, Price, Space, Separators, Comfort, Condition, VisitPrice, CourtTime, Changing }
@@ -290,6 +294,18 @@ namespace Trainoro.Simulation
             float share = b.showersNeeded <= 0 ? (b.showers > 0 ? 1f : 0f) : Mathf.Clamp01(b.showers / (float)b.showersNeeded);
             b.showerBonus = share * Mathf.Max(0f, r.showerHappiness);
             b.memberTarget = Mathf.Clamp(b.memberTarget + b.cafeBonus + b.showerBonus, 0f, 100f);
+        }
+
+        /// <summary>ROOM-007: lounge sofas and water coolers add points each, up to their caps; a TV in a working café adds its points.</summary>
+        public static void ApplyItemBonuses(ref HappinessBreakdown b, int sofas, int coolers, bool cafeTv, RoomSettings r)
+        {
+            b.loungeSofas = Math.Min(Math.Max(0, sofas), Math.Max(0, r.loungeMaxCounted));
+            b.waterCoolers = Math.Min(Math.Max(0, coolers), Math.Max(0, r.waterMaxCounted));
+            b.cafeTv = cafeTv;
+            b.loungeBonus = b.loungeSofas * Mathf.Max(0f, r.loungeHappiness);
+            b.waterBonus = b.waterCoolers * Mathf.Max(0f, r.waterHappiness);
+            b.tvBonus = cafeTv ? Mathf.Max(0f, r.tvHappiness) : 0f;
+            b.memberTarget = Mathf.Clamp(b.memberTarget + b.loungeBonus + b.waterBonus + b.tvBonus, 0f, 100f);
         }
 
         // ---------------------------------------------------------------- Crowding (HAP-006)

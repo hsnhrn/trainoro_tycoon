@@ -3,7 +3,7 @@ using System.Collections.Generic;
 
 namespace Trainoro.Simulation
 {
-    public enum PlacementError { None, OutOfBounds, Blocked, Overlaps, InPlayZone, UnknownItem }
+    public enum PlacementError { None, OutOfBounds, Blocked, Overlaps, InPlayZone, UnknownItem, NotOnWall }
 
     /// <summary>How much free space a table has. None = too cramped (cannot be placed).</summary>
     public enum SpaceTier { None = 0, Small = 1, Medium = 2, Optimal = 3 }
@@ -201,6 +201,7 @@ namespace Trainoro.Simulation
                 case PlacementError.Blocked: return "In the way: keep the entrance, door fronts and rooms clear";
                 case PlacementError.Overlaps: return "Overlaps another item";
                 case PlacementError.InPlayZone: return "Too cramped: tables need at least their small play zone free";
+                case PlacementError.NotOnWall: return "Hangs on a wall: put its back against a wall without a door or window";
                 default: return "Item not found";
             }
         }

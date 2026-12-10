@@ -53,6 +53,8 @@ namespace Trainoro
                 var fp = def.FootprintFor(_rot);
                 _itemX = Mathf.Max(0, (_selected.Furniture.Width - fp.x) / 2);
                 _itemY = Mathf.Max(0, (_selected.Furniture.Depth - fp.y) / 2);
+                if (def.onWall && LayoutFor(_selected).NearestWallSpot(_selected, def, _selected.Furniture.Width / 2f, _selected.Furniture.Depth / 2f, 0, out int wx, out int wy, out int wr))
+                { _itemX = wx; _itemY = wy; _rot = wr; } // KI-082: start on the nearest free wall
                 _hasItemSpot = true;
                 FocusRoom(_selected);
             }

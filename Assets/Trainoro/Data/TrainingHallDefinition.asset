@@ -215,8 +215,9 @@ MonoBehaviour:
       capacityRole: 11
     - type: 3
       displayName: Gym
-      description: 'Needs gym machines (exercise bike, weight bench, mat). Players
-        warm up here: training quality +2 % per machine, up to +10 %.'
+      description: 'Needs gym machines (exercise bike, weight bench, mat, treadmill,
+        rowing machine, dumbbells). Players warm up here: training quality +2 % per
+        machine, up to +10 %.'
       minSide: 3
       minArea: 9
       maxCount: 0
@@ -324,6 +325,26 @@ MonoBehaviour:
     storageWearFactor: 0.9
     showerPeakShare: 0.15
     showerHappiness: 8
+    vendingBuyersPerMachine: 15
+    vendingShare: 0.15
+    vendingSpend: 2
+    vendingUpkeep: 1
+    shopBuyersPerRack: 8
+    shopShare: 0.05
+    shopSpend: 6
+    shopUpkeep: 2
+    loungeHappiness: 1.5
+    loungeMaxCounted: 3
+    waterHappiness: 1
+    waterMaxCounted: 2
+    tvCafeBoost: 0.1
+    tvHappiness: 1
+    computerOfficeBoost: 0.25
+    computerMaxCounted: 2
+    infoScreenVisitorBoost: 0.05
+    scoreboardSponsorPerDay: 8
+    scoreboardVisitorBoost: 0.03
+    umpireVisitorBoost: 0.02
     furniture:
     - {fileID: 11400000, guid: 93be01d7d13e99b51abc8a10656e72aa, type: 2}
     - {fileID: 11400000, guid: 52bcbd050c00c953785fe1a9e118d327, type: 2}
@@ -343,6 +364,20 @@ MonoBehaviour:
     - {fileID: 11400000, guid: c6fdc91d386ba2b26b781697e270727a, type: 2}
     - {fileID: 11400000, guid: 083c8d71024bf19ec851e863a525721f, type: 2}
     - {fileID: 11400000, guid: 6fe2b05ba34a9ccee8ddfed73894e816, type: 2}
+    - {fileID: 11400000, guid: 5ba3e756d05a88ce0ab7f22fb5682563, type: 2}
+    - {fileID: 11400000, guid: ce1bca225d0efcabe8c90047409a666e, type: 2}
+    - {fileID: 11400000, guid: 0ffd24f560a00dd3486185950e2b4f5e, type: 2}
+    - {fileID: 11400000, guid: 997e03fd8e14c145ca2a328c0dd60078, type: 2}
+    - {fileID: 11400000, guid: c8fd6bcf08917fc50a3148ff5d1f1cea, type: 2}
+    - {fileID: 11400000, guid: baf9afcc5a104f12499a9db7ce84f367, type: 2}
+    - {fileID: 11400000, guid: 66284e458a3a85e96b91f8471755f484, type: 2}
+    - {fileID: 11400000, guid: 9ff5d1f1447d951b9becc785179b4363, type: 2}
+    - {fileID: 11400000, guid: 886f7f824afd6c47fb251098193685a4, type: 2}
+    - {fileID: 11400000, guid: 461f0fa29a542ec68a1b1e0afd26dc94, type: 2}
+    - {fileID: 11400000, guid: 0e2e863720f63357782f5f0c2353c60f, type: 2}
+    - {fileID: 11400000, guid: 6b2e1fa626870a18ba5dcc130bc92319, type: 2}
+    - {fileID: 11400000, guid: 3fecf46c7f6704048a6ecdcecdc49acb, type: 2}
+    - {fileID: 11400000, guid: a58388f617cdf5e559dc5abd6cfd6f54, type: 2}
     floors:
     - name: Concrete
       pricePerM2: 0

@@ -146,6 +146,9 @@ namespace Trainoro
             var f = _selected.Furniture;
             _itemX = Mathf.Clamp(Mathf.RoundToInt(g.x - fp.x / 2f), 0, Mathf.Max(0, f.Width - fp.x));
             _itemY = Mathf.Clamp(Mathf.RoundToInt(g.y - fp.y / 2f), 0, Mathf.Max(0, f.Depth - fp.y));
+            // KI-082: wall items slide along the walls, turned to face into the room.
+            if (_pick.onWall && LayoutFor(_selected).NearestWallSpot(_selected, _pick, g.x, g.y, _movingItem && _selItem != null ? _selItem.Id : 0, out int wx, out int wy, out int wr))
+            { _itemX = wx; _itemY = wy; _rot = wr; }
             _hasItemSpot = true;
         }
 
@@ -630,6 +633,9 @@ namespace Trainoro
             var def = rules.Find(purpose);
             if (def == null || def.shell) return false;
             if (d.roomRole == RoomRole.None) return false;
+            // ROOM-007: a club item made for this kind of room (vending machines and coolers fit anywhere: not singled out).
+            if (RoomSettings.ItemWorks(d.roomRole, out var purposes, out _) && purposes != null && purposes.Length > 0)
+                return RoomSettings.ItemWorksIn(d.roomRole, purpose);
             return d.roomRole == def.requiredRole || d.roomRole == def.capacityRole
                    || purpose == RoomType.Changing && (d.roomRole == RoomRole.Shower || d.roomRole == RoomRole.Bench);
         }
@@ -648,6 +654,7 @@ namespace Trainoro
                 case RoomRole.OfficeDesk: return $" · {d.roomUnits} desk";
                 case RoomRole.StorageShelf: return $" · {d.roomUnits} shelf";
                 case RoomRole.Shower: return $" · {d.roomUnits} shower";
+                case RoomRole.LoungeSeat: return $" · {d.roomUnits} seats";
                 default: return $" · {d.roomUnits} places";
             }
         }

@@ -906,6 +906,175 @@ namespace Trainoro.Tests
             Assert.AreEqual(f.LastDayCafeGuests * Settings.cafeSpendPerGuest, sim.Ledger.Finance.LastDay.Get(FinanceCategory.Cafe));
         }
 
+        // ---------------------------------------------------------------- ROOM-007: club items
+
+        void PlaceIn(FacilityState f, RoomLayout rooms, Room room, EquipmentDefinition def, ClubSimulation sim)
+        {
+            var spot = FreeSpot(rooms, room, def);
+            Assert.IsTrue(f.TryPlaceRoomItem(room.Id, def, spot.x, spot.y, spot.rot, sim.Ledger, out _, out string why), why);
+        }
+
+        /// <summary>Buys an item for the hall floor at the first free cell.</summary>
+        static void BuyOnFloor(FacilityState f, EquipmentDefinition def, ClubSimulation sim)
+        {
+            for (int y = 0; y < f.Layout.Depth; y++)
+                for (int x = 0; x < f.Layout.Width; x++)
+                    if (f.Layout.Check(def, x, y, 0) == PlacementError.None)
+                    {
+                        Assert.IsTrue(f.TryBuy(def, x, y, 0, sim.Ledger, out _, out string why), why);
+                        return;
+                    }
+            Assert.Fail($"no floor space for {def.id}");
+        }
+
+        [Test]
+        public void WallItems_HangOnlyOnAWall_NotOverADoor_AndSnapToTheNearestWall()
+        {
+            var f = HallWithFloor();
+            var sim = Sim(f);
+            var room = ReachableHallRoom(f, sim); // 4 × 4 m at (8, 6), hall door in its south wall at x 9–10
+            var rooms = f.HallRooms;
+            var tv = _data.Tv; // 3 × 1 cells
+            Assert.AreEqual(PlacementError.NotOnWall, rooms.CheckItem(room, tv, 2, 3, 0), "in the middle of the room");
+            Assert.AreEqual(PlacementError.NotOnWall, rooms.CheckItem(room, tv, 2, 0, 0), "on the south wall, over the hall door");
+            Assert.AreEqual(PlacementError.NotOnWall, rooms.CheckItem(room, tv, 0, 7, 0), "on the north wall but facing it");
+            Assert.AreEqual(PlacementError.None, rooms.CheckItem(room, tv, 0, 7, 2), "north wall, facing into the room");
+            var behind = rooms.CellsBehind(room, tv, 0, 7, 2, out var wallSide);
+            Assert.AreEqual(PlotSide.North, wallSide);
+            CollectionAssert.AreEqual(new[] { (8, 10), (9, 10) }, behind, "the metre cells north of the room's north wall");
+            behind = rooms.CellsBehind(room, tv, 0, 0, 1, out wallSide);
+            Assert.AreEqual(PlotSide.West, wallSide);
+            CollectionAssert.AreEqual(new[] { (7, 6), (7, 7) }, behind, "west of the west wall");
+            Assert.AreEqual(PlacementError.None, rooms.CheckItem(room, tv, 0, 0, 1), "west wall (turned), facing east");
+            Assert.AreEqual(PlacementError.None, rooms.CheckItem(room, tv, 7, 4, 3), "east wall, facing west");
+            Assert.AreEqual(PlacementError.NotOnWall, rooms.CheckItem(room, tv, 6, 4, 3), "half a metre off the east wall");
+            Assert.IsFalse(f.TryPlaceRoomItem(room.Id, tv, 2, 3, 0, sim.Ledger, out _, out string why));
+            StringAssert.Contains("wall", why);
+
+            Assert.IsTrue(rooms.NearestWallSpot(room, tv, 4f, 6.5f, 0, out int x, out int y, out int rot));
+            Assert.AreEqual(PlacementError.None, rooms.CheckItem(room, tv, x, y, rot));
+            Assert.AreEqual(2, rot, "near the north wall: on it, facing south");
+            Assert.IsTrue(f.TryPlaceRoomItem(room.Id, tv, x, y, rot, sim.Ledger, out _, out why), why);
+        }
+
+        [Test]
+        public void Vending_And_ProShop_EarnShopIncome_InRooms_AndOnTheHallFloor()
+        {
+            var f = HallWithFloor();
+            var sim = Sim(f);
+            var reception = Of(f, RoomType.Reception);
+            Assert.AreEqual(0, f.ShopIncome(100, 0), "nothing to sell yet");
+            PlaceIn(f, f.Rooms, reception, _data.Vending, sim);
+            Assert.AreEqual(1, f.WorkingItems(RoomRole.VendingMachine), "a vending machine works in any working room");
+            Assert.AreEqual(15, f.VendingBuyers(200, 0), "up to 15 buyers a machine");
+            Assert.AreEqual(3, f.VendingBuyers(20, 0), "15 % of 20 people");
+            BuyOnFloor(f, _data.Vending, sim);
+            Assert.AreEqual(2, f.WorkingItems(RoomRole.VendingMachine), "…and on the hall floor");
+            Assert.AreEqual(30, f.VendingBuyers(1000, 0));
+
+            int upkeep = f.RoomUpkeep;
+            PlaceIn(f, f.Rooms, reception, _data.ProShop, sim);
+            Assert.AreEqual(1, f.WorkingItems(RoomRole.ProShop));
+            Assert.AreEqual(8, f.ShopBuyers(1000, 0), "up to 8 buyers a rack");
+            Assert.AreEqual(upkeep + 2, f.RoomUpkeep, "$2 a rack");
+            Assert.AreEqual(30 * 2 + 8 * 6, f.ShopIncome(1000, 0));
+
+            sim.AdvanceDay();
+            Assert.Greater(f.LastDayShopIncome, 0);
+            Assert.AreEqual(f.LastDayShopIncome, sim.Ledger.Finance.LastDay.Get(FinanceCategory.Shop));
+            Assert.AreEqual("Shop & vending", FinanceHistory.Label(FinanceCategory.Shop));
+        }
+
+        [Test]
+        public void ClubItems_WorkOnlyWhereTheyBelong_AndSayWhere()
+        {
+            var f = HallWithFloor();
+            var sim = Sim(f);
+            var reception = Of(f, RoomType.Reception);
+            PlaceIn(f, f.Rooms, reception, _data.Computer, sim);
+            Assert.AreEqual(0, f.WorkingItems(RoomRole.Computer), "a computer only works in an office");
+            string notes = string.Join("; ", f.Rooms.Status(reception).Notes);
+            StringAssert.Contains("Computer does nothing here: it works in an office", notes);
+            Assert.IsTrue(f.Rooms.Status(reception).Works, "a misplaced item doesn't stop the room working");
+
+            var room = ReachableHallRoom(f, sim);
+            Label(f, room, RoomType.Office, _data.OfficeDesk, sim);
+            PlaceIn(f, f.HallRooms, room, _data.Computer, sim);
+            Assert.AreEqual(1, f.WorkingItems(RoomRole.Computer));
+            Assert.AreEqual(1.25f, f.OfficeComputerFactor, 1e-4f);
+            Assert.IsEmpty(f.HallRooms.Status(room).Notes);
+            sim.AdvanceDay();
+            Assert.IsTrue(sim.Club.HasOffice);
+
+            // Hall-floor-only items say so in a room; on the floor they count.
+            PlaceIn(f, f.HallRooms, room, _data.Umpire, sim);
+            StringAssert.Contains("on the hall floor only", string.Join("; ", f.HallRooms.Status(room).Notes));
+            Assert.AreEqual(0, f.WorkingItems(RoomRole.UmpireChair));
+        }
+
+        [Test]
+        public void Sofas_Coolers_AndACafeTv_AddHappiness_UpToTheirCaps()
+        {
+            var f = HallWithFloor();
+            var sim = Sim(f);
+            for (int i = 0; i < 4; i++) BuyOnFloor(f, _data.Sofa, sim);
+            BuyOnFloor(f, _data.Cooler, sim);
+            var b = f.EvaluateHappiness();
+            Assert.AreEqual(3, b.loungeSofas, "only 3 sofas count");
+            Assert.AreEqual(3 * Settings.loungeHappiness, b.loungeBonus, 1e-4f);
+            Assert.AreEqual(1, b.waterCoolers);
+            Assert.AreEqual(Settings.waterHappiness, b.waterBonus, 1e-4f);
+
+            // A TV only counts in a working café, and brings more guests.
+            var room = ReachableHallRoom(f, sim);
+            Label(f, room, RoomType.Cafe, _data.CafeCounter, sim);
+            PlaceIn(f, f.HallRooms, room, _data.CafeTable, sim);
+            Assert.AreEqual(12, f.CafeGuests(40, 0), "30 % of 40");
+            PlaceIn(f, f.HallRooms, room, _data.Tv, sim);
+            Assert.IsTrue(f.CafeTv);
+            Assert.AreEqual(13, f.CafeGuests(40, 0), "+10 %: 33 % of 40");
+            Assert.AreEqual(Settings.tvHappiness, f.EvaluateHappiness().tvBonus, 1e-4f);
+        }
+
+        [Test]
+        public void InfoScreen_Scoreboard_UmpireChairs_BringVisitors_AndSponsorMoney()
+        {
+            var f = HallWithFloor(); // 3 tables
+            var sim = Sim(f);
+            Assert.AreEqual(1f, f.ItemVisitorFactor);
+            PlaceIn(f, f.Rooms, Of(f, RoomType.Reception), _data.InfoScreen, sim);
+            Assert.AreEqual(1.05f, f.ItemVisitorFactor, 1e-4f, "info screen in the reception");
+            BuyOnFloor(f, _data.Scoreboard, sim);
+            BuyOnFloor(f, _data.Scoreboard, sim);
+            Assert.AreEqual(1.08f, f.ItemVisitorFactor, 1e-4f, "one scoreboard counts");
+            Assert.AreEqual(Settings.scoreboardSponsorPerDay, f.ScoreboardSponsor);
+            for (int i = 0; i < 5; i++) BuyOnFloor(f, _data.Umpire, sim);
+            Assert.AreEqual(1.08f + 3 * 0.02f, f.ItemVisitorFactor, 1e-4f, "one umpire chair per table");
+
+            sim.AdvanceDay();
+            Assert.GreaterOrEqual(sim.Ledger.Finance.LastDay.Get(FinanceCategory.Sponsors), Settings.scoreboardSponsorPerDay);
+        }
+
+        [Test]
+        public void ClubItems_SurviveSaveAndLoad()
+        {
+            var f = HallWithFloor();
+            var sim = Sim(f);
+            PlaceIn(f, f.Rooms, Of(f, RoomType.Reception), _data.ProShop, sim);
+            BuyOnFloor(f, _data.Vending, sim);
+            sim.AdvanceDay();
+            int shop = sim.Ledger.Finance.LastDay.Get(FinanceCategory.Shop);
+            Assert.Greater(shop, 0);
+            Assert.IsTrue(SaveService.TryFromJson(SaveService.ToJson(sim.CreateSaveData()), out var data, out string error), error);
+            var g = HallWithFloor();
+            var copySim = new ClubSimulation(0, _data.Find, new ClubSettings(), 5u);
+            copySim.AddFacility(g);
+            copySim.Restore(data);
+            Assert.AreEqual(1, g.WorkingItems(RoomRole.ProShop));
+            Assert.AreEqual(1, g.WorkingItems(RoomRole.VendingMachine));
+            Assert.AreEqual(shop, copySim.Ledger.Finance.LastDay.Get(FinanceCategory.Shop), "the shop line in the finance history");
+        }
+
         [Test]
         public void Cafe_TableAgainstAWall_LosesSeats_WarnsButStillWorks()
         {

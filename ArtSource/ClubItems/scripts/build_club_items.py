@@ -1,0 +1,533 @@
+"""Build ART-010 from the MODELS spec.
+
+Run Blender -b -t 2 --python-exit-code 1 -P scripts/build_club_items.py.
+Use -- --qa-only for an in-memory geometry check without writing the blend or FBXs.
+Modelling coordinates below are (x, depth from the back, height), in metres.
+"""
+import math
+import sys
+import json
+from pathlib import Path
+
+import bpy
+import bmesh
+from mathutils import Matrix, Vector
+
+ROOT = Path(__file__).resolve().parents[1]
+sys.dont_write_bytecode = True
+sys.path.insert(0, str(ROOT.parent / 'RoomFurniture/scripts'))
+from build_furniture import Furniture, COLORS, qa_check, export_asset, run_and_exit
+
+METAL, WOOD, RUBBER, WHITE = 'Metal', 'Wood', 'Rubber', 'White'
+FABRIC, SCREEN, GLASS = 'LoungeFabric', 'Screen', 'Glass'
+GYM, RED, BLUE = 'GymMat', 'Accent', 'Water'
+
+
+def xyz(point):
+    x, depth, height = point
+    return Vector((x, -depth, height))
+
+
+class Item(Furniture):
+    def block(self, mat, x, d, z, w, length, h, bevel=0, mark=None):
+        bm = self.bm(mat)
+        start = len(bm.verts)
+        bevel = min(bevel, min(w,length,h)*.40)
+        self.box(mat, xyz((x, d, z)), (w, length, h), bevel=bevel)
+        if mark:
+            self.measure(mark, list(bm.verts)[start:])
+
+    def cushion(self, mat, x, d, top, w, length, h, radius, mark=None):
+        self.pad(mat, x, -d, top, w, length, h, radius, mark=mark)
+
+    def bar(self, mat, a, end, r, segments=8, mark=None):
+        bm = self.bm(mat)
+        start = len(bm.verts)
+        self.tube(mat, xyz(a), xyz(end), r, n=segments)
+        if mark:
+            self.measure(mark, list(bm.verts)[start:])
+
+    def beam(self, mat, a, end, width, thickness, mark=None):
+        bm = self.bm(mat)
+        start = len(bm.verts)
+        a, end = xyz(a), xyz(end)
+        axis = end-a
+        tr = Matrix.Translation((a+end)/2) @ axis.to_track_quat('Z','Y').to_matrix().to_4x4()
+        self.box(mat, (0,0,0), (width,thickness,axis.length), tr)
+        if mark:
+            self.measure(mark, list(bm.verts)[start:])
+
+    def measure(self, name, verts):
+        low, high = [[round(fn(v.co[i] for v in verts), 5) for i in range(3)] for fn in (min,max)]
+        self.landmarks[name] = dict(bounds_xyz=[low,high],
+            centre_x_depth_top=[round((low[0]+high[0])/2,5), round(-(low[1]+high[1])/2,5), high[2]])
+
+    def profile(self, mat, x, d, sections, segments=12):
+        """Close a lathed shape from a sequence of (height, radius) rings."""
+        rings = [[xyz((x+r*math.cos(2*math.pi*i/segments),
+                       d-r*math.sin(2*math.pi*i/segments), z))
+                  for i in range(segments)] for z,r in sections]
+        self.loft(mat, rings)
+
+    def loft(self, mat, rings):
+        bm = self.bm(mat)
+        rings = [[bm.verts.new(p) for p in ring] for ring in rings]
+        bm.faces.new(rings[0][::-1])
+        for low, high in zip(rings, rings[1:]):
+            for i in range(len(low)):
+                j = (i+1) % len(low)
+                bm.faces.new([low[i],low[j],high[j],high[i]])
+        bm.faces.new(rings[-1])
+        return rings
+
+    def coil(self, mat, x, d, z, radius):
+        """Two turns of vending spiral with a triangular wire section."""
+        rings = []
+        steps = 12
+        for i in range(steps+1):
+            t = i/steps
+            a = 4*math.pi*t
+            rings.append([xyz((x+(radius+.004*math.cos(k))*math.sin(a),
+                               d+.215*t+.004*math.sin(k),
+                               z-(radius+.004*math.cos(k))*math.cos(a)))
+                          for k in (0,2*math.pi/3,4*math.pi/3)])
+        self.loft(mat, rings)
+
+    def finish(self):
+        for bm in self.bms.values():
+            bmesh.ops.recalc_face_normals(bm, faces=list(bm.faces))
+        return super().finish()
+
+
+def vending(b, drinks):
+    body, liner = (RED,RUBBER) if drinks else (RUBBER,METAL)
+    # Full depth around the window, with a real recessed merchandise bay.
+    b.block(body,0,.063,.925,.9,.126,1.85,.017)
+    for x,w in [(-.409,.078),(.382,.132)]:
+        b.block(body,x,.447,.922,w,.666,1.844,.010)
+    b.block(body,-.041,.447,1.777,.734,.651,.125,.013)
+    b.block(body,-.041,.449,.257,.734,.636,.501,.014)
+    b.block(liner,-.067,.334,1.112,.627,.429,1.231,.008)
+    # The frame surrounds a closed pane with an opaque recessed back behind it.
+    b.block(liner,-.401,.764,1.111,.031,.057,1.229)
+    b.block(liner,.285,.764,1.111,.084,.057,1.229)
+    for z in (.508,1.71):
+        b.block(liner,-.071,.761,z,.640,.063,.037)
+    b.block(GLASS,-.071,.766,1.111,.640,.010,1.180)
+    for row in range(4):
+        z=.584+.282*row
+        b.block(liner,-.07,.651,z-.015,.616,.247,.037,.005)
+        if drinks:
+            for i in range(5):
+                x=-.315+.120*i
+                if row in (0,2):
+                    b.profile(WHITE if (i+row)%3==0 else RED,x,.688,[
+                        (z,.033),(z+.120,.036),(z+.149,.016),(z+.179,.015),
+                        (z+.184,.019),(z+.205,.019)],6)
+                else:
+                    b.profile(WHITE if i%2 else RED,x,.685,[
+                        (z,.031),(z+.008,.036),(z+.100,.036),(z+.109,.030)],6)
+        else:
+            for i in range(3):
+                x=-.279+.207*i
+                b.coil(METAL,x,.526,z+.045,.045)
+                mat = WHITE if (i+row)%3!=0 else RUBBER
+                b.block(mat,x,.664,z+.059,.086,.033,.117,.008)
+    trim = WHITE
+    b.block(liner,.344,.781,1.269,.093,.027,.419,.011)
+    b.block(trim,.344,.793,1.399,.064,.012,.048,.004)
+    for col in range(3):
+        for row in range(4):
+            b.block(trim,.322+col*.022,.794,1.319-row*.029,.013,.012,.015)
+    b.block(trim,.344,.791,1.126,.057,.010,.030,.004)
+    b.block(liner,.344,.7955,1.126,.031,.009,.006)
+    b.block(liner,-.049,.766,.283,.555,.050,.230,.025)
+    b.block(body,-.049,.785,.293,.471,.016,.147,.006)
+    b.block(trim,-.049,.794,.239,.23,.012,.012)
+    b.landmarks['user_offset_from_front_m'] = .45
+
+
+def sofa(b):
+    for x in (-.852,.852):
+        for d in (.129,.768):
+            b.block(METAL,x,d,.063,.09,.11,.126,.008)
+    b.cushion(FABRIC,0,.446,.350,1.94,.885,.234,.071)
+    b.cushion(FABRIC,0,.103,.85,1.96,.206,.604,.064)
+    for x in (-.938,.938):
+        b.cushion(FABRIC,x,.488,.643,.124,.813,.402,.049)
+    for i,x in enumerate((-.6,0,.6),1):
+        b.cushion(FABRIC,x,.544,.45,.582,.712,.118,.053,mark=f'seat_{i}')
+        tr=Matrix.Translation(xyz((x,.161,.617))) @ Matrix.Rotation(.15,4,'X')
+        b.box(FABRIC,(0,0,0),(.572,.150,.428),tr,bevel=.043)
+
+
+def wall_display(b, width, depth, height, centre, portrait=False):
+    b.block(METAL,0,.010,centre,width*.45,.020,height*.5,.005)
+    b.block(RUBBER,0,depth*.53,centre,width,depth*.70,height,.011)
+    b.block(SCREEN,0,depth-.008,centre,width-.029,.016,height-.030,.004,mark='screen')
+    if portrait:
+        for i,w in enumerate((.343,.273,.365,.309,.218)):
+            b.block(GYM,(-.405+w)/2,depth+.003,centre+.137-i*.117,w,.008,.052,.003)
+        b.block(METAL,0,depth+.003,centre+.337,.427,.008,.109,.003)
+    else:
+        b.block(METAL,.542,depth-.002,centre-height/2+.011,.041,.009,.010,.002)
+
+
+def computer(b):
+    b.cushion(WOOD,0,.325,.74,1.2,.65,.043,.024,mark='desktop')
+    for x in (-.558,.558):
+        for d in (.062,.585):
+            b.block(METAL,x,d,.351,.052,.054,.702,.004)
+        b.block(METAL,x,.321,.258,.049,.561,.039)
+    b.block(METAL,0,.09,.658,1.091,.033,.086)
+    b.block(RUBBER,.421,.261,.251,.199,.371,.442,.014)
+    b.block(METAL,.421,.447,.253,.170,.022,.411,.006)
+    for z in (.228,.258,.288,.318):
+        b.block(RUBBER,.42,.460,z,.100,.007,.010)
+    b.block(SCREEN,.466,.460,.411,.021,.008,.017,.002)
+    b.block(RUBBER,0,.151,.748,.267,.158,.023,.007)
+    b.block(METAL,0,.118,.858,.043,.040,.224,.005)
+    b.block(RUBBER,0,.150,1.005,.511,.050,.290,.010)
+    b.block(SCREEN,0,.176,1.010,.476,.016,.249,.005)
+    b.block(RUBBER,-.016,.428,.751,.366,.133,.034,.008)
+    for row in range(4):
+        for i in range(12):
+            b.block(METAL,-.175+i*.029,.383+row*.026,.767,.021,.019,.008)
+    b.cushion(RUBBER,.271,.451,.778,.078,.115,.040,.032)
+    b.cushion(RUBBER,0,.95,.45,.448,.420,.071,.066,mark='chair_seat')
+    b.bar(METAL,(0,.95,.080),(0,.95,.405),.037)
+    for i in range(5):
+        a=math.tau*i/5
+        x,d=.213*math.sin(a),.95-.213*math.cos(a)
+        b.bar(METAL,(x*.09,.95+(d-.95)*.09,.104),(x,d,.054),.019)
+        b.block(RUBBER,x,d,.028,.040,.036,.056,.005)
+    for x in (-.139,.139):
+        b.bar(METAL,(x,1.094,.405),(x,1.162,.709),.019)
+    b.block(RUBBER,0,1.167,.681,.438,.066,.302,.026)
+    b.landmarks['chair_facing_blender_xyz']=[0,1,0]
+
+
+def filing(b):
+    b.block(METAL,0,.301,.66,.47,.602,1.32,.014)
+    b.block(RUBBER,0,.597,.662,.432,.017,1.242,.003)
+    for i in range(4):
+        z=.193+i*.309
+        b.block(WHITE,0,.608,z,.421,.017,.298,.006)
+        for x in (-.055,.055):
+            b.block(METAL,x,.619,z-.013,.012,.023,.023)
+        b.block(METAL,0,.631,z-.013,.130,.016,.016,.003)
+        b.block(METAL,0,.618,z+.078,.095,.010,.040,.003)
+        b.block(WHITE,0,.624,z+.078,.074,.005,.020)
+
+
+def pro_shop(b):
+    b.block(WOOD,0,.032,.971,1.194,.064,1.658,.012)
+    b.block(RED,0,.086,1.755,1.194,.062,.090,.009)
+    b.cushion(WOOD,0,.25,.133,1.2,.50,.133,.029)
+    for x in (-.573,.573):
+        b.block(WOOD,x,.218,.818,.046,.320,1.402,.007)
+    for z in (.395,.825,1.241):
+        b.cushion(WOOD,0,.247,z,1.145,.44,.037,.014)
+        b.block(RED,0,.467,z-.022,1.155,.017,.032,.004)
+    # Packaged rubber and ball boxes on the lower shelves.
+    for i,x in enumerate((-.39,-.15,.09,.33)):
+        b.block(RUBBER,x,.254,.501,.187,.047,.220,.005)
+        b.block(RED if i%2==0 else WHITE,x,.279,.505,.127,.013,.141,.003)
+    for x in (-.390,-.178,.034,.246,.432):
+        b.block(WHITE,x,.272,.864,.157,.239,.088,.008)
+        b.block(RED,x,.394,.863,.095,.013,.036,.003)
+    # Three upright blades, each braced by a wood display block.
+    b.block(WOOD,-.269,.220,1.272,.510,.198,.072,.008)
+    for i,x in enumerate((-.445,-.268,-.091)):
+        b.block(WOOD,x,.238,1.348,.033,.027,.093,.004)
+        b.bar(WOOD,(x,.220,1.469),(x,.249,1.469),.075,14)
+        b.bar(RUBBER if i%2 else RED,(x,.243,1.469),(x,.257,1.469),.071,14)
+
+    # A sewn-shirt silhouette hanging from a low-profile hook on the back panel.
+    x,z=.277,1.520
+    outline=[(-.054,.129),(-.116,.115),(-.190,.061),(-.151,-.002),(-.109,.021),
+             (-.109,-.143),(.109,-.143),(.109,.021),(.151,-.002),(.190,.061),
+             (.116,.115),(.054,.129),(.026,.108),(-.026,.108)]
+    b.loft(RED,[[xyz((x+px,d,z+pz)) for px,pz in outline] for d in (.282,.314)])
+    b.bar(RUBBER,(x,.060,1.640),(x,.293,1.674),.010)
+    b.bar(RUBBER,(x,.293,1.667),(x,.293,1.624),.008)
+    for sign in (-1,1):
+        b.bar(RUBBER,(x,.293,1.632+sign*.004),(x+sign*.118,.293,1.608),.010)
+
+
+def treadmill(b):
+    for d,length in ((.119,.238),(1.634,.170)):
+        b.cushion(RUBBER,0,d,.082,.728,length,.082,.026)
+    b.cushion(METAL,0,.864,.216,.773,1.627,.155,.066)
+    b.cushion(RUBBER,0,.857,.26,.515,1.514,.061,.027,mark='running_belt')
+    for x in (-.324,.324):
+        b.cushion(GYM,x,.862,.267,.123,1.506,.064,.023)
+    b.cushion(METAL,0,1.687,.330,.762,.226,.195,.054)
+    for side,x in enumerate((-.342,.342),1):
+        b.beam(METAL,(x,1.663,.245),(x,1.520,1.211),.081,.075,mark=f'upright_{side}')
+        b.bar(RUBBER,(x,1.540,1.134),(x,1.425,1.142),.031)
+        b.bar(RUBBER,(x,1.427,1.142),(x,1.122,1.071),.031)
+    # Incline the console towards the runner and leave the belt clear at the rear.
+    tr=Matrix.Translation(xyz((0,1.574,1.308))) @ Matrix.Rotation(.43,4,'X')
+    b.pad(RUBBER,0,0,.075,.800,.343,.174,.057,tr,mark='console')
+    b.pad(SCREEN,0,.015,.083,.349,.203,.016,.026,tr)
+    for x in (-.258,.258):
+        b.pad(GYM,x,.022,.079,.088,.114,.008,.018,tr)
+    b.landmarks['stance_x_depth_height'] = [0,.9,.26]
+    b.landmarks['stance_facing_blender_xyz']=[0,-1,0]
+
+
+def rower(b):
+    for x,w in [(-1.032,.136),(.991,.157)]:
+        b.cushion(RUBBER,x,.275,.066,w,.55,.066,.030)
+        b.block(METAL,x,.275,.113,.09,.441,.112,.010)
+    b.beam(METAL,(-1.032,.275,.135),(-.934,.275,.332),.057,.069)
+    b.cushion(METAL,-.329,.275,.360,1.360,.083,.070,.022)
+    b.cushion(RUBBER,-.373,.275,.365,1.273,.055,.014,.017)
+    b.block(METAL,-.45,.275,.372,.177,.116,.061,.009)
+    b.cushion(FABRIC,-.45,.275,.439,.269,.306,.054,.053,mark='sliding_seat')
+    b.beam(METAL,(.276,.275,.314),(.933,.275,.211),.117,.115)
+    b.beam(METAL,(.999,.275,.124),(.849,.275,.339),.062,.062)
+    b.bar(RUBBER,(.837,.164,.312),(.837,.386,.312),.263,28,mark='flywheel')
+    for d,sign in ((.161,-1),(.389,1)):
+        b.bar(METAL,(.837,d-sign*.006,.312),(.837,d+sign*.023,.312),.213,24)
+        b.bar(RUBBER,(.837,d+sign*.016,.312),(.837,d+sign*.029,.312),.161,24)
+        for k in range(8):
+            a=math.tau*k/8
+            x,z=.837+.183*math.cos(a),.312+.183*math.sin(a)
+            b.block(RUBBER,x,d+sign*.025,z,.014,.009,.014)
+    b.bar(METAL,(.46,.141,.277),(.46,.409,.277),.020)
+    for side,d in enumerate((.141,.409),1):
+        tr=Matrix.Translation(xyz((.495,d,.300))) @ Matrix.Rotation(-.73,4,'Y')
+        b.pad(RUBBER,0,0,.018,.235,.109,.036,.024,tr,mark=f'footplate_{side}')
+        b.box(FABRIC,(.013,0,.020),(.045,.109,.009),tr)
+    b.bar(METAL,(.678,.275,.471),(.505,.275,.541),.014)
+    b.block(RUBBER,.480,.275,.561,.084,.144,.078,.013)
+    b.block(SCREEN,.478,.275,.599,.057,.105,.009,.003)
+    b.bar(METAL,(.698,.275,.493),(.675,.275,.482),.028)
+    b.bar(FABRIC,(.676,.108,.484),(.676,.442,.484),.020)
+    b.landmarks['seat_facing_blender_xyz']=[1,0,0]
+    b.landmarks['rail_axis_blender_xyz']=[1,0,0]
+
+
+def dumbbells(b):
+    for x in (-.614,.614):
+        b.cushion(RUBBER,x,.25,.045,.072,.50,.045,.021)
+        b.beam(METAL,(x,.398,.028),(x,.182,.867),.045,.055)
+        b.beam(METAL,(x,.102,.030),(x,.171,.862),.039,.044)
+    for row,(d,z) in enumerate(((.309,.364),(.211,.793))):
+        b.block(METAL,0,d,z,1.261,.177,.052,.009)
+        for delta in (-.080,.082):
+            b.block(METAL,0,d+delta,z+.027,1.213,.022,.025)
+        for pair in range(5):
+            r=(.029+pair*.003) if row else (.035+pair*.003)
+            for x in (-.543+pair*.218,-.451+pair*.218):
+                # Heads sit across the sloped-rack lip and frame the steel grip.
+                for head_d in (d-.058,d+.056):
+                    b.bar(RUBBER,(x,head_d-.024,z+.021+r),(x,head_d+.024,z+.021+r),r,6)
+                b.bar(METAL,(x,d-.042,z+.021+r),(x,d+.039,z+.021+r),.011,8)
+    b.landmarks['standing_clearance_m']=.40
+
+
+def cooler(b):
+    b.block(METAL,0,.166,.027,.308,.310,.054,.011)
+    b.block(WHITE,0,.164,.442,.330,.328,.790,.017)
+    b.block(WHITE,0,.079,.937,.311,.151,.208,.012)
+    for x in (-.135,.135):
+        b.block(WHITE,x,.226,.930,.059,.161,.193,.011)
+    b.block(WHITE,0,.163,1.0425,.328,.326,.065,.012)
+    b.block(METAL,0,.246,.835,.203,.168,.027,.007)
+    for d in (.198,.222,.246,.270,.294):
+        b.block(RUBBER,0,d,.849,.148,.009,.009)
+    b.bar(METAL,(0,.151,.970),(0,.224,.970),.022)
+    b.bar(METAL,(0,.222,.982),(0,.222,.934),.017)
+    b.block(BLUE,0,.221,.987,.051,.035,.021,.005)
+    b.profile(METAL,0,.149,[(1.064,.079),(1.095,.071)],12)
+    b.profile(BLUE,0,.149,[(1.087,.041),(1.131,.041),(1.151,.063),
+        (1.189,.131),(1.220,.146),(1.251,.146),(1.258,.137),(1.268,.146),
+        (1.358,.146),(1.382,.135),(1.4,.109)],12)
+
+
+def scoreboard(b):
+    for x in (-.596,.596):
+        b.cushion(RUBBER,x,.225,.070,.236,.450,.070,.030)
+        b.block(METAL,x,.171,.734,.081,.090,1.376,.006)
+        b.beam(METAL,(x,.341,.051),(x,.186,.344),.046,.048)
+    b.block(METAL,0,.175,1.269,1.144,.051,.055,.006)
+    b.block(RUBBER,0,.181,1.750,1.6,.147,.800,.023)
+    b.block(SCREEN,0,.255,1.750,1.519,.024,.715,.010)
+    b.block(METAL,0,.190,2.165,1.563,.143,.070,.012)
+    for i,x in enumerate((-.396,.396)):
+        b.block(METAL,x,.268,1.751,.636,.011,.451,.010)
+        b.block(SCREEN,x,.275,1.752,.594,.011,.409,.008)
+        b.block(RED,x,.276,2.034,.477,.026,.041,.005)
+        for col in range(5):
+            b.block(RED,x+(col-2)*.072,.281,1.757,.048,.011,.047+(.016*col if i else 0),.004)
+
+
+def umpire(b):
+    for x in (-.314,.314):
+        for d in (.050,.837):
+            b.cushion(RUBBER,x,d,.048,.072,.100,.048,.014)
+    for sign in (-1,1):
+        b.beam(METAL,(sign*.314,.050,.029),(sign*.251,.172,1.579),.038,.036)
+        b.beam(METAL,(sign*.314,.837,.029),(sign*.251,.440,1.097),.038,.036)
+        b.beam(METAL,(sign*.281,.111,.366),(sign*.278,.709,.366),.029,.028)
+        b.beam(METAL,(sign*.257,.148,.984),(sign*.258,.488,.984),.041,.039)
+        b.beam(METAL,(sign*.241,.425,1.019),(sign*.241,.541,1.300),.031,.030)
+        b.beam(METAL,(sign*.241,.540,1.277),(sign*.241,.733,1.277),.032,.027)
+    for z,d in ((.346,.720),(.699,.588)):
+        b.block(METAL,0,d,z,.602-(z-.346)*.15,.059,.038,.004)
+        b.block(RUBBER,0,d+.018,z+.025,.493,.100,.025,.004)
+    b.block(METAL,0,.274,1.039,.514,.290,.062,.008)
+    b.cushion(WOOD,0,.292,1.10,.556,.393,.051,.023,mark='seat')
+    b.block(WOOD,0,.172,1.516,.542,.061,.368,.022)
+    b.block(WOOD,0,.655,1.314,.609,.252,.055,.009)
+    b.block(METAL,0,.767,1.341,.594,.018,.024,.003)
+
+
+MODELS = {
+    'VendingDrinks': (lambda b: vending(b, True),(.90,.80,1.85)),
+    'VendingSnacks': (lambda b: vending(b, False),(.90,.80,1.85)),
+    'LoungeSofa': (sofa,(2,.90,.85)),
+    'WallTv': (lambda b: wall_display(b,1.25,.07,.72,1.75),(1.25,.07,.72)),
+    'ComputerDesk': (computer,(1.2,1.2,1.15)),
+    'InfoScreen': (lambda b: wall_display(b,.62,.06,1.06,1.55,True),(.62,.06,1.06)),
+    'FilingCabinet': (filing,(.47,.62,1.32)),
+    'ProShopRack': (pro_shop,(1.2,.50,1.8)),
+    'Treadmill': (treadmill,(.8,1.8,1.45)),
+    'Rower': (rower,(2.2,.55,.60)),
+    'DumbbellRack': (dumbbells,(1.3,.50,.90)),
+    'WaterCooler': (cooler,(.33,.33,1.4)),
+    'Scoreboard': (scoreboard,(1.6,.45,2.2)),
+    'UmpireChair': (umpire,(.70,.90,1.7)),
+}
+WALLS = {'WallTv','InfoScreen'}
+SMALL = WALLS | {'FilingCabinet','WaterCooler'}
+
+
+def materials():
+    palette = dict(COLORS, GymMat=(.038,.169,.181,1),
+                   Accent=(.72,.16,.13,1), Water=(.21,.52,.78,1))
+    for name in (METAL,WOOD,RUBBER,WHITE,FABRIC,SCREEN,GLASS,GYM,RED,BLUE):
+        colour=palette[name]
+        mat=bpy.data.materials.new(name)
+        mat.diffuse_color=colour
+        mat.use_nodes=True
+        bs=mat.node_tree.nodes.get('Principled BSDF')
+        bs.inputs['Base Color'].default_value=colour
+        bs.inputs['Metallic'].default_value=.8 if name==METAL else 0
+        bs.inputs['Roughness'].default_value={METAL:.27,GLASS:.22,SCREEN:.47,BLUE:.35}.get(name,.65)
+        if name==GLASS:
+            # Thin closed pane. Two surfaces share the opacity.
+            bs.inputs['Alpha'].default_value=.085
+
+
+def landmarks(b, lo):
+    data=b.landmarks
+    depth=-lo[1]
+    if 'user_offset_from_front_m' in data:
+        data['user_position_x_depth_height']=[0,round(depth+data['user_offset_from_front_m'],5),0]
+    if 'standing_clearance_m' in data:
+        data['standing_position_x_depth_height']=[0,round(depth+data['standing_clearance_m'],5),0]
+    if 'screen' in data:
+        lower,upper=data['screen']['bounds_xyz']
+        data['screen']['centre_height_m']=round((lower[2]+upper[2])/2,5)
+    return data
+
+
+def close(actual, expected):
+    return abs(actual-expected)<.001
+
+
+def positions_ok(name, data):
+    if name.startswith('Vending'):
+        return close(data['user_offset_from_front_m'],.45)
+    if name=='LoungeSofa':
+        return all(close(data[f'seat_{i}']['centre_x_depth_top'][0],x) and
+                   close(data[f'seat_{i}']['centre_x_depth_top'][2],.45)
+                   for i,x in enumerate((-.6,0,.6),1))
+    if name in WALLS:
+        return close(data['screen']['centre_height_m'],1.75 if name=='WallTv' else 1.55)
+    if name=='ComputerDesk':
+        _,d,z=data['chair_seat']['centre_x_depth_top']
+        return close(d,.95) and close(z,.45)
+    if name=='Treadmill':
+        lo,hi=data['running_belt']['bounds_xyz']
+        front_parts = ('console','upright_1','upright_2')
+        return (lo[1]<-.9<hi[1] and close(hi[2],.26) and
+                all(1.55 <= data[key]['centre_x_depth_top'][1] <= 1.70 for key in front_parts))
+    if name=='Rower':
+        x,_,z=data['sliding_seat']['centre_x_depth_top']
+        return (close(x,-.45) and .42<=z<=.45 and
+                data['flywheel']['centre_x_depth_top'][0]>.75 and
+                all(abs(data[f'footplate_{i}']['centre_x_depth_top'][0]-.5)<.05 for i in (1,2)))
+    if name=='DumbbellRack':
+        return data['standing_position_x_depth_height'][1]>.5
+    return True
+
+
+def main():
+    for obj in list(bpy.data.objects):
+        bpy.data.objects.remove(obj,do_unlink=True)
+    for mat in list(bpy.data.materials):
+        bpy.data.materials.remove(mat)
+    materials()
+    bpy.context.scene.unit_settings.system='METRIC'
+    qa_only='--qa-only' in sys.argv
+    for folder in ('review','export'):
+        (ROOT/folder).mkdir(exist_ok=True)
+    report={}
+    for i,(name,(make,goal)) in enumerate(MODELS.items()):
+        builder=Item(name)
+        make(builder)
+        root=builder.finish()
+        parts=list(root.children)
+        # ART-007's projected UVs are retained. The materials use flat colours.
+        result=qa_check.run(objects=[o.name for o in parts],profile='game')
+        points=[v.co for o in parts for v in o.data.vertices]
+        lo,hi=[[round(fn(p[k] for p in points),5) for k in range(3)] for fn in (min,max)]
+        dims=[round(h-l,5) for l,h in zip(lo,hi)]
+        tris=sum(len(o.data.polygons) for o in parts)
+        landmark_data=landmarks(builder,lo)
+        budget=800 if name in SMALL else 2500
+        limits_ok=(all(abs(d-g)<=.05001 for d,g in zip(dims,goal)) and
+                   abs(hi[1])<.001 and abs(lo[0]+hi[0])<.001 and lo[2]>=0 and
+                   (name in WALLS or close(lo[2],0)) and tris<=budget and len(parts)<=4)
+        boundary=sum(o['boundary_edges'] for o in result['objects'].values())
+        nonmanifold=sum(o['nonmanifold_edges'] for o in result['objects'].values())
+        report[name]=dict(dimensions_m=dims,target_dimensions_m=goal,bounds_xyz=[lo,hi],
+            triangles=tris,triangle_budget=budget,materials=[o.data.materials[0].name for o in parts],
+            root=name,children=[o.name for o in parts],landmarks_m=landmark_data,
+            within_limits=limits_ok,positions_pass=positions_ok(name,landmark_data),
+            qa_pass=result['pass'],errors=result['errors'],warnings=result['warnings'],
+            boundary_edges=boundary,nonmanifold_edges=nonmanifold)
+        print('CHECK',name,dims,tris,len(parts),limits_ok,result['errors'],result['warnings'],flush=True)
+        if not qa_only:
+            path=ROOT/'export'/f'{name}.fbx'
+            assert export_asset.run(preset='unity',objects=[name],out=str(path),no_anim=True)['ok']
+            report[name]['fbx_bytes']=path.stat().st_size
+        root.location=((i%5-2)*2.65,(1-i//5)*2.65,0)
+
+    total=sum(item['triangles'] for item in report.values())
+    passed=total<=22000 and all(r['within_limits'] and r['positions_pass'] and r['qa_pass']
+               and not r['boundary_edges'] and not r['nonmanifold_edges'] for r in report.values())
+    print('TOTAL',total,'PASS',passed,flush=True)
+    if not qa_only:
+        (ROOT/'review/qa.json').write_text(json.dumps(dict(total_triangles=total,pass_all=passed,profile='game',
+            uv_check=True,texture_count=0,models=report),indent=2)+'\n')
+        bpy.ops.object.select_all(action='DESELECT')
+        for screen in bpy.data.screens:
+            for space in (area.spaces.active for area in screen.areas if area.type=='VIEW_3D'):
+                space.shading.color_type='MATERIAL'
+                if space.region_3d:
+                    space.region_3d.view_location=(0,0,.7)
+                    space.region_3d.view_distance=15
+                    space.region_3d.view_rotation=Vector((.35,-1,.7)).to_track_quat('Z','Y')
+        bpy.context.preferences.filepaths.save_version=0
+        bpy.ops.wm.save_as_mainfile(filepath=str(ROOT/'ClubItems.blend'))
+    assert passed
+
+
+if __name__=='__main__':
+    run_and_exit(main)

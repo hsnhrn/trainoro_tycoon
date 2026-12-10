@@ -378,7 +378,8 @@ namespace Trainoro
                 + (!b.hasRooms ? "" : (b.hasCafe ? $"\n<color=#{Hex(Positive)}>+{b.cafeBonus:0}</color>  <size=16>café open</size>"
                                                  : $"\n<color=#{Hex(Muted)}>+0</color>  <size=16>build one (EDIT HALL → ROOMS)</size>")
                                    + (b.showerBonus > 0.05f ? $"\n<color=#{Hex(Positive)}>+{b.showerBonus:0.#}</color>  <size=16>{b.showers} showers · {b.showersNeeded} wanted</size>"
-                                                            : $"\n<color=#{Hex(Muted)}>+0</color>  <size=16>add shower stalls (SHOP → Room furniture)</size>"));
+                                                            : $"\n<color=#{Hex(Muted)}>+0</color>  <size=16>add shower stalls (SHOP → Room furniture)</size>"))
+                + (b.loungeBonus + b.waterBonus + b.tvBonus > 0.05f ? $"\n<color=#{Hex(Positive)}>+{b.loungeBonus + b.waterBonus + b.tvBonus:0.#}</color>  <size=16>{ItemsTip(b)}</size>" : "");
             string crowd = F.AdmissionLimit > F.OptimalMembers ? $" <color=#{Hex(Warning)}>+{F.AdmissionLimit - F.OptimalMembers}</color>" : "";
             _admitValue.text = $"{F.AdmissionLimit}  <size=16><color=#{Hex(Muted)}>optimal {F.OptimalMembers}</color>{crowd}</size>";
 
@@ -396,6 +397,16 @@ namespace Trainoro
         }
 
         static string Score(float v) => $"<color=#{Hex(HappinessColor(v))}>{v:0}</color>";
+
+        /// <summary>ROOM-007: "2 sofas · 1 water cooler · café TV".</summary>
+        static string ItemsTip(HappinessBreakdown b)
+        {
+            var parts = new System.Collections.Generic.List<string>();
+            if (b.loungeSofas > 0) parts.Add($"{b.loungeSofas} sofa{(b.loungeSofas == 1 ? "" : "s")}");
+            if (b.waterCoolers > 0) parts.Add($"{b.waterCoolers} water cooler{(b.waterCoolers == 1 ? "" : "s")}");
+            if (b.cafeTv) parts.Add("café TV");
+            return string.Join(" · ", parts);
+        }
 
         static string PriceTip(int price, int fair)
         {
