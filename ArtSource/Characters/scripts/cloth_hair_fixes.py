@@ -120,8 +120,11 @@ def paint_scalp(body,settings,write_png):
     if max(im.size)>1024:im.scale(1024,1024)
     w,h=im.size
     pixels=np.empty((h,w,4),'f');im.pixels.foreach_get(pixels.ravel());pixels=pixels[::-1].copy()
-    # Image pixels are linear. Encode sRGB before writing the original skin plus the painted roots.
-    rgb=pixels[:,:,:3];pixels[:,:,:3]=np.where(rgb<=.0031308,rgb*12.92,1.055*np.maximum(rgb,0)**(1/2.4)-.055)
+    work = settings.get('outfit', {}).get('type') == 'work'
+    # MakeHuman's byte textures already carry sRGB values. Preserve those values
+    # when painting the workwear scalp so the skin isn't gamma-encoded twice.
+    if not work:
+        rgb=pixels[:,:,:3];pixels[:,:,:3]=np.where(rgb<=.0031308,rgb*12.92,1.055*np.maximum(rgb,0)**(1/2.4)-.055)
     root=np.array(settings['scalp_root_rgb'],float)/255
     coverage=body.data.attributes.get('scalp_roots');uv=body.data.uv_layers['Original'];body.data.calc_loop_triangles();painted=0
     for tri in body.data.loop_triangles:
@@ -136,7 +139,8 @@ def paint_scalp(body,settings,write_png):
         # Very subtle roots/strand texture; no text or external raster source.
         grain=1+.035*np.sin(x*.48+y*.79);color=root[None,None,:]*grain[:,:,None]
         patch=pixels[y0:y1+1,x0:x1+1,:3];patch[:]=patch*(1-alpha[:,:,None])+color*alpha[:,:,None];painted+=int((alpha>.5).sum())
-    path=ROOT/'textures/sportswear'/(settings['name']+'_ScalpSkin.png');write_png(path,np.uint8(np.rint(np.clip(pixels,0,1)*255)));tex.image=bpy.data.images.load(str(path),check_existing=False)
+    folder = 'workwear' if work else 'sportswear'
+    path=ROOT/'textures'/folder/(settings['name']+'_ScalpSkin.png');write_png(path,np.uint8(np.rint(np.clip(pixels,0,1)*255)));tex.image=bpy.data.images.load(str(path),check_existing=False)
     return {'scalp_source_pixels_painted':painted,'root_rgb':settings['scalp_root_rgb'],'texture':str(path)}
 
 class GarmentVolume:

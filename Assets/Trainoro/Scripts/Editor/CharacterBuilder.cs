@@ -21,9 +21,16 @@ namespace Trainoro.EditorTools
         const string ControllerPath = "Assets/Trainoro/Art/Animations/People.controller";
 
         /// <summary>Bodies used in the hall (CHAR-002). "Coach…" bodies are reserved for coaches. Member_A (crop top) is retired.</summary>
-        public static readonly string[] Bodies = { "Member_A_v2", "Member_B", "Member_C", "Member_D", "Member_E", "Coach_A", "Coach_B" };
+        public static readonly string[] Bodies = { "Member_A_v2", "Member_B", "Member_C", "Member_D", "Member_E", "Coach_A", "Coach_B", "Staff_A", "Staff_B" };
 
         public static bool IsCoachBody(string name) => name.StartsWith("Coach");
+
+        /// <summary>CHAR-007: maintenance staff in work clothes, used only for the maintenance crew.</summary>
+        public static bool IsStaffBody(string name) => name.StartsWith("Staff");
+
+        /// <summary>Women's bodies (CHAR-002 / CHAR-003 / CHAR-007), for names that fit.</summary>
+        public static bool IsFemaleBody(string name) =>
+            name == "Member_A_v2" || name == "Member_D" || name == "Member_E" || name == "Coach_B" || name == "Staff_B";
 
         /// <summary>CHAR-003: Coach_A wears the tracksuit (performance coach), Coach_B the polo (club coach).</summary>
         public static Trainoro.Simulation.CoachRole CoachRoleOf(string name) =>
@@ -35,6 +42,7 @@ namespace Trainoro.EditorTools
             ("Visitor", new Color(0.6f, 0.62f, 0.66f), Color.white),
             ("Squad", new Color(0.2f, 0.45f, 0.95f), Color.white),
             ("Coach", new Color(0.78f, 0.12f, 0.16f), Color.white),
+            ("Staff", new Color(1f, 0.55f, 0.05f), Color.white), // MAINT-001 / CHAR-007: maintenance orange
         };
 
         [MenuItem("Trainoro/Build Character Assets")]

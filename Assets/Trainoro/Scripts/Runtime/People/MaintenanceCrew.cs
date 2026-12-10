@@ -200,7 +200,7 @@ namespace Trainoro
                     var body = _director.CreateWorker(_root, _bodies.Count);
                     body.UseRacket(true, Spanner()); // the hand holds a spanner instead of a bat (shown while working)
                     _bodies.Add(body);
-                    _names.Add(NameGenerator.FirstName(Random.Range(0, 10000)));
+                    _names.Add(NameGenerator.FirstName(Random.Range(0, 10000), _director.WorkerFemale(_bodies.Count - 1))); // CHAR-007
                 }
                 var p = _bodies[n];
                 p.Spawn(_director.Door, false, _director.StaffShirt);
@@ -305,8 +305,9 @@ namespace Trainoro
             var face = w.lookAt - t.position;
             face.y = 0f;
             var rot = face.sqrMagnitude > 0.001f ? Quaternion.LookRotation(face, Vector3.up) : t.rotation;
-            w.toolbox.transform.SetPositionAndRotation(t.position + rot * new Vector3(0.45f, 0f, 0.15f), rot);
+            w.toolbox.transform.SetPositionAndRotation(t.position + rot * new Vector3(-0.55f, 0f, 0.2f), rot); // left: the kneeling leg goes back on the right
             w.toolbox.SetActive(true);
+            if (Audible(w)) ClubAudio.Play(Sfx.ToolboxDown, w.toolbox.transform.position); // AUD-003
             w.bar.SetActive(true);
             // MAINT-005: low hall equipment (a table) visibly takes the work: a small jolt with each turn of the spanner.
             w.view = KneelFor(w.item.Definition) ? _director.ItemView(w.item) : null;
@@ -327,7 +328,7 @@ namespace Trainoro
             w.fill.localScale = new Vector3(Mathf.Max(0.001f, progress), 1f, 1f);
             if (Time.time >= w.nextClick)
             {
-                if (Audible(w)) ClubAudio.Play(Sfx.Tool, w.centre + Vector3.up * 0.8f);
+                if (Audible(w)) ClubAudio.Play(Random.value < 0.25f ? Sfx.ToolKnock : Sfx.Tool, w.centre + Vector3.up * 0.8f); // AUD-003
                 w.joltAt = Time.time;
                 w.joltAxis = new Vector3(Random.Range(-1f, 1f), 0f, Random.Range(-1f, 1f)).normalized;
                 w.nextClick = Time.time + Random.Range(0.55f, 1.1f);
@@ -357,8 +358,10 @@ namespace Trainoro
             w.view.localRotation = w.viewRotation * Quaternion.AngleAxis(deg, w.joltAxis);
         }
 
-        static void Free(Worker w)
+        void Free(Worker w)
         {
+            if (w.settled && w.toolbox != null && w.toolbox.activeSelf && Audible(w))
+                ClubAudio.Play(Sfx.ToolboxUp, w.toolbox.transform.position); // AUD-003
             if (w.view != null) w.view.localRotation = w.viewRotation;
             w.view = null;
             w.settled = false;
@@ -452,6 +455,7 @@ namespace Trainoro
 
         GameObject Cone()
         {
+            if (_director.coneModel != null) return Model(_director.coneModel, "WarningCone"); // ART-011
             if (_coneMesh == null) _coneMesh = ConeMesh(0.13f, 0.46f, 16);
             var orange = Mat(ref _orange, new Color(1f, 0.42f, 0.05f), "ConeOrange");
             var go = new GameObject("WarningCone");
@@ -602,6 +606,7 @@ namespace Trainoro
         GameObject Spanner()
         {
             if (_spanner != null) return _spanner;
+            if (_director.spannerModel != null) return _spanner = _director.spannerModel; // ART-011: a prefab, the person instantiates their own
             var metal = Mat(ref _metal, new Color(0.62f, 0.64f, 0.68f), "SpannerMetal");
             _spanner = new GameObject("SpannerModel");
             _spanner.transform.SetParent(_root, false);
@@ -613,8 +618,18 @@ namespace Trainoro
             return _spanner;
         }
 
+        /// <summary>ART-011: an instance of a repair prop model under the crew, hidden until used.</summary>
+        GameObject Model(GameObject prefab, string name)
+        {
+            var go = Object.Instantiate(prefab, _root, false);
+            go.name = name;
+            go.SetActive(false);
+            return go;
+        }
+
         GameObject Toolbox()
         {
+            if (_director.toolboxModel != null) return Model(_director.toolboxModel, "Toolbox"); // ART-011
             var red = Mat(ref _boxRed, new Color(0.75f, 0.1f, 0.08f), "ToolboxRed");
             var dark = Mat(ref _dark, new Color(0.12f, 0.12f, 0.13f), "ToolboxDark");
             var box = new GameObject("Toolbox");

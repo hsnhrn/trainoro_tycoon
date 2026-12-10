@@ -161,8 +161,9 @@ namespace Trainoro.Tests
                 Assert.AreEqual(1, owners, n);
             }
             foreach (Sfx id in Enum.GetValues(typeof(Sfx)))
-                if (id != Sfx.Tool) // MAINT-002: placeholder only until a recorded spanner / ratchet sound
-                    Assert.IsTrue(counts.ContainsKey(id), id.ToString());
+                Assert.IsTrue(counts.ContainsKey(id), id.ToString());
+            Assert.AreEqual(6, counts[Sfx.Tool], "AUD-003 ratchets");
+            Assert.AreEqual(4, counts[Sfx.ToolKnock]);
             Assert.AreEqual(6, counts[Sfx.BallBat]);
             Assert.AreEqual(8, counts[Sfx.Step]);
         }

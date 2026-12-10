@@ -1,0 +1,35 @@
+{
+  "name": "Staff_B",
+  "macro": {
+    "gender": 0,
+    "age": 0.45,
+    "muscle": 0.55,
+    "weight": 0.5,
+    "height": 0.5,
+    "proportions": 0.6,
+    "race": {"african": 0.05, "asian": 0.28, "caucasian": 0.67}
+  },
+  "skin": "young_caucasian_female2",
+  "hair": "bob02",
+  "clothes": "female_casualsuit01",
+  "shoes": "shoes05",
+  "eyes": "low-poly",
+  "eyebrows": "eyebrow011",
+  "shirt_vertex_range": [0, 1311],
+  "budgets": {"skin": 4750, "hair": 1300, "clothes": 2400, "shoes": 850},
+  "outfit": {
+    "type": "work",
+    "top": "work_shirt",
+    "bottom": "work_trousers",
+    "bottom_color": [51, 61, 76],
+    "tied_hair": true,
+    "neck_ease_m": 0.008
+  },
+  "brow_depth_m": -0.0025,
+  "eye_depth_m": 0.0015,
+  "hair_clearance_m": 0.005,
+  "hair_max_offset_m": 0.009,
+  "hair_diffuse_multiplier": [0.105, 0.090, 0.083],
+  "scalp_root_rgb": [48, 41, 34],
+  "seat_upper_cuffs": true
+}

@@ -1,0 +1,29 @@
+{
+  "name": "Staff_A",
+  "macro": {
+    "gender": 1,
+    "age": 0.62,
+    "muscle": 0.6,
+    "weight": 0.6,
+    "height": 0.5,
+    "proportions": 0.6,
+    "race": {"african": 0.9, "asian": 0.05, "caucasian": 0.05}
+  },
+  "skin": "middleage_african_male",
+  "hair": "short04",
+  "clothes": "male_casualsuit04",
+  "shoes": "shoes05",
+  "eyes": "low-poly",
+  "eyebrows": "eyebrow010",
+  "shirt_vertex_range": [0, 810],
+  "budgets": {"skin": 4900, "hair": 1150, "clothes": 2400, "shoes": 850},
+  "outfit": {
+    "type": "work",
+    "top": "polo",
+    "bottom": "work_trousers",
+    "bottom_color": [52, 61, 70]
+  },
+  "eye_depth_m": 0.001,
+  "scalp_root_rgb": [32, 29, 27],
+  "seat_upper_cuffs": true
+}

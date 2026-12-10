@@ -60,6 +60,12 @@ namespace Trainoro
                     }
                     return Normalize(outS);
                 }
+                case Sfx.ToolKnock: // AUD-003 fallback: a dull knock
+                    return Partials(0.12f, rng, v, new[] { 180f, 620f }, new[] { 1f, 0.4f }, new[] { 0.04f, 0.015f }, 0.4f, 0.003f);
+                case Sfx.ToolboxDown:
+                    return Partials(0.3f, rng, v, new[] { 110f, 1800f, 2900f }, new[] { 1f, 0.25f, 0.2f }, new[] { 0.06f, 0.02f, 0.015f }, 0.4f, 0.004f);
+                case Sfx.ToolboxUp:
+                    return Partials(0.2f, rng, v, new[] { 1500f, 2600f }, new[] { 1f, 0.5f }, new[] { 0.02f, 0.012f }, 0.5f, 0.002f);
             }
             return new float[1];
         }

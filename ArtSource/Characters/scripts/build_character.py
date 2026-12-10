@@ -13,6 +13,7 @@ import OpenImageIO as oiio
 from mathutils.bvhtree import BVHTree
 sys.path.insert(0,str(Path(__file__).resolve().parent))
 import make_sportswear
+import make_workwear
 import cloth_hair_fixes
 
 ASSETS = Path("/media/hsn548/F2BAA4BCBAA47F2B/AI_Tools/makehuman_system_assets_cc0")
@@ -67,6 +68,13 @@ def material_for(part, settings, upper=False):
         salt.inputs[2].default_value = .08
         links.new(grey.outputs[0], salt.inputs[0])
         links.new(salt.outputs[0], bsdf.inputs["Base Color"])
+    if part == "hair" and settings.get("hair_diffuse_multiplier"):
+        tint = nodes.new("ShaderNodeMixRGB")
+        tint.blend_type = "MULTIPLY"
+        tint.inputs[0].default_value = 1
+        tint.inputs[2].default_value = (*settings["hair_diffuse_multiplier"], 1)
+        links.new(image.outputs["Color"], tint.inputs[1])
+        links.new(tint.outputs[0], bsdf.inputs["Base Color"])
     return mat, image, upper
 
 
@@ -134,8 +142,15 @@ def export_part(source, rig, collection, part, settings, materials):
             for v in shell:
                 for f in v.link_faces:f[layer]=val
         bm.to_mesh(mesh);bm.free()
+    if make_workwear.enabled(settings) and part == "hair" and settings["outfit"].get("tied_hair"):
+        make_workwear.shape_hair(obj, rig)
     if settings.get('outfit') and part in ('clothes','shoes'):
-        if part=='clothes':make_sportswear.alter(obj,rig,settings)
+        if part == 'clothes':
+            if make_workwear.enabled(settings):
+                make_workwear.measure(obj, rig, settings)
+            make_sportswear.alter(obj,rig,settings)
+        elif make_workwear.enabled(settings):
+            make_workwear.shape_boots(obj)
         texture_path=make_sportswear.texture(obj,settings,write_png,shoes=part=='shoes')
         for slot in mesh.materials:
             for node in slot.node_tree.nodes:
@@ -218,7 +233,7 @@ def fit_layers(copies, settings):
         make_sportswear.seat_short_cuffs(body,suit,settings)
         make_sportswear.seat_upper_cuffs(body,suit,settings)
     # Ease the sock shaft toward the ankle under full-length trousers.
-    if suit.data.vertices and min(v.co.z for v in suit.data.vertices) < .25:
+    if not make_workwear.enabled(settings) and suit.data.vertices and min(v.co.z for v in suit.data.vertices) < .25:
         for v in shoes.data.vertices:
             if v.co.z > .075:
                 v.co.z = .075 + settings.get('sock_shaft_factor',.42) * (v.co.z - .075)
@@ -265,6 +280,13 @@ def fit_layers(copies, settings):
         for v in obj.data.vertices:
             v.co.y += settings.get(key, 0)
         obj.data.update()
+    if make_workwear.enabled(settings):
+        bm = bmesh.new()
+        bm.from_mesh(mesh)
+        islands = [v for shell in shells(bm) if len(shell) <= 5 for v in shell]
+        bmesh.ops.delete(bm, geom=islands, context="VERTS")
+        bm.to_mesh(mesh)
+        bm.free()
     mesh.update()
 
 
@@ -326,7 +348,9 @@ def run(spec, save, export_dir):
     review.mkdir(exist_ok=True)
     bpy.ops.object.select_all(action="SELECT")
     bpy.ops.object.delete()
-    runtime=save.parent/'work/mpfb';runtime.mkdir(parents=True,exist_ok=True)
+    runtime = save.parent / ('work/char007/mpfb' if make_workwear.enabled(settings) else 'work/mpfb')
+    runtime.mkdir(parents=True, exist_ok=True)
+    # MPFB source data and logs stay within the project.
     prefs=bpy.context.preferences.addons.get('bl_ext.user_default.mpfb')
     if prefs:prefs.preferences.mpfb_user_data=str(runtime)
     addon_utils.enable("bl_ext.user_default.mpfb", default_set=False)
@@ -376,10 +400,31 @@ def run(spec, save, export_dir):
         copy = export_part(obj, rig, collection, part, settings, mats)
         copies.append(copy)
     fit_layers(copies, settings)
+    work = make_workwear.enabled(settings)
+    if work:
+        boot_skin_faces = make_workwear.remove_covered_lower_body(copies[0], settings)
     fixes=cloth_hair_fixes.hide_body(copies[0],copies[4],settings)
     fixes.update(cloth_hair_fixes.paint_scalp(copies[0],settings,write_png))
     fixes['lining_faces_removed']=settings.get('_lining_faces_removed',0)
     counts = {key: len(obj.data.polygons) for key, obj in zip(parts, copies)}
+    if work:
+        fixes['covered_lower_body_faces_removed'] = boot_skin_faces
+        accessory_path = save.parent / 'textures/workwear' / (name + '_Accessories.png')
+        make_workwear.accessory_texture(accessory_path, write_png, settings)
+        mat = bpy.data.materials.new("Bake_work_accessories")
+        mat.use_nodes = True
+        tree = mat.node_tree
+        image = tree.nodes.new("ShaderNodeTexImage")
+        image.image = bpy.data.images.load(str(accessory_path))
+        uv = tree.nodes.new("ShaderNodeUVMap")
+        uv.uv_map = "Original"
+        tree.links.new(uv.outputs["UV"], image.inputs["Vector"])
+        tree.links.new(image.outputs["Color"], tree.nodes["Principled BSDF"].inputs["Base Color"])
+        mats.append((mat, image, False))
+        accessory, pouch_triangles = make_workwear.accessory(copies[4], rig, collection, settings, mat)
+        copies.append(accessory)
+        counts['accessories'] = len(accessory.data.polygons)
+        fixes['pouch_triangles'] = pouch_triangles
     for obj in sources:
         obj.hide_set(True)
         obj.hide_render = True
@@ -398,7 +443,7 @@ def run(spec, save, export_dir):
     rig.location.z -= zmin
     bpy.context.view_layer.update()
     import fit_cloth_poses
-    fixes['pose_clearance']=fit_cloth_poses.fit(mesh,rig,settings)
+    fixes['pose_clearance']=fit_cloth_poses.fit(mesh,rig,settings, seam_only=work)
     extra=fixes['pose_clearance']['extra_hidden_skin_faces_removed'];counts['skin']-=extra;fixes['body_faces_removed']+=extra;fixes['body_faces_after']-=extra
     enclosed=cloth_hair_fixes.remove_enclosed_skin_faces(mesh)
     counts['skin']-=enclosed;fixes['body_faces_removed']+=enclosed;fixes['body_faces_after']-=enclosed;fixes['additional_enclosed_transition_faces_removed']=enclosed
@@ -409,7 +454,7 @@ def run(spec, save, export_dir):
     check = review / (name+"_mask_check.png")
     mask_bytes=mask.read_bytes() if mask.exists() else None
     pixels = bake(mesh, mats, atlas, mask, check)
-    if mask_bytes is not None:mask.write_bytes(mask_bytes)  # Same garment UVs and tint membership; preserve exact prior role mask.
+    if not work and mask_bytes is not None:mask.write_bytes(mask_bytes)  # Same garment UVs and tint membership; preserve exact prior role mask.
     if not pixels:
         raise ValueError("The shirt mask is empty")
     mesh.data.uv_layers.remove(mesh.data.uv_layers["Original"])
@@ -423,6 +468,9 @@ def run(spec, save, export_dir):
     mesh.data.materials.clear()
     mesh.data.materials.append(mat)
     rig.data.pose_position = "POSE"
+    if work:
+        assert all(b.matrix_local == original.data.bones[b.name].matrix_local for b in rig.data.bones)
+        assert all(abs(s-1) < 1e-6 for obj in (mesh, rig) for s in obj.scale)
     bpy.context.preferences.filepaths.save_version = 0
     bpy.ops.wm.save_as_mainfile(filepath=str(save), compress=True)
     fbx = export_dir / (name+".fbx")

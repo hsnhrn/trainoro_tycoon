@@ -2007,6 +2007,9 @@ MonoBehaviour:
   visitorShirt: {fileID: 2100000, guid: 47b0be9067200da51b927c6a493be912, type: 2}
   batMaterial: {fileID: 2100000, guid: 37a47711cb95f706784f63539d100e75, type: 2}
   batModel: {fileID: 3609594646223609472, guid: cba5bcfff03eae18ab6e04f33cc2b45f, type: 3}
+  toolboxModel: {fileID: 2665382654918548568, guid: b2c3a9e04a83b17408ba6431adf8caba, type: 3}
+  spannerModel: {fileID: 4577403505835894709, guid: f9334ba8d0cb2136a8990b2c103e52f9, type: 3}
+  coneModel: {fileID: 7542980487867536255, guid: 2b696e4c63f4e6781af823a781c89d5f, type: 3}
   ballMaterial: {fileID: 2100000, guid: 54e7dcf2c32c0fa04b84fc26668f87b2, type: 2}
   characters:
   - prefab: {fileID: 3293962097821542333, guid: 3128841b403be4e3facb945e6739ed01, type: 3}
@@ -2016,6 +2019,9 @@ MonoBehaviour:
     visitor: {fileID: 2100000, guid: a0245f9c6690e44609516cf7152a6215, type: 2}
     squad: {fileID: 2100000, guid: b88c1d814824d6060a804e59cf9d9fc7, type: 2}
     coach: {fileID: 2100000, guid: 9a484d839cf46dc27b75b18eba3c53c9, type: 2}
+    staffBody: 0
+    female: 1
+    staff: {fileID: 2100000, guid: 1f4cab007d350ec508b2da11dd35213f, type: 2}
     kits:
     - {fileID: 2100000, guid: 39e1d3db6dc066fe3b6d8bbf4fda7496, type: 2}
     - {fileID: 2100000, guid: 0dca2b991b738607da4794fd2b60aaa6, type: 2}
@@ -2034,6 +2040,9 @@ MonoBehaviour:
     visitor: {fileID: 2100000, guid: 89b8f479d3cd4398c988111ea0073c8e, type: 2}
     squad: {fileID: 2100000, guid: cbbec263df62e6fb4914cfd0d5cdf450, type: 2}
     coach: {fileID: 2100000, guid: af0e56d1afa6c876a92eb7e566ec0db8, type: 2}
+    staffBody: 0
+    female: 0
+    staff: {fileID: 2100000, guid: 74a50677e75b376599e03eac23757f0b, type: 2}
     kits:
     - {fileID: 2100000, guid: d0459a7995dbd5b59b3b447fb0d5fcdb, type: 2}
     - {fileID: 2100000, guid: 3ee98e8a2bb91d4c19f052944c2ae417, type: 2}
@@ -2052,6 +2061,9 @@ MonoBehaviour:
     visitor: {fileID: 2100000, guid: bb6cbd70319494e05a60b09fe4771e3d, type: 2}
     squad: {fileID: 2100000, guid: 4fe2b6dfd04c0979ea8737eeaad2b686, type: 2}
     coach: {fileID: 2100000, guid: eefa9e58dd69dcfbc96ea3bf3fe8d37e, type: 2}
+    staffBody: 0
+    female: 0
+    staff: {fileID: 2100000, guid: 6b60c951537eb66a1a73566ca8788cab, type: 2}
     kits:
     - {fileID: 2100000, guid: 8e6627977e94cc3ba9aebe5ea7485a35, type: 2}
     - {fileID: 2100000, guid: b4904606081c9af6a95a78a4af217b05, type: 2}
@@ -2070,6 +2082,9 @@ MonoBehaviour:
     visitor: {fileID: 2100000, guid: 298b2ae74f2142212ad31201ad9b9c83, type: 2}
     squad: {fileID: 2100000, guid: 3eaa4fb96d79e0a4e902abc83536c2a5, type: 2}
     coach: {fileID: 2100000, guid: eab8d6c49d83355739f22ed6fe28213d, type: 2}
+    staffBody: 0
+    female: 1
+    staff: {fileID: 2100000, guid: 890c4075f9fc240a8bdc4d3b4235f51b, type: 2}
     kits:
     - {fileID: 2100000, guid: 182abf3ec8f977232b445400e3ac0c0d, type: 2}
     - {fileID: 2100000, guid: 74ddfc1bb03016db4a52f427184171d2, type: 2}
@@ -2088,6 +2103,9 @@ MonoBehaviour:
     visitor: {fileID: 2100000, guid: 181fa31f7a4360b1d8b5093a6fa852c0, type: 2}
     squad: {fileID: 2100000, guid: e6d2ecdd1baec6144ab105e2f0741d84, type: 2}
     coach: {fileID: 2100000, guid: f9611c2f1a7df399592e0b1b862b3186, type: 2}
+    staffBody: 0
+    female: 1
+    staff: {fileID: 2100000, guid: 2f5aa324f0bc0786b830b33d0965ad66, type: 2}
     kits:
     - {fileID: 2100000, guid: 5257f1f95fb0d0793b28f1eccef5da71, type: 2}
     - {fileID: 2100000, guid: 86e6ba0975e3586ffad4f6ea2321f417, type: 2}
@@ -2106,6 +2124,9 @@ MonoBehaviour:
     visitor: {fileID: 2100000, guid: e3a555de4ad58dbc5b8ab653fa401609, type: 2}
     squad: {fileID: 2100000, guid: 8f1bf089e0e983b10ac0ef97718843e8, type: 2}
     coach: {fileID: 2100000, guid: 84973d3a533649e44a21ff8ff23f4e24, type: 2}
+    staffBody: 0
+    female: 0
+    staff: {fileID: 2100000, guid: de8c0cfa5c202531e9b8621cd719cf38, type: 2}
     kits:
     - {fileID: 2100000, guid: e7f2a9683325c1ed0848499ffe4f36a9, type: 2}
     - {fileID: 2100000, guid: 7ebe49b30350bd231bac4fe8b6309059, type: 2}
@@ -2124,6 +2145,9 @@ MonoBehaviour:
     visitor: {fileID: 2100000, guid: da63bf922534b723ab0b9d326af221e2, type: 2}
     squad: {fileID: 2100000, guid: 041fc6b0a058b194b8870cd914612694, type: 2}
     coach: {fileID: 2100000, guid: e493eba7a4b406da2ac90e3b4ee7a08b, type: 2}
+    staffBody: 0
+    female: 1
+    staff: {fileID: 2100000, guid: f8ba0665dbdc4be74babd5acedeadb90, type: 2}
     kits:
     - {fileID: 2100000, guid: 659bb35bc7b2388a685aa53b8a057086, type: 2}
     - {fileID: 2100000, guid: 7607880cf86bd2e0e9776f464cef681e, type: 2}
@@ -2135,6 +2159,48 @@ MonoBehaviour:
     - {fileID: 2100000, guid: cb659e4dabb3b41a786c75f738d79cde, type: 2}
     - {fileID: 2100000, guid: 3f2f93c173404a3a298971bd40ccfff4, type: 2}
     - {fileID: 2100000, guid: 4994f4d0751582a8a83f41ff94a2b871, type: 2}
+  - prefab: {fileID: 3220399623397206488, guid: 4e52f9233f51d8ecd8f3fd68aa634a56, type: 3}
+    coachBody: 0
+    coachRole: 1
+    member: {fileID: 2100000, guid: c93ab55d0d59c9bc585ede1158d28d4b, type: 2}
+    visitor: {fileID: 2100000, guid: 4c7d4bf9d19939a64bb308de228fc01c, type: 2}
+    squad: {fileID: 2100000, guid: 7d8bf5a51a88025ce9bc6ef82d630691, type: 2}
+    coach: {fileID: 2100000, guid: 0abe4706ef6dfe9708b49c4c70ebaecd, type: 2}
+    staffBody: 1
+    female: 0
+    staff: {fileID: 2100000, guid: 0b691b734b2f777829ea30c10f0f3df7, type: 2}
+    kits:
+    - {fileID: 2100000, guid: 16ca3bc57ac97c521954fac2a90fc2a4, type: 2}
+    - {fileID: 2100000, guid: e4f33ccc2b0c31c7aa8fe50717f4875c, type: 2}
+    - {fileID: 2100000, guid: dcabf751b58113707b0503c70f13b6af, type: 2}
+    - {fileID: 2100000, guid: 4eafb112158ae9414a3c1645169ecbc2, type: 2}
+    - {fileID: 2100000, guid: bf5f44071488be01fb94346a682f96df, type: 2}
+    - {fileID: 2100000, guid: 1fef62372bccbbdf2b4191295cb352d2, type: 2}
+    - {fileID: 2100000, guid: 5c509b37d19c5ae55a3a4009e2e236e0, type: 2}
+    - {fileID: 2100000, guid: 769d36a6d0f9919e79d9e289edc3d67d, type: 2}
+    - {fileID: 2100000, guid: 786bdd68ab4cdb691a70890e3b1310d3, type: 2}
+    - {fileID: 2100000, guid: d8af753cebcc73154a61306f6244f180, type: 2}
+  - prefab: {fileID: 6965677654360171425, guid: fa92f429131604feeae1bce60c5fbe88, type: 3}
+    coachBody: 0
+    coachRole: 1
+    member: {fileID: 2100000, guid: 01f8178c05787b12480fa5775f2fa7e8, type: 2}
+    visitor: {fileID: 2100000, guid: 16400d305d7bb518daee089cd6cec92f, type: 2}
+    squad: {fileID: 2100000, guid: 37e9a4d97cfc029a282da50bbaadcfe1, type: 2}
+    coach: {fileID: 2100000, guid: ad4b258964d6185cb92b1c8b114d790d, type: 2}
+    staffBody: 1
+    female: 1
+    staff: {fileID: 2100000, guid: 0efd5df867f11255199d652ae93905ca, type: 2}
+    kits:
+    - {fileID: 2100000, guid: f057653afef06b29fbf8b8fd8f666494, type: 2}
+    - {fileID: 2100000, guid: 9f4e4e26d003b2ad3b4f2f54c34a8852, type: 2}
+    - {fileID: 2100000, guid: ef5bde3fe8eec0ab7a6a54296a7ee4bf, type: 2}
+    - {fileID: 2100000, guid: 0df2f05534525a03e981b841061476cd, type: 2}
+    - {fileID: 2100000, guid: a854c4c0bcfe907229fcafa25e7f9993, type: 2}
+    - {fileID: 2100000, guid: 2eb0473c8d6aa67c08f0af659e7ef7a3, type: 2}
+    - {fileID: 2100000, guid: 278988f2810063bccae62431778c9846, type: 2}
+    - {fileID: 2100000, guid: 7c60bfe0e061dd9f593a6474d4b0b508, type: 2}
+    - {fileID: 2100000, guid: 1a5fbe5c7b116af1eacf43d3841877ef, type: 2}
+    - {fileID: 2100000, guid: edd205f19f5879d4a97e97180ab63af1, type: 2}
   characterController: {fileID: 9100000, guid: d30b43804c4293ec796a00acff08e275, type: 2}
   useCharacters: 1
   moods:
@@ -2170,6 +2236,11 @@ MonoBehaviour:
     squadPhysio: 0.2
     squadShower: 0.35
     coachOffice: 0.4
+    memberSnack: 0.25
+    visitorSnack: 0.25
+    squadSnack: 0.2
+    memberLounge: 0.15
+    visitorLounge: 0.2
     seconds: {x: 20, y: 45}
   playSeconds: {x: 25, y: 45}
   spawnInterval: 2.5
@@ -6866,17 +6937,24 @@ MonoBehaviour:
   focusBoundsMin: {x: -36, y: -14}
   focusBoundsMax: {x: 24, y: 25}
   yaw: 25
+  orbitSpeed: 0.25
+  keyRotateSpeed: 90
+  rotateStep: 45
   pitch: 38
   minPitch: 8
   maxPitch: 85
-  orbitSpeed: 0.25
-  keyRotateSpeed: 90
+  nearPitch: 18
+  farPitch: 50
+  maxTiltOffset: 25
   distance: 20
   minDistance: 2
   maxDistance: 32
   zoomSpeed: 0.01
-  panSpeed: 0.02
+  doubleTapZoom: 0.55
   keyPanSpeed: 8
+  groundReach: 80
+  glideDamping: 4
+  minGlideSpeed: 0.25
   touchTiltSpeed: 0.15
   smoothing: 12
 --- !u!81 &1240458095

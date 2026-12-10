@@ -39,6 +39,10 @@ namespace Trainoro
                 case Sfx.UiPlace: return "ui_place";
                 case Sfx.UiGoal: return "ui_goal";
                 case Sfx.AmbHall: return "amb_hall_loop";
+                case Sfx.Tool: return "tool_ratchet_";       // AUD-003
+                case Sfx.ToolKnock: return "tool_knock_";
+                case Sfx.ToolboxDown: return "toolbox_down";
+                case Sfx.ToolboxUp: return "toolbox_up";
             }
             return null;
         }
@@ -123,7 +127,10 @@ namespace Trainoro
                 E(Sfx.UiPlace, 0.7f, false, 0f, 0f, 1, 0.1f, 1),
                 E(Sfx.UiGoal, 0.7f, false, 0f, 0f, 1, 0.5f, 1),
                 E(Sfx.AmbHall, 0.6f, false, 0f, 0f, 1, 0f, 1),
-                E(Sfx.Tool, 0.45f, true, 25f, 1.6f, 2, 0.3f, 4), // MAINT-002 placeholder
+                E(Sfx.Tool, 0.45f, true, 25f, 1.6f, 2, 0.3f, 4), // MAINT-002, AUD-003 files ~−5.6 dBFS
+                E(Sfx.ToolKnock, 0.45f, true, 25f, 1.6f, 2, 0.2f, 2),
+                E(Sfx.ToolboxDown, 0.5f, true, 25f, 1.6f, 1, 0.3f, 1),
+                E(Sfx.ToolboxUp, 0.5f, true, 25f, 1.6f, 1, 0.3f, 1),
             };
             foreach (var e in list) if (!e.world) { e.volumeJitter = 0f; e.pitchJitter = e.id == Sfx.UiClick ? 0.03f : 0f; }
             list.Find(e => e.id == Sfx.AmbHall).enabled = false; // DR-029: calm music instead of a room tone

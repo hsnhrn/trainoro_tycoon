@@ -5,6 +5,8 @@ from pathlib import Path
 import bpy,bmesh,numpy as np
 from mathutils import Vector
 from mathutils.kdtree import KDTree
+import make_workwear
+
 ROOT=Path(__file__).resolve().parents[1]
 
 def restore_legs(body,settings):
@@ -40,14 +42,21 @@ def alter(obj,rig,settings):
     bm.normal_update()
     for v in bm.verts:
         if all(f.material_index==0 for f in v.link_faces):
-            v.co+=v.normal*(.012 if v.co.z<settings['_height']*.48 else -.004)
-        elif all(f.material_index==1 for f in v.link_faces) and v.co.z<settings['_height']*.61:
-            v.co+=v.normal*.007
+            if make_workwear.enabled(settings):
+                make_workwear.alter_vertex(v, settings)
+            else:
+                v.co+=v.normal*(.012 if v.co.z<settings['_height']*.48 else -.004)
+        elif all(f.material_index==1 for f in v.link_faces):
+            if make_workwear.enabled(settings):
+                dist = v.co.z - settings["_work_top_hem"]
+                v.co += v.normal * (.019 * max(0, 1-dist/.18))
+            elif v.co.z < settings['_height']*.61:
+                v.co += v.normal*.007
     for v in bm.verts:
         if all(f.material_index==1 for f in v.link_faces) and abs(v.co.x)<.13 and settings['_neck_z']-.15<v.co.z<settings['_neck_z']+.025:
             v.co+=v.normal*opt.get('neck_ease_m',0)
     bm.to_mesh(obj.data);bm.free()
-    if opt.get('top')=='polo':add_collar(obj,rig)
+    if opt.get('top') in ('polo', 'work_shirt'):add_collar(obj,rig)
     obj.data.update()
 
 def add_collar(obj,rig):
@@ -98,6 +107,8 @@ def texture(obj,settings,write_png,shoes=False):
     n=1024;opt=settings['outfit'];yy,xx=np.mgrid[:n,:n]
     knit=(np.sin(xx*1.31)*np.sin(yy*1.47)+np.sin(xx*.13+yy*.17))*.65
     base=np.full((n,n,4),255.,dtype=np.float32);base[:,:,:3]=190+knit[:,:,None]
+    work = make_workwear.enabled(settings)
+    filled = np.zeros((n, n), dtype=bool) if work else None
     obj.data.calc_loop_triangles();uv=obj.data.uv_layers.active
     colors=np.array(opt.get('bottom_color',[28,34,46]),float)
     for tri in obj.data.loop_triangles:
@@ -112,7 +123,10 @@ def texture(obj,settings,write_png,shoes=False):
         co=np.array([obj.data.vertices[i].co[:] for i in tri.vertices]);pos=a[:,:,None]*co[0]+b[:,:,None]*co[1]+c[:,:,None]*co[2]
         x,y,z=pos[:,:,0],pos[:,:,1],pos[:,:,2]
         rgb=np.broadcast_to(np.array([192,198,204.]),(*a.shape,3)).copy()
-        if shoes:
+        if work:
+            rgb = make_workwear.paint(settings, pos, tri.material_index == 1, shoes)
+            filled[ymin:ymax+1, xmin:xmax+1] |= inside
+        elif shoes:
             rgb[:]=[216,220,221];rgb[z<.045]=[60,68,79]
             rgb[(z>.05)&(z<.068)]=[165,172,184]
             rgb[(z<.11)&(y<-.13)&(np.sin(y*280)>0.45)]=[155,163,176]
@@ -143,6 +157,18 @@ def texture(obj,settings,write_png,shoes=False):
                 for bz in [neck-.115,neck-.16]:rgb[front&((x*x+(z-bz)**2)<.0025**2)]=[222,225,228]
         rgb+=knit[ymin:ymax+1,xmin:xmax+1,None]
         patch=base[ymin:ymax+1,xmin:xmax+1,:3];patch[inside]=rgb[inside]
+    if work:
+        # Extend UV island edge colours into their filtering gutters.
+        for _ in range(4):
+            previous = filled.copy()
+            for dy, dx in ((0, 1), (0, -1), (1, 0), (-1, 0)):
+                neighbors = np.roll(previous, (dy, dx), axis=(0, 1)) & ~filled
+                base[neighbors] = np.roll(base, (dy, dx), axis=(0, 1))[neighbors]
+                filled |= neighbors
+        path = ROOT / 'textures/workwear' / f"{settings['name']}_{'Boots' if shoes else 'Uniform'}.png"
+        path.parent.mkdir(parents=True, exist_ok=True)
+        write_png(path, np.uint8(np.clip(base, 0, 255)))
+        return path
     path=ROOT/'textures/sportswear'/f"{settings['name']}_{'CourtShoes' if shoes else 'Outfit'}.png";path.parent.mkdir(parents=True,exist_ok=True)
     write_png(path,np.uint8(np.clip(base,0,255)))
     return path

@@ -23,6 +23,8 @@ namespace Trainoro
         public Material batMaterial;
         [Tooltip("ART-009: the table tennis bat held in the right hand (grip centre at the root). Empty: the grey box bat.")]
         public GameObject batModel;
+        [Tooltip("ART-011: repair props (set by Trainoro → People → Build Repair Props); empty = code-built placeholders.")]
+        public GameObject toolboxModel, spannerModel, coneModel;
         public Material ballMaterial;
 
         /// <summary>One character body with its four role materials (set by the builder).</summary>
@@ -35,6 +37,12 @@ namespace Trainoro
             [Tooltip("Coach bodies only: the coach type it dresses (performance = tracksuit, club = polo).")]
             public CoachRole coachRole;
             public Material member, visitor, squad, coach;
+            [Tooltip("CHAR-007: maintenance staff body (work clothes), only used for the maintenance crew.")]
+            public bool staffBody;
+            [Tooltip("A woman's body (names that fit).")]
+            public bool female;
+            [Tooltip("CHAR-007: the body's staff-orange material (any body; the crew falls back to member bodies).")]
+            public Material staff;
             [Tooltip("DR-026: sportswear colours; members and visitors each get one of these.")]
             public Material[] kits = new Material[0];
         }
@@ -253,10 +261,15 @@ namespace Trainoro
                     if (b == null || b.coach) continue;
                     if (found++ == n + 1) { index = i; break; } // skip the manager's body (the first member body)
                 }
-            var p = Person.Create(parent, skinMaterial, memberShirt, batMaterial, index, _kit, batModel);
+            // CHAR-007: the work-clothes bodies when there are any (alternating), else a member body.
+            var staffBody = _kit != null && _kit.staff.Count > 0 ? _kit.staff[n % _kit.staff.Count] : null;
+            var p = Person.Create(parent, skinMaterial, memberShirt, batMaterial, index, _kit, batModel, staffBody);
             p.name = $"MaintenanceWorker_{n}";
             return p;
         }
+
+        /// <summary>CHAR-007: maintenance worker <paramref name="n"/> has a woman's body (the work-clothes bodies alternate).</summary>
+        internal bool WorkerFemale(int n) => _kit != null && _kit.staff.Count > 0 && _kit.staff[n % _kit.staff.Count].female;
 
         internal Material StaffShirt => _staffShirt != null ? _staffShirt : (_staffShirt = Tinted(memberShirt, new Color(1f, 0.55f, 0.05f), "StaffShirt"));
         internal Vector3 Door => _door;
@@ -637,16 +650,17 @@ namespace Trainoro
             foreach (var c in characters)
             {
                 if (c == null || c.prefab == null) continue;
-                var body = new CharacterBody { prefab = c.prefab, coach = c.coachBody, coachRole = c.coachRole };
+                var body = new CharacterBody { prefab = c.prefab, coach = c.coachBody, coachRole = c.coachRole, female = c.female };
                 void Map(Material shirt, Material mat) { if (shirt != null && mat != null) body.materialFor[shirt] = mat; }
                 Map(memberShirt, c.member);
                 Map(visitorShirt, c.visitor);
                 Map(_squadShirt, c.squad);
                 Map(_coachShirt, c.coach);
+                Map(StaffShirt, c.staff); // MAINT-001 / CHAR-007
                 if (c.kits != null) foreach (var k in c.kits) if (k != null) body.kits.Add(k);
                 if (memberShirt != null) body.kitShirts.Add(memberShirt);
                 if (visitorShirt != null) body.kitShirts.Add(visitorShirt);
-                (c.coachBody ? kit.coaches : kit.members).Add(body);
+                (c.staffBody ? kit.staff : c.coachBody ? kit.coaches : kit.members).Add(body);
             }
             return kit.Valid ? kit : null;
         }

@@ -115,7 +115,7 @@ namespace Trainoro
         /// placeholder from primitives. Shared materials, no colliders, no shadows.
         /// </summary>
         public static Person Create(Transform parent, Material skin, Material shirt, Material bat, int index, CharacterKit kit = null,
-            GameObject batModel = null)
+            GameObject batModel = null, CharacterBody bodyOverride = null)
         {
             var root = new GameObject($"Person_{index}");
             root.transform.SetParent(parent, false);
@@ -126,7 +126,7 @@ namespace Trainoro
             Grip grip = null;
             Renderer body = null;
             Renderer[] outfits = null;
-            var character = kit != null && kit.Valid ? kit.BodyFor(index) : null;
+            var character = kit != null && kit.Valid ? bodyOverride ?? kit.BodyFor(index) : null; // CHAR-007: the crew picks its own
             if (character != null && character.prefab != null)
             {
                 var ch = Instantiate(character.prefab, visual, false);

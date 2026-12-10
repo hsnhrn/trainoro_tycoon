@@ -14,6 +14,8 @@ namespace Trainoro
         public bool coach;
         /// <summary>Which coach this body dresses (CHAR-003: Coach_A performance coach in a tracksuit, Coach_B club coach in a polo).</summary>
         public Trainoro.Simulation.CoachRole coachRole;
+        /// <summary>CHAR-007: a woman's body (names that fit).</summary>
+        public bool female;
         /// <summary>Capsule shirt material → this body's material of the same role (member, visitor, squad, coach).</summary>
         public readonly Dictionary<Material, Material> materialFor = new Dictionary<Material, Material>();
 
@@ -61,6 +63,8 @@ namespace Trainoro
         public RuntimeAnimatorController controller;
         public readonly List<CharacterBody> members = new List<CharacterBody>();
         public readonly List<CharacterBody> coaches = new List<CharacterBody>();
+        /// <summary>CHAR-007: maintenance staff bodies (work clothes): only the crew uses them, never the pool.</summary>
+        public readonly List<CharacterBody> staff = new List<CharacterBody>();
 
         public bool Valid => controller != null && (members.Count > 0 || coaches.Count > 0);
 

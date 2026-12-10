@@ -6,7 +6,7 @@ import bpy,bmesh,json
 from pathlib import Path
 from mathutils.kdtree import KDTree
 ROOT=Path(__file__).resolve().parents[1]
-def fit(mesh,rig,settings):
+def fit(mesh,rig,settings,seam_only=False):
     from check_cloth_hair import parts,pose_ual,forehand_frames,numeric,reset
     from cloth_hair_fixes import GarmentSurface
     rig.data.pose_position='POSE';reset(rig);start=rig.location.copy();skin,cloth=parts(mesh.data)
@@ -28,6 +28,8 @@ def fit(mesh,rig,settings):
     extra=len(remove);bmesh.ops.delete(bm,geom=remove,context='FACES')
     bad=[f for f in bm.faces if f.calc_area()<1e-10];extra+=len(bad);bmesh.ops.delete(bm,geom=bad,context='FACES')
     bmesh.ops.delete(bm,geom=[e for e in bm.edges if not e.link_faces],context='EDGES');bmesh.ops.delete(bm,geom=[v for v in bm.verts if not v.link_faces],context='VERTS');bm.to_mesh(mesh.data);bm.free();mesh.data.update();bpy.context.view_layer.update()
+    if seam_only:
+        return {'shared_transform_seam_vertices': len(ids), 'extra_hidden_skin_faces_removed': extra}
     skin,cloth=parts(mesh.data);flag=mesh.data.attributes['cloth_covered_skin'];eligible=[i for i in skin if flag.data[i].value>.5]
     sources=json.loads((ROOT/'review/cloth_pose_sources.json').read_text());action,frames=forehand_frames(rig);poses=list(sources.items())+[(k,{'clip':'TT_Rally_Forehand','frame':f}) for k,f in frames.items()];counts={}
     for label,source in poses:

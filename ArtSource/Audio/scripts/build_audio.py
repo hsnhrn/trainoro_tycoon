@@ -5,20 +5,24 @@ Requires numpy and /usr/bin/ffmpeg. Single sequential job; ffmpeg children
 are awaited, use one thread, and never overlap. No Blender or Unity access.
 Rebuilds only this job's named outputs. Sources and implementation: CC0-1.0.
 """
+from functools import partial
 from pathlib import Path
 import hashlib
 import json
 import math
-import re
-import subprocess
-import wave
 
 import numpy as np
 
+from audio_common import SR, envelope, finish, insert, lufs, modes, read, times
+from audio_common import noise as shaped_noise
+from audio_common import write as write_pcm
+
 ROOT = Path(__file__).resolve().parents[1]
 SPEC = json.loads((ROOT / 'sources/synthesis.json').read_text())
-SR = SPEC['sample_rate']
+assert SR == SPEC['sample_rate']
 RNG = np.random.default_rng(SPEC['seed'])
+noise = partial(shaped_noise, RNG)
+write = partial(write_pcm, rng=RNG)
 EXPORT = ROOT / 'export'
 REVIEW = ROOT / 'review'
 for folder in (EXPORT, REVIEW):
@@ -27,64 +31,11 @@ CLIPS = {}
 META = {}
 
 
-def times(seconds):
-    return np.arange(round(seconds * SR)) / SR
-
-
-def noise(n, low, high):
-    """FFT shaped noise with smooth band edges; no external sample input."""
-    f = np.fft.rfftfreq(n, 1 / SR)
-    spectrum = np.fft.rfft(RNG.standard_normal(n))
-    mask = (1 - np.exp(-(f / max(low, 1)) ** 4)) * np.exp(-(f / high) ** 4)
-    x = np.fft.irfft(spectrum * mask, n=n)
-    return x / max(np.std(x), 1e-12)
-
-
-def envelope(t, decay, attack=0.0004):
-    return (1 - np.exp(-t / attack)) * np.exp(-t / decay)
-
-
-def modes(t, frequencies, decays, weights):
-    x = np.zeros(len(t))
-    for f, decay, weight in zip(frequencies, decays, weights):
-        # A slight impact pitch relaxation avoids a static oscillator timbre.
-        phase = 2 * np.pi * f * (t + 0.00016 * (1 - np.exp(-t / .003)))
-        x += weight * np.sin(phase) * envelope(t, decay)
-    return x
-
-
-def finish(x, peak):
-    x = np.asarray(x, dtype=np.float64).copy()
-    x -= np.mean(x)
-    fade = min(round(.004 * SR), len(x) // 4)
-    x[-fade:] *= np.linspace(1, 0, fade) ** 2
-    x[:12] *= np.linspace(0, 1, 12)
-    x *= 10 ** (peak / 20) / max(np.max(np.abs(x)), 1e-12)
-    return x
-
-
-def write(path, x):
-    assert np.max(np.abs(x)) < 1, f'Clipping before quantization: {path}'
-    # Seeded TPDF dither, kept below one 16-bit least significant bit.
-    dither = (RNG.random(len(x)) - RNG.random(len(x))) / 65536
-    pcm = np.rint(np.clip(x + dither, -1, 32767 / 32768) * 32768).astype('<i2')
-    with wave.open(str(path), 'wb') as out:
-        out.setparams((1, 2, SR, 0, 'NONE', 'not compressed'))
-        out.writeframes(pcm.tobytes())
-
-
 def add(name, x, peak, limits, recipe):
     x = finish(x, peak)
     write(EXPORT / (name + '.wav'), x)
     CLIPS[name] = x
     META[name] = {'duration_limits_s': limits, 'recipe': recipe, 'target_peak_dbfs': peak}
-
-
-def insert(dst, src, start, gain=1):
-    offset = round(start * SR)
-    count = min(len(src), len(dst) - offset)
-    if count > 0:
-        dst[offset:offset + count] += src[:count] * gain
 
 
 def impact(seconds, kind, i):
@@ -112,17 +63,6 @@ def note(seconds, frequency):
     t = times(seconds)
     return modes(t, [frequency, frequency * 2.003, frequency * 3.97],
                  [seconds / 5, seconds / 8, seconds / 12], [1, .17, .045])
-
-
-def lufs(path):
-    result = subprocess.run(
-        ['/usr/bin/ffmpeg', '-hide_banner', '-nostdin', '-threads', '1',
-         '-filter_threads', '1', '-i', str(path), '-af', 'ebur128=peak=true',
-         '-f', 'null', '-'], capture_output=True, text=True, check=True)
-    values = re.findall(r'I:\s+(-?[\d.]+) LUFS', result.stderr)
-    if not values:
-        raise RuntimeError(result.stderr)
-    return float(values[-1])
 
 
 # Table order is also the all-clips reel order.
@@ -236,12 +176,6 @@ META['amb_hall_loop'] = {'duration_limits_s': [60, 60],
 del bed, t
 
 # Use the actual quantized exports for both review mixes.
-def read(path):
-    with wave.open(str(path), 'rb') as src:
-        params = src.getparams()
-        x = np.frombuffer(src.readframes(params.nframes), dtype='<i2').astype(float) / 32768
-    return x, params
-
 for name in CLIPS:
     CLIPS[name] = read(EXPORT / (name + '.wav'))[0]
 reel_length = sum(len(x) for x in CLIPS.values()) + round(.5 * SR) * (len(CLIPS) - 1)
@@ -284,7 +218,9 @@ checks = {'schema_version': 1, 'generator': 'scripts/build_audio.py', 'seed': SP
           'rally_demo': {'events': events, 'tempos_s': SPEC['demo_tempos'],
                          'distance_gains': SPEC['demo_gains'], 'listened': False,
                          'verification': 'Numerical format, levels, clipping, event timing, seed/variant diversity, seam and local RMS continuity.'}}
-for path in list(EXPORT.glob('*.wav')) + list(REVIEW.glob('*.wav')):
+export_paths = [EXPORT / f'{name}.wav' for name in CLIPS]
+review_paths = [REVIEW / name for name in ('AUD-001_all.wav', 'AUD-001_rally_demo.wav')]
+for path in export_paths + review_paths:
     x, p = read(path)
     peak = float(np.max(np.abs(x)))
     db = 20 * math.log10(max(peak, 1e-12))
@@ -354,7 +290,7 @@ if not -8 <= ui_mean - bat_mean <= -4:
 checks['rally_demo']['variant_counts'] = {kind: {str(i): sum(e['clip'] == f'ball_{kind}_{i:02}' for e in events) for i in range(1, 7)} for kind in ('bat', 'table')}
 checks['rally_demo']['event_count'] = len(events)
 checks['exports_expected'] = 35
-checks['exports_found'] = len(list(EXPORT.glob('*.wav')))
+checks['exports_found'] = sum(path.is_file() for path in export_paths)
 if checks['exports_found'] != 35:
     checks['failures'].append('Expected exactly 35 export WAVs')
 checks['passed'] = not checks['failures']
@@ -391,7 +327,12 @@ for filename, process in [
     ('sources/synthesis.json', 'Original seed, format, peak and mix specification'),
     ('sources/licences.md', 'Original provenance register and CC0 dedication')]:
     licence += f'| `{filename}` | original synthesis / original project work | CC0-1.0 | {process} |\n'
-(ROOT / 'sources/licences.md').write_text(licence)
+licence_path = ROOT / 'sources/licences.md'
+repair_heading = '\n## AUD-003 provenance and licences\n'
+if licence_path.exists():
+    _, marker, repair_licence = licence_path.read_text().partition(repair_heading)
+    licence += marker + repair_licence
+licence_path.write_text(licence)
 print(json.dumps({'passed': checks['passed'], 'exports': checks['exports_found'],
                   'failures': checks['failures'], 'warnings': len(checks['warnings']),
                   'ambience': loop_stats, 'rally_events': len(events)}, indent=2))

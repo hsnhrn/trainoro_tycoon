@@ -61,6 +61,17 @@ namespace Trainoro.Tests
         }
 
         [Test]
+        public void WorkerNames_FitTheBody()
+        {
+            for (int i = 0; i < 40; i++)
+            {
+                Assert.AreNotEqual(NameGenerator.FirstName(i, true), NameGenerator.FirstName(i, false));
+                StringAssert.DoesNotMatch("^(Mia|Sofia|Emma|Maya)$", NameGenerator.FirstName(i, false), "CHAR-007: a man is not called Mia");
+                StringAssert.DoesNotMatch("^(Leon|Omar|Noah|Erik)$", NameGenerator.FirstName(i, true));
+            }
+        }
+
+        [Test]
         public void Repairs_KneelAtLowItems_StandAtWallAndTallOnes()
         {
             var low = UnityEngine.ScriptableObject.CreateInstance<EquipmentDefinition>();

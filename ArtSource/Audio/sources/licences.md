@@ -58,3 +58,33 @@ levels are in `review/AUD-001_checks.json`. No narration was added to the reel.
 | `scripts/build_audio.py` | original synthesis / original project work | CC0-1.0 | Original reproducible synthesis, review renderer and numerical validator |
 | `sources/synthesis.json` | original synthesis / original project work | CC0-1.0 | Original seed, format, peak and mix specification |
 | `sources/licences.md` | original synthesis / original project work | CC0-1.0 | Original provenance register and CC0 dedication |
+
+## AUD-003 provenance and licences
+
+New sounds are original synthesis dedicated under CC0-1.0. The demo also uses
+the existing CC0-1.0 AUD-001 bat, table and hall loop exports listed above.
+Rebuild from the repository root with
+`python3 -B ArtSource/Audio/scripts/build_repair_sounds.py` using Python 3,
+NumPy and `/usr/bin/ffmpeg`. Seed, synthesis parameters and mix gains are in
+the script. All export rows include peak scaling, short fades and seeded
+TPDF dither to 48 kHz mono PCM16.
+
+| File (relative to ArtSource/Audio) | Source | Licence | Processing |
+|---|---|---|---|
+| `export/tool_ratchet_01.wav` | original synthesis | CC0-1.0 | Three pawl contacts, shaped friction and damped metal modes |
+| `export/tool_ratchet_02.wav` | original synthesis | CC0-1.0 | Five quick pawl contacts and a lower pitched bolt bite |
+| `export/tool_ratchet_03.wav` | original synthesis | CC0-1.0 | Six quick pawl contacts with seeded timing and pitch variation |
+| `export/tool_ratchet_04.wav` | original synthesis | CC0-1.0 | Four slower low-pitched pawl contacts with a final bolt bite |
+| `export/tool_ratchet_05.wav` | original synthesis | CC0-1.0 | Seven higher pitched pawl contacts with seeded timing and gain variation |
+| `export/tool_ratchet_06.wav` | original synthesis | CC0-1.0 | Eight pawl contacts with a final bolt bite |
+| `export/tool_knock_01.wav` | original synthesis | CC0-1.0 | Damped steel leg modes and shaped contact noise |
+| `export/tool_knock_02.wav` | original synthesis | CC0-1.0 | Higher pitched damped steel leg modes and independent contact noise |
+| `export/tool_knock_03.wav` | original synthesis | CC0-1.0 | Wood frame modes and a soft knuckle-like transient |
+| `export/tool_knock_04.wav` | original synthesis | CC0-1.0 | Lower pitched wood frame modes and a rubber-mallet-like transient |
+| `export/toolbox_down.wav` | original synthesis | CC0-1.0 | Rubber-foot floor thud and eight diminishing internal contacts |
+| `export/toolbox_up.wav` | original synthesis | CC0-1.0 | Handle clack, lift friction and six diminishing internal contacts |
+| `review/AUD-003_all.wav` | original synthesis (12 AUD-003 exports) | CC0-1.0 | Sample-exact concatenation in handoff order with 0.5 s of digital silence between clips |
+| `review/AUD-003_repair_demo.wav` | original synthesis (AUD-003 exports and AUD-001 `ball_bat_01…06`, `ball_table_01…06`, `amb_hall_loop`) | CC0-1.0 | Seeded full-level maintenance events plus one −8 dB rally and the hall bed at unity gain, with short boundary fades and seeded dither |
+| `review/AUD-003_checks.json` | original project work | CC0-1.0 | WAV metadata and PCM measurements, ffmpeg ebur128, checksums and event schedule |
+| `scripts/build_repair_sounds.py` | original project work | CC0-1.0 | Reproducible modal and shaped-noise synthesis, mix and QA |
+| `scripts/audio_common.py` | original project work (AUD-001 utilities) | CC0-1.0 | Shared synthesis, PCM I/O and ffmpeg ebur128 measurement |

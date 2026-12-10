@@ -32,6 +32,9 @@ Status values: `Ready` · `In progress (Codex)` · `Done (Codex), awaiting Claud
 | [ART-009](ART-009_TableTennisBat.md) | Real table tennis bat held by the players (red/black rubber, wooden flared handle), replaces the grey two-box bat | Integrated 2026-12-09 |
 | [ART-006](ART-006_LocalitySites.md) | Locality sites: tileable façade / roof / floor textures for the 5 hall themes, landscape textures (brick, render, window bands, glass towers, fields), terraced houses, shops, detached house, farmhouse, barn, roof units, planter, fence (LOC-001 phase B) | Integrated 2026-12-09 |
 | [ART-010](ART-010_ClubItems.md) | Club items: drinks + snack vending machines, lounge sofa, wall TV, computer workstation, info screen, filing cabinet, pro-shop rack, treadmill, rowing machine, dumbbell rack, water cooler, LED scoreboard, umpire chair (ROOM-007, replaces placeholders) | Integrated 2026-12-10 |
+| [AUD-003](AUD-003_RepairSounds.md) | Repair sounds: ratchet spanner (6), knocks on metal / wood (4), toolbox down / up (MAINT-002, replaces the placeholder tool click) | Integrated 2026-12-10 |
+| [ART-011](ART-011_RepairProps.md) | Repair props: metal toolbox, combination spanner (held like the bat), warning cone (MAINT-002 / MAINT-004, replace code-built boxes) | Integrated 2026-12-10 |
+| [CHAR-007](CHAR-007_MaintenanceStaff.md) | Two maintenance workers in work clothes: work polo / shirt (orange mask) with reflective bands, work trousers with knee pads, boots, tool pouch; kneeling pose check | Integrated 2026-12-10 |
 
 ## Template
 ```markdown
