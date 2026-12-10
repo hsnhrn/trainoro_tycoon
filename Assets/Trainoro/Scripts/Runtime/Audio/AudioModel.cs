@@ -8,6 +8,8 @@ namespace Trainoro
     {
         BallBat, BallTable, BallFloor, Step, DoorOpen, DoorClose, LockerOpen, LockerClose,
         UiClick, UiConfirm, UiBack, UiError, UiCash, UiPlace, UiGoal, AmbHall,
+        /// <summary>MAINT-002: a maintenance worker's spanner / ratchet at work (placeholder until a recorded one).</summary>
+        Tool,
     }
 
     /// <summary>

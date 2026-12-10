@@ -543,3 +543,128 @@ _2026-11-30_ · **Context:** the capsule people (DR-014) are replaced by the MPF
   - A gesture belongs to what it started on: from UI it never moves the camera; from the world it goes on over UI. Fingers and drags move the view directly (no smoothing lag); buttons, double-tap and home glide.
   - The maths is plain C# in `CameraRigMath` (tested); `OrbitCameraController` keeps its public fields and `JumpTo` / `ZoomBy` for existing callers.
 - **Trade-offs:** no edge scrolling (annoying in a window, not on phones). Laptops without a middle button turn with Q/E or the buttons. The double-tap also counts as a tap on a person under it (the person card opens and the camera zooms there). Speeds are tuned by feel and need the user's mouse / phone check.
+
+## DR-051: Walk mode: third person as the club manager (CAM-002)
+- **Date:** 2026-12-10 · **Status:** accepted (the user: "add a third person view… use current camera view and also possibility of roam around the game like a third person game like GTA"; answers: **club + grounds**, **you, the club manager**, **virtual stick + drag to look** on the phone, actions **walk, run, look, talk to members, act as a coach, act as staff to fix something**).
+- **Decision:** three steps, each checked before the next:
+  - **CAM-002, walk mode:**
+    - A walking-figure button on top of the right-edge camera column (and the **V** key) switches between the tycoon camera and walk mode.
+    - The manager is the first member body in its **street clothes**, with no bat. It reuses `Person`, its animator and footsteps, and moves with `NavMeshAgent.Move` on the people's NavMesh (hall, side rooms and their open plot ground, entrance), so walls, rooms and equipment stop it. It is not saved.
+    - **PC:** WASD / arrows walk relative to the camera, Shift runs, hold the right (or middle) mouse button to look, scroll for camera distance.
+    - **Phone:** a stick appears where the left thumb lands, a finger dragged elsewhere looks round, and a RUN toggle replaces the zoom / turn / home buttons.
+    - **Follow camera:** over the right shoulder, 3.2 m behind (1.5–6 m), pitch −15° to 55°. A sphere cast pulls it in front of walls. The façade cut-away follows the manager (it reads the tycoon camera's focus), so roofs open when inside.
+    - Opening the shop, EDIT HALL, ROOMS or another hall goes back to the tycoon camera, which glides out from where the walk camera was.
+  - **CAM-003:** talk to members. **CAM-004:** coach a table, and fix worn equipment. Both need simulation hooks and balance values, decided then.
+- **Trade-offs:**
+  - Walk 1.4 m/s, run 2.6 m/s: the walk clip is sped up for running (no run animation yet), and that is its limit before the feet slide.
+  - The manager walks through other people (`Move` does no avoidance), though they step round the manager.
+  - "Grounds" are the walkable plot ground round the hall. The street and pavements beyond have no colliders and are not walkable.
+  - Game time keeps running while walking.
+
+## DR-052: Talking to people in walk mode (CAM-003)
+- **Date:** 2026-12-10 · **Status:** accepted; **its effect was changed by DR-053** (a fading manager boost replaces the per-day chat bonus). It follows DR-051: the user asked for "talk to members" in walk mode, and said "looks good" to CAM-002.
+- **Decision:**
+  - When someone is within 2.2 m in front of the manager, a **TALK** button appears with their name (**E** on PC).
+  - Talking turns the manager to them (Talk animation, 2.5 s). If they are standing about, they turn to the manager. Their mood card opens (the same card as tapping them in the tycoon view: reason and fix), and a toast says what happened.
+  - **Effect:** happiness is club-wide in the simulation, not per member, so a chat lifts the **shown hall's member and visitor happiness targets** by **+0.5 for that day**. At most **6 chats a day** count (+3). Each person counts once per visit. Coaches and squad players can be talked to, but don't count. The bonus feeds the normal daily drift (25 % of the gap a day), so steady chatting nudges happiness up without replacing good facilities.
+  - Tunables: `HappinessSettings.managerChatHappiness` and `managerChatMaxCounted`. The hall's chats today live in `FacilityState.ManagerChatsToday` and reset after each day.
+- **Trade-offs:**
+  - Not saved: a load mid-day drops that day's chats (a small loss, no exploit).
+  - No reply choices yet; the planned *Reassure* reply was dropped, since the card already shows the reason and the fix.
+  - Not shown as a row in the hall panel's happiness factors.
+
+## DR-053: Repairing and coaching in walk mode; the manager boost (CAM-004)
+- **Date:** 2026-12-10 · **Status:** accepted (the user: "go ahead with CAM-004"; DR-051 asked for "act as a coach, act as a staff to fix something").
+- **Found while testing:** a game day is only **5 real seconds** (`GameBootstrap.secondsPerDay`). A per-day bonus (DR-052) lasted one 5-second day, and a 10-second coaching session ran past the day change and was lost.
+- **Decision:**
+  - **Manager boost (replaces DR-052's per-day chats):**
+    - Talking to a member or visitor adds **+0.5** to the hall's member and visitor happiness targets; coaching a game adds **+1**. Each person counts once per visit.
+    - The boost is capped at **+4** and **fades by 0.1 per game day**, so a full boost lasts about 40 days (about 3 minutes at 1×). Walking round now and then keeps it up.
+    - It shows in the hall panel as "Manager (walk mode)". Not saved.
+  - **COACH (C on PC):** shown within 3.2 m of a table with a game on. The manager stands there talking for **10 real seconds**. Walking away or the game ending cancels it without a bonus.
+  - **FIX (F on PC):** shown within 1.2 m of equipment below **95 %** condition. After **3 seconds** of work (the locker animation), **+25 condition points for free**, up to 50 points per hall per day. The toast says what maintenance would have charged.
+  - All tunables are in `HappinessSettings` (manager boost and coaching) and `MaintenanceSettings` (repairs).
+- **Trade-offs:**
+  - With paid maintenance ON (the default), equipment stays at 100 %, so there is rarely anything to fix. FIX matters when maintenance is off: the manager can then replace some of the bill by walking round. **Changed by DR-054:** paid maintenance is gone (hired maintenance staff instead), and the toast no longer mentions money.
+  - Coaching gives the same boost at member and squad tables; there is no squad training effect.
+  - Coaching keeps no per-day cap, because days are only a few seconds; the +4 cap and the fade limit it instead.
+
+## DR-054: Maintenance staff replace paid maintenance (MAINT-001)
+- **Date:** 2026-12-10 · **Status:** accepted. **Replaces DR-016's paid maintenance switch.** Asked by the user after CAM-004: FIX never showed, because maintenance ON kept everything at 100 %. The user: "There is never paid maintenance. there should be extra maintenance staff. that we see roaming around the hall and fix the things. and when they are busy with something then we can fix it ourselves as a manager or call the maintenance staff to fix it". The user chose a simple count per hall, and no staff in old saves.
+- **Decision:**
+  - **Hiring:** each hall has a **maintenance staff count** (0–5), set with − / + in the hall panel ("Maint. staff"). There are no names and no contracts.
+  - **Cost:** each worker earns **$45 a day**. Wages are booked as *Maintenance* in the finance ledger ("{hall} maintenance staff"). The old per-point repair bill is gone.
+  - **Repairs:** each worker repairs **12 condition points a day** (one full club table wears about 1 point a day). Every day the staff spend their points:
+    - first on items the manager called them to,
+    - then on the most worn items.
+  - **Wear** is unchanged (ECO-001). With no staff, equipment just wears.
+  - **Visible crew:** up to 3 workers in orange shirts (member bodies, no bat) walk to the worn items in repair order (below 97 %, or called), work there for 6 s (the locker animation) and wander when there is nothing to do. Worn items (below 85 %, or called) show a spanner marker: yellow when worn, red below 50 %, orange when called. The crew is presentation only; the repair happens at the day change.
+  - **Walk mode:** FIX (F) is unchanged (+25 free, 50 a day). The toast no longer mentions money. A new **CALL STAFF (G)** button appears next to equipment below 95 % that isn't already called, when the hall has staff. It moves that item to the front of the queue.
+  - **Saves:** a new `maintenanceStaff` field. The old `maintenance` switch is ignored, so **old saves start with no staff** (as the user chose) and their tables start wearing.
+  - Tunables: `MaintenanceSettings.maxStaff`, `staffWagePerDay` and `staffRepairPerDay` (`repairCostPerPoint` and `catchUpPerDay` were removed).
+- **Trade-offs:**
+  - Existing saves lose their automatic upkeep. The hall panel shows "wearing" (no staff) or "too few" (staff repair less than the daily wear) until staff are hired.
+  - Tests that simulate long runs (balance, crowding, pricing, locality) now hire staff, as a sensible player would.
+  - With 5-second days, a table is often repaired before its worker arrives. The worker still goes there and works (it looks like that day's repair).
+  - The call queue isn't saved. Workers aren't tappable and can't be talked to.
+- **Fix after the user's test** ("i pressed G but i didnt see maintenance staff coming"):
+  - **A call now sends a worker at once.** The nearest worker not already answering a call drops their job (idle workers first), walks to the item and works there. The marker stays orange until they finish, even if that day's repair already restored the item.
+  - **Arrival:** a worker within 1 m of their spot counts as arrived. The manager who called usually stands on that spot.
+  - **G with no staff** now says "This hall has no maintenance staff: hire some in the hall panel".
+
+## DR-055: Staff repair furniture and machines; repairs look like work; talk to the staff (MAINT-002)
+- **Date:** 2026-12-10 · **Status:** accepted. The user: "the staff should feel like he is fixing the stuff. The staff should also able to fix machines furniture etc. and i should also be able to talk to staff as well".
+- **Decision:**
+  - **Everything wears.** Before, only hall floor items (tables, separators…) wore.
+    - Room furniture now wears 0.1 points a day (benches, lockers…).
+    - Machines wear **0.4 a day**: vending machines, screens and TVs, computers, the water cooler, the scoreboard, gym machines, showers and the café counter.
+    - Plants and door mats don't wear.
+    - Tunables: `MaintenanceSettings.machineWearPerDay`, `IsMachine` and `NeverWears`.
+  - **Broken:** a club item below **25 %** (`PlacedItem.BrokenBelow`) stops having its effect (`WorkingItems`) until it is repaired. For example, a broken vending machine sells nothing. Tables keep playing (they have the condition penalty instead).
+  - The staff, the manager's FIX and CALL STAFF all cover room furniture and machines (`FacilityState.AllItems / RoomOfItem / BrokenItems`).
+    - Room items are worked on from inside their room, so nobody repairs a wall TV from the street.
+    - The manager reaches them only from inside the room.
+  - **Room furniture condition is now saved.** Older saves load it as new.
+  - **Repairs look like work:**
+    - The worker puts a red toolbox down and holds a spanner (it replaces the bat in the hand).
+    - They work 4–9 s at 1× (longer for more worn items), with the locker / hands-busy animation and a green progress bar over the item.
+    - Ratchet sounds (new `Sfx.Tool`, a placeholder) play near the manager in walk mode or when the camera is close.
+    - A called job ends with a toast: "Maya repaired the Wall TV".
+  - **Talk to staff:** the workers have first names ("Maya · maintenance"). TALK (E) gets a reply: what they're on, how many jobs are waiting, whether they can't keep up ("We could use another pair of hands"), and how many machines are broken. An idle worker turns to the manager to talk.
+- **Trade-offs:**
+  - Broken only affects club items' effects (ROOM-007). Lockers, showers and seats still count for capacity, to keep this change contained.
+  - The tool sound is a placeholder; a recorded one would be a Codex audio task.
+  - There is no kneeling animation: the locker loop stands in for hands-on work.
+
+## DR-056: Random breakdowns (MAINT-003)
+- **Date:** 2026-12-10 · **Status:** accepted; the user confirmed on 2026-12-10 ("its fine") that breakdowns and the short upkeep stops (DR-057) stay as they are. The user: "i didnt had opportunity to test F or G. nothing should be broke". Read as: with staff, nothing ever got worn enough to fix. If the user meant items should never break, this is removed.
+- **Decision:**
+  - Each day, each hall has a **5 %** chance (`faultChancePerDay`) that one item breaks down to **15–45 %** (`faultCondition`).
+  - The item is picked by weight: machines 3, tables 2, other items 0.5, plants and mats 0.
+  - Rolled after the day's wear and repair, from a `SimRandom` seeded by the hall id and the day, so no random state is saved.
+  - `FacilityState.Breakdown` raises a toast through `MaintenanceCrew.Notice`.
+- **Trade-offs:** at 5-second days a hall gets about one breakdown every 100 s. One worker repairs it within a day or two.
+
+## DR-057: Play stops while a table is repaired; cones; kneeling (MAINT-004)
+- **Date:** 2026-12-10 · **Status:** accepted. The user: "player stops playing and then staff make it looks more real like he is really repairing something".
+- **Decision:**
+  - A table is **out of order** while broken, while a worker is working on it (or within 2.5 m of it on the way), or while the manager fixes it. Checked every 0.25 s (`ClubLifeDirector.UpdateOutOfOrder`).
+  - Its pair moves to a free table (`FreeTable` skips out-of-order ones). A coached or squad session, or a pair with no free table, goes home.
+  - Two procedural orange cones stand at opposite corners (`MaintenanceCrew.PlaceCones`).
+  - **Kneeling** at low items: UAL1 `Fixing_Kneeling` (CC0, already imported) as the looping animator state `Fix`. Used for items under 1.3 m that are not on a wall (`MaintenanceCrew.KneelFor`). The manager's F uses it too.
+- **Trade-offs:**
+  - A worker visits a table from 97 %, so routine upkeep also stops play for 4–9 s. This is intended ("real life").
+  - The pair that leaves is a visual only. The day's simulation numbers don't change (the wear and the condition penalty already cost the hall).
+  - Machines and furniture show no cones: they have no players to move. The kneel animation shows the work there.
+- **Addendum (MAINT-005, same day):** the user found the worker kneeling "a way back from the table". The repair spot was on the NavMesh, outside the table's whole play area. Now the worker steps in off the NavMesh to 0.42 m from the long edge, by a leg, and steps back out afterwards. Each tool click jolts the table (up to 1.2°). The manager's own F is unchanged: they work wherever they stand.
+
+## DR-058: Equipment below 50 % is broken: out of use, and it costs happiness (MAINT-006)
+- **Date:** 2026-12-10 · **Status:** accepted. The user: "if equipment is broken less then 50% then player dont use it and it effects the happiness".
+- **Decision:**
+  - `PlacedItem.BrokenBelow` is **50** for all equipment (was 25, and tables were exempt).
+  - A broken table adds nothing to `Capacity`: fewer places, so court-time and overcrowding penalties follow on their own.
+  - On top of that, a direct penalty, `Happiness.ApplyBroken`, on both targets: −5 per broken table (`brokenTablePenalty`), −2 per other broken item (`brokenItemPenalty`), capped at −20 (`brokenPenaltyMax`).
+  - The worn-tables penalty (below 80 %) stays, so a broken table is counted twice: once for wear, once for being out of use.
+- **Trade-offs:**
+  - A hall with no staff now loses its tables entirely after about 50 days of full use (1 point a day). Staff are needed, which is the intent of MAINT-001.
+  - Old saves with tables already near 0 % (two of the user's site halls) have no places until staff repair them. With 5 staff, 6 tables at 0 % are back in about a week.

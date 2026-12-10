@@ -123,6 +123,7 @@ namespace Trainoro
                 E(Sfx.UiPlace, 0.7f, false, 0f, 0f, 1, 0.1f, 1),
                 E(Sfx.UiGoal, 0.7f, false, 0f, 0f, 1, 0.5f, 1),
                 E(Sfx.AmbHall, 0.6f, false, 0f, 0f, 1, 0f, 1),
+                E(Sfx.Tool, 0.45f, true, 25f, 1.6f, 2, 0.3f, 4), // MAINT-002 placeholder
             };
             foreach (var e in list) if (!e.world) { e.volumeJitter = 0f; e.pitchJitter = e.id == Sfx.UiClick ? 0.03f : 0f; }
             list.Find(e => e.id == Sfx.AmbHall).enabled = false; // DR-029: calm music instead of a room tone

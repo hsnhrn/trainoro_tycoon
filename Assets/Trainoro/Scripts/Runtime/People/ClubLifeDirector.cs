@@ -128,6 +128,8 @@ namespace Trainoro
             /// (the far end), the robot's end, and where the partner waits (behind the robot end, out of the line).</summary>
             public bool robot;
             public Vector3 nozzle, hitSpot, robotEnd, asideSpot;
+            /// <summary>MAINT-004: broken or being repaired: nobody plays here until it is fixed.</summary>
+            public bool outOfOrder;
         }
 
         /// <summary>A changing-room bench seat or locker spot (markers under Annex/ChangingRoom).</summary>
@@ -214,6 +216,270 @@ namespace Trainoro
         public Person CreateExtraPerson(Transform parent, int index) =>
             Person.Create(parent, skinMaterial, memberShirt, batMaterial, 1000 + index, _kit, batModel);
 
+        /// <summary>
+        /// CAM-002: the manager's figure for walk mode: the first member body (street clothes, see
+        /// <see cref="Person.BeginDriven"/>). Not in the pool, so it is never ticked, tapped or sent anywhere.
+        /// </summary>
+        public Person CreateManager(Transform parent)
+        {
+            int index = 0;
+            if (_kit != null)
+                for (int i = 0; i < 40; i++)
+                {
+                    var b = _kit.BodyFor(i);
+                    if (b != null && !b.coach) { index = i; break; }
+                }
+            var p = Person.Create(parent, skinMaterial, memberShirt, batMaterial, index, _kit, batModel);
+            p.name = "Manager";
+            var agent = p.GetComponent<NavMeshAgent>();
+            if (agent != null) agent.avoidancePriority = 10; // people step round the manager
+            return p;
+        }
+
+
+        // ---------------------------------------------------------------- MAINT-001: the maintenance staff
+
+        MaintenanceCrew _crew;
+        Material _staffShirt;
+
+        /// <summary>MAINT-001: a maintenance worker's figure (a member body in a hi-vis shirt, no bat); not in the pool.</summary>
+        internal Person CreateWorker(Transform parent, int n)
+        {
+            int index = 1 + n, found = 0;
+            if (_kit != null)
+                for (int i = 1; i < 60; i++)
+                {
+                    var b = _kit.BodyFor(i);
+                    if (b == null || b.coach) continue;
+                    if (found++ == n + 1) { index = i; break; } // skip the manager's body (the first member body)
+                }
+            var p = Person.Create(parent, skinMaterial, memberShirt, batMaterial, index, _kit, batModel);
+            p.name = $"MaintenanceWorker_{n}";
+            return p;
+        }
+
+        internal Material StaffShirt => _staffShirt != null ? _staffShirt : (_staffShirt = Tinted(memberShirt, new Color(1f, 0.55f, 0.05f), "StaffShirt"));
+        internal Vector3 Door => _door;
+        internal TrainingHallView HallView => _hall;
+
+        /// <summary>MAINT-001: the item's centre, and a walkable spot beside it nearest to <paramref name="from"/>.</summary>
+        /// <summary>
+        /// MAINT-002: world centre (floor level) of any item of the shown hall: on the hall floor or room furniture
+        /// (in the room's own grid). False if it isn't in this hall.
+        /// </summary>
+        internal bool ItemCentre(PlacedItem item, out Vector3 centre)
+        {
+            centre = default;
+            if (_hall == null || _hall.State == null || item == null) return false;
+            var fp = item.Definition.FootprintFor(item.Rotation);
+            var room = _hall.State.RoomOfItem(item);
+            if (room == null) { centre = _hall.CellToWorld(item.X, item.Y, fp); return true; }
+            if (_roomsView == null) return false;
+            centre = _roomsView.transform.TransformPoint(_roomsView.RoomItemCentre(room, item.X, item.Y, fp));
+            return true;
+        }
+
+        internal bool ItemSpot(PlacedItem item, Vector3 from, out Vector3 spot, out Vector3 centre)
+        {
+            spot = default;
+            if (!ItemCentre(item, out centre)) return false;
+            var fp = item.Definition.FootprintFor(item.Rotation);
+            var right = _hall.transform.right;
+            var fwd = _hall.transform.forward;
+            float hx = fp.x * HallLayout.CellSize * 0.5f + 0.45f, hz = fp.y * HallLayout.CellSize * 0.5f + 0.45f;
+            // MAINT-002: room furniture is worked on from inside its room (a wall screen has the street behind it).
+            var room = _hall.State != null ? _hall.State.RoomOfItem(item) : null;
+            Vector3 towardRoom = Vector3.zero;
+            if (room != null && _roomsView != null)
+            {
+                towardRoom = _roomsView.transform.TransformPoint(_roomsView.CentreOf(room)) - centre;
+                towardRoom.y = 0f;
+                towardRoom = towardRoom.sqrMagnitude > 1e-4f ? towardRoom.normalized : Vector3.zero;
+            }
+            float best = float.MaxValue;
+            bool ok = false;
+            foreach (var c in new[] { centre + right * hx, centre - right * hx, centre + fwd * hz, centre - fwd * hz, centre + towardRoom * 0.75f })
+            {
+                if (!NavMesh.SamplePosition(c, out var hit, 0.4f, NavMesh.AllAreas)) continue;
+                if (room != null && !InRoom(room, hit.position)) continue;
+                float d = (hit.position - from).sqrMagnitude;
+                if (d < best) { best = d; spot = hit.position; ok = true; }
+            }
+            if (!ok && NavMesh.SamplePosition(centre + towardRoom * 0.75f, out var near, 1.6f, NavMesh.AllAreas)
+                && (room == null || InRoom(room, near.position))) { spot = near.position; ok = true; }
+            return ok;
+        }
+
+        /// <summary>MAINT-005: half the table's width (1.525 m) and how far a kneeling repairer stays from its edge.</summary>
+        const float TableHalfWidth = 0.7625f, KneelGap = 0.42f, LegFromCentre = 0.85f;
+
+        /// <summary>
+        /// MAINT-005: where a repairer kneels at a table: right beside its long side, by the leg on the side they came
+        /// from (the NavMesh spot is outside the whole play area, metres away). <paramref name="lookAt"/> is straight
+        /// across at the table. False for anything that is not a table.
+        /// </summary>
+        internal bool TableWorkPoint(PlacedItem item, Vector3 from, out Vector3 point, out Vector3 lookAt)
+        {
+            point = lookAt = default;
+            if (item == null || !_tables.TryGetValue(item.Id, out var slot)) return false;
+            var along = slot.spotB - slot.spotA;
+            along.y = 0f;
+            if (along.sqrMagnitude < 0.01f) return false;
+            along.Normalize();
+            var side = Vector3.Cross(Vector3.up, along);
+            var rel = from - slot.centre;
+            float s = Vector3.Dot(rel, side) >= 0f ? 1f : -1f;
+            float a = Vector3.Dot(rel, along) >= 0f ? 1f : -1f;
+            var edge = slot.centre + along * (a * LegFromCentre) + side * (s * TableHalfWidth);
+            point = edge + side * (s * KneelGap);
+            point.y = from.y;
+            lookAt = edge - side * (s * 0.3f);
+            lookAt.y = from.y;
+            return true;
+        }
+
+        /// <summary>MAINT-005: the hall floor item's 3D object (null for room furniture).</summary>
+        internal Transform ItemView(PlacedItem item)
+        {
+            if (_hall == null || item == null || _hall.State == null || _hall.State.RoomOfItem(item) != null) return null;
+            var go = _hall.GetItemView(item.Id);
+            return go != null ? go.transform : null;
+        }
+
+        /// <summary>MAINT-002: a world point lies inside the room's floor (with a little margin from its walls).</summary>
+        bool InRoom(Simulation.Room room, Vector3 world)
+        {
+            if (_roomsView == null) return true;
+            var g = _roomsView.RoomGridAt(room, _roomsView.transform.InverseTransformPoint(world)); // 0.5 m cells
+            float w = room.Rect.w / HallLayout.CellSize, h = room.Rect.h / HallLayout.CellSize;
+            return g.x > 0.3f && g.y > 0.3f && g.x < w - 0.3f && g.y < h - 0.3f;
+        }
+
+        /// <summary>Everyone the manager can talk to: the club's people and (MAINT-002) the maintenance staff.</summary>
+        IEnumerable<Person> TalkCandidates()
+        {
+            foreach (var p in _pool) yield return p;
+            if (_crew != null) foreach (var p in _crew.People) yield return p;
+        }
+
+        /// <summary>MAINT-002: this figure is one of the maintenance staff.</summary>
+        public bool IsStaff(Person p) => _crew != null && _crew.IsWorker(p);
+
+        /// <summary>MAINT-002: the manager talks to a maintenance worker: what they say (their job, the workload).</summary>
+        public string TalkToStaff(Person p, Vector3 manager) =>
+            _crew != null && _hall != null ? _crew.TalkTo(p, manager, _hall.State) : null;
+
+        /// <summary>MAINT-001: somewhere walkable in the hall to wander to.</summary>
+        internal bool RandomHallPoint(out Vector3 point)
+        {
+            point = default;
+            if (_hall == null) return false;
+            for (int i = 0; i < 6; i++)
+            {
+                var local = _hall.gridOrigin + new Vector3(Random.Range(1f, _hall.gridSize.x * HallLayout.CellSize - 1f), 0f,
+                                                           Random.Range(1f, _hall.gridSize.y * HallLayout.CellSize - 1f));
+                if (NavMesh.SamplePosition(_hall.transform.TransformPoint(local), out var hit, 1f, NavMesh.AllAreas)) { point = hit.position; return true; }
+            }
+            return false;
+        }
+
+        // ---------------------------------------------------------------- CAM-003: the manager talks to people
+
+        /// <summary>The nearest person in front of <paramref name="from"/> within <paramref name="range"/> metres (null: none).</summary>
+        public Person NearestTalkable(Vector3 from, Vector3 forward, float range)
+        {
+            Person best = null;
+            float bestD = range * range;
+            forward.y = 0f;
+            forward = forward.sqrMagnitude > 1e-6f ? forward.normalized : Vector3.forward;
+            foreach (var p in TalkCandidates())
+            {
+                if (p.Current == Person.State.Pooled || p.Current == Person.State.Leaving || !p.gameObject.activeInHierarchy) continue;
+                var d = p.transform.position - from;
+                d.y = 0f;
+                float sq = d.sqrMagnitude;
+                if (sq > bestD) continue;
+                if (sq > 0.01f && Vector3.Dot(d.normalized, forward) < 0.2f) continue; // behind or beside: not a chat
+                bestD = sq;
+                best = p;
+            }
+            return best;
+        }
+
+        /// <summary>
+        /// The manager talks to <paramref name="p"/>: shows their card (mood, reason, fix) and, for a member or visitor not
+        /// talked to this visit, adds to the shown hall's manager boost. Returns the boost after it, or −1 if the chat didn't count.
+        /// </summary>
+        public float Chat(Person p)
+        {
+            if (p == null || p.Current == Person.State.Pooled) return -1f;
+            _focusPerson = p;
+            _focusTable = -1;
+            PersonTapped?.Invoke(p);
+            bool counts = (p.Role == MoodRole.Member || p.Role == MoodRole.Visitor) && !p.Chatted;
+            p.Chatted = true;
+            if (!counts || _hall == null || _hall.State == null) return -1f;
+            return _hall.State.RegisterManagerChat();
+        }
+
+        /// <summary>
+        /// CAM-004: the nearest item the manager may repair within <paramref name="range"/> metres of its edge (null: none);
+        /// <paramref name="at"/> is its centre on the floor.
+        /// </summary>
+        public PlacedItem NearestRepairable(Vector3 from, float range, out Vector3 at, bool forStaff = false)
+        {
+            at = default;
+            if (_hall == null || _hall.State == null) return null;
+            PlacedItem best = null;
+            float bestD = float.MaxValue;
+            foreach (var item in _hall.State.AllItems()) // MAINT-002: room furniture and machines too
+            {
+                // MAINT-001: staff can be called to anything worn the manager could fix, even after the manager's daily allowance.
+                bool ok = forStaff
+                    ? _hall.State.MaintenanceStaff > 0 && item.Condition < _hall.State.Definition.maintenance.managerFixBelow && !_hall.State.IsCalled(item)
+                    : _hall.State.ManagerCanRepair(item);
+                if (!ok) continue;
+                var fp = item.Definition.FootprintFor(item.Rotation);
+                if (!ItemCentre(item, out var c)) continue;
+                var inRoom = _hall.State.RoomOfItem(item);
+                if (inRoom != null && !InRoom(inRoom, from)) continue; // MAINT-002: not through the wall
+                var d = c - from;
+                d.y = 0f;
+                float reach = range + 0.5f * Mathf.Max(fp.x, fp.y) * HallLayout.CellSize;
+                float dist = d.magnitude;
+                if (dist > reach || dist - reach >= bestD) continue;
+                bestD = dist - reach;
+                best = item;
+                at = c;
+            }
+            return best;
+        }
+
+        /// <summary>CAM-004: the nearest table with a game on within <paramref name="range"/> metres of its centre (−1: none).</summary>
+        public int NearestPlayingTable(Vector3 from, float range, out Vector3 centre)
+        {
+            centre = default;
+            int best = -1;
+            float bestD = range * range;
+            foreach (var t in _tables.Values)
+            {
+                if (t.pair == null || t.pair.leaving || t.pair.playUntil <= 0f) continue;
+                var d = t.centre - from;
+                d.y = 0f;
+                if (d.sqrMagnitude > bestD) continue;
+                bestD = d.sqrMagnitude;
+                best = t.itemId;
+                centre = t.centre;
+            }
+            return best;
+        }
+
+        /// <summary>CAM-004: a game is still on at this table.</summary>
+        public bool TableIsPlaying(int itemId) =>
+            _tables.TryGetValue(itemId, out var t) && t.pair != null && !t.pair.leaving && t.pair.playUntil > 0f;
+
+        /// <summary>The hall shown (where the manager walks), for chat messages.</summary>
+        public FacilityState ShownHall => _hall != null ? _hall.State : null;
 
         public int PeopleInHall { get { int n = 0; foreach (var p in _pool) if (p.Current != Person.State.Pooled) n++; return n; } }
         public int PlayingTables { get { int n = 0; foreach (var t in _tables.Values) if (t.pair != null && t.pair.playUntil > 0) n++; return n; } }
@@ -242,6 +508,7 @@ namespace Trainoro
             for (int i = 0; i < ClubLifeModel.MaxPeople + ClubLifeModel.MaxStaffShown; i++)
                 _pool.Add(Person.Create(_peopleRoot, skinMaterial, memberShirt, batMaterial, i, kit, batModel));
             _moodSprites = new[] { MoodSprite(Mood.Happy), MoodSprite(Mood.Neutral), MoodSprite(Mood.Unhappy) };
+            _crew = new MaintenanceCrew(this, _peopleRoot); // MAINT-001
             _build = FindFirstObjectByType<BuildModeController>();
             _nameSeed = Random.Range(0, 1000);
             _sim.DayAdvanced += OnDayAdvanced;
@@ -320,6 +587,7 @@ namespace Trainoro
             if (_sim == null || _path == null) { _hall = view; return; } // not started yet: Start sets up this view
             WatchRooms(view);
             foreach (var p in _pool) if (p.Current != Person.State.Pooled) { p.Owner = null; p.Despawn(); }
+            _crew?.Reset(); // MAINT-001
             _pairs.Clear();
             _walkers.Clear();
             _changeQueue.Clear();
@@ -467,6 +735,8 @@ namespace Trainoro
             float speed = _clock == null ? 1f : _clock.IsPaused ? 0f : 1f + 0.3f * (_clock.Speed - 1f);
             LifeSpeed = speed;
             foreach (var p in _pool) if (p.Current != Person.State.Pooled) p.SetSpeedFactor(speed);
+            _crew?.Update(_hall.State, speed); // MAINT-001
+            UpdateOutOfOrder();                // MAINT-004
 
             if (_layoutDirty || Time.time >= _nextRefresh) { RefreshSlots(); _nextRefresh = Time.time + 2f; }
             if (speed <= 0f) return; // paused: everyone freezes
@@ -588,7 +858,7 @@ namespace Trainoro
         {
             TableSlot best = null;
             foreach (var t in _tables.Values)
-                if (t.pair == null && t.reachable && (best == null || Random.value < 0.5f)) best = t;
+                if (t.pair == null && t.reachable && !t.outOfOrder && (best == null || Random.value < 0.5f)) best = t;
             return best;
         }
 
@@ -1044,6 +1314,33 @@ namespace Trainoro
         {
             foreach (var s in pair.seats) if (s.taken == pair) s.taken = null;
             pair.seats.Clear();
+        }
+
+        float _nextOutOfOrder;
+
+        /// <summary>
+        /// MAINT-004: a table that breaks or gets a repairer stops its game: the players move to a free table, or go home
+        /// if there is none (a squad session with its coach goes home). Nobody is sent there until it is fixed.
+        /// </summary>
+        void UpdateOutOfOrder()
+        {
+            if (_crew == null || _hall == null || _hall.State == null || Time.unscaledTime < _nextOutOfOrder) return;
+            _nextOutOfOrder = Time.unscaledTime + 0.25f;
+            foreach (var t in _tables.Values)
+            {
+                var item = _hall.State.Layout.Find(t.itemId);
+                bool off = item != null && _crew.OutOfOrder(item);
+                if (off == t.outOfOrder) continue;
+                t.outOfOrder = off;
+                if (!off || t.pair == null || t.pair.leaving) continue;
+                var pair = t.pair;
+                var other = pair.coach == null && !pair.squad ? FreeTable() : null;
+                if (other == null) { SendHome(pair); continue; }
+                if (t.coachAt != null && t.coachAt == pair.coach) t.coachAt = null;
+                t.pair = null;
+                if (t.ball != null) t.ball.SetActive(false);
+                GoToTable(pair, other);
+            }
         }
 
         void SendHome(Pair pair)
@@ -1512,6 +1809,7 @@ namespace Trainoro
                 memberPriceRatio = _breakdown.fairMemberFee > 0 ? f.MemberFee / (float)_breakdown.fairMemberFee : 1f,
                 visitPriceRatio = _breakdown.fairVisitPrice > 0 ? f.VisitPrice / (float)_breakdown.fairVisitPrice : 1f,
                 overflowShare = _breakdown.overflowShare,
+                brokenTables = _breakdown.brokenTables, brokenItems = _breakdown.brokenItems,
                 quitting = p.Quitting, joining = p.Joining, quitAdvice = _quitAdvice,
                 renewInDays = -1,
             };
@@ -1578,6 +1876,7 @@ namespace Trainoro
                 case HappinessCause.Separators: return "balls fly everywhere, no separators";
                 case HappinessCause.Comfort: return "nowhere to sit, no ball baskets";
                 case HappinessCause.Condition: return "the tables are worn out";
+                case HappinessCause.Broken: return "half the equipment is broken";
                 case HappinessCause.CourtTime: return "I can never get a table";
                 case HappinessCause.Changing: return "there's never a free locker";
                 default: return null;
@@ -1634,7 +1933,8 @@ namespace Trainoro
             if (ptr.pressedThisFrame)
             {
                 _pressPos = ptr.position;
-                _pressValid = ptr.touchCount <= 1 && !PointerInput.IsOverUI(ptr.position) && (_build == null || !_build.IsActive);
+                _pressValid = ptr.touchCount <= 1 && !PointerInput.IsOverUI(ptr.position) && (_build == null || !_build.IsActive)
+                    && !WalkModeController.TouchWalking; // CAM-002: fingers on the phone walk and look
             }
             if (_pressValid && (ptr.touchCount > 1 || (ptr.position - _pressPos).sqrMagnitude > PointerInput.DragThreshold * PointerInput.DragThreshold))
                 _pressValid = false; // a drag or pinch moves the camera instead

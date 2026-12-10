@@ -99,16 +99,14 @@ namespace Trainoro.Tests
         }
 
         [Test]
-        public void Addons_AddComfort_AndRepairCosts()
+        public void Addons_AddComfort()
         {
             var hall = _data.Facility(startLevel: 2, tables: 1);
             var ledger = new Ledger(5000);
             float comfortBefore = Happiness.Evaluate(hall.Layout, hall.TableCapacity, new HappinessSettings()).comfort;
-            int upkeepBefore = hall.EstimatedMaintenance;
             hall.TryBuyAddon(Table(hall).Id, _data.Robot, ledger, out _);
             hall.TryBuyAddon(Table(hall).Id, _data.CourtBasket, ledger, out _);
             Assert.Greater(Happiness.Evaluate(hall.Layout, hall.TableCapacity, new HappinessSettings()).comfort, comfortBefore);
-            Assert.Greater(hall.EstimatedMaintenance, upkeepBefore, "add-ons wear and are repaired with the table");
         }
 
         [Test]

@@ -20,6 +20,36 @@ namespace Trainoro
 
         public static Sprite Home() => _home != null ? _home : (_home = Make("Home", HomeShape));
 
+        static Sprite _walker, _overview, _disc;
+
+        /// <summary>CAM-002: a filled circle (the touch stick's base and knob).</summary>
+        public static Sprite Disc() => _disc != null ? _disc : (_disc = Make("Disc", (x, y) => (x - 32f) * (x - 32f) + (y - 32f) * (y - 32f) <= 31f * 31f));
+
+        /// <summary>CAM-002: a walking figure (switch to walk mode).</summary>
+        public static Sprite Walker() => _walker != null ? _walker : (_walker = Make("Walker", WalkerShape));
+
+        /// <summary>CAM-002: the floor seen from above with an arrow down onto it (back to the tycoon view).</summary>
+        public static Sprite Overview() => _overview != null ? _overview : (_overview = Make("Overview", OverviewShape));
+
+        static Sprite _spanner;
+
+        /// <summary>MAINT-001: a spanner (worn equipment marker).</summary>
+        public static Sprite Spanner() => _spanner != null ? _spanner : (_spanner = Make("Spanner", SpannerShape));
+
+        static bool SpannerShape(float x, float y)
+        {
+            var p = new Vector2(x, y);
+            var head = new Vector2(43f, 43f);
+            float r = (p - head).magnitude;
+            bool jaw = r <= 13f && r >= 0f;
+            // the open mouth: a slot from the head's centre out to the upper right
+            var u = new Vector2(0.7071f, 0.7071f);
+            var d = p - head;
+            bool mouth = Vector2.Dot(d, u) > -2f && Mathf.Abs(Cross(u, d)) < 5f;
+            if (jaw && !mouth) return true;
+            return Seg(p, new Vector2(12f, 12f), new Vector2(36f, 36f)) <= 5.5f; // handle
+        }
+
         delegate bool Shape(float x, float y);
 
         static Sprite Make(string name, Shape inside)
@@ -68,6 +98,37 @@ namespace Trainoro
             bool body = x >= 16f && x <= 48f && y >= 8f && y <= 33f;
             bool door = x >= 27f && x <= 37f && y >= 8f && y <= 23f;
             return roof || (body && !door);
+        }
+
+        static bool WalkerShape(float x, float y)
+        {
+            var p = new Vector2(x, y);
+            if ((p - new Vector2(35f, 53f)).sqrMagnitude <= 6.5f * 6.5f) return true; // head
+            const float w = 3.4f; // half the limb thickness
+            return Seg(p, new Vector2(33f, 43f), new Vector2(28f, 26f)) <= w + 0.8f  // body
+                || Seg(p, new Vector2(28f, 26f), new Vector2(19f, 8f)) <= w      // back leg
+                || Seg(p, new Vector2(28f, 26f), new Vector2(36f, 17f)) <= w     // front thigh
+                || Seg(p, new Vector2(36f, 17f), new Vector2(38f, 6f)) <= w      // front shin
+                || Seg(p, new Vector2(32f, 40f), new Vector2(22f, 31f)) <= w     // back arm
+                || Seg(p, new Vector2(32f, 40f), new Vector2(42f, 33f)) <= w;    // front arm
+        }
+
+        static bool OverviewShape(float x, float y)
+        {
+            var p = new Vector2(x, y);
+            // The floor: a diamond outline.
+            float d = Mathf.Abs(x - 32f) / 26f + Mathf.Abs(y - 20f) / 13f;
+            bool floor = d <= 1f && d >= 0.72f;
+            bool stem = x >= 29f && x <= 35f && y >= 44f && y <= 60f;
+            bool head = InTriangle(p, new Vector2(21f, 46f), new Vector2(43f, 46f), new Vector2(32f, 31f));
+            return floor || stem || head;
+        }
+
+        static float Seg(Vector2 p, Vector2 a, Vector2 b)
+        {
+            var ab = b - a;
+            float t = Mathf.Clamp01(Vector2.Dot(p - a, ab) / ab.sqrMagnitude);
+            return (p - (a + ab * t)).magnitude;
         }
 
         static bool InTriangle(Vector2 p, Vector2 a, Vector2 b, Vector2 c)

@@ -5,7 +5,7 @@ using Trainoro.Simulation;
 
 namespace Trainoro.Tests
 {
-    /// <summary>ECO-001: equipment wear, paid maintenance, condition penalty, contract renewals and the v6 save.</summary>
+    /// <summary>ECO-001 / MAINT-001: equipment wear, maintenance staff, condition penalty, contract renewals and saves.</summary>
     public class MaintenanceTests
     {
         TestData _data;
@@ -31,10 +31,10 @@ namespace Trainoro.Tests
         // ---------------------------------------------------------------- Wear
 
         [Test]
-        public void FullHall_TableWearsOnePointPerDay_WithMaintenanceOff()
+        public void FullHall_TableWearsOnePointPerDay_WithNoStaff()
         {
             var sim = NewClub(out var hall);
-            hall.SetMaintenance(false);
+            Assert.AreEqual(0, hall.MaintenanceStaff, "no maintenance staff by default");
             sim.AdvanceDay();
             Assert.AreEqual(10, hall.Members);
             Assert.AreEqual(99f, Table(hall).Condition, 1e-3);
@@ -48,7 +48,6 @@ namespace Trainoro.Tests
             _data.Hall.levels[0].visitorDemand = 0f;
             var sim = NewClub(out var hall, members: 0);
             _data.Hall.happiness.joinThreshold = 101f; // nobody joins either
-            hall.SetMaintenance(false);
             Assert.IsTrue(hall.TryBuy(_data.Barrier, 30, 20, 0, sim.Ledger, out var barrier, out string reason), reason);
             sim.AdvanceDay();
             Assert.AreEqual(0, hall.Members);
@@ -57,45 +56,138 @@ namespace Trainoro.Tests
         }
 
         [Test]
-        public void MaintenanceOn_KeepsFullCondition_AndCostsFourPercentOfPricePerPoint()
+        public void Staff_EachRepairTwelvePointsADay_ForAWage()
         {
             var sim = NewClub(out var hall);
-            Assert.IsTrue(hall.MaintenanceOn, "on by default");
-            Assert.AreEqual(16, hall.EstimatedMaintenance); // 1.0 point × $400 × 4 %
+            Assert.AreEqual(0, hall.EstimatedMaintenance, "no staff, no maintenance cost");
+            hall.SetMaintenanceStaff(1);
+            Assert.AreEqual(45, hall.EstimatedMaintenance);
+            Assert.AreEqual(12f, hall.StaffRepairPerDay, 1e-4);
             int before = sim.Ledger.Money;
             sim.AdvanceDay();
-            Assert.AreEqual(100f, Table(hall).Condition, 1e-3);
-            Assert.AreEqual(16, hall.LastDayMaintenance);
-            Assert.AreEqual(-16, sim.Ledger.Finance.LastDay.Get(FinanceCategory.Maintenance));
-            Assert.AreEqual(before + 10 * 10 - 20 - 16, sim.Ledger.Money);
+            Assert.AreEqual(100f, Table(hall).Condition, 1e-3, "one worker keeps up with one table");
+            Assert.AreEqual(45, hall.LastDayMaintenance);
+            Assert.AreEqual(-45, sim.Ledger.Finance.LastDay.Get(FinanceCategory.Maintenance));
+            Assert.AreEqual(before + 10 * 10 - 20 - 45, sim.Ledger.Money);
         }
 
         [Test]
-        public void DearerTables_CostMoreToMaintain()
+        public void Staff_HireBetweenNoneAndFive()
         {
-            var club = _data.Facility(3, 0, 1);
-            var pro = new FacilityState("pro", _data.Hall, new HallLayout(TestData.GridWidth, TestData.GridDepth), 3, 0);
-            var c = TestData.TableCell(0);
-            Assert.IsTrue(pro.Layout.TryPlace(_data.ProTable, c.x, c.y, 0, out _, out _));
-            Assert.AreEqual(3 * club.EstimatedMaintenance, pro.EstimatedMaintenance); // $1,200 vs $400
+            NewClub(out var hall);
+            hall.SetMaintenanceStaff(99);
+            Assert.AreEqual(5, hall.MaintenanceStaff);
+            Assert.AreEqual(5 * 45, hall.EstimatedMaintenance);
+            hall.SetMaintenanceStaff(-1);
+            Assert.AreEqual(0, hall.MaintenanceStaff);
         }
 
         [Test]
-        public void WornTables_LowerHappiness_RepairsCatchUpWhenTurnedBackOn()
+        public void Staff_RepairCalledItemsFirst_ThenTheMostWorn()
+        {
+            var sim = NewClub(out var hall);
+            Assert.IsTrue(hall.TryBuy(_data.Barrier, 30, 20, 0, sim.Ledger, out var barrier, out string reason), reason);
+            for (int i = 0; i < 30; i++) sim.AdvanceDay();
+            Assert.AreEqual(70f, Table(hall).Condition, 1e-3);
+            Assert.AreEqual(97f, barrier.Condition, 1e-3);
+            CollectionAssert.AreEqual(new[] { Table(hall), barrier }, hall.RepairOrder(), "most worn first");
+
+            Assert.IsFalse(hall.CallStaff(barrier), "no staff to call");
+            hall.SetMaintenanceStaff(1);
+            Assert.IsTrue(hall.CallStaff(barrier));
+            Assert.IsTrue(hall.IsCalled(barrier));
+            CollectionAssert.AreEqual(new[] { barrier, Table(hall) }, hall.RepairOrder(), "called first");
+
+            sim.AdvanceDay(); // wear: table 69, barrier 96.9 · 12 points: barrier +3.1, table +8.9
+            Assert.AreEqual(100f, barrier.Condition, 1e-3);
+            Assert.AreEqual(77.9f, Table(hall).Condition, 1e-3);
+            Assert.IsFalse(hall.IsCalled(barrier), "done: off the list");
+            Assert.IsFalse(hall.CallStaff(barrier), "nothing to repair");
+        }
+
+        [Test]
+        public void WornTables_LowerHappiness_StaffBringThemBack()
         {
             var sim = NewClub(out var hall);
             float fresh = hall.EvaluateHappiness().memberTarget;
-            hall.SetMaintenance(false);
             for (int i = 0; i < 40; i++) sim.AdvanceDay();
             Assert.AreEqual(60f, Table(hall).Condition, 1e-3);
             var b = hall.EvaluateHappiness();
             Assert.AreEqual(10f, b.conditionPenalty, 1e-3); // (80 − 60) × 0.5
             Assert.AreEqual(fresh - 10f, b.memberTarget, 1e-3);
 
-            hall.SetMaintenance(true);
-            sim.AdvanceDay(); // wear 1 → 59, repair 1 + 5 catch-up → 65
-            Assert.AreEqual(65f, Table(hall).Condition, 1e-3);
-            Assert.AreEqual(6 * 16, hall.LastDayMaintenance);
+            hall.SetMaintenanceStaff(2);
+            sim.AdvanceDay(); // wear 1 → 59, 2 × 12 repaired → 83
+            Assert.AreEqual(83f, Table(hall).Condition, 1e-3);
+            Assert.AreEqual(2 * 45, hall.LastDayMaintenance);
+        }
+
+        [Test]
+        public void Breakdowns_HitSomething_WaitForRepair_AndAreTheSameForTheSameDay()
+        {
+            var sim = NewClub(out var hall);
+            _data.Hall.maintenance.faultChancePerDay = 1f; // every day
+            PlacedItem broke = null;
+            hall.Breakdown += i => broke = i;
+            sim.AdvanceDay();
+            Assert.AreSame(Table(hall), broke, "the only item");
+            Assert.AreSame(broke, hall.LastBreakdown);
+            Assert.That(broke.Condition, Is.InRange(15f, 45f));
+            Assert.IsTrue(hall.ManagerCanRepair(broke), "something for the manager to fix");
+
+            // The roll depends only on the hall and the day.
+            var sim2 = NewClub(out var hall2);
+            sim2.AdvanceDay();
+            Assert.AreEqual(broke.Condition, Table(hall2).Condition, 1e-4);
+
+            _data.Hall.maintenance.faultChancePerDay = 0.05f;
+            int days = 0, hits = 0;
+            var sim3 = NewClub(out var hall3);
+            hall3.Breakdown += _ => hits++;
+            for (; days < 400; days++) sim3.AdvanceDay();
+            Assert.That(hits, Is.InRange(8, 35), "about one breakdown every 20 days");
+        }
+
+        [Test]
+        public void BrokenTable_BelowHalf_GivesNoPlaces_CostsHappiness_UntilRepaired()
+        {
+            var sim = NewClub(out var hall);
+            Assert.AreEqual(10, hall.Capacity);
+            float fresh = hall.EvaluateHappiness().memberTarget;
+
+            var table = hall.ForceBreakdown(0.5f, 49f);
+            Assert.AreSame(Table(hall), table);
+            Assert.IsTrue(table.Broken, "MAINT-006: below 50 % is broken");
+            Assert.AreEqual(0, hall.Capacity, "nobody plays on a broken table");
+            Assert.AreEqual(1, hall.BrokenTables);
+            var b = hall.EvaluateHappiness();
+            Assert.AreEqual(5f, b.brokenPenalty, 1e-4);
+            Assert.Less(b.memberTarget, fresh - 5f + 1e-3, "the broken table costs 5 points on top of the wear");
+            Assert.AreEqual(5f, Happiness.FactorImpact(b, HappinessCause.Broken, _data.Hall.happiness), 1e-4);
+            Assert.AreEqual("Broken equipment", Happiness.FactorName(HappinessCause.Broken));
+            Assert.Greater(b.courtTimePenalty, 0f, "and the members it can't seat wait for court time");
+
+            hall.SetMaintenanceStaff(1);
+            sim.AdvanceDay(); // 49 − wear + 12 > 50
+            Assert.IsFalse(table.Broken);
+            Assert.AreEqual(10, hall.Capacity, "repaired: back in play");
+            Assert.AreEqual(0f, hall.EvaluateHappiness().brokenPenalty);
+        }
+
+        [Test]
+        public void BrokenPenalty_TablesCostMoreThanOtherItems_AndIsCapped()
+        {
+            var s = new HappinessSettings();
+            var b = new HappinessBreakdown { memberTarget = 70f, visitorTarget = 70f };
+            Happiness.ApplyBroken(ref b, 1, 2, s);
+            Assert.AreEqual(9f, b.brokenPenalty, 1e-4); // 5 + 2 × 2
+            Assert.AreEqual(61f, b.memberTarget, 1e-4);
+            Assert.AreEqual(61f, b.visitorTarget, 1e-4);
+            b = new HappinessBreakdown { memberTarget = 70f, visitorTarget = 70f };
+            Happiness.ApplyBroken(ref b, 6, 5, s);
+            Assert.AreEqual(20f, b.brokenPenalty, 1e-4, "capped");
+            StringAssert.Contains("1 table and 2 other items are broken", Happiness.BrokenAdvice(1, 2));
+            StringAssert.Contains("out of use", MaintenanceCrew.BreakdownMessage("Wall TV", "", 30f, 1, false));
         }
 
         [Test]
@@ -152,7 +244,7 @@ namespace Trainoro.Tests
         public void Save_KeepsConditionMaintenanceAndContracts()
         {
             var sim = NewClub(out var hall, money: 100000);
-            hall.SetMaintenance(false);
+            hall.SetMaintenanceStaff(2);
             sim.TrySignPlayer(sim.Club.PlayerCandidates[0].Id, out _);
             for (int i = 0; i < 10; i++) sim.AdvanceDay();
             Assert.IsTrue(SaveService.TryFromJson(SaveService.ToJson(sim.CreateSaveData()), out var data, out string error), error);
@@ -161,13 +253,13 @@ namespace Trainoro.Tests
             var copyHall = _data.Facility(1, 0, 0);
             copy.AddFacility(copyHall);
             CollectionAssert.IsEmpty(copy.Restore(data));
-            Assert.IsFalse(copyHall.MaintenanceOn);
+            Assert.AreEqual(2, copyHall.MaintenanceStaff);
             Assert.AreEqual(Table(hall).Condition, Table(copyHall).Condition, 1e-3);
             Assert.AreEqual(sim.Club.Players[0].ContractEndDay, copy.Club.Players[0].ContractEndDay);
         }
 
         [Test]
-        public void V5Save_LoadsWithMaintenanceOn_FullCondition_AndContractsFromNow()
+        public void V5Save_LoadsWithNoStaff_FullCondition_AndContractsFromNow()
         {
             const string v5 = "{\"version\":5,\"day\":50,\"money\":900,\"hasClub\":true," +
                               "\"club\":{\"reputation\":10,\"rngState\":7,\"nextId\":3,\"nextRefreshDay\":55,\"goalIndex\":0," +
@@ -181,7 +273,7 @@ namespace Trainoro.Tests
             var hall = _data.Facility(1, 0, 0);
             sim.AddFacility(hall);
             CollectionAssert.IsEmpty(sim.Restore(data));
-            Assert.IsTrue(hall.MaintenanceOn);
+            Assert.AreEqual(0, hall.MaintenanceStaff, "the old paid maintenance becomes no staff");
             Assert.AreEqual(100f, Table(hall).Condition);
             Assert.AreEqual(6, sim.Club.Players[0].Wage, "wage kept until the first renegotiation");
             Assert.AreEqual(50 + 90, sim.Club.Players[0].ContractEndDay);

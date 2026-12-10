@@ -375,6 +375,7 @@ namespace Trainoro.Tests
             var hall = _data.Facility(1, 0, 1);
             sim.AddFacility(hall);
             sim.EnsureStarted();
+            hall.SetMaintenanceStaff(1); // MAINT-001: a sensible club keeps its tables in repair
             int lowest = sim.Ledger.Money;
 
             for (int day = 1; day <= 150; day++)

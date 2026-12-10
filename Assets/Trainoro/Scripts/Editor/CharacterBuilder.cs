@@ -613,6 +613,7 @@ namespace Trainoro.EditorTools
             State("Talk", ual, "Idle_Talking_Loop");
             State("Celebrate", ual, "Dance_Loop");
             State("PickUp", ual, "PickUp_Table");
+            State("Fix", ual, "Fixing_Kneeling"); // MAINT-004: kneeling repair (maintenance staff, the manager)
             // ANIM-001: changing-room stops (missing clips → no state; Person falls back to Idle / Sit).
             if (File.Exists($"{OwnClipFolder}/Member_A@TT_Locker_Use.fbx")) State("Locker", $"{OwnClipFolder}/Member_A@TT_Locker_Use.fbx", "TT_Locker_Use");
             if (File.Exists($"{OwnClipFolder}/Member_A@TT_Bench_ChangeShoes.fbx")) State("ChangeShoes", $"{OwnClipFolder}/Member_A@TT_Bench_ChangeShoes.fbx", "TT_Bench_ChangeShoes");

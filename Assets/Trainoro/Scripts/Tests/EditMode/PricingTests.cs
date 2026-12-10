@@ -34,6 +34,7 @@ namespace Trainoro.Tests
             hall.Layout.TryPlace(_data.Bench, 2, 25, 0, out _, out _);
             sim.AddFacility(hall);
             sim.EnsureStarted();
+            hall.SetMaintenanceStaff(2); // MAINT-001: a sensible club keeps its tables in repair
             int income = 0;
             for (int d = 1; d <= 150; d++)
             {

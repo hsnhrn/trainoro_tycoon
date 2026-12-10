@@ -62,6 +62,8 @@ namespace Trainoro
         public int members, coachCapacity;
         /// <summary>Members above optimal ÷ optimal (HAP-006): waiting is a real cost once the club is overbooked.</summary>
         public float overflowShare;
+        /// <summary>MAINT-006: tables / other items in the hall that are broken (below 50 %) and out of use.</summary>
+        public int brokenTables, brokenItems;
     }
 
     /// <summary>The single reason a person shows, plus what fixes it.</summary>
@@ -185,6 +187,11 @@ namespace Trainoro
             }
             if (c.overflowShare >= s.overcrowdedShare && (c.spot == MoodSpot.Bench || c.spot == MoodSpot.Standing))
                 consider(Mood.Unhappy, "Club is overcrowded: I can never get a table", MoodFix.HallPanel, HappinessCause.CourtTime, false);
+            // MAINT-006: broken equipment, out of use.
+            if (c.brokenTables > 0 && (c.spot == MoodSpot.Bench || c.spot == MoodSpot.Standing))
+                consider(Mood.Unhappy, c.brokenTables == 1 ? "A table is broken, so we wait" : "Tables are broken, so we wait", MoodFix.HallPanel, HappinessCause.Broken, false);
+            else if (c.brokenItems > 0)
+                consider(Mood.Neutral, "Things are broken around here", MoodFix.HallPanel, HappinessCause.Broken, false);
             if (c.joining)
                 consider(Mood.Happy, "I'm joining the club!", MoodFix.None, HappinessCause.None, true, "Happy visitors sign up as members", 5f); // a moment: beats every other green
 

@@ -56,6 +56,12 @@ namespace Trainoro.Simulation
         public float conditionFreeAbove = 80f;
         [Tooltip("Happiness target points lost per condition point below the threshold (50 % condition = −15).")]
         public float conditionPenaltyPerPoint = 0.5f;
+        [Tooltip("MAINT-006: happiness target points lost per broken table (below 50 %, out of play).")]
+        public float brokenTablePenalty = 5f;
+        [Tooltip("MAINT-006: points lost per other broken item (machines, furniture: they don't work).")]
+        public float brokenItemPenalty = 2f;
+        [Tooltip("MAINT-006: at most this many points from broken equipment.")]
+        public float brokenPenaltyMax = 20f;
 
         [Header("Dynamics")]
         public float startHappiness = 70f;
@@ -76,6 +82,18 @@ namespace Trainoro.Simulation
         public float conversionHappiness = 70f;
         [Tooltip("Share of today's visitors who become members when happy enough.")]
         public float conversionRate = 0.10f;
+
+        [Header("The manager in walk mode (CAM-003 / CAM-004): a boost on both targets that fades")]
+        [Tooltip("Boost points for talking to a member or visitor (once per person per visit).")]
+        public float managerChatHappiness = 0.5f;
+        [Tooltip("Boost points for coaching one game at a table.")]
+        public float managerCoachHappiness = 1f;
+        [Tooltip("The boost never goes above this.")]
+        public float managerBoostMax = 4f;
+        [Tooltip("Boost points lost per game day (a day is a few real seconds: 0.1 lets a full boost last ~40 days).")]
+        public float managerBoostDecayPerDay = 0.1f;
+        [Tooltip("Real seconds the manager must stay at a playing table for one coaching session.")]
+        public float managerCoachSeconds = 10f;
     }
 
     /// <summary>Factor scores behind the happiness targets, for the UI and tests.</summary>
@@ -87,6 +105,9 @@ namespace Trainoro.Simulation
         public float coaching;
         /// <summary>Capacity-weighted table condition 0–100 and the points it costs both targets (ECO-001).</summary>
         public float condition, conditionPenalty;
+        /// <summary>MAINT-006: broken tables / other items and the points they cost both targets.</summary>
+        public int brokenTables, brokenItems;
+        public float brokenPenalty;
         /// <summary>Court time 0–100 (100 = no one waits), its penalty on the member target, and the numbers behind it (HAP-006).</summary>
         public float courtTime, courtTimePenalty, overflowShare;
         public int overflow, waitingPlaces;
@@ -109,9 +130,11 @@ namespace Trainoro.Simulation
         public int loungeSofas, waterCoolers;
         public bool cafeTv;
         public float loungeBonus, waterBonus, tvBonus;
+        /// <summary>CAM-003 / CAM-004: the manager's boost from talking and coaching (points on both targets).</summary>
+        public float managerBonus;
     }
 
-    public enum HappinessCause { None, Price, Space, Separators, Comfort, Condition, VisitPrice, CourtTime, Changing }
+    public enum HappinessCause { None, Price, Space, Separators, Comfort, Condition, VisitPrice, CourtTime, Changing, Broken }
 
     /// <summary>The factor costing members the most happiness, with how much and what to do about it (HAP-003).</summary>
     public struct HappinessProblem
@@ -248,6 +271,16 @@ namespace Trainoro.Simulation
             b.visitorTarget = Mathf.Clamp(b.visitorTarget - b.conditionPenalty, 0f, 100f);
         }
 
+        /// <summary>MAINT-006: broken equipment (below 50 %) annoys members and visitors: points per broken table and item, capped.</summary>
+        public static void ApplyBroken(ref HappinessBreakdown b, int tables, int items, HappinessSettings s)
+        {
+            b.brokenTables = tables;
+            b.brokenItems = items;
+            b.brokenPenalty = Mathf.Min(s.brokenPenaltyMax, tables * s.brokenTablePenalty + items * s.brokenItemPenalty);
+            b.memberTarget = Mathf.Clamp(b.memberTarget - b.brokenPenalty, 0f, 100f);
+            b.visitorTarget = Mathf.Clamp(b.visitorTarget - b.brokenPenalty, 0f, 100f);
+        }
+
         /// <summary>Adds the club-coach bonus to the member target only (visitors don't join sessions).</summary>
         public static void ApplyCoaching(ref HappinessBreakdown b, float bonus)
         {
@@ -256,7 +289,7 @@ namespace Trainoro.Simulation
         }
 
         static readonly HappinessCause[] MemberCauses =
-            { HappinessCause.Price, HappinessCause.Space, HappinessCause.Separators, HappinessCause.Comfort, HappinessCause.Condition, HappinessCause.CourtTime, HappinessCause.Changing };
+            { HappinessCause.Price, HappinessCause.Space, HappinessCause.Separators, HappinessCause.Comfort, HappinessCause.Condition, HappinessCause.CourtTime, HappinessCause.Changing, HappinessCause.Broken };
 
         /// <summary>
         /// ROOM-001: members want a locker at the busiest time (members × peak share). Score = lockers / needed (0 without
@@ -308,6 +341,20 @@ namespace Trainoro.Simulation
             b.memberTarget = Mathf.Clamp(b.memberTarget + b.loungeBonus + b.waterBonus + b.tvBonus, 0f, 100f);
         }
 
+        /// <summary>
+        /// CAM-003 / CAM-004: the manager walked round, talked and coached: the boost (capped at
+        /// <see cref="HappinessSettings.managerBoostMax"/>) lifts both targets.
+        /// </summary>
+        public static void ApplyManagerBoost(ref HappinessBreakdown b, float boost, HappinessSettings s)
+        {
+            b.managerBonus = Mathf.Clamp(boost, 0f, Mathf.Max(0f, s.managerBoostMax));
+            b.memberTarget = Mathf.Clamp(b.memberTarget + b.managerBonus, 0f, 100f);
+            b.visitorTarget = Mathf.Clamp(b.visitorTarget + b.managerBonus, 0f, 100f);
+        }
+
+        /// <summary>The boost after one day: <see cref="HappinessSettings.managerBoostDecayPerDay"/> less, never below 0.</summary>
+        public static float DecayManagerBoost(float boost, HappinessSettings s) => Mathf.Max(0f, boost - Mathf.Max(0f, s.managerBoostDecayPerDay));
+
         // ---------------------------------------------------------------- Crowding (HAP-006)
 
         /// <summary>
@@ -358,6 +405,7 @@ namespace Trainoro.Simulation
                 case HappinessCause.Separators: return s.separatorWeight / wsum * (100f - b.separators);
                 case HappinessCause.Comfort: return s.comfortWeight / wsum * (100f - b.comfort);
                 case HappinessCause.Condition: return b.conditionPenalty;
+                case HappinessCause.Broken: return b.brokenPenalty;
                 case HappinessCause.CourtTime: return b.courtTimePenalty;
                 case HappinessCause.Changing: return b.changingPenalty;
                 default: return 0f;
@@ -374,10 +422,20 @@ namespace Trainoro.Simulation
                 case HappinessCause.Separators: return "Open courts";
                 case HappinessCause.Comfort: return "Missing benches and baskets";
                 case HappinessCause.Condition: return "Worn tables";
+                case HappinessCause.Broken: return "Broken equipment";
                 case HappinessCause.CourtTime: return "Waiting for court time";
                 case HappinessCause.Changing: return "Changing room";
                 default: return "";
             }
+        }
+
+        /// <summary>MAINT-006: what the hall panel suggests about broken equipment.</summary>
+        public static string BrokenAdvice(int tables, int items)
+        {
+            string what = tables > 0 && items > 0 ? $"{tables} table{(tables == 1 ? "" : "s")} and {items} other item{(items == 1 ? "" : "s")} are"
+                        : tables > 0 ? $"{tables} table{(tables == 1 ? " is" : "s are")}"
+                        : $"{items} item{(items == 1 ? " is" : "s are")}";
+            return $"{what} broken (below 50%) and out of use: hire maintenance staff, or fix them yourself in walk mode";
         }
 
         /// <summary>
@@ -411,7 +469,10 @@ namespace Trainoro.Simulation
                     best.advice = "Too few benches and ball baskets for the tables (SHOP)";
                     break;
                 case HappinessCause.Condition:
-                    best.advice = $"Tables are worn ({b.condition:0}%): switch maintenance on in the Training Hall panel";
+                    best.advice = $"Tables are worn ({b.condition:0}%): hire maintenance staff in the hall panel, or fix them yourself in walk mode";
+                    break;
+                case HappinessCause.Broken:
+                    best.advice = BrokenAdvice(b.brokenTables, b.brokenItems);
                     break;
                 case HappinessCause.CourtTime:
                     int uncovered = Math.Max(0, b.overflow - b.waitingPlaces);

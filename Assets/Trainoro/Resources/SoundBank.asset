@@ -240,6 +240,18 @@ MonoBehaviour:
     maxVoices: 1
     minInterval: 0
     placeholderVariants: 1
+  - id: 16
+    enabled: 1
+    clips: []
+    volume: 0.45
+    volumeJitter: 0.1
+    pitchJitter: 0.06
+    world: 1
+    refDistance: 25
+    rolloff: 1.6
+    maxVoices: 2
+    minInterval: 0.3
+    placeholderVariants: 4
   music:
   - {fileID: 8300000, guid: 2d92c068a7700b10893793eb221ec862, type: 3}
   - {fileID: 8300000, guid: 89e1921c01a53204fb641f5321435347, type: 3}

@@ -177,8 +177,10 @@ namespace Trainoro.Simulation
         public int visitPrice = -1;
         public float memberHappiness = -1f;
         public float visitorHappiness = -1f;
-        /// <summary>1 on, 0 off, -1 = pre-v6 (on).</summary>
+        /// <summary>v6–v10 paid-maintenance switch; ignored since MAINT-001 (staff instead).</summary>
         public int maintenance = -1;
+        /// <summary>MAINT-001: maintenance staff hired (0 in older saves).</summary>
+        public int maintenanceStaff;
         /// <summary>−1 = follows the optimal member count (default; pre-v7 saves).</summary>
         public int admissionLimit = -1;
         public int lastDayMaintenance;

@@ -90,6 +90,7 @@ namespace Trainoro.Tests
         {
             var sim = Club(60f);
             Assert.IsTrue(sim.TryTakeHall(ListingIn(sim, "village").Id, false, out var hall, out string r), r);
+            hall.SetMaintenanceStaff(1); // MAINT-001: a sensible club keeps its tables in repair
             int maxPotential = 0;
             for (int d = 0; d < 120; d++)
             {
@@ -422,7 +423,11 @@ namespace Trainoro.Tests
 
         static void Fair(ClubSimulation sim)
         {
-            foreach (var f in sim.Facilities) { f.SetMemberFee(f.FairMemberFee); f.SetVisitPrice(f.FairVisitPrice); }
+            foreach (var f in sim.Facilities)
+            {
+                f.SetMemberFee(f.FairMemberFee); f.SetVisitPrice(f.FairVisitPrice);
+                if (f.MaintenanceStaff == 0) f.SetMaintenanceStaff(1); // MAINT-006: unrepaired tables break below 50 %
+            }
         }
     }
 }

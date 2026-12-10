@@ -34,6 +34,7 @@ namespace Trainoro.Tests
         {
             Hall = Track(ScriptableObject.CreateInstance<FacilityDefinition>());
             Hall.ApplyDefaults(); // L1: max 1 table × 10 members, $10 fee, $20 upkeep; join rate 0.25
+            Hall.maintenance.faultChancePerDay = 0f; // MAINT-003: no random breakdowns unless a test asks for them
             for (int i = 0; i < 3; i++) Colours.Add(Track(new Material(Shader.Find("Hidden/InternalErrorShader"))));
 
             var full = new[] { new Vector2Int(14, 8), new Vector2Int(12, 7), new Vector2Int(10, 6) };

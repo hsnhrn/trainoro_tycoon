@@ -490,7 +490,7 @@ namespace Trainoro.Simulation
             foreach (var r in _rooms)
             {
                 if (!r.HasPurpose || !RoomSettings.ItemWorksIn(role, r.Purpose) || !Status(r).Works) continue;
-                foreach (var i in r.Furniture.Items) if (i.Definition.roomRole == role) n++;
+                foreach (var i in r.Furniture.Items) if (i.Definition.roomRole == role && !i.Broken) n++; // MAINT-002
             }
             return n;
         }
@@ -1835,6 +1835,8 @@ namespace Trainoro.Simulation
                 var def = Settings.FindItem(it.equipmentId);
                 if (def == null || !room.Furniture.TryRestore(it.id, def, it.x, it.y, it.rotation, it.colorIndex, out _))
                     warnings?.Add($"{hallId}: room item '{it.equipmentId}' couldn't be placed back and was dropped.");
+                else if (room.Furniture.Find(it.id) is PlacedItem placed)
+                    placed.Condition = it.condition >= 0f ? Math.Min(100f, it.condition) : 100f; // MAINT-002 (older saves: new)
             }
             room.Furniture.EnsureNextId(s.nextItemId);
         }
@@ -1907,7 +1909,7 @@ namespace Trainoro.Simulation
                 var seed = r.Strips()[0];
                 s.seedX = seed.x; s.seedY = seed.y;
                 foreach (var i in r.Furniture.Items)
-                    s.items.Add(new PlacedItemSaveData { id = i.Id, equipmentId = i.Definition.id, x = i.X, y = i.Y, rotation = i.Rotation, colorIndex = i.ColorIndex });
+                    s.items.Add(new PlacedItemSaveData { id = i.Id, equipmentId = i.Definition.id, x = i.X, y = i.Y, rotation = i.Rotation, colorIndex = i.ColorIndex, condition = i.Condition });
                 d.rooms.Add(s);
             }
             foreach (var o in _openings)

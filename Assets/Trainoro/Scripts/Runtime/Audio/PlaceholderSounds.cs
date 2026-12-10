@@ -48,6 +48,18 @@ namespace Trainoro
                     return Notes(new[] { 523f, 659f, 784f, 1046f }, 0.12f);
                 case Sfx.AmbHall:
                     return RoomTone(8f, rng);
+                case Sfx.Tool: // MAINT-002: two or three quick metallic ratchet clicks
+                {
+                    var outS = new float[(int)(0.32f * Rate)];
+                    int clicks = 2 + variant % 2;
+                    for (int c = 0; c < clicks; c++)
+                    {
+                        var hit = Partials(0.06f, rng, v, new[] { 2600f, 4100f, 6300f }, new[] { 1f, 0.6f, 0.35f }, new[] { 0.012f, 0.008f, 0.005f }, 0.7f, 0.002f);
+                        int o = (int)(c * 0.09f * Rate);
+                        for (int i = 0; i < hit.Length && o + i < outS.Length; i++) outS[o + i] += hit[i] * (1f - c * 0.15f);
+                    }
+                    return Normalize(outS);
+                }
             }
             return new float[1];
         }

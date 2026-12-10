@@ -38,7 +38,7 @@ namespace Trainoro
         public List<FacilityLevel> levels = new List<FacilityLevel>();
         [Tooltip("How space, separators, comfort and prices turn into member / visitor happiness.")]
         public Trainoro.Simulation.HappinessSettings happiness = new Trainoro.Simulation.HappinessSettings();
-        [Tooltip("Equipment wear and paid maintenance (ECO-001).")]
+        [Tooltip("Equipment wear (ECO-001) and maintenance staff (MAINT-001).")]
         public Trainoro.Simulation.MaintenanceSettings maintenance = new Trainoro.Simulation.MaintenanceSettings();
         [Tooltip("Admission limit and crowding (HAP-006).")]
         public Trainoro.Simulation.CrowdingSettings crowding = new Trainoro.Simulation.CrowdingSettings();

@@ -26,10 +26,8 @@ namespace Trainoro.Simulation
         public int LastDayVisitors { get; private set; }
         public int LastDayJoined { get; private set; }
         public int LastDayLeft { get; private set; }
-        /// <summary>Repairs paid on the last day (0 with maintenance off).</summary>
+        /// <summary>Maintenance staff wages paid on the last day (MAINT-001).</summary>
         public int LastDayMaintenance { get; private set; }
-        /// <summary>Paid daily repairs keep equipment at full condition (ECO-001). On by default.</summary>
-        public bool MaintenanceOn { get; private set; } = true;
 
         /// <summary>Daily membership fee set by the player.</summary>
         public int MemberFee { get; private set; }
@@ -145,7 +143,7 @@ namespace Trainoro.Simulation
             get
             {
                 int cap = 0;
-                foreach (var i in Layout.Items) cap += CapacityOf(i);
+                foreach (var i in Layout.Items) if (!i.Broken) cap += CapacityOf(i); // MAINT-006: nobody plays on a broken table
                 return cap;
             }
         }
@@ -189,8 +187,8 @@ namespace Trainoro.Simulation
                 return cap > 0 ? sum / cap : 1f;
             }
         }
-        /// <summary>Estimate for one day at today's members and yesterday's visitors (upkeep and maintenance included, wages not).</summary>
-        public int NetPerDay => Members * MemberFee + LastDayVisitors * VisitPrice + CafeGuests(Members, LastDayVisitors) * RoomRules.cafeSpendPerGuest + ShopIncome(Members, LastDayVisitors) + ScoreboardSponsor - TotalUpkeepPerDay - (MaintenanceOn ? EstimatedMaintenance : 0);
+        /// <summary>Estimate for one day at today's members and yesterday's visitors (upkeep and maintenance staff included, club wages not).</summary>
+        public int NetPerDay => Members * MemberFee + LastDayVisitors * VisitPrice + CafeGuests(Members, LastDayVisitors) * RoomRules.cafeSpendPerGuest + ShopIncome(Members, LastDayVisitors) + ScoreboardSponsor - TotalUpkeepPerDay - EstimatedMaintenance;
 
         // ---------------------------------------------------------------- Wear & maintenance (ECO-001)
 
@@ -223,48 +221,177 @@ namespace Trainoro.Simulation
         public float DailyWear(PlacedItem item)
         {
             var m = Upkeep;
-            if (!item.Definition.isTable) return m.otherWearPerDay * StorageWearFactor;
+            if (!item.Definition.isTable)
+            {
+                var role = item.Definition.roomRole; // MAINT-002: furniture and machines wear too
+                if (MaintenanceSettings.NeverWears(role)) return 0f;
+                return (MaintenanceSettings.IsMachine(role) ? m.machineWearPerDay : m.otherWearPerDay) * StorageWearFactor;
+            }
             return m.tableWearAtFullUse * (m.idleWearShare + (1f - m.idleWearShare) * Usage) * StorageWearFactor;
         }
 
         // Add-ons wear and are repaired with their table (BUILD-004).
-        float RepairCost(PlacedItem item, float points) =>
-            points * (item.Definition.PriceFor(item.ColorIndex) + item.AddonValue) * Upkeep.repairCostPerPoint;
 
-        /// <summary>Daily maintenance bill when everything is in full condition (wear only, no catch-up).</summary>
-        public int EstimatedMaintenance
+        /// <summary>MAINT-003: something in the hall suddenly broke (a machine jammed, a table got damaged).</summary>
+        public event Action<PlacedItem> Breakdown;
+
+        /// <summary>MAINT-003: the item that broke down most recently (null: none yet). Not saved.</summary>
+        public PlacedItem LastBreakdown { get; private set; }
+
+        /// <summary>
+        /// MAINT-003: now and then something breaks: machines most often, then tables, then other furniture. The roll
+        /// depends only on the hall and the day (no saved random state).
+        /// </summary>
+        void RollBreakdown(int day)
         {
-            get
-            {
-                float sum = 0f;
-                foreach (var i in Layout.Items) sum += RepairCost(i, DailyWear(i));
-                return (int)Math.Round(sum, MidpointRounding.AwayFromZero);
-            }
+            var m = Upkeep;
+            if (m.faultChancePerDay <= 0f) return;
+            uint h = 2166136261u;
+            foreach (char c in Id ?? "") h = (h ^ c) * 16777619u;
+            var rng = new SimRandom(h ^ ((uint)day * 2654435761u) ^ 0x5bd1e995u);
+            rng.NextUInt();
+            if (rng.NextFloat() >= m.faultChancePerDay) return;
+            ForceBreakdown(rng.NextFloat(), rng.Range(Math.Min(m.faultCondition.x, m.faultCondition.y), Math.Max(m.faultCondition.x, m.faultCondition.y)));
         }
 
-        public void SetMaintenance(bool on)
+        /// <summary>MAINT-003: breaks the item picked by <paramref name="pick"/> (0–1, weighted) down to <paramref name="condition"/>.</summary>
+        public PlacedItem ForceBreakdown(float pick, float condition)
         {
-            if (on == MaintenanceOn) return;
-            MaintenanceOn = on;
+            float total = 0f;
+            foreach (var i in AllItems()) total += BreakdownWeight(i);
+            if (total <= 0f) return null;
+            float at = Math.Max(0f, Math.Min(0.9999f, pick)) * total;
+            foreach (var i in AllItems())
+            {
+                at -= BreakdownWeight(i);
+                if (at > 0f) continue;
+                i.Condition = Math.Min(i.Condition, Math.Max(0f, condition));
+                LastBreakdown = i;
+                Breakdown?.Invoke(i);
+                Changed?.Invoke();
+                return i;
+            }
+            return null;
+        }
+
+        static float BreakdownWeight(PlacedItem i)
+        {
+            var role = i.Definition.roomRole;
+            if (MaintenanceSettings.NeverWears(role)) return 0f;
+            if (MaintenanceSettings.IsMachine(role)) return 3f;
+            return i.Definition.isTable ? 2f : 0.5f;
+        }
+
+        /// <summary>MAINT-001: maintenance staff hired for this hall (0 in new halls and old saves).</summary>
+        public int MaintenanceStaff { get; private set; }
+
+        /// <summary>The most maintenance staff one hall can hire.</summary>
+        public int MaxMaintenanceStaff => Math.Max(0, Upkeep.maxStaff);
+
+        /// <summary>MAINT-001: daily wages of the hall's maintenance staff (booked as Maintenance).</summary>
+        public int EstimatedMaintenance => MaintenanceStaff * Math.Max(0, Upkeep.staffWagePerDay);
+
+        /// <summary>Condition points the staff repair per day together.</summary>
+        public float StaffRepairPerDay => MaintenanceStaff * Math.Max(0f, Upkeep.staffRepairPerDay);
+
+        /// <summary>Condition points all items (hall floor and rooms) lose per day at the current use.</summary>
+        public float DailyWearPoints
+        {
+            get { float sum = 0f; foreach (var i in AllItems()) sum += DailyWear(i); return sum; }
+        }
+
+        /// <summary>MAINT-002: every item that wears and can be repaired: the hall floor, then the furniture of every room.</summary>
+        public IEnumerable<PlacedItem> AllItems()
+        {
+            foreach (var i in Layout.Items) yield return i;
+            foreach (var lay in RoomLayouts)
+                foreach (var r in lay.Rooms)
+                    foreach (var i in r.Furniture.Items) yield return i;
+        }
+
+        /// <summary>MAINT-002: the room a piece of furniture stands in (null: on the hall floor, or not in this hall).</summary>
+        public Room RoomOfItem(PlacedItem item)
+        {
+            if (item == null) return null;
+            foreach (var lay in RoomLayouts)
+                foreach (var r in lay.Rooms)
+                    foreach (var i in r.Furniture.Items) if (i == item) return r;
+            return null;
+        }
+
+        /// <summary>MAINT-002: club items that are broken (worn below <see cref="PlacedItem.BrokenBelow"/>) and don't work.</summary>
+        public int BrokenItems { get { int n = 0; foreach (var i in AllItems()) if (!i.Definition.isTable && i.Broken) n++; return n; } }
+
+        /// <summary>MAINT-006: tables below <see cref="PlacedItem.BrokenBelow"/>: out of play until repaired.</summary>
+        public int BrokenTables { get { int n = 0; foreach (var i in Layout.Items) if (i.Definition.isTable && i.Broken) n++; return n; } }
+
+        /// <summary>Hires (+) or lets go (−) maintenance staff, between 0 and <see cref="MaxMaintenanceStaff"/>.</summary>
+        public void SetMaintenanceStaff(int count)
+        {
+            count = Clamp(count, 0, MaxMaintenanceStaff);
+            if (count == MaintenanceStaff) return;
+            MaintenanceStaff = count;
+            if (count == 0) _called.Clear();
             Changed?.Invoke();
         }
 
-        /// <summary>Wear every item, then (if maintenance is on) repair it, catching up on older wear; returns the cost.</summary>
+        readonly List<PlacedItem> _called = new List<PlacedItem>();
+
+        /// <summary>Items the manager called the staff to (repaired first). Not saved.</summary>
+        public IReadOnlyList<PlacedItem> CalledItems => _called;
+
+        bool Holds(PlacedItem item)
+        {
+            if (item == null) return false;
+            foreach (var i in AllItems()) if (i == item) return true;
+            return false;
+        }
+
+        static bool Worn(PlacedItem i) => i.Condition < 99.999f;
+
+        /// <summary>MAINT-001: asks the staff to repair this item first. False with no staff or nothing to repair.</summary>
+        public bool CallStaff(PlacedItem item)
+        {
+            if (MaintenanceStaff <= 0 || !Holds(item) || !Worn(item)) return false;
+            if (!_called.Contains(item)) _called.Add(item);
+            StaffCalled?.Invoke(item);
+            Changed?.Invoke();
+            return true;
+        }
+
+        /// <summary>MAINT-001: the manager called the staff to this item (the crew sends a worker at once).</summary>
+        public event Action<PlacedItem> StaffCalled;
+
+        public bool IsCalled(PlacedItem item) => item != null && _called.Contains(item);
+
+        /// <summary>
+        /// MAINT-001: the order the staff repair in: called items first, then the most worn. Only worn items.
+        /// </summary>
+        public List<PlacedItem> RepairOrder()
+        {
+            var list = new List<PlacedItem>();
+            foreach (var c in _called) if (Holds(c) && Worn(c)) list.Add(c);
+            var rest = new List<PlacedItem>();
+            foreach (var i in AllItems()) if (Worn(i) && !list.Contains(i)) rest.Add(i);
+            rest.Sort((a, b) => a.Condition.CompareTo(b.Condition));
+            list.AddRange(rest);
+            return list;
+        }
+
+        /// <summary>Wear every item, then the staff repair in <see cref="RepairOrder"/>; returns their wages.</summary>
         int WearAndRepair()
         {
-            var m = Upkeep;
-            float cost = 0f;
-            foreach (var i in Layout.Items)
+            foreach (var i in AllItems()) i.Condition = Math.Max(0f, i.Condition - DailyWear(i));
+            float budget = StaffRepairPerDay;
+            foreach (var i in RepairOrder())
             {
-                float wear = DailyWear(i);
-                i.Condition = Math.Max(0f, i.Condition - wear);
-                if (!MaintenanceOn) continue;
-                float points = Math.Min(100f - i.Condition, wear + m.catchUpPerDay);
-                if (points <= 0f) continue;
-                i.Condition += points;
-                cost += RepairCost(i, points);
+                if (budget <= 0f) break;
+                float points = Math.Min(budget, 100f - i.Condition);
+                i.Condition = Math.Min(100f, i.Condition + points);
+                budget -= points;
             }
-            return (int)Math.Round(cost, MidpointRounding.AwayFromZero);
+            _called.RemoveAll(c => !Holds(c) || !Worn(c));
+            return EstimatedMaintenance;
         }
 
         /// <summary>Current factor scores and happiness targets (computed on demand).</summary>
@@ -274,6 +401,7 @@ namespace Trainoro.Simulation
             Happiness.ApplyPrices(ref b, MemberFee, FairMemberFee, VisitPrice, FairVisitPrice, Rules);
             Happiness.ApplyCoaching(ref b, Effects.coachingBonus);
             Happiness.ApplyCondition(ref b, AverageTableCondition, Rules);
+            Happiness.ApplyBroken(ref b, BrokenTables, BrokenItems, Rules); // MAINT-006
             Happiness.ApplyCrowding(ref b, Members, Capacity, WaitingPlaces, Crowd);
             if (Rooms != null)
             {
@@ -281,8 +409,53 @@ namespace Trainoro.Simulation
                 Happiness.ApplyRoomBonuses(ref b, Members, HasWorkingRoom(RoomType.Cafe), Showers, RoomRules); // ROOM-006
             }
             Happiness.ApplyItemBonuses(ref b, WorkingItems(RoomRole.LoungeSeat), WorkingItems(RoomRole.WaterCooler), CafeTv, RoomRules); // ROOM-007
+            Happiness.ApplyManagerBoost(ref b, ManagerBoost, Rules); // CAM-003 / CAM-004
             return b;
         }
+
+        /// <summary>
+        /// CAM-003 / CAM-004: happiness target points from the manager talking to people and coaching games in walk
+        /// mode. Fades a little every day. Not saved.
+        /// </summary>
+        public float ManagerBoost { get; private set; }
+
+        /// <summary>Adds to <see cref="ManagerBoost"/> (capped); returns the new boost.</summary>
+        public float AddManagerBoost(float points)
+        {
+            ManagerBoost = Math.Min(Math.Max(0f, Rules.managerBoostMax), ManagerBoost + Math.Max(0f, points));
+            return ManagerBoost;
+        }
+
+        /// <summary>CAM-003: the manager talked to a member or visitor (counted once per person per visit by the caller).</summary>
+        public float RegisterManagerChat() => AddManagerBoost(Rules.managerChatHappiness);
+
+        /// <summary>CAM-004: the manager coached one game at a table.</summary>
+        public float RegisterManagerCoaching() => AddManagerBoost(Rules.managerCoachHappiness);
+
+        /// <summary>The most <see cref="ManagerBoost"/> can be.</summary>
+        public float ManagerBoostMax => Rules.managerBoostMax;
+
+        /// <summary>CAM-004: condition points the manager repaired today (walk mode). Not saved; reset each day.</summary>
+        public float ManagerRepairToday { get; private set; }
+
+        /// <summary>CAM-004: worn enough for the manager to repair, and today's repair allowance isn't used up.</summary>
+        public bool ManagerCanRepair(PlacedItem item) =>
+            item != null && item.Condition < Upkeep.managerFixBelow && ManagerRepairToday < Upkeep.managerFixMaxPerDay;
+
+        /// <summary>CAM-004: free repair by the manager (capped per day). Returns the points restored.</summary>
+        public float ManagerRepair(PlacedItem item)
+        {
+            if (!ManagerCanRepair(item) || !Holds(item)) return 0f;
+            var m = Upkeep;
+            float points = Math.Min(Math.Min(m.managerFixPoints, 100f - item.Condition), m.managerFixMaxPerDay - ManagerRepairToday);
+            if (points <= 0f) return 0f;
+            item.Condition += points;
+            ManagerRepairToday += points;
+            return points;
+        }
+
+
+
 
         /// <summary>The biggest cause of lost member happiness and what to do (None when nothing stands out).</summary>
         public HappinessProblem DiagnoseMembers() => Happiness.Diagnose(EvaluateHappiness(), MemberFee, Rules);
@@ -857,7 +1030,7 @@ namespace Trainoro.Simulation
             if (!RoomSettings.ItemWorks(role, out _, out bool hallFloor)) return 0;
             int n = 0;
             foreach (var lay in RoomLayouts) n += lay.ItemsWorking(role);
-            if (hallFloor) foreach (var i in Layout.Items) if (i.Definition.roomRole == role) n++;
+            if (hallFloor) foreach (var i in Layout.Items) if (i.Definition.roomRole == role && !i.Broken) n++; // MAINT-002: broken ones don't
             return n;
         }
 
@@ -1174,7 +1347,7 @@ namespace Trainoro.Simulation
         /// One in-game day: construction, happiness drift, members leaving / joining, visitors (some sign up),
         /// fees, visit income and upkeep.
         /// </summary>
-        internal void AdvanceDay(Ledger ledger)
+        internal void AdvanceDay(Ledger ledger, int day = 0)
         {
             if (IsUpgrading)
             {
@@ -1191,6 +1364,8 @@ namespace Trainoro.Simulation
             var b = EvaluateHappiness();
             MemberHappiness = Happiness.Drift(MemberHappiness, b.memberTarget, rules);
             VisitorHappiness = Happiness.Drift(VisitorHappiness, b.visitorTarget, rules);
+            ManagerBoost = Happiness.DecayManagerBoost(ManagerBoost, rules); // CAM-003 / CAM-004: fades a little each day
+            ManagerRepairToday = 0f;
 
             int cap = Capacity;
             int limit = JoinLimit; // LOC-001: a saturated locality stops joins before the admission limit
@@ -1253,7 +1428,8 @@ namespace Trainoro.Simulation
             if (roomUpkeep != 0) ledger.Add(-roomUpkeep, $"{DisplayName} rooms upkeep", FinanceCategory.Upkeep);
             if (Tenure == HallTenure.Rented && RentPerDay > 0) ledger.Add(-RentPerDay, $"{DisplayName} rent", FinanceCategory.Rent);
             LastDayMaintenance = WearAndRepair();
-            if (LastDayMaintenance != 0) ledger.Add(-LastDayMaintenance, $"{DisplayName} maintenance", FinanceCategory.Maintenance);
+            RollBreakdown(day); // MAINT-003: after the repairs, so it waits for someone to fix it
+            if (LastDayMaintenance != 0) ledger.Add(-LastDayMaintenance, $"{DisplayName} maintenance staff", FinanceCategory.Maintenance);
             Changed?.Invoke();
         }
 
@@ -1273,7 +1449,7 @@ namespace Trainoro.Simulation
                 lastDayJoined = LastDayJoined,
                 lastDayLeft = LastDayLeft,
                 lastDayMaintenance = LastDayMaintenance,
-                maintenance = MaintenanceOn ? 1 : 0,
+                maintenanceStaff = MaintenanceStaff,
                 admissionLimit = _admissionLimit,
                 memberFee = MemberFee,
                 visitPrice = VisitPrice,
@@ -1349,7 +1525,8 @@ namespace Trainoro.Simulation
             LastDayJoined = Math.Max(0, data.lastDayJoined);
             LastDayLeft = Math.Max(0, data.lastDayLeft);
             LastDayMaintenance = Math.Max(0, data.lastDayMaintenance);
-            MaintenanceOn = data.maintenance != 0; // -1 (pre-v6) or 1 = on
+            MaintenanceStaff = Clamp(data.maintenanceStaff, 0, MaxMaintenanceStaff); // MAINT-001: old saves have none (the old paid-maintenance switch is ignored)
+            _called.Clear();
             LocalityId = string.IsNullOrEmpty(data.localityId) ? "home" : data.localityId; // pre-v9: the home hall
             HallName = string.IsNullOrEmpty(data.hallName) ? null : data.hallName;
             Tenure = data.rented ? HallTenure.Rented : HallTenure.Owned;

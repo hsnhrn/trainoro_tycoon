@@ -87,7 +87,7 @@ namespace Trainoro.EditorTools
                 string n = c.name;
                 int bar = n.LastIndexOf('|');
                 if (bar >= 0) c.name = n.Substring(bar + 1);  // "Armature|Armature|Walk_Loop" -> "Walk_Loop"
-                bool loop = c.name.EndsWith("_Loop") || c.name.StartsWith("TT_");
+                bool loop = c.name.EndsWith("_Loop") || c.name.StartsWith("TT_") || c.name == "Fixing_Kneeling"; // MAINT-004: repair loop
                 c.loopTime = loop;
                 c.loopPose = loop;
                 c.lockRootRotation = true;

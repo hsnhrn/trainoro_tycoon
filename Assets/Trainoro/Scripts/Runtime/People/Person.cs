@@ -90,6 +90,21 @@ namespace Trainoro
         Renderer _body;
         int _animState = -1;
         bool IsCharacter => _anim != null;
+
+        // ---- CAM-002: the manager in walk mode is moved by the player (NavMeshAgent.Move), not along paths.
+        /// <summary>Moved by the player's stick / keys (<see cref="Drive"/>), not by the director.</summary>
+        public bool PlayerDriven { get; private set; }
+        Vector3 _drivenVelocity;
+        float _talkUntil;
+        bool _talkWork, _talkKneel;
+        /// <summary>MAINT-005: a short step off the NavMesh, right up to a table (agent off), and back out again.</summary>
+        bool _stepping, _stepRelease, _steppedIn;
+        Vector3 _stepTarget, _stepLook;
+        const float StepSpeed = 0.8f;
+        /// <summary>CAM-003: the manager already talked to this person this visit (one counted chat each).</summary>
+        public bool Chatted { get; set; }
+        /// <summary>Metres per second the figure is walking right now (path or player).</summary>
+        float WalkingSpeed => _stepping ? StepSpeed * _speedFactor : PlayerDriven ? _drivenVelocity.magnitude : _agent.velocity.magnitude;
         /// <summary>This figure wears the coach look (track jacket); the director prefers it for coaches.</summary>
         public bool IsCoachBody => _character != null && _character.coach;
         /// <summary>Coach type this body is dressed for (meaningful only when <see cref="IsCoachBody"/>).</summary>
@@ -251,6 +266,7 @@ namespace Trainoro
             gameObject.SetActive(true);
             _animState = -1;
             _bat.gameObject.SetActive(true);
+            _stepping = _stepRelease = _steppedIn = false;
             _agent.enabled = true;
             _agent.Warp(at);
             if (Heard) ClubAudio.Play(Sfx.DoorOpen, at); // AUD-001 / DR-029 (rarely: nobody can tap them before they exist)
@@ -262,6 +278,8 @@ namespace Trainoro
             DisplayName = null; Player = null; Coach = null; Quitting = Joining = false; Owner = null;
             Reason = default;
             NextReasonTime = NextBubbleTime = 0f;
+            Chatted = false;
+            _talkUntil = 0f;
         }
 
         /// <summary>Changes shirt in place (a visitor who signs up becomes a member).</summary>
@@ -391,6 +409,7 @@ namespace Trainoro
 
         void Walk(Vector3 target, Action<Person> onArrived, bool leaving)
         {
+            _stepping = _stepRelease = _steppedIn = false; // sent off mid-step: back onto the NavMesh from here
             if (!_agent.enabled) { _agent.enabled = true; _agent.Warp(transform.position); }
             _visual.localPosition = Vector3.zero;
             _face = false;
@@ -529,11 +548,149 @@ namespace Trainoro
             if ((Current == State.Walking || Current == State.Leaving) && EnsureOnNavMesh()) _agent.isStopped = paused;
         }
 
+        /// <summary>CAM-002: shows the figure at <paramref name="at"/> for the player to walk (street clothes, no bat).</summary>
+        public void BeginDriven(Vector3 at, float heading)
+        {
+            Spawn(at, false, null);
+            Wear(Outfit.Street);
+            _bat.gameObject.SetActive(false);
+            _agent.updateRotation = false;
+            if (_agent.isOnNavMesh) { _agent.ResetPath(); _agent.isStopped = true; }
+            transform.rotation = Quaternion.Euler(0f, heading, 0f);
+            _drivenVelocity = Vector3.zero;
+            PlayerDriven = true;
+            Current = State.Waiting;
+        }
+
+        /// <summary>
+        /// CAM-002: walks <paramref name="velocity"/> (m/s, flat) for this frame, kept on the NavMesh (walls, rooms and
+        /// equipment stop it), and turns towards where it walks. Call every frame, with zero to stand.
+        /// </summary>
+        public void Drive(Vector3 velocity, float dt)
+        {
+            if (!PlayerDriven || dt <= 0f) return;
+            if (!_agent.enabled || !_agent.isOnNavMesh) { _drivenVelocity = Vector3.zero; return; }
+            velocity.y = 0f;
+            var before = transform.position;
+            if (velocity.sqrMagnitude > 1e-6f) _agent.Move(velocity * dt);
+            var moved = transform.position - before;
+            moved.y = 0f;
+            _drivenVelocity = Vector3.Lerp(_drivenVelocity, moved / dt, 1f - Mathf.Exp(-15f * dt)); // smooth: no flicker at walls
+            if (velocity.sqrMagnitude > 0.01f)
+            {
+                var want = Quaternion.LookRotation(velocity, Vector3.up);
+                transform.rotation = Quaternion.RotateTowards(transform.rotation, want, 540f * dt);
+            }
+        }
+
+        /// <summary>
+        /// CAM-003: the manager (or MAINT-001 a maintenance worker standing at an item) talks or works towards
+        /// <paramref name="lookAt"/> for a while.
+        /// </summary>
+        public void TalkTowards(Vector3 lookAt, float seconds, bool work = false, bool kneel = false)
+        {
+            if (!PlayerDriven && Current != State.Waiting) return;
+            _talkWork = work; // CAM-004: a repair uses the locker (hands busy) loop
+            _talkKneel = work && kneel; // MAINT-004: low items are repaired kneeling
+            var dir = lookAt - transform.position;
+            dir.y = 0f;
+            if (dir.sqrMagnitude > 0.001f)
+            {
+                var look = Quaternion.LookRotation(dir, Vector3.up);
+                if (PlayerDriven) transform.rotation = look;
+                else { _faceRotation = look; _face = true; }
+            }
+            _talkUntil = Time.time + seconds;
+        }
+
+        /// <summary>MAINT-005: stepping in or out (see <see cref="StepTo"/>).</summary>
+        public bool Stepping => _stepping;
+
+        /// <summary>
+        /// MAINT-005: walks a short way straight to <paramref name="at"/>, off the NavMesh (e.g. from the edge of a table's
+        /// play area right up to the table), then faces <paramref name="lookAt"/>. <see cref="StepBack"/> returns.
+        /// </summary>
+        public void StepTo(Vector3 at, Vector3 lookAt)
+        {
+            if (PlayerDriven || Current != State.Waiting) return;
+            if (_agent.enabled) { if (_agent.isOnNavMesh) _agent.isStopped = true; _agent.enabled = false; }
+            _stepTarget = at;
+            _stepLook = lookAt;
+            _stepping = true;
+            _stepRelease = false;
+            _steppedIn = true;
+        }
+
+        /// <summary>MAINT-005: after <see cref="StepTo"/>: walks back to <paramref name="at"/> (on the NavMesh) and is a
+        /// normal walker again. Nothing to do if the figure never stepped in.</summary>
+        public void StepBack(Vector3 at)
+        {
+            if (!_steppedIn || Current != State.Waiting) return;
+            _stepTarget = at;
+            _stepping = true;
+            _stepRelease = true;
+        }
+
+        bool StepUpdate()
+        {
+            var to = _stepTarget - transform.position;
+            to.y = 0f;
+            float step = StepSpeed * _speedFactor * Time.deltaTime;
+            if (to.magnitude <= step + 0.005f)
+            {
+                transform.position = new Vector3(_stepTarget.x, transform.position.y, _stepTarget.z);
+                _stepping = false;
+                if (_stepRelease)
+                {
+                    _stepRelease = _steppedIn = false;
+                    _agent.enabled = true;
+                    _agent.Warp(transform.position);
+                    if (_agent.isOnNavMesh) _agent.isStopped = true;
+                }
+                else
+                {
+                    var look = _stepLook - transform.position;
+                    look.y = 0f;
+                    if (look.sqrMagnitude > 0.001f) { _faceRotation = Quaternion.LookRotation(look, Vector3.up); _face = true; }
+                }
+                return false;
+            }
+            if (step <= 0f) return false; // paused
+            transform.position += to.normalized * step;
+            _faceRotation = Quaternion.LookRotation(to, Vector3.up);
+            _face = true;
+            return true;
+        }
+
+        /// <summary>CAM-004: the manager (or a worker) stops talking / working (walked off, or done).</summary>
+        public void StopActing() => _talkUntil = 0f;
+
+        /// <summary>CAM-003: turns to look at <paramref name="point"/> when standing about (not walking, sitting or playing).</summary>
+        public void TurnToFace(Vector3 point)
+        {
+            if (Current != State.Waiting || PlayerDriven) return;
+            if (_agent.enabled && _agent.isOnNavMesh && !_agent.isStopped && _agent.velocity.sqrMagnitude > 0.04f) return;
+            var dir = point - transform.position;
+            dir.y = 0f;
+            if (dir.sqrMagnitude > 0.001f) { _faceRotation = Quaternion.LookRotation(dir, Vector3.up); _face = true; }
+        }
+
+        /// <summary>CAM-002: the player let go of the figure: it goes back into the pool.</summary>
+        public void EndDriven()
+        {
+            if (!PlayerDriven) return;
+            PlayerDriven = false;
+            _drivenVelocity = Vector3.zero;
+            _agent.updateRotation = true;
+            Despawn();
+        }
+
         public void Despawn()
         {
             if (Current == State.Leaving && Heard) ClubAudio.Play(Sfx.DoorClose, transform.position);
             CancelErrand();
             _onArrived = null;
+            _stepping = _stepRelease = _steppedIn = false;
             _visual.localScale = Vector3.one;
             _visual.localPosition = Vector3.zero;
             _bubble.enabled = false;
@@ -548,7 +705,9 @@ namespace Trainoro
         {
             float t = Time.time;
             bool onMesh = _agent.enabled && _agent.isOnNavMesh;
-            bool moving = onMesh && !_agent.isStopped && _agent.velocity.sqrMagnitude > 0.04f;
+            bool moving = PlayerDriven ? onMesh && _drivenVelocity.sqrMagnitude > 0.04f
+                : onMesh && !_agent.isStopped && _agent.velocity.sqrMagnitude > 0.04f;
+            if (_stepping) moving = StepUpdate();
             if (IsCharacter) Animate(onMesh, moving);
             else if (Current != State.Sitting)
             {
@@ -560,8 +719,8 @@ namespace Trainoro
                 // AUD-001: a step every ~0.68 m of walking (ClubAudio skips the ones too far from the camera).
                 if (t >= _stepAt)
                 {
-                    if (_stepAt > 0f && Heard) ClubAudio.Play(Sfx.Step, transform.position);
-                    _stepAt = t + Mathf.Clamp(0.68f / Mathf.Max(0.3f, _agent.velocity.magnitude), 0.2f, 1f);
+                    if (_stepAt > 0f && (Heard || PlayerDriven)) ClubAudio.Play(Sfx.Step, transform.position);
+                    _stepAt = t + Mathf.Clamp(0.68f / Mathf.Max(0.3f, WalkingSpeed), 0.2f, 1f);
                 }
             }
             else _stepAt = 0f;
@@ -609,9 +768,12 @@ namespace Trainoro
             else if (Current == State.Sitting) want = CharacterKit.Sit;
             else if (Current == State.Playing) want = _bat.gameObject.activeSelf ? CharacterKit.Play : CharacterKit.Talk;
             else if (moving) want = CharacterKit.Walk;
+            else if (Time.time < _talkUntil && _talkKneel && HasState(CharacterKit.Fix)) want = CharacterKit.Fix; // MAINT-004 kneeling repair
+            else if (Time.time < _talkUntil && _talkWork && HasState(CharacterKit.Locker)) want = CharacterKit.Locker; // CAM-004 / MAINT-001 repair
+            else if (Time.time < _talkUntil && HasState(CharacterKit.Talk)) want = CharacterKit.Talk; // CAM-003
             else want = CharacterKit.Idle;
             if (want == CharacterKit.Walk)
-                _anim.SetFloat(CharacterKit.WalkSpeed, Mathf.Clamp(_agent.velocity.magnitude / _kit.walkClipSpeed, 0.3f, 2f));
+                _anim.SetFloat(CharacterKit.WalkSpeed, Mathf.Clamp(WalkingSpeed / _kit.walkClipSpeed, 0.3f, 2f));
             if (want == _animState) return;
             // a fresh figure snaps into its pose; changes blend
             if (_animState < 0) _anim.Play(want, 0, UnityEngine.Random.value);

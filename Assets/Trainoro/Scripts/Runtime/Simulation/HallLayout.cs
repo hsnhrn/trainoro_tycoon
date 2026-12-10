@@ -26,6 +26,13 @@ namespace Trainoro.Simulation
         /// <summary>Wear state 0–100 (100 = new). Tables wear with use; maintenance repairs it (ECO-001).</summary>
         public float Condition { get; internal set; } = 100f;
 
+        /// <summary>MAINT-002 / MAINT-006: below this condition equipment is broken and nobody uses it until it is repaired
+        /// (user, 2026-12-10: "if equipment is broken less than 50% then players don't use it").</summary>
+        public const float BrokenBelow = 50f;
+
+        /// <summary>MAINT-002 / MAINT-006: broken: a club item has no effect, a table gives no playing places.</summary>
+        public bool Broken => Condition < BrokenBelow;
+
         readonly List<EquipmentDefinition> _addons = new List<EquipmentDefinition>();
         /// <summary>BUILD-004: court add-ons on this table (ball robot, court basket), at most one per slot.</summary>
         public IReadOnlyList<EquipmentDefinition> Addons => _addons;

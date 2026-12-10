@@ -103,7 +103,7 @@ namespace Trainoro.Simulation
             EnsureStarted();
             Day++;
             RefreshEffects();
-            foreach (var f in _facilities) f.AdvanceDay(Ledger);
+            foreach (var f in _facilities) f.AdvanceDay(Ledger, Day);
             Club.AdvanceDay(Day, Ledger, MainFacility); // wages, training, reputation, candidates
             CloseHallsAtNotice();
             if (LeagueEnabled)

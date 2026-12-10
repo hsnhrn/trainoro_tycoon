@@ -160,7 +160,6 @@ namespace Trainoro.Tests
         public void Visitors_PayPerVisit_AndUseFreeTables()
         {
             var sim = Club(out var hall, members: 0, money: 0);
-            hall.SetMaintenance(false); // fees and visits only (maintenance is covered in MaintenanceTests)
             sim.AdvanceDay();
             // happiness 70: 2 members join (10 × 0.25 × 0.67 → 2); 8 free × 0.6 demand × 0.5 fill (HAP-004) × 0.875 = 2.1 → 2 visitors
             Assert.AreEqual(2, hall.Members);

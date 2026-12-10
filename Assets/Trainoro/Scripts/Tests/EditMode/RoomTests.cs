@@ -1042,6 +1042,44 @@ namespace Trainoro.Tests
         }
 
         [Test]
+        public void RoomMachines_Wear_BreakAndStopWorking_StaffRepairThem_AndConditionIsSaved()
+        {
+            var f = Hall();
+            var sim = Sim(f);
+            var reception = Of(f, RoomType.Reception);
+            PlaceIn(f, f.Rooms, reception, _data.Vending, sim);
+            var vending = reception.Furniture.Items.Last();
+            Assert.AreEqual(0.4f, f.DailyWear(vending), 1e-4, "MAINT-002: a machine wears 0.4 a day");
+            CollectionAssert.Contains(f.AllItems().ToList(), vending, "room furniture is maintained too");
+            Assert.AreSame(reception, f.RoomOfItem(vending));
+            Assert.IsNull(f.RoomOfItem(f.Layout.Items.First()), "hall floor items are in no room");
+            Assert.AreEqual(1, f.WorkingItems(RoomRole.VendingMachine));
+
+            for (int d = 0; d < 190; d++) sim.AdvanceDay(); // no staff: 100 − 190 × 0.4 = 24
+            Assert.AreEqual(24f, vending.Condition, 1e-2);
+            Assert.IsTrue(vending.Broken);
+            Assert.AreEqual(0, f.WorkingItems(RoomRole.VendingMachine), "a broken machine doesn't work");
+            Assert.AreEqual(1, f.BrokenItems);
+
+            Assert.IsTrue(SaveService.TryFromJson(SaveService.ToJson(sim.CreateSaveData()), out var data, out string error), error);
+            var copy = Hall();
+            var copySim = new ClubSimulation(0, _data.Find, new ClubSettings(), 5u);
+            copySim.AddFacility(copy);
+            copySim.Restore(data);
+            var copied = Of(copy, RoomType.Reception).Furniture.Items.Last();
+            Assert.AreEqual(24f, copied.Condition, 1e-2, "room furniture keeps its condition in the save");
+
+            f.SetMaintenanceStaff(1);
+            Assert.IsTrue(f.CallStaff(vending), "staff can be called to a machine in a room");
+            sim.AdvanceDay(); // −0.4, then 12 points to the called machine first
+            Assert.AreEqual(35.6f, vending.Condition, 1e-2);
+            Assert.AreEqual(0, f.WorkingItems(RoomRole.VendingMachine), "MAINT-006: still below 50 %: still out of use");
+            sim.AdvanceDay(); sim.AdvanceDay(); // 35.6 → 47.2 → 58.8
+            Assert.Greater(vending.Condition, 50f);
+            Assert.AreEqual(1, f.WorkingItems(RoomRole.VendingMachine), "repaired: it works again");
+        }
+
+        [Test]
         public void Vending_And_ProShop_EarnShopIncome_InRooms_AndOnTheHallFloor()
         {
             var f = HallWithFloor();

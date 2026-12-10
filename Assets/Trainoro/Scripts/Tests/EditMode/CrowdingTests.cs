@@ -178,6 +178,7 @@ namespace Trainoro.Tests
             hall.Layout.TryPlace(_data.Bench, 2, 25, 0, out _, out _);
             hall.Layout.TryPlace(_data.Bench, 10, 25, 0, out _, out _);
             hall.SetAdmissionLimit(Mathf.RoundToInt(hall.OptimalMembers * limitFactor));
+            hall.SetMaintenanceStaff(1); // MAINT-001: a sensible club keeps its tables in repair
             int income30 = 0;
             for (int day = 1; day <= 120; day++)
             {

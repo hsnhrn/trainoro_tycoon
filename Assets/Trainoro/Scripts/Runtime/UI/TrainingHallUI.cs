@@ -59,7 +59,6 @@ namespace Trainoro
         TMP_Text _brand, _money, _net, _day, _rep, _title, _subtitle, _desc, _statLabels, _statValues, _nextTitle, _nextBody, _upgradeLabel, _toast;
         TMP_Text _memberHappyValue, _visitorHappyValue, _factorLabels, _factorValues, _memberFeeValue, _visitPriceValue;
         TMP_Text _maintLabel, _maintValue, _admitValue;
-        Image _maintImage;
         RectTransform _dayFill, _buildFill, _memberHappyFill, _visitorHappyFill;
         Image _memberHappyImage, _visitorHappyImage;
         GameObject _panel, _buildBar, _hallMenu;
@@ -73,6 +72,17 @@ namespace Trainoro
         Image[] _qualityImages, _fpsImages;
         TMP_Text _qualityHint;
         OrbitCameraController _orbit;
+
+        // CAM-002: walk mode (third person).
+        WalkModeController _walk;
+        readonly System.Collections.Generic.List<GameObject> _orbitButtons = new System.Collections.Generic.List<GameObject>();
+        Image _walkIcon, _runImage, _stickBase, _stickKnob;
+        GameObject _runButton, _talkButton, _fixButton, _coachButton, _callButton;
+        TMP_Text _talkLabel, _fixLabel, _coachLabel, _callLabel;
+        Person _talkShown;
+        TMP_Text _walkHint;
+        float _walkHintUntil;
+        RectTransform _hudRoot;
         const string FpsPrefKey = "trainoro.targetFps";
 
         // ------------------------------------------------------------------ Lifecycle
@@ -96,6 +106,14 @@ namespace Trainoro
 
             EnsureEventSystem();
             _orbit = FindFirstObjectByType<OrbitCameraController>();
+            if (_orbit != null)
+            {
+                _walk = _orbit.GetComponent<WalkModeController>();
+                if (_walk == null) _walk = _orbit.gameObject.AddComponent<WalkModeController>();
+                _walk.Changed += OnWalkChanged;
+                _walk.Message += Toast;
+            }
+            MaintenanceCrew.Notice += Toast; // MAINT-003: breakdowns
             ApplyTargetFps(PlayerPrefs.GetInt(FpsPrefKey, 30));
             BuildUI();
 
@@ -115,6 +133,7 @@ namespace Trainoro
 
         void OnDestroy()
         {
+            MaintenanceCrew.Notice -= Toast;
             if (_sim != null)
             {
                 _sim.Ledger.MoneyChanged -= OnMoneyChanged;
@@ -123,6 +142,7 @@ namespace Trainoro
             }
             if (_clock != null) _clock.SpeedChanged -= RefreshSpeedButtons;
             if (build != null) build.StateChanged -= OnBuildStateChanged;
+            if (_walk != null) { _walk.Changed -= OnWalkChanged; _walk.Message -= Toast; }
             if (_sim != null) { _sim.HallsChanged -= OnHallsChanged; _sim.HallClosed -= OnHallClosed; }
             Watch(null);
         }
@@ -147,6 +167,7 @@ namespace Trainoro
             }
 
             HandleInput();
+            RefreshWalkHud();
         }
 
         void HandleInput()
@@ -321,7 +342,7 @@ namespace Trainoro
                              (_sim.Facilities.Count > 1 && loc != null ? $"  ·  {loc.displayName}" : "") + "</size>";
             _desc.text = cur.description;
 
-            _statLabels.text = "Members · optimal\nVisitors · joined / left\nIncome (last day)\nUpkeep · repairs · wages\nNet per day";
+            _statLabels.text = "Members · optimal\nVisitors · joined / left\nIncome (last day)\nUpkeep · maint. · wages\nNet per day";
             // LOC-001: a small locality caps the members ("area full").
             string area = F.PotentialMembers < 100000 && F.Members >= F.PotentialMembers
                 ? $"  <color=#{Hex(Warning)}>area full</color>" : "";
@@ -330,7 +351,7 @@ namespace Trainoro
                 $"{F.Members} · {F.OptimalMembers}{waiting}\n" +
                 $"{F.LastDayVisitors} · <color=#{Hex(Positive)}>+{F.LastDayJoined}</color> / <color=#{Hex(F.LastDayLeft > 0 ? Negative : Muted)}>-{F.LastDayLeft}</color>\n" +
                 $"${F.LastDayIncome:N0}\n" +
-                $"-${F.UpkeepPerDay:N0} · -${(F.MaintenanceOn ? F.EstimatedMaintenance : 0):N0} · -${_sim.Club.DailyWages:N0}\n" +
+                $"-${F.UpkeepPerDay:N0} · -${F.EstimatedMaintenance:N0} · -${_sim.Club.DailyWages:N0}\n" +
                 $"<color=#{Hex(net >= 0 ? Positive : Negative)}>{(net >= 0 ? "+" : "-")}${Mathf.Abs(net):N0}</color>";
 
             RefreshHappiness();
@@ -374,7 +395,9 @@ namespace Trainoro
             string sepTip = $"courts {b.separatorCoverage * 100f:0}% enclosed";
             string comfortTip = b.comfort >= 99.5f ? "well equipped" : "add benches / ball baskets";
             _factorLabels.text = "Space\nSeparators\nComfort\nMember fee value\nVisit price value\nCoaching (members)\nCourt time (waiting)"
-                                 + (b.hasRooms ? "\nChanging room\nCafé\nShowers" : "");
+                                 + (b.hasRooms ? "\nChanging room\nCafé\nShowers" : "")
+                                 + (b.loungeBonus + b.waterBonus + b.tvBonus > 0.05f ? "\nClub items" : "")
+                                 + (b.managerBonus > 0.05f ? "\nManager" : "");
             _factorValues.text =
                 $"{Score(b.space)}  <size=16>{spaceTip}</size>\n" +
                 $"{Score(b.separators)}  <size=16>{sepTip}</size>\n" +
@@ -389,18 +412,21 @@ namespace Trainoro
                 + (!b.hasRooms ? "" : (b.hasCafe ? $"\n<color=#{Hex(Positive)}>+{b.cafeBonus:0}</color>  <size=16>café open</size>"
                                                  : $"\n<color=#{Hex(Muted)}>+0</color>  <size=16>build one (EDIT HALL → ROOMS)</size>")
                                    + (b.showerBonus > 0.05f ? $"\n<color=#{Hex(Positive)}>+{b.showerBonus:0.#}</color>  <size=16>{b.showers} showers · {b.showersNeeded} wanted</size>"
-                                                            : $"\n<color=#{Hex(Muted)}>+0</color>  <size=16>add shower stalls (SHOP → Room furniture)</size>"))
-                + (b.loungeBonus + b.waterBonus + b.tvBonus > 0.05f ? $"\n<color=#{Hex(Positive)}>+{b.loungeBonus + b.waterBonus + b.tvBonus:0.#}</color>  <size=16>{ItemsTip(b)}</size>" : "");
+                                                            : $"\n<color=#{Hex(Muted)}>+0</color>  <size=16>add showers (SHOP)</size>"))
+                + (b.loungeBonus + b.waterBonus + b.tvBonus > 0.05f ? $"\n<color=#{Hex(Positive)}>+{b.loungeBonus + b.waterBonus + b.tvBonus:0.#}</color>  <size=16>{ItemsTip(b)}</size>" : "")
+                + (b.managerBonus > 0.05f ? $"\n<color=#{Hex(Positive)}>+{b.managerBonus:0.#}</color>  <size=16>walk mode · fades</size>" : "");
             string crowd = F.AdmissionLimit > F.OptimalMembers ? $" <color=#{Hex(Warning)}>+{F.AdmissionLimit - F.OptimalMembers}</color>" : "";
             _admitValue.text = $"{F.AdmissionLimit}  <size=16><color=#{Hex(Muted)}>optimal {F.OptimalMembers}</color>{crowd}</size>";
 
-            bool on = F.MaintenanceOn;
-            _maintLabel.text = on ? "ON" : "OFF";
-            _maintImage.color = on ? new Color(0.25f, 0.6f, 0.32f) : ButtonDark;
-            string worn = b.conditionPenalty > 0.05f ? $" <color=#{Hex(Negative)}>−{b.conditionPenalty:0} happiness</color>" : "";
-            _maintValue.text = on
-                ? $"${F.EstimatedMaintenance:N0} / day  <size=16><color=#{Hex(Muted)}>tables {b.condition:0}%</color>{worn}</size>"
-                : $"<color=#{Hex(Warning)}>off: saves ${F.EstimatedMaintenance:N0}/day</color>  <size=16><color=#{Hex(Muted)}>tables {b.condition:0}%</color>{worn}</size>";
+            // MAINT-001: maintenance staff count, wages, and whether they keep up with the wear.
+            _maintLabel.text = F.MaintenanceStaff.ToString();
+            string worn = b.conditionPenalty > 0.05f ? $" <color=#{Hex(Negative)}>−{b.conditionPenalty:0}</color>" : "";
+            int broken = b.brokenTables + b.brokenItems; // MAINT-006
+            if (broken > 0) worn += $" <color=#{Hex(Negative)}>{broken} broken −{b.brokenPenalty:0}</color>";
+            string keep = F.DailyWearPoints <= 0.01f ? ""
+                : F.MaintenanceStaff == 0 ? $" <color=#{Hex(Warning)}>wearing</color>"
+                : F.StaffRepairPerDay + 0.01f < F.DailyWearPoints ? $" <color=#{Hex(Warning)}>too few</color>" : "";
+            _maintValue.text = $"${F.EstimatedMaintenance:N0}/day  <size=15><color=#{Hex(Muted)}>tables {b.condition:0}%</color>{worn}{keep}</size>";
 
             string repTip = F.Effects.priceMultiplier > 1.005f ? $" (rep +{(F.Effects.priceMultiplier - 1f) * 100f:0}%)" : "";
             _memberFeeValue.text = $"${F.MemberFee} / day  <size=16><color=#{Hex(Muted)}>fair ${b.fairMemberFee}{repTip}</color></size>";
@@ -461,6 +487,8 @@ namespace Trainoro
             BuildTopBar(root);
             BuildPanel(root);
 
+            _hudRoot = root;
+            BuildWalkHud(root);
             BuildZoomButtons(root);
             BuildSettings(root);
 
@@ -564,20 +592,146 @@ namespace Trainoro
             var col = NewRect("Zoom", root);
             // CAM-001: zoom, turn 45° either way, back to the hall's view. Between SHOP / UNDO (top right) and
             // EDIT HALL / ROOMS (bottom right).
-            Place(col, new Vector2(1, 0.5f), new Vector2(1, 0.5f), new Vector2(-24, -15), new Vector2(76, 5 * 76 + 4 * 12));
+            // CAM-002: the walk-mode switch on top (6 slots); while walking only it and RUN (touch) show.
+            Place(col, new Vector2(1, 0.5f), new Vector2(1, 0.5f), new Vector2(-24, -15), new Vector2(76, 6 * 70 + 5 * 10));
             var v = col.gameObject.AddComponent<VerticalLayoutGroup>();
-            v.spacing = 12;
+            v.spacing = 10;
             v.childControlWidth = v.childControlHeight = true;
-            v.childForceExpandWidth = v.childForceExpandHeight = true;
-            Btn("ZoomIn", col, "+", 40, ButtonDark, () => { if (_orbit != null) _orbit.ZoomBy(0.8f); }, out _);
-            Btn("ZoomOut", col, "−", 40, ButtonDark, () => { if (_orbit != null) _orbit.ZoomBy(1.25f); }, out _);
+            v.childForceExpandWidth = false; v.childForceExpandHeight = false;
+            v.childAlignment = TextAnchor.UpperCenter;
+            var walkBtn = IconBtn("WalkMode", col, CameraIcons.Walker(), OnWalkButton);
+            _walkIcon = walkBtn.transform.Find("Icon").GetComponent<Image>();
+            walkBtn.GetComponent<Image>().color = ButtonBlue;
+            Size(walkBtn.gameObject, 76, 70);
+            void Orbit(Button b) { Size(b.gameObject, 76, 70); _orbitButtons.Add(b.gameObject); }
+            Orbit(Btn("ZoomIn", col, "+", 40, ButtonDark, () => { if (_orbit != null) _orbit.ZoomBy(0.8f); }, out _));
+            Orbit(Btn("ZoomOut", col, "−", 40, ButtonDark, () => { if (_orbit != null) _orbit.ZoomBy(1.25f); }, out _));
             // The arrow shows how the hall turns on screen: clockwise = the camera heading turns the other way.
-            IconBtn("TurnAnticlockwise", col, CameraIcons.Turn(false), () => { if (_orbit != null) _orbit.RotateBy(_orbit.rotateStep); });
-            IconBtn("TurnClockwise", col, CameraIcons.Turn(true), () => { if (_orbit != null) _orbit.RotateBy(-_orbit.rotateStep); });
-            IconBtn("Home", col, CameraIcons.Home(), () => { if (_orbit != null) _orbit.GoHome(); });
+            Orbit(IconBtn("TurnAnticlockwise", col, CameraIcons.Turn(false), () => { if (_orbit != null) _orbit.RotateBy(_orbit.rotateStep); }));
+            Orbit(IconBtn("TurnClockwise", col, CameraIcons.Turn(true), () => { if (_orbit != null) _orbit.RotateBy(-_orbit.rotateStep); }));
+            Orbit(IconBtn("Home", col, CameraIcons.Home(), () => { if (_orbit != null) _orbit.GoHome(); }));
+            var run = Btn("Run", col, "RUN", 24, ButtonDark, () => { if (_walk != null) _walk.RunToggle = !_walk.RunToggle; }, out _);
+            Size(run.gameObject, 76, 70);
+            _runImage = run.GetComponent<Image>();
+            _runButton = run.gameObject;
+            _runButton.SetActive(false);
         }
 
-        void IconBtn(string name, Transform parent, Sprite icon, System.Action onClick)
+        // ------------------------------------------------------------------ Walk mode (CAM-002)
+
+        void OnWalkButton()
+        {
+            if (_walk == null) return;
+            var why = _walk.Toggle();
+            if (why != null) Toast(why);
+        }
+
+        void OnWalkChanged(bool on)
+        {
+            _panel.SetActive(false);
+            if (_walkIcon != null) _walkIcon.sprite = on ? CameraIcons.Overview() : CameraIcons.Walker();
+            foreach (var b in _orbitButtons) b.SetActive(!on);
+            if (_runButton != null) _runButton.SetActive(on && PointerInput.TouchMode);
+            if (_walkHint != null)
+            {
+                _walkHint.text = !on ? "" : PointerInput.TouchMode
+                    ? "Left thumb: walk  ·  drag: look round  ·  RUN  ·  top button: back to the club view"
+                    : "WASD walk  ·  Shift run  ·  right mouse: look  ·  E talk  ·  F fix  ·  G call staff  ·  C coach  ·  V club view";
+                _walkHintUntil = on ? Time.unscaledTime + 7f : 0f;
+            }
+        }
+
+        void BuildWalkHud(Transform root)
+        {
+            _stickBase = Img("WalkStick", root, new Color(1f, 1f, 1f, 0.18f));
+            _stickBase.sprite = CameraIcons.Disc();
+            _stickBase.raycastTarget = false;
+            _stickKnob = Img("Knob", _stickBase.transform, new Color(1f, 1f, 1f, 0.75f));
+            _stickKnob.sprite = CameraIcons.Disc();
+            _stickKnob.raycastTarget = false;
+            _stickBase.gameObject.SetActive(false);
+
+            _walkHint = Txt("WalkHint", root, 22, TextAnchor.MiddleCenter, FontStyle.Bold, Color.white);
+            Place(_walkHint.rectTransform, new Vector2(0.5f, 0f), new Vector2(0.5f, 0f), new Vector2(0, 120), new Vector2(1300, 40));
+            _walkHint.gameObject.AddComponent<Outline>().effectColor = new Color(0, 0, 0, 0.8f);
+            _walkHint.raycastTarget = false;
+            _walkHint.text = "";
+
+            // CAM-003 / CAM-004: TALK, FIX and COACH, each while something is in reach.
+            var row = NewRect("WalkActions", root);
+            Place(row, new Vector2(0.5f, 0f), new Vector2(0.5f, 0f), new Vector2(0, 170), new Vector2(1400, 64));
+            var h = row.gameObject.AddComponent<HorizontalLayoutGroup>();
+            h.spacing = 16;
+            h.childAlignment = TextAnchor.MiddleCenter;
+            h.childControlWidth = h.childControlHeight = true;
+            h.childForceExpandWidth = h.childForceExpandHeight = false;
+            GameObject Action(string name, Color color, System.Action click, out TMP_Text label)
+            {
+                var b = Btn(name, row, name.ToUpper(), 26, color, click, out label);
+                Size(b.gameObject, 330, 64);
+                b.gameObject.SetActive(false);
+                return b.gameObject;
+            }
+            _talkButton = Action("Talk", Accent, () => { if (_walk != null) _walk.Talk(); }, out _talkLabel);
+            _fixButton = Action("Fix", ButtonBlue, () => { if (_walk != null) _walk.Fix(); }, out _fixLabel);
+            _callButton = Action("Call staff", ButtonDark, () => { if (_walk != null) _walk.CallStaff(); }, out _callLabel); // MAINT-001
+            _coachButton = Action("Coach", Positive * 0.8f + Color.black * 0.2f, () => { if (_walk != null) _walk.Coach(); }, out _coachLabel);
+        }
+
+        void RefreshWalkHud()
+        {
+            if (_walk == null || _stickBase == null) return;
+            bool on = _walk.Active;
+            if (_runImage != null) _runImage.color = _walk.RunToggle ? Accent : ButtonDark;
+            if (_walkHint != null && _walkHint.text.Length > 0)
+            {
+                float a = Mathf.Clamp01(_walkHintUntil - Time.unscaledTime);
+                _walkHint.alpha = a;
+                if (a <= 0f) _walkHint.text = "";
+            }
+            bool touch = PointerInput.TouchMode;
+            var busy = on ? _walk.Busy : WalkModeController.Job.None;
+            var target = on && busy == WalkModeController.Job.None ? _walk.TalkTarget : null;
+            if (_talkButton != null && _talkButton.activeSelf != (target != null)) _talkButton.SetActive(target != null);
+            // CAM-004: while busy only that job's button shows, with its progress.
+            var fix = on && busy == WalkModeController.Job.None ? _walk.FixTarget : null;
+            bool fixOn = fix != null || busy == WalkModeController.Job.Fixing;
+            if (_fixButton != null && _fixButton.activeSelf != fixOn) _fixButton.SetActive(fixOn);
+            if (busy == WalkModeController.Job.Fixing) _fixLabel.text = $"REPAIRING…  {_walk.JobProgress * 100f:0}%";
+            else if (fix != null) _fixLabel.text = $"{(touch ? "FIX" : "FIX (F)")}  ·  {fix.Definition.displayName} {fix.Condition:0}%";
+            var call = on && busy == WalkModeController.Job.None ? _walk.CallTarget : null;
+            if (_callButton != null && _callButton.activeSelf != (call != null)) _callButton.SetActive(call != null);
+            if (call != null) _callLabel.text = touch ? "CALL STAFF" : "CALL STAFF (G)";
+            bool coachOn = (on && busy == WalkModeController.Job.None && _walk.CoachTable >= 0) || busy == WalkModeController.Job.Coaching;
+            if (_coachButton != null && _coachButton.activeSelf != coachOn) _coachButton.SetActive(coachOn);
+            if (busy == WalkModeController.Job.Coaching) _coachLabel.text = $"COACHING…  {_walk.JobProgress * 100f:0}%";
+            else if (coachOn) _coachLabel.text = touch ? "COACH this game" : "COACH (C) this game";
+            if (target != null && target != _talkShown)
+            {
+                string name = string.IsNullOrEmpty(target.DisplayName) ? "" : $"  ·  {target.DisplayName}";
+                _talkLabel.text = (PointerInput.TouchMode ? "TALK" : "TALK (E)") + name;
+            }
+            _talkShown = target;
+            bool stick = on && _walk.StickHeld;
+            if (_stickBase.gameObject.activeSelf != stick) _stickBase.gameObject.SetActive(stick);
+            if (!stick) return;
+            var area = (RectTransform)_stickBase.transform.parent;
+            var canvas = _stickBase.canvas;
+            float scale = canvas != null && canvas.scaleFactor > 0f ? 1f / canvas.scaleFactor : 1f; // screen px → canvas units
+            RectTransformUtility.ScreenPointToLocalPointInRectangle(area, _walk.StickCentre, null, out var centre);
+            float r = _walk.StickRadiusPixels * scale;
+            var rt = _stickBase.rectTransform;
+            rt.anchorMin = rt.anchorMax = rt.pivot = new Vector2(0.5f, 0.5f);
+            rt.anchoredPosition = centre - area.rect.center;
+            rt.sizeDelta = new Vector2(2f * r, 2f * r);
+            var knob = _stickKnob.rectTransform;
+            knob.anchorMin = knob.anchorMax = knob.pivot = new Vector2(0.5f, 0.5f);
+            var offset = ThirdPersonMath.Stick(_walk.StickCentre, _walk.StickThumb, _walk.StickRadiusPixels) * r;
+            knob.anchoredPosition = offset;
+            knob.sizeDelta = new Vector2(0.9f * r, 0.9f * r);
+        }
+
+        Button IconBtn(string name, Transform parent, Sprite icon, System.Action onClick)
         {
             var btn = Btn(name, parent, "", 40, ButtonDark, onClick, out _);
             var img = Img("Icon", btn.transform, Color.white);
@@ -588,6 +742,7 @@ namespace Trainoro
             rt.anchorMin = rt.anchorMax = new Vector2(0.5f, 0.5f);
             rt.sizeDelta = new Vector2(44, 44);
             rt.anchoredPosition = Vector2.zero;
+            return btn;
         }
 
 
@@ -772,10 +927,16 @@ namespace Trainoro
             var factors = NewRect("Factors", rt);
             var fh = factors.gameObject.AddComponent<HorizontalLayoutGroup>();
             fh.childControlWidth = fh.childControlHeight = true;
-            fh.childForceExpandWidth = true; fh.childForceExpandHeight = false;
+            fh.childForceExpandWidth = false; fh.childForceExpandHeight = false;
             _factorLabels = Txt("Labels", factors, 16, TextAnchor.UpperLeft, FontStyle.Normal, Muted);
             _factorValues = Txt("Values", factors, 16, TextAnchor.UpperRight, FontStyle.Bold, Color.white);
             _factorLabels.lineSpacing = _factorValues.lineSpacing = 10f;
+            // One line per row on both sides, or the labels drift away from their values (CAM-004 found this).
+            _factorLabels.textWrappingMode = _factorValues.textWrappingMode = TextWrappingModes.NoWrap;
+            var labelsLe = _factorLabels.gameObject.AddComponent<LayoutElement>();
+            labelsLe.minWidth = labelsLe.preferredWidth = 150f;
+            labelsLe.flexibleWidth = 0f;
+            _factorValues.gameObject.AddComponent<LayoutElement>().flexibleWidth = 1f;
             Separator(rt);
 
             // Prices
@@ -840,15 +1001,20 @@ namespace Trainoro
 
         void MaintenanceRow(Transform parent)
         {
+            // MAINT-001: hire or let go maintenance staff (they walk the hall and repair worn equipment).
             var row = Row("Maintenance", parent, 8);
             var l = Txt("Label", row.transform, 17, TextAnchor.MiddleLeft, FontStyle.Normal, Muted);
-            l.text = "Maintenance";
+            l.text = "Maint. staff";
             Size(l.gameObject, 110, 36);
-            var btn = Btn("Toggle", row.transform, "ON", 18, ButtonDark, () => { if (F != null) F.SetMaintenance(!F.MaintenanceOn); }, out _maintLabel);
-            Size(btn.gameObject, 88, 36);
-            _maintImage = btn.GetComponent<Image>();
+            var minus = Btn("Minus", row.transform, "−", 22, ButtonDark, () => { if (F != null) F.SetMaintenanceStaff(F.MaintenanceStaff - 1); }, out _);
+            Size(minus.gameObject, 40, 36);
+            _maintLabel = Txt("Count", row.transform, 18, TextAnchor.MiddleCenter, FontStyle.Bold, Color.white);
+            Size(_maintLabel.gameObject, 34, 36);
+            var plus = Btn("Plus", row.transform, "+", 22, ButtonDark, () => { if (F != null) F.SetMaintenanceStaff(F.MaintenanceStaff + 1); }, out _);
+            Size(plus.gameObject, 40, 36);
             _maintValue = Txt("Value", row.transform, 16, TextAnchor.MiddleLeft, FontStyle.Bold, Color.white);
-            Size(_maintValue.gameObject, 220, 36);
+            _maintValue.textWrappingMode = TextWrappingModes.NoWrap;
+            Size(_maintValue.gameObject, 200, 36);
         }
 
         void PriceRow(Transform parent, string name, string label, bool member, out TMP_Text value)

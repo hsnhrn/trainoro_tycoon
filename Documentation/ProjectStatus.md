@@ -1,10 +1,107 @@
 # Project Status
-_Last updated: 2026-12-10 (tycoon-style camera CAM-001; a picked TV stays selected KI-092; room furniture picked by clicking it, also from EDIT HALL KI-091; wall items visible on inner walls KI-090; wall items over furniture survive a load KI-089; room names can be typed KI-088; shop item always shown + clear reasons KI-087; coat rail on walls + wall items over low furniture KI-086; money on one line KI-085; build undo / redo KI-084; shop placing Done button KI-083; wall items only on a wall KI-082; ART-010 club item models integrated; 14 club items with real effects ROOM-007 + ART-010 handoff; café seat warning KI-081; room name plates outside KI-080; index finger through the bat fixed KI-079; natural bat grip KI-078; hall panel opens only from its button KI-077; EditMode 306/306, Play Mode)_
+_Last updated: 2026-12-10 (equipment below 50 % broken + happiness MAINT-006; worker kneels right at the table MAINT-005; play stops while a table is repaired, cones, kneeling MAINT-004; random breakdowns MAINT-003; staff fix furniture and machines MAINT-002; maintenance staff instead of paid maintenance MAINT-001; repair + coach in walk mode CAM-004; talk in walk mode CAM-003; walk mode CAM-002; tycoon-style camera CAM-001; a picked TV stays selected KI-092; room furniture picked by clicking it, also from EDIT HALL KI-091; wall items visible on inner walls KI-090; wall items over furniture survive a load KI-089; room names can be typed KI-088; shop item always shown + clear reasons KI-087; coat rail on walls + wall items over low furniture KI-086; money on one line KI-085; build undo / redo KI-084; shop placing Done button KI-083; wall items only on a wall KI-082; ART-010 club item models integrated; 14 club items with real effects ROOM-007 + ART-010 handoff; café seat warning KI-081; room name plates outside KI-080; index finger through the bat fixed KI-079; natural bat grip KI-078; hall panel opens only from its button KI-077; EditMode 306/306, Play Mode)_
 
 **Phase:** 4 (vertical slice) done → 5 — Production (M7 next)
 **Milestone:** M0 partial · M1–M3b done · M4 done (core loop complete) · ECO-001 done · **M5 — Mobile prototype done** (UI-003 moved later) · STAFF-002 done · HAP-003 done · HAP-005 done · HAP-006 done · **M6 — Vertical slice done 2026-12-02** (visual bar approved on the phone) · **M7 in progress**: SPON-001 sponsors done · SYS-004 league phase A + tournaments done · SPON-002 sponsor market done · CHAR-006 shirt print done · BUILD-004 court add-ons done · SITE-001 sports centre blockout done · ROOM-001 steps 1–3 + ROOM-002 done · ROOM-003 steps 1–4 done · ROOM-004 done · ROOM-006 done · ROOM-007 club items done (ART-010 models integrated)
 
 ## Done
+- 2026-12-10 **MAINT-006: equipment below 50 % is broken: nobody uses it, and it costs happiness (DR-058).** The user: "if equipment is broken less then 50% then player dont use it and it effects the happiness".
+  - `PlacedItem.BrokenBelow` went from 25 to **50**, for tables too. A broken table gives **no playing places** (`FacilityState.Capacity` skips it), so members wait or the hall is overcrowded. The walk-mode figures already keep off it (out of order, cones). A broken club item has no effect (as before, now from 50 %).
+  - **Happiness:** −5 per broken table and −2 per other broken item, at most −20, on members and visitors (`Happiness.ApplyBroken`, new cause `Broken` "Broken equipment" with advice). This comes on top of the worn-tables penalty.
+  - Waiting players say "A table is broken, so we wait". Others say "Things are broken around here". The hall panel's maintenance row shows "N broken −X". The breakdown toast adds "and out of use".
+  - Breakdowns (15–45 %) now always put the item out of use.
+  - **The user's save:** Park Lane Gym and Elm Street Centre have every table at 0 % and no staff. They have no playing places until staff are hired. Several room items there are below 50 % too.
+  - **Tests:** EditMode **349/349**. 2 new tests: a broken table gives no places, costs 5 points and is back after repair; penalty sizes, the cap and the texts. 4 older tests were updated for the 50 % rule: the payback / member-growth runs hire 1 staff, and the room machine needs 2 more repair days.
+  - **Play Mode on a copy of the user's save** (backup `_Archive/save_backup_maint006`, restored after the stop, `cmp` ok):
+    - Training Hall: 70 places, nothing broken.
+    - Park Lane Gym: 0 places, 2 broken tables + 5 items, −20.
+    - Elm Street Centre: 0 places, 6 broken tables + 6 items, −20.
+    - Ashford Campus Gym: 6 broken items, −12.
+    - Console: 0 errors.
+- 2026-12-10 **MAINT-005: the worker kneels right at the table, and the table takes the work (DR-057 addendum).** The user: "staff sit a way back from the table which looks artificial… come a bit close to the table and do something with the table".
+  - The NavMesh spot is outside the table's whole play area. Now the worker walks the last metre or two straight in (`Person.StepTo`, agent off) and kneels 0.42 m from the long edge, by the leg on their side, facing straight across (`ClubLifeDirector.TableWorkPoint`). The job's clock starts once they are set up. Afterwards they step back out (`StepBack`) before walking on.
+  - Each tool click jolts the table by up to 1.2°, settling within 0.3 s (`MaintenanceCrew.Jolt`, restored after the job).
+  - **Checked:** offline `dotnet build` (0 errors); Unity compiled it; the console showed 0 errors / warnings while the user played. **The user checked it in Play Mode: "now looks good".** EditMode 349/349 (run with MAINT-006).
+- 2026-12-10 **MAINT-004: play stops while a table is repaired (DR-057).** The user: "real life like maintenance where player stops playing and then staff make it looks more real like he is really repairing something".
+  - **Out of order:** a table is out of order while it is broken (below 25 %), while a worker is repairing it (or is within 2.5 m of it on the way), and while the manager is fixing it with F.
+    - Its pair moves to a free table. If no table is free, or the game is a coached or squad session, they go home.
+    - Nobody is sent to an out-of-order table. It opens again when the repair ends.
+  - **Two orange warning cones** stand at opposite corners of an out-of-order table.
+  - **Kneeling:** workers and the manager kneel (UAL1 `Fixing_Kneeling`, new animator state `Fix`) at low items: tables, benches, machines under 1.3 m. They stand at wall items and tall ones.
+  - **Tests:** EditMode **347/347** (new: kneel or stand per item).
+  - **Play Mode on a copy of the user's save** (restored after the stop, `cmp` ok):
+    - All 5 tables were in play. Table 1 was set to 20 %.
+    - Within 4 s its pair had left (no free table), the table was out of order, 2 cones were up, and the worker was kneeling at it (animator state `Fix`) with the toolbox.
+    - About 10 s later the table was back in play with a new pair, and the cones were gone.
+    - Console: 0 errors / warnings. Screenshot: `Captures/maint004_kneel_cones.png`.
+- 2026-12-10 **MAINT-003: random breakdowns (DR-056).** The user: "i didnt had opportunity to test F or G": the staff kept everything near 100 %.
+  - Each day there is a 5 % chance per hall that one item breaks down to 15–45 %. Machines are 3× as likely to be picked as others, tables 2×. Plants and mats never break.
+  - A toast says "Breakdown: the Water cooler is down to 20%. The staff will get to it." (or tells you to fix it or call staff).
+  - The roll is seeded from the hall and the day, so nothing new is saved.
+  - **Tests:** a breakdown test (deterministic, 8–35 hits in 400 days); other tests run with breakdowns off. Play Mode: the user saw a worker come and fix it ("now worked"). A forced breakdown showed the toast (checked in the MAINT-004 session).
+- 2026-12-10 **MAINT-002: staff fix furniture and machines; repairs look like work; talk to staff (DR-055).**
+  - **Wear:** room furniture wears 0.1 a day, machines 0.4 a day. A club item below 25 % is **broken** and stops having its effect until repaired. Room furniture condition is now saved.
+  - **Repairs:** the staff, FIX and CALL STAFF cover everything, worked on from inside the item's room.
+  - **The work:** a red toolbox on the floor, a spanner in hand, the hands-busy animation, a progress bar over the item, ratchet sounds (placeholder `Sfx.Tool`), and a "Maya repaired the Wall TV" toast for called jobs.
+  - **Talk:** workers have names and answer TALK (E) with their job, the queue, whether they need help, and broken machines.
+  - **Tests:** EditMode **345/345**, including a new room-machine test (wear, broken, save, called repair) and the staff lines. The audio file test exempts the placeholder tool sound.
+  - **Play Mode on a copy of the user's save** (restored afterwards, `cmp` ok): a Wall TV in a side room was set to 20 %.
+    - FIX and CALL STAFF appeared next to it.
+    - The worker came and worked with the toolbox and progress bar.
+    - TALK got the line: fixing, 5 jobs waiting, could use another pair of hands.
+    - **Fixed during the check:** at first the worker repaired the TV from the street side of the wall.
+  - Screenshots: `Captures/maint002_*.png`.
+- 2026-12-10 **MAINT-001: maintenance staff instead of paid maintenance (DR-054).** The user's answer to "F never showed".
+  - **Hall panel:** the maintenance ON/OFF switch became "Maint. staff − N +" ($45 a day each, at most 5). It shows wages, table condition, and "wearing" / "too few" when the staff can't keep up.
+  - **Simulation:** each worker repairs 12 points a day. Items the manager called come first, then the most worn (`FacilityState.MaintenanceStaff / SetMaintenanceStaff / CallStaff / RepairOrder`). Wages are booked as Maintenance. The paid repair bill is removed. Old saves load with **no staff**.
+  - **Crew:** `People/MaintenanceCrew.cs` draws up to 3 workers in orange shirts. They walk to worn items, work there (locker animation) and wander when idle; they also show while paused. Worn items show spanner markers.
+  - **Walk mode:** the FIX toast no longer mentions money. New CALL STAFF (G) next to worn equipment when the hall has staff.
+  - **Fix after the user's test** ("pressed G but didn't see staff coming"):
+    - Before, a call only moved the item up the repair queue, and the 5-second day often repaired it before anyone came.
+    - Now the nearest worker drops their job and comes straight over to work on it. In the test, the hall's one worker turned round from another table, walked over and worked next to the manager.
+    - A worker also counts as arrived within 1 m: the manager standing on their spot had blocked them.
+    - G in a hall with no staff now says to hire some.
+    - EditMode 344/344; Play Mode on a copy of the save (restored, `cmp` ok).
+  - **Tests:** EditMode **344/344**. `MaintenanceTests` was rewritten (staff repair and wage, hiring limits, called items first, worn tables come back, save and old-save load). The balance, crowding, pricing and locality runs now hire staff.
+  - **Play Mode on a copy of the user's save** (restored afterwards and checked with `cmp`), driven by script:
+    - with the game paused, hiring 2 staff showed the 2 workers and 3 spanner markers;
+    - running, both workers reached their tables and played the work animation;
+    - in walk mode next to a worn table, FIX and CALL STAFF appeared, and calling put the table first in the repair order;
+    - 0 console errors or warnings.
+  - Screenshots: `Captures/maint001_crew.png`, `maint001_worker.png`, `maint001_walk.png`. Not checked: the phone; how the wages balance in a real playthrough.
+- 2026-12-10 **CAM-004: repair and coach in walk mode; the manager boost (DR-053).**
+  - **COACH (C):** at a table with a game on, the manager stays 10 s talking; this adds +1 to the manager boost.
+  - **FIX (F):** at equipment below 95 %, 3 s of work (locker animation) restores +25 condition for free, up to 50 a day per hall. The toast says what maintenance would have charged.
+  - **Manager boost:** talking (+0.5, CAM-003) and coaching (+1) build a boost on the hall's member and visitor targets. It is capped at +4, fades 0.1 a game day and is not saved. It shows as "Manager … walk mode · fades" in the hall panel.
+  - **Why the change:** a game day is only 5 real seconds. The first version's per-day bonus (DR-052) lasted one day, and a coaching session ran past the day change and was lost (seen in Play Mode).
+  - **Also fixed:** the hall panel's happiness rows drifted out of line with their values, because long labels and hints wrapped. They now stay on one line, the label column has a fixed width, the club-items row got its missing "Club items" label, and two hints were shortened.
+  - **Verified:**
+    - EditMode **343/343** (`ManagerChatTests` rewritten for the boost, new `ManagerJobTests`). That was the last run: the later panel text tweaks only compiled.
+    - Play Mode on the user's save (fresh backup, restored after each stop, cmp):
+      - a table worn to 60 % by script: FIX → "REPAIRING… %" → 95 % (+25 for free);
+      - COACH at table 20 with a game on: "COACHING… 99 %" → boost +1 and the toast, then 0.9 after one day;
+      - the hall panel aligned with "Manager +1.5".
+    - Console: only the MCP screenshot tool's "PlayerLoop called recursively" errors (its own stack), none from the game. Screenshots `Captures/cam004_*.png`.
+  - **Not checked:** the F / C keys and buttons pressed by hand; walking off mid-job by hand; the locker animation by eye (the state wasn't confirmed); the phone.
+  - **Note:** with paid maintenance ON (the user's save) equipment stays at 100 %, so FIX rarely shows.
+- 2026-12-10 **CAM-003: talk to people in walk mode (DR-052).** When someone is within 2.2 m in front of the manager, a TALK button (E on PC) shows their name. Talking: the manager talks (animation) and turns to them, a standing person turns back, their mood card opens, and a toast says what happened. Each member or visitor chat (once per person per visit) counted for the day; **replaced the same day by the manager boost (CAM-004, DR-053)** (`ClubLifeDirector.NearestTalkable / Chat`).
+  - **Verified:** EditMode **339/339** (3 new `ManagerChatTests`). Play Mode on the user's save (fresh backup, restored after the stop, cmp): TALK showed "TALK (E) · Ivan" next to a member sitting in the changing room; the chat counted (+0.5, 1 of 6, target bonus 0.5); the card opened; a second chat said "Good to see you again!" and didn't count. 0 console errors. Screenshot `Captures/cam003_02_talk.png`.
+  - **Not checked:** the E key and the button pressed by hand (called by script); the happiness change over a day in play; the phone.
+- 2026-12-10 **CAM-002: walk mode, third person as the club manager (DR-051)** (user: "roam around the game like a third person game like GTA"; chose club + grounds, the manager, a stick on the phone, and later talk / coach / fix as CAM-003 / CAM-004).
+  - **Switch:** a walking-figure button on top of the camera buttons, or **V**. While walking it shows a bird's-eye icon to go back, and the zoom / turn / home buttons hide. Shop, EDIT HALL, ROOMS or a hall change go back to the tycoon camera, which glides out from the walk camera (`OrbitCameraController.ResumeFrom`).
+  - **Manager:** a member body in street clothes, no bat (`ClubLifeDirector.CreateManager`, `Person.BeginDriven / Drive / EndDriven`). It walks on the people's NavMesh (hall, rooms, plot ground) with `NavMeshAgent.Move`. Not saved.
+  - **Controls:** PC: WASD / arrows, Shift runs, hold right mouse to look, scroll nearer / further. Phone: a stick under the left thumb, a drag elsewhere looks, RUN toggle (`WalkModeController`, `ThirdPersonMath`).
+  - **Verified:**
+    - EditMode **336/336** (9 new `ThirdPersonMathTests`).
+    - **Play Mode on the user's save** (backed up, restored after the stop, cmp): walk mode entered; scripted forward walk moved the manager about 2 m along the camera heading with the walk animation, and it stopped at the hall's wall corner (idle). It stood outdoors on the plot paving (NavMesh x −28..24, z −13..27; paths from the hall to the east and west plots complete). The button went back to the tycoon view; opening the SHOP from walk mode ended it. The touch layout (forced touch) showed RUN and the phone hint. 0 console errors.
+    - Screenshots: `Captures/cam002_01..05_*.png`.
+  - **Not checked:**
+    - real keys, mouse-look and a real thumb on the stick (scripted input only; the stick isn't drawn without a real touch);
+    - walking through a room door by hand;
+    - the phone (fps and draw calls: *estimated* +1 skinned figure);
+    - the site halls.
+  - **User check:** "looks good" (2026-12-10, in the editor).
+  - **Known:** the idle is the members' slight ready stance; running is the walk clip at double speed (2.6 m/s); the manager walks through people; the street beyond the plots isn't walkable.
 - 2026-12-10 **CAM-001: tycoon-style camera for mouse and phone (DR-050)** (user: "not happy with camera navigation… easy to navigate both with mouse and also in mobile phones"; chose classic PC tycoon mouse, tilt that follows zoom, glide, double-tap zoom, home button).
   - **Mouse:** right-drag grabs the floor · middle-drag turns / tilts · scroll zooms towards the cursor · double-click zooms in there · WASD / arrows, Q/E, Home. A right *click* (not a drag) still cancels placing (`PointerInput.RightClicked`).
   - **Phone:** one finger grabs the floor · pinch and twist about the fingers · two fingers up/down tilt · a flick glides · double-tap zooms in.
@@ -518,6 +615,8 @@ _Last updated: 2026-12-10 (tycoon-style camera CAM-001; a picked TV stays select
 - **M6 — Vertical slice (art)**: steps 1–7 done (equipment, characters, animations, hall kit, entrance annex; 5–7 via Codex). Sofa sitting fixed (KI-045). CHAR-003 sportswear + staff outfits done (Codex + Claude; club coaches Coach_B, performance coaches Coach_A). Phone check 2026-11-30 (measured): 60 fps steady, GPU 12.9 ms, 211–217 draw calls, Unity 195 MB. User found torn-looking clothes / scalp showing: texture side fixed (KI-047, KI-048), mesh side fixed by Codex (CHAR-004: hidden body removed, scalps painted), and characters no longer receive the low-res sun shadows that looked like tears (KI-049). Verified in Play Mode; phone check pending. Step 7 reception/changing room **done 2026-12-01** ([ART-003](Handoffs/ART-003_ReceptionAndChangingRoom.md)): built from `layout.json`; people enter and leave through the annex entrance. Step 8 (2026-12-01): members use the changing room; own locker / shoe-tying clips by Codex integrated ([ANIM-001](Handoffs/ANIM-001_ChangingRoomAnimations.md)). Audio system done with placeholders (DR-028); real sounds with Codex (AUD-001). Then lighting, device baseline.
 
 ## Next task
+- **MAINT-003 to MAINT-006:** confirmed by the user 2026-12-10. Breakdowns (about one every 100 s) and the short upkeep stops stay. Optional: hire staff in Park Lane Gym / Elm Street Centre (all tables broken).
+- **CAM-002 to CAM-004 + MAINT-001 (user):** try walk mode by hand: V or the walking-figure button; E talk, C coach a game, F fix and G call staff at worn equipment (your existing halls now start with no maintenance staff, so tables wear until you hire some in the hall panel: "Maint. staff − / +"). Watch the orange workers and the spanner markers. Then the phone: the stick, look, RUN, and the TALK / COACH / FIX buttons. Feedback on speeds, camera distance and the size of the manager boost.
 -8. **ROOM-001 step 4 (user + Claude):** lighting baked 2026-12-09. The user opens a site hall (REGION → switch to Elm Street Centre or Park Lane Gym) and builds a room on its plot. Claude: phone check of a site with rooms (draw calls).
 -7. **ROOM-006 (user):** label rooms Café / Gym / Physio room / Office / Storage / Shower room (EDIT HALL → ROOMS → Name plate), furnish them from the list ("for this café" items first), watch people use them, check the café line in the day's money. Feedback on the effect sizes and café income. ART-007 real furniture integrated 2026-12-09; people on it checked in Play Mode 2026-12-09 (café chairs, mat, weight bench, physio bed, office chair, showers fine; bike rider was too low, fixed as KI-070). Café line in the day's money checked (Finance → Café, +$64 for 16 guests) and benches beside a bench / wall now used (KI-071), both 2026-12-09. Balance note for the user: café income is small next to membership fees ($4 per guest).
 -6. **Walls anywhere:** user checked by hand ("looking good now", 2026-12-08). Open: phone check, and doors in the hall's own outer walls if wanted.

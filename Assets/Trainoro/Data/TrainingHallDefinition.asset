@@ -98,6 +98,9 @@ MonoBehaviour:
     visitorFill: 0.5
     conditionFreeAbove: 80
     conditionPenaltyPerPoint: 0.5
+    brokenTablePenalty: 5
+    brokenItemPenalty: 2
+    brokenPenaltyMax: 20
     startHappiness: 70
     dailyDrift: 0.25
     joinThreshold: 50
@@ -112,8 +115,12 @@ MonoBehaviour:
     tableWearAtFullUse: 1
     idleWearShare: 0.25
     otherWearPerDay: 0.1
-    repairCostPerPoint: 0.04
-    catchUpPerDay: 5
+    machineWearPerDay: 0.4
+    faultChancePerDay: 0.05
+    faultCondition: {x: 15, y: 45}
+    maxStaff: 5
+    staffWagePerDay: 45
+    staffRepairPerDay: 12
   crowding:
     maxLimitFactor: 2.5
     courtTimeWeight: 0.2

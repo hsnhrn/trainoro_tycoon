@@ -1,0 +1,502 @@
+using System;
+using UnityEngine;
+using UnityEngine.AI;
+using UnityEngine.InputSystem;
+
+namespace Trainoro
+{
+    /// <summary>
+    /// CAM-002 (DR-051): walk round the club as the manager, seen from behind (third person). Sits on the main camera
+    /// beside <see cref="OrbitCameraController"/>, which is switched off while walking.
+    /// PC: WASD / arrows walk (camera-relative) · Shift runs · hold the right (or middle) mouse button and move to look ·
+    /// scroll moves the camera nearer / further · V switches between the views.
+    /// Touch: a stick appears where the left thumb lands · a finger dragged elsewhere looks round · RUN toggles running.
+    /// The manager walks on the people's NavMesh (walls, rooms and equipment stop it). Opening the shop, EDIT HALL,
+    /// ROOMS or another hall goes back to the tycoon camera. Nothing here is saved.
+    /// </summary>
+    [DisallowMultipleComponent]
+    public sealed class WalkModeController : MonoBehaviour
+    {
+        [Header("Walking (m/s; the walk clip fits up to about 2.6 m/s without sliding)")]
+        public float walkSpeed = 1.4f;
+        public float runSpeed = 2.6f;
+
+        [Header("Follow camera")]
+        public float distance = 3.2f;
+        public float minDistance = 1.5f, maxDistance = 6f;
+        public float pivotHeight = 1.55f;
+        [Tooltip("Sideways offset of the look-at point (over the right shoulder).")]
+        public float shoulder = 0.35f;
+        public float startPitch = 12f;
+        public float minPitch = -15f, maxPitch = 55f;
+        [Tooltip("Degrees per pixel of mouse movement while looking.")]
+        public float mouseLookSpeed = 0.2f;
+        [Tooltip("Degrees for a finger dragged across the whole screen width.")]
+        public float touchLookDegrees = 200f;
+        public float zoomSpeed = 0.004f;
+        [Tooltip("How quickly the camera catches up with the manager.")]
+        public float followSharpness = 14f;
+        [Tooltip("Radius of the camera's own collision sphere (keeps it off walls).")]
+        public float cameraRadius = 0.2f;
+
+        [Header("Touch stick")]
+        [Tooltip("Share of the screen width (from the left) where a thumb starts the stick.")]
+        public float stickArea = 0.45f;
+        [Tooltip("Stick radius in reference pixels (1080 p high).")]
+        public float stickRadius = 110f;
+
+        [Header("Talking (CAM-003)")]
+        [Tooltip("How near (metres) a person must be, in front of the manager, to talk to them.")]
+        public float talkRange = 2.2f;
+        public float talkSeconds = 2.5f;
+
+        public static WalkModeController Instance { get; private set; }
+        /// <summary>CAM-003: the person a TALK would go to (null: nobody near enough in front).</summary>
+        public Person TalkTarget { get; private set; }
+        /// <summary>CAM-003 / CAM-004: something happened (a chat, a repair, coaching); the message to show.</summary>
+        public event Action<string> Message;
+
+        [Header("Repair and coach (CAM-004)")]
+        [Tooltip("How near (metres from its edge) worn equipment must be to repair it.")]
+        public float fixRange = 1.2f;
+        [Tooltip("How near (metres from the table's centre) the manager must stand to coach a game.")]
+        public float coachRange = 3.2f;
+
+        /// <summary>CAM-004: worn equipment within reach (null: none).</summary>
+        public Simulation.PlacedItem FixTarget { get; private set; }
+        /// <summary>MAINT-001: worn equipment within reach the maintenance staff can be called to (null: none or no staff).</summary>
+        public Simulation.PlacedItem CallTarget { get; private set; }
+        /// <summary>CAM-004: a table with a game on within reach (−1: none).</summary>
+        public int CoachTable { get; private set; } = -1;
+        public enum Job { None, Fixing, Coaching }
+        /// <summary>CAM-004: what the manager is busy with (walking off stops it).</summary>
+        public Job Busy { get; private set; }
+        /// <summary>CAM-004: how far the current job is (0–1).</summary>
+        public float JobProgress => Busy == Job.None || _jobSeconds <= 0f ? 0f : Mathf.Clamp01((Time.unscaledTime - _jobStart) / _jobSeconds);
+        public bool Active { get; private set; }
+        /// <summary>Walk mode switched on (true) or off (false).</summary>
+        public event Action<bool> Changed;
+        /// <summary>Touch walking is on: one-finger taps on the world belong to the stick / look, not to picking.</summary>
+        public static bool TouchWalking => Instance != null && Instance.Active && PointerInput.TouchMode;
+
+        /// <summary>RUN button (touch). Shift runs on PC.</summary>
+        public bool RunToggle { get; set; }
+        public bool StickHeld => _stickId >= 0;
+        public Vector2 StickCentre { get; private set; }
+        public Vector2 StickThumb { get; private set; }
+        public float StickRadiusPixels => stickRadius * Screen.height / 1080f;
+        public Person Manager => _manager;
+        /// <summary>For script checks: walk input (x right, y forward) used instead of keys / stick while set.</summary>
+        public Vector2? ScriptedInput { get; set; }
+        public float Yaw => _yaw;
+
+        OrbitCameraController _orbit;
+        Person _manager;
+        float _yaw, _pitch, _distance;
+        Vector3 _pivot;
+        bool _looking;
+        float _nextTalkScan;
+        float _jobStart, _jobSeconds;
+        Simulation.PlacedItem _jobItem;
+        int _jobTable = -1;
+        Vector3 _jobAt;
+        int _stickId = -1, _lookId = -1;
+        BuildModeController _build;
+        BuildUI _buildUi;
+        HallStage _stage;
+        static readonly RaycastHit[] Hits = new RaycastHit[8];
+
+        void Awake()
+        {
+            Instance = this;
+            _orbit = GetComponent<OrbitCameraController>();
+        }
+
+        void OnDestroy()
+        {
+            if (Instance == this) Instance = null;
+        }
+
+        // ---------------------------------------------------------------- Switching
+
+        /// <summary>Switches walk mode on or off; returns a reason when it can't start (null = done).</summary>
+        public string Toggle() => Active ? Exit() : Enter();
+
+        public string Enter()
+        {
+            if (Active) return null;
+            if (Blocked()) return "Finish building first";
+            var director = ClubLifeDirector.Instance;
+            if (director == null) return "Nobody can walk here yet";
+            var from = _orbit != null ? _orbit.focusPoint : transform.position + transform.forward * 10f;
+            if (!NavMesh.SamplePosition(from, out var hit, 10f, NavMesh.AllAreas)
+                && !NavMesh.SamplePosition(director.transform.position, out hit, 30f, NavMesh.AllAreas))
+                return "There's no floor to walk on here";
+            if (_manager == null) _manager = director.CreateManager(director.transform);
+            if (_manager == null) return "Nobody can walk here yet";
+            _yaw = _orbit != null ? _orbit.yaw : transform.eulerAngles.y;
+            _pitch = startPitch;
+            _distance = distance;
+            _manager.BeginDriven(hit.position, _yaw);
+            _pivot = ThirdPersonMath.Pivot(hit.position, _yaw, pivotHeight, shoulder);
+            if (_orbit != null) _orbit.enabled = false;
+            Active = true;
+            _stickId = _lookId = -1;
+            _looking = false;
+            RunToggle = false;
+            Place(1f);
+            Changed?.Invoke(true);
+            return null;
+        }
+
+        public string Exit()
+        {
+            if (!Active) return null;
+            Active = false;
+            TalkTarget = null;
+            FixTarget = null;
+            CoachTable = -1;
+            Busy = Job.None;
+            Vector3 at = _manager != null ? _manager.transform.position : _pivot;
+            if (_manager != null) _manager.EndDriven();
+            _stickId = _lookId = -1;
+            if (_orbit != null)
+            {
+                _orbit.ResumeFrom(at + Vector3.up * 0.8f, _yaw); // glides out from where the camera is now
+                _orbit.enabled = true;
+            }
+            Changed?.Invoke(false);
+            return null;
+        }
+
+        /// <summary>Building, rooms, the shop or a hall change own the screen: no walking then.</summary>
+        bool Blocked()
+        {
+            if (_build == null) _build = FindFirstObjectByType<BuildModeController>();
+            if (_buildUi == null) _buildUi = FindFirstObjectByType<BuildUI>();
+            if (_stage == null) _stage = FindFirstObjectByType<HallStage>();
+            return RoomsUI.AnyOpen || (_build != null && _build.IsActive) || (_buildUi != null && (_buildUi.ShopOpen || _buildUi.Editing))
+                || (_stage != null && _stage.Busy);
+        }
+
+        // ---------------------------------------------------------------- Frame
+
+        void Update()
+        {
+            var kb = Keyboard.current;
+            if (kb != null && kb.vKey.wasPressedThisFrame && !UIKit.IsTyping())
+            {
+                var why = Toggle();
+                if (why != null) FindFirstObjectByType<TrainingHallUI>()?.Toast(why);
+            }
+        }
+
+        void LateUpdate()
+        {
+            if (!Active) return;
+            if (Blocked() || _manager == null || !_manager.PlayerDriven || !_manager.isActiveAndEnabled) { Exit(); return; }
+
+            float dt = Time.unscaledDeltaTime;
+            var kb = Keyboard.current;
+            Vector2 move = Vector2.zero;
+            bool run = RunToggle;
+            if (PointerInput.TouchMode) HandleTouch(ref move);
+            else HandleMouse();
+            HandleKeyboard(ref move, ref run);
+            if (ScriptedInput.HasValue) move = ScriptedInput.Value;
+
+            float strength = Mathf.Clamp01(move.magnitude);
+            if (Busy != Job.None && strength > 0.2f) StopJob("Stopped: walked away."); // CAM-004
+            var dir = ThirdPersonMath.MoveDirection(move, _yaw);
+            float speed = ThirdPersonMath.Speed(strength, run, walkSpeed, runSpeed);
+            // Real time (the manager walks even when the club is paused), at the game's frame time.
+            _manager.Drive(dir.sqrMagnitude > 1e-6f ? dir.normalized * speed : Vector3.zero, dt);
+
+            ScanTalkTarget();
+            UpdateJob();
+            if (kb != null && !UIKit.IsTyping())
+            {
+                if (kb.eKey.wasPressedThisFrame) Talk();
+                if (kb.fKey.wasPressedThisFrame) Fix();
+                if (kb.cKey.wasPressedThisFrame) Coach();
+                if (kb.gKey.wasPressedThisFrame) CallStaff();
+            }
+
+            Place(1f - Mathf.Exp(-followSharpness * dt));
+            // The façade cut-away and the hall's sounds follow the tycoon camera's focus: keep it on the manager.
+            if (_orbit != null) _orbit.focusPoint = _manager.transform.position + Vector3.up * 0.8f;
+        }
+
+        // ---------------------------------------------------------------- Talking (CAM-003)
+
+        void ScanTalkTarget()
+        {
+            if (Time.unscaledTime < _nextTalkScan) return;
+            _nextTalkScan = Time.unscaledTime + 0.15f;
+            var director = ClubLifeDirector.Instance;
+            TalkTarget = director != null && _manager != null
+                ? director.NearestTalkable(_manager.transform.position, _manager.transform.forward, talkRange) : null;
+            FixTarget = director != null && _manager != null ? director.NearestRepairable(_manager.transform.position, fixRange, out _) : null;
+            CallTarget = director != null && _manager != null ? director.NearestRepairable(_manager.transform.position, fixRange, out _, true) : null;
+            CoachTable = director != null && _manager != null ? director.NearestPlayingTable(_manager.transform.position, coachRange, out _) : -1;
+        }
+
+        // ---------------------------------------------------------------- Repair and coach (CAM-004)
+
+        /// <summary>Starts repairing <see cref="FixTarget"/> (done after a few seconds standing there).</summary>
+        public void Fix()
+        {
+            var director = ClubLifeDirector.Instance;
+            if (!Active || director == null || _manager == null || Busy != Job.None) return;
+            var item = director.NearestRepairable(_manager.transform.position, fixRange, out var at);
+            if (item == null) return;
+            _jobItem = item;
+            _jobAt = at;
+            StartJob(Job.Fixing, Upkeep(director).managerFixSeconds, at, true, MaintenanceCrew.KneelFor(item.Definition));
+        }
+
+        /// <summary>MAINT-001: asks the hall's maintenance staff to repair <see cref="CallTarget"/> next.</summary>
+        public void CallStaff()
+        {
+            var director = ClubLifeDirector.Instance;
+            if (!Active || director == null || _manager == null || director.ShownHall == null) return;
+            if (director.ShownHall.MaintenanceStaff <= 0)
+            {
+                Message?.Invoke("This hall has no maintenance staff: hire some in the hall panel (Maint. staff +).");
+                return;
+            }
+            var item = director.NearestRepairable(_manager.transform.position, fixRange, out _, true);
+            if (item == null)
+            {
+                Message?.Invoke(FixTarget != null ? "The staff are already on their way to this." : "Nothing worn here to call the staff to.");
+                return;
+            }
+            Message?.Invoke(director.ShownHall.CallStaff(item) ? CallMessage(item.Definition.displayName) : "No maintenance staff to call: hire some in the hall panel.");
+            _nextTalkScan = 0f;
+        }
+
+        /// <summary>MAINT-002: shows a message in the walk-mode toast (a worker finished a job the manager asked for).</summary>
+        public void Say(string message) { if (Active && message != null) Message?.Invoke(message); }
+
+        /// <summary>What the toast says after calling the staff (public for tests).</summary>
+        public static string CallMessage(string item) => $"Maintenance staff are on their way to repair the {item}.";
+
+        /// <summary>Starts coaching the game at <see cref="CoachTable"/> (counts once the manager stayed long enough).</summary>
+        public void Coach()
+        {
+            var director = ClubLifeDirector.Instance;
+            if (!Active || director == null || _manager == null || Busy != Job.None) return;
+            int table = director.NearestPlayingTable(_manager.transform.position, coachRange, out var centre);
+            if (table < 0) return;
+            _jobTable = table;
+            _jobAt = centre;
+            StartJob(Job.Coaching, Rules(director).managerCoachSeconds, centre, false);
+        }
+
+        void StartJob(Job job, float seconds, Vector3 at, bool work, bool kneel = false)
+        {
+            Busy = job;
+            _jobStart = Time.unscaledTime;
+            _jobSeconds = Mathf.Max(0.1f, seconds);
+            _manager.TalkTowards(at, _jobSeconds + 1f, work, kneel);
+        }
+
+        /// <summary>MAINT-004: the item the manager is repairing right now (null: none); a table is out of play meanwhile.</summary>
+        public Simulation.PlacedItem FixingItem => Busy == Job.Fixing ? _jobItem : null;
+
+        void StopJob(string message)
+        {
+            Busy = Job.None;
+            _jobItem = null;
+            _jobTable = -1;
+            if (_manager != null) _manager.StopActing();
+            if (message != null) Message?.Invoke(message);
+        }
+
+        void UpdateJob()
+        {
+            if (Busy == Job.None) return;
+            var director = ClubLifeDirector.Instance;
+            var hall = director != null ? director.ShownHall : null;
+            if (hall == null) { StopJob(null); return; }
+            if (Busy == Job.Coaching && !director.TableIsPlaying(_jobTable)) { StopJob("The game ended before the coaching was done."); return; }
+            if (JobProgress < 1f) return;
+
+            if (Busy == Job.Fixing)
+            {
+                var item = _jobItem;
+                float before = item != null ? item.Condition : 0f;
+                float points = hall.ManagerRepair(item);
+                StopJob(points > 0f
+                    ? FixMessage(item.Definition.displayName, before, item.Condition, hall.ManagerRepairToday, Upkeep(director).managerFixMaxPerDay)
+                    : "Nothing left to repair here today.");
+            }
+            else
+            {
+                float boost = hall.RegisterManagerCoaching();
+                var r = Rules(director);
+                StopJob(CoachMessage(boost, r.managerBoostMax, r.managerCoachHappiness));
+            }
+        }
+
+        static Simulation.MaintenanceSettings Upkeep(ClubLifeDirector d)
+        {
+            var h = d.ShownHall;
+            return h != null && h.Definition.maintenance != null ? h.Definition.maintenance : new Simulation.MaintenanceSettings();
+        }
+
+        static Simulation.HappinessSettings Rules(ClubLifeDirector d)
+        {
+            var h = d.ShownHall;
+            return h != null && h.Definition.happiness != null ? h.Definition.happiness : new Simulation.HappinessSettings();
+        }
+
+        /// <summary>What the toast says after a repair (public for tests).</summary>
+        public static string FixMessage(string item, float before, float after, float doneToday, float maxToday)
+        {
+            string left = doneToday >= maxToday ? " That's all the repairing you have time for today." : "";
+            return $"You repaired the {item}: {before:0}% → {after:0}%.{left}";
+        }
+
+        /// <summary>What the toast says after coaching a game (public for tests).</summary>
+        public static string CoachMessage(float boost, float max, float perSession) =>
+            $"You coached a game: +{perSession:0.#} happiness. {BoostText(boost, max)}";
+
+        /// <summary>Talks to <see cref="TalkTarget"/>: they turn to the manager, their card opens, and a chat may count.</summary>
+        public string Talk()
+        {
+            var p = TalkTarget;
+            var director = ClubLifeDirector.Instance;
+            if (!Active || p == null || director == null || _manager == null || Busy != Job.None) return null;
+            _manager.TalkTowards(p.transform.position, talkSeconds);
+            if (director.IsStaff(p)) // MAINT-002: the maintenance staff tell you what they're doing
+            {
+                string said = director.TalkToStaff(p, _manager.transform.position);
+                if (said != null) Message?.Invoke(said);
+                return said;
+            }
+            bool before = p.Chatted;
+            p.TurnToFace(_manager.transform.position);
+            float boost = director.Chat(p);
+            var s = Rules(director);
+            string msg = ChatMessage(p.DisplayName, p.Role, before, boost, s.managerBoostMax, s.managerChatHappiness);
+            Message?.Invoke(msg);
+            return msg;
+        }
+
+        /// <summary>What the toast says after a chat (public for tests).</summary>
+        public static string ChatMessage(string name, MoodRole role, bool talkedBefore, float boost, float max, float perChat)
+        {
+            string who = string.IsNullOrEmpty(name) ? "them" : name;
+            if (role != MoodRole.Member && role != MoodRole.Visitor) return $"You had a word with {who}.";
+            if (talkedBefore) return $"{who}: \"Good to see you again!\"";
+            if (boost < 0f) return $"You chatted with {who}.";
+            return $"You chatted with {who}: +{perChat:0.#} happiness. {BoostText(boost, max)}";
+        }
+
+        /// <summary>"Manager boost +2.5 of 4 (fades if you stop coming round)."</summary>
+        public static string BoostText(float boost, float max) =>
+            boost >= max - 0.001f ? $"Manager boost at its most, +{max:0.#}." : $"Manager boost +{boost:0.#} of {max:0.#} (it fades if you stop coming round).";
+
+        void HandleKeyboard(ref Vector2 move, ref bool run)
+        {
+            var kb = Keyboard.current;
+            if (kb == null || UIKit.IsTyping()) return;
+            if (kb.wKey.isPressed || kb.upArrowKey.isPressed) move.y += 1f;
+            if (kb.sKey.isPressed || kb.downArrowKey.isPressed) move.y -= 1f;
+            if (kb.dKey.isPressed || kb.rightArrowKey.isPressed) move.x += 1f;
+            if (kb.aKey.isPressed || kb.leftArrowKey.isPressed) move.x -= 1f;
+            if (kb.leftShiftKey.isPressed || kb.rightShiftKey.isPressed) run = true;
+        }
+
+        void HandleMouse()
+        {
+            var mouse = Mouse.current;
+            if (mouse == null) return;
+            var pos = mouse.position.ReadValue();
+            bool pressed = mouse.rightButton.wasPressedThisFrame || mouse.middleButton.wasPressedThisFrame;
+            if (pressed && !PointerInput.IsOverUI(pos)) _looking = true;
+            if (!mouse.rightButton.isPressed && !mouse.middleButton.isPressed) _looking = false;
+            if (_looking)
+            {
+                var d = mouse.delta.ReadValue();
+                Look(d.x * mouseLookSpeed, d.y * mouseLookSpeed);
+            }
+            float scroll = mouse.scroll.ReadValue().y;
+            if (Mathf.Abs(scroll) > 0.01f && !PointerInput.IsOverUI(pos))
+                _distance = Mathf.Clamp(_distance * Mathf.Clamp(1f - scroll * zoomSpeed, 0.5f, 2f), minDistance, maxDistance);
+        }
+
+        void HandleTouch(ref Vector2 move)
+        {
+            var ts = Touchscreen.current;
+            if (ts == null) { _stickId = _lookId = -1; return; }
+            bool stickSeen = false, lookSeen = false;
+            foreach (var t in ts.touches)
+            {
+                int id = t.touchId.ReadValue();
+                var pos = t.position.ReadValue();
+                if (t.press.wasPressedThisFrame)
+                {
+                    if (PointerInput.IsOverUI(pos)) continue; // buttons keep their fingers
+                    if (_stickId < 0 && pos.x < Screen.width * stickArea)
+                    {
+                        _stickId = id;
+                        StickCentre = StickThumb = pos;
+                    }
+                    else if (_lookId < 0) _lookId = id;
+                }
+                if (!t.isInProgress) continue;
+                if (id == _stickId)
+                {
+                    stickSeen = true;
+                    StickThumb = pos;
+                    move = ThirdPersonMath.Stick(StickCentre, pos, StickRadiusPixels);
+                }
+                else if (id == _lookId)
+                {
+                    lookSeen = true;
+                    var d = t.delta.ReadValue();
+                    float perPixel = touchLookDegrees / Mathf.Max(1, Screen.width);
+                    Look(d.x * perPixel, d.y * perPixel);
+                }
+            }
+            if (!stickSeen) _stickId = -1;
+            if (!lookSeen) _lookId = -1;
+            if (_stickId >= 0 || _lookId >= 0) PointerInput.ClaimWorldPointer();
+        }
+
+        void Look(float yawDegrees, float pitchDegrees)
+        {
+            _yaw += yawDegrees;
+            _pitch = ThirdPersonMath.ClampPitch(_pitch - pitchDegrees, minPitch, maxPitch);
+        }
+
+        /// <summary>Puts the camera behind the manager (<paramref name="t"/>: how far the pivot catches up, 1 = at once).</summary>
+        void Place(float t)
+        {
+            if (_manager == null) return;
+            var want = ThirdPersonMath.Pivot(_manager.transform.position, _yaw, pivotHeight, shoulder);
+            _pivot = Vector3.Lerp(_pivot, want, t);
+            float dist = ThirdPersonMath.Unblocked(_distance, Blocker(_pivot, _yaw, _pitch, _distance), 0.1f, 0.5f);
+            var pose = ThirdPersonMath.Follow(_pivot, _yaw, _pitch, dist);
+            transform.SetPositionAndRotation(pose.position, pose.rotation);
+        }
+
+        /// <summary>Distance to the nearest solid thing between the pivot and the camera (null: nothing).</summary>
+        float? Blocker(Vector3 pivot, float yaw, float pitch, float dist)
+        {
+            var back = Quaternion.Euler(pitch, yaw, 0f) * Vector3.back;
+            int n = Physics.SphereCastNonAlloc(pivot, cameraRadius, back, Hits, dist, ~0, QueryTriggerInteraction.Ignore);
+            float? nearest = null;
+            for (int i = 0; i < n; i++)
+            {
+                var h = Hits[i];
+                if (h.distance <= 0f) continue; // started inside it (the manager's own spot): ignore
+                if (!h.collider.enabled) continue;
+                if (!nearest.HasValue || h.distance < nearest.Value) nearest = h.distance;
+            }
+            return nearest;
+        }
+    }
+}

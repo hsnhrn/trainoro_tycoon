@@ -143,6 +143,25 @@ namespace Trainoro
         /// <summary>The view ⌂ returns to: this focus with the scene's start turn, zoom and tilt (HallStage per hall).</summary>
         public void SetHome(Vector3 focus) => _homeFocus = focus;
 
+        /// <summary>
+        /// CAM-002: back from walk mode. Carries on from where the camera is now (no jump) and glides out to the
+        /// tycoon view of <paramref name="focus"/>, turned to <paramref name="newYaw"/>, at the zoom it had before.
+        /// </summary>
+        public void ResumeFrom(Vector3 focus, float newYaw)
+        {
+            var rot = transform.rotation;
+            var pos = transform.position;
+            float d = Mathf.Max(0.5f, (focus - pos).magnitude);
+            _yaw = rot.eulerAngles.y;
+            _pitch = Mathf.DeltaAngle(0f, rot.eulerAngles.x);
+            _distance = d;
+            _focus = pos + rot * Vector3.forward * d; // the same pose as now
+            focusPoint = focus;
+            yaw = _yaw + Mathf.DeltaAngle(_yaw, newYaw);
+            _rightDrag = _middleDrag = _grabValid = _twoFingers = _touchOnWorld = false;
+            StopGlide();
+        }
+
         /// <summary>Glides back to the shown hall's start view.</summary>
         public void GoHome()
         {
