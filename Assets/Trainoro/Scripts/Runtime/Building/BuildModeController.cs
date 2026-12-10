@@ -68,6 +68,9 @@ namespace Trainoro
         /// <summary>Short player-facing messages (purchase done, refused, ...).</summary>
         public event Action<string> Notice;
 
+        /// <summary>Something was bought and placed (item, line or add-on): the shop's bar then offers Done.</summary>
+        public event Action Bought;
+
         class Ghost
         {
             public GameObject root, plate, zone;
@@ -189,6 +192,7 @@ namespace Trainoro
             ClubAudio.Ui(Sfx.UiPlace);
             ClubAudio.Ui(Sfx.UiCash);
             Notice?.Invoke($"{addon.displayName} fitted to the {table.Definition.displayName.ToLowerInvariant()} for ${addon.price:N0}: +{addon.trainingBonus * 100f:0}% training on this court");
+            Bought?.Invoke();
             if (!Facility.CanFitAddonSomewhere(addon, _sim.Ledger, out _)) { ClearGhosts(); CurrentMode = Mode.Idle; }
             StateChanged?.Invoke();
         }
@@ -496,6 +500,7 @@ namespace Trainoro
             ClubAudio.Ui(Sfx.UiPlace);
             ClubAudio.Ui(Sfx.UiCash);
             Notice?.Invoke($"Bought {def.displayName} for ${def.PriceFor(SelectedColor):N0}");
+            Bought?.Invoke();
             // Keep placing the same item while the player can buy more; otherwise back to idle.
             if (!Facility.CanBuy(def, _sim.Ledger, out _, SelectedColor))
             {
@@ -619,6 +624,7 @@ namespace Trainoro
             {
                 string extra = skipped > 0 ? $" ({skipped} blocked)" : reason != null ? $" ({reason.ToLowerInvariant()})" : "";
                 Notice?.Invoke($"Placed {bought} {def.displayName.ToLowerInvariant()}{(bought == 1 ? "" : "s")} for ${bought * def.price:N0}{extra}");
+                if (bought > 0) Bought?.Invoke();
             }
             else Notice?.Invoke(reason);
             ClearGhosts(keepDefinition: true);

@@ -28,6 +28,12 @@ namespace Trainoro
         /// <summary>"Buy furniture for this room" (Furniture tool, name plate): BuildUI opens the shop for it.</summary>
         public event System.Action<Room> ShopRequested;
 
+        /// <summary>An item from the shop was placed in a room: the shop's bar then offers Done.</summary>
+        public event System.Action ShopItemBought;
+
+        /// <summary>Set by the shop's bar once something was bought with this pick (hint says Done, not Cancel).</summary>
+        public bool ShopBought { get; set; }
+
         /// <summary>Starts placing <paramref name="def"/> bought in the shop; <paramref name="roomId"/> (if any) gets it first.</summary>
         public void BeginShopPlace(TrainingHallView view, EquipmentDefinition def, int roomId)
         {
@@ -39,6 +45,7 @@ namespace Trainoro
             _canvasRoot.SetActive(false); // the shop's bar is used
             IsOpen = AnyOpen = true;
             _shop = true;
+            ShopBought = false;
             _shopHallFloor = RoomSettings.FitsHallFloor(def);
             _tool = Tool.Furniture;
             _mode = Mode.Browse;
@@ -169,7 +176,7 @@ namespace Trainoro
             if (!ShopPlacing || p == null) return "";
             bool touch = PointerInput.TouchMode;
             string head = $"<b>{p.displayName}</b> · <color=#{Hex(Gold)}>${p.price:N0}</color>{UnitsText(p)}";
-            string stop = touch ? "Cancel stops" : "right click / Esc stops";
+            string stop = touch ? (ShopBought ? "Done finishes" : "Cancel stops") : "right click / Esc stops";
             if (_selected == null || !_hasItemSpot)
                 return $"{head}\n<size=18>{(touch ? "Drag a finger" : "Point")} into a room{(_shopHallFloor ? " or onto the hall floor" : " (it only goes in a room)")} to place it · {stop}</size>";
             var layout = LayoutFor(_selected);

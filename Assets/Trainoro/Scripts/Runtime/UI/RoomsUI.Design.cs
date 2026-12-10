@@ -340,6 +340,7 @@ namespace Trainoro
                         ClubAudio.Ui(Sfx.UiCash);
                         Toast($"Bought a {_pick.displayName.ToLowerInvariant()} (−${_pick.price:N0})");
                         _hasItemSpot = false; // keep the item picked to place another
+                        if (_shop) ShopItemBought?.Invoke();
                     }
                     else Fail(why);
                     break;

@@ -57,7 +57,10 @@ namespace Trainoro
         bool _refreshing;
         GameObject _rotateBtn, _placeBtn, _cancelBtn, _doneLineBtn, _sellBtn, _barSwatchRow;
         Image _placeImage;
-        TMP_Text _barText, _sellLabel;
+        TMP_Text _barText, _sellLabel, _cancelLabel;
+        Image _cancelImage;
+        /// <summary>Something was bought with the current shop pick: the bar's Cancel becomes Done (user request 2026-12-10).</summary>
+        bool _boughtThisPick;
         readonly List<Card> _cards = new List<Card>();
         /// <summary>BUILD-004: one button per court add-on (shown for a selected table): buy it, or sell it when fitted.</summary>
         readonly List<(EquipmentDefinition def, GameObject go, Image img, TMP_Text label)> _addonButtons = new List<(EquipmentDefinition, GameObject, Image, TMP_Text)>();
@@ -106,6 +109,8 @@ namespace Trainoro
             _roomsUi.Bind(_sim, _hallUi, _build);
             _roomsUi.OnHallShown(_hall);
             _roomsUi.ShopRequested += OpenShopFor;
+            _roomsUi.ShopItemBought += OnBought;
+            _build.Bought += OnBought;
             _build.PointerElsewhere = () => _roomsUi != null && _roomsUi.ShopOwnsPointer();
 
             _build.StateChanged += Refresh;
@@ -131,7 +136,8 @@ namespace Trainoro
 
         void OnDestroy()
         {
-            if (_build != null) { _build.StateChanged -= Refresh; _build.Notice -= OnNotice; }
+            if (_build != null) { _build.StateChanged -= Refresh; _build.Notice -= OnNotice; _build.Bought -= OnBought; }
+            if (_roomsUi != null) _roomsUi.ShopItemBought -= OnBought;
             if (_sim != null) { _sim.Ledger.MoneyChanged -= OnMoneyChanged; _sim.Restored -= Refresh; }
             if (_watched != null) _watched.Changed -= Refresh;
         }
@@ -145,6 +151,14 @@ namespace Trainoro
             string text = BarText();
             if (text != _lastBarText) { _lastBarText = text; _barText.text = text; }
             UpdateBarButtons();
+        }
+
+        void OnBought()
+        {
+            if (_session != Session.Shop) return;
+            _boughtThisPick = true;
+            if (_roomsUi != null) _roomsUi.ShopBought = true;
+            Refresh();
         }
 
         void OnMoneyChanged(int balance, int delta, string reason) { if (_shopOpen) RefreshCards(); }
@@ -253,6 +267,7 @@ namespace Trainoro
         void PickCard(EquipmentDefinition def, int colorIndex)
         {
             int c = Mathf.Max(0, colorIndex);
+            _boughtThisPick = false; // a new pick starts at Cancel
             if (def.IsAddon)
             {
                 if (!_hall.State.CanFitAddonSomewhere(def, _sim.Ledger, out string why)) { OnNotice(why); return; }
@@ -306,7 +321,7 @@ namespace Trainoro
             if (!active && !rooms) { _shopOpen = false; _session = Session.None; }
             bool editing = _session == Session.Edit || rooms;
             _shopButton.SetActive(!_shopOpen); // DR-045: also in EDIT HALL (both views): buying is always here
-            _editButton.SetActive(!_shopOpen && !editing);
+            _editButton.SetActive(!_shopOpen && !editing && _session != Session.Shop); // placing from the shop: only Cancel/Done + SHOP
             _doneButton.SetActive(editing);
             _roomsButton.SetActive(editing && _roomsUi != null && _roomsUi.Available);
             _roomsLabel.text = rooms ? "EQUIPMENT" : "ROOMS";
@@ -391,6 +406,9 @@ namespace Trainoro
             if (touchPlace) _placeImage.color = (roomOwns ? _roomsUi.ShopSpotValid : _build.GhostValid) ? PlaceGreen : ButtonDark;
             SetActive(_cancelBtn, (placing && !line) || mode == BuildModeController.Mode.Fitting || roomShop);
             SetActive(_doneLineBtn, line);
+            bool done = _session == Session.Shop && _boughtThisPick;
+            string cancelText = done ? "Done" : "Cancel";
+            if (_cancelLabel.text != cancelText) { _cancelLabel.text = cancelText; _cancelImage.color = done ? Accent : ButtonDark; }
             SetActive(_sellBtn, idleSel);
             SetActive(_barSwatchRow, idleSel && _build.Selected.Definition.IsColorable);
             if (idleSel)
@@ -434,7 +452,7 @@ namespace Trainoro
                         : $"<b>{what}</b> ${def.PriceFor(_build.SelectedColor):N0}: click to place · R rotate · right-click / Esc to stop.{SpaceHint(def)}{bad}";
                 case BuildModeController.Mode.Fitting when _build.FitDefinition != null:
                     var fit = _build.FitDefinition;
-                    return $"<b>{fit.displayName}</b> ${fit.price:N0}: {(touch ? "tap" : "click")} a table to fit it (+{fit.trainingBonus * 100f:0}% training there) · {(touch ? "Cancel" : "right-click / Esc")} to stop{bad}";
+                    return $"<b>{fit.displayName}</b> ${fit.price:N0}: {(touch ? "tap" : "click")} a table to fit it (+{fit.trainingBonus * 100f:0}% training there) · {(touch ? (_boughtThisPick ? "Done" : "Cancel") : "right-click / Esc")} to {(_boughtThisPick && touch ? "finish" : "stop")}{bad}";
                 case BuildModeController.Mode.Moving when def != null:
                     return $"Moving <b>{def.displayName}</b>: release to drop{SpaceHint(def)}{bad}";
                 default:
@@ -564,7 +582,8 @@ namespace Trainoro
             {
                 if (RoomShop) { _roomsUi.Close(); if (_build.CurrentMode != BuildModeController.Mode.Placing) { Refresh(); return; } }
                 _build.Cancel();
-            }, 150, out _, Sfx.UiBack);
+            }, 150, out _cancelLabel, Sfx.UiBack);
+            _cancelImage = _cancelBtn.GetComponent<Image>();
             _doneLineBtn = BarButton(rt, "DoneLine", "Done", Accent, () => _build.Cancel(), 150, out _);
             _sellBtn = BarButton(rt, "Sell", "Sell", SellRed, () => _build.SellSelected(), 190, out _sellLabel);
         }
