@@ -1261,5 +1261,79 @@ namespace Trainoro.Tests
             Assert.AreSame(_data.Locker, copy.Layout.Find(locker.Id)?.Definition);
             Assert.AreEqual(2, copy.HallLockers);
         }
+
+        // ---------------------------------------------------------------- KI-084: build undo / redo
+
+        [Test]
+        public void Undo_TakesBackAPurchase_WithAFullRefund_AndRedoBuysItAgain()
+        {
+            var f = HallWithFloor();
+            var sim = Sim(f);
+            var h = new EditHistory();
+            h.Begin(f, sim.Ledger, _data.Find);
+            int money = sim.Ledger.Money, items = f.Layout.Items.Count;
+            Assert.IsFalse(h.CanUndo, "nothing built yet");
+
+            BuyOnFloor(f, _data.Bench, sim);
+            Assert.IsTrue(h.CanUndo);
+            Assert.AreEqual(1, h.UndoCount);
+            Assert.IsTrue(h.Undo(out int back, out string why), why);
+            Assert.AreEqual(_data.Bench.price, back);
+            Assert.AreEqual(money, sim.Ledger.Money, "refunded in full");
+            Assert.AreEqual(items, f.Layout.Items.Count);
+            Assert.IsFalse(h.CanUndo);
+            Assert.IsTrue(h.CanRedo);
+
+            Assert.IsTrue(h.Redo(out int cost, out why), why);
+            Assert.AreEqual(_data.Bench.price, cost);
+            Assert.AreEqual(money - _data.Bench.price, sim.Ledger.Money);
+            Assert.AreEqual(items + 1, f.Layout.Items.Count);
+
+            Assert.IsTrue(h.Undo(out _, out _));
+            BuyOnFloor(f, _data.Plant, sim);
+            Assert.IsFalse(h.CanRedo, "a new step drops the redo");
+            h.End();
+            Assert.IsFalse(h.CanUndo, "DONE drops the history");
+        }
+
+        [Test]
+        public void Undo_RestoresRoomsWallsFurnitureAndSales_StepByStep_AndADayIsNotAStep()
+        {
+            var f = HallWithFloor();
+            var sim = Sim(f);
+            var room = ReachableHallRoom(f, sim);
+            BuyOnFloor(f, _data.Bench, sim);
+            var bench = f.Layout.Items.Last();
+            var h = new EditHistory();
+            h.Begin(f, sim.Ledger, _data.Find);
+            int start = sim.Ledger.Money, other = 0;
+            sim.Ledger.Recorded += (d, c) => { if (c != FinanceCategory.Equipment && c != FinanceCategory.Construction && c != FinanceCategory.Sales) other += d; };
+
+            // The game flushes once a frame, so each player action is its own step.
+            PlaceIn(f, f.HallRooms, room, _data.Desk, sim); h.Flush();          // 1: room furniture
+            Assert.IsTrue(f.TrySell(bench.Id, sim.Ledger, out int refund));     // 2: a sale
+            h.Flush();
+            Box(f, sim.Ledger, 14, 6, 3, 3, true); h.Flush();                    // 3: walls
+            Assert.AreEqual(3, h.UndoCount);
+            int rooms = f.HallRooms.Rooms.Count;
+            sim.AdvanceDay();
+            h.Flush();
+            Assert.AreEqual(3, h.UndoCount, "a day passing is not a step");
+
+            Assert.IsTrue(h.Undo(out _, out string w0), w0);
+            Assert.Less(f.HallRooms.Rooms.Count, rooms, "the new room's walls are gone");
+            Assert.IsTrue(h.Undo(out int back, out string why), why);
+            Assert.AreEqual(-refund, back, "undoing a sale takes its money back");
+            Assert.IsNotNull(f.Layout.Find(bench.Id), "the bench is back");
+            Assert.IsTrue(h.Undo(out _, out why), why);
+            Assert.AreEqual(0, f.HallRooms.Find(room.Id).Furniture.Items.Count, "the desk is gone");
+            Assert.AreEqual(start + other, sim.Ledger.Money, "all build money back");
+            Assert.IsTrue(f.HallRooms.Find(room.Id).IsBuilt, "what was there before the history stays");
+
+            while (h.CanRedo) Assert.IsTrue(h.Redo(out _, out string w), w);
+            Assert.AreEqual(rooms, f.HallRooms.Rooms.Count);
+            Assert.IsNull(f.Layout.Find(bench.Id));
+            Assert.AreEqual(1, f.HallRooms.Find(room.Id).Furniture.Items.Count);
+        }
     }
 }

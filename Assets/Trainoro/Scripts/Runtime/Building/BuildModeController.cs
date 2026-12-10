@@ -784,6 +784,15 @@ namespace Trainoro
         }
 
         /// <summary>Shows the item hidden for a move again (no-op if none).</summary>
+        /// <summary>KI-084: undo / redo changed the hall's items: stop a move, drop a selection that is gone.</summary>
+        public void AfterLayoutRestored()
+        {
+            _dragging = _pressPending = _dragMove = false;
+            if (CurrentMode == Mode.Moving) { RestoreMovingItem(); ClearGhosts(); CurrentMode = Mode.Idle; }
+            if (Selected != null && (Facility == null || Facility.Layout.Find(Selected.Id) != Selected)) Selected = null;
+            StateChanged?.Invoke();
+        }
+
         void RestoreMovingItem()
         {
             if (_movingItem != null) SetItemViewVisible(_movingItem.Id, true);

@@ -61,6 +61,10 @@ namespace Trainoro
         Image _cancelImage;
         /// <summary>Something was bought with the current shop pick: the bar's Cancel becomes Done (user request 2026-12-10).</summary>
         bool _boughtThisPick;
+        /// <summary>KI-084: undo / redo of what is built while editing (shop, EDIT HALL, ROOMS), until DONE.</summary>
+        readonly EditHistory _history = new EditHistory();
+        Button _undoButton, _redoButton;
+        int _undoKey = -1;
         readonly List<Card> _cards = new List<Card>();
         /// <summary>BUILD-004: one button per court add-on (shown for a selected table): buy it, or sell it when fitted.</summary>
         readonly List<(EquipmentDefinition def, GameObject go, Image img, TMP_Text label)> _addonButtons = new List<(EquipmentDefinition, GameObject, Image, TMP_Text)>();
@@ -138,6 +142,7 @@ namespace Trainoro
         {
             if (_build != null) { _build.StateChanged -= Refresh; _build.Notice -= OnNotice; _build.Bought -= OnBought; }
             if (_roomsUi != null) _roomsUi.ShopItemBought -= OnBought;
+            _history.End();
             if (_sim != null) { _sim.Ledger.MoneyChanged -= OnMoneyChanged; _sim.Restored -= Refresh; }
             if (_watched != null) _watched.Changed -= Refresh;
         }
@@ -146,6 +151,15 @@ namespace Trainoro
         {
             if (_bar == null) return;
             var kb = Keyboard.current;
+            if (_history.Facility != null)
+            {
+                if (kb != null && (kb.leftCtrlKey.isPressed || kb.rightCtrlKey.isPressed) && !Typing())
+                {
+                    if (kb.zKey.wasPressedThisFrame) Step(kb.shiftKey.isPressed);
+                    else if (kb.yKey.wasPressedThisFrame) Step(true);
+                }
+                UpdateUndoButtons();
+            }
             if (_shopOpen && kb != null && kb.escapeKey.wasPressedThisFrame) { SetShopOpen(false); return; }
             if (!_build.IsActive || _shopOpen) return;
             string text = BarText();
@@ -158,6 +172,54 @@ namespace Trainoro
             if (_session != Session.Shop) return;
             _boughtThisPick = true;
             if (_roomsUi != null) _roomsUi.ShopBought = true;
+            Refresh();
+        }
+
+        // ---------------------------------------------------------------- Undo / redo (KI-084)
+
+        static bool Typing()
+        {
+            var es = UnityEngine.EventSystems.EventSystem.current;
+            var go = es != null ? es.currentSelectedGameObject : null;
+            return go != null && go.GetComponent<TMP_InputField>() != null;
+        }
+
+        /// <summary>History runs while a build session (shop, EDIT HALL, ROOMS) is open on the shown hall; DONE drops it.</summary>
+        void SyncHistory()
+        {
+            var f = _hall != null ? _hall.State : null;
+            if (_session == Session.None || f == null) { if (_history.Facility != null) _history.End(); }
+            else if (_history.Facility != f) _history.Begin(f, _sim.Ledger, id => _catalog.Find(id));
+            UpdateUndoButtons();
+        }
+
+        void UpdateUndoButtons()
+        {
+            bool on = _history.Facility != null && !_shopOpen;
+            bool canUndo = on && _history.CanUndo, canRedo = on && _history.CanRedo;
+            bool show = canUndo || canRedo;
+            int key = !show ? 0 : 1 + (canUndo ? 2 : 0) + (canRedo ? 4 : 0);
+            if (key == _undoKey) return;
+            _undoKey = key;
+            SetActive(_undoButton.gameObject, show);
+            SetActive(_redoButton.gameObject, show);
+            _undoButton.interactable = canUndo;
+            _redoButton.interactable = canRedo;
+            _undoButton.GetComponent<Image>().color = canUndo ? ButtonBlue : ButtonDark;
+            _redoButton.GetComponent<Image>().color = canRedo ? ButtonBlue : ButtonDark;
+        }
+
+        /// <summary>Undo (or redo) the last build step: layout back, money back (a purchase is refunded in full).</summary>
+        void Step(bool redo)
+        {
+            if (_history.Facility == null) return;
+            bool ok = redo ? _history.Redo(out int money, out string why) : _history.Undo(out money, out why);
+            if (!ok) { OnNotice(why); return; }
+            _build.AfterLayoutRestored();
+            if (_roomsUi != null) _roomsUi.AfterLayoutRestored();
+            string m = money > 0 ? $": ${money:N0} back" : money < 0 ? $": −${-money:N0}" : "";
+            OnNotice((redo ? "Redone" : "Undone") + m);
+            _undoKey = -1;
             Refresh();
         }
 
@@ -328,6 +390,7 @@ namespace Trainoro
             _shop.SetActive(_shopOpen);
             _bar.SetActive(active && !_shopOpen);
             if (_shopOpen) RefreshCards();
+            SyncHistory();
             if (active && !_shopOpen)
             {
                 _lastBarText = BarText();
@@ -525,6 +588,16 @@ namespace Trainoro
             _roomsButton = roomsBtn.gameObject;
             SingleLine(_roomsLabel);
             Place((RectTransform)roomsBtn.transform, new Vector2(1, 0), new Vector2(1, 0), new Vector2(-24, 24 + 80 + 14), new Vector2(220, 80));
+
+            // KI-084: UNDO / REDO under SHOP while editing, once something was built
+            _undoButton = Btn("UndoButton", root, "UNDO", 22, ButtonBlue, () => Step(false), out var undoLabel);
+            SingleLine(undoLabel);
+            Place((RectTransform)_undoButton.transform, new Vector2(1, 1), new Vector2(1, 1), new Vector2(-24 - 104 - 12, -76 - 76 - 12), new Vector2(104, 64));
+            _redoButton = Btn("RedoButton", root, "REDO", 22, ButtonBlue, () => Step(true), out var redoLabel);
+            SingleLine(redoLabel);
+            Place((RectTransform)_redoButton.transform, new Vector2(1, 1), new Vector2(1, 1), new Vector2(-24, -76 - 76 - 12), new Vector2(104, 64));
+            _undoButton.gameObject.SetActive(false);
+            _redoButton.gameObject.SetActive(false);
 
             BuildActionBar(root);
             BuildShopWindow(root);

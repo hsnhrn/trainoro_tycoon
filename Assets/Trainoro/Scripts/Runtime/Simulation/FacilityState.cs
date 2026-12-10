@@ -1367,6 +1367,59 @@ namespace Trainoro.Simulation
             Changed?.Invoke();
         }
 
+        // ---------------------------------------------------------------- Build undo (KI-084)
+
+        /// <summary>What the player built in this hall (equipment, rooms, walls, doors, furniture), for undo / redo.</summary>
+        public LayoutSnapshot CaptureLayout()
+        {
+            var data = ToSaveData();
+            return new LayoutSnapshot(data.items, data.nextItemId, Rooms != null ? data.rooms : null, data.hallRooms, data.sidePlots);
+        }
+
+        /// <summary>
+        /// Puts the hall back as <paramref name="s"/> recorded it. Only what differs is touched: unchanged hall items
+        /// keep their view, people and wear; a plot is rebuilt only if its rooms differ. Money is the caller's job.
+        /// </summary>
+        public void RestoreLayout(LayoutSnapshot s, Func<string, EquipmentDefinition> equipmentLookup)
+        {
+            if (s == null) return;
+            var now = CaptureLayout();
+            var warnings = new List<string>();
+            if (Rooms != null && s.Rooms != null && now.RoomsKey != s.RoomsKey) Rooms.Restore(s.Rooms, warnings, Id);
+            if (HallRooms != null && s.HallRooms != null && now.HallRoomsKey != s.HallRoomsKey) HallRooms.Restore(s.HallRooms, warnings, Id);
+            if (s.SidePlots != null && now.SidePlotsKey != s.SidePlotsKey)
+                foreach (var p in s.SidePlots)
+                {
+                    var plot = p == null ? null : PlotOn((PlotSide)p.side);
+                    if (plot != null && plot != Rooms && p.rooms != null) plot.Restore(p.rooms, warnings, Id);
+                }
+            if (now.ItemsKey != s.ItemsKey)
+            {
+                var want = new Dictionary<int, PlacedItemSaveData>();
+                foreach (var d in s.Items) want[d.id] = d;
+                var current = new List<PlacedItem>(Layout.Items);
+                foreach (var item in current)
+                    if (!want.TryGetValue(item.Id, out var d) || LayoutSnapshot.ItemKey(d) != LayoutSnapshot.ItemKey(item))
+                        Layout.Remove(item.Id, out _);
+                foreach (var d in s.Items)
+                {
+                    if (Layout.Find(d.id) != null) continue;
+                    var def = equipmentLookup?.Invoke(d.equipmentId) ?? RoomRules.FindItem(d.equipmentId);
+                    if (def == null || !Layout.TryRestore(d.id, def, d.x, d.y, d.rotation, d.colorIndex, out _)) continue;
+                    var restored = Layout.Find(d.id);
+                    restored.Condition = d.condition >= 0f ? Math.Min(100f, d.condition) : 100f;
+                    if (d.addons != null)
+                        foreach (var addonId in d.addons)
+                        {
+                            var a = equipmentLookup?.Invoke(addonId);
+                            if (a != null) Layout.TrySetAddon(d.id, a);
+                        }
+                }
+                Layout.EnsureNextId(s.NextItemId);
+            }
+            Changed?.Invoke();
+        }
+
         static int RoundPrice(float v) => (int)Math.Round(v, MidpointRounding.AwayFromZero);
         static int Clamp(int v, int min, int max) => v < min ? min : v > max ? max : v;
     }

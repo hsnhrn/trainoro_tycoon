@@ -204,5 +204,22 @@ namespace Trainoro
         }
 
         void RequestShop(Room room) => ShopRequested?.Invoke(room);
+
+        /// <summary>KI-084: undo / redo put the layout back; drop what the editor held (the shop's pick stays).</summary>
+        public void AfterLayoutRestored()
+        {
+            if (!IsOpen) return;
+            _dragging = _press = false;
+            if (_shop)
+            {
+                _hasItemSpot = false;
+                if (_selected != null) _selected = _hall.State.FindRoom(_selected.Id);
+                return;
+            }
+            ClearDesign();
+            var keep = _selected != null ? _hall.State.FindRoom(_selected.Id) : null;
+            _listDirty = true;
+            ToBrowse(keep);
+        }
     }
 }

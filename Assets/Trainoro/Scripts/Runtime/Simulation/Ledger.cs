@@ -11,6 +11,9 @@ namespace Trainoro.Simulation
         /// <summary>(newBalance, delta, reason)</summary>
         public event Action<int, int, string> MoneyChanged;
 
+        /// <summary>(delta, category) for every movement: the build undo history (<see cref="EditHistory"/>) picks out its own.</summary>
+        public event Action<int, FinanceCategory> Recorded;
+
         public Ledger(int startingMoney)
         {
             Money = startingMoney;
@@ -43,6 +46,7 @@ namespace Trainoro.Simulation
         {
             Money += delta;
             Finance.Record(delta, category);
+            Recorded?.Invoke(delta, category);
             MoneyChanged?.Invoke(Money, delta, reason);
         }
     }
