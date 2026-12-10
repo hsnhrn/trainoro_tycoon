@@ -251,6 +251,17 @@ namespace Trainoro
 
         void OnMoneyChanged(int balance, int delta, string reason) => Refresh();
 
+        /// <summary>KI-085: the top bar's balance: exact up to $9,999,999, then "$12.35M" / "$123.4M" / "$1.2B" so it stays on one line.</summary>
+        public static string MoneyText(long money)
+        {
+            long a = System.Math.Abs(money);
+            string sign = money < 0 ? "-" : "";
+            if (a < 10_000_000L) return $"{sign}${a:N0}";
+            if (a < 100_000_000L) return $"{sign}${a / 1_000_000d:0.##}M";
+            if (a < 1_000_000_000L) return $"{sign}${a / 1_000_000d:0.#}M";
+            return $"{sign}${a / 1_000_000_000d:0.##}B";
+        }
+
         void OnBuildStateChanged()
         {
             if (build.IsActive) _panel.SetActive(false);
@@ -288,7 +299,7 @@ namespace Trainoro
             if (_brand.text != _sim.Club.Name) _brand.text = _sim.Club.Name;
 
             int money = _sim.Ledger.Money;
-            _money.text = $"${money:N0}";
+            _money.text = MoneyText(money);
             _money.color = money < 0 ? Negative : Gold;
 
             float rep = _sim.Club.Reputation;
@@ -480,6 +491,10 @@ namespace Trainoro
             Size(_brand.gameObject, 250, 48);
 
             _money = Txt("Money", bar, 30, TextAnchor.MiddleLeft, FontStyle.Bold, Gold);
+            // KI-085: always one line; big balances shrink a little to fit, from $10M they read "$12.35M".
+            _money.textWrappingMode = TextWrappingModes.NoWrap;
+            _money.overflowMode = TextOverflowModes.Overflow;
+            _money.enableAutoSizing = true; _money.fontSizeMin = 20; _money.fontSizeMax = 30;
             Size(_money.gameObject, 200, 44);
             _net = Txt("Net", bar, 20, TextAnchor.MiddleLeft, FontStyle.Normal, Positive);
             Size(_net.gameObject, 160, 44);
