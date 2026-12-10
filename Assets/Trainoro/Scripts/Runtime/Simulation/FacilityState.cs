@@ -1128,8 +1128,8 @@ namespace Trainoro.Simulation
             if (room == null) { reason = "No such room"; return false; }
             if (def == null || !def.IsRoomItem) { reason = "Not a room item"; return false; }
             if (Level < def.minHallLevel) { reason = $"Requires hall level {def.minHallLevel}"; return false; }
-            var e = LayoutOf(roomId).CheckItem(room, def, x, y, rotation);
-            if (e != PlacementError.None) { reason = RoomLayout.DescribeItem(e); return false; }
+            reason = LayoutOf(roomId).WhyNot(room, def, x, y, rotation); // KI-087: names what is in the way
+            if (reason != null) return false;
             int price = def.PriceFor(colour);
             if (ledger == null || !ledger.CanAfford(price)) { reason = $"Need ${price - (ledger?.Money ?? 0):N0} more"; return false; }
             reason = null;
@@ -1151,8 +1151,8 @@ namespace Trainoro.Simulation
             var room = zone?.Find(roomId);
             var item = room?.Furniture.Find(itemId);
             if (item == null) { reason = "No such item"; return false; }
-            var e = zone.CheckItem(room, item.Definition, x, y, rotation, itemId);
-            if (e != PlacementError.None) { reason = RoomLayout.DescribeItem(e); return false; }
+            reason = zone.WhyNot(room, item.Definition, x, y, rotation, itemId);
+            if (reason != null) return false;
             reason = null;
             return zone.MoveItem(room, itemId, x, y, rotation);
         }

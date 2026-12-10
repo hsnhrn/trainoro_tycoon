@@ -54,16 +54,16 @@ namespace Trainoro
             _selected = roomId != 0 ? _hall.State.FindRoom(roomId) : null;
             if (_selected != null && !_selected.IsBuilt) _selected = null;
             PickItem(def);
+            bool given = _selected != null;
+            // KI-087: an item that only goes in a room shows at once, in the nearest room it suits and fits (it used to stay
+            // hidden until the pointer found a room).
+            if (!given && !_shopHallFloor) _selected = StartRoom(def);
             if (_selected != null)
             {
                 SetZone(ZoneOf(_selected));
-                var fp = def.FootprintFor(_rot);
-                _itemX = Mathf.Max(0, (_selected.Furniture.Width - fp.x) / 2);
-                _itemY = Mathf.Max(0, (_selected.Furniture.Depth - fp.y) / 2);
-                if (def.onWall && LayoutFor(_selected).NearestWallSpot(_selected, def, _selected.Furniture.Width / 2f, _selected.Furniture.Depth / 2f, 0, out int wx, out int wy, out int wr))
-                { _itemX = wx; _itemY = wy; _rot = wr; } // KI-082: start on the nearest free wall
+                StartSpot(_selected, def);
                 _hasItemSpot = true;
-                FocusRoom(_selected);
+                if (given || !OnScreen(_selected)) FocusRoom(_selected);
             }
             _own = _selected != null || !_shopHallFloor;
             _ownFrame = -1;
@@ -106,7 +106,7 @@ namespace Trainoro
                 else _selected = now;
             }
             var kb = Keyboard.current;
-            if (kb != null && kb.rKey.wasPressedThisFrame) Rotate();
+            if (kb != null && kb.rKey.wasPressedThisFrame && !IsTyping()) Rotate();
             if (ShopOwnsPointer())
             {
                 ShopPointer();
@@ -155,7 +155,78 @@ namespace Trainoro
             var p = _rooms.PlotAt(hover);
             var room = Layout.RoomAt(Mathf.FloorToInt(p.x), Mathf.FloorToInt(p.y));
             if (room != null && room.IsBuilt) { _selected = room; DesignDrag(hover); }
-            else _hasItemSpot = false;
+            else if (_shopHallFloor) _hasItemSpot = false; // build mode shows it on the hall floor
+            // KI-087: otherwise it stays where it was until it is placed
+        }
+
+        /// <summary>KI-087: the built room to show a newly picked item in: one it suits with a free spot, else any with a
+        /// free spot, else any; the nearest to the middle of the screen.</summary>
+        Room StartRoom(EquipmentDefinition def)
+        {
+            var cam = Camera.main;
+            var mid = Vector3.zero;
+            if (cam != null) LocalUnder(cam.ScreenPointToRay(new Vector3(Screen.width / 2f, Screen.height / 2f)), out mid);
+            Room best = null;
+            float bestScore = float.MaxValue;
+            foreach (var lay in _hall.State.RoomLayouts)
+                foreach (var r in lay.Rooms)
+                {
+                    if (!r.IsBuilt) continue;
+                    float score = (_rooms.CentreOf(r) - mid).sqrMagnitude;
+                    if (!HasFreeSpot(lay, r, def)) score += 1e6f;
+                    else if (!Suits(_hall.State.RoomRules, r.Purpose, def)) score += 1e4f;
+                    if (score < bestScore) { bestScore = score; best = r; }
+                }
+            return best;
+        }
+
+        static bool HasFreeSpot(RoomLayout lay, Room room, EquipmentDefinition def)
+        {
+            if (def.onWall) return lay.NearestWallSpot(room, def, 0f, 0f, 0, out _, out _, out _);
+            var f = room.Furniture;
+            for (int rot = 0; rot < 2; rot++)
+            {
+                var fp = def.FootprintFor(rot);
+                for (int y = 0; y + fp.y <= f.Depth; y++)
+                    for (int x = 0; x + fp.x <= f.Width; x++)
+                        if (lay.CheckItem(room, def, x, y, rot) == PlacementError.None) return true;
+            }
+            return false;
+        }
+
+        /// <summary>Where a picked item first shows in a room: a free spot nearest the middle (a wall item on a wall, a
+        /// taken one if the walls are full), else the middle.</summary>
+        void StartSpot(Room room, EquipmentDefinition def)
+        {
+            var f = room.Furniture;
+            float cx = f.Width / 2f, cy = f.Depth / 2f;
+            var lay = LayoutFor(room);
+            if (def.onWall)
+            {
+                if (lay.NearestWallSpot(room, def, cx, cy, 0, out int wx, out int wy, out int wr)
+                    || lay.NearestWallSpot(room, def, cx, cy, 0, out wx, out wy, out wr, freeOnly: false))
+                { _itemX = wx; _itemY = wy; _rot = wr; return; }
+            }
+            var fp = def.FootprintFor(_rot);
+            _itemX = Mathf.Max(0, (f.Width - fp.x) / 2);
+            _itemY = Mathf.Max(0, (f.Depth - fp.y) / 2);
+            if (def.onWall || lay.CheckItem(room, def, _itemX, _itemY, _rot) == PlacementError.None) return;
+            float best = float.MaxValue;
+            for (int y = 0; y + fp.y <= f.Depth; y++)
+                for (int x = 0; x + fp.x <= f.Width; x++)
+                {
+                    float dx = x + fp.x / 2f - cx, dy = y + fp.y / 2f - cy, d = dx * dx + dy * dy;
+                    if (d >= best || lay.CheckItem(room, def, x, y, _rot) != PlacementError.None) continue;
+                    best = d; _itemX = x; _itemY = y;
+                }
+        }
+
+        bool OnScreen(Room room)
+        {
+            var cam = Camera.main;
+            if (cam == null) return false;
+            var v = cam.WorldToViewportPoint(_hall.transform.TransformPoint(_rooms.CentreOf(room)));
+            return v.z > 0f && v.x > 0.1f && v.x < 0.9f && v.y > 0.1f && v.y < 0.9f;
         }
 
         /// <summary>Touch Place (the shop's bar).</summary>

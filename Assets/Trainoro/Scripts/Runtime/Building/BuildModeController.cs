@@ -71,6 +71,9 @@ namespace Trainoro
         /// <summary>Something was bought and placed (item, line or add-on): the shop's bar then offers Done.</summary>
         public event Action Bought;
 
+        /// <summary>KI-091: a press on nothing of the hall's: furniture in a room there? True when it was taken (BuildUI opens ROOMS).</summary>
+        public Func<Ray, bool> RoomItemPressed;
+
         class Ghost
         {
             public GameObject root, plate, zone;
@@ -330,7 +333,7 @@ namespace Trainoro
             if (Facility == null) { SetActive(false); return; }
 
             var kb = Keyboard.current;
-            if (kb != null)
+            if (kb != null && !UIKit.IsTyping()) // KI-088: not while a name is being typed
             {
                 if (kb.escapeKey.wasPressedThisFrame) { Cancel(); return; }
                 if (kb.rKey.wasPressedThisFrame) Rotate();
@@ -532,6 +535,7 @@ namespace Trainoro
         void PressInIdle(Ray ray, Vector2 screenPos)
         {
             var hit = PickItem(ray);
+            if (hit == null && RoomItemPressed != null && RoomItemPressed(ray)) { PointerInput.ClaimWorldPointer(); return; } // KI-091
             if (hit == null)
             {
                 // Floor: deselect on release unless the finger/mouse panned the camera meanwhile.

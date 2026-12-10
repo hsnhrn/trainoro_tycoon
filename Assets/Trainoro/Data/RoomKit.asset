@@ -61,7 +61,7 @@ MonoBehaviour:
     prefab: {fileID: 1803338909680961360, guid: 0491721434676c1d0ab0bec3b3b7138c, type: 3}
     center: {x: 0, y: 1.7, z: -0.14696154}
     size: {x: 1.6, y: 0.13000011, z: 0.20607692}
-    solid: 1
+    solid: 0
   - key: ReceptionDesk
     prefab: {fileID: 6611773669027048476, guid: b48b8588655e7b17f89aae1815ff9214, type: 3}
     center: {x: 0, y: 0.5775, z: -0.100000024}

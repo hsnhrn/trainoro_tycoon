@@ -3,7 +3,7 @@ using System.Collections.Generic;
 
 namespace Trainoro.Simulation
 {
-    public enum PlacementError { None, OutOfBounds, Blocked, Overlaps, InPlayZone, UnknownItem, NotOnWall }
+    public enum PlacementError { None, OutOfBounds, Blocked, Overlaps, InPlayZone, UnknownItem, NotOnWall, TooTallForWall }
 
     /// <summary>How much free space a table has. None = too cramped (cannot be placed).</summary>
     public enum SpaceTier { None = 0, Small = 1, Medium = 2, Optimal = 3 }
@@ -164,7 +164,7 @@ namespace Trainoro.Simulation
 
         /// <summary>Checks an item at a position; <paramref name="ignoreId"/> skips the item being moved.</summary>
         public PlacementError Check(EquipmentDefinition def, int x, int y, int rotation, int ignoreId = 0) =>
-            Check(def.RectAt(x, y, rotation), def.MinZoneAt(x, y, rotation), ignoreId);
+            Check(def.RectAt(x, y, rotation), def.MinZoneAt(x, y, rotation), ignoreId, true, def);
 
         /// <summary>Checks a physical footprint with an optional play zone (empty rect = none).</summary>
         public PlacementError Check(GridRect rect, GridRect zone = default, int ignoreId = 0) => Check(rect, zone, ignoreId, true);
@@ -173,7 +173,7 @@ namespace Trainoro.Simulation
         /// clearances don't count (people may sit or stand in them).</summary>
         public bool SpaceFree(GridRect rect, int ignoreId = 0) => Check(rect, default, ignoreId, false) == PlacementError.None;
 
-        PlacementError Check(GridRect rect, GridRect zone, int ignoreId, bool extraBlocks)
+        PlacementError Check(GridRect rect, GridRect zone, int ignoreId, bool extraBlocks, EquipmentDefinition def = null)
         {
             bool hasZone = !zone.IsEmpty;
             if (!rect.IsInside(Width, Depth)) return PlacementError.OutOfBounds;
@@ -183,13 +183,28 @@ namespace Trainoro.Simulation
             foreach (var i in _items)
             {
                 if (i.Id == ignoreId) continue;
+                if (EquipmentDefinition.Stack(def, i.Definition)) continue; // KI-086: a wall item hangs over low furniture
                 var other = i.Rect;
-                if (rect.Overlaps(other)) return PlacementError.Overlaps;
+                if (rect.Overlaps(other))
+                    return def != null && def.onWall != i.Definition.onWall ? PlacementError.TooTallForWall : PlacementError.Overlaps;
                 var otherZone = i.MinZone;
                 if (rect.Overlaps(otherZone)) return PlacementError.InPlayZone;
                 if (hasZone && (zone.Overlaps(other) || zone.Overlaps(otherZone))) return PlacementError.InPlayZone;
             }
             return PlacementError.None;
+        }
+
+        /// <summary>KI-087: the item this one would collide with at that spot (null if none): names it in the "why not".</summary>
+        public PlacedItem Blocker(EquipmentDefinition def, int x, int y, int rotation, int ignoreId = 0)
+        {
+            if (def == null) return null;
+            var rect = def.RectAt(x, y, rotation);
+            foreach (var i in _items)
+            {
+                if (i.Id == ignoreId || EquipmentDefinition.Stack(def, i.Definition)) continue;
+                if (rect.Overlaps(i.Rect) || rect.Overlaps(i.MinZone)) return i;
+            }
+            return null;
         }
 
         public static string Describe(PlacementError e)
@@ -202,6 +217,7 @@ namespace Trainoro.Simulation
                 case PlacementError.Overlaps: return "Overlaps another item";
                 case PlacementError.InPlayZone: return "Too cramped: tables need at least their small play zone free";
                 case PlacementError.NotOnWall: return "Hangs on a wall: put its back against a wall without a door or window";
+                case PlacementError.TooTallForWall: return "Too tall: only low furniture fits under a wall item";
                 default: return "Item not found";
             }
         }
@@ -381,7 +397,8 @@ namespace Trainoro.Simulation
             rotation = NormalizeRotation(rotation);
             if (id <= 0 || Find(id) != null) { error = PlacementError.UnknownItem; return false; }
             // Runtime blocks (door fronts, hall rooms and walls) may legally cover a saved table's space: keep the table.
-            error = Check(def.RectAt(x, y, rotation), def.MinZoneAt(x, y, rotation), 0, false);
+            // KI-089: with the item's definition, so a wall item over low furniture (KI-086) survives a load.
+            error = Check(def.RectAt(x, y, rotation), def.MinZoneAt(x, y, rotation), 0, false, def);
             if (error != PlacementError.None) return false;
             var item = new PlacedItem(id, def, x, y, rotation, ClampColor(def, colorIndex));
             _items.Add(item);

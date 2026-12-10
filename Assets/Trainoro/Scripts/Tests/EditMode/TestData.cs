@@ -67,6 +67,9 @@ namespace Trainoro.Tests
             Sofa.waitingPlaces = 3;
             Tv = RoomItem("room.tv", 800, new Vector2Int(3, 1), RoomRole.TvScreen, 0);
             Tv.onWall = true;
+            Tv.heightRange = new Vector2(1.39f, 2.11f); // KI-086: measured like the real models
+            Locker.heightRange = new Vector2(0f, 1.9f);
+            GymBike.heightRange = new Vector2(0f, 1.15f);
             Computer = RoomItem("room.computer", 900, new Vector2Int(3, 3), RoomRole.Computer, 1);
             InfoScreen = RoomItem("room.infoscreen", 700, new Vector2Int(2, 1), RoomRole.InfoScreen, 0);
             InfoScreen.onWall = true;

@@ -75,6 +75,9 @@ namespace Trainoro
         public int roomUnits;
         [Tooltip("Room items only: hangs on a wall (notice board): people walk past it.")]
         public bool onWall;
+        [Tooltip("Room items only: lowest and highest point above the floor in metres, measured from the model by the room kit " +
+                 "builder (0, 0 = not measured). KI-086: a wall item may hang over a floor item that ends below it.")]
+        public Vector2 heightRange;
 
         [Header("Seats (people in the hall)")]
         [Tooltip("How far in front of the footprint's centre line people sit, in metres (sofa 0.3: deep seat; bench 0).")]
@@ -101,7 +104,19 @@ namespace Trainoro
         public bool IsRoomItem => category == EquipmentCategory.Room;
         public bool IsAddon => category == EquipmentCategory.Addon && addonSlot != AddonSlot.None;
         public bool HasPlayZone => isTable && ZoneSize(SpaceTier.Small).x > 0 && ZoneSize(SpaceTier.Small).y > 0;
-        public bool IsColorable => colorOptions != null && colorOptions.Count > 1;
+        /// <summary>
+        /// KI-086: may these two items share floor cells? Only a wall item over a floor item whose measured top is below the
+        /// wall item's bottom (a notice board over a rower, a TV over a sofa; not over a locker).
+        /// </summary>
+        public static bool Stack(EquipmentDefinition a, EquipmentDefinition b)
+        {
+            if (a == null || b == null || a.onWall == b.onWall) return false;
+            var wall = a.onWall ? a : b;
+            var floor = a.onWall ? b : a;
+            return floor.heightRange.y > 0f && wall.heightRange.x > 0f && floor.heightRange.y <= wall.heightRange.x + 0.02f;
+        }
+
+        public bool IsColorable =>colorOptions != null && colorOptions.Count > 1;
         public int SellValue => (int)Math.Floor(price * sellRefund);
 
         /// <summary>Purchase price in a colour (base price × that colour's factor, rounded).</summary>

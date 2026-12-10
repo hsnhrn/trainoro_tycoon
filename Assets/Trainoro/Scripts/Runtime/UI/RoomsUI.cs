@@ -159,7 +159,66 @@ namespace Trainoro
 
         // ---------------------------------------------------------------- Open / close
 
-        public void Open(TrainingHallView view)
+        /// <summary>
+        /// KI-091: the room item the pointer's ray is on, in any built room of any zone: a wall item where the ray meets
+        /// it (it hangs over the floor behind its wall, seen from the room), or a floor item's box: the nearest one hit.
+        /// </summary>
+        public static PlacedItem ItemOnRay(TrainingHallView view, Ray ray, out Room room)
+        {
+            var hits = ItemsOnRay(view, ray);
+            room = hits.Count > 0 ? hits[0].room : null;
+            return hits.Count > 0 ? hits[0].item : null;
+        }
+
+        /// <summary>KI-092: every room item whose box the ray meets, nearest first (a TV and the machine under it).</summary>
+        public static List<(PlacedItem item, Room room)> ItemsOnRay(TrainingHallView view, Ray ray)
+        {
+            var found = new List<(PlacedItem item, Room room, float d)>();
+            var result = new List<(PlacedItem item, Room room)>();
+            if (view == null || view.State == null) return result;
+            var rooms = view.GetComponent<RoomsView>();
+            if (rooms == null) return result;
+            var t = view.transform;
+            var lr = new Ray(t.InverseTransformPoint(ray.origin), t.InverseTransformDirection(ray.direction));
+            foreach (var lay in view.State.RoomLayouts)
+                foreach (var r in lay.Rooms)
+                {
+                    if (!r.IsBuilt) continue;
+                    foreach (var i in r.Furniture.Items)
+                    {
+                        var def = i.Definition;
+                        var fp = def.FootprintFor(i.Rotation);
+                        var c = rooms.RoomItemCentre(r, i.X, i.Y, fp);
+                        var size = new Vector3(fp.x, 0f, fp.y) * HallLayout.CellSize;
+                        // Its box: a wall item between its measured heights, a floor item from the floor to its top
+                        // (unmeasured: 1–2 m on a wall, 1 m on the floor; at least 5 cm so a mat can be hit).
+                        bool measured = def.heightRange.y > 0f;
+                        float lo = def.onWall ? (measured ? def.heightRange.x : 1f) : 0f;
+                        float hi = measured ? Mathf.Max(def.heightRange.y, lo + 0.05f) : lo + 1f;
+                        var box = new Bounds(new Vector3(c.x, (lo + hi) / 2f, c.z), new Vector3(size.x, hi - lo, size.z));
+                        if (box.IntersectRay(lr, out float d)) found.Add((i, r, d));
+                    }
+                }
+            found.Sort((a, b) => a.d.CompareTo(b.d));
+            foreach (var f in found) result.Add((f.item, f.room));
+            return result;
+        }
+
+        /// <summary>KI-091: EDIT HALL → a press on furniture in a room opens ROOMS with that item selected (no camera jump).</summary>
+        public bool OpenOnItem(TrainingHallView view, Ray ray)
+        {
+            if (ItemOnRay(view, ray, out _) == null) return false;
+            Open(view, focus: false);
+            if (!IsOpen) return false;
+            _ray = ray;
+            LocalUnder(ray, out var local);
+            _openedOnItemFrame = Time.frameCount;
+            return SelectItemAt(local, _rooms.CellAt(local));
+        }
+
+        public void Open(TrainingHallView view) => Open(view, true);
+
+        public void Open(TrainingHallView view, bool focus)
         {
             _hall = view;
             if (!Available) return;
@@ -174,7 +233,7 @@ namespace Trainoro
             _tool = Tool.Build;
             SetZone(_hall.State.Rooms);
             ToBrowse(null);
-            FocusPlot();
+            if (focus) FocusPlot();
         }
 
         public void Close()
@@ -257,10 +316,15 @@ namespace Trainoro
         /// </summary>
         bool SelectItemAt(Vector3 local, Vector2Int cell)
         {
-            var room = RoomAt(cell);
-            if (room == null || !room.IsBuilt) return false;
-            var item = ItemAt(room, local);
+            var item = ItemOnRay(_hall, _ray, out var room); // KI-091: the item the pointer is on (a TV high on a wall too)
+            if (item == null)
+            {
+                room = RoomAt(cell);
+                if (room == null || !room.IsBuilt) return false;
+                item = ItemAt(room, local);
+            }
             if (item == null) return false;
+            SetZone(ZoneOf(room));
             if (_tool != Tool.Furniture) { _tool = Tool.Furniture; ClearDesign(); }
             _mode = Mode.Browse;
             _hasRun = false;
@@ -360,6 +424,11 @@ namespace Trainoro
                 if (kb.deleteKey.wasPressedThisFrame) Delete();
                 if (kb.rKey.wasPressedThisFrame && _tool == Tool.Furniture) Rotate();
             }
+            if (_refocusCaret >= 0 && _nameInput != null && _nameInput.isFocused)
+            {
+                _nameInput.stringPosition = _nameInput.selectionStringAnchorPosition = Mathf.Min(_refocusCaret, _nameInput.text.Length);
+                _refocusCaret = -1;
+            }
             HandlePointer();
             UpdateVisuals();
             UpdateDesignVisuals();
@@ -393,7 +462,11 @@ namespace Trainoro
             if (_dragging)
             {
                 PointerInput.ClaimWorldPointer();
-                if (hasLocal) { if (_tool == Tool.Build) _runB = RunEnd(GridPointAt(local)); else DesignDrag(local); }
+                if (_tool == Tool.Build) { if (hasLocal) _runB = RunEnd(GridPointAt(local)); }
+                // KI-092: a placed item held by a press stays put until the pointer really moves (a click keeps it where it
+                // is); a wall item follows the pointer at its own height, not at the floor behind its wall.
+                else if (!_dragMove || (ptr.position - _pressPos).magnitude > PointerInput.DragThreshold)
+                { if (DragPoint(_ray, hasLocal, local, out var at)) DesignDrag(at); }
                 if (!ptr.isDown)
                 {
                     _dragging = false;
@@ -419,6 +492,7 @@ namespace Trainoro
             if (!ptr.pressedThisFrame || PointerInput.IsOverUI(ptr.position)) return;
             if (_tool != Tool.Build)
             {
+                _pressPos = ptr.position;
                 if (hasLocal && DesignPress(local)) { PointerInput.ClaimWorldPointer(); _dragging = true; return; }
                 _press = true;
                 _pressPos = ptr.position;
@@ -458,6 +532,21 @@ namespace Trainoro
         /// searched up to their height on the hall floor; on the plot only up to the cutaway stubs (outer walls near the
         /// camera may be cut down).
         /// </summary>
+        /// <summary>KI-092: where a held item follows the pointer: a wall item where the ray crosses its middle height (that
+        /// point is in front of its wall, in the room), anything else the floor point.</summary>
+        bool DragPoint(Ray ray, bool hasLocal, Vector3 floor, out Vector3 at)
+        {
+            at = floor;
+            if (_pick == null || !_pick.onWall || _pick.heightRange.y <= 0f || _hall == null) return hasLocal;
+            var t = _hall.transform;
+            float h = (_pick.heightRange.x + _pick.heightRange.y) / 2f;
+            var plane = new Plane(t.up, t.TransformPoint(new Vector3(0f, h, 0f)));
+            if (!plane.Raycast(ray, out float d)) return hasLocal;
+            at = t.InverseTransformPoint(ray.GetPoint(d));
+            at.y = 0f;
+            return true;
+        }
+
         Vector3 WallAim(Ray ray, Vector3 floor)
         {
             if (_hall == null || _rooms == null) return floor;
@@ -726,12 +815,21 @@ namespace Trainoro
             if (!_listDirty && key.Equals(_listKey)) return;
             _listDirty = false;
             _listKey = key;
+            bool refocus = _nameInput != null && _nameInput.isFocused;
+            int caret = refocus ? _nameInput.stringPosition : -1;
             for (int i = _content.childCount - 1; i >= 0; i--) Destroy(_content.GetChild(i).gameObject);
             _nameInput = null;
             switch (_tool)
             {
                 case Tool.Build: BuildList(); break;
                 default: DesignList(); break;
+            }
+            if (refocus && _nameInput != null) // KI-088: keep typing in the new field
+            {
+                _nameInput.onFocusSelectAll = false;
+                _nameInput.Select();
+                _nameInput.ActivateInputField();
+                _refocusCaret = caret;
             }
         }
 

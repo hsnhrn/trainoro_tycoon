@@ -1183,7 +1183,8 @@ namespace Trainoro.Simulation
         /// KI-082: the free wall spot (any rotation) whose centre is nearest to (<paramref name="gx"/>, <paramref name="gy"/>)
         /// in the room's 0.5 m grid: wall items slide along the walls while the player drags them. False if none is free.
         /// </summary>
-        public bool NearestWallSpot(Room room, EquipmentDefinition def, float gx, float gy, int ignoreId, out int x, out int y, out int rotation)
+        public bool NearestWallSpot(Room room, EquipmentDefinition def, float gx, float gy, int ignoreId, out int x, out int y, out int rotation,
+                                    bool freeOnly = true)
         {
             x = y = rotation = 0;
             if (room == null || def == null) return false;
@@ -1196,7 +1197,9 @@ namespace Trainoro.Simulation
                     for (int xx = 0; xx + fp.x <= f.Width; xx++)
                     {
                         float dx = xx + fp.x / 2f - gx, dy = yy + fp.y / 2f - gy, d = dx * dx + dy * dy;
-                        if (d >= best || CheckItem(room, def, xx, yy, rot, ignoreId) != PlacementError.None) continue;
+                        if (d >= best) continue;
+                        // KI-087: freeOnly = false: any stretch of wall, taken or not (a full room still shows it on a wall).
+                        if (freeOnly ? CheckItem(room, def, xx, yy, rot, ignoreId) != PlacementError.None : !AgainstWall(room, def, xx, yy, rot)) continue;
                         best = d; x = xx; y = yy; rotation = rot;
                     }
             }
@@ -1212,6 +1215,34 @@ namespace Trainoro.Simulation
             return false;
         }
 
+        /// <summary>
+        /// KI-087: why a room item can't go at this spot, naming what is in the way, and for a wall item whether the room has
+        /// any free wall left at all. Null if it can.
+        /// </summary>
+        public string WhyNot(Room room, EquipmentDefinition def, int x, int y, int rotation, int ignoreId = 0)
+        {
+            var e = CheckItem(room, def, x, y, rotation, ignoreId);
+            if (e == PlacementError.None) return null;
+            string why = DescribeItem(e);
+            if (e == PlacementError.Overlaps || e == PlacementError.TooTallForWall)
+            {
+                var b = room.Furniture.Blocker(def, x, y, rotation, ignoreId);
+                if (b != null)
+                {
+                    string other = Lower(b.Definition.displayName);
+                    why = e == PlacementError.Overlaps ? $"In the way: the {other}"
+                        : def.onWall ? $"The {other} below is too tall for it" : $"Too tall to go under the {other}";
+                }
+            }
+            if (def.onWall && e != PlacementError.UnknownItem && !NearestWallSpot(room, def, 0f, 0f, ignoreId, out _, out _, out _))
+                why += $" · No free wall left in this room: move or sell something on its walls";
+            return why;
+        }
+
+        /// <summary>"Notice board" → "notice board"; "TV" stays "TV".</summary>
+        static string Lower(string name) =>
+            string.IsNullOrEmpty(name) || name.Length > 1 && char.IsUpper(name[1]) ? name : char.ToLowerInvariant(name[0]) + name.Substring(1);
+
         public static string DescribeItem(PlacementError e)
         {
             switch (e)
@@ -1221,6 +1252,7 @@ namespace Trainoro.Simulation
                 case PlacementError.Blocked: return "Keep 1 m free inside the doors";
                 case PlacementError.Overlaps: return "Overlaps other furniture";
                 case PlacementError.NotOnWall: return "Hangs on a wall: put its back against a wall without a door or window";
+                case PlacementError.TooTallForWall: return "Too tall: only low furniture fits under a wall item";
                 default: return "Can't go there";
             }
         }

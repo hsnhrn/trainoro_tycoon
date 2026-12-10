@@ -32,6 +32,7 @@ MonoBehaviour:
   roomRole: 5
   roomUnits: 3
   onWall: 0
+  heightRange: {x: 0, y: 0.84}
   seatForward: 0
   seatAlongOffset: 0
   seatLength: 0

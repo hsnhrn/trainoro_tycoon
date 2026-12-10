@@ -1,3 +1,4 @@
+using System.Collections.Generic;
 using Trainoro.Simulation;
 using TMPro;
 using UnityEngine;
@@ -14,6 +15,8 @@ namespace Trainoro
     public partial class RoomsUI
     {
         TMP_InputField _nameInput;
+        RoomType _plateShown;      // KI-088: the purpose highlighted when the plate list was built
+        int _refocusCaret = -1;    // KI-088: the name field had the focus before a rebuild: caret to restore
 
         // Doors / windows
         OpeningKind _doorKind = OpeningKind.Door;
@@ -109,15 +112,27 @@ namespace Trainoro
             // Press on a placed item: drag it to move it (it drops where the pointer lets go).
             if (_pick == null && !_movingItem)
             {
-                var hit = ItemAt(_selected, local);
-                if (hit != null) { _selItem = hit; StartMoveItem(); _dragMove = true; }
+                // KI-091: the item the pointer is on (a wall item seen in front of its wall), in this room
+                var onRay = ItemOnRay(_hall, _ray, out var rayRoom);
+                var hit = onRay != null && rayRoom == _selected && (_selItem == null || !ItemsAt(_selected, local).Contains(_selItem)) ? onRay : ItemAt(_selected, local);
+                // KI-086: a click on the selected item may pick the one under / over it; not the press that just opened ROOMS
+                // on this item from EDIT HALL (KI-092: same frame).
+                _clickCycles = hit != null && hit == _selItem && Time.frameCount != _openedOnItemFrame;
+                _pressLocal = local;
+                _pressRay = _ray;
+                // KI-092: a press on a placed item holds it (a drag moves it, a click keeps it selected), wherever the
+                // floor point under the pointer is: for a TV high on a wall it lies behind the wall, outside the room.
+                if (hit != null) { _selItem = hit; StartMoveItem(); _dragMove = true; return true; }
             }
             if (_pick == null || !InsideRoom(_selected, local, 0.5f)) return false;
             DesignDrag(local);
             return true;
         }
 
-        bool _dragMove;
+        bool _dragMove, _clickCycles;
+        Vector3 _pressLocal;
+        Ray _pressRay;
+        int _openedOnItemFrame = -1;
 
         /// <summary>The pointer let go after a press in the world: a mouse click places the held item (like the hall's build
         /// mode); a dragged placed item drops where it is. On touch a new item waits for Place.</summary>
@@ -134,7 +149,16 @@ namespace Trainoro
                 return;
             }
             if (_movingItem && _selItem != null && _itemX == _selItem.X && _itemY == _selItem.Y && _rot == _selItem.Rotation)
-            { _movingItem = false; _pick = null; _hasItemSpot = false; return; } // just a click on it: stays selected
+            {
+                _movingItem = false; _pick = null; _hasItemSpot = false; // just a click on it: stays selected
+                if (_clickCycles && _selected != null)
+                {
+                    var next = NextItemOnRay(_selected, _pressRay, _selItem) ?? NextItemAt(_selected, _pressLocal, _selItem); // KI-086 / KI-092
+                    if (next != null) { _selItem = next; ClubAudio.Ui(Sfx.UiClick); Refresh(); }
+                }
+                _clickCycles = false;
+                return;
+            }
             ConfirmDesign();
         }
 
@@ -147,8 +171,11 @@ namespace Trainoro
             _itemX = Mathf.Clamp(Mathf.RoundToInt(g.x - fp.x / 2f), 0, Mathf.Max(0, f.Width - fp.x));
             _itemY = Mathf.Clamp(Mathf.RoundToInt(g.y - fp.y / 2f), 0, Mathf.Max(0, f.Depth - fp.y));
             // KI-082: wall items slide along the walls, turned to face into the room.
-            if (_pick.onWall && LayoutFor(_selected).NearestWallSpot(_selected, _pick, g.x, g.y, _movingItem && _selItem != null ? _selItem.Id : 0, out int wx, out int wy, out int wr))
-            { _itemX = wx; _itemY = wy; _rot = wr; }
+            int ignore = _movingItem && _selItem != null ? _selItem.Id : 0;
+            var lay = LayoutFor(_selected);
+            if (_pick.onWall && (lay.NearestWallSpot(_selected, _pick, g.x, g.y, ignore, out int wx, out int wy, out int wr)
+                                 || lay.NearestWallSpot(_selected, _pick, g.x, g.y, ignore, out wx, out wy, out wr, freeOnly: false)))
+            { _itemX = wx; _itemY = wy; _rot = wr; } // KI-087: walls full: still on the nearest wall (red, with the reason)
             _hasItemSpot = true;
         }
 
@@ -169,6 +196,7 @@ namespace Trainoro
                 }
                 case Tool.Furniture:
                 {
+                    if (_pick == null && SelectItemAt(local, cell)) break; // KI-092: the item the pointer is on (a TV on its wall)
                     var room = RoomAt(cell);
                     if (room != null && room == _selected)
                     {
@@ -192,16 +220,47 @@ namespace Trainoro
             return g.x >= -margin && g.x <= r.w + margin && g.y >= -margin && g.y <= r.h + margin;
         }
 
+        /// <summary>The item under the pointer: the selected one if it is there (KI-086: a wall item can hang over a low
+        /// floor item), else a wall item before a floor item.</summary>
         PlacedItem ItemAt(Room room, Vector3 local)
+        {
+            PlacedItem first = null;
+            foreach (var i in ItemsAt(room, local))
+            {
+                if (i == _selItem) return i;
+                if (first == null || i.Definition.onWall && !first.Definition.onWall) first = i;
+            }
+            return first;
+        }
+
+        /// <summary>KI-086: another item under the pointer than <paramref name="current"/> (null if it is alone there).</summary>
+        PlacedItem NextItemAt(Room room, Vector3 local, PlacedItem current)
+        {
+            var hits = ItemsAt(room, local);
+            int at = hits.IndexOf(current);
+            return hits.Count < 2 || at < 0 ? null : hits[(at + 1) % hits.Count];
+        }
+
+        /// <summary>KI-092: the next item of this room on the click's ray after <paramref name="current"/> (null if it is alone).</summary>
+        PlacedItem NextItemOnRay(Room room, Ray ray, PlacedItem current)
+        {
+            var hits = new List<PlacedItem>();
+            foreach (var h in ItemsOnRay(_hall, ray)) if (h.room == room) hits.Add(h.item);
+            int at = hits.IndexOf(current);
+            return hits.Count < 2 || at < 0 ? null : hits[(at + 1) % hits.Count];
+        }
+
+        List<PlacedItem> ItemsAt(Room room, Vector3 local)
         {
             var g = _rooms.RoomGridAt(room, local);
             int x = Mathf.FloorToInt(g.x), y = Mathf.FloorToInt(g.y);
+            var hits = new List<PlacedItem>();
             foreach (var i in room.Furniture.Items)
             {
                 var r = i.Rect;
-                if (x >= r.x && x < r.XMax && y >= r.y && y < r.YMax) return i;
+                if (x >= r.x && x < r.XMax && y >= r.y && y < r.YMax) hits.Add(i);
             }
-            return null;
+            return hits;
         }
 
         /// <summary>The wall line nearest the point (within 0.6 m) and where an opening of <paramref name="kind"/> centred there starts.</summary>
@@ -340,7 +399,12 @@ namespace Trainoro
                         ClubAudio.Ui(Sfx.UiCash);
                         Toast($"Bought a {_pick.displayName.ToLowerInvariant()} (−${_pick.price:N0})");
                         _hasItemSpot = false; // keep the item picked to place another
-                        if (_shop) ShopItemBought?.Invoke();
+                        if (_shop)
+                        {
+                            StartSpot(_selected, _pick); // KI-087: the next one shows at once at a free spot nearby
+                            _hasItemSpot = true;
+                            ShopItemBought?.Invoke();
+                        }
                     }
                     else Fail(why);
                     break;
@@ -445,9 +509,8 @@ namespace Trainoro
             if (_pick == null || _selected == null) return false;
             if (_movingItem)
             {
-                var e = LayoutFor(_selected).CheckItem(_selected, _pick, _itemX, _itemY, _rot, _selItem != null ? _selItem.Id : 0);
-                why = RoomLayout.DescribeItem(e);
-                return e == PlacementError.None;
+                why = LayoutFor(_selected).WhyNot(_selected, _pick, _itemX, _itemY, _rot, _selItem != null ? _selItem.Id : 0); // KI-087
+                return why == null;
             }
             return _hall.State.CanPlaceRoomItem(_selected.Id, _pick, _itemX, _itemY, _rot, _sim.Ledger, out why);
         }
@@ -733,7 +796,10 @@ namespace Trainoro
                     _nameInput = InputField("Name", _content, 480, 60, 22, "e.g. Ladies changing", ClubNames.MaxLength);
                     _nameInput.gameObject.AddComponent<LayoutElement>().preferredHeight = 60;
                     _nameInput.text = _plateName ?? _selected.Name ?? "";
-                    _nameInput.onValueChanged.AddListener(t => { _plateName = t; if (!_platePicked) _listDirty = true; }); // a typed purpose highlights its card
+                    _plateShown = picked;
+                    // A typed purpose ("Gym") highlights its card. KI-088: the list (and this field with it) is rebuilt only
+                    // when that changes, not on every letter: each rebuild took the keyboard focus away after one letter.
+                    _nameInput.onValueChanged.AddListener(t => { _plateName = t; if (!_platePicked && PlateTarget() != _plateShown) _listDirty = true; });
                     break;
             }
         }

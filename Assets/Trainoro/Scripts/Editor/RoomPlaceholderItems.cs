@@ -246,6 +246,7 @@ namespace Trainoro.EditorTools
                 var def = Equip(id, name, description, price, fp, 1, EquipmentCategory.Room, prop.prefab, d => d.roomUnits = units);
                 def.roomRole = role;
                 def.onWall = onWall;
+                def.heightRange = new Vector2(Mathf.Max(0f, bounds.min.y), bounds.max.y); // KI-086
                 def.prefab = prop.prefab;
                 def.footprint = fp;
                 EditorUtility.SetDirty(def);

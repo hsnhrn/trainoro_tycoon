@@ -958,6 +958,90 @@ namespace Trainoro.Tests
         }
 
         [Test]
+        public void WallItems_HangOverLowFurniture_NotOverTallFurniture_OrAnotherWallItem()
+        {
+            var f = HallWithFloor();
+            var sim = Sim(f);
+            var room = ReachableHallRoom(f, sim); // 4 × 4 m at (8, 6), hall door in its south wall
+            var rooms = f.HallRooms;
+            var tv = _data.Tv; // 3 × 1 cells, hangs from 1.39 m
+            // KI-086: a gym bike (1.15 m) against the north wall; the TV goes on the wall above it.
+            Assert.IsTrue(f.TryPlaceRoomItem(room.Id, _data.GymBike, 0, 6, 0, sim.Ledger, out _, out string why), why);
+            Assert.AreEqual(PlacementError.None, rooms.CheckItem(room, tv, 0, 7, 2), "over the bike");
+            Assert.IsTrue(f.TryPlaceRoomItem(room.Id, tv, 0, 7, 2, sim.Ledger, out var placedTv, out why), why);
+            Assert.AreEqual(PlacementError.Overlaps, rooms.CheckItem(room, tv, 1, 7, 2), "not over another wall item");
+            // A locker (1.9 m) can't stand under it, neither placed nor moved there.
+            Assert.AreEqual(PlacementError.TooTallForWall, rooms.CheckItem(room, _data.Locker, 2, 7, 2), "under the TV");
+            Assert.IsFalse(f.TryPlaceRoomItem(room.Id, _data.Locker, 2, 7, 2, sim.Ledger, out _, out why));
+            StringAssert.Contains("Too tall", why);
+            Assert.IsTrue(f.TryPlaceRoomItem(room.Id, _data.Locker, 5, 7, 2, sim.Ledger, out _, out why), why);
+            Assert.AreEqual(PlacementError.TooTallForWall, rooms.CheckItem(room, tv, 4, 7, 2), "over the locker");
+            // A bike may go under a TV that is already there.
+            Assert.IsTrue(f.TrySellRoomItem(room.Id, room.Furniture.Items.First(i => i.Definition == _data.GymBike).Id, sim.Ledger, out _));
+            Assert.AreEqual(PlacementError.None, rooms.CheckItem(room, _data.GymBike, 1, 6, 0), "under the TV");
+            Assert.AreEqual(PlacementError.Overlaps, rooms.CheckItem(room, _data.GymBike, 4, 6, 0), "floor items still don't overlap");
+            Assert.IsNotNull(placedTv);
+            Assert.IsTrue(f.TryPlaceRoomItem(room.Id, _data.GymBike, 1, 6, 0, sim.Ledger, out _, out why), why);
+
+            // KI-089: the TV over the bike survives a save and load (the load used to drop it as an overlap).
+            int items = room.Furniture.Items.Count;
+            Assert.IsTrue(SaveService.TryFromJson(SaveService.ToJson(sim.CreateSaveData()), out var data, out string error), error);
+            var g = HallWithFloor();
+            var copySim = new ClubSimulation(0, _data.Find, new ClubSettings(), 5u);
+            copySim.AddFacility(g);
+            copySim.Restore(data);
+            var loaded = g.FindRoom(room.Id);
+            Assert.IsNotNull(loaded);
+            Assert.AreEqual(items, loaded.Furniture.Items.Count, "every item back, the TV over the bike included");
+            Assert.IsTrue(loaded.Furniture.Items.Any(i => i.Definition == tv && i.X == 0 && i.Y == 7), "the TV over the bike");
+        }
+
+        [Test]
+        public void WallItem_InARoomWithFullWalls_StillSnapsToAWall_AndSaysWhy()
+        {
+            var f = HallWithFloor();
+            var sim = Sim(f);
+            sim.Ledger.Add(1_000_000, "test money");
+            var room = ReachableHallRoom(f, sim);
+            var rooms = f.HallRooms;
+            var tv = _data.Tv;
+            Assert.IsNull(rooms.WhyNot(room, tv, 0, 7, 2), "a free wall: nothing to say");
+            int hung = 0;
+            while (rooms.NearestWallSpot(room, tv, 0f, 0f, 0, out int x, out int y, out int rot) && hung < 40)
+            {
+                Assert.IsTrue(f.TryPlaceRoomItem(room.Id, tv, x, y, rot, sim.Ledger, out _, out string bought), bought);
+                hung++;
+            }
+            Assert.Greater(hung, 2, "the walls took a few TVs");
+            // KI-087: walls full: the item still finds the nearest wall (shown red there) and the reason says so.
+            Assert.IsTrue(rooms.NearestWallSpot(room, tv, 4f, 7.5f, 0, out int wx, out int wy, out int wr, freeOnly: false));
+            Assert.IsTrue(rooms.AgainstWall(room, tv, wx, wy, wr));
+            string why = rooms.WhyNot(room, tv, wx, wy, wr);
+            StringAssert.Contains("In the way: the ", why);
+            StringAssert.Contains("No free wall left", why);
+            Assert.IsFalse(f.CanPlaceRoomItem(room.Id, tv, wx, wy, wr, sim.Ledger, out string reason));
+            Assert.AreEqual(why, reason, "the shop shows the same reason");
+        }
+
+        [Test]
+        public void RoomItemAssets_CoatRailHangsOnAWall_AndEveryItemHasItsHeights()
+        {
+            var guids = UnityEditor.AssetDatabase.FindAssets("t:EquipmentDefinition", new[] { "Assets/Trainoro/Data/Equipment" });
+            int rooms = 0;
+            foreach (var g in guids)
+            {
+                var d = UnityEditor.AssetDatabase.LoadAssetAtPath<EquipmentDefinition>(UnityEditor.AssetDatabase.GUIDToAssetPath(g));
+                if (d == null || !d.IsRoomItem) continue;
+                rooms++;
+                Assert.Greater(d.heightRange.y, d.heightRange.x, $"{d.id}: heights measured");
+                if (d.onWall) Assert.Greater(d.heightRange.x, 0.9f, $"{d.id}: hangs above the floor");
+                else Assert.AreEqual(0f, d.heightRange.x, 0.01f, $"{d.id}: stands on the floor");
+                if (d.id == "room.coatrail") Assert.IsTrue(d.onWall, "KI-086: the coat rail hangs on a wall");
+            }
+            Assert.Greater(rooms, 20);
+        }
+
+        [Test]
         public void Vending_And_ProShop_EarnShopIncome_InRooms_AndOnTheHallFloor()
         {
             var f = HallWithFloor();

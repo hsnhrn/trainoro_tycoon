@@ -115,6 +115,7 @@ namespace Trainoro
             _roomsUi.ShopRequested += OpenShopFor;
             _roomsUi.ShopItemBought += OnBought;
             _build.Bought += OnBought;
+            _build.RoomItemPressed = OpenRoomsOnItem; // KI-091
             _build.PointerElsewhere = () => _roomsUi != null && _roomsUi.ShopOwnsPointer();
 
             _build.StateChanged += Refresh;
@@ -304,6 +305,21 @@ namespace Trainoro
             _shopOpen = false;
             _build.SetActive(false);
             Refresh();
+        }
+
+        /// <summary>KI-091: EDIT HALL: a press on furniture in a room switches to ROOMS with that item selected.</summary>
+        bool OpenRoomsOnItem(Ray ray)
+        {
+            if (_session != Session.Edit || _roomsUi == null || !_roomsUi.Available) return false;
+            if (RoomsUI.ItemOnRay(_hall, ray, out _) == null) return false;
+            _shopOpen = false;
+            _refreshing = true;
+            if (_build.IsActive) _build.SetActive(false);
+            _refreshing = false;
+            _session = Session.Rooms;
+            if (!_roomsUi.OpenOnItem(_hall, ray)) { StartEdit(); return false; }
+            Refresh();
+            return true;
         }
 
         /// <summary>ROOM-001: EDIT HALL → ROOMS (build / change rooms on the plot); ROOMS again goes back to the equipment.</summary>

@@ -997,6 +997,26 @@ namespace Trainoro
         /// material; colliders for solid items; people's markers from the furniture of a room that works; the canopy over
         /// each street door.
         /// </summary>
+        /// <summary>
+        /// KI-090: how far the wall behind a wall item reaches into the room past the grid line (the item hangs on that face):
+        /// a wall between two rooms is centred on the line (half a partition), a hall room's wall towards the hall floor
+        /// stands wholly inside the room (a partition); outer walls and the hall's own walls start at the line (0).
+        /// </summary>
+        float WallDepthInRoom(RoomLayout rooms, Room room, EquipmentDefinition def, PlacedItem item)
+        {
+            var plot = rooms.Plot;
+            float depth = 0f;
+            foreach (var (x, y) in rooms.CellsBehind(room, def, item.X, item.Y, item.Rotation, out _))
+            {
+                bool onPlot = x >= 0 && y >= 0 && x < plot.width && y < plot.depth;
+                float d = !onPlot ? 0f
+                        : rooms.RoomAt(x, y) != null ? PartitionT / 2f
+                        : _hallPass ? PartitionT : 0f;
+                depth = Mathf.Max(depth, d);
+            }
+            return depth > 0f ? depth + 0.005f : 0f;
+        }
+
         void Furnish(RoomLayout rooms, Room room, Rect rect, List<RoomDoor> doors, RoomMeshes inside, Dictionary<PlotSide, RoomMeshes> full,
                      Transform colliders, Transform changing, Transform foyer, Transform root)
         {
@@ -1012,7 +1032,8 @@ namespace Trainoro
                 if (def.prefab != null)
                 {
                     var inst = Instantiate(def.prefab, transform);
-                    inst.transform.localPosition = c;
+                    // KI-090: a wall item hangs on the wall's face, not on the grid line inside the wall.
+                    inst.transform.localPosition = def.onWall ? c + rot * Vector3.forward * WallDepthInRoom(rooms, room, def, item) : c;
                     inst.transform.localRotation = rot;
                     // KI-082: a screen or board on an outer wall goes with that wall's full height (hidden with it when the
                     // cutaway drops the wall to a stub), not floating over the stub.

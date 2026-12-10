@@ -24,7 +24,7 @@ namespace Trainoro.EditorTools
         {
             ("LockerBank", "room.locker", "Locker bank", RoomRole.Locker, 2, 300, false, "2 lockers. A changing room needs at least one."),
             ("ChangingBench", "room.bench", "Changing bench", RoomRole.Bench, 3, 150, false, "Somewhere to sit while changing."),
-            ("CoatRail", "room.coatrail", "Coat rail", RoomRole.CoatRail, 0, 120, false, "Coats and bags off the floor."),
+            ("CoatRail", "room.coatrail", "Coat rail", RoomRole.CoatRail, 0, 120, true, "Coats and bags off the floor."),
             ("ReceptionDesk", "room.desk", "Reception desk", RoomRole.ReceptionDesk, 0, 800, false, "A reception needs one: visitors sign in here."),
             ("WaitingChairs", "room.chairs", "Waiting chairs", RoomRole.WaitingChairs, 3, 250, false, "3 waiting places: more visitors a day."),
             ("TrophyCabinet", "room.trophies", "Trophy cabinet", RoomRole.TrophyCabinet, 0, 600, false, "Shows off the club's cups."),
@@ -135,6 +135,7 @@ namespace Trainoro.EditorTools
                     var def = Equip(it.id, it.name, it.description, it.price, fp, 1, EquipmentCategory.Room, prop.prefab, d => d.roomUnits = it.units);
                     def.roomRole = it.role;
                     def.onWall = it.onWall;
+                    def.heightRange = new Vector2(Mathf.Max(0f, b.min.y), b.max.y); // KI-086
                     // ROOM-003: on the hall floor (hall shop) these count like hall furniture: comfort and waiting places.
                     (def.comfort, def.waitingPlaces) = HallFloorEffect(it.role);
                     EditorUtility.SetDirty(def);
