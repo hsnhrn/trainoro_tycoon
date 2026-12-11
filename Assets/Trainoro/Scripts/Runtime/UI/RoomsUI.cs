@@ -23,8 +23,8 @@ namespace Trainoro
     public partial class RoomsUI : MonoBehaviour
     {
         enum Tool { Build, Doors, Windows, Finish, Furniture, Plate }
-        /// <summary>Walls tool: looking / selecting, drawing walls, taking walls down.</summary>
-        enum Mode { Browse, Draw, Erase }
+        /// <summary>Walls tool: looking / selecting, drawing walls, taking walls down, placing a ready-made room (ROOM-008).</summary>
+        enum Mode { Browse, Draw, Erase, Template }
 
         static readonly (Tool tool, string label)[] Tools =
         {
@@ -132,7 +132,7 @@ namespace Trainoro
         }
 
         /// <summary>While a rectangle or an item is being dragged / moved the zone stays put.</summary>
-        bool ZoneLocked => _dragging || (_mode != Mode.Browse && _hasRun) || _movingItem;
+        bool ZoneLocked => _dragging || (_mode != Mode.Browse && _hasRun) || _movingItem || (_mode == Mode.Template && _tplHas && PointerInput.TouchMode);
 
         public void Bind(ClubSimulation sim, TrainingHallUI hallUi, BuildModeController build)
         {
@@ -345,6 +345,7 @@ namespace Trainoro
         void Confirm()
         {
             if (_tool != Tool.Build) { ConfirmDesign(); return; }
+            if (_mode == Mode.Template) { ConfirmTemplate(); return; }
             if (_mode == Mode.Browse || !_hasRun) return;
             var f = _hall.State;
             if (!Evaluate(out string reason)) { Fail(reason); return; }
@@ -420,9 +421,9 @@ namespace Trainoro
             {
                 if (kb.escapeKey.wasPressedThisFrame) Cancel();
                 if (kb.enterKey.wasPressedThisFrame && (_mode != Mode.Browse || _tool != Tool.Build)) Confirm();
-                if (kb.eKey.wasPressedThisFrame && _tool == Tool.Build) PickWallMode(_mode == Mode.Erase ? Mode.Draw : Mode.Erase);
+                if (kb.eKey.wasPressedThisFrame && _tool == Tool.Build && _mode != Mode.Template) PickWallMode(_mode == Mode.Erase ? Mode.Draw : Mode.Erase);
                 if (kb.deleteKey.wasPressedThisFrame) Delete();
-                if (kb.rKey.wasPressedThisFrame && _tool == Tool.Furniture) Rotate();
+                if (kb.rKey.wasPressedThisFrame) { if (_tool == Tool.Build && _mode == Mode.Template) TemplateRotate(); else if (_tool == Tool.Furniture) Rotate(); }
             }
             if (_refocusCaret >= 0 && _nameInput != null && _nameInput.isFocused)
             {
@@ -458,6 +459,9 @@ namespace Trainoro
             bool hasLocal = LocalUnder(_ray, out var local);
             if (hasLocal && !ZoneLocked && !PointerInput.IsOverUI(ptr.position)) SetZone(ZoneAt(local)); // not through the panels
             var cell = hasLocal ? _rooms.CellAt(local) : default;
+            // ROOM-008: the mouse carries a ready-made room's outline.
+            if (_tool == Tool.Build && _mode == Mode.Template && hasLocal && !PointerInput.TouchMode && !_press && !PointerInput.IsOverUI(ptr.position))
+                TemplateAt(local);
 
             if (_dragging)
             {
@@ -483,7 +487,13 @@ namespace Trainoro
                     _press = false;
                     if ((ptr.position - _pressPos).magnitude <= PointerInput.DragThreshold && hasLocal)
                     {
-                        if (_tool == Tool.Build) { if (_mode == Mode.Browse && !SelectItemAt(local, cell)) Select(RoomAt(cell)); }
+                        if (_tool == Tool.Build && _mode == Mode.Template)
+                        {
+                            SetZone(ZoneAt(local)); // a tap may move it to another plot or the hall floor
+                            TemplateAt(local);
+                            if (!PointerInput.TouchMode) Confirm(); // mouse: the click builds; touch: Build does
+                        }
+                        else if (_tool == Tool.Build) { if (_mode == Mode.Browse && !SelectItemAt(local, cell)) Select(RoomAt(cell)); }
                         else DesignTap(local, cell);
                     }
                 }
@@ -498,7 +508,7 @@ namespace Trainoro
                 _pressPos = ptr.position;
                 return;
             }
-            if (_mode == Mode.Browse || !hasLocal || !InPlot(cell, 1))
+            if (_mode == Mode.Browse || _mode == Mode.Template || !hasLocal || !InPlot(cell, 1))
             {
                 // Browse: the press may become a camera pan; a tap selects on release.
                 _press = true;
@@ -654,6 +664,8 @@ namespace Trainoro
             var rules = f.RoomRules;
             switch (_mode)
             {
+                case Mode.Template:
+                    return TemplateBarText(touch);
                 case Mode.Draw:
                 case Mode.Erase:
                 {
@@ -773,6 +785,13 @@ namespace Trainoro
                     var b = f.EvaluateHappiness();
                     return $"{room.Units(RoomRole.Shower)} showers here · all: {b.showers} · {b.showersNeeded} wanted at the busiest time → members +{b.showerBonus:0.#} happiness";
                 }
+                // ROOM-001 step 6
+                case RoomType.TournamentHall:
+                {
+                    var lg = _sim?.League;
+                    int crowd = lg != null ? lg.Spectators(_sim.Club, 1f) : 0;
+                    return $"{room.Units(RoomRole.SpectatorStand)} seats · home matches here: home advantage +{f.VenueHomeBonus:0.#}, ~{crowd} spectators a match; the club hosts the tournaments";
+                }
                 default:
                     return Def(room.Purpose)?.description ?? "";
             }
@@ -791,6 +810,13 @@ namespace Trainoro
                 var c = _rooms.PlotToLocal((_runA.x + _runB.x) / 2f, (_runA.y + _runB.y) / 2f);
                 float w = Mathf.Abs(_runB.x - _runA.x), d = Mathf.Abs(_runB.y - _runA.y);
                 _outline.ShowAt(_hall, c, w, d, ok ? (_mode == Mode.Erase ? _build.ghostInvalid : _build.ghostValid) : _build.ghostInvalid, 0.22f);
+            }
+            else if (_tool == Tool.Build && _mode == Mode.Template && _tplHas && _template != null)
+            {
+                var tp = TemplatePlanNow();
+                float w = _template.WidthFor(_tplRot), d = _template.DepthFor(_tplRot);
+                var c = _rooms.PlotToLocal(_tplAt.x + w / 2f, _tplAt.y + d / 2f);
+                _outline.ShowAt(_hall, c, w, d, tp != null && tp.Ok ? _build.ghostValid : _build.ghostInvalid, 0.22f);
             }
             else _outline.Hide();
             if (_selected != null && _mode == Mode.Browse && Layout.Find(_selected.Id) != null)
@@ -836,13 +862,14 @@ namespace Trainoro
         void BuildList()
         {
             var r = _hall.State.RoomRules;
-            _hint.text = $"Draw walls: any space they close off becomes a room. Then give it doors, a floor, furniture (SHOP) and a name plate. {(PointerInput.TouchMode ? "Tap" : "Click")} furniture in a room to move, turn or sell it.";
+            _hint.text = $"Draw walls, or pick a ready-made room below (walls, door, floor and furniture in one go). Any space walls close off becomes a room. Then give it doors, a floor, furniture (SHOP) and a name plate. {(PointerInput.TouchMode ? "Tap" : "Click")} furniture in a room to move, turn or sell it.";
             Card($"<b>Build walls</b>  <color=#{Hex(Gold)}>${r.wallPricePerM}/m</color>\n" +
                  $"<size=18><color=#{Hex(Muted)}>Straight along the 1 m grid; {r.wallMetresPerDay:0.#} m a day. A closed space of {r.minRoomArea} m² or more is a room: its floor costs ${r.floorPricePerM2}/m². The hall's own walls count.</color></size>",
                  _mode == Mode.Draw, false, () => PickWallMode(Mode.Draw));
             Card($"<b>Take walls down</b>  <color=#{Hex(Positive)}>{r.refund * 100f:0}% back</color>\n" +
                  $"<size=18><color=#{Hex(Muted)}>Only your own walls. A room that opens up loses its name plate; furniture that no longer fits is sold, doors and windows in the wall go (E switches).</color></size>",
                  _mode == Mode.Erase, false, () => PickWallMode(Mode.Erase));
+            TemplateCards(); // ROOM-008
         }
 
         /// <summary>A tappable card in the left list.</summary>
@@ -873,6 +900,12 @@ namespace Trainoro
             bool ok = editing && _hasRun && _runA != _runB && Evaluate(out _);
             bool confirm = editing && _hasRun && _runA != _runB && !_dragging;
             string label = _mode == Mode.Erase ? "Take down" : "Build";
+            if (build && _mode == Mode.Template)
+            {
+                var tp = TemplatePlanNow();
+                ok = tp != null && tp.Ok;
+                confirm = _tplHas && !_dragging;
+            }
             if (!build) { confirm = DesignConfirm(out ok, out label); }
             SetActive(_buildBtn, confirm);
             if (_buildBtn.activeSelf)
@@ -884,7 +917,7 @@ namespace Trainoro
             bool sel = build && _mode == Mode.Browse && _selected != null;
             SetActive(_moveBtn, _tool == Tool.Furniture && _selItem != null && !_movingItem);
             SetActive(_demolishBtn, sel);
-            SetActive(_rotateBtn, _tool == Tool.Furniture && (_pick != null || _selItem != null));
+            SetActive(_rotateBtn, _tool == Tool.Furniture && (_pick != null || _selItem != null) || build && _mode == Mode.Template);
             SetActive(_sellBtn, _tool == Tool.Furniture && _selItem != null && !_movingItem);
             SetActive(_removeBtn, (_tool == Tool.Doors || _tool == Tool.Windows) && _pickedOpening != null);
         }
@@ -965,7 +998,7 @@ namespace Trainoro
             _barText.lineSpacing = 5f;
 
             _moveBtn = BarButton(brt, "Move", "Move", ButtonBlue, StartMove, 130, out _);
-            _rotateBtn = BarButton(brt, "Rotate", "Rotate", ButtonBlue, Rotate, 130, out _);
+            _rotateBtn = BarButton(brt, "Rotate", "Rotate", ButtonBlue, () => { if (_tool == Tool.Build && _mode == Mode.Template) TemplateRotate(); else Rotate(); }, 130, out _);
             _sellBtn = BarButton(brt, "Sell", "Sell", DemolishRed, SellItem, 120, out _, null);
             _removeBtn = BarButton(brt, "Remove", "Remove", DemolishRed, RemoveOpening, 150, out _, null);
             _demolishBtn = BarButton(brt, "Demolish", "Demolish", DemolishRed, Demolish, 160, out _, null);

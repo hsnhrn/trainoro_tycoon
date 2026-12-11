@@ -1330,6 +1330,7 @@ namespace Trainoro.Simulation
                 else if (def != null && def.requiredRole != RoomRole.None && !r.Has(def.requiredRole))
                     s.Problems.Add($"Needs {RoleName(def.requiredRole, true)}");
                 if (r.Purpose == RoomType.Reception && !s.StreetDoor) s.Problems.Add("Needs a door to the street on an outside wall");
+                if (r.Purpose == RoomType.TournamentHall) TournamentProblems(r, s.Problems); // ROOM-001 step 6
                 s.Works = s.Problems.Count == 0;
                 if (r.Purpose == RoomType.Cafe)
                 {
@@ -1340,6 +1341,16 @@ namespace Trainoro.Simulation
                 ItemNotes(r, s.Notes); // ROOM-007
                 _status[r.Id] = s;
             }
+        }
+
+        /// <summary>ROOM-001 step 6: a tournament hall also needs its court barriers and a spectator stand.</summary>
+        void TournamentProblems(Room r, List<string> problems)
+        {
+            int barriers = 0;
+            foreach (var i in r.Furniture.Items) if (i.Definition.roomRole == RoomRole.CourtBarrier) barriers++;
+            int need = Math.Max(0, Settings.tournamentMinBarriers);
+            if (barriers < need) problems.Add($"Needs {need - barriers} more court barrier{(need - barriers == 1 ? "" : "s")} round the court ({barriers} of {need})");
+            if (!r.Has(RoomRole.SpectatorStand)) problems.Add("Needs a spectator stand");
         }
 
         /// <summary>ROOM-007: a note for each kind of club item standing in a room where it does nothing.</summary>
@@ -1431,6 +1442,12 @@ namespace Trainoro.Simulation
                 case RoomRole.WaterCooler: return withArticle ? "a water cooler" : "Water cooler";
                 case RoomRole.Scoreboard: return withArticle ? "a scoreboard" : "Scoreboard";
                 case RoomRole.UmpireChair: return withArticle ? "an umpire chair" : "Umpire chair";
+                case RoomRole.SpectatorStand: return withArticle ? "a spectator stand" : "Spectator stand";
+                case RoomRole.CourtBarrier: return withArticle ? "court barriers" : "Court barrier";
+                case RoomRole.ScorerTable: return withArticle ? "a scorer's table" : "Scorer's table";
+                case RoomRole.TeamBench: return withArticle ? "a team bench" : "Team bench";
+                case RoomRole.WinnersPodium: return withArticle ? "a winners' podium" : "Winners' podium";
+                case RoomRole.CompetitionTable: return withArticle ? "a competition table" : "Competition table";
                 default: return role.ToString();
             }
         }

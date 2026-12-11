@@ -178,6 +178,7 @@ namespace Trainoro.EditorTools
             EditorUtility.SetDirty(kit);
             AssetDatabase.SaveAssets();
             Debug.Log($"[Trainoro] Room kit: {kit.props.Count} props.");
+            RenderTemplateIcons(); // ROOM-008: ready-made room pictures
             return kit;
         }
 

@@ -1,0 +1,45 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 2efd9db96d0243dfea815a9a6c1c1f9e, type: 3}
+  m_Name: Equipment_room.stand
+  m_EditorClassIdentifier: Trainoro.Runtime::Trainoro.EquipmentDefinition
+  id: room.stand
+  displayName: Spectator stand
+  description: '15 seats in 3 rows: spectators pay to watch home matches and tournaments.
+    A tournament hall needs one.'
+  category: 4
+  price: 2400
+  sellRefund: 0.5
+  footprint: {x: 6, y: 5}
+  zoneOptimal: {x: 0, y: 0}
+  zoneMedium: {x: 0, y: 0}
+  zoneSmall: {x: 0, y: 0}
+  minHallLevel: 1
+  capacityFactor: 1
+  quality: 1
+  comfort: 0
+  waitingPlaces: 0
+  addonSlot: 0
+  trainingBonus: 0
+  roomRole: 26
+  roomUnits: 15
+  onWall: 0
+  heightRange: {x: 0, y: 1.4003179}
+  seatForward: 0
+  seatAlongOffset: 0
+  seatLength: 0
+  icon: {fileID: 4944597431026072060, guid: 23453ba8fc03567e29359db7c0c626e0, type: 3}
+  prefab: {fileID: 5952807321367767184, guid: 34bb39291cf515fda978814e5d68b2b0, type: 3}
+  colorOptions: []
+  colorNames: []
+  colorPriceFactors: []
+  colorIcons: []

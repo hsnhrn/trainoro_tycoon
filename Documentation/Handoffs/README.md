@@ -35,6 +35,7 @@ Status values: `Ready` · `In progress (Codex)` · `Done (Codex), awaiting Claud
 | [AUD-003](AUD-003_RepairSounds.md) | Repair sounds: ratchet spanner (6), knocks on metal / wood (4), toolbox down / up (MAINT-002, replaces the placeholder tool click) | Integrated 2026-12-10 |
 | [ART-011](ART-011_RepairProps.md) | Repair props: metal toolbox, combination spanner (held like the bat), warning cone (MAINT-002 / MAINT-004, replace code-built boxes) | Integrated 2026-12-10 |
 | [CHAR-007](CHAR-007_MaintenanceStaff.md) | Two maintenance workers in work clothes: work polo / shirt (orange mask) with reflective bands, work trousers with knee pads, boots, tool pouch; kneeling pose check | Integrated 2026-12-10 |
+| [ART-012](ART-012_TournamentHall.md) | Tournament hall furniture: modular 3-row spectator stand (15 seats + seats.json), court barrier panel, scorer's table with flip counter, team bench, trophy cabinet, winners' podium (ROOM-001 step 6) | Integrated 2026-12-11 (cabinet swap open) |
 
 ## Template
 ```markdown

@@ -61,6 +61,20 @@ namespace Trainoro.Simulation
         public int tournamentOffsetDays = 14;
         public int tournamentEntriesPerClub = 2;
 
+        [Header("Tournament hall (ROOM-001 step 6), per division: Local, Regional, National, International")]
+        [Tooltip("Ticket price at a home match or a hosted tournament.")]
+        public int[] ticketPrice = { 4, 6, 10, 15 };
+        [Tooltip("Spectators who would come to a home match at reputation 50 (× 0.5 at 0 up to × 1.5 at 100), up to the seats.")]
+        public int[] spectatorDemand = { 10, 30, 70, 120 };
+        [Tooltip("Fee for hosting the club tournament.")]
+        public int[] hostingFee = { 500, 2000, 4000, 8000 };
+        [Tooltip("Days of tickets a hosted tournament sells, and its crowd × this.")]
+        public int hostedTournamentDays = 2;
+        public float hostedTournamentCrowd = 1.5f;
+        [Tooltip("Reputation-target points this season per home win in the tournament hall, and per hosted tournament.")]
+        public float venueWinReputation = 0.2f;
+        public float hostReputation = 1f;
+
         [Header("Fictional club names")]
         public string[] clubFirst = { "Riverside", "Harbour", "Northgate", "Millbrook", "Kingsmead", "Ashford", "Westbrook", "Lakeside", "Oakridge", "Crestview", "Sunfield", "Ironbridge", "Greenhill", "Bluewater", "Redwood", "Starling" };
         public string[] clubSecond = { "TTC", "Spin", "Table Tennis Club", "Smash", "Topspin", "Paddlers", "Racket Club", "Blades" };
@@ -98,6 +112,8 @@ namespace Trainoro.Simulation
     public sealed class MatchResult
     {
         public int Round, Day, HomeId, AwayId, HomeGames, AwayGames;
+        /// <summary>ROOM-001 step 6: our home match in the tournament hall: spectators and ticket money (not saved).</summary>
+        public int Spectators, Tickets;
         public bool Involves(int id) => HomeId == id || AwayId == id;
         public bool Won(int id) => (HomeId == id && HomeGames > AwayGames) || (AwayId == id && AwayGames > HomeGames);
     }
@@ -109,6 +125,9 @@ namespace Trainoro.Simulation
         public int WinnerClubId, RunnerUpClubId;
         /// <summary>Best round our players reached: 0 = first round … 3 = final, 4 = won.</summary>
         public int OurBestRound;
+        /// <summary>ROOM-001 step 6: hosted in our tournament hall: spectators over its days, tickets + hosting fee (not saved).</summary>
+        public bool Hosted;
+        public int Spectators, HostingIncome;
     }
 
     /// <summary>
@@ -129,6 +148,8 @@ namespace Trainoro.Simulation
         public IReadOnlyList<Standing> Table => _table;
         public IReadOnlyList<MatchResult> Results => _results;
         public TournamentResult LastTournament { get; private set; }
+        /// <summary>ROOM-001 step 6: reputation-target points this season from the tournament hall (home wins, hosting).</summary>
+        public float SeasonVenuePoints { get; private set; }
         /// <summary>Our last results, newest last: +1 win, −1 loss.</summary>
         public List<int> OurForm { get; } = new List<int>();
         /// <summary>Tournament finals / wins by our players this season (exposure for sponsors).</summary>
@@ -237,6 +258,7 @@ namespace Trainoro.Simulation
             SeasonStartDay = day;
             RoundsPlayed = 0; // KI-059: was kept at 14, so no match was ever played after the first season
             SeasonTournamentPoints = 0;
+            SeasonVenuePoints = 0f;
             // Keep rivals that are still in this division; create the rest.
             _rivals.RemoveAll(r => r.Division != Division);
             while (_rivals.Count < Settings.clubsPerDivision - 1) _rivals.Add(NewRival(Division));
@@ -353,6 +375,14 @@ namespace Trainoro.Simulation
                     AddForm(OurForm, won ? 1 : -1);
                     int money = 0;
                     if (won && Current.winBonus > 0) { ledger.Add(Current.winBonus, "League win bonus", FinanceCategory.Prizes); money += Current.winBonus; }
+                    if (res.HomeId == Us && club.HasVenue)
+                    {
+                        // ROOM-001 step 6: played in the tournament hall in front of paying spectators.
+                        res.Spectators = Spectators(club, 1f);
+                        res.Tickets = res.Spectators * At(Settings.ticketPrice);
+                        if (res.Tickets > 0) { ledger.Add(res.Tickets, "Match tickets", FinanceCategory.Tickets); money += res.Tickets; }
+                        if (won) SeasonVenuePoints += Math.Max(0f, Settings.venueWinReputation);
+                    }
                     if (res.AwayId == Us)
                     {
                         int travel = Mathf.RoundToInt(Current.winBonus * Settings.travelShare);
@@ -371,6 +401,18 @@ namespace Trainoro.Simulation
             RoundsPlayed++;
         }
 
+        /// <summary>ROOM-001 step 6: a per-division value (the last entry for divisions past the array).</summary>
+        int At(int[] perDivision) => perDivision == null || perDivision.Length == 0 ? 0 : perDivision[Mathf.Clamp(Division, 0, perDivision.Length - 1)];
+
+        /// <summary>ROOM-001 step 6: spectators at one event day: the division's demand × reputation (0.5 … 1.5) × <paramref name="crowd"/>, up to the seats.</summary>
+        public int Spectators(Club club, float crowd)
+        {
+            if (club == null || !club.HasVenue) return 0;
+            float rep = Mathf.Clamp(0.5f + club.Reputation / 100f, 0.5f, 1.5f);
+            int demand = Mathf.FloorToInt(At(Settings.spectatorDemand) * rep * Mathf.Max(0f, crowd) + 1e-4f);
+            return Math.Min(club.VenueSeats, Math.Max(0, demand));
+        }
+
         static void AddForm(List<int> form, int r) { form.Add(r); while (form.Count > 5) form.RemoveAt(0); }
 
         void Book(MatchResult r)
@@ -387,6 +429,7 @@ namespace Trainoro.Simulation
         {
             var hs = Skills(home, club, out float hb);
             var aw = Skills(away, club, out float ab);
+            if (home == Us) hb += club.VenueHomeBonus; // ROOM-001 step 6: home advantage in the tournament hall
             int hg = 0, ag = 0, need = (Settings.teamSize * Settings.teamSize) / 2 + 1;
             for (int i = 0; i < Settings.teamSize && hg < need && ag < need; i++)
                 for (int j = 0; j < Settings.teamSize && hg < need && ag < need; j++)
@@ -453,11 +496,24 @@ namespace Trainoro.Simulation
             if (winner.clubId == Us) prize += Current.tournamentPrize;
             if (runnerUp.clubId == Us && runnerUp.name != null) prize += Current.tournamentPrize / 2;
             if (prize > 0) ledger.Add(prize, "Tournament prize money", FinanceCategory.Prizes);
+            // ROOM-001 step 6: with a tournament hall the club hosts it: fee, tickets for its days, reputation.
+            bool hosted = club.HasVenue;
+            int spectators = 0, hosting = 0;
+            if (hosted)
+            {
+                spectators = Spectators(club, Settings.hostedTournamentCrowd) * Math.Max(1, Settings.hostedTournamentDays);
+                int fee = Math.Max(0, At(Settings.hostingFee)), tickets = spectators * At(Settings.ticketPrice);
+                if (fee > 0) ledger.Add(fee, "Tournament hosting fee", FinanceCategory.Tickets);
+                if (tickets > 0) ledger.Add(tickets, "Tournament tickets", FinanceCategory.Tickets);
+                hosting = fee + tickets;
+                SeasonVenuePoints += Math.Max(0f, Settings.hostReputation);
+            }
             if (winner.clubId == Us) SeasonTournamentPoints += 2; else if (runnerUp.clubId == Us && runnerUp.name != null) SeasonTournamentPoints += 1;
             LastTournament = new TournamentResult
             {
                 Day = day, WinnerName = winner.name, WinnerClubId = winner.clubId,
                 RunnerUpName = runnerUp.name, RunnerUpClubId = runnerUp.clubId, OurBestRound = ourBest,
+                Hosted = hosted, Spectators = spectators, HostingIncome = hosting,
             };
             TournamentPlayed?.Invoke(LastTournament, prize);
         }
@@ -487,7 +543,7 @@ namespace Trainoro.Simulation
         {
             if (!Started) return 0f;
             int sum = 0; foreach (int f in OurForm) sum += f;
-            return Current.reputationPoints + Settings.formReputation * sum;
+            return Current.reputationPoints + Settings.formReputation * sum + SeasonVenuePoints;
         }
 
         // ---------------------------------------------------------------- Save
@@ -497,7 +553,7 @@ namespace Trainoro.Simulation
             var d = new LeagueSaveData
             {
                 rngState = Rng.State, division = Division, season = Season, seasonStartDay = SeasonStartDay, roundsPlayed = RoundsPlayed,
-                nextId = _nextId, tournamentPoints = SeasonTournamentPoints, ourForm = new List<int>(OurForm), lineup = new List<int>(_lineup),
+                nextId = _nextId, tournamentPoints = SeasonTournamentPoints, venuePoints = SeasonVenuePoints, ourForm = new List<int>(OurForm), lineup = new List<int>(_lineup),
             };
             foreach (var r in _rivals)
             {
@@ -515,12 +571,13 @@ namespace Trainoro.Simulation
         internal void Restore(LeagueSaveData d)
         {
             _rivals.Clear(); _table.Clear(); _results.Clear(); OurForm.Clear(); _lineup.Clear();
-            Season = 0; LastTournament = null;
+            Season = 0; LastTournament = null; SeasonVenuePoints = 0f;
             if (d == null || d.season <= 0) return; // not started: starts on the next day
             Rng.Restore(d.rngState);
             Division = Mathf.Clamp(d.division, 0, Settings.divisions.Length - 1);
             Season = d.season; SeasonStartDay = d.seasonStartDay; RoundsPlayed = d.roundsPlayed; _nextId = Math.Max(1, d.nextId);
             SeasonTournamentPoints = d.tournamentPoints;
+            SeasonVenuePoints = Math.Max(0f, d.venuePoints);
             if (d.ourForm != null) OurForm.AddRange(d.ourForm);
             if (d.lineup != null) _lineup.AddRange(d.lineup);
             if (d.rivals != null)

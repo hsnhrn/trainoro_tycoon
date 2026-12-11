@@ -15,7 +15,9 @@ namespace Trainoro
                            CafeCounter = 10, CafeTable = 11, GymMachine = 12, TreatmentBed = 13, OfficeDesk = 14, StorageShelf = 15, Shower = 16,
                            // ROOM-007: club items with their own effects (RoomSettings "Club items")
                            VendingMachine = 17, LoungeSeat = 18, TvScreen = 19, Computer = 20, InfoScreen = 21, ProShop = 22,
-                           WaterCooler = 23, Scoreboard = 24, UmpireChair = 25 }
+                           WaterCooler = 23, Scoreboard = 24, UmpireChair = 25,
+                           // ROOM-001 step 6: tournament hall furniture (ART-012)
+                           SpectatorStand = 26, CourtBarrier = 27, ScorerTable = 28, TeamBench = 29, WinnersPodium = 30, CompetitionTable = 31 }
 
     /// <summary>BUILD-004: the slot a court add-on takes on a table (one of each per table).</summary>
     public enum AddonSlot { None = 0, Robot = 1, Basket = 2 }

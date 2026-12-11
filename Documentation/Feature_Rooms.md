@@ -132,7 +132,17 @@ All numbers are in `RoomSettings` (tunable). Purposes and effects combine the pl
 
 Stops last 20–45 s. Only reachable spots are used.
 
-The tournament hall comes in ROOM-001 step 6.
+## Tournament hall (ROOM-001 step 6): accepted 2026-12-11 (DR-059), simulation built
+- **What it is:** a room labelled "Tournament hall" (name plate), at least **8 × 12 m** of floor, with a table tennis table, at least 4 barrier panels and at least 1 spectator stand. Plots beside the hall are 8–12 m wide, so it fits on the east plot of the first hall and on the bigger site plots. Furniture (art in ART-012, placeholder boxes until then): spectator stand (15 seats), court barrier, scorer's table, team bench, trophy cabinet, winners' podium. The LED scoreboard and the umpire chair (ROOM-007) count here too.
+- **Home league matches** are played in it instead of on the hall floor:
+  - **Tickets:** spectators = min(seats, demand), where demand grows with reputation and division (Local about 10, International about 120). $4 / $6 / $10 / $15 a ticket by division. New finance row "Tickets".
+  - **Home advantage:** +3 team strength, +1 more with the scorer's table and the umpire chair.
+  - **Reputation:** +0.2 more for each home win.
+- **Club tournaments** (every 28 days, DR-035): with a tournament hall the club **hosts** them. It earns a hosting fee ($500 Local up to $8,000 International), ticket money for 2 days and +1 reputation. Without one, tournaments stay away events as today.
+- **Every day:** the trophy cabinet adds +1 happiness for members and visitors (only in the tournament hall). The podium is decorative.
+- **People:** on match and tournament days, spectators come and sit on the stands, the 3 home players play at its table, and the scoreboard shows the score.
+- **Cost:** standard room prices, plus the furniture (stand about $2,400, barrier panel $120, scorer's table $400, bench $250, cabinet $900, podium $600). Upkeep is per m² as other rooms.
+- All numbers live in `RoomSettings` / the competition settings and are tuned in the balance step (step 7).
 
 ## Money
 - **Building a run:** metres × $60, plus $30 per m² of floor it closes off. Every change is planned first (`RoomLayout.PlanWalls` → `WallPlan`: cost, refunds, rooms added / gone, floor gained / lost, furniture sold, openings removed, build days) and applied only if the layout hasn't changed since.
@@ -267,3 +277,28 @@ Items with their own effect. Each counts only where it belongs; anywhere else th
   - chances are in `RoomVisitSettings` (memberSnack, visitorSnack, squadSnack, memberLounge, visitorLounge).
 - **Models:** ART-010 (Codex, integrated 2026-12-10). "Build Room Kit" copies them from `ArtSource/ClubItems/export` into `Art/Models/ClubItems/`. The placeholder boxes in `RoomPlaceholderItems.ClubPlaceholderItems` are the fallback if an FBX is missing.
 - **Wall items** (TV, info screen, notice board) hang only on a wall: their back must be on the room's outline, not over a door or window. While dragging, they snap along the walls, facing into the room. On an outer wall they belong to that wall, so they hide when the camera cuts it down (KI-082).
+
+## Ready-made rooms (ROOM-008, built 2026-12-11, DR-060)
+- **What:** a furnished room in one go: walls, a way in, name plate, floor and furniture, for one price, so the player doesn't count grid cells or plan furniture.
+
+  | Template | Size | Contents |
+  |---|---|---|
+  | Tournament hall | 8 × 12 m | competition table, 12 barriers, 2 stands (30 seats), scorer's table, team bench, trophy cabinet, podium |
+  | Gym | 6 × 5 m | treadmill, bike, rower, weight bench, dumbbells, mat, water cooler |
+  | Café | 6 × 5 m | counter, 3 tables, TV, water cooler |
+  | Changing room | 5 × 4 m | 4 lockers, 2 benches, coat rail |
+  | Shower room | 4 × 3 m | 3 showers |
+  | Physio room | 4 × 4 m | 2 treatment beds |
+  | Office | 4 × 3 m | desk, computer, filing cabinet |
+  | Storage | 3 × 3 m | 2 shelves |
+  | Empty room | 4 × 4, 6 × 5, 8 × 12 m | walls and a door |
+
+- **Where:** EDIT HALL → ROOMS → Walls (cards under the wall cards, with pictures). SHOP → **Ready-made rooms** (furnished ones) opens ROOMS with the outline already on a free spot, a side on the hall first.
+- **Placing:**
+  - Mouse: the outline follows the pointer (green = OK, red + reason), **R** turns it, a click builds.
+  - Touch: a tap moves it, then **Rotate** and **Build**.
+  - The bar shows the total and the wall days.
+- **Rules:** the room's usual limits apply (one tournament hall, hall level, free floor, no hall equipment in the way). The way in is a hall door if a side faces the hall (or open hall floor); otherwise a door to a reached room. If none fits, the room is built and the toast says to add a door. Walls take their usual days; the room works when they're up.
+- **Undo:** one step takes the whole room back with all its money.
+- **Pictures:** `Trainoro → Rooms → Render Ready-made Room Pictures` (also part of Build Room Kit).
+

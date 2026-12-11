@@ -16,7 +16,8 @@ namespace Trainoro.EditorTools
         const string RoomFurnitureFolder = "Assets/Trainoro/Art/Models/RoomFurniture";
 
         /// <summary>ART-007 material suffixes: the shared ART-003 palette plus three new flat colours (Blender's linear values).</summary>
-        static readonly string[] RoomFurnitureMaterialKeys = { "CafeFabric", "GymMat", "ShowerTile", "LoungeFabric", "Screen", "White", "Rubber", "Metal", "Glass", "Wood", "Accent", "Water" };
+        static readonly string[] RoomFurnitureMaterialKeys = { "CafeFabric", "GymMat", "ShowerTile", "LoungeFabric", "Screen", "White", "Rubber", "Metal", "Glass", "Wood", "Accent", "Water",
+                                                                "Seat", "Barrier", "Gold" }; // ART-012
 
         struct PBox
         {
@@ -187,6 +188,57 @@ namespace Trainoro.EditorTools
             }),
         };
 
+        const string TournamentSource = "ArtSource/TournamentHall/export";
+        const string TournamentFolder = "Assets/Trainoro/Art/Models/TournamentHall";
+
+        /// <summary>
+        /// ROOM-001 step 6: tournament hall furniture (ART-012 models from ArtSource/TournamentHall when present, else
+        /// these boxes). The stand's lowest row is at the front (+Z). The trophy cabinet is the existing room item.
+        /// </summary>
+        static readonly (string model, string id, string name, RoomRole role, int units, int price, string description, PBox[] boxes)[] TournamentItems =
+        {
+            ("CompetitionTable", "room.comptable", "Competition table", RoomRole.CompetitionTable, 0, 1500,
+             "A tournament hall needs one: home league matches and tournaments are played on it.", new[]
+            {
+                new PBox(0f, 0.745f, 0.7625f, 2.74f, 0.03f, 1.525f, "Comp"), new PBox(0f, 0.84f, 0.7625f, 0.02f, 0.1525f, 1.7f, "Light"),
+                new PBox(-1.0f, 0.365f, 0.7625f, 0.08f, 0.73f, 1.2f, "Dark"), new PBox(1.0f, 0.365f, 0.7625f, 0.08f, 0.73f, 1.2f, "Dark"),
+            }),
+            ("SpectatorStand", "room.stand", "Spectator stand", RoomRole.SpectatorStand, 15, 2400,
+             "15 seats in 3 rows: spectators pay to watch home matches and tournaments. A tournament hall needs one.", new[]
+            {
+                new PBox(0f, 0.2f, 1.75f, 3.0f, 0.4f, 0.7f, "Dark"), new PBox(0f, 0.4f, 1.05f, 3.0f, 0.8f, 0.7f, "Dark"),
+                new PBox(0f, 0.6f, 0.35f, 3.0f, 1.2f, 0.7f, "Dark"),
+                new PBox(0f, 0.6f, 1.8f, 2.8f, 0.06f, 0.42f, "Seat"), new PBox(0f, 1.0f, 1.1f, 2.8f, 0.06f, 0.42f, "Seat"),
+                new PBox(0f, 1.4f, 0.4f, 2.8f, 0.06f, 0.42f, "Seat"), new PBox(0f, 1.55f, 0.04f, 3.0f, 0.7f, 0.04f, "Metal"),
+            }),
+            ("CourtBarrier", "room.barrier", "Court barrier", RoomRole.CourtBarrier, 0, 120,
+             "A 2 m surround panel: a tournament hall needs at least 4 round its court.", new[]
+            {
+                new PBox(0f, 0.38f, 0.03f, 2.0f, 0.64f, 0.04f, "Barrier"), new PBox(0f, 0.42f, 0.052f, 1.6f, 0.35f, 0.004f, "Light"),
+                new PBox(-0.9f, 0.03f, 0.03f, 0.06f, 0.06f, 0.06f, "Metal"), new PBox(0.9f, 0.03f, 0.03f, 0.06f, 0.06f, 0.06f, "Metal"),
+            }),
+            ("ScorerTable", "room.scorer", "Scorer's table", RoomRole.ScorerTable, 0, 400,
+             "Official scoring: +1 home advantage, with an umpire chair on the hall floor. Works in a tournament hall.", new[]
+            {
+                new PBox(0f, 0.735f, 0.25f, 1.2f, 0.03f, 0.5f, "Wood"), new PBox(0f, 0.4f, 0.47f, 1.15f, 0.6f, 0.02f, "Barrier"),
+                new PBox(-0.55f, 0.36f, 0.25f, 0.04f, 0.72f, 0.45f, "Metal"), new PBox(0.55f, 0.36f, 0.25f, 0.04f, 0.72f, 0.45f, "Metal"),
+                new PBox(0f, 0.88f, 0.2f, 0.35f, 0.25f, 0.06f, "Dark"), new PBox(0f, 0.88f, 0.235f, 0.3f, 0.2f, 0.01f, "Light"),
+            }),
+            ("TeamBench", "room.teambench", "Team bench", RoomRole.TeamBench, 3, 250,
+             "The players wait here between games. Works in a tournament hall.", new[]
+            {
+                new PBox(0f, 0.43f, 0.27f, 2.0f, 0.06f, 0.36f, "Barrier"), new PBox(0f, 0.66f, 0.05f, 2.0f, 0.4f, 0.05f, "Barrier"),
+                new PBox(-0.9f, 0.22f, 0.25f, 0.05f, 0.44f, 0.4f, "Metal"), new PBox(0.9f, 0.22f, 0.25f, 0.05f, 0.44f, 0.4f, "Metal"),
+            }),
+            ("WinnersPodium", "room.podium", "Winners' podium", RoomRole.WinnersPodium, 0, 600,
+             "Where tournament winners stand. Decoration for a tournament hall.", new[]
+            {
+                new PBox(0f, 0.2f, 0.3f, 0.6f, 0.4f, 0.6f, "Light"), new PBox(-0.6f, 0.14f, 0.3f, 0.6f, 0.28f, 0.6f, "Light"),
+                new PBox(0.6f, 0.09f, 0.3f, 0.6f, 0.18f, 0.6f, "Light"), new PBox(0f, 0.41f, 0.3f, 0.6f, 0.02f, 0.6f, "Accent"),
+                new PBox(0f, 0.2f, 0.605f, 0.12f, 0.2f, 0.01f, "Gold"),
+            }),
+        };
+
         static readonly Dictionary<string, (Color colour, float smooth, float metal)> PlaceholderMats = new Dictionary<string, (Color, float, float)>
         {
             { "Wood", (new Color(0.6f, 0.44f, 0.3f), 0.35f, 0f) },
@@ -201,6 +253,11 @@ namespace Trainoro.EditorTools
             { "Screen", (new Color(0.05f, 0.08f, 0.12f), 0.85f, 0f) },
             { "Lounge", (new Color(0.36f, 0.42f, 0.38f), 0.15f, 0f) },
             { "Water", (new Color(0.55f, 0.75f, 0.9f), 0.8f, 0f) },
+            // ROOM-001 step 6
+            { "Comp", (new Color(0.12f, 0.28f, 0.55f), 0.45f, 0f) },
+            { "Seat", (new Color(0.19f, 0.38f, 0.71f), 0.35f, 0f) },
+            { "Barrier", (new Color(0.15f, 0.19f, 0.35f), 0.15f, 0f) },
+            { "Gold", (new Color(0.93f, 0.79f, 0.42f), 0.7f, 0.9f) },
         };
 
         /// <summary>Builds the ROOM-006 props and their equipment (added to <paramref name="furniture"/> and the kit).</summary>
@@ -223,6 +280,10 @@ namespace Trainoro.EditorTools
                 }
                 furniture.Add(def);
             }
+            // ROOM-001 step 6: tournament hall (ART-012)
+            ImportModels(TournamentSource, TournamentFolder, System.Linq.Enumerable.Select(TournamentItems, c => c.model));
+            foreach (var it in TournamentItems)
+                furniture.Add(BuildRoomItem(kit, toPlusZ, TournamentFolder, it.model, it.id, it.name, it.role, it.units, it.price, false, it.description, it.boxes));
         }
 
         /// <summary>One room item: the model (or its boxes), footprint from its size, prefab, kit prop and equipment.</summary>
@@ -307,6 +368,10 @@ namespace Trainoro.EditorTools
                 // ART-010 (ROOM-007): club colour on vending machines / shop, water bottle
                 case "Accent": m = Mat("ClubAccent", new Color(0.72f, 0.16f, 0.13f), 0.45f); break;
                 case "Water": m = Mat("CoolerWater", new Color(0.55f, 0.75f, 0.9f), 0.8f); break;
+                // ART-012 (ROOM-001 step 6): Blender's linear values, as above
+                case "Seat": m = Mat("StandSeat", new Color(0.03f, 0.12f, 0.45f).gamma, 0.35f); break;
+                case "Barrier": m = Mat("CourtBarrier", new Color(0.02f, 0.03f, 0.10f).gamma, 0.15f); break;
+                case "Gold": m = Mat("TrophyGold", new Color(0.85f, 0.60f, 0.15f).gamma, 0.7f, 1f); break;
                 default: m = Mat("RoomPH_Light", new Color(0.9f, 0.9f, 0.88f), 0.4f); Debug.LogWarning($"[Trainoro] Room furniture: no material '{key}'."); break;
             }
             return _mats[key] = m;

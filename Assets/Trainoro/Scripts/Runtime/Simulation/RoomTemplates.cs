@@ -1,0 +1,318 @@
+using System;
+using System.Collections.Generic;
+
+namespace Trainoro.Simulation
+{
+    /// <summary>ROOM-008: one piece of furniture in a ready-made room. x / y / rotation in the room's 0.5 m grid as a hint (−1 = anywhere).</summary>
+    [Serializable]
+    public class TemplateItem
+    {
+        public string id;
+        public int count = 1;
+        public int x = -1, y = -1, rotation;
+    }
+
+    /// <summary>ROOM-008: a ready-made room: size (metres, before turning), purpose, floor and furniture.</summary>
+    [Serializable]
+    public class RoomTemplate
+    {
+        public string id;
+        public string displayName;
+        public RoomType purpose = RoomType.Room;
+        public int width = 4, depth = 4;
+        public int floor;
+        public List<TemplateItem> items = new List<TemplateItem>();
+
+        public int WidthFor(int rotation) => (rotation & 1) == 0 ? width : depth;
+        public int DepthFor(int rotation) => (rotation & 1) == 0 ? depth : width;
+
+        static TemplateItem I(string id, int count = 1) => new TemplateItem { id = id, count = count };
+        static TemplateItem At(string id, int x, int y, int rot) => new TemplateItem { id = id, x = x, y = y, rotation = rot };
+
+        /// <summary>The ready-made rooms the game offers (floors: 0 concrete, 1 tiles, 2 sports vinyl, 3 wood, 4 carpet).</summary>
+        public static List<RoomTemplate> Defaults() => new List<RoomTemplate>
+        {
+            new RoomTemplate { id = "tournament", displayName = "Tournament hall", purpose = RoomType.TournamentHall, width = 8, depth = 12, floor = 2, items = new List<TemplateItem>
+            {
+                // 16 × 24 cells (0.5 m). Walkways at least 1 m wide everywhere (people and the manager walk through): stands
+                // against the west wall with an aisle in front, the table in the middle, barriers across the two ends only
+                // (sides open), scorer's table and team bench against the east wall, podium and trophies by the south wall.
+                At("room.comptable", 9, 9, 1),
+                At("room.stand", 0, 6, 1), At("room.stand", 0, 12, 1),
+                At("room.barrier", 7, 4, 0), At("room.barrier", 11, 4, 0), At("room.barrier", 7, 19, 0), At("room.barrier", 11, 19, 0),
+                At("room.scorer", 15, 9, 3), At("room.teambench", 15, 13, 3),
+                At("room.trophies", 12, 0, 0), At("room.podium", 7, 0, 0),
+            } },
+            new RoomTemplate { id = "gym", displayName = "Gym", purpose = RoomType.Gym, width = 6, depth = 5, floor = 2, items = new List<TemplateItem>
+                { I("room.treadmill"), I("room.bike"), I("room.rower"), I("room.weightbench"), I("room.dumbbells"), I("room.gymmat"), I("room.water") } },
+            new RoomTemplate { id = "cafe", displayName = "Café", purpose = RoomType.Cafe, width = 6, depth = 5, floor = 1, items = new List<TemplateItem>
+                { I("room.cafecounter"), I("room.cafetable", 3), I("room.tv"), I("room.water") } },
+            new RoomTemplate { id = "changing", displayName = "Changing room", purpose = RoomType.Changing, width = 5, depth = 4, floor = 1, items = new List<TemplateItem>
+                { I("room.locker", 4), I("room.bench", 2), I("room.coatrail") } },
+            new RoomTemplate { id = "showers", displayName = "Shower room", purpose = RoomType.Showers, width = 4, depth = 3, floor = 1, items = new List<TemplateItem>
+                { I("room.shower", 3) } },
+            new RoomTemplate { id = "physio", displayName = "Physio room", purpose = RoomType.Physio, width = 4, depth = 4, floor = 3, items = new List<TemplateItem>
+                { I("room.physiobed", 2) } },
+            new RoomTemplate { id = "office", displayName = "Office", purpose = RoomType.Office, width = 4, depth = 3, floor = 4, items = new List<TemplateItem>
+                { I("room.officedesk"), I("room.computer"), I("room.filing") } },
+            new RoomTemplate { id = "storage", displayName = "Storage", purpose = RoomType.Storage, width = 3, depth = 3, floor = 0, items = new List<TemplateItem>
+                { I("room.shelf", 2) } },
+            new RoomTemplate { id = "empty.4x4", displayName = "Empty room 4 × 4 m", width = 4, depth = 4 },
+            new RoomTemplate { id = "empty.6x5", displayName = "Empty room 6 × 5 m", width = 6, depth = 5 },
+            new RoomTemplate { id = "empty.8x12", displayName = "Empty room 8 × 12 m", width = 8, depth = 12 },
+        };
+    }
+
+    /// <summary>ROOM-008: what placing a ready-made room at a spot would do.</summary>
+    public sealed class TemplatePlan
+    {
+        public bool Ok;
+        public string Reason;
+        public WallPlan Walls;
+        public int X, Y, Rotation;
+        /// <summary>Estimated total: walls + floor + a door + the furniture the shop has.</summary>
+        public int Cost;
+    }
+
+    /// <summary>ROOM-008: plans and builds ready-made rooms on a plot or the hall floor (plain C#, tested).</summary>
+    public static class RoomTemplates
+    {
+        /// <summary>The template's price on its own (furniture + floor + a door + its walls if built freestanding).</summary>
+        public static int ListPrice(RoomTemplate t, RoomSettings r)
+        {
+            int perimeter = 2 * (t.width + t.depth);
+            return perimeter * Math.Max(0, r.wallPricePerM) + t.width * t.depth * (Math.Max(0, r.floorPricePerM2) + r.Floor(t.floor).pricePerM2)
+                   + Math.Max(r.doorPrice, r.hallDoorPrice) + FurniturePrice(t, r);
+        }
+
+        public static int FurniturePrice(RoomTemplate t, RoomSettings r)
+        {
+            int sum = 0;
+            foreach (var it in t.items) { var d = r.FindItem(it.id); if (d != null) sum += d.PriceFor(0) * Math.Max(1, it.count); }
+            return sum;
+        }
+
+        /// <summary>Can <paramref name="t"/> go with its south-west corner at plot metre (x, y), turned by <paramref name="rotation"/> (0 / 1)?</summary>
+        public static TemplatePlan Plan(FacilityState f, RoomLayout zone, RoomTemplate t, int x, int y, int rotation, Ledger ledger)
+        {
+            var p = new TemplatePlan { X = x, Y = y, Rotation = rotation & 1 };
+            if (zone == null || t == null) { p.Reason = "No building plot here"; return p; }
+            int w = t.WidthFor(p.Rotation), d = t.DepthFor(p.Rotation);
+            var plot = zone.Plot;
+            if (x < 0 || y < 0 || x + w > plot.width || y + d > plot.depth) { p.Reason = $"Doesn't fit here: it needs {w} × {d} m"; return p; }
+            for (int i = x; i < x + w; i++)
+                for (int j = y; j < y + d; j++)
+                    if (zone.RoomAt(i, j) != null || plot.IsHallCell(i, j)) { p.Reason = "Needs free floor: another room or the hall is in the way"; return p; }
+            var def = f.RoomRules.Find(t.purpose);
+            if (t.purpose != RoomType.Room && def != null)
+            {
+                if (def.maxCount > 0 && f.RoomCount(t.purpose) >= def.maxCount)
+                { p.Reason = def.maxCount == 1 ? $"The club has a {def.displayName.ToLowerInvariant()} already" : $"At most {def.maxCount} of these"; return p; }
+                if (f.Level < def.minHallLevel) { p.Reason = $"Requires hall level {def.minHallLevel}"; return p; }
+                if (t.purpose == RoomType.Reception) { p.Reason = "Build a reception by hand: it needs a street door"; return p; }
+            }
+            var segs = new List<(int x, int y, bool vertical)>();
+            segs.AddRange(RoomLayout.Run(x, y, x + w, y)); segs.AddRange(RoomLayout.Run(x, y + d, x + w, y + d));
+            segs.AddRange(RoomLayout.Run(x, y, x, y + d)); segs.AddRange(RoomLayout.Run(x + w, y, x + w, y + d));
+            p.Walls = zone.PlanWalls(segs, false);
+            if (!p.Walls.Ok) { p.Reason = RoomLayout.Describe(p.Walls.Error); return p; }
+            var r = f.RoomRules;
+            p.Cost = p.Walls.Net + w * d * r.Floor(t.floor).pricePerM2 + Math.Max(r.doorPrice, r.hallDoorPrice) + FurniturePrice(t, r);
+            if (ledger == null || !ledger.CanAfford(p.Cost)) { p.Reason = $"Need ${p.Cost - (ledger?.Money ?? 0):N0} more"; return p; }
+            p.Ok = true;
+            return p;
+        }
+
+        /// <summary>
+        /// Builds the room: walls, a way in (hall door, else a door to a reached room), name plate, floor, furniture.
+        /// All or nothing: if a step fails the layout and the money are put back. <paramref name="wayIn"/>: a door was found.
+        /// </summary>
+        public static bool TryBuild(FacilityState f, RoomLayout zone, RoomTemplate t, int x, int y, int rotation, Ledger ledger,
+                                    Func<string, EquipmentDefinition> lookup, out Room room, out bool wayIn, out string reason)
+        {
+            room = null; wayIn = false;
+            var plan = Plan(f, zone, t, x, y, rotation, ledger);
+            if (!plan.Ok) { reason = plan.Reason; return false; }
+            var before = f.CaptureLayout();
+            int money = ledger.Money;
+            f.BeginBatch(); // one undo step, whatever reads the history meanwhile
+            try
+            {
+                if (Build(f, zone, t, plan, ledger, out room, out wayIn, out reason)) return true;
+                f.RestoreLayout(before, lookup);
+                int back = money - ledger.Money;
+                if (back > 0) ledger.Add(back, $"Ready-made {t.displayName.ToLowerInvariant()} not built ({f.DisplayName})", FinanceCategory.Construction);
+                room = null; wayIn = false;
+                return false;
+            }
+            finally { f.EndBatch(); }
+        }
+
+        static bool Build(FacilityState f, RoomLayout zone, RoomTemplate t, TemplatePlan plan, Ledger ledger, out Room room, out bool wayIn, out string reason)
+        {
+            room = null; wayIn = false;
+            int w = t.WidthFor(plan.Rotation), d = t.DepthFor(plan.Rotation);
+            if (!f.TryApplyWalls(plan.Walls, zone, ledger, out reason)) return false;
+            room = zone.RoomAt(plan.X, plan.Y);
+            if (room == null || room.Rect.x != plan.X || room.Rect.y != plan.Y || room.Rect.w != w || room.Rect.h != d)
+            { reason = "The walls joined other rooms: pick a free spot"; return false; }
+            if (t.purpose != RoomType.Room && !f.TrySetRoomPlate(room.Id, t.purpose, null, out reason)) return false;
+            if (t.floor > 0 && !f.TrySetRoomFinish(room.Id, t.floor, room.Wall, ledger, out reason)) return false;
+            wayIn = PlaceDoor(f, zone, room, ledger, out var clear);
+            foreach (var it in t.items)
+            {
+                var def = f.RoomRules.FindItem(it.id);
+                if (def == null) continue; // not in this game's catalogue
+                for (int n = 0; n < Math.Max(1, it.count); n++)
+                {
+                    if (!Spot(zone, room, def, it, t, plan.Rotation, n == 0, clear, out int ix, out int iy, out int ir)) continue; // no room left: skip it
+                    if (!f.TryPlaceRoomItem(room.Id, def, ix, iy, ir, ledger, out _, out reason)) return false;
+                }
+            }
+            reason = null;
+            return true;
+        }
+
+        /// <summary>A hall door on a side that touches the hall, else a door to a room people already reach; middle of a side first.</summary>
+        static bool PlaceDoor(FacilityState f, RoomLayout zone, Room room, Ledger ledger, out GridRect clear)
+        {
+            var g = room.Rect;
+            clear = default;
+            foreach (var kind in new[] { OpeningKind.HallDoor, OpeningKind.Door })
+            {
+                int len = RoomLayout.LengthOf(kind);
+                var spots = new List<(int x, int y, bool v, int score, int ox, int oy)>();
+                for (int i = 0; i + len <= g.w; i++)
+                {
+                    int score = Math.Abs(2 * i + len - g.w);
+                    spots.Add((g.x + i, g.y, false, score, g.x + i, g.y - 1));
+                    spots.Add((g.x + i, g.YMax, false, score, g.x + i, g.YMax));
+                }
+                for (int j = 0; j + len <= g.h; j++)
+                {
+                    int score = Math.Abs(2 * j + len - g.h);
+                    spots.Add((g.x, g.y + j, true, score, g.x - 1, g.y + j));
+                    spots.Add((g.XMax, g.y + j, true, score, g.XMax, g.y + j));
+                }
+                spots.Sort((a, b) => a.score.CompareTo(b.score));
+                foreach (var s in spots)
+                {
+                    if (kind == OpeningKind.HallDoor && !FacesHall(zone, s.ox, s.oy, s.v, len)) continue;
+                    if (kind == OpeningKind.Door)
+                    {
+                        var other = zone.RoomAt(s.ox, s.oy);
+                        if (other == null || other == room || !zone.Status(other).Reached) continue;
+                    }
+                    if (!f.CanPlaceOpening(zone, kind, s.x, s.y, s.v, ledger, out _, out _)) continue;
+                    if (!f.TryPlaceOpening(zone, kind, s.x, s.y, s.v, ledger, out var door, out _)) continue;
+                    if (zone.IsBlocked(door))
+                    {
+                        // e.g. hall equipment in front of a hall door: take it back (full refund) and try the next spot.
+                        zone.RemoveOpening(door.Id);
+                        if (door.Paid > 0) ledger.Add(door.Paid, $"Door moved ({f.DisplayName})", FinanceCategory.Construction);
+                        continue;
+                    }
+                    // Furniture keeps off the floor inside the door (room cells: 0.5 m).
+                    int depth = 2 * RoomLayout.DoorClearDepth, W = 2 * g.w, D = 2 * g.h, l = 2 * len;
+                    clear = s.v ? new GridRect(s.x == g.x ? 0 : W - depth, 2 * (s.y - g.y), depth, l)
+                                : new GridRect(2 * (s.x - g.x), s.y == g.y ? 0 : D - depth, l, depth);
+                    return true;
+                }
+            }
+            return false;
+        }
+
+        static bool Overlap(GridRect a, GridRect b) => !b.IsEmpty && a.x < b.XMax && b.x < a.XMax && a.y < b.YMax && b.y < a.YMax;
+
+        /// <summary>A room at (x, y), w × d, would have a side on the hall (a plot) or the open hall floor: a hall door can go there.</summary>
+        public static bool TouchesHall(RoomLayout zone, int x, int y, int w, int d)
+        {
+            for (int k = 0; k < w; k++) if (FacesHall(zone, x + k, y - 1, false, 1) || FacesHall(zone, x + k, y + d, false, 1)) return true;
+            for (int k = 0; k < d; k++) if (FacesHall(zone, x - 1, y + k, true, 1) || FacesHall(zone, x + w, y + k, true, 1)) return true;
+            return false;
+        }
+
+        /// <summary>The cells just outside a door spot are the hall (a plot) or open hall floor (a room on the hall floor).</summary>
+        static bool FacesHall(RoomLayout zone, int ox, int oy, bool vertical, int len)
+        {
+            var plot = zone.Plot;
+            for (int k = 0; k < len; k++)
+            {
+                int cx = vertical ? ox : ox + k, cy = vertical ? oy + k : oy;
+                bool ok = plot.inHall ? cx >= 0 && cy >= 0 && cx < plot.width && cy < plot.depth && zone.RoomAt(cx, cy) == null
+                                      : plot.IsHallCell(cx, cy);
+                if (!ok) return false;
+            }
+            return true;
+        }
+
+        /// <summary>
+        /// People (radius 0.25 m) need 1 m aisles: with <paramref name="extra"/> placed too, every floor item can still be
+        /// walked up to from inside the door over free 1 × 1 m spots (2 × 2 cells). No door: not checked.
+        /// </summary>
+        internal static bool Walkable(Room room, GridRect clear, GridRect extra)
+        {
+            if (clear.IsEmpty) return true;
+            int W = room.Furniture.Width, D = room.Furniture.Depth;
+            var blocked = new bool[W, D];
+            void Block(GridRect r) { for (int x = Math.Max(0, r.x); x < Math.Min(W, r.XMax); x++) for (int y = Math.Max(0, r.y); y < Math.Min(D, r.YMax); y++) blocked[x, y] = true; }
+            foreach (var i in room.Furniture.Items) if (!i.Definition.onWall) Block(i.Rect);
+            Block(extra);
+            bool Stand(int x, int y) => x >= 0 && y >= 0 && x + 1 < W && y + 1 < D && !blocked[x, y] && !blocked[x + 1, y] && !blocked[x, y + 1] && !blocked[x + 1, y + 1];
+            var reached = new bool[W, D];
+            var queue = new Queue<(int, int)>();
+            for (int x = clear.x - 1; x < clear.XMax; x++)
+                for (int y = clear.y - 1; y < clear.YMax; y++)
+                    if (Stand(x, y) && !reached[x, y]) { reached[x, y] = true; queue.Enqueue((x, y)); }
+            while (queue.Count > 0)
+            {
+                var (x, y) = queue.Dequeue();
+                void Try(int nx, int ny) { if (Stand(nx, ny) && !reached[nx, ny]) { reached[nx, ny] = true; queue.Enqueue((nx, ny)); } }
+                Try(x + 1, y); Try(x - 1, y); Try(x, y + 1); Try(x, y - 1);
+            }
+            bool Near(GridRect r)
+            {
+                for (int x = Math.Max(0, r.x - 2); x <= Math.Min(W - 1, r.XMax); x++)
+                    for (int y = Math.Max(0, r.y - 2); y <= Math.Min(D - 1, r.YMax); y++)
+                        if (reached[x, y]) return true;
+                return false;
+            }
+            foreach (var i in room.Furniture.Items) if (!i.Definition.onWall && !Near(i.Rect)) return false;
+            return Near(extra);
+        }
+
+        /// <summary>Where one item goes: its hint (turned with the room) if free, else the free spot nearest to it, or against a wall.</summary>
+        static bool Spot(RoomLayout zone, Room room, EquipmentDefinition def, TemplateItem it, RoomTemplate t, int rotation, bool useHint,
+                         GridRect clear, out int x, out int y, out int rot)
+        {
+            x = y = rot = 0;
+            int W = room.Furniture.Width, D = room.Furniture.Depth;
+            bool hint = useHint && it.x >= 0 && it.y >= 0;
+            int hx = it.x, hy = it.y, hr = it.rotation;
+            if (hint && rotation == 1)
+            {
+                // Turn the room 90°: (u, v) → (v, W0 − u), where W0 is the unturned width in cells; the item turns with it.
+                int w0 = t.width * 2;
+                var fp = def.FootprintFor(it.rotation);
+                hx = it.y; hy = w0 - it.x - fp.x; hr = (it.rotation + 1) % 4;
+            }
+            bool Free(int xx, int yy, int r) => !Overlap(def.RectAt(xx, yy, r), clear) && zone.WhyNot(room, def, xx, yy, r) == null
+                                                 && (def.onWall || Walkable(room, clear, def.RectAt(xx, yy, r)));
+            if (hint && Free(hx, hy, hr)) { x = hx; y = hy; rot = hr; return true; }
+            int best = int.MaxValue;
+            for (int r = 0; r < 4; r++)
+            {
+                var fp = def.FootprintFor(r);
+                for (int yy = 0; yy + fp.y <= D; yy++)
+                    for (int xx = 0; xx + fp.x <= W; xx++)
+                    {
+                        int score = hint ? Math.Abs(xx - hx) + Math.Abs(yy - hy)
+                                         : Math.Min(Math.Min(xx, W - xx - fp.x), Math.Min(yy, D - yy - fp.y)) * 100 + yy + xx; // against a wall first
+                        if (score >= best || !Free(xx, yy, r)) continue;
+                        best = score; x = xx; y = yy; rot = r;
+                    }
+            }
+            return best != int.MaxValue;
+        }
+    }
+}

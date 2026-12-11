@@ -940,29 +940,52 @@ namespace Trainoro
         }
 
         /// <summary>An opening in a wall run: centre and width (plot cells = metres along the wall), sill (0 for doors) and head.</summary>
-        struct Gap { public float c, w, bottom, top; public bool window; }
+        internal struct Gap { public float c, w, bottom, top; public bool window; }
 
-        struct Span { public float s0, s1, y0, cap; }
+        internal struct Span { public float s0, s1, y0, cap; }
 
-        /// <summary>Wall pieces along [u0, u1]: full height between gaps; below each window's sill; above each gap's head
-        /// (<see cref="Span.cap"/> &lt; 0 = up to the wall top).</summary>
-        static IEnumerable<Span> Spans(float u0, float u1, List<Gap> gaps)
+        /// <summary>
+        /// Wall pieces (<see cref="Span.cap"/> &lt; 0 = up to the wall top). The solid parts of a wall from <paramref name="u0"/> to <paramref name="u1"/> around its openings. Openings may
+        /// overlap (a door under a high vent): each stretch between opening edges is open wherever any opening covering it
+        /// is, and solid in between (it used to make the wall solid under the vent, right through the door).
+        /// </summary>
+        internal static IEnumerable<Span> Spans(float u0, float u1, List<Gap> gaps)
         {
-            float u = u0;
-            if (gaps != null)
+            if (gaps == null || gaps.Count == 0) { if (u1 > u0) yield return new Span { s0 = u0, s1 = u1, y0 = 0f, cap = -1f }; yield break; }
+            var edges = new List<float> { u0, u1 };
+            foreach (var gp in gaps)
             {
-                gaps.Sort((x, y) => x.c.CompareTo(y.c));
-                foreach (var gp in gaps)
-                {
-                    float g0 = Mathf.Max(u0, gp.c - gp.w / 2f), g1 = Mathf.Min(u1, gp.c + gp.w / 2f);
-                    if (g1 <= g0) continue;
-                    if (g0 > u) yield return new Span { s0 = u, s1 = g0, y0 = 0f, cap = -1f };
-                    if (gp.bottom > 0.01f) yield return new Span { s0 = g0, s1 = g1, y0 = 0f, cap = gp.bottom };
-                    yield return new Span { s0 = g0, s1 = g1, y0 = gp.top, cap = -1f };
-                    u = Mathf.Max(u, g1);
-                }
+                float g0 = Mathf.Max(u0, gp.c - gp.w / 2f), g1 = Mathf.Min(u1, gp.c + gp.w / 2f);
+                if (g1 > g0) { edges.Add(g0); edges.Add(g1); }
             }
-            if (u < u1) yield return new Span { s0 = u, s1 = u1, y0 = 0f, cap = -1f };
+            edges.Sort();
+            var open = new List<(float b, float t)>();
+            float runS0 = u0;
+            bool runOpen = false; // a stretch with no opening, waiting to be merged with the next plain one
+            for (int i = 0; i + 1 < edges.Count; i++)
+            {
+                float a = edges[i], c = edges[i + 1];
+                if (c - a < 0.0005f) continue;
+                float mid = (a + c) / 2f;
+                open.Clear();
+                foreach (var gp in gaps)
+                    if (mid > gp.c - gp.w / 2f && mid < gp.c + gp.w / 2f) open.Add((gp.bottom > 0.01f ? gp.bottom : 0f, gp.top));
+                if (open.Count == 0)
+                {
+                    if (!runOpen) { runS0 = a; runOpen = true; }
+                    continue;
+                }
+                if (runOpen) { yield return new Span { s0 = runS0, s1 = a, y0 = 0f, cap = -1f }; runOpen = false; }
+                open.Sort((x, y) => x.b.CompareTo(y.b));
+                float y0 = 0f;
+                foreach (var (b, t) in open)
+                {
+                    if (b > y0 + 0.001f) yield return new Span { s0 = a, s1 = c, y0 = y0, cap = b };
+                    y0 = Mathf.Max(y0, t);
+                }
+                yield return new Span { s0 = a, s1 = c, y0 = y0, cap = -1f };
+            }
+            if (runOpen) yield return new Span { s0 = runS0, s1 = u1, y0 = 0f, cap = -1f };
         }
 
         /// <summary>A thin frame (jambs, head, and a sill for windows) around a gap, spanning the wall from <paramref name="out0"/>

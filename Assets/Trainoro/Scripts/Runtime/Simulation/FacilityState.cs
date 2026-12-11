@@ -408,7 +408,7 @@ namespace Trainoro.Simulation
                 Happiness.ApplyRooms(ref b, Members, HasWorkingRoom(RoomType.Changing), RoomCapacity(RoomType.Changing), RoomRules, HallLockers);
                 Happiness.ApplyRoomBonuses(ref b, Members, HasWorkingRoom(RoomType.Cafe), Showers, RoomRules); // ROOM-006
             }
-            Happiness.ApplyItemBonuses(ref b, WorkingItems(RoomRole.LoungeSeat), WorkingItems(RoomRole.WaterCooler), CafeTv, RoomRules); // ROOM-007
+            Happiness.ApplyItemBonuses(ref b, WorkingItems(RoomRole.LoungeSeat), WorkingItems(RoomRole.WaterCooler), CafeTv, RoomRules, VenueTrophies); // ROOM-007, ROOM-001 step 6
             Happiness.ApplyManagerBoost(ref b, ManagerBoost, Rules); // CAM-003 / CAM-004
             return b;
         }
@@ -487,6 +487,13 @@ namespace Trainoro.Simulation
 
         /// <summary>Raised whenever level, members, layout or upgrade state changes.</summary>
         public event Action Changed;
+
+        /// <summary>ROOM-008: several changes that belong together are being made (a ready-made room): the undo history
+        /// waits until they are all done, so they become one step.</summary>
+        public bool Batching => _batch > 0;
+        int _batch;
+        public void BeginBatch() => _batch++;
+        public void EndBatch() { if (_batch > 0) _batch--; }
         /// <summary>Raised when a new level finishes construction (argument: new level).</summary>
         public event Action<int> LevelCompleted;
 
@@ -1004,6 +1011,41 @@ namespace Trainoro.Simulation
 
         /// <summary>Training-quality bonus share from the gym machines.</summary>
         public float GymBonus => Rooms == null ? 0f : Math.Min(RoomRules.gymMaxBonus, RoomCapacity(RoomType.Gym) * RoomRules.gymBonusPerMachine);
+
+        // ---------------------------------------------------------------- ROOM-001 step 6: tournament hall
+
+        /// <summary>A working tournament hall in this hall's rooms.</summary>
+        public bool HasTournamentHall => Rooms != null && HasWorkingRoom(RoomType.TournamentHall);
+
+        /// <summary>Spectator seats of the working tournament hall (its stands).</summary>
+        public int VenueSeats => HasTournamentHall ? RoomCapacity(RoomType.TournamentHall) : 0;
+
+        /// <summary>Home-match bonus: the venue's, plus officials with a scorer's table in it and an umpire chair on the hall floor.</summary>
+        public float VenueHomeBonus
+        {
+            get
+            {
+                if (!HasTournamentHall) return 0f;
+                float b = Math.Max(0f, RoomRules.venueHomeBonus);
+                bool scorer = false;
+                foreach (var lay in RoomLayouts) if (lay.UnitsIn(RoomType.TournamentHall, RoomRole.ScorerTable) > 0) scorer = true;
+                if (scorer && WorkingItems(RoomRole.UmpireChair) > 0) b += Math.Max(0f, RoomRules.venueOfficialsBonus);
+                return b;
+            }
+        }
+
+        /// <summary>A trophy cabinet in the working tournament hall (happiness).</summary>
+        public bool VenueTrophies
+        {
+            get
+            {
+                if (!HasTournamentHall) return false;
+                foreach (var lay in RoomLayouts)
+                    foreach (var r in lay.Rooms)
+                        if (r.Purpose == RoomType.TournamentHall && lay.Status(r).Works && r.Has(RoomRole.TrophyCabinet)) return true;
+                return false;
+            }
+        }
 
         /// <summary>League match bonus points from the physio beds.</summary>
         public float PhysioBonus => Rooms == null ? 0f : Math.Min(RoomRules.physioMaxBonus, RoomCapacity(RoomType.Physio) * RoomRules.physioBonusPerBed);

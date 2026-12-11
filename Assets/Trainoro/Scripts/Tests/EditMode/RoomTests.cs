@@ -867,7 +867,7 @@ namespace Trainoro.Tests
             return f.HallRooms.Find(room.Id);
         }
 
-        void Label(FacilityState f, Room room, RoomType purpose, EquipmentDefinition needs, ClubSimulation sim, int count = 1)
+        void Label(FacilityState f, Room room, RoomType purpose, EquipmentDefinition needs, ClubSimulation sim, int count = 1, bool works = true)
         {
             Assert.IsTrue(f.TrySetRoomPlate(room.Id, purpose, null, out string why), why);
             var s = f.HallRooms.Status(room);
@@ -878,7 +878,7 @@ namespace Trainoro.Tests
                 var spot = FreeSpot(f.HallRooms, room, needs);
                 Assert.IsTrue(f.TryPlaceRoomItem(room.Id, needs, spot.x, spot.y, spot.rot, sim.Ledger, out _, out why), why);
             }
-            Assert.IsTrue(f.HallRooms.Status(room).Works, string.Join("; ", f.HallRooms.Status(room).Problems));
+            if (works) Assert.IsTrue(f.HallRooms.Status(room).Works, string.Join("; ", f.HallRooms.Status(room).Problems));
         }
 
         [Test]
@@ -1175,6 +1175,226 @@ namespace Trainoro.Tests
 
             sim.AdvanceDay();
             Assert.GreaterOrEqual(sim.Ledger.Finance.LastDay.Get(FinanceCategory.Sponsors), Settings.scoreboardSponsorPerDay);
+        }
+
+        // ---------------------------------------------------------------- ROOM-001 step 6: tournament hall
+
+        /// <summary>A working tournament hall on the hall floor (sizes relaxed for the small test room).</summary>
+        Room TournamentHall(FacilityState f, ClubSimulation sim)
+        {
+            var def = Settings.Find(RoomType.TournamentHall);
+            def.minSide = 3; def.minArea = 9;
+            var room = ReachableHallRoom(f, sim);
+            Label(f, room, RoomType.TournamentHall, _data.CompTable, sim, 1, works: false);
+            var problems = string.Join("; ", f.HallRooms.Status(room).Problems);
+            StringAssert.Contains("4 more court barriers", problems);
+            StringAssert.Contains("Needs a spectator stand", problems);
+            for (int i = 0; i < 4; i++) PlaceIn(f, f.HallRooms, room, _data.CourtBarrier, sim);
+            Assert.IsFalse(f.HallRooms.Status(room).Works, "no stand yet");
+            PlaceIn(f, f.HallRooms, room, _data.Stand, sim);
+            Assert.IsTrue(f.HallRooms.Status(room).Works, string.Join("; ", f.HallRooms.Status(room).Problems));
+            return room;
+        }
+
+        [Test]
+        public void TournamentHall_NeedsTableBarriersAndStand_AndGivesSeatsAndHomeAdvantage()
+        {
+            var f = HallWithFloor(); // 3 tables
+            var sim = Sim(f);
+            Assert.IsFalse(RoomSettings.FitsHallFloor(_data.Stand), "tournament furniture isn't sold for the hall floor");
+            var room = TournamentHall(f, sim);
+            Assert.IsTrue(f.HasTournamentHall);
+            Assert.AreEqual(15, f.VenueSeats);
+            Assert.AreEqual(Settings.venueHomeBonus, f.VenueHomeBonus, 1e-4f);
+            sim.AdvanceDay();
+            Assert.IsTrue(sim.Club.HasVenue);
+            Assert.AreEqual(15, sim.Club.VenueSeats);
+
+            // Officials: a scorer's table in it and an umpire chair on the hall floor.
+            PlaceIn(f, f.HallRooms, room, _data.Scorer, sim);
+            Assert.AreEqual(Settings.venueHomeBonus, f.VenueHomeBonus, 1e-4f, "no umpire chair yet");
+            BuyOnFloor(f, _data.Umpire, sim);
+            Assert.AreEqual(Settings.venueHomeBonus + Settings.venueOfficialsBonus, f.VenueHomeBonus, 1e-4f);
+
+            // Trophy cabinet: members and visitors happier.
+            var before = f.EvaluateHappiness();
+            PlaceIn(f, f.HallRooms, room, _data.Trophies, sim);
+            var after = f.EvaluateHappiness();
+            Assert.AreEqual(Settings.trophyHappiness, after.trophyBonus, 1e-4f);
+            Assert.Greater(after.visitorTarget, before.visitorTarget - 1e-4f);
+        }
+
+        [Test]
+        public void TournamentHall_SellsTickets_HostsTournaments_AndKeepsItsReputation()
+        {
+            var f = HallWithFloor();
+            var sim = Sim(f, 500000);
+            TournamentHall(f, sim);
+            sim.LeagueEnabled = true;
+            int tickets = 0, homeWithCrowd = 0;
+            TournamentResult hosted = null;
+            sim.League.MatchPlayed += (m, money) => { if (m.HomeId == League.Us && m.Spectators > 0) homeWithCrowd++; };
+            sim.League.TournamentPlayed += (t, prize) => hosted = t;
+            for (int d = 0; d < 40; d++)
+            {
+                sim.AdvanceDay();
+                tickets += sim.Ledger.Finance.LastDay.Get(FinanceCategory.Tickets);
+            }
+            Assert.Greater(homeWithCrowd, 0, "home matches in front of spectators");
+            Assert.IsNotNull(hosted, "a tournament was played");
+            Assert.IsTrue(hosted.Hosted);
+            Assert.GreaterOrEqual(hosted.HostingIncome, sim.League.Settings.hostingFee[0]);
+            Assert.Greater(tickets, hosted.HostingIncome, "match tickets on top of the hosted tournament");
+            Assert.LessOrEqual(sim.League.Spectators(sim.Club, 1f), 15, "never more spectators than seats");
+            Assert.GreaterOrEqual(sim.League.SeasonVenuePoints, sim.League.Settings.hostReputation);
+
+            Assert.IsTrue(SaveService.TryFromJson(SaveService.ToJson(sim.CreateSaveData()), out var data, out string error), error);
+            var copy = new ClubSimulation(0, _data.Find, new ClubSettings(), 5u);
+            copy.AddFacility(HallWithFloor());
+            copy.Restore(data);
+            copy.LeagueEnabled = true;
+            Assert.AreEqual(sim.League.SeasonVenuePoints, copy.League.SeasonVenuePoints, 1e-4f);
+        }
+
+        // ---------------------------------------------------------------- ROOM-008: ready-made rooms
+
+        /// <summary>A hall with an empty 20 × 20 m plot whose east edge is the hall's wall.</summary>
+        (FacilityState f, ClubSimulation sim) OpenPlot(int money = 500000)
+        {
+            var f = _data.Facility(3, 20, 3);
+            f.AttachRooms(new RoomLayout(new RoomPlot { width = 20, depth = 20, hallY0 = 0, hallY1 = 20, doorY0 = 8, doorY1 = 10, streetSide = PlotSide.West }, Settings));
+            return (f, Sim(f, money));
+        }
+
+        [Test]
+        public void ReadyMadeRooms_EachBuildsInOneGo_AndWorksAfterConstruction()
+        {
+            foreach (var t in Settings.Templates)
+                foreach (int rot in new[] { 0, 1 })
+                {
+                    var (f, sim) = OpenPlot();
+                    int w = t.WidthFor(rot), y = System.Math.Min(8, 20 - t.DepthFor(rot)); // the hall floor in front is free there
+                    int money = sim.Ledger.Money;
+                    var plan = RoomTemplates.Plan(f, f.Rooms, t, 20 - w, y, rot, sim.Ledger);
+                    Assert.IsTrue(plan.Ok, $"{t.id} r{rot}: {plan.Reason}");
+                    Assert.IsTrue(RoomTemplates.TryBuild(f, f.Rooms, t, 20 - w, y, rot, sim.Ledger, _data.Find, out var room, out bool wayIn, out string why), $"{t.id} r{rot}: {why}");
+                    Assert.IsTrue(wayIn, $"{t.id} r{rot}: a hall door on the hall side");
+                    Assert.AreEqual(t.purpose, room.Purpose, t.id);
+                    Assert.LessOrEqual(money - sim.Ledger.Money, plan.Cost, $"{t.id}: never more than the shown price");
+                    Finish(sim, room);
+                    var s = f.Rooms.Status(room);
+                    if (t.purpose == RoomType.Room) Assert.IsTrue(s.Reached, $"{t.id} r{rot}: reached");
+                    else Assert.IsTrue(s.Works, $"{t.id} r{rot}: {string.Join("; ", s.Problems)}");
+                    if (t.purpose == RoomType.TournamentHall)
+                    {
+                        Assert.AreEqual(30, f.VenueSeats, "two stands");
+                        Assert.GreaterOrEqual(f.VenueHomeBonus, Settings.venueHomeBonus);
+                    }
+                }
+        }
+
+        /// <summary>A hall door under a high vent (the first hall's east wall): the door stays open floor to head, the vent
+        /// stays a hole, wall only between and around them (it used to leave a full-height strip in the doorway).</summary>
+        [Test]
+        public void HallWall_DoorUnderAVent_StaysOpen()
+        {
+            var gaps = new List<RoomsView.Gap>
+            {
+                new RoomsView.Gap { c = -6f, w = 0.9f, bottom = 4.72f, top = 5.28f, window = true }, // vent
+                new RoomsView.Gap { c = -6f, w = 1.8f, top = 2.56f },                                 // hall door
+            };
+            var spans = RoomsView.Spans(-7f, 7f, gaps).ToList();
+            bool Solid(float u, float y) => spans.Any(sp => u > sp.s0 && u < sp.s1 && y > sp.y0 && (sp.cap < 0f || y < sp.cap));
+            foreach (float u in new[] { -6.8f, -6.2f, -6f, -5.8f, -5.2f })
+            {
+                Assert.IsFalse(Solid(u, 1f), $"door open at {u}");
+                Assert.IsTrue(Solid(u, 3.5f), $"wall over the door at {u}");
+            }
+            Assert.IsFalse(Solid(-6f, 5f), "the vent stays a hole");
+            Assert.IsTrue(Solid(-6.7f, 5f), "wall beside the vent, over the door");
+            Assert.IsTrue(Solid(0f, 1f) && Solid(-6.95f, 1f), "plain wall elsewhere");
+            // One window alone: below the sill and above the head, as before.
+            var win = RoomsView.Spans(0f, 4f, new List<RoomsView.Gap> { new RoomsView.Gap { c = 2f, w = 1f, bottom = 1f, top = 2f, window = true } }).ToList();
+            Assert.AreEqual(4, win.Count, "left, under, over, right");
+        }
+
+        /// <summary>
+        /// People (radius 0.25 m) need aisles of 1 m: from the door's clear zone, every floor item of every ready-made room
+        /// can be walked up to over free 1 × 1 m spots (2 × 2 cells). The first tournament layout boxed its table in.
+        /// </summary>
+        [Test]
+        public void ReadyMadeRooms_LeaveOneMetreWalkways_FromTheDoorToEveryItem()
+        {
+            foreach (var t in Settings.Templates)
+                foreach (int rot in new[] { 0, 1 })
+                {
+                    if (t.items.Count == 0) continue;
+                    var (f, sim) = OpenPlot();
+                    int y0 = System.Math.Min(8, 20 - t.DepthFor(rot));
+                    Assert.IsTrue(RoomTemplates.TryBuild(f, f.Rooms, t, 20 - t.WidthFor(rot), y0, rot, sim.Ledger, _data.Find, out var room, out _, out string why), why);
+                    int want = t.items.Where(it => Settings.FindItem(it.id) != null).Sum(it => System.Math.Max(1, it.count));
+                    Assert.AreEqual(want, room.Furniture.Items.Count, $"{t.id} r{rot}: every item found a spot");
+                    int W = room.Furniture.Width, D = room.Furniture.Depth;
+                    var blocked = new bool[W, D];
+                    foreach (var i in room.Furniture.Items)
+                    {
+                        if (i.Definition.onWall) continue;
+                        for (int x = i.Rect.x; x < i.Rect.XMax; x++) for (int y = i.Rect.y; y < i.Rect.YMax; y++) blocked[x, y] = true;
+                    }
+                    bool Stand(int x, int y) => x >= 0 && y >= 0 && x + 1 < W && y + 1 < D && !blocked[x, y] && !blocked[x + 1, y] && !blocked[x, y + 1] && !blocked[x + 1, y + 1];
+                    var reached = new bool[W, D];
+                    var queue = new System.Collections.Generic.Queue<(int, int)>();
+                    foreach (var z in f.Rooms.ClearZones(room))
+                        for (int x = z.x - 1; x < z.XMax; x++) for (int y = z.y - 1; y < z.YMax; y++)
+                            if (Stand(x, y) && !reached[x, y]) { reached[x, y] = true; queue.Enqueue((x, y)); }
+                    Assert.Greater(queue.Count, 0, $"{t.id} r{rot}: room to stand inside the door");
+                    while (queue.Count > 0)
+                    {
+                        var (x, y) = queue.Dequeue();
+                        foreach (var (nx, ny) in new[] { (x + 1, y), (x - 1, y), (x, y + 1), (x, y - 1) })
+                            if (Stand(nx, ny) && !reached[nx, ny]) { reached[nx, ny] = true; queue.Enqueue((nx, ny)); }
+                    }
+                    foreach (var i in room.Furniture.Items)
+                    {
+                        if (i.Definition.onWall) continue;
+                        bool near = false;
+                        for (int x = i.Rect.x - 2; x <= i.Rect.XMax && !near; x++)
+                            for (int y = i.Rect.y - 2; y <= i.Rect.YMax && !near; y++)
+                                if (x >= 0 && y >= 0 && x < W && y < D && reached[x, y]) near = true;
+                        Assert.IsTrue(near, $"{t.id} r{rot}: {i.Definition.id} at {i.Rect.x},{i.Rect.y} can't be walked up to (room {W}×{D} cells; door zones "
+                            + string.Join(" ", f.Rooms.ClearZones(room).Select(z => $"{z.x},{z.y},{z.w}x{z.h}")) + "; items "
+                            + string.Join(" ", room.Furniture.Items.Select(o => $"{o.Definition.id}@{o.Rect.x},{o.Rect.y},{o.Rect.w}x{o.Rect.h}")) + ")");
+                    }
+                }
+        }
+
+        [Test]
+        public void ReadyMadeRoom_RefusesBlockedSpotsAndShortMoney_AndUndoesInOneStep()
+        {
+            var gym = Settings.FindTemplate("gym");
+            var (poor, poorSim) = OpenPlot(100);
+            Assert.IsFalse(RoomTemplates.Plan(poor, poor.Rooms, gym, 14, 2, 0, poorSim.Ledger).Ok, "too little money");
+            Assert.IsFalse(RoomTemplates.TryBuild(poor, poor.Rooms, gym, 14, 2, 0, poorSim.Ledger, _data.Find, out _, out _, out _));
+            Assert.AreEqual(0, poor.Rooms.Rooms.Count);
+            Assert.AreEqual(100, poorSim.Ledger.Money);
+
+            var (f, sim) = OpenPlot();
+            var history = new EditHistory();
+            history.Begin(f, sim.Ledger, _data.Find);
+            f.Changed += history.Flush; // like the UI, which reads the history on every change (Play Mode found it split)
+            int money = sim.Ledger.Money;
+            Assert.IsTrue(RoomTemplates.TryBuild(f, f.Rooms, gym, 14, 2, 0, sim.Ledger, _data.Find, out _, out _, out string why), why);
+            var again = RoomTemplates.Plan(f, f.Rooms, gym, 12, 3, 0, sim.Ledger);
+            Assert.IsFalse(again.Ok, "overlaps the new gym");
+            StringAssert.Contains("free floor", again.Reason);
+            Assert.AreEqual(1, f.Rooms.Rooms.Count);
+            history.Flush();
+            Assert.AreEqual(1, history.UndoCount, "one undo step");
+            Assert.IsTrue(history.Undo(out _, out why), why);
+            Assert.AreEqual(0, f.Rooms.Rooms.Count, "the whole room went");
+            Assert.AreEqual(money, sim.Ledger.Money, "all its money came back");
+            f.Changed -= history.Flush;
+            history.End();
         }
 
         [Test]

@@ -111,6 +111,11 @@ MonoBehaviour:
     maxLeaveRate: 0.15
     conversionHappiness: 70
     conversionRate: 0.1
+    managerChatHappiness: 0.5
+    managerCoachHappiness: 1
+    managerBoostMax: 4
+    managerBoostDecayPerDay: 0.1
+    managerCoachSeconds: 10
   maintenance:
     tableWearAtFullUse: 1
     idleWearShare: 0.25
@@ -121,6 +126,10 @@ MonoBehaviour:
     maxStaff: 5
     staffWagePerDay: 45
     staffRepairPerDay: 12
+    managerFixBelow: 95
+    managerFixPoints: 25
+    managerFixMaxPerDay: 50
+    managerFixSeconds: 3
   crowding:
     maxLimitFactor: 2.5
     courtTimeWeight: 0.2
@@ -293,6 +302,25 @@ MonoBehaviour:
       shell: 0
       requiredRole: 15
       capacityRole: 15
+    - type: 8
+      displayName: Tournament hall
+      description: Needs a competition table, at least 4 court barriers and a spectator
+        stand (stands give seats). Home league matches are played here in front of
+        paying spectators with a home advantage, and the club hosts the tournaments.
+      minSide: 8
+      minArea: 96
+      maxCount: 1
+      minHallLevel: 1
+      basePrice: 4000
+      pricePerM2: 60
+      upkeepPerM2: 0.3
+      m2PerBuildDay: 20
+      m2PerUnit: 0
+      unitName: seats
+      height: 5
+      shell: 0
+      requiredRole: 31
+      capacityRole: 26
     - type: 10
       displayName: Shower room
       description: 'Needs shower stalls (they also count in a changing room). Members
@@ -352,6 +380,10 @@ MonoBehaviour:
     scoreboardSponsorPerDay: 8
     scoreboardVisitorBoost: 0.03
     umpireVisitorBoost: 0.02
+    tournamentMinBarriers: 4
+    venueHomeBonus: 3
+    venueOfficialsBonus: 1
+    trophyHappiness: 1
     furniture:
     - {fileID: 11400000, guid: 93be01d7d13e99b51abc8a10656e72aa, type: 2}
     - {fileID: 11400000, guid: 52bcbd050c00c953785fe1a9e118d327, type: 2}
@@ -385,6 +417,12 @@ MonoBehaviour:
     - {fileID: 11400000, guid: 6b2e1fa626870a18ba5dcc130bc92319, type: 2}
     - {fileID: 11400000, guid: 3fecf46c7f6704048a6ecdcecdc49acb, type: 2}
     - {fileID: 11400000, guid: a58388f617cdf5e559dc5abd6cfd6f54, type: 2}
+    - {fileID: 11400000, guid: ab80d95b92fa235bf98af88c2fac825e, type: 2}
+    - {fileID: 11400000, guid: 138b9e9792a260948b12c8458ba9344e, type: 2}
+    - {fileID: 11400000, guid: a68d6d85bf2d9d13d82c4ecd8d6e1b68, type: 2}
+    - {fileID: 11400000, guid: 1a863e8b16941ee1bb7a14aa1e0f782c, type: 2}
+    - {fileID: 11400000, guid: 284b10b7e0481e929881e5212b0168bd, type: 2}
+    - {fileID: 11400000, guid: d6d44e10dd77d839998fc15e9269ba04, type: 2}
     floors:
     - name: Concrete
       pricePerM2: 0

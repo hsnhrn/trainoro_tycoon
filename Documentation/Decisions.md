@@ -668,3 +668,28 @@ _2026-11-30_ · **Context:** the capsule people (DR-014) are replaced by the MPF
 - **Trade-offs:**
   - A hall with no staff now loses its tables entirely after about 50 days of full use (1 point a day). Staff are needed, which is the intent of MAINT-001.
   - Old saves with tables already near 0 % (two of the user's site halls) have no places until staff repair them. With 5 staff, 6 tables at 0 % are back in about a week.
+
+## DR-059: Tournament hall: home matches with tickets, home advantage, hosted tournaments (ROOM-001 step 6)
+- **Date:** 2026-12-11 · **Status:** accepted (the user said "ok" to the proposal in `Feature_Rooms.md` → "Tournament hall").
+- **Decision:**
+  - A room purpose `TournamentHall`. It needs a competition table, at least 4 court barriers (`RoomSettings.tournamentMinBarriers`) and a spectator stand (15 seats each, the room's capacity). Minimum 8 × 12 m, one per hall, 5 m walls.
+  - Its furniture (stand, barrier, scorer's table, team bench, podium, competition table) only works in a tournament hall and is not sold for the hall floor.
+  - **Club-wide:** the hall with the most seats is the club's venue (`Club.SetVenue`, refreshed every day before the league plays).
+  - **Home matches:** +3 team strength (`venueHomeBonus`), +1 more with a scorer's table in it and an umpire chair on the hall floor (`venueOfficialsBonus`). Spectators = min(seats, division demand × (0.5 + reputation / 100)). They pay the division's ticket price (`LeagueSettings.ticketPrice` / `spectatorDemand`), booked as the new finance category `Tickets` (18).
+  - **Hosted tournaments:** with a venue, every club tournament is hosted. That books the division's fee (`hostingFee`) plus 2 days of tickets at 1.5 × the crowd.
+  - **Reputation:** +0.2 target points per home win and +1 per hosted tournament, added for the season (`League.SeasonVenuePoints`, saved as `venuePoints`, reset each season).
+  - **Trophy cabinet:** in a working tournament hall it adds +1 to the member and visitor targets (`trophyHappiness`).
+- **Trade-offs:** spectators and players are not yet shown on match days (later step). The per-division arrays live on `LeagueSettings`, so an existing settings asset picks up the code defaults.
+
+## DR-060: Ready-made rooms (ROOM-008)
+- **Date:** 2026-12-11 · **Status:** accepted (user approved the plan)
+- **Decision:** the player can place a whole furnished room in one go. Templates are code defaults on `RoomSettings.Templates` (`RoomTemplate.Defaults()`): tournament hall 8 × 12 m (hand-placed layout), gym 6 × 5, café 6 × 5, changing 5 × 4, showers 4 × 3, physio 4 × 4, office 4 × 3, storage 3 × 3, and empty 4 × 4 / 6 × 5 / 8 × 12 m.
+  - **Build:** `RoomTemplates.TryBuild` uses the normal rules and prices: walls (`PlanWalls` over the 4 sides), name plate, floor, a way in (a hall door on a side facing the hall or open hall floor, else a door to a reached room; a door blocked by hall equipment is refunded), then the furniture (hints turned with the room, else the nearest free spot).
+  - **All or nothing:** if any step fails, the layout and the money are put back.
+  - **Undo:** the build is one undo step (`FacilityState.BeginBatch/EndBatch`; the history doesn't flush mid-build).
+  - **Price:** the bar shows the real total (walls already standing cost nothing); the cards show a list price (4 new walls).
+  - **Reception:** not a template. It needs a street door on an outside wall, so it stays hand-built.
+  - **No door fits:** the room is still built and the toast says to add a door.
+- **UI:** "Ready-made rooms" cards in ROOMS → Walls; SHOP tab "Ready-made rooms" (rooms with a purpose) opens ROOMS with the outline on a free spot (a side on the hall first).
+- **Pictures:** rendered in the editor from the simulation's own layout into `Resources/RoomTemplates/` (loaded by id). No Codex work needed.
+- **Trade-offs:** one standard size per room type (draw walls for other shapes). The layouts are code defaults, not an asset.

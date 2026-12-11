@@ -196,7 +196,7 @@ namespace Trainoro
             int us = home ? m.HomeGames : m.AwayGames, them = home ? m.AwayGames : m.HomeGames;
             bool won = us > them;
             ClubAudio.Ui(won ? Sfx.UiConfirm : Sfx.UiBack);
-            Toast($"{(won ? "Won" : "Lost")} {us}–{them} {(home ? "vs" : "at")} {opp}{(money != 0 ? $"  {(money > 0 ? "+" : "−")}${Math.Abs(money):N0}" : "")}  ·  {League.Ordinal(lg.Position(League.Us))} place");
+            Toast($"{(won ? "Won" : "Lost")} {us}–{them} {(home ? "vs" : "at")} {opp}{(money != 0 ? $"  {(money > 0 ? "+" : "−")}${Math.Abs(money):N0}" : "")}  ·  {League.Ordinal(lg.Position(League.Us))} place{(m.Spectators > 0 ? $"  ·  {m.Spectators} spectators" : "")}");
             MarkDirty();
         }
 
@@ -213,6 +213,7 @@ namespace Trainoro
             if (t.WinnerClubId == League.Us) { ClubAudio.Ui(Sfx.UiGoal); Toast($"Tournament won by {t.WinnerName}!  +${prize:N0}"); }
             else if (t.RunnerUpClubId == League.Us) Toast($"Tournament: {t.RunnerUpName} reached the final  +${prize:N0}");
             else Toast($"Tournament won by {t.WinnerName} ({_sim.League.Rival(t.WinnerClubId)?.Name})");
+            if (t.Hosted) Toast($"Hosted in your tournament hall: {t.Spectators} spectators, +${t.HostingIncome:N0} tickets and fee"); // ROOM-001 step 6
             MarkDirty();
         }
 

@@ -135,7 +135,7 @@ namespace Trainoro.Simulation
         /// <summary>Turns the changes since the last call into an undo step (if the layout changed). Cheap when nothing did.</summary>
         public void Flush()
         {
-            if (!_dirty || _facility == null) return;
+            if (!_dirty || _facility == null || _facility.Batching) return; // ROOM-008: a ready-made room is one step
             _dirty = false;
             var now = _facility.CaptureLayout();
             if (!now.SameAs(_last))

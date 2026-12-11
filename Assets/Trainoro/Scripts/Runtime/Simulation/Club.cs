@@ -96,6 +96,19 @@ namespace Trainoro.Simulation
             _officeRecover = office ? officeRecover : 0f;
             _officeAwayFactor = office ? officeAwayFactor : 1f;
         }
+        /// <summary>ROOM-001 step 6: spectator seats of the club's best tournament hall (0 = none).</summary>
+        public int VenueSeats { get; private set; }
+        /// <summary>ROOM-001 step 6: home-match bonus of that tournament hall.</summary>
+        public float VenueHomeBonus { get; private set; }
+        /// <summary>ROOM-001 step 6: the club has a working tournament hall.</summary>
+        public bool HasVenue { get; private set; }
+
+        internal void SetVenue(bool has, int seats, float homeBonus)
+        {
+            HasVenue = has;
+            VenueSeats = has ? Math.Max(0, seats) : 0;
+            VenueHomeBonus = has ? Math.Max(0f, homeBonus) : 0f;
+        }
         public ReputationBreakdown LastReputation { get; private set; }
         public IReadOnlyList<Coach> Coaches => _coaches;
         public IReadOnlyList<ClubPlayer> Players => _players;

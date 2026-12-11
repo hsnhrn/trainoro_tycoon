@@ -396,7 +396,7 @@ namespace Trainoro
             string comfortTip = b.comfort >= 99.5f ? "well equipped" : "add benches / ball baskets";
             _factorLabels.text = "Space\nSeparators\nComfort\nMember fee value\nVisit price value\nCoaching (members)\nCourt time (waiting)"
                                  + (b.hasRooms ? "\nChanging room\nCafé\nShowers" : "")
-                                 + (b.loungeBonus + b.waterBonus + b.tvBonus > 0.05f ? "\nClub items" : "")
+                                 + (b.loungeBonus + b.waterBonus + b.tvBonus + b.trophyBonus > 0.05f ? "\nClub items" : "")
                                  + (b.managerBonus > 0.05f ? "\nManager" : "");
             _factorValues.text =
                 $"{Score(b.space)}  <size=16>{spaceTip}</size>\n" +
@@ -413,7 +413,7 @@ namespace Trainoro
                                                  : $"\n<color=#{Hex(Muted)}>+0</color>  <size=16>build one (EDIT HALL → ROOMS)</size>")
                                    + (b.showerBonus > 0.05f ? $"\n<color=#{Hex(Positive)}>+{b.showerBonus:0.#}</color>  <size=16>{b.showers} showers · {b.showersNeeded} wanted</size>"
                                                             : $"\n<color=#{Hex(Muted)}>+0</color>  <size=16>add showers (SHOP)</size>"))
-                + (b.loungeBonus + b.waterBonus + b.tvBonus > 0.05f ? $"\n<color=#{Hex(Positive)}>+{b.loungeBonus + b.waterBonus + b.tvBonus:0.#}</color>  <size=16>{ItemsTip(b)}</size>" : "")
+                + (b.loungeBonus + b.waterBonus + b.tvBonus + b.trophyBonus > 0.05f ? $"\n<color=#{Hex(Positive)}>+{b.loungeBonus + b.waterBonus + b.tvBonus + b.trophyBonus:0.#}</color>  <size=16>{ItemsTip(b)}</size>" : "")
                 + (b.managerBonus > 0.05f ? $"\n<color=#{Hex(Positive)}>+{b.managerBonus:0.#}</color>  <size=16>walk mode · fades</size>" : "");
             string crowd = F.AdmissionLimit > F.OptimalMembers ? $" <color=#{Hex(Warning)}>+{F.AdmissionLimit - F.OptimalMembers}</color>" : "";
             _admitValue.text = $"{F.AdmissionLimit}  <size=16><color=#{Hex(Muted)}>optimal {F.OptimalMembers}</color>{crowd}</size>";
@@ -442,6 +442,7 @@ namespace Trainoro
             if (b.loungeSofas > 0) parts.Add($"{b.loungeSofas} sofa{(b.loungeSofas == 1 ? "" : "s")}");
             if (b.waterCoolers > 0) parts.Add($"{b.waterCoolers} water cooler{(b.waterCoolers == 1 ? "" : "s")}");
             if (b.cafeTv) parts.Add("café TV");
+            if (b.trophyBonus > 0f) parts.Add("trophies");
             return string.Join(" · ", parts);
         }
 

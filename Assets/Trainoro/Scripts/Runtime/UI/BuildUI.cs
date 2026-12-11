@@ -66,6 +66,11 @@ namespace Trainoro
         Button _undoButton, _redoButton;
         int _undoKey = -1;
         readonly List<Card> _cards = new List<Card>();
+        /// <summary>ROOM-008: SHOP → Ready-made rooms (a tab after the equipment ones): one card per ready-made room.</summary>
+        readonly List<(RoomTemplate t, GameObject go, CanvasGroup group, TMP_Text price, TMP_Text stats, TMP_Text lockText)> _tplCards =
+            new List<(RoomTemplate, GameObject, CanvasGroup, TMP_Text, TMP_Text, TMP_Text)>();
+        bool _readyTab;
+        Image _readyTabImage;
         /// <summary>BUILD-004: one button per court add-on (shown for a selected table): buy it, or sell it when fitted.</summary>
         readonly List<(EquipmentDefinition def, GameObject go, Image img, TMP_Text label)> _addonButtons = new List<(EquipmentDefinition, GameObject, Image, TMP_Text)>();
         readonly List<Image> _tabImages = new List<Image>();
@@ -373,7 +378,31 @@ namespace Trainoro
         void SelectTab(EquipmentCategory cat)
         {
             _tab = cat;
+            _readyTab = false;
             RefreshCards();
+        }
+
+        void SelectReadyTab()
+        {
+            _readyTab = true;
+            RefreshCards();
+        }
+
+        /// <summary>ROOM-008: a ready-made room from the shop: ROOMS opens with its outline on a free spot, Build buys it.</summary>
+        void PickTemplate(RoomTemplate t)
+        {
+            if (_roomsUi == null || !_roomsUi.Available) return;
+            string why = RoomsUI.TemplateLock(_hall.State, t);
+            if (why != null) { OnNotice(why); return; }
+            _shopOpen = false;
+            _returnTo = Session.None;
+            _returnRoom = _forRoom = 0;
+            _refreshing = true;
+            if (_build.IsActive) _build.SetActive(false);
+            _refreshing = false;
+            _session = Session.None;
+            ToggleRooms();
+            if (_session == Session.Rooms) _roomsUi.BeginTemplate(t.id);
         }
 
         // ---------------------------------------------------------------- Refresh
@@ -431,7 +460,7 @@ namespace Trainoro
             foreach (var c in _cards)
             {
                 var d = c.def;
-                bool visible = d.category == _tab;
+                bool visible = !_readyTab && d.category == _tab;
                 c.go.SetActive(visible);
                 if (!visible) continue;
                 int colour = Mathf.Max(0, c.colorIndex);
@@ -450,7 +479,26 @@ namespace Trainoro
                 c.lockText.text = can ? "" : reason;
             }
             for (int i = 0; i < Tabs.Length; i++)
-                _tabImages[i].color = Tabs[i].cat == _tab ? Accent : ButtonDark;
+                _tabImages[i].color = !_readyTab && Tabs[i].cat == _tab ? Accent : ButtonDark;
+            bool rooms = _roomsUi != null && _roomsUi.Available;
+            if (_readyTabImage != null)
+            {
+                _readyTabImage.gameObject.SetActive(rooms);
+                _readyTabImage.color = _readyTab ? Accent : ButtonDark;
+            }
+            foreach (var c in _tplCards)
+            {
+                bool visible = _readyTab && rooms;
+                c.go.SetActive(visible);
+                if (!visible) continue;
+                string why = RoomsUI.TemplateLock(f, c.t);
+                int price = RoomTemplates.ListPrice(c.t, rules);
+                bool can = why == null && _sim.Ledger.CanAfford(price);
+                c.group.alpha = can ? 1f : 0.55f;
+                c.price.text = $"~${price:N0}";
+                c.stats.text = $"{c.t.width}×{c.t.depth} m · " + RoomsUI.TemplateContents(rules, c.t, rules.Find(c.t.purpose));
+                c.lockText.text = why ?? (can ? "" : $"Need ${price - _sim.Ledger.Money:N0} more");
+            }
         }
 
         static string CardStats(EquipmentDefinition d, FacilityState f)
@@ -712,9 +760,12 @@ namespace Trainoro
             {
                 var c = cat;
                 var t = Btn($"Tab_{label}", tabs.transform, label, 24, ButtonDark, () => SelectTab(c), out _);
-                Size(t.gameObject, 250, 70);
+                Size(t.gameObject, 228, 70);
                 _tabImages.Add(t.GetComponent<Image>());
             }
+            var ready = Btn("Tab_Ready-made rooms", tabs.transform, "Ready-made rooms", 24, ButtonDark, SelectReadyTab, out _);
+            Size(ready.gameObject, 260, 70);
+            _readyTabImage = ready.GetComponent<Image>();
 
             // Scrollable card grid
             var viewport = NewRect("Viewport", rt);
@@ -748,6 +799,43 @@ namespace Trainoro
                     for (int i = 0; i < d.colorOptions.Count; i++) _cards.Add(BuildCard(content, d, i));
                 else _cards.Add(BuildCard(content, d, -1));
             }
+            // ROOM-008: ready-made rooms with a purpose (the empty ones are in ROOMS → Walls).
+            if (roomRules != null)
+                foreach (var t in roomRules.Templates)
+                    if (t.purpose != RoomType.Room) _tplCards.Add(BuildTemplateCard(content, t));
+        }
+
+        (RoomTemplate, GameObject, CanvasGroup, TMP_Text, TMP_Text, TMP_Text) BuildTemplateCard(Transform parent, RoomTemplate t)
+        {
+            var bg = Img($"Card_template.{t.id}", parent, CardBg);
+            var go = bg.gameObject;
+            var button = go.AddComponent<Button>();
+            button.targetGraphic = bg;
+            button.onClick.AddListener(() => { ClubAudio.Ui(Sfx.UiClick); PickTemplate(t); });
+            var group = go.AddComponent<CanvasGroup>();
+            var v = go.AddComponent<VerticalLayoutGroup>();
+            v.padding = new RectOffset(14, 14, 14, 14);
+            v.spacing = 6;
+            v.childControlWidth = v.childControlHeight = true;
+            v.childForceExpandWidth = true; v.childForceExpandHeight = false;
+            var iconBg = Img("IconBg", go.transform, new Color(0.26f, 0.29f, 0.36f));
+            iconBg.gameObject.AddComponent<LayoutElement>().preferredHeight = 200;
+            iconBg.raycastTarget = false;
+            var icon = Img("Icon", iconBg.transform, Color.white);
+            var irt = icon.rectTransform;
+            irt.anchorMin = Vector2.zero; irt.anchorMax = Vector2.one; irt.offsetMin = new Vector2(6, 6); irt.offsetMax = new Vector2(-6, -6);
+            icon.preserveAspect = true;
+            icon.raycastTarget = false;
+            var sprite = RoomsUI.TemplateIcon(t);
+            if (sprite != null) icon.sprite = sprite;
+            else icon.color = new Color(1, 1, 1, 0.08f);
+            var name = Txt("Name", go.transform, 26, TextAnchor.MiddleLeft, FontStyle.Bold, Color.white);
+            name.text = t.displayName;
+            var price = Txt("Price", go.transform, 28, TextAnchor.MiddleLeft, FontStyle.Bold, Gold);
+            var stats = Txt("Stats", go.transform, 18, TextAnchor.UpperLeft, FontStyle.Normal, Muted);
+            var lockText = Txt("Lock", go.transform, 18, TextAnchor.UpperLeft, FontStyle.Bold, Negative);
+            foreach (var x in new[] { name, price, stats, lockText }) x.raycastTarget = false;
+            return (t, go, group, price, stats, lockText);
         }
 
         Card BuildCard(Transform parent, EquipmentDefinition d, int colorIndex)

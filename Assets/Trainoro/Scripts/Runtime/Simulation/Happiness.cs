@@ -129,7 +129,7 @@ namespace Trainoro.Simulation
         /// <summary>ROOM-007: lounge sofas, water coolers and a café TV (counted sofas/coolers and their points).</summary>
         public int loungeSofas, waterCoolers;
         public bool cafeTv;
-        public float loungeBonus, waterBonus, tvBonus;
+        public float loungeBonus, waterBonus, tvBonus, trophyBonus;
         /// <summary>CAM-003 / CAM-004: the manager's boost from talking and coaching (points on both targets).</summary>
         public float managerBonus;
     }
@@ -330,15 +330,18 @@ namespace Trainoro.Simulation
         }
 
         /// <summary>ROOM-007: lounge sofas and water coolers add points each, up to their caps; a TV in a working café adds its points.</summary>
-        public static void ApplyItemBonuses(ref HappinessBreakdown b, int sofas, int coolers, bool cafeTv, RoomSettings r)
+        public static void ApplyItemBonuses(ref HappinessBreakdown b, int sofas, int coolers, bool cafeTv, RoomSettings r, bool trophies = false)
         {
+            // ROOM-001 step 6: a trophy cabinet in a working tournament hall (members and visitors).
+            b.trophyBonus = trophies ? Mathf.Max(0f, r.trophyHappiness) : 0f;
+            b.visitorTarget = Mathf.Clamp(b.visitorTarget + b.trophyBonus, 0f, 100f);
             b.loungeSofas = Math.Min(Math.Max(0, sofas), Math.Max(0, r.loungeMaxCounted));
             b.waterCoolers = Math.Min(Math.Max(0, coolers), Math.Max(0, r.waterMaxCounted));
             b.cafeTv = cafeTv;
             b.loungeBonus = b.loungeSofas * Mathf.Max(0f, r.loungeHappiness);
             b.waterBonus = b.waterCoolers * Mathf.Max(0f, r.waterHappiness);
             b.tvBonus = cafeTv ? Mathf.Max(0f, r.tvHappiness) : 0f;
-            b.memberTarget = Mathf.Clamp(b.memberTarget + b.loungeBonus + b.waterBonus + b.tvBonus, 0f, 100f);
+            b.memberTarget = Mathf.Clamp(b.memberTarget + b.loungeBonus + b.waterBonus + b.tvBonus + b.trophyBonus, 0f, 100f);
         }
 
         /// <summary>

@@ -63,6 +63,8 @@ namespace Trainoro.Simulation
     {
         public uint rngState;
         public int division, season, seasonStartDay, roundsPlayed, nextId = 1, tournamentPoints;
+        /// <summary>ROOM-001 step 6: reputation points this season from the tournament hall.</summary>
+        public float venuePoints;
         public List<int> ourForm = new List<int>();
         public List<int> lineup = new List<int>();
         public List<RivalSaveData> rivals = new List<RivalSaveData>();

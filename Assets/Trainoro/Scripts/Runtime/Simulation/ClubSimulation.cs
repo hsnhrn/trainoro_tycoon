@@ -57,6 +57,8 @@ namespace Trainoro.Simulation
         readonly Dictionary<string, FacilityState> _byId = new Dictionary<string, FacilityState>();
 
         readonly Func<string, EquipmentDefinition> _equipmentLookup;
+        /// <summary>Finds equipment by id (the catalogue), for restoring layouts (ROOM-008 ready-made rooms).</summary>
+        public Func<string, EquipmentDefinition> EquipmentLookup => _equipmentLookup;
         bool _started, _checkingGoals;
 
         /// <summary>Tutorial goals and their rewards. Off by default (tests); the game turns them on.</summary>
@@ -162,6 +164,11 @@ namespace Trainoro.Simulation
                 computers = Math.Max(computers, f.OfficeComputerFactor); // ROOM-007: the best-equipped office
             }
             Club.SetRoomEffects(physio, office != null, (office?.officeMoraleRecover ?? 0f) * computers, office?.officeAwayFactor ?? 1f);
+            // ROOM-001 step 6: the club plays at home in its best tournament hall (most seats).
+            FacilityState venue = null;
+            foreach (var f in _facilities)
+                if (f.HasTournamentHall && (venue == null || f.VenueSeats > venue.VenueSeats)) venue = f;
+            Club.SetVenue(venue != null, venue?.VenueSeats ?? 0, venue?.VenueHomeBonus ?? 0f);
             RefreshMarkets();
         }
 

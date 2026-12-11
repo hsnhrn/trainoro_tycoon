@@ -159,6 +159,16 @@ namespace Trainoro.Simulation
         [Tooltip("Visitors × (1 + this per umpire chair on the hall floor, at most one per table).")]
         public float umpireVisitorBoost = 0.02f;
 
+        [Header("Tournament hall (ROOM-001 step 6)")]
+        [Tooltip("Court barrier panels a tournament hall needs before it works.")]
+        public int tournamentMinBarriers = 4;
+        [Tooltip("League match bonus at home matches with a working tournament hall…")]
+        public float venueHomeBonus = 3f;
+        [Tooltip("…plus this with a scorer's table in it and an umpire chair on the hall floor.")]
+        public float venueOfficialsBonus = 1f;
+        [Tooltip("Member and visitor happiness points with a trophy cabinet in a working tournament hall.")]
+        public float trophyHappiness = 1f;
+
         [Header("Room items, floors, doors and windows (ROOM-002)")]
         [Tooltip("Furniture the player can put in rooms (EquipmentDefinitions of category Room).")]
         public List<EquipmentDefinition> furniture = new List<EquipmentDefinition>();
@@ -182,6 +192,16 @@ namespace Trainoro.Simulation
         [Tooltip("Closed spaces smaller than this (m²) are not rooms.")]
         public int minRoomArea = 2;
 
+        /// <summary>ROOM-008: the ready-made rooms (code defaults, not saved in the asset).</summary>
+        public List<RoomTemplate> Templates => _templates ?? (_templates = RoomTemplate.Defaults());
+        [NonSerialized] List<RoomTemplate> _templates;
+
+        public RoomTemplate FindTemplate(string id)
+        {
+            foreach (var t in Templates) if (t.id == id) return t;
+            return null;
+        }
+
         public EquipmentDefinition FindItem(string id)
         {
             if (furniture != null) foreach (var d in furniture) if (d != null && d.id == id) return d;
@@ -191,7 +211,8 @@ namespace Trainoro.Simulation
         /// <summary>ROOM-003: can this room item also stand on the hall floor (bought in the hall's shop)? Not the reception
         /// desk (it belongs to a reception) and nothing hung on a wall.</summary>
         public static bool FitsHallFloor(EquipmentDefinition d) =>
-            d != null && d.IsRoomItem && !d.onWall && d.roomRole != RoomRole.ReceptionDesk;
+            d != null && d.IsRoomItem && !d.onWall && d.roomRole != RoomRole.ReceptionDesk
+            && !(ItemWorks(d.roomRole, out var where, out _) && where == TournamentOnly); // tournament hall furniture stays in its room
 
         /// <summary>
         /// ROOM-007: where a club item has its effect. <paramref name="purposes"/> = the working rooms it counts in
@@ -199,7 +220,8 @@ namespace Trainoro.Simulation
         /// False for roles without an item effect of their own.
         /// </summary>
         static readonly RoomType[] CafeReception = { RoomType.Cafe, RoomType.Reception }, ReceptionOnly = { RoomType.Reception },
-            CafeOnly = { RoomType.Cafe }, OfficeOnly = { RoomType.Office }, NoRoom = new RoomType[0];
+            CafeOnly = { RoomType.Cafe }, OfficeOnly = { RoomType.Office }, NoRoom = new RoomType[0],
+            TournamentOnly = { RoomType.TournamentHall };
 
         public static bool ItemWorks(RoomRole role, out RoomType[] purposes, out bool hallFloor)
         {
@@ -215,6 +237,12 @@ namespace Trainoro.Simulation
                 case RoomRole.InfoScreen: purposes = ReceptionOnly; return true;
                 case RoomRole.Scoreboard:
                 case RoomRole.UmpireChair: purposes = NoRoom; hallFloor = true; return true;
+                case RoomRole.SpectatorStand:
+                case RoomRole.CourtBarrier:
+                case RoomRole.ScorerTable:
+                case RoomRole.TeamBench:
+                case RoomRole.WinnersPodium:
+                case RoomRole.CompetitionTable: purposes = TournamentOnly; return true;
                 default: return false;
             }
         }
@@ -330,6 +358,10 @@ namespace Trainoro.Simulation
                               requiredRole = RoomRole.OfficeDesk, capacityRole = RoomRole.OfficeDesk, unitName = "desks" },
             new RoomTypeDef { type = RoomType.Storage, displayName = "Storage", description = "Needs a storage shelf. Kit is stored properly: equipment wears 10 % slower.",
                               requiredRole = RoomRole.StorageShelf, capacityRole = RoomRole.StorageShelf, unitName = "shelves" },
+            // ROOM-001 step 6
+            new RoomTypeDef { type = RoomType.TournamentHall, displayName = "Tournament hall", description = "Needs a competition table, at least 4 court barriers and a spectator stand (stands give seats). Home league matches are played here in front of paying spectators with a home advantage, and the club hosts the tournaments.",
+                              minSide = 8, minArea = 96, maxCount = 1, basePrice = 4000, pricePerM2 = 60, upkeepPerM2 = 0.3f, m2PerBuildDay = 20f, height = 5f,
+                              requiredRole = RoomRole.CompetitionTable, capacityRole = RoomRole.SpectatorStand, unitName = "seats" },
             new RoomTypeDef { type = RoomType.Showers, displayName = "Shower room", description = "Needs shower stalls (they also count in a changing room). Members like a shower after playing: happier when there are enough.",
                               requiredRole = RoomRole.Shower, capacityRole = RoomRole.Shower, unitName = "showers" },
         };
