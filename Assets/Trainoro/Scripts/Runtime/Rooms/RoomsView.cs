@@ -212,6 +212,7 @@ namespace Trainoro
                 var hWindows = hallRooms.Windows();
                 var hOwner = Owners(hallRooms);
                 var full = Sides(); var stub = Sides();
+                var hallWallItems = Sides(); // KI-093: wall items on the hall's own outer walls, per side
                 var sideCentre = new Dictionary<PlotSide, (Vector3 sum, int n)>();
                 foreach (var room in hallRooms.Rooms)
                 {
@@ -226,11 +227,12 @@ namespace Trainoro
                     BuildSides(room, h, built, hp, hOwner, hDoors, hWindows, b.inside, b.closed, full, stub, sideCentre, b.colliders);
                     if (built)
                     {
-                        Furnish(hallRooms, room, rect, hDoors, b.inside, null, b.colliders, b.changing, b.foyer, root);
+                        Furnish(hallRooms, room, rect, hDoors, b.inside, null, b.colliders, b.changing, b.foyer, root, hallWallItems);
                         NamePlate(hallRooms, room, rect, hDoors, b.inside, b.inside, null, root);
                     }
                 }
                 LooseWalls(hallRooms, hOwner, hDoors, hWindows, b.inside, b.colliders);
+                HallWallItems(hp, hallWallItems, b.visual);
                 _origin = View.plotOrigin;
                 _hallPass = false;
                 _layout = null;
@@ -1000,25 +1002,50 @@ namespace Trainoro
         /// <summary>
         /// KI-090: how far the wall behind a wall item reaches into the room past the grid line (the item hangs on that face):
         /// a wall between two rooms is centred on the line (half a partition), a hall room's wall towards the hall floor
-        /// stands wholly inside the room (a partition); outer walls and the hall's own walls start at the line (0).
+        /// stands wholly inside the room (a partition); outer walls start at the line (0); the hall's own walls, seen from a
+        /// room on the hall floor, lie HallMargin beyond the grid's edge (negative: the item moves back to them, KI-093).
         /// </summary>
         float WallDepthInRoom(RoomLayout rooms, Room room, EquipmentDefinition def, PlacedItem item)
         {
             var plot = rooms.Plot;
-            float depth = 0f;
+            float depth = float.MinValue;
             foreach (var (x, y) in rooms.CellsBehind(room, def, item.X, item.Y, item.Rotation, out _))
             {
                 bool onPlot = x >= 0 && y >= 0 && x < plot.width && y < plot.depth;
-                float d = !onPlot ? 0f
+                // KI-093: in a room on the hall floor, the hall's own wall face lies HallMargin beyond the grid's edge.
+                float d = !onPlot ? (_hallPass ? -HallMargin : 0f)
                         : rooms.RoomAt(x, y) != null ? PartitionT / 2f
                         : _hallPass ? PartitionT : 0f;
                 depth = Mathf.Max(depth, d);
             }
-            return depth > 0f ? depth + 0.005f : 0f;
+            return depth == float.MinValue || depth == 0f ? 0f : depth + 0.005f;
+        }
+
+        /// <summary>
+        /// KI-093: wall items hung on the hall's own outer walls (from rooms on the hall floor) show only while the camera
+        /// is on the hall side of that wall, like the wall's inner face (<see cref="HallWallDetail"/>): when the façade
+        /// cutaway drops that wall they no longer float in the air.
+        /// </summary>
+        void HallWallItems(RoomPlot hp, Dictionary<PlotSide, RoomMeshes> items, Transform parent)
+        {
+            foreach (var kv in items)
+            {
+                if (kv.Value.IsEmpty) continue;
+                var side = kv.Key;
+                var holder = new GameObject("HallWallItems_" + side).transform;
+                holder.SetParent(parent, false);
+                var rs = Keep(kv.Value.Save(holder, "Items"));
+                if (rs.Count == 0) continue;
+                // A point on the wall's grid line (the hall's inner face lies a little further out, HallMargin).
+                float x = side == PlotSide.West ? _origin.x : side == PlotSide.East ? _origin.x + hp.width : _origin.x + hp.width / 2f;
+                float z = side == PlotSide.South ? _origin.y : side == PlotSide.North ? _origin.y + hp.depth : _origin.y + hp.depth / 2f;
+                holder.gameObject.AddComponent<HallWallDetail>().Init(rs.ToArray(),
+                    transform.TransformPoint(new Vector3(x, 0f, z)), transform.TransformDirection(Inward(side)));
+            }
         }
 
         void Furnish(RoomLayout rooms, Room room, Rect rect, List<RoomDoor> doors, RoomMeshes inside, Dictionary<PlotSide, RoomMeshes> full,
-                     Transform colliders, Transform changing, Transform foyer, Transform root)
+                     Transform colliders, Transform changing, Transform foyer, Transform root, Dictionary<PlotSide, RoomMeshes> hallWall = null)
         {
             var origin = _origin + new Vector2(room.Rect.x, room.Rect.y); // the room's own grid (not stretched to the hall's walls)
             bool works = rooms.Status(room).Works;
@@ -1043,6 +1070,16 @@ namespace Trainoro
                         var behind = rooms.CellsBehind(room, def, item.X, item.Y, item.Rotation, out var wallSide);
                         foreach (var back in behind)
                             if (rooms.IsOutside(back.x, back.y) && full.TryGetValue(wallSide, out var outer)) { meshes = outer; break; }
+                    }
+                    // KI-093: a room on the hall floor: a wall item whose wall is the hall's own outer wall (behind it lies
+                    // off the hall floor) goes with that wall.
+                    if (def.onWall && hallWall != null)
+                    {
+                        var p = rooms.Plot;
+                        var behind = rooms.CellsBehind(room, def, item.X, item.Y, item.Rotation, out var wallSide);
+                        foreach (var back in behind)
+                            if ((back.x < 0 || back.y < 0 || back.x >= p.width || back.y >= p.depth) && hallWall.TryGetValue(wallSide, out var hw))
+                            { meshes = hw; break; }
                     }
                     if (meshes.AddInstance(inst, transform)) { inst.SetActive(false); Destroy(inst); }
                     else { inst.name = $"{def.id}_{item.Id}"; inst.transform.SetParent(root, true); } // meshes not readable: keep it
