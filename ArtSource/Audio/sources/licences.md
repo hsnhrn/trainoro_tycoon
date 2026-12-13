@@ -88,3 +88,67 @@ TPDF dither to 48 kHz mono PCM16.
 | `review/AUD-003_checks.json` | original project work | CC0-1.0 | WAV metadata and PCM measurements, ffmpeg ebur128, checksums and event schedule |
 | `scripts/build_repair_sounds.py` | original project work | CC0-1.0 | Reproducible modal and shaped-noise synthesis, mix and QA |
 | `scripts/audio_common.py` | original project work (AUD-001 utilities) | CC0-1.0 | Shared synthesis, PCM I/O and ffmpeg ebur128 measurement |
+
+## AUD-004 provenance and licences
+
+All sounds are original synthesis dedicated under CC0-1.0. AUD-003's tool knocks
+and AUD-001's UI confirmation, cash and goal cues supplied loudness references.
+The new WAV files contain no reference PCM. Exports use mono 48 kHz PCM16.
+One-shots add short boundary fades and seeded TPDF dither. The mixer uses
+periodic synthesis and direct PCM16 quantization.
+
+| File (relative to ArtSource/Audio) | Source | Licence | Processing |
+|---|---|---|---|
+| `export/build_hammer_01.wav` | original synthesis | CC0-1.0 | Damp wood modes, bright nail contact and a short rebound |
+| `export/build_hammer_02.wav` | original synthesis | CC0-1.0 | Higher-pitched wood modes with shorter body decay, nail contact and rebound |
+| `export/build_hammer_03.wav` | original synthesis | CC0-1.0 | Lowest-pitched wood body, nail contact and rebound |
+| `export/build_hammer_04.wav` | original synthesis | CC0-1.0 | Mid-pitched wood body with a short nail tick and rebound |
+| `export/build_hammer_05.wav` | original synthesis | CC0-1.0 | Longer low-mid wood resonance, nail contact and rebound |
+| `export/build_hammer_06.wav` | original synthesis | CC0-1.0 | Highest-pitched wood body with a short bright nail contact |
+| `export/build_drill_01.wav` | original synthesis | CC0-1.0 | Short rotor and gearbox ramp, brushed-motor noise and trigger clicks |
+| `export/build_drill_02.wav` | original synthesis | CC0-1.0 | Faster loaded rotor, stronger torque variation and coast-down |
+| `export/build_drill_03.wav` | original synthesis | CC0-1.0 | Lower-speed rotor and longer loaded burst with coast-down |
+| `export/build_saw_01.wav` | original synthesis | CC0-1.0 | Four modulated tooth-on-wood strokes with quieter returns |
+| `export/build_saw_02.wav` | original synthesis | CC0-1.0 | Five coarser strokes with separate timing and timber friction |
+| `export/build_trowel_01.wav` | original synthesis | CC0-1.0 | Short wet mortar scrape with shaped lip and release |
+| `export/build_trowel_02.wav` | original synthesis | CC0-1.0 | Medium wet scrape with stronger aggregate texture |
+| `export/build_trowel_03.wav` | original synthesis | CC0-1.0 | Long wet scrape with pressure envelope and soft release |
+| `export/build_mixer_loop.wav` | original synthesis | CC0-1.0 | Periodic electric motor, gears, three drum turns and wrapped gravel impulses |
+| `export/build_done.wav` | original synthesis | CC0-1.0 | Two rising, damped chime notes matched to the existing UI cues |
+| `review/AUD-004_all.wav` | original synthesis (16 AUD-004 exports) | CC0-1.0 | Sample-exact concatenation in handoff order with 0.5 s digital silence between clips |
+| `review/AUD-004_site_demo.wav` | original synthesis (AUD-004 exports) | CC0-1.0 | 25 s site mix with a −8 dB mixer layer, hammer bursts, drill, saw and finishing cue |
+| `review/AUD-004_checks.json` | original project work | CC0-1.0 | PCM format, peak and loudness measurements, sample seam, checksums and cue schedules |
+| `scripts/build_construction_sounds.py` | original project work | CC0-1.0 | Seeded modal and noise synthesis, level calibration, preview assembly and verification |
+
+## AUD-005 provenance and licences
+
+All nineteen WAVs are original procedural synthesis dedicated under CC0-1.0.
+AUD-003's tool knocks and AUD-001's hall loop were used for level measurements.
+Their PCM was not included in the new WAVs. The exports are mono 48 kHz PCM16.
+One-shots use seeded dither and short boundary fades. Loops use periodic or
+wrapped synthesis and direct PCM16 quantization.
+
+| File (relative to ArtSource/Audio) | Source | Licence | Processing |
+|---|---|---|---|
+| `export/gym_bike_loop.wav` | original synthesis | CC0-1.0 | Periodic flywheel tones, shaped air noise and pedal-load modulation |
+| `export/gym_treadmill_loop.wav` | original synthesis | CC0-1.0 | Periodic motor harmonics, roller vibration and continuous belt friction |
+| `export/gym_row_01.wav` | original synthesis | CC0-1.0 | Faster chain pull, fan spin and return |
+| `export/gym_row_02.wav` | original synthesis | CC0-1.0 | Longer chain pull and return with different load and contact spacing |
+| `export/gym_weight_01.wav` | original synthesis | CC0-1.0 | Mid-pitched plate/body impact with two diminishing contacts |
+| `export/gym_weight_02.wav` | original synthesis | CC0-1.0 | Low, heavy plate impact with three diminishing contacts |
+| `export/gym_weight_03.wav` | original synthesis | CC0-1.0 | Brighter iron modes and shorter rubber contact |
+| `export/cafe_cup_01.wav` | original synthesis | CC0-1.0 | Mid-high ceramic tap and two saucer contacts |
+| `export/cafe_cup_02.wav` | original synthesis | CC0-1.0 | Lower ceramic modes and a stronger wooden-table transient |
+| `export/cafe_cup_03.wav` | original synthesis | CC0-1.0 | Bright small cup with two short contacts |
+| `export/cafe_coffee_machine.wav` | original synthesis | CC0-1.0 | Switch impact, loaded grinder, stop, valve and steam spray |
+| `export/shower_loop.wav` | original synthesis | CC0-1.0 | Continuous water noise with wrapped droplets and damped tile contacts |
+| `export/vending_drop.wav` | original synthesis | CC0-1.0 | Button, geared motor, hollow bottle impacts and a short slide |
+| `export/crowd_murmur_loop.wav` | original synthesis | CC0-1.0 | 32 independently timed nonlexical vowel and breath sources |
+| `export/crowd_applause_01.wav` | original synthesis | CC0-1.0 | Sixteen individualized clap patterns with short decay |
+| `export/crowd_applause_02.wav` | original synthesis | CC0-1.0 | Twenty-three individualized clappers with staggered entry and release |
+| `export/crowd_applause_03.wav` | original synthesis | CC0-1.0 | Twenty faster clappers with a longer fade |
+| `export/crowd_cheer_01.wav` | original synthesis | CC0-1.0 | Fifteen shaped vowel and breath sources plus sparse claps |
+| `export/crowd_cheer_02.wav` | original synthesis | CC0-1.0 | Twenty-one lower-register vowel and breath sources plus sparse claps |
+| `review/AUD-005/waveform_spectrogram.png` | original project work | CC0-1.0 | Waveforms, STFT views and measured levels from the nineteen exports |
+| `review/AUD-005/checks.json` | original project work | CC0-1.0 | PCM format, true peak, loudness, boundary measurements and SHA-256 |
+| `scripts/build_room_sounds.py` | original project work | CC0-1.0 | Reproducible modal, noise and formant synthesis with waveform/spectrogram QA |

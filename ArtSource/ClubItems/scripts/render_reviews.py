@@ -12,7 +12,7 @@ from mathutils import Vector
 
 sys.dont_write_bytecode=True
 sys.path.insert(0,str(Path(__file__).resolve().parent))
-from build_club_items import MODELS, ROOT, run_and_exit
+from build_club_items import MODELS, ROOT, mesh_children, run_and_exit
 
 
 def setup(scene):
@@ -61,7 +61,7 @@ def render():
 
     def shot(name,models,offset,w,h):
         bpy.context.view_layer.update()
-        points=[ob.matrix_world@v.co for root in models for ob in root.children for v in ob.data.vertices]
+        points=[ob.matrix_world@v.co for root in models for ob in mesh_children(root) for v in ob.data.vertices]
         axis=Vector(offset).normalized()
         rotation=(-axis).to_track_quat('-Z','Y')
         projected=[rotation.inverted()@p for p in points]
@@ -80,7 +80,7 @@ def render():
         for name,root in roots.items():
             root.location=(0,0,0)
             for other in roots.values():
-                for child in other.children:
+                for child in mesh_children(other):
                     child.hide_render=other!=root
             for suffix,axis in views.items():
                 stem=f'{name}_{suffix}'
@@ -92,15 +92,16 @@ def render():
     ground.hide_render=False
     roots['Treadmill'].rotation_euler.z=math.radians(-18)
     # Fit the single row orthographically at real relative scale from 5 m and 45 degrees down.
+    bpy.context.view_layer.update()
     x=0
     gap=.28
     for root in roots.values():
-        rotation=root.rotation_euler.to_matrix()
-        local=[rotation@v.co for ob in root.children for v in ob.data.vertices]
+        local=[ob.matrix_world@v.co-root.matrix_world.translation
+               for ob in mesh_children(root) for v in ob.data.vertices]
         left,right=min(v.x for v in local),max(v.x for v in local)
         root.location=(x-left,-(max(v.y for v in local)+min(v.y for v in local))/2,0)
         x+=right-left+gap
-        for ob in root.children:
+        for ob in mesh_children(root):
             ob.hide_render=False
     for root in roots.values():
         root.location.x-=(x-gap)/2

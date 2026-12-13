@@ -36,6 +36,12 @@ Status values: `Ready` · `In progress (Codex)` · `Done (Codex), awaiting Claud
 | [ART-011](ART-011_RepairProps.md) | Repair props: metal toolbox, combination spanner (held like the bat), warning cone (MAINT-002 / MAINT-004, replace code-built boxes) | Integrated 2026-12-10 |
 | [CHAR-007](CHAR-007_MaintenanceStaff.md) | Two maintenance workers in work clothes: work polo / shirt (orange mask) with reflective bands, work trousers with knee pads, boots, tool pouch; kneeling pose check | Integrated 2026-12-10 |
 | [ART-012](ART-012_TournamentHall.md) | Tournament hall furniture: modular 3-row spectator stand (15 seats + seats.json), court barrier panel, scorer's table with flip counter, team bench, trophy cabinet, winners' podium (ROOM-001 step 6) | Integrated 2026-12-11 (cabinet swap open) |
+| [ART-013](ART-013_ConstructionSite.md) | Construction site: stackable scaffold bay, site barrier, brick pallet, cement mixer (spinning drum), wheelbarrow, progress sign, hard hat, hammer + builder clips `TT_Build_Hammer` / `TT_Build_Plaster` (CON-001) | Reviewed 2026-12-11 |
+| [AUD-004](AUD-004_ConstructionSounds.md) | Construction sounds: hammer (6), drill (3), saw (2), trowel (3), cement mixer loop, "finished" cue (CON-001) | Reviewed 2026-12-11 |
+| [ANIM-002](ANIM-002_RallyStrokes.md) | Table tennis clips: backhand, smash, serve, ready stance, with contact frames and bat positions | Reviewed 2026-12-12 |
+| [ANIM-003](ANIM-003_RoomActivities.md) | People using the rooms: 10 clips (gym machines, café, desk, treatment bed, spectators) + use points in `room_anims.json` | Reviewed 2026-12-12 |
+| [AUD-005](AUD-005_RoomAndCrowdSounds.md) | Room and crowd sounds: gym, café, shower, vending, murmur, applause, cheers | Reviewed 2026-12-12 |
+| [ART-014](ART-014_MovingMachineParts.md) | Gym machines with separate moving parts (crank, rower seat / handle, bar, belt) + cup and dumbbell | Reviewed 2026-12-13 |
 
 ## Template
 ```markdown

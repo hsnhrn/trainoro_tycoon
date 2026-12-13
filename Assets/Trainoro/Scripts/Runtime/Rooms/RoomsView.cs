@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using TMPro;
 using Trainoro.Simulation;
+using Unity.AI.Navigation;
 using UnityEngine;
 using UnityEngine.Rendering;
 
@@ -225,11 +226,9 @@ namespace Trainoro
                     var rect = Rect.MinMaxRect(a.x, a.y, c.x, c.y);
                     FloorStrips(room, built, b.inside, 0.004f);
                     BuildSides(room, h, built, hp, hOwner, hDoors, hWindows, b.inside, b.closed, full, stub, sideCentre, b.colliders);
-                    if (built)
-                    {
-                        Furnish(hallRooms, room, rect, hDoors, b.inside, null, b.colliders, b.changing, b.foyer, root, hallWallItems);
-                        NamePlate(hallRooms, room, rect, hDoors, b.inside, b.inside, null, root);
-                    }
+                    // KI-097: furniture shows while the walls go up too (a ready-made room looked empty); wall items wait for the walls.
+                    Furnish(hallRooms, room, rect, hDoors, b.inside, null, b.colliders, b.changing, b.foyer, root, hallWallItems, built);
+                    if (built) NamePlate(hallRooms, room, rect, hDoors, b.inside, b.inside, null, root);
                 }
                 LooseWalls(hallRooms, hOwner, hDoors, hWindows, b.inside, b.colliders);
                 HallWallItems(hp, hallWallItems, b.visual);
@@ -326,9 +325,9 @@ namespace Trainoro
                             b.roofs.Quad(Roof, new Vector3(c0.x - w0, y, c0.y - s0), new Vector3(c1.x + e0, y, c0.y - s0),
                                          new Vector3(c1.x + e0, y, c1.y + n0), new Vector3(c0.x - w0, y, c1.y + n0), Vector3.up);
                         }
-                    Furnish(rooms, room, rect, doors, b.inside, full, b.colliders, b.changing, b.foyer, b.root);
                     NamePlate(rooms, room, rect, doors, b.inside, b.closed, b.closedTexts, b.root);
                 }
+                Furnish(rooms, room, rect, doors, b.inside, full, b.colliders, b.changing, b.foyer, b.root, null, built); // KI-097
                 index++;
             }
 
@@ -1006,6 +1005,8 @@ namespace Trainoro
             if (gp.bottom > 0.01f) Part(d0, d1, gp.bottom, gp.bottom + FrameW);
         }
 
+        const int NotWalkableArea = 1; // Unity's built-in "Not Walkable" NavMesh area
+
         static void Collider(Transform parent, Vector3 min, Vector3 max)
         {
             var go = new GameObject("Col_Wall");
@@ -1068,7 +1069,8 @@ namespace Trainoro
         }
 
         void Furnish(RoomLayout rooms, Room room, Rect rect, List<RoomDoor> doors, RoomMeshes inside, Dictionary<PlotSide, RoomMeshes> full,
-                     Transform colliders, Transform changing, Transform foyer, Transform root, Dictionary<PlotSide, RoomMeshes> hallWall = null)
+                     Transform colliders, Transform changing, Transform foyer, Transform root, Dictionary<PlotSide, RoomMeshes> hallWall = null,
+                     bool built = true)
         {
             var origin = _origin + new Vector2(room.Rect.x, room.Rect.y); // the room's own grid (not stretched to the hall's walls)
             bool works = rooms.Status(room).Works;
@@ -1076,6 +1078,7 @@ namespace Trainoro
             foreach (var item in room.Furniture.Items)
             {
                 var def = item.Definition;
+                if (!built && def.onWall) continue; // the walls are only a 1 m stub while they go up
                 var fp = def.FootprintFor(item.Rotation);
                 var c = new Vector3(origin.x + (item.X + fp.x / 2f) * cell, 0f, origin.y + (item.Y + fp.y / 2f) * cell);
                 var rot = Quaternion.Euler(0f, item.Rotation * 90f, 0f);
@@ -1114,6 +1117,11 @@ namespace Trainoro
                     go.transform.SetParent(colliders, false);
                     go.transform.localPosition = c + Vector3.up * 0.6f;
                     go.AddComponent<BoxCollider>().size = new Vector3(Mathf.Max(0.1f, fp.x * cell - 0.06f), 1.2f, Mathf.Max(0.1f, fp.y * cell - 0.06f));
+                    // KI-096: its top is not floor (the NavMesh made walkable islands on big items: the manager was put on the
+                    // competition table and couldn't get off).
+                    var mod = go.AddComponent<NavMeshModifier>();
+                    mod.overrideArea = true;
+                    mod.area = NotWalkableArea;
                 }
                 if (!works) continue;
 

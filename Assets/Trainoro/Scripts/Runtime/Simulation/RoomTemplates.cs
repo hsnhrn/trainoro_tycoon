@@ -72,6 +72,8 @@ namespace Trainoro.Simulation
         public int X, Y, Rotation;
         /// <summary>Estimated total: walls + floor + a door + the furniture the shop has.</summary>
         public int Cost;
+        /// <summary>A door will fit here (a hall door with free floor in front, or a door to a room people reach).</summary>
+        public bool WayIn;
     }
 
     /// <summary>ROOM-008: plans and builds ready-made rooms on a plot or the hall floor (plain C#, tested).</summary>
@@ -120,6 +122,7 @@ namespace Trainoro.Simulation
             p.Cost = p.Walls.Net + w * d * r.Floor(t.floor).pricePerM2 + Math.Max(r.doorPrice, r.hallDoorPrice) + FurniturePrice(t, r);
             if (ledger == null || !ledger.CanAfford(p.Cost)) { p.Reason = $"Need ${p.Cost - (ledger?.Money ?? 0):N0} more"; return p; }
             p.Ok = true;
+            p.WayIn = LikelyWayIn(zone, x, y, w, d);
             return p;
         }
 
@@ -223,6 +226,43 @@ namespace Trainoro.Simulation
         }
 
         static bool Overlap(GridRect a, GridRect b) => !b.IsEmpty && a.x < b.XMax && b.x < a.XMax && a.y < b.YMax && b.y < a.YMax;
+
+        /// <summary>
+        /// Before building: will the room at (x, y), w × d, get a way in? A hall-door spot facing the hall with free hall floor in
+        /// front (on a plot), or one onto open hall floor (a room on the hall floor), or a door spot onto a room people reach.
+        /// The same tests <see cref="PlaceDoor"/> makes, except the wall checks (the walls don't exist yet).
+        /// </summary>
+        public static bool LikelyWayIn(RoomLayout zone, int x, int y, int w, int d)
+        {
+            foreach (var kind in new[] { OpeningKind.HallDoor, OpeningKind.Door })
+            {
+                int len = RoomLayout.LengthOf(kind);
+                var spots = new List<(int x, int y, bool v, int ox, int oy)>();
+                for (int i = 0; i + len <= w; i++) { spots.Add((x + i, y, false, x + i, y - 1)); spots.Add((x + i, y + d, false, x + i, y + d)); }
+                for (int j = 0; j + len <= d; j++) { spots.Add((x, y + j, true, x - 1, y + j)); spots.Add((x + w, y + j, true, x + w, y + j)); }
+                foreach (var s in spots)
+                {
+                    if (kind == OpeningKind.HallDoor)
+                    {
+                        if (!FacesHall(zone, s.ox, s.oy, s.v, len)) continue;
+                        if (zone.HallSideFree == null || zone.HallSideFree(new RoomOpening(-1, kind, s.x, s.y, s.v, len, 0))) return true;
+                    }
+                    else
+                    {
+                        Room other = null;
+                        bool same = true;
+                        for (int k = 0; k < len && same; k++)
+                        {
+                            var r = zone.RoomAt(s.v ? s.ox : s.ox + k, s.v ? s.oy + k : s.oy);
+                            if (r == null || (other != null && r != other)) same = false;
+                            other = r;
+                        }
+                        if (same && other != null && zone.Status(other).Reached) return true;
+                    }
+                }
+            }
+            return false;
+        }
 
         /// <summary>A room at (x, y), w × d, would have a side on the hall (a plot) or the open hall floor: a hall door can go there.</summary>
         public static bool TouchesHall(RoomLayout zone, int x, int y, int w, int d)

@@ -70,7 +70,7 @@ namespace Trainoro
                             var p = RoomTemplates.Plan(f, z, t, x, y, r, _sim.Ledger);
                             if (!p.Ok && (p.Walls == null || !p.Walls.Ok)) continue; // money aside, does it fit?
                             if (!found) { found = true; zone = z; at = new Vector2Int(x, y); rot = r; }
-                            if (RoomTemplates.TouchesHall(z, x, y, w, d)) { zone = z; at = new Vector2Int(x, y); rot = r; return true; }
+                            if (p.WayIn || RoomTemplates.LikelyWayIn(z, x, y, w, d)) { zone = z; at = new Vector2Int(x, y); rot = r; return true; } // a door fits there
                         }
                 }
             return found;
@@ -140,7 +140,8 @@ namespace Trainoro
             if (p == null) return head;
             string cost = $"<color=#{Hex(Gold)}>{(p.Cost > 0 ? $"${p.Cost:N0}" : $"~${RoomTemplates.ListPrice(t, _hall.State.RoomRules):N0}")}</color>";
             string days = p.Walls != null && p.Walls.Days > 0 ? $" · walls {p.Walls.Days} day{(p.Walls.Days == 1 ? "" : "s")}" : "";
-            return p.Ok ? $"{head} · {cost}{days} · walls, door, floor, name plate and furniture\n<size=18>{how}</size>"
+            string noDoor = p.WayIn ? "" : $"\n<color=#{Hex(Warning)}>No door fits here (not next to the hall, or hall equipment in front): add one with Doors afterwards, or move it</color>";
+            return p.Ok ? $"{head} · {cost}{days} · walls, door, floor, name plate and furniture{noDoor}\n<size=18>{how}</size>"
                         : $"{head} · {cost}\n<color=#{Hex(Negative)}>{p.Reason}</color>  <size=18>{how}</size>";
         }
 

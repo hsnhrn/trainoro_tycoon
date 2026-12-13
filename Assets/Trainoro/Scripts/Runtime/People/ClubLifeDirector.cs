@@ -186,6 +186,8 @@ namespace Trainoro
         readonly List<Seat> _seats = new List<Seat>();
         Sprite[] _moodSprites;
         Vector3 _door;      // just inside the hall door (reachability checks)
+        /// <summary>A NavMesh point just inside the hall door: the floor everyone can reach.</summary>
+        public Vector3 HallDoorPoint => _door;
         Vector3 _entrance;  // where people appear and leave: the annex entrance (M6 ART-003), else the hall door
         float _nextSpawn, _nextRefresh, _nextSquadSpawn;
         readonly List<CoachWalker> _walkers = new List<CoachWalker>();

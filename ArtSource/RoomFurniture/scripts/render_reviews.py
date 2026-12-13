@@ -7,7 +7,7 @@ from mathutils import Vector
 
 sys.dont_write_bytecode=True
 sys.path.insert(0,str(Path(__file__).resolve().parent))
-from build_furniture import MODELS, ROOT, run_and_exit
+from build_furniture import HELD_PROPS, MODELS, ROOT, mesh_children, run_and_exit
 
 
 def render():
@@ -46,10 +46,15 @@ def render():
     mat.diffuse_color=(.36,.40,.42,1)
     ground.data.materials.append(mat)
     roots={n:bpy.data.objects[n] for n in MODELS}
+    for name in HELD_PROPS:
+        prop = bpy.data.objects.get(name)
+        if prop is not None:
+            for mesh in mesh_children(prop):
+                mesh.hide_render = True
 
     def shot(name,models,offset,w,h):
         bpy.context.view_layer.update()
-        points=[ob.matrix_world@v.co for r in models for ob in r.children for v in ob.data.vertices]
+        points=[ob.matrix_world@v.co for r in models for ob in mesh_children(r) for v in ob.data.vertices]
         axis=Vector(offset).normalized()
         rot=(-axis).to_track_quat('-Z','Y')
         projected=[rot.inverted()@p for p in points]
@@ -71,7 +76,7 @@ def render():
             continue
         r.location=(0,0,0)
         for n,other in roots.items():
-            for child in other.children:
+            for child in mesh_children(other):
                 child.hide_render=n!=name
         for suffix,axis in [('front',(0,-1,0)),('three_quarter',(.87,-1.45,.89)),('top',(0,0,1))]:
             if name=='ShowerStall' and suffix=='three_quarter':
@@ -85,11 +90,12 @@ def render():
     bpy.context.view_layer.update()
     x=0
     for name,r in roots.items():
-        local=[r.rotation_euler.to_matrix()@v.co for ob in r.children for v in ob.data.vertices]
+        local=[ob.matrix_world@v.co-r.matrix_world.translation
+               for ob in mesh_children(r) for v in ob.data.vertices]
         left,right=min(v.x for v in local),max(v.x for v in local)
         r.location=(x-left,-(max(v.y for v in local)+min(v.y for v in local))/2,0)
         x+=right-left+.36
-        for ob in r.children:
+        for ob in mesh_children(r):
             ob.hide_render=False
     for r in roots.values():
         r.location.x-=(x-.36)/2

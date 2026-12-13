@@ -1378,6 +1378,15 @@ namespace Trainoro.Tests
             Assert.AreEqual(0, poor.Rooms.Rooms.Count);
             Assert.AreEqual(100, poorSim.Ledger.Money);
 
+            // KI-097: the bar says beforehand when no door will fit (away from the hall, no reached room beside it).
+            var (open, openSim) = OpenPlot();
+            Assert.IsTrue(RoomTemplates.Plan(open, open.Rooms, gym, 14, 8, 0, openSim.Ledger).WayIn, "next to the hall: a hall door");
+            var far = RoomTemplates.Plan(open, open.Rooms, gym, 0, 8, 0, openSim.Ledger);
+            Assert.IsTrue(far.Ok, far.Reason);
+            Assert.IsFalse(far.WayIn, "nowhere near the hall: no way in");
+            Assert.IsTrue(RoomTemplates.TryBuild(open, open.Rooms, gym, 0, 8, 0, openSim.Ledger, _data.Find, out _, out bool farWay, out _));
+            Assert.IsFalse(farWay, "and indeed none was fitted");
+
             var (f, sim) = OpenPlot();
             var history = new EditHistory();
             history.Begin(f, sim.Ledger, _data.Find);

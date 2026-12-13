@@ -132,6 +132,13 @@ namespace Trainoro
             if (!NavMesh.SamplePosition(from, out var hit, 10f, NavMesh.AllAreas)
                 && !NavMesh.SamplePosition(director.transform.position, out hit, 30f, NavMesh.AllAreas))
                 return "There's no floor to walk on here";
+            // KI-096: never start on a patch cut off from the hall (it put the manager on a table top): the reachable
+            // point nearest to it instead.
+            var path = new NavMeshPath();
+            if (NavMesh.CalculatePath(director.HallDoorPoint, hit.position, NavMesh.AllAreas, path) && path.status == NavMeshPathStatus.PathPartial && path.corners.Length > 0)
+                hit.position = path.corners[path.corners.Length - 1];
+            else if (path.status == NavMeshPathStatus.PathInvalid && NavMesh.SamplePosition(director.HallDoorPoint, out var door, 2f, NavMesh.AllAreas))
+                hit = door;
             if (_manager == null) _manager = director.CreateManager(director.transform);
             if (_manager == null) return "Nobody can walk here yet";
             _yaw = _orbit != null ? _orbit.yaw : transform.eulerAngles.y;

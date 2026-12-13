@@ -10,6 +10,7 @@ from pathlib import Path
 import bpy
 import bmesh
 from mathutils import Matrix, Vector
+from bpy_extras.io_utils import axis_conversion
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.dont_write_bytecode = True
@@ -29,6 +30,27 @@ class Furniture(Build):
     def __init__(self, name):
         super().__init__(name)
         self.landmarks = {}
+        self.moving_parts = []
+
+    def part(self, name, pivot):
+        """Build a child in model coordinates, with its own rest pivot."""
+        child = type(self)(name)
+        child.landmarks = self.landmarks
+        self.moving_parts.append((child, Vector(pivot)))
+        return child
+
+    def finish(self, origin=(0, 0, 0)):
+        root = super().finish()
+        origin = Vector(origin)
+        root.location = origin
+        offset = Matrix.Translation(-origin)
+        for mesh in root.children:
+            mesh.data.transform(offset)
+        for builder, pivot in self.moving_parts:
+            part = builder.finish(pivot)
+            part.parent = root
+            part.location = pivot - origin
+        return root
 
     def pad(self, mat, x, y, z, width, depth, height, radius, tr=IDENTITY, mark=None):
         """Rounded rectangle with an eased top and bottom; z denotes top surface."""
@@ -63,11 +85,11 @@ class Furniture(Build):
         tr = Matrix.Translation((a+end)/2) @ axis.to_track_quat('Z','Y').to_matrix().to_4x4()
         self.cyl(mat,(0,0,0),radius,axis.length,n,r2=end_radius,tr=tr)
 
-    def vessel(self, mat, x, y, bottom, height, radius, n=12):
+    def vessel(self, mat, x, y, bottom, height, radius, n=12, base_ratio=.72):
         # A continuous closed section with a recessed open well and a rim.
         bm = self.bm(mat)
         rings = []
-        for r,z in [(.72*radius,bottom),(radius,bottom+height),
+        for r,z in [(base_ratio*radius,bottom),(radius,bottom+height),
                     (.83*radius,bottom+height),(.63*radius,bottom+height*.19)]:
             rings.append([bm.verts.new((x+r*math.cos(2*math.pi*i/n),
                                         y+r*math.sin(2*math.pi*i/n),z)) for i in range(n)])
@@ -77,6 +99,40 @@ class Furniture(Build):
                 j=(i+1)%n
                 bm.faces.new([a[i],a[j],b[j],b[i]])
         bm.faces.new(rings[-1])
+
+
+def mesh_children(root):
+    return [obj for obj in root.children_recursive if obj.type == 'MESH']
+
+
+def export_furniture(root, path):
+    kwargs = dict(preset='unity', objects=[root.name], out=str(path), no_anim=True)
+    if not any(obj.type == 'EMPTY' for obj in root.children):
+        return export_asset.run(**kwargs)
+
+    # Blender's FBX Apply Transform also transforms child empties recursively,
+    # which offsets nested pivots. Convert every node's local basis and every
+    # mesh once, then write the same Y-up FBX header without applying it again.
+    basis = axis_conversion(to_forward='-Z', to_up='Y').to_4x4()
+    inverse = basis.inverted()
+    transforms = {obj: obj.matrix_basis.copy() for obj in [root,*root.children_recursive]}
+    sources = {obj: obj.data for obj in mesh_children(root)}
+    copies = {}
+    try:
+        for obj, transform in transforms.items():
+            obj.matrix_basis = basis @ transform @ inverse
+        for obj, source in sources.items():
+            copies[obj] = source.copy()
+            copies[obj].transform(basis)
+            obj.data = copies[obj]
+        bpy.context.view_layer.update()
+        return export_asset.run(**kwargs, set=['use_space_transform=false','bake_space_transform=false'])
+    finally:
+        for obj, exported in copies.items():
+            obj.data = sources[obj]
+            bpy.data.meshes.remove(exported)
+        for obj, transform in transforms.items():
+            obj.matrix_basis = transform
 
 
 def cafe_counter(b):
@@ -148,12 +204,15 @@ def bike(b):
     b.tube(M,(0,-.39,.42),(0,-.66,.319),.073)
     b.tube(M,(0,-.89,.055),(0,-.668,.335),.037)
     b.tube(M,(0,-.66,.33),(0,-.764,1.066),.033)
-    b.tube(M,(-.119,-.405,.398),(.119,-.405,.398),.028)
+    crank = b.part('ExerciseBike_Crank', (0,-.405,.398))
+    crank.tube(M,(-.119,-.405,.398),(.119,-.405,.398),.028)
     for side in (-1,1):
         y=-.405+side*.117
         z=.398+side*.055
-        b.tube(M,(side*.114,-.405,.398),(side*.114,y,z),.015)
-        b.pad(R,side*.156,y,z+.016,.102,.091,.031,.013)
+        crank.tube(M,(side*.114,-.405,.398),(side*.114,y,z),.015)
+        pedal = crank.part('ExerciseBike_PedalL' if side > 0 else 'ExerciseBike_PedalR',
+                          (side*.156,y,z))
+        pedal.pad(R,side*.156,y,z+.016,.102,.091,.031,.013)
         b.tube(M,(side*.006,-.76,1.033),(side*.192,-.75,1.049),.016)
         b.tube(R,(side*.192,-.75,1.049),(side*.19,-.632,1.107),.022)
     tr=Matrix.Translation((0,-.765,1.088)) @ Matrix.Rotation(-.36,4,'X')
@@ -174,11 +233,22 @@ def bench(b):
         b.box(M,(x,-.158,1.059),(.069,.1,.041),bevel=.005)
         b.box(M,(x,-.193,1.085),(.063,.021,.062),bevel=.004)
     b.box(M,(0,-.112,.24),(.945,.063,.057),bevel=.005)
-    b.tube(M,(-.7,-.155,1.093),(.7,-.155,1.093),.017,n=16)
+    bar = b.part('WeightBench_Bar', (0,-.155,1.093))
+    bar.tube(M,(-.7,-.155,1.093),(.7,-.155,1.093),.017,n=16)
     for side in (-1,1):
         for x,r,thick in [(.547,.155,.037),(.598,.13,.04),(.644,.052,.024)]:
-            b.tube(R if x<.62 else M,(side*(x-thick/2),-.155,1.093),
+            bar.tube(R if x<.62 else M,(side*(x-thick/2),-.155,1.093),
                    (side*(x+thick/2),-.155,1.093),r,n=24)
+
+
+def cup(b):
+    b.vessel('CupTeal', 0, 0, -.0465, .093, .032, n=16, base_ratio=1)
+
+
+def dumbbell(b):
+    b.cyl('DumbbellSteel', (0,0,0), .013, .126, 16)
+    for sign in (-1,1):
+        b.cyl('DumbbellRubber', (0,0,sign*.077), .052, .039, 16)
 
 
 def gym_mat(b):
@@ -297,6 +367,20 @@ MODELS = {
     'ShowerStall': (shower,(.9,.9,2.1))}
 
 
+HELD_PROPS = {'Cup': (cup,150), 'Dumbbell': (dumbbell,200)}
+HELD_COLORS = dict(CupTeal=(.19,.62,.60,1), DumbbellRubber=(.056,.076,.085,1),
+                   DumbbellSteel=(.39,.45,.46,1))
+
+
+def held_materials():
+    for name, colour in HELD_COLORS.items():
+        if not bpy.data.materials.get(name):
+            mat = bpy.data.materials.new(name)
+            mat.diffuse_color = colour
+            mat.use_nodes = True
+            mat.node_tree.nodes.get('Principled BSDF').inputs['Base Color'].default_value = colour
+
+
 def materials():
     palette = dict(COLORS, CafeFabric=(.54,.199,.101,1), GymMat=(.038,.169,.181,1),
                    ShowerTile=(.69,.81,.80,1))
@@ -327,14 +411,16 @@ def main():
         b=Furniture(name)
         make(b)
         root=b.finish()
-        parts=list(root.children)
+        parts=mesh_children(root)
         result=qa_check.run(objects=[o.name for o in parts],profile='game')
-        pts=[v.co for o in parts for v in o.data.vertices]
+        bpy.context.view_layer.update()
+        pts=[o.matrix_world @ v.co for o in parts for v in o.data.vertices]
         lo,hi=[[round(fn(p[k] for p in pts),5) for k in range(3)] for fn in (min,max)]
         dims=[round(h-l,5) for l,h in zip(lo,hi)]
         tris=sum(len(o.data.polygons) for o in parts)
+        material_names=sorted({o.data.materials[0].name for o in parts})
         path=ROOT/'export'/f'{name}.fbx'
-        assert export_asset.run(preset='unity',objects=[name],out=str(path),no_anim=True)['ok']
+        assert export_furniture(root,path)['ok']
         if name=='CafeTable':
             for index in range(1,5):
                 seat=b.landmarks['chair_'+str(index)]
@@ -345,16 +431,27 @@ def main():
             a,c=b.landmarks['main_pad']['bounds_xyz']
             b.landmarks['front_edge_at_model_midpoint_x_depth_top']=[0,-a[1],c[2]]
         report[name]=dict(dimensions_m=dims,bounds_xyz=[lo,hi],triangles=tris,
-            materials=[o.data.materials[0].name for o in parts],fbx_bytes=path.stat().st_size,
+            materials=material_names,fbx_bytes=path.stat().st_size,
             landmarks_m=b.landmarks,qa_pass=result['pass'],errors=result['errors'],
             warnings=result['warnings'],boundary_edges=sum(o['boundary_edges'] for o in result['objects'].values()),
             nonmanifold_edges=sum(o['nonmanifold_edges'] for o in result['objects'].values()))
         print('CHECK',name,dims,tris,result['errors'],flush=True)
         report[name]['within_limits'] = (all(abs(d-g)<=.05001 for d,g in zip(dims,goal))
             and lo[2]>=0 and abs(lo[0]+hi[0])<.001 and abs(hi[1])<.003
-            and tris <= (1200 if name=='ShowerStall' else 2500) and len(parts)<=4)
+            and tris <= (1200 if name=='ShowerStall' else 2500)
+            and len(material_names)<=4)
         # Arrange only in the working scene; FBXs above each have an identity root.
         root.location=((i%3-1)*2.65,(1-i//3)*2.8,0)
+    held_materials()
+    for i, (name, (make, budget)) in enumerate(HELD_PROPS.items()):
+        builder = Furniture(name)
+        make(builder)
+        root = builder.finish()
+        parts = mesh_children(root)
+        result = qa_check.run(objects=[obj.name for obj in parts], profile='game')
+        assert result['pass'] and sum(len(obj.data.polygons) for obj in parts) <= budget, result
+        assert export_furniture(root,ROOT/'export'/f'{name}.fbx')['ok']
+        root.location=((i+1)*.2, -4.55, .08)
     bpy.context.preferences.filepaths.save_version=0
     bpy.ops.wm.save_as_mainfile(filepath=str(ROOT/'RoomFurniture.blend'))
     total=sum(item['triangles'] for item in report.values())

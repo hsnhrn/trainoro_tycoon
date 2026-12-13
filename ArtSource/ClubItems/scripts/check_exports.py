@@ -10,7 +10,7 @@ import bpy
 
 sys.dont_write_bytecode=True
 sys.path.insert(0,str(Path(__file__).resolve().parent))
-from build_club_items import ROOT, run_and_exit
+from build_club_items import ROOT, mesh_children, run_and_exit
 
 
 def verify():
@@ -31,11 +31,11 @@ def verify():
         root=bpy.data.objects.get(name)
         assert root and root.type=='EMPTY' and root.parent is None, name
         assert root.location.length<.0001, (name,list(root.location))
-        parts=list(root.children)
-        assert len(bpy.context.scene.objects)==1+len(parts), name
+        parts=mesh_children(root)
+        assert len(bpy.context.scene.objects)==1+len(root.children_recursive), name
         assert {o.name for o in parts}==set(item['children']), name
         assert all(o.type=='MESH' and len(o.data.materials)==1 and
-                   o.name==f'{name}_{o.data.materials[0].name}' for o in parts), name
+                   o.name==f'{o.parent.name}_{o.data.materials[0].name}' for o in parts), name
         bpy.context.view_layer.update()
         points=[o.matrix_world@v.co for o in parts for v in o.data.vertices]
         bounds=[[round(fn(p[i] for p in points),5) for i in range(3)] for fn in (min,max)]

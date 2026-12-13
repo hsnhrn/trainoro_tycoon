@@ -816,7 +816,7 @@ namespace Trainoro
                 var tp = TemplatePlanNow();
                 float w = _template.WidthFor(_tplRot), d = _template.DepthFor(_tplRot);
                 var c = _rooms.PlotToLocal(_tplAt.x + w / 2f, _tplAt.y + d / 2f);
-                _outline.ShowAt(_hall, c, w, d, tp != null && tp.Ok ? _build.ghostValid : _build.ghostInvalid, 0.22f);
+                _outline.ShowAt(_hall, c, w, d, tp == null || !tp.Ok ? _build.ghostInvalid : tp.WayIn || _build.ghostMedium == null ? _build.ghostValid : _build.ghostMedium, 0.22f);
             }
             else _outline.Hide();
             if (_selected != null && _mode == Mode.Browse && Layout.Find(_selected.Id) != null)

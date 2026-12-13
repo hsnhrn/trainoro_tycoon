@@ -16,7 +16,7 @@ from mathutils import Matrix, Vector
 ROOT = Path(__file__).resolve().parents[1]
 sys.dont_write_bytecode = True
 sys.path.insert(0, str(ROOT.parent / 'RoomFurniture/scripts'))
-from build_furniture import Furniture, COLORS, qa_check, export_asset, run_and_exit
+from build_furniture import Furniture, COLORS, export_furniture, mesh_children, qa_check, run_and_exit
 
 METAL, WOOD, RUBBER, WHITE = 'Metal', 'Wood', 'Rubber', 'White'
 FABRIC, SCREEN, GLASS = 'LoungeFabric', 'Screen', 'Glass'
@@ -93,10 +93,10 @@ class Item(Furniture):
                           for k in (0,2*math.pi/3,4*math.pi/3)])
         self.loft(mat, rings)
 
-    def finish(self):
+    def finish(self, origin=(0, 0, 0)):
         for bm in self.bms.values():
             bmesh.ops.recalc_face_normals(bm, faces=list(bm.faces))
-        return super().finish()
+        return super().finish(origin)
 
 
 def vending(b, drinks):
@@ -259,7 +259,20 @@ def treadmill(b):
     for d,length in ((.119,.238),(1.634,.170)):
         b.cushion(RUBBER,0,d,.082,.728,length,.082,.026)
     b.cushion(METAL,0,.864,.216,.773,1.627,.155,.066)
-    b.cushion(RUBBER,0,.857,.26,.515,1.514,.061,.027,mark='running_belt')
+    belt = b.part('Treadmill_Belt', (0,-.857,.26))
+    belt.cushion(RUBBER,0,.857,.26,.515,1.514,.061,.027,mark='running_belt')
+    bm = belt.bm(RUBBER)
+    bm.normal_update()
+    uv = bm.loops.layers.uv.verify()
+    for face in bm.faces:
+        if face.normal.z <= .1:
+            continue
+        # V increases toward the console. The running deck has one continuous
+        # projection across its top and upper bevel. Sidewalls keep stock UVs.
+        for loop in face.loops:
+            x, y, _ = loop.vert.co
+            loop[uv].uv = (x/.515+.5, (-y-.1)/1.514)
+        belt.explicit[face] = True
     for x in (-.324,.324):
         b.cushion(GYM,x,.862,.267,.123,1.506,.064,.023)
     b.cushion(METAL,0,1.687,.330,.762,.226,.195,.054)
@@ -284,8 +297,9 @@ def rower(b):
     b.beam(METAL,(-1.032,.275,.135),(-.934,.275,.332),.057,.069)
     b.cushion(METAL,-.329,.275,.360,1.360,.083,.070,.022)
     b.cushion(RUBBER,-.373,.275,.365,1.273,.055,.014,.017)
-    b.block(METAL,-.45,.275,.372,.177,.116,.061,.009)
-    b.cushion(FABRIC,-.45,.275,.439,.269,.306,.054,.053,mark='sliding_seat')
+    seat = b.part('Rower_Seat', (-.45,-.275,.412))
+    seat.block(METAL,-.45,.275,.372,.177,.116,.061,.009)
+    seat.cushion(FABRIC,-.45,.275,.439,.269,.306,.054,.053,mark='sliding_seat')
     b.beam(METAL,(.276,.275,.314),(.933,.275,.211),.117,.115)
     b.beam(METAL,(.999,.275,.124),(.849,.275,.339),.062,.062)
     b.bar(RUBBER,(.837,.164,.312),(.837,.386,.312),.263,28,mark='flywheel')
@@ -305,7 +319,8 @@ def rower(b):
     b.block(RUBBER,.480,.275,.561,.084,.144,.078,.013)
     b.block(SCREEN,.478,.275,.599,.057,.105,.009,.003)
     b.bar(METAL,(.698,.275,.493),(.675,.275,.482),.028)
-    b.bar(FABRIC,(.676,.108,.484),(.676,.442,.484),.020)
+    handle = b.part('Rower_Handle', (.676,-.275,.484))
+    handle.bar(FABRIC,(.676,.108,.484),(.676,.442,.484),.020)
     b.landmarks['seat_facing_blender_xyz']=[1,0,0]
     b.landmarks['rail_axis_blender_xyz']=[1,0,0]
 
@@ -482,22 +497,24 @@ def main():
         builder=Item(name)
         make(builder)
         root=builder.finish()
-        parts=list(root.children)
+        parts=mesh_children(root)
         # ART-007's projected UVs are retained. The materials use flat colours.
         result=qa_check.run(objects=[o.name for o in parts],profile='game')
-        points=[v.co for o in parts for v in o.data.vertices]
+        bpy.context.view_layer.update()
+        points=[o.matrix_world @ v.co for o in parts for v in o.data.vertices]
         lo,hi=[[round(fn(p[k] for p in points),5) for k in range(3)] for fn in (min,max)]
         dims=[round(h-l,5) for l,h in zip(lo,hi)]
         tris=sum(len(o.data.polygons) for o in parts)
         landmark_data=landmarks(builder,lo)
         budget=800 if name in SMALL else 2500
+        material_names=sorted({o.data.materials[0].name for o in parts})
         limits_ok=(all(abs(d-g)<=.05001 for d,g in zip(dims,goal)) and
                    abs(hi[1])<.001 and abs(lo[0]+hi[0])<.001 and lo[2]>=0 and
-                   (name in WALLS or close(lo[2],0)) and tris<=budget and len(parts)<=4)
+                   (name in WALLS or close(lo[2],0)) and tris<=budget and len(material_names)<=4)
         boundary=sum(o['boundary_edges'] for o in result['objects'].values())
         nonmanifold=sum(o['nonmanifold_edges'] for o in result['objects'].values())
         report[name]=dict(dimensions_m=dims,target_dimensions_m=goal,bounds_xyz=[lo,hi],
-            triangles=tris,triangle_budget=budget,materials=[o.data.materials[0].name for o in parts],
+            triangles=tris,triangle_budget=budget,materials=material_names,
             root=name,children=[o.name for o in parts],landmarks_m=landmark_data,
             within_limits=limits_ok,positions_pass=positions_ok(name,landmark_data),
             qa_pass=result['pass'],errors=result['errors'],warnings=result['warnings'],
@@ -505,7 +522,7 @@ def main():
         print('CHECK',name,dims,tris,len(parts),limits_ok,result['errors'],result['warnings'],flush=True)
         if not qa_only:
             path=ROOT/'export'/f'{name}.fbx'
-            assert export_asset.run(preset='unity',objects=[name],out=str(path),no_anim=True)['ok']
+            assert export_furniture(root,path)['ok']
             report[name]['fbx_bytes']=path.stat().st_size
         root.location=((i%5-2)*2.65,(1-i//5)*2.65,0)
 
