@@ -159,7 +159,7 @@ namespace Trainoro
             if (State == null) return;
 
             State.Changed += OnStateChanged;
-            State.Layout.ItemAdded += SpawnItem;
+            State.Layout.ItemAdded += SpawnNew;
             State.Layout.ItemMoved += PlaceItemView;
             State.Layout.ItemRemoved += DespawnItem;
             State.Layout.ItemRecolored += ApplyColor;
@@ -178,7 +178,7 @@ namespace Trainoro
         {
             if (State == null) return;
             State.Changed -= OnStateChanged;
-            State.Layout.ItemAdded -= SpawnItem;
+            State.Layout.ItemAdded -= SpawnNew;
             State.Layout.ItemMoved -= PlaceItemView;
             State.Layout.ItemRemoved -= DespawnItem;
             State.Layout.ItemRecolored -= ApplyColor;
@@ -230,6 +230,13 @@ namespace Trainoro
         public GameObject GetItemView(int itemId) => _itemViews.TryGetValue(itemId, out var go) ? go : null;
 
         // ---------------------------------------------------------------- Item views
+
+        /// <summary>CON-001: an item the player just placed pops up (loading a save doesn't).</summary>
+        void SpawnNew(PlacedItem item)
+        {
+            SpawnItem(item);
+            if (Application.isPlaying && _itemViews.TryGetValue(item.Id, out var go) && go != null) go.AddComponent<PlacePop>();
+        }
 
         void SpawnItem(PlacedItem item)
         {

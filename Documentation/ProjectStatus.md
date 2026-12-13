@@ -780,3 +780,7 @@ _Last updated: 2026-12-11 (KI-096 manager stuck on the tournament table; KI-094 
   - Not checked: sounds by ear, hall-floor rooms, the phone and its frame rate. People can walk through the scaffolding (no colliders).
   - Left: separate wall runs, hall upgrades, dust, equipment pop; drill, saw and mixer sounds are registered but not played.
   - Commit `8cb6cf1` fails `AudioTests` (sounds imported, not registered); fixed in the commit after it.
+- **CON-001 second part done (2026-12-13):** free-standing wall runs get their own site; a hall upgrade gets two-lift scaffolding, builders and a sign outside the hall; plaster chips fly at each hammer strike; a newly placed hall item pops up (`PlacePop`, not when loading).
+  - Checked: EditMode 358/358; Play Mode on a save copy (5 m wall, forced hall upgrade 3 → 1 → 0 days: signs count down, the site goes away), 0 errors.
+  - Not checked: the item pop by eye, sounds by ear, hall-floor rooms, the phone. Drill, saw and mixer sounds are still not played.
+- **Next:** ANIM-002 rally strokes, then room activities (ANIM-003 + ART-014 + AUD-005).

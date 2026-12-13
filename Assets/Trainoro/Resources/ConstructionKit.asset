@@ -25,3 +25,5 @@ MonoBehaviour:
   - {fileID: 6965677654360171425, guid: fa92f429131604feeae1bce60c5fbe88, type: 3}
   hammerClip: {fileID: 4156684049751526310, guid: 906636b0d2ead6c15852710dc564e33e, type: 3}
   plasterClip: {fileID: 3664729157559021744, guid: c172d73f893e0128297c04be0807d5af, type: 3}
+  chipMesh: {fileID: 10202, guid: 0000000000000000e000000000000000, type: 0}
+  chipMaterial: {fileID: 2100000, guid: ea374c8326a6c5635ba51be5148b6b96, type: 2}

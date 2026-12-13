@@ -80,7 +80,7 @@ namespace Trainoro
         const float OuterT = 0.25f, PartitionT = 0.12f, StubH = 1.2f;
         const float SillLedgeDepth = 0.145f, SillLedgeH = 0.04f; // KI-075: as the first hall's baked ledge
         const float StreetDoorTop = 2.5f, InnerDoorTop = 2.1f, WindowSill = 0.9f, WindowTop = 2.1f, OpeningInset = 0.1f, FrameW = 0.05f;
-        const float HallDoorW = 1.8f, HallDoorTop = 2.56f, BuildingWallH = 1f;
+        const float HallDoorW = 1.8f, HallDoorTop = 2.56f;
 
         readonly List<RoomLayout> _subscribed = new List<RoomLayout>();
         RoomLayout _layout; // the plot being built
@@ -136,6 +136,7 @@ namespace Trainoro
 
         void LateUpdate()
         {
+            HallSite();
             if (!_dirty) return;
             Rebuild();
         }
@@ -169,6 +170,7 @@ namespace Trainoro
         public void Rebuild()
         {
             _dirty = false;
+            if (_hallSite != null) { Destroy(_hallSite.gameObject); _hallSite = null; } // back next frame, clear of new rooms
             var old = transform.Find(RootName);
             if (old != null) { old.name = RootName + "_Old"; old.gameObject.SetActive(false); Destroy(old.gameObject); }
             FreeMeshes();
@@ -238,9 +240,9 @@ namespace Trainoro
                     // KI-097: furniture shows while the walls go up too (a ready-made room looked empty); wall items wait for the walls.
                     Furnish(hallRooms, room, rect, hDoors, b.inside, null, b.colliders, b.changing, b.foyer, root, hallWallItems, built);
                     if (built) NamePlate(hallRooms, room, rect, hDoors, b.inside, b.inside, null, root);
-                    else ConstructionSite.Add(root, room, rect, OtherRects(hallRooms, room), MarkDirty);
+                    else ConstructionSite.Add(root, () => room.DaysLeft, rect, OuterT, 2, 1, OtherRects(hallRooms, room), MarkDirty);
                 }
-                LooseWalls(hallRooms, hOwner, hDoors, hWindows, b.inside, b.colliders);
+                LooseWalls(hallRooms, hOwner, hDoors, hWindows, b.inside, b.colliders, root);
                 HallWallItems(hp, hallWallItems, b.visual);
                 _origin = View.plotOrigin;
                 _hallPass = false;
@@ -338,11 +340,11 @@ namespace Trainoro
                     NamePlate(rooms, room, rect, doors, b.inside, b.closed, b.closedTexts, b.root);
                 }
                 Furnish(rooms, room, rect, doors, b.inside, full, b.colliders, b.changing, b.foyer, b.root, null, built); // KI-097
-                if (!built) ConstructionSite.Add(b.root, room, rect, OtherRects(rooms, room), MarkDirty);
+                if (!built) ConstructionSite.Add(b.root, () => room.DaysLeft, rect, OuterT, 2, 1, OtherRects(rooms, room), MarkDirty);
                 index++;
             }
 
-            LooseWalls(rooms, owner, doors, windows, b.inside, b.colliders);
+            LooseWalls(rooms, owner, doors, windows, b.inside, b.colliders, b.root);
 
             var hallStub = Meshes();
             var hallDetail = new RoomMeshes(); // reveals and frames: hidden while the camera is outside this wall
@@ -709,8 +711,9 @@ namespace Trainoro
         }
 
         /// <summary>ROOM-004: walls that close no room (free-standing, or inside one room): a plain thin wall.</summary>
-        void LooseWalls(RoomLayout rooms, Room[,] owner, List<RoomDoor> doors, List<RoomDoor> windows, RoomMeshes inside, Transform colliders)
+        void LooseWalls(RoomLayout rooms, Room[,] owner, List<RoomDoor> doors, List<RoomDoor> windows, RoomMeshes inside, Transform colliders, Transform root)
         {
+            var building = new List<WallSegment>();
             var p = rooms.Plot;
             Room Cell(int x, int y) => x >= 0 && y >= 0 && x < p.width && y < p.depth ? owner[x, y] : null;
             var mat = _hallPass && hallWallMaterial != null ? hallWallMaterial : Wall;
@@ -719,7 +722,8 @@ namespace Trainoro
                 var a = w.Vertical ? Cell(w.X - 1, w.Y) : Cell(w.X, w.Y - 1);
                 var b = w.Vertical ? Cell(w.X, w.Y) : Cell(w.X, w.Y);
                 if (a != b) continue; // a room's wall: built with the room
-                float h = w.IsBuilt ? partitionHeight : BuildingWallH;
+                float h = w.IsBuilt ? partitionHeight : ConstructionSite.WallHeight(w.DaysLeft); // CON-001
+                if (!w.IsBuilt) building.Add(w);
                 var p0 = w.Vertical ? P(w.X, w.Y) : P(w.X, w.Y);
                 var p1 = w.Vertical ? P(w.X, w.Y + 1) : P(w.X + 1, w.Y);
                 var min = w.Vertical ? new Vector3(p0.x - PartitionT / 2f, 0f, p0.y) : new Vector3(p0.x, 0f, p0.y - PartitionT / 2f);
@@ -727,7 +731,54 @@ namespace Trainoro
                 inside.Box(a != null ? WallOf(a) : mat, min, max, true);
                 Collider(colliders, min, max);
             }
+            WallSites(building, root);
         }
+
+        /// <summary>CON-001: one building site per straight run of free-standing wall under construction.</summary>
+        void WallSites(List<WallSegment> building, Transform root)
+        {
+            building.Sort((a, b) => a.Vertical != b.Vertical ? a.Vertical.CompareTo(b.Vertical)
+                                  : a.Vertical ? (a.X != b.X ? a.X.CompareTo(b.X) : a.Y.CompareTo(b.Y))
+                                  : (a.Y != b.Y ? a.Y.CompareTo(b.Y) : a.X.CompareTo(b.X)));
+            for (int i = 0; i < building.Count;)
+            {
+                var first = building[i];
+                int n = 1;
+                while (i + n < building.Count)
+                {
+                    var next = building[i + n];
+                    if (next.Vertical != first.Vertical || next.DaysLeft != first.DaysLeft) break;
+                    if (first.Vertical ? next.X != first.X || next.Y != first.Y + n : next.Y != first.Y || next.X != first.X + n) break;
+                    n++;
+                }
+                var p0 = P(first.X, first.Y);
+                var p1 = first.Vertical ? P(first.X, first.Y + n) : P(first.X + n, first.Y);
+                ConstructionSite.Add(root, () => first.DaysLeft, Rect.MinMaxRect(p0.x, p0.y, p1.x, p1.y), PartitionT / 2f, 1, 1,
+                                     new List<Rect>(), MarkDirty);
+                i += n;
+            }
+        }
+
+        ConstructionSite _hallSite;
+
+        /// <summary>CON-001: scaffolding against the hall's outside while it is being upgraded.</summary>
+        void HallSite()
+        {
+            var state = View != null ? View.State : null;
+            if (state == null || !state.IsUpgrading || _hallSite != null) return;
+            var others = new List<Rect>();
+            foreach (var l in state.RoomLayouts)
+            {
+                if (l.Plot.inHall) continue;
+                var o = OriginOf(l);
+                foreach (var r in l.Rooms) others.Add(new Rect(o.x + r.Rect.x, o.y + r.Rect.y, r.Rect.XMax - r.Rect.x, r.Rect.YMax - r.Rect.y));
+            }
+            var size = new Vector2(View.gridSize.x, View.gridSize.y) * HallLayout.CellSize;
+            var rect = new Rect(HallOrigin - Vector2.one * HallMargin, size + Vector2.one * (2f * HallMargin));
+            _hallSite = ConstructionSite.Add(transform, () => state.UpgradeDaysLeft, rect, HallWallFace, 2, 2, others, null);
+        }
+
+        const float HallWallFace = 0.45f; // the hall's outer walls are about 0.4 m thick
 
         void Run(Room room, PlotSide side, float line, int u0, int u1, Beyond kind, Room other, float h, bool built, List<RoomDoor> doors, List<RoomDoor> windows,
                  RoomMeshes inside, RoomMeshes closed, Dictionary<PlotSide, RoomMeshes> full, Dictionary<PlotSide, RoomMeshes> stub,

@@ -9,41 +9,48 @@ using UnityEngine.Playables;
 namespace Trainoro
 {
     /// <summary>
-    /// CON-001: building work around one room that is under construction: scaffolding and builders outside its free sides,
-    /// a fenced corner with materials, a sign with the days left. Purely visual (no colliders). It lives under the rooms'
-    /// root, so the next rebuild removes it.
+    /// CON-001: building work around a room, a free-standing wall or the whole hall (upgrade): scaffolding and builders
+    /// outside its free sides, a fenced corner with materials, a sign with the days left. Purely visual (no colliders).
+    /// Room and wall sites live under the rooms' root, so the next rebuild removes them.
     /// </summary>
     public sealed class ConstructionSite : MonoBehaviour
     {
-        const float BayLength = 2f, BayDepth = 0.75f, WallGap = 0.32f; // clear of the outer wall and its collider
-        const float WallFace = 0.25f; // RoomsView.OuterT
-        const int MaxBuilders = 2, MaxSides = 2;
+        const float BayLength = 2f, BayDepth = 0.75f, Clearance = 0.07f; // between the wall's outer face and the scaffolding
+        const int MaxBuilders = 2, MaxBays = 5;
         static readonly float[] Strikes = { 0.68f, 1.28f, 2f }; // TT_Build_Hammer (ART-013)
         static ConstructionKit _kit;
 
-        Room _room;
+        Func<int> _daysLeft;
+        float _face; // rect edge → the wall's outer face
+        int _maxSides, _lifts;
+        float WallGap => _face + Clearance;
         Rect _rect;
         List<Rect> _others;
         Action _dayPassed;
         int _days;
         TextMeshPro _text;
         Transform _drum;
+        ParticleSystem _chips;
         readonly List<(PlayableGraph graph, AnimationClipPlayable clip, Transform body, bool hammer, double last)> _workers
             = new List<(PlayableGraph, AnimationClipPlayable, Transform, bool, double)>();
 
         /// <summary>The height of walls under construction: they rise as the last days count down.</summary>
         public static float WallHeight(int daysLeft) => daysLeft <= 1 ? 2.2f : daysLeft == 2 ? 1.6f : 1f;
 
-        /// <summary>Puts a site on <paramref name="room"/> (its rect in <paramref name="root"/>'s metres, x / z).</summary>
-        public static void Add(Transform root, Room room, Rect rect, List<Rect> others, Action dayPassed)
+        /// <summary>Puts a site on <paramref name="rect"/> (<paramref name="root"/>'s metres, x / z), whose walls stand out
+        /// <paramref name="face"/> m beyond it. <paramref name="dayPassed"/> is called when a day passes but work goes on.</summary>
+        public static ConstructionSite Add(Transform root, Func<int> daysLeft, Rect rect, float face, int maxSides, int lifts,
+                                           List<Rect> others, Action dayPassed)
         {
-            if (!Application.isPlaying) return;
+            if (!Application.isPlaying) return null;
             if (_kit == null) _kit = Resources.Load<ConstructionKit>(ConstructionKit.ResourcePath);
-            if (_kit == null) return;
+            if (_kit == null) return null;
             var go = new GameObject("ConstructionSite");
             go.transform.SetParent(root, false);
             var s = go.AddComponent<ConstructionSite>();
-            s._room = room; s._rect = rect; s._others = others; s._dayPassed = dayPassed; s._days = room.DaysLeft;
+            s._daysLeft = daysLeft; s._rect = rect; s._face = face; s._maxSides = maxSides; s._lifts = lifts;
+            s._others = others; s._dayPassed = dayPassed; s._days = daysLeft();
+            return s;
         }
 
         // A frame later: the old rooms' colliders are gone, the new ones are in place.
@@ -55,7 +62,7 @@ namespace Trainoro
             var order = _rect.width >= _rect.height ? new[] { 0, 1, 2, 3 } : new[] { 2, 3, 0, 1 };
             foreach (int side in order)
             {
-                if (sides >= MaxSides) break;
+                if (sides >= _maxSides) break;
                 if (Side(side)) sides++;
             }
         }
@@ -68,7 +75,7 @@ namespace Trainoro
             float length = alongX ? _rect.width : _rect.height;
             var mid = new Vector3(_rect.center.x, 0f, _rect.center.y) + n * ((alongX ? _rect.height : _rect.width) / 2f + WallGap);
             var turn = Quaternion.LookRotation(n);
-            int bays = Mathf.Max(1, Mathf.FloorToInt(length / BayLength));
+            int bays = Mathf.Clamp(Mathf.FloorToInt(length / BayLength), 1, MaxBays);
             var free = new List<Vector3>();
             for (int i = 0; i < bays; i++)
             {
@@ -78,9 +85,10 @@ namespace Trainoro
             if (free.Count == 0) return false;
 
             // The last free bay stays open for the builder at the wall; the others get scaffolding.
-            for (int i = 0; i < free.Count - 1; i++) Put(_kit.scaffold, free[i], turn);
+            for (int i = 0; i < free.Count - 1; i++)
+                for (int lift = 0; lift < _lifts; lift++) Put(_kit.scaffold, free[i] + Vector3.up * (lift * 2f), turn);
             var work = free[free.Count - 1];
-            if (_workers.Count < MaxBuilders) Builder(work + n * (0.5f + WallFace - WallGap), Quaternion.LookRotation(-n), _workers.Count);
+            if (_workers.Count < MaxBuilders) Builder(work + n * (0.5f - Clearance), Quaternion.LookRotation(-n), _workers.Count);
 
             // Once per site: materials and the sign in front of the first side with room for them.
             var yard = mid + n * (BayDepth + 1f);
@@ -125,7 +133,39 @@ namespace Trainoro
             _text.enableAutoSizing = true; _text.fontSizeMin = 0.3f; _text.fontSizeMax = 1.6f;
             _text.alignment = TextAlignmentOptions.Center;
             _text.color = new Color(0.1f, 0.1f, 0.1f);
-            _text.text = "BUILDING\n" + (_days == 1 ? "1 day left" : _days + " days left");
+            Write();
+        }
+
+        void Write()
+        {
+            if (_text != null) _text.text = "BUILDING\n" + (_days == 1 ? "1 day left" : _days + " days left");
+        }
+
+        /// <summary>A few chips and crumbs of plaster fly off the wall at each hammer strike.</summary>
+        void Chips(Vector3 at, Vector3 away)
+        {
+            if (_kit.chipMaterial == null || _kit.chipMesh == null) return;
+            if (_chips == null)
+            {
+                var go = new GameObject("Chips");
+                go.transform.SetParent(transform, false);
+                _chips = go.AddComponent<ParticleSystem>();
+                _chips.Stop(true, ParticleSystemStopBehavior.StopEmittingAndClear);
+                var main = _chips.main;
+                main.loop = false; main.playOnAwake = false; main.maxParticles = 24;
+                main.simulationSpace = ParticleSystemSimulationSpace.World;
+                main.startLifetime = new ParticleSystem.MinMaxCurve(0.35f, 0.6f);
+                main.startSpeed = new ParticleSystem.MinMaxCurve(0.6f, 1.6f);
+                main.startSize = new ParticleSystem.MinMaxCurve(0.012f, 0.035f);
+                main.gravityModifier = 1f;
+                var emission = _chips.emission; emission.enabled = false; // only Emit()
+                var shape = _chips.shape; shape.shapeType = ParticleSystemShapeType.Cone; shape.angle = 40f; shape.radius = 0.02f;
+                var r = go.GetComponent<ParticleSystemRenderer>();
+                r.renderMode = ParticleSystemRenderMode.Mesh; r.mesh = _kit.chipMesh; r.sharedMaterial = _kit.chipMaterial;
+                r.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
+            }
+            _chips.transform.SetPositionAndRotation(at, Quaternion.LookRotation(away));
+            _chips.Emit(6);
         }
 
         void Builder(Vector3 at, Quaternion turn, int index)
@@ -183,18 +223,27 @@ namespace Trainoro
                 double len = w.clip.GetAnimationClip().length, t = w.clip.GetTime() % len;
                 if (w.hammer)
                     foreach (float s in Strikes)
-                        if (w.last < s && t >= s) ClubAudio.Play(Sfx.BuildHammer, w.body.position + Vector3.up * 1.3f);
+                        if (w.last < s && t >= s)
+                        {
+                            ClubAudio.Play(Sfx.BuildHammer, w.body.position + Vector3.up * 1.3f);
+                            Chips(w.body.TransformPoint(0f, 1.33f, 0.48f), -w.body.forward); // off the wall, towards the builder
+                        }
                 if (!w.hammer && t < w.last) ClubAudio.Play(Sfx.BuildTrowel, w.body.position + Vector3.up * 1.3f);
                 w.last = t;
                 _workers[i] = w;
             }
-            if (_room.DaysLeft != _days && !_room.IsBuilt) { _days = _room.DaysLeft; _dayPassed?.Invoke(); } // the walls rise
+            int days = _daysLeft();
+            if (days == _days) return;
+            _days = days;
+            if (days <= 0) { Destroy(gameObject); return; }
+            Write();
+            _dayPassed?.Invoke(); // the walls rise
         }
 
         void OnDestroy()
         {
             foreach (var w in _workers) if (w.graph.IsValid()) w.graph.Destroy();
-            if (_room != null && _room.IsBuilt && gameObject.scene.isLoaded)
+            if (_daysLeft != null && _daysLeft() <= 0 && gameObject.scene.isLoaded)
                 ClubAudio.Play(Sfx.BuildDone, transform.TransformPoint(new Vector3(_rect.center.x, 1f, _rect.center.y)));
         }
     }

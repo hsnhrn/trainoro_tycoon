@@ -9,5 +9,7 @@ namespace Trainoro
         public GameObject scaffold, barrier, pallet, mixer, wheelbarrow, sign, hardHat, hammer;
         public GameObject[] builders = new GameObject[0];
         public AnimationClip hammerClip, plasterClip;
+        public Mesh chipMesh;
+        public Material chipMaterial;
     }
 }
