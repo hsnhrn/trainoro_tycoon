@@ -300,6 +300,94 @@ MonoBehaviour:
     maxVoices: 1
     minInterval: 0.3
     placeholderVariants: 1
+  - id: 20
+    enabled: 1
+    clips:
+    - {fileID: 8300000, guid: 51b8c446c5393fd1d97279b3ab9a0885, type: 3}
+    - {fileID: 8300000, guid: c95949851a48c79dc9bf55b557445c60, type: 3}
+    - {fileID: 8300000, guid: 449010af923c567c28b4a1338f740df1, type: 3}
+    - {fileID: 8300000, guid: f66296de06cccf406a5df55e271ad287, type: 3}
+    - {fileID: 8300000, guid: 64aa3dcd072eeae36a2f7452d01e4703, type: 3}
+    - {fileID: 8300000, guid: fdcf4b17bfd204837983a822209c165b, type: 3}
+    volume: 0.25
+    volumeJitter: 0.1
+    pitchJitter: 0.04
+    world: 1
+    refDistance: 8
+    rolloff: 1.6
+    maxVoices: 2
+    minInterval: 0.2
+    placeholderVariants: 6
+  - id: 21
+    enabled: 1
+    clips:
+    - {fileID: 8300000, guid: bf14bceef042e8554af458aadb405510, type: 3}
+    - {fileID: 8300000, guid: 5f95525b20dbfa19cbe31d11750a808b, type: 3}
+    - {fileID: 8300000, guid: 25cad77221246dbca85ae6358adb99ea, type: 3}
+    volume: 0.2
+    volumeJitter: 0.1
+    pitchJitter: 0.04
+    world: 1
+    refDistance: 8
+    rolloff: 1.6
+    maxVoices: 1
+    minInterval: 1
+    placeholderVariants: 3
+  - id: 22
+    enabled: 1
+    clips:
+    - {fileID: 8300000, guid: 3f0ffbdd427847d1ca065305b8655613, type: 3}
+    - {fileID: 8300000, guid: c300f7310d8eb8aadabc641504e1c8a4, type: 3}
+    volume: 0.2
+    volumeJitter: 0.1
+    pitchJitter: 0.04
+    world: 1
+    refDistance: 8
+    rolloff: 1.6
+    maxVoices: 1
+    minInterval: 1
+    placeholderVariants: 2
+  - id: 23
+    enabled: 1
+    clips:
+    - {fileID: 8300000, guid: dc98911a65831245c988f5339aeeb091, type: 3}
+    - {fileID: 8300000, guid: 4ab51347cfe3f8929b84b56edfc8360a, type: 3}
+    - {fileID: 8300000, guid: e2f017e52c2a95e00b93f72366f57ce8, type: 3}
+    volume: 0.25
+    volumeJitter: 0.1
+    pitchJitter: 0.04
+    world: 1
+    refDistance: 8
+    rolloff: 1.6
+    maxVoices: 1
+    minInterval: 0.5
+    placeholderVariants: 3
+  - id: 24
+    enabled: 1
+    clips:
+    - {fileID: 8300000, guid: 57985e3670f53fa5e889cc92ced6e529, type: 3}
+    volume: 0.2
+    volumeJitter: 0.1
+    pitchJitter: 0.04
+    world: 1
+    refDistance: 8
+    rolloff: 1.6
+    maxVoices: 1
+    minInterval: 0
+    placeholderVariants: 1
+  - id: 25
+    enabled: 1
+    clips:
+    - {fileID: 8300000, guid: 01de200ebaedb05ef8dee980ca546591, type: 3}
+    volume: 0.6
+    volumeJitter: 0.1
+    pitchJitter: 0.04
+    world: 1
+    refDistance: 25
+    rolloff: 1.4
+    maxVoices: 1
+    minInterval: 0.5
+    placeholderVariants: 1
   music:
   - {fileID: 8300000, guid: 2d92c068a7700b10893793eb221ec862, type: 3}
   - {fileID: 8300000, guid: 89e1921c01a53204fb641f5321435347, type: 3}

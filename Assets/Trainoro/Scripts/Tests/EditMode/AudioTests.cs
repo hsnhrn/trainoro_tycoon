@@ -164,6 +164,7 @@ namespace Trainoro.Tests
                 Assert.IsTrue(counts.ContainsKey(id), id.ToString());
             Assert.AreEqual(6, counts[Sfx.Tool], "AUD-003 ratchets");
             Assert.AreEqual(4, counts[Sfx.ToolKnock]);
+            Assert.AreEqual(6, counts[Sfx.BuildHammer], "AUD-004");
             Assert.AreEqual(6, counts[Sfx.BallBat]);
             Assert.AreEqual(8, counts[Sfx.Step]);
         }

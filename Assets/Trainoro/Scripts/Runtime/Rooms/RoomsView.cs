@@ -125,6 +125,15 @@ namespace Trainoro
 
         void MarkDirty() => _dirty = true;
 
+        /// <summary>CON-001: the other rooms' rects in the current pass's metres (a site keeps out of them).</summary>
+        List<Rect> OtherRects(RoomLayout rooms, Room room)
+        {
+            var list = new List<Rect>();
+            foreach (var o in rooms.Rooms)
+                if (o != room) list.Add(new Rect(_origin.x + o.Rect.x, _origin.y + o.Rect.y, o.Rect.XMax - o.Rect.x, o.Rect.YMax - o.Rect.y));
+            return list;
+        }
+
         void LateUpdate()
         {
             if (!_dirty) return;
@@ -218,7 +227,7 @@ namespace Trainoro
                 foreach (var room in hallRooms.Rooms)
                 {
                     bool built = room.IsBuilt;
-                    float h = built ? partitionHeight : BuildingWallH;
+                    float h = built ? partitionHeight : ConstructionSite.WallHeight(room.DaysLeft); // CON-001
                     var g = room.Rect;
                     // Furniture and plates use the room's own grid (not stretched to the hall's walls).
                     var a = _origin + new Vector2(g.x, g.y);
@@ -229,6 +238,7 @@ namespace Trainoro
                     // KI-097: furniture shows while the walls go up too (a ready-made room looked empty); wall items wait for the walls.
                     Furnish(hallRooms, room, rect, hDoors, b.inside, null, b.colliders, b.changing, b.foyer, root, hallWallItems, built);
                     if (built) NamePlate(hallRooms, room, rect, hDoors, b.inside, b.inside, null, root);
+                    else ConstructionSite.Add(root, room, rect, OtherRects(hallRooms, room), MarkDirty);
                 }
                 LooseWalls(hallRooms, hOwner, hDoors, hWindows, b.inside, b.colliders);
                 HallWallItems(hp, hallWallItems, b.visual);
@@ -300,7 +310,7 @@ namespace Trainoro
             {
                 var def = rooms.Settings.Find(room.Type);
                 bool built = room.IsBuilt;
-                float h = built ? (def != null ? def.height : 3.2f) : BuildingWallH;
+                float h = built ? (def != null ? def.height : 3.2f) : ConstructionSite.WallHeight(room.DaysLeft); // CON-001
                 var g = room.Rect;
                 var a = P(g.x, g.y);
                 var c = P(g.XMax, g.YMax);
@@ -328,6 +338,7 @@ namespace Trainoro
                     NamePlate(rooms, room, rect, doors, b.inside, b.closed, b.closedTexts, b.root);
                 }
                 Furnish(rooms, room, rect, doors, b.inside, full, b.colliders, b.changing, b.foyer, b.root, null, built); // KI-097
+                if (!built) ConstructionSite.Add(b.root, room, rect, OtherRects(rooms, room), MarkDirty);
                 index++;
             }
 

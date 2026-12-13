@@ -43,6 +43,12 @@ namespace Trainoro
                 case Sfx.ToolKnock: return "tool_knock_";
                 case Sfx.ToolboxDown: return "toolbox_down";
                 case Sfx.ToolboxUp: return "toolbox_up";
+                case Sfx.BuildHammer: return "build_hammer_"; // AUD-004
+                case Sfx.BuildDrill: return "build_drill_";
+                case Sfx.BuildSaw: return "build_saw_";
+                case Sfx.BuildTrowel: return "build_trowel_";
+                case Sfx.BuildMixer: return "build_mixer_loop";
+                case Sfx.BuildDone: return "build_done";
             }
             return null;
         }
@@ -131,6 +137,13 @@ namespace Trainoro
                 E(Sfx.ToolKnock, 0.45f, true, 25f, 1.6f, 2, 0.2f, 2),
                 E(Sfx.ToolboxDown, 0.5f, true, 25f, 1.6f, 1, 0.3f, 1),
                 E(Sfx.ToolboxUp, 0.5f, true, 25f, 1.6f, 1, 0.3f, 1),
+                // CON-001: quiet and close range, so a site doesn't fill the calm hall (DR-029).
+                E(Sfx.BuildHammer, 0.25f, true, 8f, 1.6f, 2, 0.2f, 6),
+                E(Sfx.BuildDrill, 0.2f, true, 8f, 1.6f, 1, 1f, 3),
+                E(Sfx.BuildSaw, 0.2f, true, 8f, 1.6f, 1, 1f, 2),
+                E(Sfx.BuildTrowel, 0.25f, true, 8f, 1.6f, 1, 0.5f, 3),
+                E(Sfx.BuildMixer, 0.2f, true, 8f, 1.6f, 1, 0f, 1),
+                E(Sfx.BuildDone, 0.6f, true, 25f, 1.4f, 1, 0.5f, 1),
             };
             foreach (var e in list) if (!e.world) { e.volumeJitter = 0f; e.pitchJitter = e.id == Sfx.UiClick ? 0.03f : 0f; }
             list.Find(e => e.id == Sfx.AmbHall).enabled = false; // DR-029: calm music instead of a room tone

@@ -775,3 +775,8 @@ _Last updated: 2026-12-11 (KI-096 manager stuck on the tournament table; KI-094 
 - **CON-001 next:** sounds into the SoundBank, clips into `People.controller`, then the construction site view (walls rising, scaffold, builders).
 - **Codex work (2026-12-12):** ANIM-002, ANIM-003 and AUD-005 reviewed and accepted (14 clips re-checked in Blender, 19 WAVs re-measured; nobody has listened to the sounds). Not copied into `Assets/` yet: Unity MCP was off. ART-014 (moving gym-machine parts, cup, dumbbell) reviewed and accepted 2026-12-13, also not in `Assets/` yet.
 - **Order:** CON-001 → rally strokes (ANIM-002) → room activities (ANIM-003 + ART-014 + AUD-005).
+- **CON-001 first part done (2026-12-13):** every room under construction gets a site (`ConstructionSite`): walls rise (1 / 1.6 / 2.2 m by days left), scaffolding on up to 2 free sides, up to 2 builders (hammer, plaster) in hard hats, mixer / wheelbarrow, pallet, barrier, sign with days left, hammer / trowel / finished sounds. Assets: Trainoro → Rooms → Build Construction Kit.
+  - Checked: EditMode 356/356, Play Mode on a save copy (gym on a plot), 0 errors.
+  - Not checked: sounds by ear, hall-floor rooms, the phone and its frame rate. People can walk through the scaffolding (no colliders).
+  - Left: separate wall runs, hall upgrades, dust, equipment pop; drill, saw and mixer sounds are registered but not played.
+  - Commit `8cb6cf1` fails `AudioTests` (sounds imported, not registered); fixed in the commit after it.

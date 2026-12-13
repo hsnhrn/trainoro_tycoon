@@ -60,6 +60,7 @@ namespace Trainoro
                     }
                     return Normalize(outS);
                 }
+                case Sfx.BuildHammer: case Sfx.BuildDrill: case Sfx.BuildSaw: case Sfx.BuildTrowel: case Sfx.BuildMixer: case Sfx.BuildDone:
                 case Sfx.ToolKnock: // AUD-003 fallback: a dull knock
                     return Partials(0.12f, rng, v, new[] { 180f, 620f }, new[] { 1f, 0.4f }, new[] { 0.04f, 0.015f }, 0.4f, 0.003f);
                 case Sfx.ToolboxDown:

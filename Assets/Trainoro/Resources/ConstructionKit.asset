@@ -1,0 +1,27 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 2055ad7d2510a91ce9a32035cb11316b, type: 3}
+  m_Name: ConstructionKit
+  m_EditorClassIdentifier: Trainoro.Runtime::Trainoro.ConstructionKit
+  scaffold: {fileID: 8154818574110493938, guid: c353d57683ab1eb14a98939ce07012b1, type: 3}
+  barrier: {fileID: 8719712100752540108, guid: a37ada5fe51bc55cb87c64afbc509add, type: 3}
+  pallet: {fileID: 2546380775010320703, guid: 6f018a6d1075ff479ab6d7d75971a993, type: 3}
+  mixer: {fileID: 4359749540953261185, guid: 12219388239691008967c30118c296c9, type: 3}
+  wheelbarrow: {fileID: 5810160761153986841, guid: ed1f7933df2cd383383b3cd4a008dca7, type: 3}
+  sign: {fileID: 7492442926217889698, guid: b2018aae9621550cfac20beb76267309, type: 3}
+  hardHat: {fileID: 2672787726896818227, guid: 2598e334111bef40daac2551d18986c0, type: 3}
+  hammer: {fileID: 6636707377865462047, guid: 6d49e5bb3a2e3f8edb020df2906fd52c, type: 3}
+  builders:
+  - {fileID: 3220399623397206488, guid: 4e52f9233f51d8ecd8f3fd68aa634a56, type: 3}
+  - {fileID: 6965677654360171425, guid: fa92f429131604feeae1bce60c5fbe88, type: 3}
+  hammerClip: {fileID: 4156684049751526310, guid: 906636b0d2ead6c15852710dc564e33e, type: 3}
+  plasterClip: {fileID: 3664729157559021744, guid: c172d73f893e0128297c04be0807d5af, type: 3}

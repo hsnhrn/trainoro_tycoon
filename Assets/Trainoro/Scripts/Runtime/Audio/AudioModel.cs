@@ -12,6 +12,8 @@ namespace Trainoro
         Tool,
         /// <summary>AUD-003: a knock on a table leg or frame while repairing; the toolbox put down / picked up.</summary>
         ToolKnock, ToolboxDown, ToolboxUp,
+        /// <summary>CON-001 / AUD-004: building work (appended: the bank stores these by number).</summary>
+        BuildHammer, BuildDrill, BuildSaw, BuildTrowel, BuildMixer, BuildDone,
     }
 
     /// <summary>
