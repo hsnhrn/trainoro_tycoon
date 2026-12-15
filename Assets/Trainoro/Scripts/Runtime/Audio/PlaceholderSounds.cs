@@ -63,6 +63,7 @@ namespace Trainoro
                 case Sfx.BuildHammer: case Sfx.BuildDrill: case Sfx.BuildSaw: case Sfx.BuildTrowel: case Sfx.BuildMixer: case Sfx.BuildDone:
                 case Sfx.ToolKnock: // AUD-003 fallback: a dull knock
                 case Sfx.GymBike: case Sfx.GymTreadmill: case Sfx.GymRow: case Sfx.GymWeight: case Sfx.CafeCup: case Sfx.CafeCoffee: case Sfx.Shower: case Sfx.VendingDrop: // AUD-005 files missing
+                case Sfx.CrowdMurmur: case Sfx.CrowdApplause: case Sfx.CrowdCheer:
                     return Partials(0.12f, rng, v, new[] { 180f, 620f }, new[] { 1f, 0.4f }, new[] { 0.04f, 0.015f }, 0.4f, 0.003f);
                 case Sfx.ToolboxDown:
                     return Partials(0.3f, rng, v, new[] { 110f, 1800f, 2900f }, new[] { 1f, 0.25f, 0.2f }, new[] { 0.06f, 0.02f, 0.015f }, 0.4f, 0.004f);

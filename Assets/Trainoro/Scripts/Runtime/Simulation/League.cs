@@ -114,6 +114,8 @@ namespace Trainoro.Simulation
         public int Round, Day, HomeId, AwayId, HomeGames, AwayGames;
         /// <summary>ROOM-001 step 6: our home match in the tournament hall: spectators and ticket money (not saved).</summary>
         public int Spectators, Tickets;
+        /// <summary>MATCH-001: who won each game in order ('H' / 'A'; game k = home player k / 3 against away player k % 3). Not saved: empty after a load.</summary>
+        public string Games = "";
         public bool Involves(int id) => HomeId == id || AwayId == id;
         public bool Won(int id) => (HomeId == id && HomeGames > AwayGames) || (AwayId == id && AwayGames > HomeGames);
     }
@@ -205,7 +207,8 @@ namespace Trainoro.Simulation
 
         static ClubPlayer Find(Club club, int id) { foreach (var p in club.Players) if (p.Id == id) return p; return null; }
 
-        static List<RivalPlayer> Best(RivalClub r, int n)
+        /// <summary>A rival's best <paramref name="n"/> players (their match lineup).</summary>
+        public static List<RivalPlayer> Best(RivalClub r, int n)
         {
             var l = new List<RivalPlayer>(r.Players);
             l.Sort((a, b) => b.Skill.CompareTo(a.Skill));
@@ -431,14 +434,15 @@ namespace Trainoro.Simulation
             var aw = Skills(away, club, out float ab);
             if (home == Us) hb += club.VenueHomeBonus; // ROOM-001 step 6: home advantage in the tournament hall
             int hg = 0, ag = 0, need = (Settings.teamSize * Settings.teamSize) / 2 + 1;
+            var games = new System.Text.StringBuilder(9);
             for (int i = 0; i < Settings.teamSize && hg < need && ag < need; i++)
                 for (int j = 0; j < Settings.teamSize && hg < need && ag < need; j++)
                 {
                     float a = (i < hs.Count ? hs[i] + hb : -999f) + Noise();
                     float b = (j < aw.Count ? aw[j] + ab : -999f) + Noise();
-                    if (Rng.NextFloat() < WinChance(a, b, Settings.gameK)) hg++; else ag++;
+                    if (Rng.NextFloat() < WinChance(a, b, Settings.gameK)) { hg++; games.Append('H'); } else { ag++; games.Append('A'); }
                 }
-            return new MatchResult { Day = day, HomeId = home, AwayId = away, HomeGames = hg, AwayGames = ag };
+            return new MatchResult { Day = day, HomeId = home, AwayId = away, HomeGames = hg, AwayGames = ag, Games = games.ToString() };
         }
 
         float Noise() => Settings.formNoise <= 0f ? 0f : Rng.Range(-Settings.formNoise, Settings.formNoise);

@@ -14,7 +14,7 @@ namespace Trainoro
     /// STAFF-002: squad players (blue) train in pairs with their performance coach (red, no bat) beside the table;
     /// club coaches (red) walk from one member table to the next and stand beside it for a while.
     /// </summary>
-    public class ClubLifeDirector : MonoBehaviour
+    public partial class ClubLifeDirector : MonoBehaviour
     {
         [Header("Materials (set by the builder)")]
         public Material skinMaterial;
@@ -583,6 +583,7 @@ namespace Trainoro
             BuildStandSpots();
             BuildChangingSpots();
             BuildVisitSpots();
+            BuildMatchSpots(); // MATCH-001
         }
 
         RoomsView _roomsView;
@@ -618,6 +619,7 @@ namespace Trainoro
             WatchRooms(view);
             foreach (var p in _pool) if (p.Current != Person.State.Pooled) { p.Owner = null; p.Despawn(); }
             _crew?.Reset(); // MAINT-001
+            ResetMatchDay(); // MATCH-001
             _pairs.Clear();
             _walkers.Clear();
             _changeQueue.Clear();
@@ -770,6 +772,7 @@ namespace Trainoro
             UpdateOutOfOrder();                // MAINT-004
 
             if (_layoutDirty || Time.time >= _nextRefresh) { RefreshSlots(); _nextRefresh = Time.time + 2f; }
+            UpdateMatchDay(speed); // MATCH-001 (sets the crowd's pace, also while paused)
             if (speed <= 0f) return; // paused: everyone freezes
 
             ServeChangingQueue();
@@ -1086,6 +1089,7 @@ namespace Trainoro
             Physics.SyncTransforms(); // the rooms' wall / furniture colliders may be new this frame (line-of-sight test)
             foreach (Transform t in root)
             {
+                if (IsMatchMarker(t.name)) continue; // MATCH-001: match-day places (MatchDay.cs)
                 var facing = t.forward; facing.y = 0f;
                 if (facing.sqrMagnitude < 0.001f) continue;
                 facing.Normalize();
@@ -1716,82 +1720,85 @@ namespace Trainoro
 
         void AnimateRallies(float speed)
         {
-            foreach (var t in _tables.Values)
-            {
-                bool playing = t.pair != null && t.pair.playUntil > 0f && t.pair.arrivedA && t.pair.arrivedB;
-                if (!playing) { t.phase = RallyPhase.None; t.aServed = true; if (t.ball != null && t.ball.activeSelf) t.ball.SetActive(false); continue; }
-                if (t.ball == null) t.ball = MakeBall();
-                if (!t.ball.activeSelf) t.ball.SetActive(true);
+            foreach (var t in _tables.Values) AnimateTable(t, speed);
+            if (_matchSlot != null) AnimateTable(_matchSlot, speed); // MATCH-001
+        }
 
-                bool drill = t.pair.robotDrill;
-                // Someone passing pushed a player off their spot: the ball drops, and play starts again once they are back.
-                bool outOfPlace = t.pair.a.OutOfPlace || t.pair.b.OutOfPlace;
-                if (outOfPlace && (t.phase == RallyPhase.Rally || t.phase == RallyPhase.Serve))
+        void AnimateTable(TableSlot t, float speed)
+        {
+            bool playing = t.pair != null && t.pair.playUntil > 0f && t.pair.arrivedA && t.pair.arrivedB;
+            if (!playing) { t.phase = RallyPhase.None; t.aServed = true; if (t.ball != null && t.ball.activeSelf) t.ball.SetActive(false); return; }
+            if (t.ball == null) t.ball = MakeBall();
+            if (!t.ball.activeSelf) t.ball.SetActive(true);
+
+            bool drill = t.pair.robotDrill;
+            // Someone passing pushed a player off their spot: the ball drops, and play starts again once they are back.
+            bool outOfPlace = t.pair.a.OutOfPlace || t.pair.b.OutOfPlace;
+            if (outOfPlace && (t.phase == RallyPhase.Rally || t.phase == RallyPhase.Serve))
+            {
+                t.phase = RallyPhase.Missed; t.phaseT = 0f;
+                t.missFrom = t.ball.transform.position;
+            }
+            if (t.phase == RallyPhase.None && outOfPlace) return;
+            // ANIM-002: a rally starts with a serve and ends with a missed ball; then the other player serves.
+            if (t.phase == RallyPhase.None)
+            {
+                if (!drill && t.pair.a.HasStrokes && t.pair.b.HasStrokes) StartServe(t, t.aServed);
+                else
                 {
+                    t.phase = RallyPhase.Rally; t.serve = false;
+                    t.hitFrom = drill ? t.nozzle : t.pair.a.StrokeContact;
+                }
+            }
+            if (t.phase == RallyPhase.Serve) { AnimateServe(t); return; }
+            if (t.phase == RallyPhase.Missed) { AnimateMiss(t); return; }
+            if (t.phase == RallyPhase.Blocked) { AnimateBlocked(t); return; }
+            // The robot feeds no lobs; partners swap during a drill.
+            if (drill && !t.pair.Hitter.VariesStrokes && t.pair.Hitter.HasStrokes) t.pair.Hitter.BeginStrokes(false);
+
+            float before = t.rallyT;
+            t.rallyT += Time.deltaTime * speed / rallyHalfSeconds;
+            bool hit = false;
+            if (t.rallyT >= 1f)
+            {
+                if (!drill && t.pair.a.HasStrokes && --t.hitsLeft < 0)
+                {
+                    // The receiver misses this one.
                     t.phase = RallyPhase.Missed; t.phaseT = 0f;
                     t.missFrom = t.ball.transform.position;
+                    return;
                 }
-                if (t.phase == RallyPhase.None && outOfPlace) continue;
-                // ANIM-002: a rally starts with a serve and ends with a missed ball; then the other player serves.
-                if (t.phase == RallyPhase.None)
-                {
-                    if (!drill && t.pair.a.HasStrokes && t.pair.b.HasStrokes) StartServe(t, t.aServed);
-                    else
-                    {
-                        t.phase = RallyPhase.Rally; t.serve = false;
-                        t.hitFrom = drill ? t.nozzle : t.pair.a.StrokeContact;
-                    }
-                }
-                if (t.phase == RallyPhase.Serve) { AnimateServe(t); continue; }
-                if (t.phase == RallyPhase.Missed) { AnimateMiss(t); continue; }
-                if (t.phase == RallyPhase.Blocked) { AnimateBlocked(t); continue; }
-                // The robot feeds no lobs; partners swap during a drill.
-                if (drill && !t.pair.Hitter.VariesStrokes && t.pair.Hitter.HasStrokes) t.pair.Hitter.BeginStrokes(false);
-
-                float before = t.rallyT;
-                t.rallyT += Time.deltaTime * speed / rallyHalfSeconds;
-                bool hit = false;
-                if (t.rallyT >= 1f)
-                {
-                    if (!drill && t.pair.a.HasStrokes && --t.hitsLeft < 0)
-                    {
-                        // The receiver misses this one.
-                        t.phase = RallyPhase.Missed; t.phaseT = 0f;
-                        t.missFrom = t.ball.transform.position;
-                        continue;
-                    }
-                    t.rallyT -= 1f;
-                    before = 0f;
-                    t.towardsB = !t.towardsB;
-                    t.serve = false;
-                    // Robot drill: towardsB = the ball flies to the hitter; only the hitter swings (the robot feeds silently).
-                    var striker = !drill ? (t.towardsB ? t.pair.a : t.pair.b) : t.towardsB ? null : t.pair.Hitter;
-                    if (striker != null) { t.hitFrom = striker.StrokeContact; striker.Swing(); hit = true; } // the player who just hit
-                    else t.hitFrom = t.nozzle; // fed by the robot
-                }
-                Vector3 hitTo;
-                if (!drill) hitTo = (t.towardsB ? t.pair.b : t.pair.a).StrokeContact;
-                else if (t.towardsB) hitTo = t.pair.Hitter.StrokeContact;
-                else hitTo = Vector3.Lerp(t.hitSpot, t.robotEnd, 0.87f) + Vector3.up * 0.95f;
-                float u = t.rallyT, floor = t.centre.y;
-                // AUD-001: bat on the hit, table when the ball crosses a bounce point this frame.
-                // DR-029: only the table the player is listening to.
-                if (IsHeard(t.itemId))
-                {
-                    if (hit) ClubAudio.Play(Sfx.BallBat, t.hitFrom);
-                    else if (before < RallyModel.BounceAt && u >= RallyModel.BounceAt
-                             || t.serve && before < RallyModel.ServeBounceAt && u >= RallyModel.ServeBounceAt)
-                        ClubAudio.Play(Sfx.BallTable, t.ball.transform.position);
-                }
-                var pos = RallyModel.Flight(t.hitFrom, hitTo, floor, u, t.serve);
-                var was = t.ball.transform.position;
-                t.ball.transform.position = pos;
-                // The ball hits someone, or reaches someone standing between the players (as a real player would stop).
-                var blocker = Blocker(t);
-                if (InTheWay(t, pos, floor) != null
-                    || blocker != null && new Vector2(blocker.transform.position.x - pos.x, blocker.transform.position.z - pos.z).sqrMagnitude < 0.36f)
-                    Block(t, pos, pos - was);
+                t.rallyT -= 1f;
+                before = 0f;
+                t.towardsB = !t.towardsB;
+                t.serve = false;
+                // Robot drill: towardsB = the ball flies to the hitter; only the hitter swings (the robot feeds silently).
+                var striker = !drill ? (t.towardsB ? t.pair.a : t.pair.b) : t.towardsB ? null : t.pair.Hitter;
+                if (striker != null) { t.hitFrom = striker.StrokeContact; striker.Swing(); hit = true; } // the player who just hit
+                else t.hitFrom = t.nozzle; // fed by the robot
             }
+            Vector3 hitTo;
+            if (!drill) hitTo = (t.towardsB ? t.pair.b : t.pair.a).StrokeContact;
+            else if (t.towardsB) hitTo = t.pair.Hitter.StrokeContact;
+            else hitTo = Vector3.Lerp(t.hitSpot, t.robotEnd, 0.87f) + Vector3.up * 0.95f;
+            float u = t.rallyT, floor = t.centre.y;
+            // AUD-001: bat on the hit, table when the ball crosses a bounce point this frame.
+            // DR-029: only the table the player is listening to.
+            if (IsHeard(t.itemId))
+            {
+                if (hit) ClubAudio.Play(Sfx.BallBat, t.hitFrom);
+                else if (before < RallyModel.BounceAt && u >= RallyModel.BounceAt
+                         || t.serve && before < RallyModel.ServeBounceAt && u >= RallyModel.ServeBounceAt)
+                    ClubAudio.Play(Sfx.BallTable, t.ball.transform.position);
+            }
+            var pos = RallyModel.Flight(t.hitFrom, hitTo, floor, u, t.serve);
+            var was = t.ball.transform.position;
+            t.ball.transform.position = pos;
+            // The ball hits someone, or reaches someone standing between the players (as a real player would stop).
+            var blocker = Blocker(t);
+            if (InTheWay(t, pos, floor) != null
+                || blocker != null && new Vector2(blocker.transform.position.x - pos.x, blocker.transform.position.z - pos.z).sqrMagnitude < 0.36f)
+                Block(t, pos, pos - was);
         }
 
         // ---------------------------------------------------------------- Interrupted games (ANIM-004)
@@ -1905,6 +1912,7 @@ namespace Trainoro
             {
                 if (IsHeard(t.itemId)) ClubAudio.Play(Sfx.BallFloor, pos);
                 t.pair.a.BeginReady(); t.pair.b.BeginReady();
+                if (t == _matchSlot) OnMatchPoint(); // MATCH-001: the crowd claps
             }
             if (t.phaseT < RallyModel.MissSeconds) return;
             t.aServed = !t.aServed;
@@ -2159,6 +2167,7 @@ namespace Trainoro
             if (p == null || p.Current == Person.State.Pooled) return -1;
             if (p.Owner is Pair pair && pair.table != null) return pair.table.itemId;
             if (p.Owner is CoachWalker w && w.at != null) return w.at.itemId;
+            if (p.Owner is MatchCrowd) return MatchTableId; // MATCH-001: spectators belong to the match table
             return -1;
         }
 
@@ -2212,6 +2221,13 @@ namespace Trainoro
             foreach (var p in _pool)
             {
                 if (p.Current == Person.State.Pooled) continue;
+                var sp = cam.WorldToScreenPoint(p.PickPoint);
+                if (sp.z <= 0f) continue;
+                float d = ((Vector2)sp - screen).sqrMagnitude;
+                if (d < bestD) { bestD = d; best = p; }
+            }
+            foreach (var p in MatchPeople()) // MATCH-001
+            {
                 var sp = cam.WorldToScreenPoint(p.PickPoint);
                 if (sp.z <= 0f) continue;
                 float d = ((Vector2)sp - screen).sqrMagnitude;

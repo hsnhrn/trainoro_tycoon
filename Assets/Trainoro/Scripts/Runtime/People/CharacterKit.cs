@@ -112,6 +112,8 @@ namespace Trainoro
         public static readonly int GymBike = Animator.StringToHash("GymBike"), GymTreadmill = Animator.StringToHash("GymTreadmill"),
             GymRow = Animator.StringToHash("GymRow"), GymBench = Animator.StringToHash("GymBench"), GymDumbbell = Animator.StringToHash("GymDumbbell"),
             CafeDrink = Animator.StringToHash("CafeDrink"), DeskType = Animator.StringToHash("DeskType"), PhysioLie = Animator.StringToHash("PhysioLie");
+        /// <summary>MATCH-001: seated spectator reactions (clap loops; cheer once, back to sitting).</summary>
+        public static readonly int Clap = Animator.StringToHash("Clap"), Cheer = Animator.StringToHash("Cheer");
 
         /// <summary>Walk_Loop covers about this many metres per second at speed 1 (tuned by eye against foot sliding).</summary>
         public float walkClipSpeed = 1.3f;

@@ -548,12 +548,13 @@ namespace Trainoro.EditorTools
         static readonly string[] OwnClips = { "TT_Locker_Use", "TT_Bench_ChangeShoes",
             "TT_Rally_Backhand", "TT_Rally_Smash", "TT_Serve", "TT_Ready_Idle", "TT_Rally_Drive", // ANIM-002, ANIM-004
             "TT_Gym_Bike", "TT_Gym_Treadmill", "TT_Gym_Row", "TT_Gym_BenchPress", "TT_Gym_Dumbbell", // ANIM-003 room activities
-            "TT_Cafe_Drink", "TT_Desk_Type", "TT_Physio_Lie" };
+            "TT_Cafe_Drink", "TT_Desk_Type", "TT_Physio_Lie", "TT_Spectator_Clap", "TT_Spectator_Cheer" }; // MATCH-001 spectators
 
         /// <summary>ANIM-003 review: these start and end with the hands in the lap; only their middle loops (seconds).</summary>
         internal static readonly Dictionary<string, (float from, float to)> LoopPart = new Dictionary<string, (float, float)>
         {
             { "TT_Desk_Type", (1.24f, 3.76f) },
+            { "TT_Spectator_Clap", (0.52f, 1.88f) }, // MATCH-001
         };
 
         /// <summary>ANIM-003: activity state name → clip (states are made only for clips that are present).</summary>
@@ -561,6 +562,7 @@ namespace Trainoro.EditorTools
         {
             ("GymBike", "TT_Gym_Bike"), ("GymTreadmill", "TT_Gym_Treadmill"), ("GymRow", "TT_Gym_Row"), ("GymBench", "TT_Gym_BenchPress"),
             ("GymDumbbell", "TT_Gym_Dumbbell"), ("CafeDrink", "TT_Cafe_Drink"), ("DeskType", "TT_Desk_Type"), ("PhysioLie", "TT_Physio_Lie"),
+            ("Clap", "TT_Spectator_Clap"), ("Cheer", "TT_Spectator_Cheer"), // MATCH-001
         };
 
         [MenuItem("Trainoro/Update People Animations (keeps bodies and scene)")]

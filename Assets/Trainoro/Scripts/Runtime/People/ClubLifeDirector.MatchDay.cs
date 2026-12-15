@@ -1,0 +1,354 @@
+using System.Collections.Generic;
+using Trainoro.Simulation;
+using UnityEngine;
+
+namespace Trainoro
+{
+    /// <summary>
+    /// MATCH-001 (DR-061): home league matches in the tournament hall of the shown hall. Spectators walk in the day
+    /// before and sit on the stands; a home and an away player rally at the competition table while the others sit on
+    /// the team bench; the crowd claps after points and cheers after games (<see cref="MatchDayModel"/> paces it).
+    /// Purely visual: tickets, results and reputation come from the simulation (League).
+    /// </summary>
+    public partial class ClubLifeDirector
+    {
+        [Header("Match days (MATCH-001)")]
+        [Tooltip("At most this many spectators are drawn (mobile budget; the simulation still counts every ticket).")]
+        public int maxSpectatorsShown = 30;
+        [Tooltip("Share of the seated crowd that claps after a point / cheers after a home game.")]
+        [Range(0f, 1f)] public float clapShare = 0.35f, cheerShare = 0.6f;
+
+        /// <summary>The match table's id for listening (DR-029): above any placed item's id.</summary>
+        public const int MatchTableId = 900000;
+
+        /// <summary>Owner of the match-day figures (spectators, bench players).</summary>
+        sealed class MatchCrowd { }
+        readonly MatchCrowd _crowdTag = new MatchCrowd();
+
+        class MatchSeat
+        {
+            public Vector3 seat, approach, facing;
+            public float lift;
+            public Person taken;
+        }
+
+        readonly List<MatchSeat> _standSeats = new List<MatchSeat>(), _teamSeats = new List<MatchSeat>();
+        TableSlot _matchSlot;
+        readonly List<Person> _crowdPool = new List<Person>();
+        readonly List<Person> _spectators = new List<Person>(), _benchPlayers = new List<Person>();
+        Pair _matchPair;
+        int _showDay = int.MinValue, _showGames, _showTarget;
+        MatchResult _showResult;
+        string _showOrder = "";
+        float _nextArrive;
+        MatchResult _starting;
+        AudioSource _murmur;
+        Vector3 _standCentre;
+        // Debug (context menu): a made-up home match starting tomorrow.
+        int _debugDay = int.MinValue;
+        MatchResult _debugResult;
+
+        static bool IsMatchMarker(string name) => name.StartsWith("Stand_") || name.StartsWith("Match_") || name.StartsWith("Team_");
+
+        /// <summary>The match-day figures in the hall (for tapping).</summary>
+        IEnumerable<Person> MatchPeople()
+        {
+            foreach (var p in _crowdPool) if (p.Current != Person.State.Pooled) yield return p;
+        }
+
+        /// <summary>Is the tournament audience heard (a spectator, a match player or the match table is in focus)?</summary>
+        bool CrowdHeard => FocusTable == MatchTableId;
+
+        /// <summary>Reads the stand seats, team bench seats and the match table's two play spots of a working tournament hall.</summary>
+        void BuildMatchSpots()
+        {
+            foreach (var p in _crowdPool) if (p.Current != Person.State.Pooled) { p.Owner = null; p.Despawn(); }
+            _spectators.Clear(); _benchPlayers.Clear();
+            _standSeats.Clear(); _teamSeats.Clear();
+            _matchPair = null;
+            if (_matchSlot != null && _matchSlot.ball != null) Destroy(_matchSlot.ball);
+            _matchSlot = null;
+            _showDay = int.MinValue;
+            var root = _hall.transform.Find(VisitSpotsPath);
+            if (root == null) return;
+            Vector3? a = null, b = null;
+            var sum = Vector3.zero;
+            foreach (Transform t in root)
+            {
+                if (t.name.StartsWith("Match_A")) { a = Snap(t.position); continue; }
+                if (t.name.StartsWith("Match_B")) { b = Snap(t.position); continue; }
+                bool stand = t.name.StartsWith("Stand_Seat"), team = t.name.StartsWith("Team_Seat");
+                if (!stand && !team) continue;
+                if (!FirstReachableApproach(t, out var approach)) continue;
+                var lp = t.localPosition;
+                var facing = t.forward; facing.y = 0f;
+                var s = new MatchSeat { seat = root.TransformPoint(new Vector3(lp.x, 0f, lp.z)), approach = approach, facing = facing.normalized, lift = Mathf.Max(0f, lp.y) };
+                if (stand) { _standSeats.Add(s); sum += s.seat; } else _teamSeats.Add(s);
+            }
+            if (_standSeats.Count > 0) _standCentre = sum / _standSeats.Count + Vector3.up;
+            if (a.HasValue && b.HasValue)
+                _matchSlot = new TableSlot { itemId = MatchTableId, spotA = a.Value, spotB = b.Value, centre = (a.Value + b.Value) * 0.5f, reachable = true };
+        }
+
+        /// <summary>Everyone of the match day goes (another hall is shown, or the rooms are rebuilt).</summary>
+        void ResetMatchDay()
+        {
+            foreach (var p in _crowdPool) if (p.Current != Person.State.Pooled) { p.Owner = null; p.Despawn(); }
+            _spectators.Clear(); _benchPlayers.Clear();
+            foreach (var s in _standSeats) s.taken = null;
+            foreach (var s in _teamSeats) s.taken = null;
+            if (_matchSlot != null) { _matchSlot.pair = null; if (_matchSlot.ball != null) Destroy(_matchSlot.ball); _matchSlot.ball = null; }
+            _matchPair = null;
+            _showDay = int.MinValue;
+            ClubAudio.Loop(ref _murmur, Sfx.CrowdMurmur, Vector3.zero, false);
+        }
+
+        [ContextMenu("MATCH-001: show a home match from tomorrow (debug)")]
+        void DebugMatchTomorrow()
+        {
+            if (_sim == null) return;
+            int home = Random.Range(2, 6), away = home == 5 ? Random.Range(0, 5) : 5;
+            _debugDay = _sim.Day + 1;
+            _debugResult = new MatchResult { Day = _debugDay, HomeId = League.Us, AwayId = -1, HomeGames = home, AwayGames = away, Spectators = 30 };
+            Debug.Log($"[Trainoro] MATCH-001 debug: home match on day {_debugDay}, {home}–{away}.");
+        }
+
+        void UpdateMatchDay(float speed)
+        {
+            foreach (var p in _crowdPool) if (p.Current != Person.State.Pooled) p.SetSpeedFactor(speed);
+            bool running = _showDay != int.MinValue;
+            if (speed <= 0f) { ClubAudio.Loop(ref _murmur, Sfx.CrowdMurmur, _standCentre, false); return; }
+
+            int today = _sim.Day;
+            float now = today + (_clock != null ? _clock.DayProgress : 0f);
+            bool here = _sim.Venue == _hall.State && _matchSlot != null && _standSeats.Count > 0;
+            int day = 0; MatchResult res = null;
+            bool found;
+            if (_debugDay != int.MinValue && MatchDayModel.Phase(now, _debugDay) != MatchShowPhase.None)
+            {
+                found = true; day = _debugDay; res = now >= _debugDay ? _debugResult : null;
+            }
+            else
+            {
+                if (_debugDay != int.MinValue && now > _debugDay) _debugDay = int.MinValue;
+                found = here && MatchDayModel.Find(_sim.League, _sim.Club, today, out day, out res);
+            }
+            if (found && _matchSlot == null) found = false; // the debug show needs a tournament hall too
+            var phase = found ? MatchDayModel.Phase(now, day) : MatchShowPhase.None;
+
+            if (phase == MatchShowPhase.None || phase == MatchShowPhase.Leaving)
+            {
+                if (running) EndShow();
+                ClubAudio.Loop(ref _murmur, Sfx.CrowdMurmur, _standCentre, false);
+                return;
+            }
+            if (!running || _showDay != day) StartShow(day, res);
+            if (res != null && _showResult == null)
+            {
+                _showResult = res;
+                _showOrder = MatchDayModel.Order(res);
+                if (res.Spectators > 0) _showTarget = MatchDayModel.Shown(res.Spectators, _standSeats.Count, maxSpectatorsShown);
+            }
+
+            // Spectators: walk in over the arrival day; anyone still to come once play starts is simply there.
+            if (_spectators.Count < _showTarget)
+            {
+                if (phase == MatchShowPhase.Playing) while (_spectators.Count < _showTarget && AddSpectator(seated: true)) { }
+                else if (Time.time >= _nextArrive)
+                {
+                    float arriveSeconds = MatchDayModel.ArriveDays * (_clock != null ? _clock.SecondsPerDay / Mathf.Max(0.25f, _clock.Speed) : 5f);
+                    _nextArrive = Time.time + Mathf.Clamp(arriveSeconds * 0.7f / Mathf.Max(1, _showTarget), 0.15f, 1.5f);
+                    AddSpectator(seated: false);
+                }
+            }
+
+            if (phase == MatchShowPhase.Playing && _showResult != null)
+            {
+                int games = MatchDayModel.GamesShown(now, day, _showOrder.Length);
+                while (_showGames < games) OnGameDone(_showGames++, _showOrder.Length);
+            }
+
+            int seated = 0;
+            foreach (var p in _spectators) if (p.Current == Person.State.Sitting) seated++;
+            ClubAudio.Loop(ref _murmur, Sfx.CrowdMurmur, _standCentre, seated > 0 && CrowdHeard);
+        }
+
+        void StartShow(int day, MatchResult res)
+        {
+            if (_showDay != int.MinValue) EndShow();
+            _showDay = day;
+            _showGames = 0;
+            _showResult = null; // set right after (also the target from its ticket count)
+            _showOrder = "";
+            _starting = res;
+            _nextArrive = 0f;
+            _showTarget = MatchDayModel.Shown(_sim.League.Spectators(_sim.Club, 1f), _standSeats.Count, maxSpectatorsShown);
+            if (_debugDay == day) _showTarget = MatchDayModel.Shown(_debugResult.Spectators, _standSeats.Count, maxSpectatorsShown);
+            SpawnMatchPlayers();
+        }
+
+        /// <summary>The home lineup and the visitors' best: the first of each play at the table, the others sit on the team bench.</summary>
+        void SpawnMatchPlayers()
+        {
+            var home = new List<string>();
+            foreach (var p in _sim.League.OurLineup(_sim.Club)) home.Add(p.Name);
+            var away = new List<string>();
+            var next = _sim.League.NextOpponentPairing();
+            var rival = _sim.League.Rival(_starting != null ? _starting.AwayId : next.HasValue ? next.Value.away : -1);
+            if (rival != null) foreach (var p in League.Best(rival, _sim.League.Settings.teamSize)) away.Add(p.Name);
+            while (home.Count < 3) home.Add(NameGenerator.FirstName(_nameSeed++));
+            while (away.Count < 3) away.Add(NameGenerator.FirstName(_nameSeed++));
+
+            var a = CrowdPerson(); if (a == null) return;
+            a.Spawn(WayIn(_matchSlot.spotA), false, _squadShirt);
+            var b = CrowdPerson();
+            if (b == null) { a.Despawn(); return; }
+            b.Spawn(WayIn(_matchSlot.spotB), true, visitorShirt);
+            a.DisplayName = home[0]; b.DisplayName = away[0];
+            var pair = new Pair { a = a, b = b, table = _matchSlot, playUntil = float.MaxValue, since = Time.time, squad = true };
+            a.Owner = b.Owner = pair;
+            _matchPair = pair;
+            _matchSlot.pair = pair;
+            _matchSlot.rallyT = 0f; _matchSlot.towardsB = true;
+            a.WalkTo(_matchSlot.spotA, _ => { pair.arrivedA = true; StartRallyWhenBoth(pair, _matchSlot); });
+            b.WalkTo(_matchSlot.spotB, _ => { pair.arrivedB = true; StartRallyWhenBoth(pair, _matchSlot); });
+
+            for (int i = 1; i < 3; i++)
+            {
+                BenchPlayer(home[i], _squadShirt, false);
+                BenchPlayer(away[i], visitorShirt, true);
+            }
+        }
+
+        void BenchPlayer(string name, Material shirt, bool visitor)
+        {
+            MatchSeat seat = null;
+            foreach (var s in _teamSeats) if (s.taken == null) { seat = s; break; }
+            if (seat == null) return;
+            var p = CrowdPerson(); if (p == null) return;
+            p.Spawn(WayIn(seat.approach), visitor, shirt);
+            p.Owner = _crowdTag;
+            p.DisplayName = name;
+            seat.taken = p;
+            _benchPlayers.Add(p);
+            p.WalkTo(seat.approach, x => { if (seat.taken == x) x.Sit(seat.seat, seat.facing, seat.lift); });
+        }
+
+        bool AddSpectator(bool seated)
+        {
+            MatchSeat seat = null; int free = 0;
+            foreach (var s in _standSeats) if (s.taken == null && Random.Range(0, ++free) == 0) seat = s; // a random free seat
+            if (seat == null) return false;
+            var p = CrowdPerson(); if (p == null) return false;
+            p.Spawn(seated ? seat.approach : WayIn(seat.approach), true, visitorShirt);
+            p.Wear(Outfit.Street); // they came to watch
+            p.SetBatVisible(false);
+            p.Owner = _crowdTag;
+            p.DisplayName = NameGenerator.FirstName(_nameSeed++);
+            seat.taken = p;
+            _spectators.Add(p);
+            if (seated) p.Sit(seat.seat, seat.facing, seat.lift);
+            else p.WalkTo(seat.approach, x => { if (seat.taken == x) x.Sit(seat.seat, seat.facing, seat.lift); });
+            return true;
+        }
+
+        /// <summary>Everyone stands up and walks out; the seats are free again.</summary>
+        void EndShow()
+        {
+            _showDay = int.MinValue;
+            if (_matchPair != null)
+            {
+                _matchPair.leaving = true;
+                if (_matchSlot != null && _matchSlot.pair == _matchPair) _matchSlot.pair = null;
+                foreach (var p in new[] { _matchPair.a, _matchPair.b }) WalkOut(p, null);
+                _matchPair = null;
+            }
+            foreach (var p in _benchPlayers) WalkOut(p, _teamSeats);
+            foreach (var p in _spectators) WalkOut(p, _standSeats);
+            _benchPlayers.Clear(); _spectators.Clear();
+            foreach (var s in _standSeats) s.taken = null;
+            foreach (var s in _teamSeats) s.taken = null;
+        }
+
+        void WalkOut(Person p, List<MatchSeat> seats)
+        {
+            if (p == null || p.Current == Person.State.Pooled) return;
+            if (seats != null && p.Current == Person.State.Sitting)
+                foreach (var s in seats)
+                    if (s.taken == p) { p.Sit(s.approach, s.facing); break; } // step down to the floor in front of the seat
+            p.StandUp();
+            p.Owner = _crowdTag;
+            p.WalkTo(WayIn(p.transform.position), x => x.Despawn(), leaving: true);
+        }
+
+        /// <summary>
+        /// Where match-day people appear and go: <see cref="WayInMetres"/> back along the walk from the club's entrance to
+        /// <paramref name="target"/>. A game day is only seconds long, too short to cross the whole building (DR-061).
+        /// </summary>
+        Vector3 WayIn(Vector3 target)
+        {
+            if (!UnityEngine.AI.NavMesh.CalculatePath(_entrance, target, UnityEngine.AI.NavMesh.AllAreas, _path) || _path.corners.Length < 2) return _entrance;
+            var c = _path.corners;
+            float left = WayInMetres;
+            for (int i = c.Length - 1; i > 0; i--)
+            {
+                float leg = Vector3.Distance(c[i], c[i - 1]);
+                if (leg >= left) return Vector3.Lerp(c[i], c[i - 1], left / Mathf.Max(0.001f, leg));
+                left -= leg;
+            }
+            return c[0];
+        }
+
+        const float WayInMetres = 7f;
+
+        /// <summary>A free match-day figure (a member body, never a coach's), made on demand.</summary>
+        Person CrowdPerson()
+        {
+            foreach (var p in _crowdPool) if (p.Current == Person.State.Pooled) return p;
+            if (_crowdPool.Count >= maxSpectatorsShown + 8) return null;
+            int n = _crowdPool.Count, index = 2000 + n * 7;
+            if (_kit != null)
+                for (int i = 0; i < 60; i++)
+                {
+                    var body = _kit.BodyFor(2000 + n * 7 + i);
+                    if (body != null && !body.coach) { index = 2000 + n * 7 + i; break; }
+                }
+            var created = Person.Create(_peopleRoot, skinMaterial, memberShirt, batMaterial, index, _kit, batModel);
+            created.name = $"MatchDay_{n}";
+            _crowdPool.Add(created);
+            return created;
+        }
+
+        /// <summary>A rally at the match table ended: part of the crowd claps.</summary>
+        void OnMatchPoint()
+        {
+            if (React(CharacterKit.Clap, 2.0f, clapShare) > 0 && CrowdHeard) ClubAudio.Play(Sfx.CrowdApplause, _standCentre, 0.7f);
+        }
+
+        /// <summary>Game <paramref name="k"/> of <paramref name="total"/> is over: a cheer for a home win, polite applause otherwise.</summary>
+        void OnGameDone(int k, int total)
+        {
+            bool homeWon = k < _showOrder.Length && _showOrder[k] == 'H';
+            bool last = k == total - 1;
+            if (homeWon)
+            {
+                if (React(CharacterKit.Cheer, 3.0f, last ? 0.9f : cheerShare) > 0 && CrowdHeard) ClubAudio.Play(Sfx.CrowdCheer, _standCentre);
+            }
+            else if (React(CharacterKit.Clap, 2.0f, last ? 0.5f : clapShare * 0.6f) > 0 && CrowdHeard) ClubAudio.Play(Sfx.CrowdApplause, _standCentre, 0.6f);
+            if (last && homeWon) foreach (var p in _benchPlayers) p.React(CharacterKit.Cheer, 3.0f);
+        }
+
+        /// <summary>A random <paramref name="share"/> of the seated, not already reacting spectators react; how many did.</summary>
+        int React(int state, float seconds, float share)
+        {
+            int n = 0;
+            foreach (var p in _spectators)
+            {
+                if (p.Current != Person.State.Sitting || p.Reacting || Random.value >= share) continue;
+                p.React(state, seconds * Random.Range(0.85f, 1.15f));
+                n++;
+            }
+            return n;
+        }
+    }
+}

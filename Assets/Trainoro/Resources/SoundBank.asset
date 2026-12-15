@@ -497,6 +497,48 @@ MonoBehaviour:
     maxVoices: 1
     minInterval: 1
     placeholderVariants: 1
+  - id: 34
+    enabled: 1
+    clips:
+    - {fileID: 8300000, guid: 1a0779cbaf33c13bcbdd259601101c7c, type: 3}
+    volume: 0.45
+    volumeJitter: 0.1
+    pitchJitter: 0.04
+    world: 1
+    refDistance: 25
+    rolloff: 1.4
+    maxVoices: 1
+    minInterval: 0
+    placeholderVariants: 1
+  - id: 35
+    enabled: 1
+    clips:
+    - {fileID: 8300000, guid: 2f8346c27f369ea578d45e9dd13d4c4e, type: 3}
+    - {fileID: 8300000, guid: fd4ca69eed4fd88fdb111fb05a77f69c, type: 3}
+    - {fileID: 8300000, guid: b6e1c96726f3021e284add263e52db0d, type: 3}
+    volume: 0.6
+    volumeJitter: 0.1
+    pitchJitter: 0.04
+    world: 1
+    refDistance: 25
+    rolloff: 1.4
+    maxVoices: 2
+    minInterval: 1.2
+    placeholderVariants: 3
+  - id: 36
+    enabled: 1
+    clips:
+    - {fileID: 8300000, guid: 9d614464c5aef76a5a5bf092a9f14a01, type: 3}
+    - {fileID: 8300000, guid: 98130367918144f298424bb7a2cbcdb4, type: 3}
+    volume: 0.65
+    volumeJitter: 0.1
+    pitchJitter: 0.04
+    world: 1
+    refDistance: 25
+    rolloff: 1.4
+    maxVoices: 1
+    minInterval: 1.5
+    placeholderVariants: 2
   music:
   - {fileID: 8300000, guid: 2d92c068a7700b10893793eb221ec862, type: 3}
   - {fileID: 8300000, guid: 89e1921c01a53204fb641f5321435347, type: 3}

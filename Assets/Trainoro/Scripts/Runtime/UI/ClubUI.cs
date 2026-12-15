@@ -120,7 +120,15 @@ namespace Trainoro
         void MarkDirty() { _dirty = true; _goalDirty = true; }
         void MarkGoalDirty() => _goalDirty = true;
         void OnMoney(int balance, int delta, string reason) => MarkDirty();
-        void OnDay(int day) => MarkDirty();
+        void OnDay(int day)
+        {
+            MarkDirty();
+            // MATCH-001: a home match in the tournament hall is shown over 3 days; its result comes once it has been played out.
+            for (int i = _heldMatches.Count - 1; i >= 0; i--)
+                if (day >= MatchDayModel.ResultDay(_heldMatches[i].m.Day)) { var (m, money) = _heldMatches[i]; _heldMatches.RemoveAt(i); MatchToast(m, money); }
+        }
+
+        readonly System.Collections.Generic.List<(MatchResult m, int money)> _heldMatches = new System.Collections.Generic.List<(MatchResult, int)>();
 
         void OnBuildStateChanged()
         {
@@ -189,6 +197,12 @@ namespace Trainoro
         // ------------------------------------------------------------------ League news (SYS-004)
 
         void OnMatchPlayed(MatchResult m, int money)
+        {
+            if (m.HomeId == League.Us && _sim.Club.HasVenue) { _heldMatches.Add((m, money)); MarkDirty(); return; } // MATCH-001
+            MatchToast(m, money);
+        }
+
+        void MatchToast(MatchResult m, int money)
         {
             var lg = _sim.League;
             bool home = m.HomeId == League.Us;

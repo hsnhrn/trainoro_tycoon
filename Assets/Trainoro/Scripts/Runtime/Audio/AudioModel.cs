@@ -16,6 +16,8 @@ namespace Trainoro
         BuildHammer, BuildDrill, BuildSaw, BuildTrowel, BuildMixer, BuildDone,
         /// <summary>ANIM-003 / AUD-005: people using the rooms (loops: bike, treadmill, shower).</summary>
         GymBike, GymTreadmill, GymRow, GymWeight, CafeCup, CafeCoffee, Shower, VendingDrop,
+        /// <summary>MATCH-001 / AUD-005: the tournament hall audience (murmur loop, applause after a point, cheer after a game).</summary>
+        CrowdMurmur, CrowdApplause, CrowdCheer,
     }
 
     /// <summary>

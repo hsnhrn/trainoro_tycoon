@@ -693,3 +693,14 @@ _2026-11-30_ · **Context:** the capsule people (DR-014) are replaced by the MPF
 - **UI:** "Ready-made rooms" cards in ROOMS → Walls; SHOP tab "Ready-made rooms" (rooms with a purpose) opens ROOMS with the outline on a free spot (a side on the hall first).
 - **Pictures:** rendered in the editor from the simulation's own layout into `Resources/RoomTemplates/` (loaded by id). No Codex work needed.
 - **Trade-offs:** one standard size per room type (draw walls for other shapes). The layouts are code defaults, not an asset.
+
+## DR-061: Home matches in the tournament hall are shown as a 4-day event (MATCH-001)
+- **Date:** 2026-12-15 · **Status:** accepted (user chose "4-day event" and "spectators + players")
+- **Decision:**
+  - A game day is 5 s at 1×, too short to show a match. A home league match at the club's venue (`ClubSimulation.Venue`, the hall with the most tournament-hall seats) is shown from the day before the match day (crowd arrives) over the match day and the 2 days after it (`MatchDayModel`: arrive 1 day, play 3 days, leave ½ day). About 17 s at 1×, about 4 s at 4×.
+  - The games are revealed evenly over the play (last one at 90 %); the order is the real one (`MatchResult.Games`, not saved; a loaded result gets an even spread with the winner taking the last game).
+  - The result toast for such a match waits until the day after the play (`ClubUI`), so the show isn't spoiled. Money and the table are booked on the match day as before.
+  - Spectators: min(the match's ticket count, reachable stand seats, `maxSpectatorsShown` 30). Home player 1 vs the visitors' player 1 rally at the competition table; the other 2 + 2 sit on team bench seats if any can be reached.
+  - Crowd: part of it claps after every rally, cheers after a home game, claps politely after an away game; murmur loop, applause and cheer (AUD-005) only while a spectator, match player or the match is tapped (DR-029).
+  - Match-day people appear 7 m before their seat along the walk from the entrance and leave the same way, because the whole building can't be crossed in a game day.
+- **Trade-offs:** the same two players are at the table for the whole match (games last ~2 s at 1×, too short to swap). Back-row spectators pop up onto their seat. Hosted tournaments are not shown yet.

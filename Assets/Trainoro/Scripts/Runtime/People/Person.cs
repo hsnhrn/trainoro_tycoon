@@ -313,6 +313,7 @@ namespace Trainoro
             NextReasonTime = NextBubbleTime = 0f;
             Chatted = false;
             _talkUntil = 0f;
+            _reactUntil = 0f;
         }
 
         /// <summary>Changes shirt in place (a visitor who signs up becomes a member).</summary>
@@ -488,6 +489,21 @@ namespace Trainoro
             if (!_agent.enabled) { _agent.enabled = true; _agent.Warp(transform.position); }
             Current = State.Waiting;
         }
+
+        int _react;
+        float _reactUntil;
+
+        /// <summary>MATCH-001: a seated spectator claps or cheers (<see cref="CharacterKit.Clap"/> / <see cref="CharacterKit.Cheer"/>)
+        /// for <paramref name="seconds"/> (at 1× speed), then sits on. Ignored unless sitting.</summary>
+        public void React(int state, float seconds)
+        {
+            if (Current != State.Sitting) return;
+            _react = state;
+            _reactUntil = Time.time + seconds / Mathf.Max(0.25f, _speedFactor);
+        }
+
+        /// <summary>MATCH-001: clapping or cheering right now.</summary>
+        public bool Reacting => Current == State.Sitting && Time.time < _reactUntil;
 
         /// <summary>Stands still (idle animation) facing <paramref name="lookAt"/>, e.g. a coach waiting aside.</summary>
         public void StandFacing(Vector3 lookAt)
@@ -942,7 +958,7 @@ namespace Trainoro
             if (_actClip && _errandPhase == ErrandPhase.Doing) want = _act.state; // ANIM-003 room activity
             else if (_errandPhase == ErrandPhase.Doing && _errand.changing && HasState(_errand.sit ? CharacterKit.ChangeShoes : CharacterKit.Locker))
                 want = _errand.sit ? CharacterKit.ChangeShoes : CharacterKit.Locker; // changing room (ANIM-001)
-            else if (Current == State.Sitting) want = CharacterKit.Sit;
+            else if (Current == State.Sitting) want = Time.time < _reactUntil && HasState(_react) ? _react : CharacterKit.Sit; // MATCH-001 clap / cheer
             else if (Current == State.Playing && !_returning) want = _bat.gameObject.activeSelf ? _play : CharacterKit.Talk;
             else if (moving) want = CharacterKit.Walk;
             else if (Time.time < _talkUntil && _talkKneel && HasState(CharacterKit.Fix)) want = CharacterKit.Fix; // MAINT-004 kneeling repair

@@ -57,6 +57,9 @@ namespace Trainoro
                 case Sfx.CafeCoffee: return "cafe_coffee_machine";
                 case Sfx.Shower: return "shower_loop";
                 case Sfx.VendingDrop: return "vending_drop";
+                case Sfx.CrowdMurmur: return "crowd_murmur_loop"; // MATCH-001
+                case Sfx.CrowdApplause: return "crowd_applause_";
+                case Sfx.CrowdCheer: return "crowd_cheer_";
             }
             return null;
         }
@@ -161,6 +164,10 @@ namespace Trainoro
                 E(Sfx.CafeCoffee, 0.7f, true, 25f, 1.6f, 1, 3f, 1),
                 E(Sfx.Shower, 0.5f, true, 25f, 1.6f, 2, 0f, 1),
                 E(Sfx.VendingDrop, 0.55f, true, 25f, 1.6f, 1, 1f, 1),
+                // MATCH-001: the audience, heard while a spectator, a match player or the match table is tapped (DR-029).
+                E(Sfx.CrowdMurmur, 0.45f, true, 25f, 1.4f, 1, 0f, 1),
+                E(Sfx.CrowdApplause, 0.6f, true, 25f, 1.4f, 2, 1.2f, 3),
+                E(Sfx.CrowdCheer, 0.65f, true, 25f, 1.4f, 1, 1.5f, 2),
             };
             foreach (var e in list) if (!e.world) { e.volumeJitter = 0f; e.pitchJitter = e.id == Sfx.UiClick ? 0.03f : 0f; }
             list.Find(e => e.id == Sfx.AmbHall).enabled = false; // DR-029: calm music instead of a room tone

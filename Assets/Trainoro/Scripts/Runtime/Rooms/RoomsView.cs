@@ -1300,11 +1300,48 @@ namespace Trainoro
                     var snack = Visit("Snack", c + front * (halfD + 0.45f), -front, c + front * (halfD + 0.45f));
                     if (def.roomRole == RoomRole.VendingMachine) snack.gameObject.AddComponent<ActivitySpot>().arrive = Sfx.VendingDrop; // AUD-005
                     break;
+                // MATCH-001: match days in a tournament hall (ClubLifeDirector.MatchDay reads these, not the room visits).
+                case RoomRole.SpectatorStand when room.Purpose == RoomType.TournamentHall:
+                {
+                    var r = Quaternion.Euler(0f, rotation * 90f, 0f);
+                    var model = def.prefab != null && def.prefab.transform.childCount > 0 ? def.prefab.transform.GetChild(0).localPosition : Vector3.zero;
+                    model.y = 0f;
+                    foreach (var (seatX, seatZ, seatY) in StandSeats)
+                    {
+                        var seat = c + r * (model + new Vector3(seatX, 0f, seatZ));
+                        // Marker height = how much higher than a chair (0.45 m) the seat is; walked up to from the floor in front.
+                        Visit("Stand_Seat", seat + Vector3.up * Mathf.Max(0f, seatY - 0.45f), front, c + along * Vector3.Dot(seat - c, along) + front * (halfD + gap));
+                    }
+                    break;
+                }
+                case RoomRole.CompetitionTable when room.Purpose == RoomType.TournamentHall:
+                    Mark(_visits, "Match_A", c - along * (halfW + ClubLifeModel.PlayerGap - 0.15f), along);
+                    Mark(_visits, "Match_B", c + along * (halfW + ClubLifeModel.PlayerGap - 0.15f), -along);
+                    break;
+                case RoomRole.TeamBench when room.Purpose == RoomType.TournamentHall:
+                    foreach (var off in new[] { -0.6f, 0f, 0.6f })
+                        Visit("Team_Seat", c + along * off, front, c + front * (halfD + gap) + along * off);
+                    break;
                 case RoomRole.LoungeSeat when RoomSettings.ItemWorksIn(RoomRole.LoungeSeat, room.Purpose):
                     foreach (var off in new[] { -0.6f, 0f, 0.6f })
                         Visit("Lounge_Seat", c + front * def.seatForward + along * off, front, c + front * (halfD + gap) + along * off);
                     break;
             }
+        }
+
+        /// <summary>
+        /// MATCH-001: the 15 seats of the ART-012 SpectatorStand (review/seats.json, Blender (x, y, z) → model (x, −y) and
+        /// seat height z): 3 rows front to back, 5 seats each, all facing the model's +Z.
+        /// </summary>
+        static readonly (float x, float z, float y)[] StandSeats = BuildStandSeats();
+
+        static (float, float, float)[] BuildStandSeats()
+        {
+            var list = new (float, float, float)[15];
+            float[] rowZ = { 0.7f, 0f, -0.7f }, rowY = { 0.45f, 0.85f, 1.25f };
+            for (int r = 0; r < 3; r++)
+                for (int k = 0; k < 5; k++) list[r * 5 + k] = (-1.12f + 0.56f * k, rowZ[r], rowY[r]);
+            return list;
         }
 
         /// <summary>ART-007 bike saddle (0.85 m) minus the ~0.45 m seat the sitting pose is made for.</summary>

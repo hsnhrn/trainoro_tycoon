@@ -16,6 +16,8 @@ namespace Trainoro.Simulation
         public ClubHistory History { get; } = new ClubHistory();
         public IReadOnlyList<FacilityState> Facilities => _facilities;
         /// <summary>The hall the club trains in (first facility); drives reputation and training.</summary>
+        /// <summary>ROOM-001 step 6 / MATCH-001: the hall whose tournament hall the club plays its home matches in (null = none).</summary>
+        public FacilityState Venue { get; private set; }
         public FacilityState MainFacility => _facilities.Count > 0 ? _facilities[0] : null;
 
         /// <summary>Raised after all facilities have processed a new day (argument: new day).</summary>
@@ -169,6 +171,7 @@ namespace Trainoro.Simulation
             foreach (var f in _facilities)
                 if (f.HasTournamentHall && (venue == null || f.VenueSeats > venue.VenueSeats)) venue = f;
             Club.SetVenue(venue != null, venue?.VenueSeats ?? 0, venue?.VenueHomeBonus ?? 0f);
+            Venue = venue;
             RefreshMarkets();
         }
 
