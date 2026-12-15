@@ -227,6 +227,7 @@ namespace Trainoro
 
             var p = root.AddComponent<Person>();
             p._agent = agent;
+            p._basePriority = agent.avoidancePriority;
             p._visual = visual;
             p._bat = batPivot;
             p._kit = anim != null ? kit : null;
@@ -506,6 +507,47 @@ namespace Trainoro
             if (dir.sqrMagnitude > 0.001f) { _faceRotation = Quaternion.LookRotation(dir, Vector3.up); _face = true; }
             Current = State.Playing;
             _play = CharacterKit.Play; _varied = false;
+            _playHome = transform.position;
+            _returning = false;
+        }
+
+        // ---------------------------------------------------------------- Keeping the place at the table
+
+        /// <summary>Pushed this far (m) off the playing spot, the player walks back; back within <see cref="BackHome"/>, plays on.</summary>
+        const float PushedOff = 0.12f, BackHome = 0.08f, GiveUpReturn = 4f;
+        /// <summary>Avoidance priority while playing: the most important, so passers-by go round, not through.</summary>
+        const int PlayingPriority = 0;
+        Vector3 _playHome;
+        bool _returning;
+        float _returnSince;
+        int _basePriority = 50;
+
+        /// <summary>True while a player (or coach at a table) walks back to their spot after being pushed off it.</summary>
+        public bool OutOfPlace => Current == State.Playing && _returning;
+
+        void KeepPlace()
+        {
+            var off = transform.position - _playHome;
+            off.y = 0f;
+            float d = off.magnitude;
+            if (!_returning)
+            {
+                if (d <= PushedOff) return;
+                _returning = true;
+                _returnSince = Time.time;
+                _face = false; // turn to walk; faces the table again on arrival
+                _agent.isStopped = false;
+                _agent.SetDestination(_playHome);
+                return;
+            }
+            bool stuck = Time.time - _returnSince > GiveUpReturn;
+            if (d > BackHome && !stuck) return;
+            _agent.ResetPath();
+            if (stuck) _agent.Warp(_playHome); // blocked on the way back: don't leave the game hanging
+            else { off = _playHome - transform.position; off.y = 0f; _agent.Move(off); } // the last few cm (stopping distance)
+            _agent.isStopped = true;
+            _returning = false;
+            _face = true;
         }
 
         // ---------------------------------------------------------------- Table tennis strokes (ANIM-002)
@@ -835,6 +877,12 @@ namespace Trainoro
             bool moving = PlayerDriven ? onMesh && _drivenVelocity.sqrMagnitude > 0.04f
                 : onMesh && !_agent.isStopped && _agent.velocity.sqrMagnitude > 0.04f;
             if (_stepping) moving = StepUpdate();
+            if (_agent.enabled)
+            {
+                int pri = Current == State.Playing ? PlayingPriority : _basePriority;
+                if (_agent.avoidancePriority != pri) _agent.avoidancePriority = pri;
+            }
+            if (Current == State.Playing && onMesh && !PlayerDriven) KeepPlace();
             if (IsCharacter) Animate(onMesh, moving);
             else if (Current != State.Sitting)
             {
@@ -895,7 +943,7 @@ namespace Trainoro
             else if (_errandPhase == ErrandPhase.Doing && _errand.changing && HasState(_errand.sit ? CharacterKit.ChangeShoes : CharacterKit.Locker))
                 want = _errand.sit ? CharacterKit.ChangeShoes : CharacterKit.Locker; // changing room (ANIM-001)
             else if (Current == State.Sitting) want = CharacterKit.Sit;
-            else if (Current == State.Playing) want = _bat.gameObject.activeSelf ? _play : CharacterKit.Talk;
+            else if (Current == State.Playing && !_returning) want = _bat.gameObject.activeSelf ? _play : CharacterKit.Talk;
             else if (moving) want = CharacterKit.Walk;
             else if (Time.time < _talkUntil && _talkKneel && HasState(CharacterKit.Fix)) want = CharacterKit.Fix; // MAINT-004 kneeling repair
             else if (Time.time < _talkUntil && _talkWork && HasState(CharacterKit.Locker)) want = CharacterKit.Locker; // CAM-004 / MAINT-001 repair

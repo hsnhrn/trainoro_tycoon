@@ -1724,6 +1724,14 @@ namespace Trainoro
                 if (!t.ball.activeSelf) t.ball.SetActive(true);
 
                 bool drill = t.pair.robotDrill;
+                // Someone passing pushed a player off their spot: the ball drops, and play starts again once they are back.
+                bool outOfPlace = t.pair.a.OutOfPlace || t.pair.b.OutOfPlace;
+                if (outOfPlace && (t.phase == RallyPhase.Rally || t.phase == RallyPhase.Serve))
+                {
+                    t.phase = RallyPhase.Missed; t.phaseT = 0f;
+                    t.missFrom = t.ball.transform.position;
+                }
+                if (t.phase == RallyPhase.None && outOfPlace) continue;
                 // ANIM-002: a rally starts with a serve and ends with a missed ball; then the other player serves.
                 if (t.phase == RallyPhase.None)
                 {
@@ -1848,7 +1856,7 @@ namespace Trainoro
             t.ball.transform.position = pos;
             if (before < 0.6f && t.phaseT >= 0.6f && IsHeard(t.itemId)) ClubAudio.Play(Sfx.BallFloor, pos);
             if (t.phaseT < RallyModel.MissSeconds) return;
-            t.clearFor = WayBlocked(t) ? 0f : t.clearFor + Time.deltaTime;
+            t.clearFor = WayBlocked(t) || t.pair.a.OutOfPlace || t.pair.b.OutOfPlace ? 0f : t.clearFor + Time.deltaTime;
             if (t.clearFor < 0.6f) return;
             if (t.pair.robotDrill || !t.pair.a.HasStrokes || !t.pair.b.HasStrokes) t.phase = RallyPhase.None; // the feed / rally starts again
             else StartServe(t, t.aServed);
@@ -1898,7 +1906,10 @@ namespace Trainoro
                 if (IsHeard(t.itemId)) ClubAudio.Play(Sfx.BallFloor, pos);
                 t.pair.a.BeginReady(); t.pair.b.BeginReady();
             }
-            if (t.phaseT >= RallyModel.MissSeconds) { t.aServed = !t.aServed; StartServe(t, t.aServed); }
+            if (t.phaseT < RallyModel.MissSeconds) return;
+            t.aServed = !t.aServed;
+            if (t.pair.a.OutOfPlace || t.pair.b.OutOfPlace) t.phase = RallyPhase.None; // serve once they are back
+            else StartServe(t, t.aServed);
         }
 
         GameObject MakeBall()
