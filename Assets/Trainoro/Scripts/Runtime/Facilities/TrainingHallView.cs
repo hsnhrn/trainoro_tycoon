@@ -257,12 +257,43 @@ namespace Trainoro
             if (marker == null) marker = go.AddComponent<PlacedItemView>();
             marker.ItemId = item.Id;
             marker.Hall = this;
+            EnsurePickable(go);
             _itemViews.Add(item.Id, go);
             ApplyColor(item); // also applies the wear look
             UpdateWear(item);
             PlaceItemView(item);
             RefreshAddons(item);
             if (item.Definition.category == EquipmentCategory.Separator) SeparatorJoints.For(this).MarkDirty();
+        }
+
+        /// <summary>
+        /// Room furniture on the hall floor (gym mat, umpire chair, trophy cabinet…) comes without colliders: inside
+        /// rooms it is merged and picked by grid cell. EDIT HALL picks by collider, so give it a box round its meshes,
+        /// or it can't be selected, moved or sold.
+        /// </summary>
+        static void EnsurePickable(GameObject go)
+        {
+            if (go.GetComponentInChildren<Collider>(true) != null) return;
+            var root = go.transform;
+            bool any = false;
+            var b = new Bounds();
+            foreach (var r in go.GetComponentsInChildren<Renderer>(true))
+            {
+                var lb = r.localBounds;
+                var m = root.worldToLocalMatrix * r.transform.localToWorldMatrix;
+                for (int i = 0; i < 8; i++)
+                {
+                    var corner = lb.center + Vector3.Scale(lb.extents, new Vector3((i & 1) == 0 ? -1 : 1, (i & 2) == 0 ? -1 : 1, (i & 4) == 0 ? -1 : 1));
+                    var p = m.MultiplyPoint3x4(corner);
+                    if (!any) { b = new Bounds(p, Vector3.zero); any = true; }
+                    else b.Encapsulate(p);
+                }
+            }
+            if (!any) return;
+            var box = go.AddComponent<BoxCollider>();
+            box.center = b.center;
+            // Real height (the NavMesh is baked from colliders: people on a mat stand on it, not above it).
+            box.size = Vector3.Max(b.size, new Vector3(0.05f, 0.01f, 0.05f));
         }
 
         // ---------------------------------------------------------------- Court add-ons (BUILD-004)

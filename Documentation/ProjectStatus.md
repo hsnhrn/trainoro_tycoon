@@ -5,6 +5,10 @@ _Last updated: 2026-12-11 (KI-096 manager stuck on the tournament table; KI-094 
 **Milestone:** M0 partial · M1–M3b done · M4 done (core loop complete) · ECO-001 done · **M5 — Mobile prototype done** (UI-003 moved later) · STAFF-002 done · HAP-003 done · HAP-005 done · HAP-006 done · **M6 — Vertical slice done 2026-12-02** (visual bar approved on the phone) · **M7 in progress**: SPON-001 sponsors done · SYS-004 league phase A + tournaments done · SPON-002 sponsor market done · CHAR-006 shirt print done · BUILD-004 court add-ons done · SITE-001 sports centre blockout done · ROOM-001 steps 1–3 + ROOM-002 done · ROOM-003 steps 1–4 done · ROOM-004 done · ROOM-006 done · ROOM-007 club items done (ART-010 models integrated)
 
 ## Done
+- 2026-12-15 **Room furniture on the hall floor can be edited** (user: "some furniture in the hall and i cannot move delete or edit them").
+  - Cause: room item prefabs (gym mat, umpire chair, coat rail, trophy cabinet…) have no colliders (inside rooms they are merged and picked by cell); EDIT HALL picks hall items by collider, so a tap missed them.
+  - Fix: `TrainingHallView.EnsurePickable` gives a hall item without colliders a box round its meshes (real height, so the NavMesh, baked from colliders, now also goes round / over them).
+  - Play Mode on a copy of the save: all 4 such items in the user's hall are picked by `PickItem` (the trophy cabinet from above; from the camera the wall coat rail in front of it is hit first). Move / sell by hand not tried. EditMode 380/380. Save restored, cmp identical.
 - 2026-12-15 **Players keep their place at the table** (user: "player get moved away from the table then it keeps trying to play from that position").
   - Cause: a playing person's NavMeshAgent was only stopped, so people walking past pushed it, and nothing brought it back.
   - Fix (`Person.KeepPlace`): while playing, avoidance priority 0 (others go round); pushed > 0.12 m off the spot → walks back, faces the table again (closes the last cm; after 4 s blocked, warps). `OutOfPlace` makes `ClubLifeDirector` drop the ball and wait; the serve starts again once both are back.
