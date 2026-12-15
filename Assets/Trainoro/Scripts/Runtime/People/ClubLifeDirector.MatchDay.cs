@@ -45,6 +45,11 @@ namespace Trainoro
         MatchResult _starting;
         AudioSource _murmur;
         Vector3 _standCentre;
+        // MATCH-003: the show is a hosted tournament (bracket known from its day).
+        bool _showTour;
+        TournamentResult _tourResult;
+        int _debugTourDay = int.MinValue;
+        TournamentResult _debugTour;
         // Debug (context menu): a made-up home match starting tomorrow.
         int _debugDay = int.MinValue;
         MatchResult _debugResult;
@@ -115,6 +120,42 @@ namespace Trainoro
             Debug.Log($"[Trainoro] MATCH-001 debug: home match on day {_debugDay}, {home}–{away}.");
         }
 
+        [ContextMenu("MATCH-003: show a hosted tournament from tomorrow (debug)")]
+        void DebugTournamentTomorrow()
+        {
+            if (_sim == null) return;
+            _debugTourDay = _sim.Day + 1;
+            _debugTour = DebugBracket(_debugTourDay);
+            Debug.Log($"[Trainoro] MATCH-003 debug: hosted tournament on day {_debugTourDay}, won by {_debugTour.WinnerName}.");
+        }
+
+        /// <summary>A made-up 16-player bracket: our lineup and the rivals' best, random winners.</summary>
+        TournamentResult DebugBracket(int day)
+        {
+            var entries = new List<(string name, int club)>();
+            foreach (var p in _sim.League.OurLineup(_sim.Club)) if (entries.Count < 2) entries.Add((p.Name, League.Us));
+            foreach (var r in _sim.League.Rivals) foreach (var p in League.Best(r, 2)) entries.Add((p.Name, r.Id));
+            while (entries.Count < 16) entries.Add((NameGenerator.FirstName(_nameSeed++), -1));
+            if (entries.Count > 16) entries.RemoveRange(16, entries.Count - 16);
+            var t = new TournamentResult { Day = day, Hosted = true, Spectators = 60 };
+            (string name, int club) runner = default;
+            while (entries.Count > 1)
+            {
+                var games = new List<TournamentMatch>(); var next = new List<(string, int)>();
+                for (int i = 0; i + 1 < entries.Count; i += 2)
+                {
+                    bool aWon = Random.value < 0.5f;
+                    games.Add(new TournamentMatch { NameA = entries[i].name, NameB = entries[i + 1].name, ClubA = entries[i].club, ClubB = entries[i + 1].club, AWon = aWon });
+                    if (entries.Count == 2) runner = aWon ? entries[i + 1] : entries[i];
+                    next.Add(aWon ? entries[i] : entries[i + 1]);
+                }
+                t.Rounds.Add(games); entries = next;
+            }
+            t.WinnerName = entries[0].name; t.WinnerClubId = entries[0].club;
+            t.RunnerUpName = runner.name; t.RunnerUpClubId = runner.club;
+            return t;
+        }
+
         void UpdateMatchDay(float speed)
         {
             foreach (var p in _crowdPool) if (p.Current != Person.State.Pooled) p.SetSpeedFactor(speed);
@@ -136,6 +177,17 @@ namespace Trainoro
                 if (_debugDay != int.MinValue && now > _debugDay) _debugDay = int.MinValue;
                 found = here && MatchDayModel.Find(_sim.League, _sim.Club, today, out day, out res);
             }
+            // MATCH-003: a hosted tournament, when no home league match is on.
+            bool tour = false; TournamentResult tres = null;
+            if (!found && _debugTourDay != int.MinValue && MatchDayModel.Phase(now, _debugTourDay) != MatchShowPhase.None)
+            {
+                found = tour = true; day = _debugTourDay; tres = now >= _debugTourDay ? _debugTour : null;
+            }
+            else if (!found)
+            {
+                if (_debugTourDay != int.MinValue && now > _debugTourDay) _debugTourDay = int.MinValue;
+                if (here && MatchDayModel.FindTournament(_sim.League, _sim.Club, today, out day, out tres)) found = tour = true;
+            }
             if (found && _matchSlot == null) found = false; // the debug show needs a tournament hall too
             var phase = found ? MatchDayModel.Phase(now, day) : MatchShowPhase.None;
 
@@ -146,8 +198,14 @@ namespace Trainoro
                 ClubAudio.Loop(ref _murmur, Sfx.CrowdMurmur, _standCentre, false);
                 return;
             }
-            if (!running || _showDay != day) StartShow(day, res);
-            if (res != null && _showResult == null)
+            if (!running || _showDay != day || _showTour != tour) StartShow(day, res, tour);
+            if (tour && tres != null && _tourResult == null)
+            {
+                _tourResult = tres;
+                int days = Mathf.Max(1, _sim.League.Settings.hostedTournamentDays);
+                if (tres.Spectators > 0) _showTarget = MatchDayModel.Shown(tres.Spectators / days, _standSeats.Count, maxSpectatorsShown);
+            }
+            if (!tour && res != null && _showResult == null)
             {
                 _showResult = res;
                 _showOrder = MatchDayModel.Order(res);
@@ -172,6 +230,13 @@ namespace Trainoro
                 while (_showGames < games) OnGameDone(_showGames++, _showOrder.Length);
                 if (_showGames != _namedGame && _showGames < _showOrder.Length) NameTablePlayers(_showGames);
             }
+            if (phase == MatchShowPhase.Playing && _tourResult != null)
+            {
+                int rounds = _tourResult.Rounds.Count;
+                int done = MatchDayModel.GamesShown(now, day, rounds);
+                while (_showGames < done) OnRoundDone(_showGames++, rounds);
+                if (_showGames != _namedGame && _showGames < rounds) NameRound(_showGames);
+            }
             UpdateBoard(phase);
 
             int seated = 0;
@@ -179,10 +244,12 @@ namespace Trainoro
             ClubAudio.Loop(ref _murmur, Sfx.CrowdMurmur, _standCentre, seated > 0 && CrowdHeard);
         }
 
-        void StartShow(int day, MatchResult res)
+        void StartShow(int day, MatchResult res, bool tour)
         {
             if (_showDay != int.MinValue) EndShow();
             _showDay = day;
+            _showTour = tour;
+            _tourResult = null;
             _showGames = 0;
             _showResult = null; // set right after (also the target from its ticket count)
             _showOrder = "";
@@ -191,7 +258,8 @@ namespace Trainoro
             _namedGame = -1;
             _boardKey = -2;
             _showTarget = MatchDayModel.Shown(_sim.League.Spectators(_sim.Club, 1f), _standSeats.Count, maxSpectatorsShown);
-            if (_debugDay == day) _showTarget = MatchDayModel.Shown(_debugResult.Spectators, _standSeats.Count, maxSpectatorsShown);
+            if (_debugDay == day && !tour) _showTarget = MatchDayModel.Shown(_debugResult.Spectators, _standSeats.Count, maxSpectatorsShown);
+            if (tour) _showTarget = MatchDayModel.Shown(_sim.League.Spectators(_sim.Club, _sim.League.Settings.hostedTournamentCrowd), _standSeats.Count, maxSpectatorsShown);
             SpawnMatchPlayers();
         }
 
@@ -202,7 +270,8 @@ namespace Trainoro
             foreach (var p in _sim.League.OurLineup(_sim.Club)) home.Add(p.Name);
             var away = new List<string>();
             var next = _sim.League.NextOpponentPairing();
-            var rival = _sim.League.Rival(_starting != null ? _starting.AwayId : next.HasValue ? next.Value.away : -1);
+            var rival = _showTour ? (_sim.League.Rivals.Count > 0 ? _sim.League.Rivals[Random.Range(0, _sim.League.Rivals.Count)] : null) // tournament: renamed per round
+                : _sim.League.Rival(_starting != null ? _starting.AwayId : next.HasValue ? next.Value.away : -1);
             if (rival != null) foreach (var p in League.Best(rival, _sim.League.Settings.teamSize)) away.Add(p.Name);
             while (home.Count < 3) home.Add(NameGenerator.FirstName(_nameSeed++));
             while (away.Count < 3) away.Add(NameGenerator.FirstName(_nameSeed++));
@@ -348,15 +417,44 @@ namespace Trainoro
             if (j < _awayNames.Length) _matchPair.b.DisplayName = _awayNames[j];
         }
 
+        string ClubName(int id) => id == League.Us ? _sim.Club.Name : _sim.League.Rival(id)?.Name ?? "Guest";
+
+        /// <summary>MATCH-003: the two at the table play round <paramref name="k"/>'s featured game (names and shirts).</summary>
+        void NameRound(int k)
+        {
+            _namedGame = k;
+            var m = MatchDayModel.Featured(_tourResult, k);
+            if (_matchPair == null || m == null) return;
+            _matchPair.a.DisplayName = m.NameA; _matchPair.a.SetShirt(m.ClubA == League.Us ? _squadShirt : visitorShirt);
+            _matchPair.b.DisplayName = m.NameB; _matchPair.b.SetShirt(m.ClubB == League.Us ? _squadShirt : visitorShirt);
+        }
+
+        /// <summary>MATCH-003: round <paramref name="k"/> is over: a cheer when our player won its featured game, applause otherwise.</summary>
+        void OnRoundDone(int k, int total)
+        {
+            var m = MatchDayModel.Featured(_tourResult, k);
+            bool ours = m != null && m.WinnerClub == League.Us;
+            bool last = k == total - 1;
+            if (ours)
+            {
+                if (React(CharacterKit.Cheer, 3.0f, last ? 0.9f : cheerShare) > 0 && CrowdHeard) ClubAudio.Play(Sfx.CrowdCheer, _standCentre);
+                if (last) foreach (var p in _benchPlayers) p.React(CharacterKit.Cheer, 3.0f);
+            }
+            else if (React(CharacterKit.Clap, 2.0f, last ? 0.7f : clapShare) > 0 && CrowdHeard) ClubAudio.Play(Sfx.CrowdApplause, _standCentre, last ? 0.8f : 0.6f);
+        }
+
         /// <summary>Refreshes the board's text when the score or phase changes (no allocations otherwise).</summary>
         void UpdateBoard(MatchShowPhase phase)
         {
             if (_matchSlot == null) { ShowBoard(false); return; }
-            int key = (int)phase * 100 + (_showResult == null ? 99 : _showGames);
+            bool known = _showTour ? _tourResult != null : _showResult != null;
+            int key = (int)phase * 100 + (known ? _showGames : 99);
             ShowBoard(true);
             if (key == _boardKey) return;
             _boardKey = key;
-            var (top, bottom) = MatchDayModel.Board(phase, _sim.Club.Name, _rivalName, _showOrder, _showGames, _homeNames, _awayNames);
+            var (top, bottom) = _showTour
+                ? MatchDayModel.TournamentBoard(phase, _sim.Club.Name, _tourResult, _showGames, ClubName)
+                : MatchDayModel.Board(phase, _sim.Club.Name, _rivalName, _showOrder, _showGames, _homeNames, _awayNames);
             _boardTop.text = top;
             _boardBottom.text = bottom;
             _board.transform.position = _matchSlot.centre + Vector3.up * BoardHeight;

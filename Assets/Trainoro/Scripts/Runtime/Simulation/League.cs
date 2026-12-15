@@ -130,6 +130,19 @@ namespace Trainoro.Simulation
         /// <summary>ROOM-001 step 6: hosted in our tournament hall: spectators over its days, tickets + hosting fee (not saved).</summary>
         public bool Hosted;
         public int Spectators, HostingIncome;
+        /// <summary>MATCH-003: the bracket, round by round (first round … final), for the show in the hall. Not saved.</summary>
+        public List<List<TournamentMatch>> Rounds = new List<List<TournamentMatch>>();
+    }
+
+    /// <summary>MATCH-003: one knockout game of a tournament.</summary>
+    public sealed class TournamentMatch
+    {
+        public string NameA, NameB;
+        public int ClubA, ClubB;
+        public bool AWon;
+        public bool Involves(int clubId) => ClubA == clubId || ClubB == clubId;
+        public string Winner => AWon ? NameA : NameB;
+        public int WinnerClub => AWon ? ClubA : ClubB;
     }
 
     /// <summary>
@@ -157,6 +170,16 @@ namespace Trainoro.Simulation
         /// <summary>Tournament finals / wins by our players this season (exposure for sponsors).</summary>
         public int SeasonTournamentPoints { get; private set; }
         public bool Started => Season > 0;
+
+        /// <summary>MATCH-003: the first tournament day on or after <paramref name="day"/> (−1 when tournaments are off).</summary>
+        public int NextTournamentDay(int day)
+        {
+            int every = Settings.tournamentEveryDays, offset = Settings.tournamentOffsetDays;
+            if (every <= 0) return -1;
+            if (day <= offset) return offset;
+            int k = (day - offset + every - 1) / every;
+            return offset + k * every;
+        }
         public DivisionSettings Current => Settings.divisions[Mathf.Clamp(Division, 0, Settings.divisions.Length - 1)];
 
         public event Action<MatchResult, int> MatchPlayed;        // our match, money booked
@@ -481,9 +504,12 @@ namespace Trainoro.Simulation
             entries.RemoveRange(size, entries.Count - size);
             int ourBest = -1, round = 0;
             (string name, int clubId, float skill) runnerUp = default;
+            var rounds = new List<List<TournamentMatch>>();
             while (entries.Count > 1)
             {
                 var next = new List<(string, int, float)>();
+                var games = new List<TournamentMatch>();
+                rounds.Add(games);
                 for (int i = 0; i + 1 < entries.Count; i += 2)
                 {
                     var a = entries[i]; var b = entries[i + 1];
@@ -491,6 +517,7 @@ namespace Trainoro.Simulation
                     if (a.clubId == Us || b.clubId == Us) ourBest = Math.Max(ourBest, round);
                     if (entries.Count == 2) runnerUp = aWins ? b : a;
                     next.Add(aWins ? a : b);
+                    games.Add(new TournamentMatch { NameA = a.name, NameB = b.name, ClubA = a.clubId, ClubB = b.clubId, AWon = aWins });
                 }
                 entries = next; round++;
             }
@@ -517,7 +544,7 @@ namespace Trainoro.Simulation
             {
                 Day = day, WinnerName = winner.name, WinnerClubId = winner.clubId,
                 RunnerUpName = runnerUp.name, RunnerUpClubId = runnerUp.clubId, OurBestRound = ourBest,
-                Hosted = hosted, Spectators = spectators, HostingIncome = hosting,
+                Hosted = hosted, Spectators = spectators, HostingIncome = hosting, Rounds = rounds,
             };
             TournamentPlayed?.Invoke(LastTournament, prize);
         }

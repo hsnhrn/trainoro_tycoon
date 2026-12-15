@@ -1,3 +1,4 @@
+using System.Collections.Generic;
 using System.Linq;
 using NUnit.Framework;
 using Trainoro.Persistence;
@@ -117,6 +118,29 @@ namespace Trainoro.Tests
             }
             var loaded = new MatchResult { HomeGames = 5, AwayGames = 2 };
             Assert.AreEqual(MatchDayModel.Spread(5, 2), MatchDayModel.Order(loaded), "a loaded result (no order saved) gets an even spread");
+        }
+    
+
+        [Test]
+        public void TournamentBoard_NamesRounds_FeaturesOurPlayer_AndShowsTheWinner()
+        {
+            Assert.AreEqual("Final", MatchDayModel.RoundName(3, 4));
+            Assert.AreEqual("Semi-finals", MatchDayModel.RoundName(2, 4));
+            Assert.AreEqual("Quarter-finals", MatchDayModel.RoundName(1, 4));
+            Assert.AreEqual("Round of 16", MatchDayModel.RoundName(0, 4));
+            var t = new TournamentResult { WinnerName = "Ana", WinnerClubId = League.Us, RunnerUpName = "Bo", RunnerUpClubId = 2 };
+            t.Rounds.Add(new List<TournamentMatch>
+            {
+                new TournamentMatch { NameA = "Cy", NameB = "Bo", ClubA = 3, ClubB = 2, AWon = false },
+                new TournamentMatch { NameA = "Dee", NameB = "Ana", ClubA = 4, ClubB = League.Us, AWon = false },
+            });
+            t.Rounds.Add(new List<TournamentMatch> { new TournamentMatch { NameA = "Bo", NameB = "Ana", ClubA = 2, ClubB = League.Us, AWon = false } });
+            System.Func<int, string> club = id => id == League.Us ? "TTC" : $"Club {id}";
+            Assert.AreEqual("Ana", MatchDayModel.Featured(t, 0).NameB, "our player's game is featured");
+            Assert.AreEqual(("TTC Open", "Tournament tomorrow"), MatchDayModel.TournamentBoard(MatchShowPhase.Arriving, "TTC", null, 0, club));
+            Assert.AreEqual(("Semi-finals · TTC Open", "Dee (Club 4) v Ana (TTC)"), MatchDayModel.TournamentBoard(MatchShowPhase.Playing, "TTC", t, 0, club));
+            Assert.AreEqual(("Final · TTC Open", "Bo (Club 2) v Ana (TTC)"), MatchDayModel.TournamentBoard(MatchShowPhase.Playing, "TTC", t, 1, club));
+            Assert.AreEqual(("Winner: Ana", "TTC · runner-up Bo"), MatchDayModel.TournamentBoard(MatchShowPhase.Leaving, "TTC", t, 2, club));
         }
     }
 }

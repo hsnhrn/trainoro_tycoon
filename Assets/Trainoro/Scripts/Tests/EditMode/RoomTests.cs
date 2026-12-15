@@ -1225,6 +1225,47 @@ namespace Trainoro.Tests
         }
 
         [Test]
+        public void HostedTournament_RecordsTheBracket_AndIsShownInTheHall() // MATCH-003
+        {
+            var f = HallWithFloor();
+            var sim = Sim(f, 500000);
+            TournamentHall(f, sim);
+            sim.LeagueEnabled = true;
+            int played = 0, shows = 0, arrivals = 0;
+            for (int d = 0; d < 60; d++)
+            {
+                sim.AdvanceDay();
+                var t = sim.League.LastTournament;
+                if (t != null && t.Day == sim.Day)
+                {
+                    played++;
+                    Assert.IsTrue(t.Hosted, "hosted with a tournament hall");
+                    Assert.Greater(t.Rounds.Count, 0);
+                    Assert.AreEqual(1, t.Rounds[t.Rounds.Count - 1].Count, "one final");
+                    for (int k = 1; k < t.Rounds.Count; k++)
+                    {
+                        Assert.AreEqual(t.Rounds[k - 1].Count, 2 * t.Rounds[k].Count, "half the players go through");
+                        for (int g = 0; g < t.Rounds[k].Count; g++)
+                        {
+                            Assert.AreEqual(t.Rounds[k - 1][2 * g].Winner, t.Rounds[k][g].NameA, "winners meet in the next round");
+                            Assert.AreEqual(t.Rounds[k - 1][2 * g + 1].Winner, t.Rounds[k][g].NameB);
+                        }
+                    }
+                    var final = t.Rounds[t.Rounds.Count - 1][0];
+                    Assert.AreEqual(t.WinnerName, final.Winner);
+                    Assert.AreEqual(t.WinnerClubId, final.WinnerClub);
+                    Assert.AreEqual(t.RunnerUpName, final.AWon ? final.NameB : final.NameA);
+                }
+                if (!MatchDayModel.FindTournament(sim.League, sim.Club, sim.Day, out int day, out var res)) continue;
+                if (res == null) { arrivals++; Assert.AreEqual(1, day - sim.Day, "arriving the day before"); }
+                else { Assert.That(sim.Day - day, Is.InRange(0, MatchDayModel.PlayDays)); if (sim.Day == day) shows++; }
+            }
+            Assert.GreaterOrEqual(played, 2);
+            Assert.AreEqual(played, shows, "every hosted tournament is shown");
+            Assert.GreaterOrEqual(arrivals, played, "each with an arrival day");
+        }
+
+        [Test]
         public void TournamentHall_SellsTickets_HostsTournaments_AndKeepsItsReputation()
         {
             var f = HallWithFloor();

@@ -140,6 +140,57 @@ namespace Trainoro
             return ($"{home}  {h} – {a}  {away}", $"Game {shown + 1} · {Name(homePlayers, i)} v {Name(awayPlayers, j)}");
         }
 
+        // ---------------------------------------------------------------- Hosted tournaments (MATCH-003)
+
+        /// <summary>
+        /// A tournament the club hosts in its tournament hall, to show today: one played in the last <see cref="PlayDays"/>
+        /// days (bracket known), else one tomorrow (arriving).
+        /// </summary>
+        public static bool FindTournament(League league, Club club, int today, out int day, out TournamentResult result)
+        {
+            day = 0; result = null;
+            if (league == null || club == null || !club.HasVenue || !league.Started) return false;
+            var last = league.LastTournament;
+            if (last != null && last.Hosted && last.Rounds != null && last.Rounds.Count > 0 && today - last.Day >= 0 && today - last.Day <= PlayDays)
+            { day = last.Day; result = last; return true; }
+            int next = league.NextTournamentDay(today);
+            if (next < 0 || next - today > ArriveDays) return false;
+            if (last != null && last.Day == next) return false; // already played today and not hosted
+            day = next;
+            return true;
+        }
+
+        /// <summary>"Final", "Semi-finals", "Quarter-finals", "Round of 16"… for round <paramref name="k"/> of <paramref name="rounds"/>.</summary>
+        public static string RoundName(int k, int rounds)
+        {
+            int left = rounds - k;
+            if (left <= 1) return "Final";
+            if (left == 2) return "Semi-finals";
+            if (left == 3) return "Quarter-finals";
+            return $"Round of {1 << left}";
+        }
+
+        /// <summary>The game of round <paramref name="k"/> shown at the table: one of our players' while any is in, else the first.</summary>
+        public static TournamentMatch Featured(TournamentResult t, int k)
+        {
+            if (t?.Rounds == null || k < 0 || k >= t.Rounds.Count || t.Rounds[k].Count == 0) return null;
+            foreach (var m in t.Rounds[k]) if (m.Involves(League.Us)) return m;
+            return t.Rounds[k][0];
+        }
+
+        /// <summary>MATCH-003 scoreboard lines for a hosted tournament (<paramref name="shown"/> rounds finished).</summary>
+        public static (string top, string bottom) TournamentBoard(MatchShowPhase phase, string host, TournamentResult t, int shown, Func<int, string> clubName)
+        {
+            string title = $"{(string.IsNullOrEmpty(host) ? "Club" : host)} Open";
+            if (phase == MatchShowPhase.None) return ("", "");
+            if (t == null || t.Rounds == null || t.Rounds.Count == 0 || phase == MatchShowPhase.Arriving) return (title, "Tournament tomorrow");
+            string Club(int id) => clubName?.Invoke(id) ?? "?";
+            if (shown >= t.Rounds.Count)
+                return ($"Winner: {t.WinnerName}", $"{Club(t.WinnerClubId)} · runner-up {t.RunnerUpName}");
+            var m = Featured(t, shown);
+            return ($"{RoundName(shown, t.Rounds.Count)} · {title}", $"{m.NameA} ({Club(m.ClubA)}) v {m.NameB} ({Club(m.ClubB)})");
+        }
+
         static int Count(string s, char c) { int n = 0; foreach (var ch in s) if (ch == c) n++; return n; }
     }
 }

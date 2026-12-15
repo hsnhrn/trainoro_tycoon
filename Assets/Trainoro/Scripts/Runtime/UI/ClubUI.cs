@@ -126,7 +126,12 @@ namespace Trainoro
             // MATCH-001: a home match in the tournament hall is shown over 3 days; its result comes once it has been played out.
             for (int i = _heldMatches.Count - 1; i >= 0; i--)
                 if (day >= MatchDayModel.ResultDay(_heldMatches[i].m.Day)) { var (m, money) = _heldMatches[i]; _heldMatches.RemoveAt(i); MatchToast(m, money); }
+            // MATCH-003: so does a hosted tournament.
+            for (int i = _heldTournaments.Count - 1; i >= 0; i--)
+                if (day >= MatchDayModel.ResultDay(_heldTournaments[i].t.Day)) { var (t, prize) = _heldTournaments[i]; _heldTournaments.RemoveAt(i); TournamentToast(t, prize); }
         }
+
+        readonly System.Collections.Generic.List<(TournamentResult t, int prize)> _heldTournaments = new System.Collections.Generic.List<(TournamentResult, int)>();
 
         readonly System.Collections.Generic.List<(MatchResult m, int money)> _heldMatches = new System.Collections.Generic.List<(MatchResult, int)>();
 
@@ -223,6 +228,12 @@ namespace Trainoro
         }
 
         void OnTournament(TournamentResult t, int prize)
+        {
+            if (t.Hosted) { _heldTournaments.Add((t, prize)); MarkDirty(); return; } // MATCH-003: shown in the hall first
+            TournamentToast(t, prize);
+        }
+
+        void TournamentToast(TournamentResult t, int prize)
         {
             if (t.WinnerClubId == League.Us) { ClubAudio.Ui(Sfx.UiGoal); Toast($"Tournament won by {t.WinnerName}!  +${prize:N0}"); }
             else if (t.RunnerUpClubId == League.Us) Toast($"Tournament: {t.RunnerUpName} reached the final  +${prize:N0}");
