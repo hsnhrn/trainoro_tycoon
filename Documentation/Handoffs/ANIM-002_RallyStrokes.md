@@ -1,5 +1,5 @@
 # ANIM-002: More table tennis strokes: backhand, serve, smash, ready stance
-Status: Reviewed · Owner: Codex · Written by Claude 2026-12-12
+Status: Integrated 2026-12-13 · Owner: Codex · Written by Claude 2026-12-12
 
 ## Goal
 Every player in the club repeats the same forehand loop, so a full hall looks copied. Four more clips let the game mix strokes, start a rally with a serve and show a player waiting for the ball. Claude writes the code that picks the strokes and times the ball.

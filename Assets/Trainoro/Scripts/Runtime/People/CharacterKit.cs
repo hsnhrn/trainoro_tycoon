@@ -97,6 +97,11 @@ namespace Trainoro
         public static readonly int Sit = Animator.StringToHash("Sit");
         public static readonly int Play = Animator.StringToHash("Play");
         public static readonly int Talk = Animator.StringToHash("Talk");
+        /// <summary>ANIM-002 (optional states): all start and end in the forehand's ready pose; strokes share its contact time.</summary>
+        public static readonly int Backhand = Animator.StringToHash("Backhand");
+        public static readonly int Smash = Animator.StringToHash("Smash");
+        public static readonly int Serve = Animator.StringToHash("Serve");
+        public static readonly int Ready = Animator.StringToHash("Ready");
         /// <summary>ANIM-001 changing-room loops (optional states: an older controller without them falls back).</summary>
         public static readonly int Locker = Animator.StringToHash("Locker");
         /// <summary>MAINT-004: kneeling repair loop (UAL1 Fixing_Kneeling).</summary>
@@ -107,6 +112,6 @@ namespace Trainoro
         /// <summary>Walk_Loop covers about this many metres per second at speed 1 (tuned by eye against foot sliding).</summary>
         public float walkClipSpeed = 1.3f;
         /// <summary>Normalized time of ball contact in TT_Rally_Forehand (frame ~21 of 40).</summary>
-        public float contactTime = 0.53f;
+        public float contactTime = 0.525f; // ANIM-004: frame 22 of 41
     }
 }

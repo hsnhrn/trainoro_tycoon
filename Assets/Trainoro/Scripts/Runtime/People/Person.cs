@@ -1,3 +1,4 @@
+using System.Collections.Generic;
 using System;
 using UnityEngine;
 using UnityEngine.AI;
@@ -14,6 +15,11 @@ namespace Trainoro
         public enum State { Pooled, Walking, Waiting, Sitting, Playing, Leaving }
 
         public State Current { get; private set; } = State.Pooled;
+
+        /// <summary>ANIM-004: every person in the scene (members, coaches, staff, the manager): a ball can hit any of them.</summary>
+        internal static readonly List<Person> All = new List<Person>();
+        void OnEnable() { if (!All.Contains(this)) All.Add(this); }
+        void OnDisable() => All.Remove(this);
         public bool IsVisitor { get; private set; }
         public Vector3 Destination { get; private set; }
 
@@ -88,7 +94,7 @@ namespace Trainoro
         Animator _anim;
         Grip _grip;
         Renderer _body;
-        int _animState = -1;
+        int _animState = -1; // -1 = none yet (state hashes can be negative too)
         bool IsCharacter => _anim != null;
 
         // ---- CAM-002: the manager in walk mode is moved by the player (NavMeshAgent.Move), not along paths.
@@ -469,14 +475,105 @@ namespace Trainoro
             dir.y = 0f;
             if (dir.sqrMagnitude > 0.001f) { _faceRotation = Quaternion.LookRotation(dir, Vector3.up); _face = true; }
             Current = State.Playing;
+            _play = CharacterKit.Play; _varied = false;
+        }
+
+        // ---------------------------------------------------------------- Table tennis strokes (ANIM-002)
+
+        int _play = CharacterKit.Play; // the animation while Playing
+        bool _varied, _smashes;        // picks a new stroke each time the swing is back in the ready pose
+        // When the running clip is back in the ready pose. Counted from the hit: the animator's own clock can't be
+        // trusted around cross-fades (it reports the old clip, and strokes drifted half a swing off).
+        float _readyAt = float.MaxValue;
+
+        /// <summary>True when this figure has the serve, ready and stroke animations.</summary>
+        public bool HasStrokes => IsCharacter && HasState(CharacterKit.Serve) && HasState(CharacterKit.Ready)
+                                  && HasState(CharacterKit.Backhand) && HasState(CharacterKit.Smash);
+
+        public bool VariesStrokes => _varied;
+        public void BeginServe() { _play = CharacterKit.Serve; _varied = false; }
+        public void BeginReady() { _play = CharacterKit.Ready; _varied = false; }
+
+        /// <summary>From now on: mixed strokes. A server first finishes the serve; anyone else starts a stroke now.</summary>
+        public void BeginStrokes(bool smashes)
+        {
+            _varied = true; _smashes = smashes;
+            if (_play == CharacterKit.Serve) _readyAt = Time.time + RallyModel.ServeSeconds - RallyModel.ServeHitAt;
+            else { PickStroke(); _readyAt = float.MaxValue; }
+        }
+
+        void PickStroke()
+        {
+            var s = RallyModel.Next(UnityEngine.Random.value, _smashes);
+            _play = s == Stroke.Backhand ? CharacterKit.Backhand : s == Stroke.Smash ? CharacterKit.Smash : CharacterKit.Play;
+        }
+
+        bool IsStroke(int state) => state == CharacterKit.Play || state == CharacterKit.Backhand || state == CharacterKit.Smash;
+
+        /// <summary>World point where the bat meets the ball in the current stroke.</summary>
+        public Vector3 StrokeContact => transform.TransformPoint(Contacts()[_play == CharacterKit.Backhand ? 1 : _play == CharacterKit.Smash ? 2 : 0]);
+        /// <summary>World point where the bat meets the tossed ball.</summary>
+        public Vector3 ServeContact => transform.TransformPoint(Contacts()[3]);
+
+        static readonly Dictionary<Avatar, Vector3[]> _contacts = new Dictionary<Avatar, Vector3[]>();
+        static readonly Vector3[] DefaultContacts =
+            { RallyModel.Contact(Stroke.Forehand), RallyModel.Contact(Stroke.Backhand), RallyModel.Contact(Stroke.Smash), RallyModel.ServeContact };
+
+        /// <summary>Forehand, backhand, smash and serve contact from this body's root. Tall and short bodies differ by up to
+        /// 30 cm, so each body type is posed once at its contact frames and the bat's blade measured.</summary>
+        Vector3[] Contacts()
+        {
+            if (!HasStrokes || _anim.avatar == null) return DefaultContacts;
+            if (_contacts.TryGetValue(_anim.avatar, out var known)) return known;
+            Renderer blade = null;
+            foreach (var r in _bat.GetComponentsInChildren<Renderer>()) if (blade == null || r.name.EndsWith("_Bat")) blade = r;
+            if (blade == null) return DefaultContacts;
+            var now = _anim.GetCurrentAnimatorStateInfo(0);
+            var culling = _anim.cullingMode;
+            _anim.cullingMode = AnimatorCullingMode.AlwaysAnimate;
+            var made = new Vector3[4];
+            int[] states = { CharacterKit.Play, CharacterKit.Backhand, CharacterKit.Smash, CharacterKit.Serve };
+            for (int i = 0; i < states.Length; i++)
+            {
+                _anim.Play(states[i], 0, i == 3 ? RallyModel.ServeHitAt / RallyModel.ServeSeconds : _kit.contactTime);
+                _anim.Update(0f);
+                made[i] = transform.InverseTransformPoint(blade.bounds.center);
+            }
+            _anim.Play(now.shortNameHash, 0, now.normalizedTime);
+            _anim.Update(0f);
+            _anim.cullingMode = culling;
+            _contacts[_anim.avatar] = made;
+            return made;
+        }
+
+        /// <summary>The open left palm (the ball rests here before a serve).</summary>
+        public Vector3 LeftPalm
+        {
+            get
+            {
+                var hand = IsCharacter ? _anim.GetBoneTransform(HumanBodyBones.LeftMiddleProximal) : null;
+                return hand != null ? hand.position + Vector3.up * 0.045f : transform.TransformPoint(RallyModel.ServeRelease);
+            }
+        }
+
+        /// <summary>Picks the next stroke when the running clip has come back to the ready pose.</summary>
+        void NextStroke()
+        {
+            if (!_varied || Time.time < _readyAt) return;
+            _readyAt = float.MaxValue; // until the next hit (the same stroke again just loops on)
+            PickStroke();
         }
 
         public void Swing()
         {
             _swingUntil = Time.time + 0.28f;
             // The forehand loop matches the rally rhythm (1.6 s per own hit); re-sync it so contact lands on the hit.
-            if (IsCharacter && Current == State.Playing && _animState == CharacterKit.Play)
-                _anim.CrossFade(CharacterKit.Play, 0.06f, 0, _kit.contactTime - 0.03f);
+            if (IsCharacter && Current == State.Playing && IsStroke(_animState))
+            {
+                // At the contact itself: the app's swing is fast there, and starting 0.03 early put the bat ~15 cm off.
+                _anim.CrossFade(_animState, 0.06f, 0, _kit.contactTime);
+                _readyAt = Time.time + (1f - _kit.contactTime) * RallyModel.StrokeSeconds;
+            }
         }
 
         /// <summary>Coaches standing beside a table carry no bat.</summary>
@@ -763,10 +860,11 @@ namespace Trainoro
         void Animate(bool onMesh, bool moving)
         {
             int want;
+            if (Current == State.Playing) NextStroke();
             if (_errandPhase == ErrandPhase.Doing && _errand.changing && HasState(_errand.sit ? CharacterKit.ChangeShoes : CharacterKit.Locker))
                 want = _errand.sit ? CharacterKit.ChangeShoes : CharacterKit.Locker; // changing room (ANIM-001)
             else if (Current == State.Sitting) want = CharacterKit.Sit;
-            else if (Current == State.Playing) want = _bat.gameObject.activeSelf ? CharacterKit.Play : CharacterKit.Talk;
+            else if (Current == State.Playing) want = _bat.gameObject.activeSelf ? _play : CharacterKit.Talk;
             else if (moving) want = CharacterKit.Walk;
             else if (Time.time < _talkUntil && _talkKneel && HasState(CharacterKit.Fix)) want = CharacterKit.Fix; // MAINT-004 kneeling repair
             else if (Time.time < _talkUntil && _talkWork && HasState(CharacterKit.Locker)) want = CharacterKit.Locker; // CAM-004 / MAINT-001 repair
@@ -776,7 +874,9 @@ namespace Trainoro
                 _anim.SetFloat(CharacterKit.WalkSpeed, Mathf.Clamp(WalkingSpeed / _kit.walkClipSpeed, 0.3f, 2f));
             if (want == _animState) return;
             // a fresh figure snaps into its pose; changes blend
-            if (_animState < 0) _anim.Play(want, 0, UnityEngine.Random.value);
+            if (_animState == -1) _anim.Play(want, 0, UnityEngine.Random.value);
+            // Between strokes both clips are in the same ready pose: a short blend, from the start of the clip.
+            else if (Current == State.Playing && (IsStroke(want) || want == CharacterKit.Serve)) _anim.CrossFadeInFixedTime(want, 0.08f, 0, 0f);
             else _anim.CrossFade(want, want == CharacterKit.Walk || _animState == CharacterKit.Walk ? 0.15f : 0.25f);
             _animState = want;
         }

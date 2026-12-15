@@ -544,7 +544,8 @@ namespace Trainoro.EditorTools
         // ANIM-001 (Codex): own changing-room loops, exported to ArtSource/Animations/Own/export/.
         const string OwnClipSource = "ArtSource/Animations/Own/export";
         const string OwnClipFolder = "Assets/Trainoro/Art/Animations/Own";
-        static readonly string[] OwnClips = { "TT_Locker_Use", "TT_Bench_ChangeShoes" };
+        static readonly string[] OwnClips = { "TT_Locker_Use", "TT_Bench_ChangeShoes",
+            "TT_Rally_Backhand", "TT_Rally_Smash", "TT_Serve", "TT_Ready_Idle", "TT_Rally_Drive" }; // ANIM-002, ANIM-004
 
         [MenuItem("Trainoro/Update People Animations (keeps bodies and scene)")]
         public static void UpdateAnimations()
@@ -617,7 +618,11 @@ namespace Trainoro.EditorTools
             State("Idle", ual, "Idle_Loop");
             State("Walk", ual, "Walk_Loop", walk: true);
             State("Sit", ual, "Sitting_Idle_Loop");
-            State("Play", own, "TT_Rally_Forehand");
+            State("Play", $"{OwnClipFolder}/Member_A@TT_Rally_Drive.fbx", "TT_Rally_Drive"); // ANIM-004: the app's forehand drive
+            State("Backhand", $"{OwnClipFolder}/Member_A@TT_Rally_Backhand.fbx", "TT_Rally_Backhand"); // ANIM-002
+            State("Smash", $"{OwnClipFolder}/Member_A@TT_Rally_Smash.fbx", "TT_Rally_Smash");
+            State("Serve", $"{OwnClipFolder}/Member_A@TT_Serve.fbx", "TT_Serve");
+            State("Ready", $"{OwnClipFolder}/Member_A@TT_Ready_Idle.fbx", "TT_Ready_Idle");
             State("Talk", ual, "Idle_Talking_Loop");
             State("Celebrate", ual, "Dance_Loop");
             State("PickUp", ual, "PickUp_Table");

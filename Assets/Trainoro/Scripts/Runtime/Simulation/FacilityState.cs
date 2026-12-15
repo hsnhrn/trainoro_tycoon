@@ -410,6 +410,7 @@ namespace Trainoro.Simulation
             }
             Happiness.ApplyItemBonuses(ref b, WorkingItems(RoomRole.LoungeSeat), WorkingItems(RoomRole.WaterCooler), CafeTv, RoomRules, VenueTrophies); // ROOM-007, ROOM-001 step 6
             Happiness.ApplyManagerBoost(ref b, ManagerBoost, Rules); // CAM-003 / CAM-004
+            Happiness.ApplyInterruptions(ref b, Interruptions, Rules); // ANIM-004
             return b;
         }
 
@@ -434,6 +435,16 @@ namespace Trainoro.Simulation
 
         /// <summary>The most <see cref="ManagerBoost"/> can be.</summary>
         public float ManagerBoostMax => Rules.managerBoostMax;
+
+        /// <summary>ANIM-004: happiness target points lost to games interrupted by people in the ball's way; fades daily.</summary>
+        public float Interruptions { get; private set; }
+
+        /// <summary>ANIM-004: a rally or drill was interrupted (someone stood in the ball's way).</summary>
+        public void RegisterInterruption()
+        {
+            Interruptions = Math.Min(Math.Max(0f, Rules.interruptionPenaltyMax), Interruptions + Math.Max(0f, Rules.interruptionPenalty));
+            Changed?.Invoke();
+        }
 
         /// <summary>CAM-004: condition points the manager repaired today (walk mode). Not saved; reset each day.</summary>
         public float ManagerRepairToday { get; private set; }
@@ -1408,6 +1419,7 @@ namespace Trainoro.Simulation
             VisitorHappiness = Happiness.Drift(VisitorHappiness, b.visitorTarget, rules);
             ManagerBoost = Happiness.DecayManagerBoost(ManagerBoost, rules); // CAM-003 / CAM-004: fades a little each day
             ManagerRepairToday = 0f;
+            Interruptions = Happiness.DecayInterruptions(Interruptions, rules);
 
             int cap = Capacity;
             int limit = JoinLimit; // LOC-001: a saturated locality stops joins before the admission limit
@@ -1497,6 +1509,7 @@ namespace Trainoro.Simulation
                 visitPrice = VisitPrice,
                 memberHappiness = MemberHappiness,
                 visitorHappiness = VisitorHappiness,
+                interruptions = Interruptions,
                 hasLayout = true,
                 nextItemId = Layout.NextId,
                 localityId = LocalityId,
@@ -1563,6 +1576,7 @@ namespace Trainoro.Simulation
             VisitPrice = data.visitPrice >= 0 ? Clamp(data.visitPrice, 0, MaxPrice) : FairVisitPrice;
             MemberHappiness = data.memberHappiness >= 0f ? Math.Min(100f, data.memberHappiness) : Rules.startHappiness;
             VisitorHappiness = data.visitorHappiness >= 0f ? Math.Min(100f, data.visitorHappiness) : Rules.startHappiness;
+            Interruptions = Math.Max(0f, data.interruptions);
             LastDayVisitors = Math.Max(0, data.lastDayVisitors);
             LastDayJoined = Math.Max(0, data.lastDayJoined);
             LastDayLeft = Math.Max(0, data.lastDayLeft);

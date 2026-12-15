@@ -64,6 +64,8 @@ namespace Trainoro
         public float overflowShare;
         /// <summary>MAINT-006: tables / other items in the hall that are broken (below 50 %) and out of use.</summary>
         public int brokenTables, brokenItems;
+        /// <summary>ANIM-004: someone just walked into this person's game and the ball hit them.</summary>
+        public bool interrupted;
     }
 
     /// <summary>The single reason a person shows, plus what fixes it.</summary>
@@ -215,6 +217,9 @@ namespace Trainoro
 
         static void TableReasons(in MoodContext c, MoodSettings s, ConsiderFn consider)
         {
+            if (c.interrupted)
+                consider(Mood.Unhappy, "Someone walked right into our game!", MoodFix.EditHall, HappinessCause.Interrupted, true, null, 30f); // fresh: beats every other red
+
             if (c.tier == SpaceTier.Small)
                 consider(Mood.Unhappy, "Too cramped to play properly", MoodFix.EditHall, HappinessCause.Space, true);
             else if (c.tier == SpaceTier.Medium)

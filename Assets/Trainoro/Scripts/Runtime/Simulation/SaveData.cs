@@ -179,6 +179,8 @@ namespace Trainoro.Simulation
         public int visitPrice = -1;
         public float memberHappiness = -1f;
         public float visitorHappiness = -1f;
+        /// <summary>ANIM-004: happiness points lost to interrupted games, still fading (0 in older saves).</summary>
+        public float interruptions;
         /// <summary>v6–v10 paid-maintenance switch; ignored since MAINT-001 (staff instead).</summary>
         public int maintenance = -1;
         /// <summary>MAINT-001: maintenance staff hired (0 in older saves).</summary>

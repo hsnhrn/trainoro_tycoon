@@ -92,6 +92,13 @@ namespace Trainoro.Simulation
         public float managerBoostMax = 4f;
         [Tooltip("Boost points lost per game day (a day is a few real seconds: 0.1 lets a full boost last ~40 days).")]
         public float managerBoostDecayPerDay = 0.1f;
+        [Header("Games interrupted (ANIM-004): someone stood in a rally's way and the ball hit them")]
+        [Tooltip("Target points lost (members and visitors) for each interrupted game.")]
+        public float interruptionPenalty = 2f;
+        [Tooltip("The penalty never goes above this.")]
+        public float interruptionPenaltyMax = 15f;
+        [Tooltip("Penalty points forgiven per game day.")]
+        public float interruptionDecayPerDay = 0.2f;
         [Tooltip("Real seconds the manager must stay at a playing table for one coaching session.")]
         public float managerCoachSeconds = 10f;
     }
@@ -132,9 +139,11 @@ namespace Trainoro.Simulation
         public float loungeBonus, waterBonus, tvBonus, trophyBonus;
         /// <summary>CAM-003 / CAM-004: the manager's boost from talking and coaching (points on both targets).</summary>
         public float managerBonus;
+        /// <summary>ANIM-004: points both targets lose because games were interrupted by people in the way.</summary>
+        public float interruptedPenalty;
     }
 
-    public enum HappinessCause { None, Price, Space, Separators, Comfort, Condition, VisitPrice, CourtTime, Changing, Broken }
+    public enum HappinessCause { None, Price, Space, Separators, Comfort, Condition, VisitPrice, CourtTime, Changing, Broken, Interrupted }
 
     /// <summary>The factor costing members the most happiness, with how much and what to do about it (HAP-003).</summary>
     public struct HappinessProblem
@@ -289,7 +298,7 @@ namespace Trainoro.Simulation
         }
 
         static readonly HappinessCause[] MemberCauses =
-            { HappinessCause.Price, HappinessCause.Space, HappinessCause.Separators, HappinessCause.Comfort, HappinessCause.Condition, HappinessCause.CourtTime, HappinessCause.Changing, HappinessCause.Broken };
+            { HappinessCause.Price, HappinessCause.Space, HappinessCause.Separators, HappinessCause.Comfort, HappinessCause.Condition, HappinessCause.CourtTime, HappinessCause.Changing, HappinessCause.Broken, HappinessCause.Interrupted };
 
         /// <summary>
         /// ROOM-001: members want a locker at the busiest time (members × peak share). Score = lockers / needed (0 without
@@ -355,6 +364,17 @@ namespace Trainoro.Simulation
             b.visitorTarget = Mathf.Clamp(b.visitorTarget + b.managerBonus, 0f, 100f);
         }
 
+        /// <summary>ANIM-004: interrupted games (capped at <see cref="HappinessSettings.interruptionPenaltyMax"/>) lower both targets.</summary>
+        public static void ApplyInterruptions(ref HappinessBreakdown b, float points, HappinessSettings s)
+        {
+            b.interruptedPenalty = Mathf.Clamp(points, 0f, Mathf.Max(0f, s.interruptionPenaltyMax));
+            b.memberTarget = Mathf.Clamp(b.memberTarget - b.interruptedPenalty, 0f, 100f);
+            b.visitorTarget = Mathf.Clamp(b.visitorTarget - b.interruptedPenalty, 0f, 100f);
+        }
+
+        /// <summary>The interruption penalty after one day: <see cref="HappinessSettings.interruptionDecayPerDay"/> less.</summary>
+        public static float DecayInterruptions(float points, HappinessSettings s) => Mathf.Max(0f, points - Mathf.Max(0f, s.interruptionDecayPerDay));
+
         /// <summary>The boost after one day: <see cref="HappinessSettings.managerBoostDecayPerDay"/> less, never below 0.</summary>
         public static float DecayManagerBoost(float boost, HappinessSettings s) => Mathf.Max(0f, boost - Mathf.Max(0f, s.managerBoostDecayPerDay));
 
@@ -409,6 +429,7 @@ namespace Trainoro.Simulation
                 case HappinessCause.Comfort: return s.comfortWeight / wsum * (100f - b.comfort);
                 case HappinessCause.Condition: return b.conditionPenalty;
                 case HappinessCause.Broken: return b.brokenPenalty;
+                case HappinessCause.Interrupted: return b.interruptedPenalty;
                 case HappinessCause.CourtTime: return b.courtTimePenalty;
                 case HappinessCause.Changing: return b.changingPenalty;
                 default: return 0f;
@@ -426,6 +447,7 @@ namespace Trainoro.Simulation
                 case HappinessCause.Comfort: return "Missing benches and baskets";
                 case HappinessCause.Condition: return "Worn tables";
                 case HappinessCause.Broken: return "Broken equipment";
+                case HappinessCause.Interrupted: return "Games interrupted";
                 case HappinessCause.CourtTime: return "Waiting for court time";
                 case HappinessCause.Changing: return "Changing room";
                 default: return "";
@@ -476,6 +498,9 @@ namespace Trainoro.Simulation
                     break;
                 case HappinessCause.Broken:
                     best.advice = BrokenAdvice(b.brokenTables, b.brokenItems);
+                    break;
+                case HappinessCause.Interrupted:
+                    best.advice = "People walk into games and get hit by the ball: keep walkways and benches away from the table ends (EDIT HALL)";
                     break;
                 case HappinessCause.CourtTime:
                     int uncovered = Math.Max(0, b.overflow - b.waitingPlaces);

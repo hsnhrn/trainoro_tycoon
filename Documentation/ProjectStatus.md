@@ -5,6 +5,35 @@ _Last updated: 2026-12-11 (KI-096 manager stuck on the tournament table; KI-094 
 **Milestone:** M0 partial · M1–M3b done · M4 done (core loop complete) · ECO-001 done · **M5 — Mobile prototype done** (UI-003 moved later) · STAFF-002 done · HAP-003 done · HAP-005 done · HAP-006 done · **M6 — Vertical slice done 2026-12-02** (visual bar approved on the phone) · **M7 in progress**: SPON-001 sponsors done · SYS-004 league phase A + tournaments done · SPON-002 sponsor market done · CHAR-006 shirt print done · BUILD-004 court add-ons done · SITE-001 sports centre blockout done · ROOM-001 steps 1–3 + ROOM-002 done · ROOM-003 steps 1–4 done · ROOM-004 done · ROOM-006 done · ROOM-007 club items done (ART-010 models integrated)
 
 ## Done
+- 2026-12-15 **ANIM-004: table tennis technique from the Trainoro app; balls hit people who get in the way** (user: strokes and serve "look very unprofessional… especially the service"; "take that from our Trainoro app"; "when coach or player comes between… the ball should strike that person and drop to the floor… players get more sad and you can lose the player").
+  - **Technique:**
+    - `ArtSource/Animations/Own/scripts/export_trainoro_poses.py` runs the app's own pose data and solver (`lib/models/exercise_pose.dart`, `stroke_pose_data.dart`, `game_stroke_pose_data.dart`, `serve_pose_data.dart`) with plain Dart and writes `technique/trainoro_strokes.json`. It only reads the app.
+    - `build_technique_anims.py` (Claude, not Codex) puts those movements on Member_A: limb directions, elbow hinges, the racket's direction and face, the footprints, and eyes that follow the ball.
+    - Clips: forehand = app `fhDrive` (new clip `TT_Rally_Drive`, now the Play state), backhand = `bhDrive`, smash = `fhSmash`, ready idle = the app's ready stance.
+    - Serve = `srv_fh_pendulum_backspin`. The player steps over to the backhand corner, stands sideways, holds the ball on an open palm and tosses it at real gravity. They meet it 30 cm behind the end line, then step back to the middle.
+    - Times: release 1.32 s, contact 2.0 s, clip 2.76 s; strokes make contact at 0.84 s of 1.6 s.
+    - Before this, the forehand met the ball 13 cm from the body's centre; now it is about 50 cm out to the side.
+    - Contact sheets: `ArtSource/Animations/Own/review/ANIM-004/`.
+  - **Interruptions:**
+    - A ball in flight that touches anyone who isn't playing at that table bounces off them and drops to the floor.
+    - The players go back to their ready stance. Play starts again with a serve (a drill: the next feed) once nobody has stood between them for 0.6 s.
+    - Each interruption costs members and visitors 2 target-happiness points, up to 15, fading 0.2 a game day. It is saved. Lower happiness makes members leave.
+    - The players show a red face, "Someone walked right into our game!", for 25 s. In the hall diagnosis the reason is "Games interrupted".
+    - Code: `ClubLifeDirector` (`InTheWay`, `WayBlocked`, `Block`, `AnimateBlocked`), `Happiness.ApplyInterruptions`, `FacilityState.RegisterInterruption`, `PersonMoodModel`.
+  - **Checked:**
+    - EditMode **372/372** (3 new tests in `InterruptionTests`).
+    - Blender checks: no body or racket in the table, except 1 frame where the backhand's racket tip grazes the table edge and 1 frame where the server's hand does.
+    - Play Mode on a copy of the user's save, 3 runs (save restored after each, cmp-verified):
+      - Serve: the toss met the racket centre within 5 cm in 20/20 serves.
+      - Returns, first run: drifted to 10–20 cm, because the re-sync on each hit started the swing 48 ms early. Fixed in `Person.Swing`.
+      - Returns after the fix: 119/161 within 5 cm, most of the rest 6–9 cm. 2 first returns after a serve were 31–33 cm off (open).
+      - Interruptions: real passers-by interrupted 2 rallies on their own. A bystander held between a player and the table stopped the rally; the ball dropped and the penalty rose. Screenshot `Captures/anim004_blocked_table20.png`.
+    - **Found in Play Mode and fixed:**
+      - Maintenance staff (and the manager) weren't in the people list the check uses, so the ball would have gone through them. All `Person`s now register themselves (`Person.All`).
+      - The forehand meets the ball 40 cm to the side, so a person in front of the player but off the ball's line didn't count. Now anyone standing between the players stops the rally once the ball comes within 60 cm of them.
+      - The penalty faded in about 20 s at 0.5 a day (game days are seconds). Now 0.2 a day.
+      - The interruption face lost to the standing "cramped" reason. It now takes precedence while fresh.
+  - **Not checked:** motion judged by eye at normal speed (only stills and numbers so far), fast game speed, the phone.
 - 2026-12-11 **KI-096: the manager no longer starts on top of furniture** (user: "my character is on the tournament hall table and not going out of it"). Room furniture colliders are Not Walkable on the NavMesh (the table and stand tops had been walkable islands), and walk mode starts on the reachable point nearest the camera's focus. Checked: EditMode 356/356; Play Mode on a copy of the user's save (restored, cmp-verified): the tops are not walkable, the start is on reachable floor, 0 errors. Not checked: the phone.
 - 2026-12-11 **KI-094 / KI-095** (user: "not able to roam around [the tournament hall] in third person mode"; "wall on hall door although i passed it").
   - **KI-094:** the ready-made tournament layout had 0.5 m gaps and a closed barrier ring, so people could only reach the door corner (measured on the user's NavMesh: path from the hall partial, 55/96 m² walkable, all near the door). The new layout has 1 m walkways. Every ready-made room's furniture spots now have to keep all items reachable from the door (this also fixed the café). The user's existing hall keeps the old layout: move or sell the 8 long-side barriers, or rebuild.
@@ -784,3 +813,8 @@ _Last updated: 2026-12-11 (KI-096 manager stuck on the tournament table; KI-094 
   - Checked: EditMode 358/358; Play Mode on a save copy (5 m wall, forced hall upgrade 3 → 1 → 0 days: signs count down, the site goes away), 0 errors.
   - Not checked: the item pop by eye, sounds by ear, hall-floor rooms, the phone. Drill, saw and mixer sounds are still not played.
 - **Next:** ANIM-002 rally strokes, then room activities (ANIM-003 + ART-014 + AUD-005).
+- **ANIM-002 integrated (2026-12-13):** rallies start with a serve (toss, two bounces), mix forehand / backhand / smash (about 52 / 40 / 8 %), end after 5–16 hits with a missed ball, then the other player serves. Robot drills mix forehand and backhand. Rules and ball flight: `RallyModel` (tested); strokes: `Person`; phases: `ClubLifeDirector`.
+  - The contact point is measured once per body type (`Person.Contacts`): the bat meets the ball within 0–7 cm in the sampled hits (measured in the editor; before, up to about 30 cm).
+  - Fixed an old bug on the way: `_animState < 0` treated negative state hashes as "just spawned" and started the next clip at a random time.
+  - Checked: EditMode tests; Play Mode on a save copy, 79 of 81 sampled hits on time. Not checked: fast game speed (strokes change less often there), by eye in motion, the phone.
+- **Next:** room activities (ANIM-003 + ART-014 + AUD-005).
