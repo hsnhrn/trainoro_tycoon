@@ -49,6 +49,14 @@ namespace Trainoro
                 case Sfx.BuildTrowel: return "build_trowel_";
                 case Sfx.BuildMixer: return "build_mixer_loop";
                 case Sfx.BuildDone: return "build_done";
+                case Sfx.GymBike: return "gym_bike_loop"; // AUD-005
+                case Sfx.GymTreadmill: return "gym_treadmill_loop";
+                case Sfx.GymRow: return "gym_row_";
+                case Sfx.GymWeight: return "gym_weight_";
+                case Sfx.CafeCup: return "cafe_cup_";
+                case Sfx.CafeCoffee: return "cafe_coffee_machine";
+                case Sfx.Shower: return "shower_loop";
+                case Sfx.VendingDrop: return "vending_drop";
             }
             return null;
         }
@@ -144,6 +152,15 @@ namespace Trainoro
                 E(Sfx.BuildTrowel, 0.25f, true, 8f, 1.6f, 1, 0.5f, 3),
                 E(Sfx.BuildMixer, 0.2f, true, 8f, 1.6f, 1, 0f, 1),
                 E(Sfx.BuildDone, 0.6f, true, 25f, 1.4f, 1, 0.5f, 1),
+                // AUD-005: from the tapped person only (DR-029). Loops are quiet beds (−24 LUFS files), one-shots ~−8 dBFS.
+                E(Sfx.GymBike, 0.6f, true, 25f, 1.6f, 2, 0f, 1),
+                E(Sfx.GymTreadmill, 0.6f, true, 25f, 1.6f, 2, 0f, 1),
+                E(Sfx.GymRow, 0.5f, true, 25f, 1.6f, 2, 0.8f, 2),
+                E(Sfx.GymWeight, 0.45f, true, 25f, 1.6f, 2, 0.4f, 3),
+                E(Sfx.CafeCup, 0.5f, true, 25f, 1.6f, 2, 0.3f, 3),
+                E(Sfx.CafeCoffee, 0.45f, true, 25f, 1.6f, 1, 3f, 1),
+                E(Sfx.Shower, 0.5f, true, 25f, 1.6f, 2, 0f, 1),
+                E(Sfx.VendingDrop, 0.55f, true, 25f, 1.6f, 1, 1f, 1),
             };
             foreach (var e in list) if (!e.world) { e.volumeJitter = 0f; e.pitchJitter = e.id == Sfx.UiClick ? 0.03f : 0f; }
             list.Find(e => e.id == Sfx.AmbHall).enabled = false; // DR-029: calm music instead of a room tone

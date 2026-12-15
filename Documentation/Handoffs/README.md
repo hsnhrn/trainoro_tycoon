@@ -39,9 +39,9 @@ Status values: `Ready` · `In progress (Codex)` · `Done (Codex), awaiting Claud
 | [ART-013](ART-013_ConstructionSite.md) | Construction site: stackable scaffold bay, site barrier, brick pallet, cement mixer (spinning drum), wheelbarrow, progress sign, hard hat, hammer + builder clips `TT_Build_Hammer` / `TT_Build_Plaster` (CON-001) | Reviewed 2026-12-11 |
 | [AUD-004](AUD-004_ConstructionSounds.md) | Construction sounds: hammer (6), drill (3), saw (2), trowel (3), cement mixer loop, "finished" cue (CON-001) | Reviewed 2026-12-11 |
 | [ANIM-002](ANIM-002_RallyStrokes.md) | Table tennis clips: backhand, smash, serve, ready stance, with contact frames and bat positions | Integrated 2026-12-13 |
-| [ANIM-003](ANIM-003_RoomActivities.md) | People using the rooms: 10 clips (gym machines, café, desk, treatment bed, spectators) + use points in `room_anims.json` | Reviewed 2026-12-12 |
-| [AUD-005](AUD-005_RoomAndCrowdSounds.md) | Room and crowd sounds: gym, café, shower, vending, murmur, applause, cheers | Reviewed 2026-12-12 |
-| [ART-014](ART-014_MovingMachineParts.md) | Gym machines with separate moving parts (crank, rower seat / handle, bar, belt) + cup and dumbbell | Reviewed 2026-12-13 |
+| [ANIM-003](ANIM-003_RoomActivities.md) | People using the rooms: 10 clips (gym machines, café, desk, treatment bed, spectators) + use points in `room_anims.json` | Integrated 2026-12-15 (spectator clips not used yet) |
+| [AUD-005](AUD-005_RoomAndCrowdSounds.md) | Room and crowd sounds: gym, café, shower, vending, murmur, applause, cheers | Integrated 2026-12-15 (crowd sounds not used yet) |
+| [ART-014](ART-014_MovingMachineParts.md) | Gym machines with separate moving parts (crank, rower seat / handle, bar, belt) + cup and dumbbell | Integrated 2026-12-15 |
 
 ## Template
 ```markdown

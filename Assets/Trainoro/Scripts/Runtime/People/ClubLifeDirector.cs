@@ -171,6 +171,8 @@ namespace Trainoro
             public Person taken;
             /// <summary>ROOM-007: in front of a club item on the hall floor (rebuilt with the hall's layout).</summary>
             public bool hall;
+            /// <summary>ANIM-003: what is done there (clip, exact place, machine, prop, sounds); null = sit / stand.</summary>
+            public Person.Activity activity;
         }
 
         /// <summary>A place to wait in the foyer for a free changing spot (markers under Annex/Foyer, DR-027).</summary>
@@ -1092,7 +1094,15 @@ namespace Trainoro
                 string kind = cut > 0 ? t.name.Substring(0, cut) : t.name;
                 var lp = t.localPosition; // marker height above the floor = seat lift (bike saddle)
                 var spot = root.TransformPoint(new Vector3(lp.x, 0f, lp.z));
-                _visitSpots.Add(new VisitSpot { kind = kind, approach = approach, spot = spot, facing = facing, sit = t.name.Contains("_Seat"), standOn = t.name.Contains("_On"), lift = Mathf.Max(0f, lp.y) });
+                var act = t.GetComponent<ActivitySpot>();
+                Person.Activity activity = null;
+                if (act != null)
+                    activity = new Person.Activity
+                    {
+                        state = act.state, pos = root.TransformPoint(act.rootPos), rot = root.rotation * act.rootRot, machine = act.machine,
+                        prop = act.prop, loop = act.loop, cycle = act.cycle, cycleAt = act.cycleAt, arrive = act.arrive,
+                    };
+                _visitSpots.Add(new VisitSpot { kind = kind, approach = approach, spot = spot, facing = facing, sit = t.name.Contains("_Seat"), standOn = t.name.Contains("_On"), lift = Mathf.Max(0f, lp.y), activity = activity });
             }
         }
 
@@ -1118,7 +1128,8 @@ namespace Trainoro
                 foreach (var s in _visitSpots) if (s.hall && (s.spot - spot).sqrMagnitude < 0.05f) used = true;
                 if (used || !Reachable(spot)) continue;
                 var facing = _hall.transform.TransformDirection(new Vector3(-front.x, 0f, -front.y));
-                _visitSpots.Add(new VisitSpot { kind = "Snack", approach = spot, spot = spot, facing = facing, hall = true });
+                var activity = role == RoomRole.VendingMachine ? new Person.Activity { arrive = Sfx.VendingDrop } : null; // AUD-005
+                _visitSpots.Add(new VisitSpot { kind = "Snack", approach = spot, spot = spot, facing = facing, hall = true, activity = activity });
             }
         }
 
@@ -1190,7 +1201,7 @@ namespace Trainoro
             var e = new Person.Errand
             {
                 approach = spot.approach, spot = spot.spot, facing = spot.facing, sit = spot.sit, standOn = spot.standOn, lift = spot.lift,
-                changing = false, changeTo = null, seconds = Random.Range(visits.seconds.x, visits.seconds.y),
+                activity = spot.activity, changing = false, changeTo = null, seconds = Random.Range(visits.seconds.x, visits.seconds.y),
             };
             e.release = () => { if (spot.taken == p) spot.taken = null; };
             return e;

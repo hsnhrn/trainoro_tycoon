@@ -115,6 +115,9 @@ MonoBehaviour:
     managerCoachHappiness: 1
     managerBoostMax: 4
     managerBoostDecayPerDay: 0.1
+    interruptionPenalty: 2
+    interruptionPenaltyMax: 15
+    interruptionDecayPerDay: 0.2
     managerCoachSeconds: 10
   maintenance:
     tableWearAtFullUse: 1

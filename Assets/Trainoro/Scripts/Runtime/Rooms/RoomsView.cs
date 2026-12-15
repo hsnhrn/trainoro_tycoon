@@ -1140,6 +1140,7 @@ namespace Trainoro
             foreach (var item in room.Furniture.Items)
             {
                 var def = item.Definition;
+                _itemMachine = null;
                 if (!built && def.onWall) continue; // the walls are only a 1 m stub while they go up
                 var fp = def.FootprintFor(item.Rotation);
                 var c = new Vector3(origin.x + (item.X + fp.x / 2f) * cell, 0f, origin.y + (item.Y + fp.y / 2f) * cell);
@@ -1169,6 +1170,7 @@ namespace Trainoro
                             if ((back.x < 0 || back.y < 0 || back.x >= p.width || back.y >= p.depth) && hallWall.TryGetValue(wallSide, out var hw))
                             { meshes = hw; break; }
                     }
+                    _itemMachine = RoomMachine.Split(inst, root); // ART-014: moving parts stay separate objects
                     if (meshes.AddInstance(inst, transform)) { inst.SetActive(false); Destroy(inst); }
                     else { inst.name = $"{def.id}_{item.Id}"; inst.transform.SetParent(root, true); } // meshes not readable: keep it
                 }
@@ -1250,43 +1252,53 @@ namespace Trainoro
                     foreach (var d in new[] { along, -along, front, -front })
                     {
                         float half = Mathf.Abs(Vector3.Dot(d, along)) > 0.5f ? halfW : halfD;
-                        Visit("Cafe_Seat", c + d * 0.6f, -d, c + d * (half + gap));
+                        var m = Visit("Cafe_Seat", c + d * 0.6f, -d, c + d * (half + gap));
+                        // ANIM-003: chair 1 of the clip is on the model's back side; the others are it turned round the centre.
+                        var model = def.prefab != null && def.prefab.transform.childCount > 0 ? def.prefab.transform.GetChild(0).localPosition : Vector3.zero;
+                        var r = Quaternion.Euler(0f, rotation * 90f, 0f);
+                        var centre = c + r * (model + RoomActivities.CafeTableCentre);
+                        var a = m.gameObject.AddComponent<ActivitySpot>();
+                        a.rootPos = centre + d * (RoomActivities.CafeTableCentre.z - RoomActivities.CafeChair.z);
+                        a.rootRot = Quaternion.LookRotation(-d, Vector3.up);
+                        a.state = CharacterKit.CafeDrink; a.prop = HeldProp.Cup;
+                        a.cycle = Sfx.CafeCup; a.cycleAt = RoomActivities.CupTo; a.arrive = Sfx.CafeCoffee;
                     }
                     break;
                 case RoomRole.GymMachine when room.Purpose == RoomType.Gym:
                     if (def.id == "room.bike") // ART-007 saddle 0.25 m behind the centre, 0.85 m high
-                        Visit("Gym_Seat", c - front * 0.25f + Vector3.up * BikeSeatLift, front,
-                            c + along * (halfW + gap) - front * 0.25f, c - along * (halfW + gap) - front * 0.25f, c - front * (halfD + gap));
+                        ActFor(Visit("Gym_Seat", c - front * 0.25f + Vector3.up * BikeSeatLift, front,
+                            c + along * (halfW + gap) - front * 0.25f, c - along * (halfW + gap) - front * 0.25f, c - front * (halfD + gap)), def, c, rotation);
                     else if (def.id == "room.gymmat") Visit("Gym", c, front, c);
                     else if (def.id == "room.treadmill") // ROOM-007: on the belt facing the console, stepped on from behind or a side (back to a wall)
-                        Visit("Gym_On", c - front * 0.1f + Vector3.up * TreadmillBelt, front, c - front * (halfD + gap),
-                            c + along * (halfW + gap) - front * 0.1f, c - along * (halfW + gap) - front * 0.1f);
+                        ActFor(Visit("Gym_On", c - front * 0.1f + Vector3.up * TreadmillBelt, front, c - front * (halfD + gap),
+                            c + along * (halfW + gap) - front * 0.1f, c - along * (halfW + gap) - front * 0.1f), def, c, rotation);
                     else if (def.id == "room.rower") // seat towards the back end, facing the flywheel (+X), climbed on from the side
-                        Visit("Gym_Seat", c - along * 0.45f, along, c - along * 0.45f + front * (halfD + gap), c - along * 0.45f - front * (halfD + gap));
+                        ActFor(Visit("Gym_Seat", c - along * 0.45f, along, c - along * 0.45f + front * (halfD + gap), c - along * 0.45f - front * (halfD + gap)), def, c, rotation);
                     else if (def.id == "room.dumbbells") // standing in front of the rack
-                        Visit("Gym", c + front * (halfD + 0.4f), -front, c + front * (halfD + 0.4f));
+                        ActFor(Visit("Gym", c + front * (halfD + 0.4f), -front, c + front * (halfD + 0.4f)), def, c, rotation);
                     else // weight bench: either side, else either end (a bench beside a bench or a wall still gets used)
-                        Visit("Gym_Seat", c + front * 0.2f, front,
+                        ActFor(Visit("Gym_Seat", c + front * 0.2f, front,
                             c + along * (halfW + gap) + front * 0.2f, c - along * (halfW + gap) + front * 0.2f,
-                            c + front * (halfD + gap), c - front * (halfD + gap));
+                            c + front * (halfD + gap), c - front * (halfD + gap)), def, c, rotation);
                     break;
                 case RoomRole.TreatmentBed when room.Purpose == RoomType.Physio:
-                    Visit("Physio_Seat", c + front * 0.15f, front, c + front * (halfD + gap),
-                        c + along * (halfW + gap) + front * 0.15f, c - along * (halfW + gap) + front * 0.15f);
+                    ActFor(Visit("Physio_Seat", c + front * 0.15f, front, c + front * (halfD + gap),
+                        c + along * (halfW + gap) + front * 0.15f, c - along * (halfW + gap) + front * 0.15f), def, c, rotation);
                     break;
                 case RoomRole.Computer when room.Purpose == RoomType.Office: // ROOM-007: like a desk
                 case RoomRole.OfficeDesk when room.Purpose == RoomType.Office:
-                    Visit("Office_Seat", c + front * 0.25f, -front, c + front * (halfD + gap));
+                    ActFor(Visit("Office_Seat", c + front * 0.25f, -front, c + front * (halfD + gap)), def, c, rotation); // typing at a computer
                     break;
                 case RoomRole.Shower when room.Purpose == RoomType.Showers || room.Purpose == RoomType.Changing:
-                    Visit("Shower", c, -front, c);
+                    Visit("Shower", c, -front, c).gameObject.AddComponent<ActivitySpot>().loop = Sfx.Shower; // AUD-005
                     break;
                 // ROOM-007: vending machines, water coolers and pro-shop racks: stand in front; sofas: three seats.
                 case RoomRole.VendingMachine:
                 case RoomRole.WaterCooler:
                 case RoomRole.ProShop:
                     if (!RoomSettings.ItemWorksIn(def.roomRole, room.Purpose)) break;
-                    Visit("Snack", c + front * (halfD + 0.45f), -front, c + front * (halfD + 0.45f));
+                    var snack = Visit("Snack", c + front * (halfD + 0.45f), -front, c + front * (halfD + 0.45f));
+                    if (def.roomRole == RoomRole.VendingMachine) snack.gameObject.AddComponent<ActivitySpot>().arrive = Sfx.VendingDrop; // AUD-005
                     break;
                 case RoomRole.LoungeSeat when RoomSettings.ItemWorksIn(RoomRole.LoungeSeat, room.Purpose):
                     foreach (var off in new[] { -0.6f, 0f, 0.6f })
@@ -1303,7 +1315,7 @@ namespace Trainoro
 
         /// <summary>Marks a visit spot with its walk-up points ("Approach", "Approach_1"…) in order of preference; people
         /// use the first one they can reach.</summary>
-        void Visit(string name, Vector3 spot, Vector3 facing, params Vector3[] approaches)
+        Transform Visit(string name, Vector3 spot, Vector3 facing, params Vector3[] approaches)
         {
             Mark(_visits, name, spot, facing);
             var marker = _visits.GetChild(_visits.childCount - 1);
@@ -1313,6 +1325,33 @@ namespace Trainoro
                 a.SetParent(marker, false);
                 a.position = _visits.TransformPoint(approaches[i]);
             }
+            return marker;
+        }
+
+        /// <summary>The machine split off the room item being furnished (ART-014), for its visit marker.</summary>
+        RoomMachine _itemMachine;
+
+        /// <summary>
+        /// ANIM-003: the activity at a visit marker: the person's root at <paramref name="modelPos"/> / <paramref name="yaw"/>
+        /// in the item's model space (prefab centre <paramref name="c"/>, turned by <paramref name="rotation"/>).
+        /// </summary>
+        ActivitySpot Act(Transform marker, EquipmentDefinition def, Vector3 c, int rotation, Vector3 modelPos, float yaw)
+        {
+            var rot = Quaternion.Euler(0f, rotation * 90f, 0f);
+            var model = def.prefab != null && def.prefab.transform.childCount > 0 ? def.prefab.transform.GetChild(0).localPosition : Vector3.zero;
+            var a = marker.gameObject.AddComponent<ActivitySpot>();
+            a.rootPos = c + rot * (model + modelPos);
+            a.rootRot = rot * Quaternion.Euler(0f, yaw, 0f);
+            a.machine = _itemMachine;
+            return a;
+        }
+
+        /// <summary>ANIM-003: the item's own activity (gym machines, computer, treatment bed), if it has one.</summary>
+        void ActFor(Transform marker, EquipmentDefinition def, Vector3 c, int rotation)
+        {
+            if (!RoomActivities.For(def.id, out var u)) return;
+            var a = Act(marker, def, c, rotation, u.pos, u.yaw);
+            a.state = u.state; a.prop = u.prop; a.loop = u.loop; a.cycle = u.cycle; a.cycleAt = u.cycleAt;
         }
 
         static void Mark(Transform parent, string name, Vector3 at, Vector3 facing)

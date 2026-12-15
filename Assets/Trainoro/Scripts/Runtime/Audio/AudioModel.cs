@@ -14,6 +14,8 @@ namespace Trainoro
         ToolKnock, ToolboxDown, ToolboxUp,
         /// <summary>CON-001 / AUD-004: building work (appended: the bank stores these by number).</summary>
         BuildHammer, BuildDrill, BuildSaw, BuildTrowel, BuildMixer, BuildDone,
+        /// <summary>ANIM-003 / AUD-005: people using the rooms (loops: bike, treadmill, shower).</summary>
+        GymBike, GymTreadmill, GymRow, GymWeight, CafeCup, CafeCoffee, Shower, VendingDrop,
     }
 
     /// <summary>

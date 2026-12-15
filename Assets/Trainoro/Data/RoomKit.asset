@@ -109,8 +109,8 @@ MonoBehaviour:
     solid: 1
   - key: WeightBench
     prefab: {fileID: 2120050349642074830, guid: be0948c07aeea550ca778d9518914bfb, type: 3}
-    center: {x: 0, y: 0.624, z: -0.100000024}
-    size: {x: 1.3999999, y: 1.248, z: 1.3}
+    center: {x: 0, y: 0.6240001, z: -0.100000024}
+    size: {x: 1.3999999, y: 1.2480001, z: 1.3}
     solid: 1
   - key: GymMat
     prefab: {fileID: 5688491808589389943, guid: 122ea5d985c2bcaa79f30e4377409984, type: 3}

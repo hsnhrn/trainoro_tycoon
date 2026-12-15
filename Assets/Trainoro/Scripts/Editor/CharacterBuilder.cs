@@ -1,3 +1,4 @@
+using System.Collections.Generic;
 using System.IO;
 using UnityEditor;
 using UnityEditor.Animations;
@@ -545,7 +546,22 @@ namespace Trainoro.EditorTools
         const string OwnClipSource = "ArtSource/Animations/Own/export";
         const string OwnClipFolder = "Assets/Trainoro/Art/Animations/Own";
         static readonly string[] OwnClips = { "TT_Locker_Use", "TT_Bench_ChangeShoes",
-            "TT_Rally_Backhand", "TT_Rally_Smash", "TT_Serve", "TT_Ready_Idle", "TT_Rally_Drive" }; // ANIM-002, ANIM-004
+            "TT_Rally_Backhand", "TT_Rally_Smash", "TT_Serve", "TT_Ready_Idle", "TT_Rally_Drive", // ANIM-002, ANIM-004
+            "TT_Gym_Bike", "TT_Gym_Treadmill", "TT_Gym_Row", "TT_Gym_BenchPress", "TT_Gym_Dumbbell", // ANIM-003 room activities
+            "TT_Cafe_Drink", "TT_Desk_Type", "TT_Physio_Lie" };
+
+        /// <summary>ANIM-003 review: these start and end with the hands in the lap; only their middle loops (seconds).</summary>
+        internal static readonly Dictionary<string, (float from, float to)> LoopPart = new Dictionary<string, (float, float)>
+        {
+            { "TT_Desk_Type", (1.24f, 3.76f) },
+        };
+
+        /// <summary>ANIM-003: activity state name → clip (states are made only for clips that are present).</summary>
+        static readonly (string state, string clip)[] ActivityStates =
+        {
+            ("GymBike", "TT_Gym_Bike"), ("GymTreadmill", "TT_Gym_Treadmill"), ("GymRow", "TT_Gym_Row"), ("GymBench", "TT_Gym_BenchPress"),
+            ("GymDumbbell", "TT_Gym_Dumbbell"), ("CafeDrink", "TT_Cafe_Drink"), ("DeskType", "TT_Desk_Type"), ("PhysioLie", "TT_Physio_Lie"),
+        };
 
         [MenuItem("Trainoro/Update People Animations (keeps bodies and scene)")]
         public static void UpdateAnimations()
@@ -577,12 +593,14 @@ namespace Trainoro.EditorTools
                 var takes = mi.importedTakeInfos;
                 if (takes == null || takes.Length == 0) { Debug.LogWarning($"[Trainoro] {dst}: no animation take"); continue; }
                 var take = takes[0];
+                float first = take.startTime * take.sampleRate, last = take.stopTime * take.sampleRate;
+                if (LoopPart.TryGetValue(clip, out var part)) { last = first + Mathf.Round(part.to * take.sampleRate); first += Mathf.Round(part.from * take.sampleRate); } // also in ArtModelImporter
                 mi.clipAnimations = new[]
                 {
                     new ModelImporterClipAnimation
                     {
                         name = clip, takeName = take.name,
-                        firstFrame = take.startTime * take.sampleRate, lastFrame = take.stopTime * take.sampleRate,
+                        firstFrame = first, lastFrame = last,
                         loopTime = true, loopPose = true,
                         lockRootRotation = true, lockRootHeightY = true, lockRootPositionXZ = true,
                         keepOriginalOrientation = true, keepOriginalPositionY = true, keepOriginalPositionXZ = true,
@@ -630,6 +648,8 @@ namespace Trainoro.EditorTools
             // ANIM-001: changing-room stops (missing clips → no state; Person falls back to Idle / Sit).
             if (File.Exists($"{OwnClipFolder}/Member_A@TT_Locker_Use.fbx")) State("Locker", $"{OwnClipFolder}/Member_A@TT_Locker_Use.fbx", "TT_Locker_Use");
             if (File.Exists($"{OwnClipFolder}/Member_A@TT_Bench_ChangeShoes.fbx")) State("ChangeShoes", $"{OwnClipFolder}/Member_A@TT_Bench_ChangeShoes.fbx", "TT_Bench_ChangeShoes");
+            foreach (var (state, clip) in ActivityStates)
+                if (File.Exists($"{OwnClipFolder}/Member_A@{clip}.fbx")) State(state, $"{OwnClipFolder}/Member_A@{clip}.fbx", clip);
             EditorUtility.SetDirty(ctrl);
         }
 

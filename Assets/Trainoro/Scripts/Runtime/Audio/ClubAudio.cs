@@ -143,6 +143,47 @@ namespace Trainoro
             if (Instance != null) Instance.PlayAt(id, Vector3.zero, 1f, false);
         }
 
+        /// <summary>
+        /// AUD-005: keeps a looping sound going at <paramref name="position"/> while called with <paramref name="on"/> = true
+        /// (call every frame; gain / pan follow the camera). Off stops it. <paramref name="loop"/> is the caller's handle.
+        /// </summary>
+        public static void Loop(ref AudioSource loop, Sfx id, Vector3 position, bool on)
+        {
+            var inst = Instance;
+            if (!on || inst == null)
+            {
+                if (loop != null) loop.Stop();
+                return;
+            }
+            var e = inst.bank.Get(id);
+            var clips = e != null && e.enabled ? inst.ClipsFor(id) : null;
+            if (clips == null || clips.Length == 0) return;
+            if (loop == null)
+            {
+                loop = inst.gameObject.AddComponent<AudioSource>();
+                loop.playOnAwake = false;
+                loop.spatialBlend = 0f;
+                loop.loop = true;
+            }
+            float gain = e.volume * SfxGain, pan = 0f;
+            if (inst._cam == null) inst._cam = Camera.main;
+            if (inst._cam != null && e.world)
+            {
+                var to = position - inst._cam.transform.position;
+                float d = to.magnitude;
+                gain *= AudioModel.Gain(d, e.refDistance, e.rolloff);
+                pan = AudioModel.Pan(Vector3.Dot(to, inst._cam.transform.right), d);
+            }
+            loop.volume = Mathf.Clamp01(gain);
+            loop.panStereo = pan;
+            if (!loop.isPlaying)
+            {
+                loop.clip = clips[0];
+                loop.time = Random.Range(0f, loop.clip.length * 0.9f); // two machines don't start in step
+                loop.Play();
+            }
+        }
+
         void PlayAt(Sfx id, Vector3 position, float volume, bool world)
         {
             float level = SfxGain;

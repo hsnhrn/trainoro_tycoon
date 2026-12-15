@@ -63,7 +63,31 @@ namespace Trainoro
             public float seconds;
             /// <summary>Frees the spot (called once when the errand ends, is cancelled or the figure despawns).</summary>
             public Action release;
+            /// <summary>ANIM-003: what is done at the spot (clip, place, machine, prop, sounds). Null = sit / stand.</summary>
+            public Activity activity;
         }
+
+        /// <summary>
+        /// ANIM-003 / ART-014 / AUD-005: a room activity. With a <see cref="state"/> the person's root goes exactly to
+        /// <see cref="pos"/> / <see cref="rot"/> (the clip carries the seat / bed / belt height) and plays it; without
+        /// one they sit / stand as before and only the sounds apply.
+        /// </summary>
+        public sealed class Activity
+        {
+            public int state;
+            public Vector3 pos;
+            public Quaternion rot = Quaternion.identity;
+            public RoomMachine machine;
+            public HeldProp prop;
+            public Sfx? loop, cycle, arrive;
+            public float cycleAt;
+        }
+
+        Activity _act;
+        bool _actClip, _batBeforeActivity;
+        float _actLastPhase = -1f;
+        Transform _propR, _propL;
+        AudioSource _actLoop;
         enum ErrandPhase { None, Pending, Going, Doing }
         Errand _errand;
         ErrandPhase _errandPhase;
@@ -342,6 +366,7 @@ namespace Trainoro
             bool busy = _errandPhase == ErrandPhase.Doing;
             bool pending = _errandPhase == ErrandPhase.Pending;
             if (busy && _errand.changing) _bat.gameObject.SetActive(_batBeforeErrand);
+            EndActivity();
             _errand = errand;
             release?.Invoke();
             if (pending) return true; // not walking yet: the next WalkTo starts it
@@ -360,6 +385,7 @@ namespace Trainoro
             var release = _errand.release;
             bool busy = _errandPhase == ErrandPhase.Doing;
             if (busy && _errand.changing) _bat.gameObject.SetActive(_batBeforeErrand);
+            EndActivity();
             _errand = null;
             _errandPhase = ErrandPhase.None;
             _hasNext = false;
@@ -379,6 +405,7 @@ namespace Trainoro
                 _bat.gameObject.SetActive(false);
                 if (!_errand.sit && Heard) ClubAudio.Play(Sfx.LockerOpen, _errand.spot);
             }
+            if (_errand.activity != null && StartActivity(_errand.activity)) return;
             if (_errand.sit) { Sit(_errand.spot, _errand.facing, _errand.lift); return; }
             if (_errand.standOn)
             {
@@ -397,6 +424,7 @@ namespace Trainoro
 
         void FinishErrand()
         {
+            EndActivity();
             if (_errand.changeTo.HasValue) Wear(_errand.changeTo.Value); // also when they gave up on reaching the spot
             if (_errandPhase == ErrandPhase.Doing && _errand.changing && !_errand.sit && Heard) ClubAudio.Play(Sfx.LockerClose, _errand.spot);
             if (_errandPhase == ErrandPhase.Doing && _errand.changing) _bat.gameObject.SetActive(_batBeforeErrand);
@@ -861,7 +889,8 @@ namespace Trainoro
         {
             int want;
             if (Current == State.Playing) NextStroke();
-            if (_errandPhase == ErrandPhase.Doing && _errand.changing && HasState(_errand.sit ? CharacterKit.ChangeShoes : CharacterKit.Locker))
+            if (_actClip && _errandPhase == ErrandPhase.Doing) want = _act.state; // ANIM-003 room activity
+            else if (_errandPhase == ErrandPhase.Doing && _errand.changing && HasState(_errand.sit ? CharacterKit.ChangeShoes : CharacterKit.Locker))
                 want = _errand.sit ? CharacterKit.ChangeShoes : CharacterKit.Locker; // changing room (ANIM-001)
             else if (Current == State.Sitting) want = CharacterKit.Sit;
             else if (Current == State.Playing) want = _bat.gameObject.activeSelf ? _play : CharacterKit.Talk;
@@ -1011,10 +1040,137 @@ namespace Trainoro
 
         bool HasState(int hash) => _anim.HasState(0, hash);
 
+        // ---------------------------------------------------------------- Room activities (ANIM-003, ART-014, AUD-005)
+
+        /// <summary>
+        /// Where the activity clip is (0–1 through its cycle), or −1 when it isn't playing (blending in, a capsule body,
+        /// no activity). Machines follow it.
+        /// </summary>
+        public float ActivityPhase
+        {
+            get
+            {
+                if (!_actClip || _anim == null) return -1f;
+                var st = _anim.GetCurrentAnimatorStateInfo(0);
+                return st.shortNameHash == _act.state ? Mathf.Repeat(st.normalizedTime, 1f) : -1f;
+            }
+        }
+
+        /// <summary>The activity the person is busy with (null = none). For checks.</summary>
+        public Activity CurrentActivity => _errandPhase == ErrandPhase.Doing ? _act : null;
+
+        /// <summary>True if the activity is shown with its own clip (else the person just sits / stands there).</summary>
+        bool StartActivity(Activity a)
+        {
+            _act = a;
+            _actLastPhase = -1f;
+            if (a.arrive.HasValue && Heard) ClubAudio.Play(a.arrive.Value, transform.position + Vector3.up);
+            _actClip = a.state != 0 && IsCharacter && HasState(a.state);
+            if (!_actClip) return false;
+            _agent.enabled = false; // like sitting: off the NavMesh so others pass; GetUp puts the agent back
+            _face = false;
+            transform.SetPositionAndRotation(a.pos, a.rot);
+            _visual.localPosition = Vector3.zero;
+            _visual.localScale = Vector3.one;
+            _batBeforeActivity = _bat.gameObject.activeSelf; // hands are busy
+            _bat.gameObject.SetActive(false);
+            if (a.machine != null) a.machine.Use(this);
+            if (a.prop == HeldProp.Cup) _propR = Prop("Cup");
+            else if (a.prop == HeldProp.Dumbbells) { _propR = Prop("Dumbbell"); _propL = Prop("Dumbbell"); }
+            Current = State.Waiting;
+            return true;
+        }
+
+        void EndActivity()
+        {
+            if (_act == null) return;
+            if (_act.machine != null) _act.machine.Release(this);
+            ClubAudio.Loop(ref _actLoop, Sfx.Shower, Vector3.zero, false);
+            if (_propR != null) Destroy(_propR.gameObject);
+            if (_propL != null) Destroy(_propL.gameObject);
+            _propR = _propL = null;
+            if (_actClip)
+            {
+                _bat.gameObject.SetActive(_batBeforeActivity);
+                // Step off where they came from (the use point is inside the machine's footprint).
+                if (_errand != null) transform.position = _errand.approach;
+            }
+            _act = null;
+            _actClip = false;
+        }
+
+        void UpdateActivity()
+        {
+            bool heard = Heard;
+            var at = transform.position + Vector3.up;
+            if (_act.loop.HasValue) ClubAudio.Loop(ref _actLoop, _act.loop.Value, at, heard);
+            float ph = ActivityPhase;
+            if (ph >= 0f)
+            {
+                if (_act.cycle.HasValue && heard && _actLastPhase >= 0f && Crossed(_actLastPhase, ph, _act.cycleAt))
+                    ClubAudio.Play(_act.cycle.Value, at);
+                _actLastPhase = ph;
+            }
+            if (_propR == null || _anim == null) return;
+            if (_act.prop == HeldProp.Cup)
+            {
+                bool inHand = ph >= RoomActivities.CupFrom && ph <= RoomActivities.CupTo;
+                var flat = transform.forward; flat.y = 0f;
+                var upright = Quaternion.LookRotation(flat.sqrMagnitude > 0.001f ? flat : Vector3.forward, Vector3.up);
+                var p = inHand && FistGrip(true, out var g, out _) ? g : transform.TransformPoint(RoomActivities.CupOnTable);
+                _propR.SetPositionAndRotation(p, upright);
+                return;
+            }
+            PlaceDumbbell(_propR, true);
+            if (_propL != null) PlaceDumbbell(_propL, false);
+        }
+
+        void PlaceDumbbell(Transform prop, bool right)
+        {
+            if (!FistGrip(right, out var at, out var across)) return;
+            var hand = _anim.GetBoneTransform(right ? HumanBodyBones.RightHand : HumanBodyBones.LeftHand);
+            var fingers = at - hand.position;
+            // Model Z (the handle) lies across the fist; its plates stick out at the thumb and little-finger sides.
+            prop.SetPositionAndRotation(at, Quaternion.LookRotation(across, fingers.sqrMagnitude > 1e-6f ? fingers : Vector3.up));
+        }
+
+        /// <summary>
+        /// Centre of the fist (between the palm and the curled middle finger) and the direction across it (little finger →
+        /// index), from the body's own bones, so held props fit every body.
+        /// </summary>
+        bool FistGrip(bool right, out Vector3 centre, out Vector3 across)
+        {
+            centre = default; across = Vector3.right;
+            var hand = _anim.GetBoneTransform(right ? HumanBodyBones.RightHand : HumanBodyBones.LeftHand);
+            var mid = _anim.GetBoneTransform(right ? HumanBodyBones.RightMiddleProximal : HumanBodyBones.LeftMiddleProximal);
+            if (hand == null || mid == null) return false;
+            var tip = _anim.GetBoneTransform(right ? HumanBodyBones.RightMiddleDistal : HumanBodyBones.LeftMiddleDistal);
+            var palm = Vector3.Lerp(hand.position, mid.position, 0.6f);
+            centre = tip != null ? (palm + tip.position) * 0.5f : palm;
+            var index = _anim.GetBoneTransform(right ? HumanBodyBones.RightIndexProximal : HumanBodyBones.LeftIndexProximal);
+            var little = _anim.GetBoneTransform(right ? HumanBodyBones.RightLittleProximal : HumanBodyBones.LeftLittleProximal);
+            if (index != null && little != null && (index.position - little.position).sqrMagnitude > 1e-6f) across = (index.position - little.position).normalized;
+            return true;
+        }
+
+        /// <summary>True if a cycle position moved past <paramref name="at"/> between two frames (wrapping at 1).</summary>
+        static bool Crossed(float from, float to, float at) => to >= from ? from < at && at <= to : at > from || at <= to;
+
+        static readonly Dictionary<string, GameObject> PropPrefabs = new Dictionary<string, GameObject>();
+
+        Transform Prop(string key)
+        {
+            if (!PropPrefabs.TryGetValue(key, out var prefab)) PropPrefabs[key] = prefab = Resources.Load<GameObject>("RoomProps/" + key);
+            if (prefab == null) return null;
+            var go = Instantiate(prefab, transform);
+            return go.transform;
+        }
+
         void LateUpdate()
         {
             // KI-078: after the animation, the fingers close round the handle while the bat is in hand.
             if (_grip != null && _bat.gameObject.activeSelf) _grip.Apply();
+            if (_act != null && _errandPhase == ErrandPhase.Doing) UpdateActivity();
             if (!_bubble.enabled) return;
             var cam = Camera.main;
             if (cam != null) _bubble.transform.rotation = cam.transform.rotation; // billboard

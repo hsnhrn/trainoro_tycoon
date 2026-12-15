@@ -1,4 +1,5 @@
 using UnityEditor;
+using UnityEngine;
 
 namespace Trainoro.EditorTools
 {
@@ -98,6 +99,13 @@ namespace Trainoro.EditorTools
                 c.keepOriginalOrientation = !assetPath.Contains("/UAL1/");
                 c.keepOriginalPositionY = true;
                 c.keepOriginalPositionXZ = true;
+                // ANIM-003: clips whose start and end are only a way in / out loop just their middle (own clips are 25 fps).
+                if (CharacterBuilder.LoopPart.TryGetValue(c.name, out var part))
+                {
+                    float start = c.firstFrame;
+                    c.lastFrame = start + Mathf.Round(part.to * 25f);
+                    c.firstFrame = start + Mathf.Round(part.from * 25f);
+                }
             }
             mi.clipAnimations = clips;
         }

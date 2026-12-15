@@ -17,7 +17,8 @@ namespace Trainoro.EditorTools
 
         /// <summary>ART-007 material suffixes: the shared ART-003 palette plus three new flat colours (Blender's linear values).</summary>
         static readonly string[] RoomFurnitureMaterialKeys = { "CafeFabric", "GymMat", "ShowerTile", "LoungeFabric", "Screen", "White", "Rubber", "Metal", "Glass", "Wood", "Accent", "Water",
-                                                                "Seat", "Barrier", "Gold" }; // ART-012
+                                                                "Seat", "Barrier", "Gold", // ART-012
+                                                                "CupTeal", "DumbbellRubber", "DumbbellSteel" }; // ART-014 held props
 
         struct PBox
         {
@@ -280,10 +281,34 @@ namespace Trainoro.EditorTools
                 }
                 furniture.Add(def);
             }
+            BuildHeldProps(); // ART-014
             // ROOM-001 step 6: tournament hall (ART-012)
             ImportModels(TournamentSource, TournamentFolder, System.Linq.Enumerable.Select(TournamentItems, c => c.model));
             foreach (var it in TournamentItems)
                 furniture.Add(BuildRoomItem(kit, toPlusZ, TournamentFolder, it.model, it.id, it.name, it.role, it.units, it.price, false, it.description, it.boxes));
+        }
+
+        /// <summary>ART-014: the cup and dumbbell people hold in the café / gym (Resources/RoomProps, loaded by Person).</summary>
+        static void BuildHeldProps()
+        {
+            ImportModels(RoomFurnitureSource, RoomFurnitureFolder, new[] { "Cup", "Dumbbell" });
+            EnsureFolder("Assets/Trainoro/Resources/RoomProps");
+            // The machines' moving parts (rower seat / handle, bench bar keys), read by RoomMachine at runtime.
+            const string parts = RoomFurnitureSource + "/moving_parts.json", partsDst = "Assets/Trainoro/Resources/RoomProps/moving_parts.json";
+            if (System.IO.File.Exists(parts)) { System.IO.File.Copy(parts, partsDst, true); AssetDatabase.ImportAsset(partsDst); }
+            foreach (var key in new[] { "Cup", "Dumbbell" })
+            {
+                var model = AssetDatabase.LoadAssetAtPath<GameObject>($"{RoomFurnitureFolder}/{key}.fbx");
+                if (model == null) { Debug.LogWarning($"[Trainoro] Held prop {key} missing (ART-014)."); continue; }
+                var root = new GameObject(key);
+                try
+                {
+                    PlaceRoomFurniture(model, root.transform, Quaternion.identity, key);
+                    foreach (var r in root.GetComponentsInChildren<MeshRenderer>(true)) r.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
+                    PrefabUtility.SaveAsPrefabAsset(root, $"Assets/Trainoro/Resources/RoomProps/{key}.prefab");
+                }
+                finally { Object.DestroyImmediate(root); }
+            }
         }
 
         /// <summary>One room item: the model (or its boxes), footprint from its size, prefab, kit prop and equipment.</summary>
@@ -372,6 +397,10 @@ namespace Trainoro.EditorTools
                 case "Seat": m = Mat("StandSeat", new Color(0.03f, 0.12f, 0.45f).gamma, 0.35f); break;
                 case "Barrier": m = Mat("CourtBarrier", new Color(0.02f, 0.03f, 0.10f).gamma, 0.15f); break;
                 case "Gold": m = Mat("TrophyGold", new Color(0.85f, 0.60f, 0.15f).gamma, 0.7f, 1f); break;
+                // ART-014 held props (Blender's linear values)
+                case "CupTeal": m = Mat("PropCup", new Color(0.19f, 0.62f, 0.60f).gamma, 0.5f); break;
+                case "DumbbellRubber": m = Mat("PropDumbbellRubber", new Color(0.056f, 0.076f, 0.085f).gamma, 0.3f); break;
+                case "DumbbellSteel": m = Mat("PropDumbbellSteel", new Color(0.39f, 0.45f, 0.46f).gamma, 0.6f, 0.8f); break;
                 default: m = Mat("RoomPH_Light", new Color(0.9f, 0.9f, 0.88f), 0.4f); Debug.LogWarning($"[Trainoro] Room furniture: no material '{key}'."); break;
             }
             return _mats[key] = m;
