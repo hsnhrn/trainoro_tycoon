@@ -157,8 +157,8 @@ namespace Trainoro
                 E(Sfx.GymTreadmill, 0.6f, true, 25f, 1.6f, 2, 0f, 1),
                 E(Sfx.GymRow, 0.5f, true, 25f, 1.6f, 2, 0.8f, 2),
                 E(Sfx.GymWeight, 0.45f, true, 25f, 1.6f, 2, 0.4f, 3),
-                E(Sfx.CafeCup, 0.5f, true, 25f, 1.6f, 2, 0.3f, 3),
-                E(Sfx.CafeCoffee, 0.45f, true, 25f, 1.6f, 1, 3f, 1),
+                E(Sfx.CafeCup, 0.8f, true, 25f, 1.6f, 2, 0.3f, 3),
+                E(Sfx.CafeCoffee, 0.7f, true, 25f, 1.6f, 1, 3f, 1),
                 E(Sfx.Shower, 0.5f, true, 25f, 1.6f, 2, 0f, 1),
                 E(Sfx.VendingDrop, 0.55f, true, 25f, 1.6f, 1, 1f, 1),
             };

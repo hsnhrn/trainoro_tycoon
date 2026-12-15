@@ -449,7 +449,7 @@ MonoBehaviour:
     - {fileID: 8300000, guid: b0c513448c11f0154b6367f4311ab3ea, type: 3}
     - {fileID: 8300000, guid: bd16420664dbc894591e1b7b98df1f4c, type: 3}
     - {fileID: 8300000, guid: 57678978d4d82dbabaa61539d70d708d, type: 3}
-    volume: 0.5
+    volume: 0.8
     volumeJitter: 0.1
     pitchJitter: 0.04
     world: 1
@@ -462,7 +462,7 @@ MonoBehaviour:
     enabled: 1
     clips:
     - {fileID: 8300000, guid: e8158189b263a94c792f7f1ab7aeffe1, type: 3}
-    volume: 0.45
+    volume: 0.7
     volumeJitter: 0.1
     pitchJitter: 0.04
     world: 1

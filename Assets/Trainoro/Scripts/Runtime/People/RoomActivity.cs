@@ -2,6 +2,25 @@ using UnityEngine;
 
 namespace Trainoro
 {
+    /// <summary>
+    /// Café cup: moves the right hand (IK) to <see cref="target"/> by <see cref="weight"/>, so the hand really reaches
+    /// the cup on the table. The clip, retargeted to the club's bodies, stops short and high of it. On the character
+    /// (OnAnimatorIK runs only next to the Animator); Person sets the values.
+    /// </summary>
+    public sealed class HandReach : MonoBehaviour
+    {
+        public Animator anim;
+        public Vector3 target;
+        public float weight;
+
+        void OnAnimatorIK(int layer)
+        {
+            if (anim == null) return;
+            anim.SetIKPositionWeight(AvatarIKGoal.RightHand, weight);
+            if (weight > 0f) anim.SetIKPosition(AvatarIKGoal.RightHand, target);
+        }
+    }
+
     /// <summary>ANIM-003 / ART-014: what a person holds while using a room item.</summary>
     public enum HeldProp { None, Cup, Dumbbells }
 
@@ -49,6 +68,20 @@ namespace Trainoro
         public const float CupFrom = 36f / 150f, CupTo = 108f / 150f;
         /// <summary>TT_Cafe_Drink: the cup's centre when on the table, relative to the person's root.</summary>
         public static readonly Vector3 CupOnTable = new Vector3(0.118f, 0.798f, 0.357f);
+        /// <summary>TT_Cafe_Drink: the sip (cup at the mouth) between these normalized times, tipped up to this many degrees.</summary>
+        public const float SipFrom = 0.32f, SipTo = 0.62f, SipTilt = 40f;
+        const float ReachRamp = 0.08f;
+
+        /// <summary>
+        /// How much the right hand is pulled to the cup on the table (0–1) at this point of TT_Cafe_Drink: in over the
+        /// reach before the pick-up and the put-down, out again after each. −1 (not playing) gives 0.
+        /// </summary>
+        public static float ReachWeight(float ph)
+        {
+            if (ph < 0f) return 0f;
+            float Ramp(float at) => 1f - Mathf.SmoothStep(0f, 1f, Mathf.Abs(ph - at) / ReachRamp);
+            return Mathf.Max(Ramp(CupFrom), Ramp(CupTo));
+        }
 
         public static bool For(string itemId, out Use u)
         {

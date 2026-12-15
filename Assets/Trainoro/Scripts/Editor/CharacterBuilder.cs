@@ -621,6 +621,8 @@ namespace Trainoro.EditorTools
             foreach (var prm in ctrl.parameters) ctrl.RemoveParameter(prm);
             ctrl.AddParameter("WalkSpeed", AnimatorControllerParameterType.Float);
             var ps = ctrl.parameters; ps[0].defaultFloat = 1f; ctrl.parameters = ps;
+            // Café cup: Person's HandReach moves the right hand to the cup on the table (needs the layer's IK pass).
+            var layers = ctrl.layers; layers[0].iKPass = true; ctrl.layers = layers;
             var sm = ctrl.layers[0].stateMachine;
             foreach (var old in sm.states) sm.RemoveState(old.state);
             void State(string name, string file, string clip, bool walk = false)

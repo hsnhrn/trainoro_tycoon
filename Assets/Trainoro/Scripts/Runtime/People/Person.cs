@@ -84,7 +84,9 @@ namespace Trainoro
         }
 
         Activity _act;
-        bool _actClip, _batBeforeActivity;
+        bool _actClip, _batBeforeActivity, _actHeard;
+        HandReach _reach;
+        Vector3 _cupGrip;
         float _actLastPhase = -1f;
         Transform _propR, _propL;
         AudioSource _actLoop;
@@ -1064,6 +1066,7 @@ namespace Trainoro
         {
             _act = a;
             _actLastPhase = -1f;
+            _actHeard = Heard;
             if (a.arrive.HasValue && Heard) ClubAudio.Play(a.arrive.Value, transform.position + Vector3.up);
             _actClip = a.state != 0 && IsCharacter && HasState(a.state);
             if (!_actClip) return false;
@@ -1075,7 +1078,13 @@ namespace Trainoro
             _batBeforeActivity = _bat.gameObject.activeSelf; // hands are busy
             _bat.gameObject.SetActive(false);
             if (a.machine != null) a.machine.Use(this);
-            if (a.prop == HeldProp.Cup) _propR = Prop("Cup");
+            if (a.prop == HeldProp.Cup)
+            {
+                _propR = Prop("Cup");
+                if (_reach == null) { _reach = _anim.gameObject.AddComponent<HandReach>(); _reach.anim = _anim; }
+                _reach.weight = 0f;
+                _cupGrip = Vector3.zero;
+            }
             else if (a.prop == HeldProp.Dumbbells) { _propR = Prop("Dumbbell"); _propL = Prop("Dumbbell"); }
             Current = State.Waiting;
             return true;
@@ -1089,6 +1098,7 @@ namespace Trainoro
             if (_propR != null) Destroy(_propR.gameObject);
             if (_propL != null) Destroy(_propL.gameObject);
             _propR = _propL = null;
+            if (_reach != null) _reach.weight = 0f;
             if (_actClip)
             {
                 _bat.gameObject.SetActive(_batBeforeActivity);
@@ -1104,21 +1114,38 @@ namespace Trainoro
             bool heard = Heard;
             var at = transform.position + Vector3.up;
             if (_act.loop.HasValue) ClubAudio.Loop(ref _actLoop, _act.loop.Value, at, heard);
+            // Tapped while already busy: play the arrive sound now (the café's coffee machine), not only on arrival.
+            if (heard && !_actHeard && _act.arrive.HasValue) ClubAudio.Play(_act.arrive.Value, at);
+            _actHeard = heard;
             float ph = ActivityPhase;
+            bool cup = _act.prop == HeldProp.Cup;
             if (ph >= 0f)
             {
-                if (_act.cycle.HasValue && heard && _actLastPhase >= 0f && Crossed(_actLastPhase, ph, _act.cycleAt))
-                    ClubAudio.Play(_act.cycle.Value, at);
+                if (_act.cycle.HasValue && heard && _actLastPhase >= 0f
+                    && (Crossed(_actLastPhase, ph, _act.cycleAt) || cup && Crossed(_actLastPhase, ph, RoomActivities.CupFrom)))
+                    ClubAudio.Play(_act.cycle.Value, at); // the cup clinks when picked up and when put down
                 _actLastPhase = ph;
             }
             if (_propR == null || _anim == null) return;
-            if (_act.prop == HeldProp.Cup)
+            if (cup)
             {
-                bool inHand = ph >= RoomActivities.CupFrom && ph <= RoomActivities.CupTo;
+                var rest = transform.TransformPoint(RoomActivities.CupOnTable);
+                var hand = _anim.GetBoneTransform(HumanBodyBones.RightHand);
+                bool gripped = FistGrip(true, out var g, out _);
+                if (gripped && hand != null) _cupGrip = g - hand.position; // wrist → fist centre, for the reach
+                bool inHand = gripped && ph >= RoomActivities.CupFrom && ph <= RoomActivities.CupTo;
                 var flat = transform.forward; flat.y = 0f;
-                var upright = Quaternion.LookRotation(flat.sqrMagnitude > 0.001f ? flat : Vector3.forward, Vector3.up);
-                var p = inHand && FistGrip(true, out var g, out _) ? g : transform.TransformPoint(RoomActivities.CupOnTable);
-                _propR.SetPositionAndRotation(p, upright);
+                if (flat.sqrMagnitude < 0.001f) flat = Vector3.forward;
+                var upright = Quaternion.LookRotation(flat, Vector3.up);
+                // Sip: the top tips towards the mouth and back.
+                float sip = ph < 0f ? 0f : Mathf.Sin(Mathf.InverseLerp(RoomActivities.SipFrom, RoomActivities.SipTo, ph) * Mathf.PI);
+                var tilt = Quaternion.AngleAxis(-RoomActivities.SipTilt * sip, Vector3.Cross(Vector3.up, flat).normalized);
+                _propR.SetPositionAndRotation(inHand ? g : rest, tilt * upright);
+                if (_reach != null)
+                {
+                    _reach.weight = RoomActivities.ReachWeight(ph);
+                    _reach.target = rest - _cupGrip;
+                }
                 return;
             }
             PlaceDumbbell(_propR, true);

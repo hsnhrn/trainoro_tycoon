@@ -56,5 +56,16 @@ namespace Trainoro.Tests
             }
             Assert.IsFalse(RoomActivities.For("room.gymmat", out _));
         }
+
+        [Test]
+        public void CafeReach_IsFullAtPickUpAndPutDown_AndOffAtTheMouthAndLap()
+        {
+            Assert.AreEqual(1f, RoomActivities.ReachWeight(RoomActivities.CupFrom), 1e-4f);
+            Assert.AreEqual(1f, RoomActivities.ReachWeight(RoomActivities.CupTo), 1e-4f);
+            Assert.AreEqual(0f, RoomActivities.ReachWeight(0.47f), 1e-4f); // sipping
+            Assert.AreEqual(0f, RoomActivities.ReachWeight(0.95f), 1e-4f); // hand on the lap
+            Assert.AreEqual(0f, RoomActivities.ReachWeight(-1f), 1e-4f);   // clip not playing
+            Assert.Greater(RoomActivities.ReachWeight(RoomActivities.CupFrom - 0.03f), 0.2f); // reaching in
+        }
     }
 }
