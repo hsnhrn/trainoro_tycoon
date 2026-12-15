@@ -118,6 +118,28 @@ namespace Trainoro
             return false;
         }
 
+        /// <summary>Game <paramref name="k"/> (0-based) is home player k / 3 against away player k % 3 (the League's order).</summary>
+        public static (int home, int away) Pairing(int k, int teamSize = 3) => (k / Math.Max(1, teamSize), k % Math.Max(1, teamSize));
+
+        /// <summary>
+        /// MATCH-001 live scoreboard: the big line (clubs and games score) and the small line (what is on now) for the
+        /// show's moment. <paramref name="order"/> is empty until the result is known (arrival day).
+        /// </summary>
+        public static (string top, string bottom) Board(MatchShowPhase phase, string home, string away, string order, int shown,
+                                                        string[] homePlayers, string[] awayPlayers)
+        {
+            home = string.IsNullOrEmpty(home) ? "Home" : home;
+            away = string.IsNullOrEmpty(away) ? "Visitors" : away;
+            if (phase == MatchShowPhase.None) return ("", "");
+            if (string.IsNullOrEmpty(order) || phase == MatchShowPhase.Arriving) return ($"{home}  v  {away}", "Match tomorrow");
+            var (h, a) = Score(order, shown);
+            if (shown >= order.Length)
+                return ($"{home}  {h} – {a}  {away}", h > a ? "FINAL · WIN" : "FINAL · LOSS");
+            var (i, j) = Pairing(shown);
+            string Name(string[] list, int n) => list != null && n < list.Length && !string.IsNullOrEmpty(list[n]) ? list[n] : "?";
+            return ($"{home}  {h} – {a}  {away}", $"Game {shown + 1} · {Name(homePlayers, i)} v {Name(awayPlayers, j)}");
+        }
+
         static int Count(string s, char c) { int n = 0; foreach (var ch in s) if (ch == c) n++; return n; }
     }
 }

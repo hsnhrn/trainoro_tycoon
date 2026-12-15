@@ -63,6 +63,24 @@ namespace Trainoro.Tests
         }
 
         [Test]
+        public void Scoreboard_ShowsTheClubs_TheLiveScore_TheGameOnAndTheFinal()
+        {
+            var home = new[] { "Ann", "Bo", "Cy" }; var away = new[] { "Xi", "Yu", "Zo" };
+            Assert.AreEqual(("", ""), MatchDayModel.Board(MatchShowPhase.None, "Us", "Them", "", 0, home, away));
+            var b = MatchDayModel.Board(MatchShowPhase.Arriving, "Us", "Them", "", 0, home, away);
+            Assert.AreEqual("Us  v  Them", b.top); Assert.AreEqual("Match tomorrow", b.bottom);
+            b = MatchDayModel.Board(MatchShowPhase.Playing, "Us", "Them", "HAHHAHH", 0, home, away);
+            Assert.AreEqual("Us  0 – 0  Them", b.top); Assert.AreEqual("Game 1 · Ann v Xi", b.bottom);
+            b = MatchDayModel.Board(MatchShowPhase.Playing, "Us", "Them", "HAHHAHH", 4, home, away);
+            Assert.AreEqual("Us  3 – 1  Them", b.top); Assert.AreEqual("Game 5 · Bo v Yu", b.bottom, "game 5 = home 2 v away 2");
+            b = MatchDayModel.Board(MatchShowPhase.Playing, "Us", "Them", "HAHHAHH", 7, home, away);
+            Assert.AreEqual("Us  5 – 2  Them", b.top); Assert.AreEqual("FINAL · WIN", b.bottom);
+            b = MatchDayModel.Board(MatchShowPhase.Playing, "Us", "Them", "AAHAA", 5, home, away);
+            Assert.AreEqual("FINAL · LOSS", b.bottom);
+            Assert.AreEqual((2, 1), MatchDayModel.Pairing(7));
+        }
+
+        [Test]
         public void League_RecordsTheGameOrder_AndFindShowsHomeMatchesAtTheVenue()
         {
             var sim = new ClubSimulation(50000, _data.Find, new ClubSettings(), 5u);

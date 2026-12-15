@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using TMPro;
 using Trainoro.Simulation;
 using UnityEngine;
 
@@ -100,6 +101,7 @@ namespace Trainoro
             if (_matchSlot != null) { _matchSlot.pair = null; if (_matchSlot.ball != null) Destroy(_matchSlot.ball); _matchSlot.ball = null; }
             _matchPair = null;
             _showDay = int.MinValue;
+            ShowBoard(false);
             ClubAudio.Loop(ref _murmur, Sfx.CrowdMurmur, Vector3.zero, false);
         }
 
@@ -116,6 +118,7 @@ namespace Trainoro
         void UpdateMatchDay(float speed)
         {
             foreach (var p in _crowdPool) if (p.Current != Person.State.Pooled) p.SetSpeedFactor(speed);
+            FaceBoard(); // also while paused (the camera still moves)
             bool running = _showDay != int.MinValue;
             if (speed <= 0f) { ClubAudio.Loop(ref _murmur, Sfx.CrowdMurmur, _standCentre, false); return; }
 
@@ -138,6 +141,7 @@ namespace Trainoro
 
             if (phase == MatchShowPhase.None || phase == MatchShowPhase.Leaving)
             {
+                if (phase == MatchShowPhase.None) ShowBoard(false); // the final stays up while people leave
                 if (running) EndShow();
                 ClubAudio.Loop(ref _murmur, Sfx.CrowdMurmur, _standCentre, false);
                 return;
@@ -166,7 +170,9 @@ namespace Trainoro
             {
                 int games = MatchDayModel.GamesShown(now, day, _showOrder.Length);
                 while (_showGames < games) OnGameDone(_showGames++, _showOrder.Length);
+                if (_showGames != _namedGame && _showGames < _showOrder.Length) NameTablePlayers(_showGames);
             }
+            UpdateBoard(phase);
 
             int seated = 0;
             foreach (var p in _spectators) if (p.Current == Person.State.Sitting) seated++;
@@ -182,6 +188,8 @@ namespace Trainoro
             _showOrder = "";
             _starting = res;
             _nextArrive = 0f;
+            _namedGame = -1;
+            _boardKey = -2;
             _showTarget = MatchDayModel.Shown(_sim.League.Spectators(_sim.Club, 1f), _standSeats.Count, maxSpectatorsShown);
             if (_debugDay == day) _showTarget = MatchDayModel.Shown(_debugResult.Spectators, _standSeats.Count, maxSpectatorsShown);
             SpawnMatchPlayers();
@@ -198,6 +206,8 @@ namespace Trainoro
             if (rival != null) foreach (var p in League.Best(rival, _sim.League.Settings.teamSize)) away.Add(p.Name);
             while (home.Count < 3) home.Add(NameGenerator.FirstName(_nameSeed++));
             while (away.Count < 3) away.Add(NameGenerator.FirstName(_nameSeed++));
+            _homeNames = home.ToArray(); _awayNames = away.ToArray();
+            _rivalName = rival != null ? rival.Name : "Visitors";
 
             var a = CrowdPerson(); if (a == null) return;
             a.Spawn(WayIn(_matchSlot.spotA), false, _squadShirt);
@@ -317,6 +327,102 @@ namespace Trainoro
             created.name = $"MatchDay_{n}";
             _crowdPool.Add(created);
             return created;
+        }
+
+        // ---------------------------------------------------------------- Live scoreboard (MATCH-001)
+
+        string[] _homeNames, _awayNames;
+        string _rivalName;
+        int _namedGame = -1, _boardKey = -2;
+        GameObject _board;
+        TextMeshPro _boardTop, _boardBottom;
+        Material _boardMaterial;
+
+        /// <summary>The two at the table stand for whoever plays the current game (game k = home k / 3 v away k % 3).</summary>
+        void NameTablePlayers(int k)
+        {
+            _namedGame = k;
+            if (_matchPair == null || _homeNames == null) return;
+            var (i, j) = MatchDayModel.Pairing(k);
+            if (i < _homeNames.Length) _matchPair.a.DisplayName = _homeNames[i];
+            if (j < _awayNames.Length) _matchPair.b.DisplayName = _awayNames[j];
+        }
+
+        /// <summary>Refreshes the board's text when the score or phase changes (no allocations otherwise).</summary>
+        void UpdateBoard(MatchShowPhase phase)
+        {
+            if (_matchSlot == null) { ShowBoard(false); return; }
+            int key = (int)phase * 100 + (_showResult == null ? 99 : _showGames);
+            ShowBoard(true);
+            if (key == _boardKey) return;
+            _boardKey = key;
+            var (top, bottom) = MatchDayModel.Board(phase, _sim.Club.Name, _rivalName, _showOrder, _showGames, _homeNames, _awayNames);
+            _boardTop.text = top;
+            _boardBottom.text = bottom;
+            _board.transform.position = _matchSlot.centre + Vector3.up * BoardHeight;
+        }
+
+        /// <summary>Hung this high over the match table (the tournament hall's walls are 5 m).</summary>
+        const float BoardHeight = 4.2f;
+
+        void ShowBoard(bool on)
+        {
+            if (on && _board == null) BuildBoard();
+            if (_board != null && _board.activeSelf != on) _board.SetActive(on);
+        }
+
+        /// <summary>A dark panel with two lines of text; it turns to the camera (tycoon view and walk mode alike).</summary>
+        void BuildBoard()
+        {
+            _board = new GameObject("MatchScoreboard");
+            _board.transform.SetParent(_peopleRoot, false);
+            var panel = GameObject.CreatePrimitive(PrimitiveType.Cube);
+            panel.name = "Panel";
+            Destroy(panel.GetComponent<Collider>());
+            panel.transform.SetParent(_board.transform, false);
+            panel.transform.localScale = new Vector3(2.8f, 1.05f, 0.06f);
+            _boardMaterial = new Material(ballMaterial) { name = "ScoreboardPanel" };
+            var dark = new Color(0.06f, 0.07f, 0.09f);
+            _boardMaterial.color = dark;
+            if (_boardMaterial.HasProperty("_BaseColor")) _boardMaterial.SetColor("_BaseColor", dark);
+            // Matte: seen from above, a glossy panel mirrors the bright sky and reads light grey.
+            if (_boardMaterial.HasProperty("_Smoothness")) _boardMaterial.SetFloat("_Smoothness", 0f);
+            if (_boardMaterial.HasProperty("_Metallic")) _boardMaterial.SetFloat("_Metallic", 0f);
+            if (_boardMaterial.HasProperty("_EnvironmentReflections")) { _boardMaterial.SetFloat("_EnvironmentReflections", 0f); _boardMaterial.EnableKeyword("_ENVIRONMENTREFLECTIONS_OFF"); }
+            if (_boardMaterial.HasProperty("_SpecularHighlights")) { _boardMaterial.SetFloat("_SpecularHighlights", 0f); _boardMaterial.EnableKeyword("_SPECULARHIGHLIGHTS_OFF"); }
+            var r = panel.GetComponent<Renderer>();
+            r.sharedMaterial = _boardMaterial;
+            r.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
+            _boardTop = BoardText("Score", new Vector3(0f, 0.17f, -0.04f), new Vector2(2.6f, 0.55f), 4.2f, Color.white);
+            _boardBottom = BoardText("Now", new Vector3(0f, -0.3f, -0.04f), new Vector2(2.6f, 0.3f), 2.2f, new Color(1f, 0.78f, 0.25f));
+        }
+
+        TextMeshPro BoardText(string name, Vector3 at, Vector2 size, float maxSize, Color color)
+        {
+            var go = new GameObject(name);
+            go.transform.SetParent(_board.transform, false);
+            go.transform.localPosition = at;
+            var t = go.AddComponent<TextMeshPro>();
+            t.rectTransform.sizeDelta = size;
+            t.alignment = TextAlignmentOptions.Center;
+            t.enableAutoSizing = true;
+            t.fontSizeMin = 0.5f; // TMP world text: size 1 is about 0.1 m
+            t.fontSizeMax = maxSize;
+            t.fontStyle = FontStyles.Bold;
+            t.color = color;
+            t.textWrappingMode = TextWrappingModes.NoWrap;
+            var mr = go.GetComponent<MeshRenderer>();
+            if (mr != null) mr.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
+            return t;
+        }
+
+        void FaceBoard()
+        {
+            if (_board == null || !_board.activeSelf) return;
+            var cam = Camera.main;
+            if (cam == null) return;
+            var fwd = cam.transform.forward;
+            _board.transform.rotation = Quaternion.LookRotation(fwd, Vector3.up); // TMP reads from −forward: towards the camera
         }
 
         /// <summary>A rally at the match table ended: part of the crowd claps.</summary>

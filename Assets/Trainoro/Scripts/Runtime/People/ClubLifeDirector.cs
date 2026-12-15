@@ -659,6 +659,7 @@ namespace Trainoro
             if (_sim != null) { _sim.Restored -= MarkDirty; _sim.DayAdvanced -= OnDayAdvanced; }
             if (_squadShirt != null) Destroy(_squadShirt);
             if (_coachShirt != null) Destroy(_coachShirt);
+            if (_boardMaterial != null) Destroy(_boardMaterial); // MATCH-001 scoreboard
         }
 
         /// <summary>Character kit when the art is assigned (null → capsules). Each role keeps one shared material.</summary>
