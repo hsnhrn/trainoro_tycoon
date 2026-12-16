@@ -37,6 +37,12 @@ namespace Trainoro
         /// <summary>Hits in a rally, the serve not counted: 5–16.</summary>
         public static int Length(float roll) => 5 + Mathf.Clamp(Mathf.FloorToInt(roll * 12f), 0, 11);
 
+        /// <summary>
+        /// KI-102: hits in a match rally, the serve not counted: 1–5. Match points are short (real rallies average about 4
+        /// shots), so the games of a home match fit their play time at the match table.
+        /// </summary>
+        public static int MatchLength(float roll) => 1 + Mathf.Clamp(Mathf.FloorToInt(roll * 5f), 0, 4);
+
         /// <summary>The tossed ball <paramref name="t"/> seconds after it left the palm (free fall, meets the bat on time).</summary>
         public static Vector3 Toss(Vector3 release, Vector3 hit, float t)
         {

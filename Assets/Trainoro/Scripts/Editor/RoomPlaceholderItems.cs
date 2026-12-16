@@ -18,6 +18,7 @@ namespace Trainoro.EditorTools
         /// <summary>ART-007 material suffixes: the shared ART-003 palette plus three new flat colours (Blender's linear values).</summary>
         static readonly string[] RoomFurnitureMaterialKeys = { "CafeFabric", "GymMat", "ShowerTile", "LoungeFabric", "Screen", "White", "Rubber", "Metal", "Glass", "Wood", "Accent", "Water",
                                                                 "Seat", "Barrier", "Gold", // ART-012
+                                                                "TableTop", "Net", "TableFrame", // ART-015 tournament table
                                                                 "CupTeal", "DumbbellRubber", "DumbbellSteel" }; // ART-014 held props
 
         struct PBox
@@ -284,6 +285,7 @@ namespace Trainoro.EditorTools
             BuildHeldProps(); // ART-014
             // ROOM-001 step 6: tournament hall (ART-012)
             ImportModels(TournamentSource, TournamentFolder, System.Linq.Enumerable.Select(TournamentItems, c => c.model));
+            ImportTournamentTable();
             foreach (var it in TournamentItems)
                 furniture.Add(BuildRoomItem(kit, toPlusZ, TournamentFolder, it.model, it.id, it.name, it.role, it.units, it.price, false, it.description, it.boxes));
             // ART-012 trophy cabinet replaces the ART-003 annex one (same id, same 3 × 1 footprint, so placed cabinets stay).
@@ -336,8 +338,15 @@ namespace Trainoro.EditorTools
                 var bounds = Measure(root);
                 var fp = new Vector2Int(Mathf.Max(1, Mathf.CeilToInt(bounds.size.x / HallLayout.CellSize - 0.1f)),
                                         Mathf.Max(1, Mathf.CeilToInt(bounds.size.z / HallLayout.CellSize - 0.1f)));
-                float shiftZ = bounds.min.z + fp.y * HallLayout.CellSize / 2f;
-                foreach (Transform child in root.transform) child.localPosition -= new Vector3(bounds.center.x, 0f, shiftZ);
+                float shiftZ = bounds.min.z + fp.y * HallLayout.CellSize / 2f, shiftX = bounds.center.x;
+                if (role == RoomRole.CompetitionTable)
+                {
+                    // ART-015: the net-cord sensor makes the model one-sided; matches are played on the playing surface, so
+                    // its centre (not the outer bounds) goes on the footprint centre, like every other table.
+                    foreach (var r in root.GetComponentsInChildren<MeshRenderer>(true))
+                        if (r.name.EndsWith("_TableTop")) { shiftX = r.bounds.center.x - root.transform.position.x; shiftZ = r.bounds.center.z - root.transform.position.z; }
+                }
+                foreach (Transform child in root.transform) child.localPosition -= new Vector3(shiftX, 0f, shiftZ);
                 var prop = SaveRoomProp(root, modelKey, !onWall);
                 kit.props.RemoveAll(p => p.key == modelKey);
                 kit.props.Add(prop);
@@ -351,6 +360,24 @@ namespace Trainoro.EditorTools
                 return def;
             }
             finally { Object.DestroyImmediate(root); }
+        }
+
+        /// <summary>
+        /// ART-015: Codex's tournament table (ArtSource/TournamentTable, exported as Table_Tournament) becomes the
+        /// CompetitionTable model, so the kit prop key, id and 6 × 4 footprint stay and placed tables keep their place.
+        /// </summary>
+        static void ImportTournamentTable()
+        {
+            const string src = "ArtSource/TournamentTable/export/Table_Tournament.fbx";
+            string dst = $"{TournamentFolder}/CompetitionTable.fbx";
+            if (!System.IO.File.Exists(src)) return;
+            EnsureFolder(TournamentFolder);
+            if (!System.IO.File.Exists(dst) || System.IO.File.GetLastWriteTimeUtc(dst) < System.IO.File.GetLastWriteTimeUtc(src))
+            {
+                System.IO.File.Copy(src, dst, true);
+                AssetDatabase.ImportAsset(dst, ImportAssetOptions.ForceUpdate);
+            }
+            MakeReadable(dst);
         }
 
         /// <summary>Copies the ART-007 FBXs into the project (only when newer) and makes them readable (merged at runtime).</summary>
@@ -409,6 +436,8 @@ namespace Trainoro.EditorTools
                 case "Seat": m = Mat("StandSeat", new Color(0.03f, 0.12f, 0.45f).gamma, 0.35f); break;
                 case "Barrier": m = Mat("CourtBarrier", new Color(0.02f, 0.03f, 0.10f).gamma, 0.15f); break;
                 case "Gold": m = Mat("TrophyGold", new Color(0.85f, 0.60f, 0.15f).gamma, 0.7f, 1f); break;
+                // ART-015 tournament table undercarriage: club red, semi-gloss painted steel (Blender's linear value)
+                case "TableFrame": m = Mat("TableFrame", new Color(0.45f, 0.03f, 0.04f).gamma, 0.65f, 0.3f); break;
                 // ART-014 held props (Blender's linear values)
                 case "CupTeal": m = Mat("PropCup", new Color(0.19f, 0.62f, 0.60f).gamma, 0.5f); break;
                 case "DumbbellRubber": m = Mat("PropDumbbellRubber", new Color(0.056f, 0.076f, 0.085f).gamma, 0.3f); break;

@@ -733,3 +733,15 @@ _2026-11-30_ · **Context:** the capsule people (DR-014) are replaced by the MPF
   - **One lookup:** the equipment catalogue asset holds all 49 items, and `RoomSettings.FindItem` falls back to it, so a hall item saved in a room loads.
   - **Loading:** an item that only collides with a play zone (an old tournament hall whose competition table now has a play zone) is kept on load. The table then has no play space until there is room.
 - **Not done:** repainting a table already standing in a room (its colour is chosen when buying); selling a single add-on off a room table (it is sold with the table); separator joints between separators in rooms; wear look on room items (as before).
+
+## DR-064: Match day: games end only after they were played; the crowd is heard without tapping (KI-102)
+- **Date:** 2026-12-16 · **Status:** accepted (user: "i played the game but didnt heard the spectators sound", "sometimes the player dont even play a single ball and players get changed")
+- **Decision:**
+  - **Crowd sound (exception to DR-029):** the murmur, applause and cheers play whenever the hall holding the tournament hall is shown, not only while the match is tapped. The mixer fades them with the camera's distance like every world sound (full up to 25 m).
+  - **Games end after a point:** the clock still says how many games are due (`MatchDayModel.GamesShown`), but the game at the table ends only after at least `minPointsPerGame` (1) points were played in it. When play time is over the board jumps to the final, which matches the result toast.
+  - **Match rallies are 1–5 hits** (training rallies stay 5–16), so a point takes about 5 s.
+  - **Safety net:** a player still not at the table 12 s after being sent there (blocked, held up) is put at their end.
+  - **DR-062's rule stays:** nobody waits at the court. Both players change after every game and walk from their seats.
+- **Measured** (Play Mode on the user's save, 1×, game seconds): walks to the table 6.6–9 s, a game about 13–16 s, so **5 of 7 games** were played before the final (games due about every 10–13 s). At 4×: 4 of 8.
+- **Trade-off / options for the user:** with walks from the seats, not every game fits the 5 play days. To show all of them: faster walking (`matchPlayerHurry`), more play days (limited by the 7-day round), or fewer games shown.
+

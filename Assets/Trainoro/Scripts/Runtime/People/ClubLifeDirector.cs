@@ -1939,7 +1939,7 @@ namespace Trainoro
         {
             t.towardsB = aServes;
             t.phase = RallyPhase.Serve; t.phaseT = 0f;
-            t.hitsLeft = RallyModel.Length(UnityEngine.Random.value);
+            t.hitsLeft = t == _matchSlot ? RallyModel.MatchLength(UnityEngine.Random.value) : RallyModel.Length(UnityEngine.Random.value); // KI-102
             (aServes ? t.pair.a : t.pair.b).BeginServe();
             (aServes ? t.pair.b : t.pair.a).BeginReady();
         }

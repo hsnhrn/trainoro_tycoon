@@ -20,6 +20,10 @@ namespace Trainoro
         [SerializeField, Min(0.5f)] float matchPlayerHurry = 1.2f;
         [Tooltip("Share of the seated crowd that claps after a point / cheers after a home game.")]
         [Range(0f, 1f)] public float clapShare = 0.35f, cheerShare = 0.6f;
+        [Tooltip("KI-102: a game (or tournament round) at the match table ends only after this many points were played in it, so a lineup change never comes before a single ball.")]
+        [SerializeField, Min(1)] int minPointsPerGame = 1;
+        [Tooltip("KI-102: a match player still not at the table this many seconds (real time) after being sent there is put in place.")]
+        [SerializeField, Min(1f)] float lateWalkSeconds = 12f;
 
         /// <summary>The match table's id for listening (DR-029): above any placed item's id.</summary>
         public const int MatchTableId = 900000;
@@ -66,8 +70,14 @@ namespace Trainoro
             foreach (var p in _crowdPool) if (p.Current != Person.State.Pooled) yield return p;
         }
 
-        /// <summary>Is the tournament audience heard (a spectator, a match player or the match table is in focus)?</summary>
-        bool CrowdHeard => FocusTable == MatchTableId;
+        /// <summary>
+        /// Is the tournament audience heard? KI-102 (user: "didn't hear the spectators"): whenever the venue hall is shown,
+        /// not only while the match is tapped; the mixer fades it with the camera's distance like every world sound.
+        /// </summary>
+        bool CrowdHeard => _venueShown || FocusTable == MatchTableId;
+        bool _venueShown;
+        /// <summary>KI-102: points played in the current game at the match table (after both players of the game arrived).</summary>
+        int _gamePoints;
 
         /// <summary>Reads the stand seats, team bench seats and the match table's two play spots of a working tournament hall.</summary>
         void BuildMatchSpots()
@@ -171,11 +181,12 @@ namespace Trainoro
             foreach (var p in _benchPlayers) if (Alive(p)) p.SetSpeedFactor(hurry);
             FaceBoard(); // also while paused (the camera still moves)
             bool running = _showDay != int.MinValue;
-            if (speed <= 0f) { ClubAudio.Loop(ref _murmur, Sfx.CrowdMurmur, _standCentre, false); return; }
+            if (speed <= 0f) { _lateA = _lateB = -1f; ClubAudio.Loop(ref _murmur, Sfx.CrowdMurmur, _standCentre, false); return; } // KI-102: paused time isn't late
 
             int today = _sim.Day;
             float now = today + (_clock != null ? _clock.DayProgress : 0f);
             bool here = _sim.Venue == _hall.State && _matchSlot != null && _standSeats.Count > 0;
+            _venueShown = here;
             int day = 0; MatchResult res = null;
             bool found;
             if (_debugDay != int.MinValue && MatchDayModel.Phase(now, _debugDay) != MatchShowPhase.None)
@@ -203,6 +214,7 @@ namespace Trainoro
 
             if (phase == MatchShowPhase.None || phase == MatchShowPhase.Leaving)
             {
+                if (running && phase == MatchShowPhase.Leaving) FinishGames(); // KI-102: a show running late still ends on the final
                 if (phase == MatchShowPhase.None) ShowBoard(false); // the final stays up while people leave
                 if (running) EndShow();
                 ClubAudio.Loop(ref _murmur, Sfx.CrowdMurmur, _standCentre, false);
@@ -237,17 +249,19 @@ namespace Trainoro
             if (phase == MatchShowPhase.Playing && _showResult != null)
             {
                 int games = MatchDayModel.GamesShown(now, day, _showOrder.Length);
-                while (_showGames < games) OnGameDone(_showGames++, _showOrder.Length);
+                // KI-102: the clock says how many games are over, but the game at the table ends only once it was played.
+                if (_showGames < games && GamePlayed()) OnGameDone(_showGames++, _showOrder.Length);
                 if (_showGames != _namedGame && _showGames < _showOrder.Length) NameTablePlayers(_showGames);
             }
             if (phase == MatchShowPhase.Playing && _tourResult != null)
             {
                 int rounds = _tourResult.Rounds.Count;
                 int done = MatchDayModel.GamesShown(now, day, rounds);
-                while (_showGames < done) OnRoundDone(_showGames++, rounds);
+                if (_showGames < done && GamePlayed()) OnRoundDone(_showGames++, rounds);
                 if (_showGames != _namedGame && _showGames < rounds) NameRound(_showGames);
             }
             UpdateBoard(phase);
+            CatchUpLatePlayers();
 
             int seated = 0;
             foreach (var p in _spectators) if (p.Current == Person.State.Sitting) seated++;
@@ -266,6 +280,7 @@ namespace Trainoro
             _starting = res;
             _nextArrive = 0f;
             _namedGame = -1;
+            _gamePoints = 0;
             _boardKey = -2;
             ReservePlayerSeats();
             _showTarget = MatchDayModel.Shown(_sim.League.Spectators(_sim.Club, 1f), SpectatorSeats, maxSpectatorsShown);
@@ -545,6 +560,7 @@ namespace Trainoro
         void NameTablePlayers(int k)
         {
             _namedGame = k;
+            _gamePoints = 0;
             if (_matchPair == null || _homeNames == null) return;
             var (i, j) = MatchDayModel.Pairing(k);
             // MATCH-004: the players of game k walk to the table; the others go to the bench.
@@ -560,6 +576,7 @@ namespace Trainoro
         void NameRound(int k)
         {
             _namedGame = k;
+            _gamePoints = 0;
             var m = MatchDayModel.Featured(_tourResult, k);
             if (_matchPair == null || m == null) return;
             // MATCH-004: the featured game's players come to the table; whoever is out of the tournament goes home.
@@ -609,6 +626,49 @@ namespace Trainoro
                 if (last) foreach (var p in _benchPlayers) p.React(CharacterKit.Cheer, 3.0f);
             }
             else if (React(CharacterKit.Clap, 2.0f, last ? 0.7f : clapShare) > 0 && CrowdHeard) ClubAudio.Play(Sfx.CrowdApplause, _standCentre, last ? 0.8f : 0.6f);
+        }
+
+        float _lateA = -1f, _lateB = -1f;
+
+        /// <summary>
+        /// KI-102: a match player who hasn't reached the table <see cref="lateWalkSeconds"/> after being sent there (blocked,
+        /// or held up on the way) is put at their end, so a game never hangs waiting for a walk.
+        /// </summary>
+        void CatchUpLatePlayers()
+        {
+            var pair = _matchPair; var slot = _matchSlot;
+            if (pair == null || slot == null || pair.leaving || slot.pair != pair) { _lateA = _lateB = -1f; return; }
+            bool placed = false;
+            if (Late(ref _lateA, pair.a, pair.arrivedA, slot.spotA)) { pair.arrivedA = true; placed = true; }
+            if (Late(ref _lateB, pair.b, pair.arrivedB, slot.spotB)) { pair.arrivedB = true; placed = true; }
+            if (placed) StartRallyWhenBoth(pair, slot);
+        }
+
+        /// <summary>True when <paramref name="p"/> was late and has just been put at <paramref name="spot"/>.</summary>
+        bool Late(ref float since, Person p, bool arrived, Vector3 spot)
+        {
+            if (arrived || !Alive(p)) { since = -1f; return false; }
+            if (since < 0f) { since = Time.time; return false; }
+            if (Time.time - since < lateWalkSeconds) return false;
+            since = -1f;
+            p.ArriveAt(spot);
+            return true;
+        }
+
+        /// <summary>KI-102: the game at the table was named and has had its points (no table players: nothing to wait for).</summary>
+        bool GamePlayed() => _namedGame == _showGames && (_gamePoints >= minPointsPerGame || _matchPair == null);
+
+        /// <summary>
+        /// KI-102: play time is over but the show is behind (games wait for their points): the rest end at once, the last
+        /// with its cheer, so the board shows the final while people leave and agrees with the result toast.
+        /// </summary>
+        void FinishGames()
+        {
+            int total = _showTour ? (_tourResult != null ? _tourResult.Rounds.Count : 0) : (_showResult != null ? _showOrder.Length : 0);
+            if (total <= 0 || _showGames >= total) return;
+            _showGames = total - 1;
+            if (_showTour) OnRoundDone(_showGames++, total); else OnGameDone(_showGames++, total);
+            UpdateBoard(MatchShowPhase.Playing);
         }
 
         /// <summary>Refreshes the board's text when the score or phase changes (no allocations otherwise).</summary>
@@ -694,6 +754,7 @@ namespace Trainoro
         /// <summary>A rally at the match table ended: part of the crowd claps.</summary>
         void OnMatchPoint()
         {
+            _gamePoints++;
             if (React(CharacterKit.Clap, 2.0f, clapShare) > 0 && CrowdHeard) ClubAudio.Play(Sfx.CrowdApplause, _standCentre, 0.7f);
         }
 

@@ -42,6 +42,7 @@ Status values: `Ready` · `In progress (Codex)` · `Done (Codex), awaiting Claud
 | [ANIM-003](ANIM-003_RoomActivities.md) | People using the rooms: 10 clips (gym machines, café, desk, treatment bed, spectators) + use points in `room_anims.json` | Integrated 2026-12-15 (spectator clips not used yet) |
 | [AUD-005](AUD-005_RoomAndCrowdSounds.md) | Room and crowd sounds: gym, café, shower, vending, murmur, applause, cheers | Integrated 2026-12-15 (crowd sounds not used yet) |
 | [ART-014](ART-014_MovingMachineParts.md) | Gym machines with separate moving parts (crank, rower seat / handle, bar, belt) + cup and dumbbell | Integrated 2026-12-15 |
+| [ART-015](ART-015_TournamentTable.md) | Tournament competition table ("Tournament" look of the Competition table family): ART-002 top + net reused, arena-style centre-base undercarriage in club red, ≤ 1,500 tris | Integrated 2026-12-16 |
 
 ## Template
 ```markdown

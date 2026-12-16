@@ -382,6 +382,23 @@ namespace Trainoro
             return true;
         }
 
+        /// <summary>
+        /// KI-102: puts the person at <paramref name="spot"/> at once, dropping any walk or errand on the way (its arrival
+        /// callback is not run: the caller handles the arrival). For a match player who could not walk to the table in time.
+        /// </summary>
+        public void ArriveAt(Vector3 spot)
+        {
+            if (Current == State.Pooled) return;
+            CancelErrand();
+            _onArrived = null;
+            _stepping = _stepRelease = _steppedIn = false;
+            if (!_agent.enabled) _agent.enabled = true;
+            _agent.Warp(spot);
+            _visual.localPosition = Vector3.zero;
+            Destination = spot;
+            Current = State.Waiting;
+        }
+
         /// <summary>Drops the errand (spot freed). A person busy with it stands up; the walk after it is forgotten.</summary>
         public void CancelErrand()
         {

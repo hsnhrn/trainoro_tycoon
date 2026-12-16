@@ -54,5 +54,19 @@ namespace Trainoro.Tests
             Assert.AreEqual(B.y, RallyModel.Missed(B, Vector3.forward, 0f, 0f).y, 1e-3f);
             Assert.AreEqual(0.035f, RallyModel.Missed(B, Vector3.forward, 0f, RallyModel.MissSeconds).y, 1e-3f);
         }
+
+        [Test]
+        public void MatchRallies_AreShortAndInRange()
+        {
+            // KI-102: match points are 1–5 hits (training rallies 5–16), so the games of a match fit their play time.
+            Assert.AreEqual(1, RallyModel.MatchLength(0f));
+            Assert.AreEqual(5, RallyModel.MatchLength(0.999f));
+            Assert.AreEqual(5, RallyModel.MatchLength(1f));
+            for (float r = 0f; r <= 1f; r += 0.01f)
+            {
+                Assert.That(RallyModel.MatchLength(r), Is.InRange(1, 5));
+                Assert.Less(RallyModel.MatchLength(r), RallyModel.Length(r) + 1);
+            }
+        }
     }
 }
