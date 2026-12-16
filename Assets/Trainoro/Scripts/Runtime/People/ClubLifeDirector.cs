@@ -935,8 +935,31 @@ namespace Trainoro
         {
             TableSlot best = null;
             foreach (var t in _tables.Values)
-                if (t.pair == null && t.reachable && !t.outOfOrder && (best == null || Random.value < 0.5f)) best = t;
+                if (t.pair == null && t.reachable && !t.outOfOrder && !Reserved(t) && (best == null || Random.value < 0.5f)) best = t;
             return best;
+        }
+
+        /// <summary>KI-101: a maintenance worker is on the way to this table or waiting for its game to end: no new game.</summary>
+        bool Reserved(TableSlot t) => _crew != null && t.item != null && _crew.Reserved(t.item);
+
+        /// <summary>
+        /// KI-101: someone is playing at this table (or is on the way to it), or it is the match table during a home match:
+        /// maintenance waits until the game is over.
+        /// </summary>
+        public bool TableBusy(PlacedItem item)
+        {
+            if (item == null || !item.Definition.isTable) return false;
+            foreach (var t in _tables.Values)
+                if (t.item == item && t.pair != null && !t.pair.leaving) return true;
+            return MatchTableBusy(item);
+        }
+
+        /// <summary>KI-101: the competition table of the tournament hall while a home match or tournament is shown.</summary>
+        public bool MatchTableBusy(PlacedItem item)
+        {
+            if (item == null || _showDay == int.MinValue || item.Definition.roomRole != RoomRole.CompetitionTable) return false;
+            var room = _hall != null && _hall.State != null ? _hall.State.RoomOfItem(item) : null;
+            return room != null && room.Purpose == RoomType.TournamentHall;
         }
 
         // ---------------------------------------------------------------- Pairs

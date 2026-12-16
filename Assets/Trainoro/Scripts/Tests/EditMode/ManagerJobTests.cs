@@ -108,6 +108,7 @@ namespace Trainoro.Tests
             StringAssert.Contains("Fixing the Club table", MaintenanceCrew.StaffLine("Sam", 2, "Club table", 60f, 0, 1, false, 0));
             StringAssert.Contains("On my way to the Vending machine (40%)", MaintenanceCrew.StaffLine("Sam", 1, "Vending machine", 40f, 2, 1, false, 0));
             StringAssert.Contains("2 more jobs", MaintenanceCrew.StaffLine("Sam", 1, "Vending machine", 40f, 2, 1, false, 0));
+            StringAssert.Contains("Waiting for the game on the Club table to finish (80%)", MaintenanceCrew.StaffLine("Sam", 3, "Club table", 80f, 0, 1, false, 0)); // KI-101
             StringAssert.Contains("All quiet", MaintenanceCrew.StaffLine("Sam", 0, null, 100f, 0, 1, false, 0));
             StringAssert.Contains("another pair of hands", MaintenanceCrew.StaffLine("Sam", 0, null, 100f, 0, 1, true, 0));
             StringAssert.Contains("1 machine is broken", MaintenanceCrew.StaffLine("Sam", 0, null, 100f, 0, 1, false, 1));

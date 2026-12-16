@@ -21,7 +21,7 @@ namespace Trainoro
         /// <summary>Items below this condition (or called) show a spanner.</summary>
         const float MarkBelow = 85f;
 
-        enum Phase { Idle, Going, Working }
+        enum Phase { Idle, Going, Waiting, Working } // KI-101: Waiting = at a table whose game isn't over yet
 
         sealed class Worker
         {
@@ -161,6 +161,13 @@ namespace Trainoro
                     Work(w, f);
                     continue;
                 }
+                // KI-101: beside a table in play: start once the game is over (a routine visit gives up after a while).
+                if (w.phase == Phase.Waiting)
+                {
+                    if (!_director.TableBusy(w.item)) Arrive(w);
+                    else if (!w.called && Time.time - w.goneSince > MaxWait) Free(w);
+                    continue;
+                }
                 // Couldn't get there (blocked): give up and plan again.
                 if (w.phase == Phase.Going && Time.time - w.goneSince > 25f) Free(w);
                 // Close enough: someone (often the manager who called) may stand on the exact spot.
@@ -279,6 +286,13 @@ namespace Trainoro
         void Arrive(Worker w)
         {
             w.person.StandFacing(w.centre); // stops walking (also when stopped short of a blocked spot)
+            if (_director.TableBusy(w.item))
+            {
+                // KI-101: never into a game: wait beside the table until it is over (no new game starts there meanwhile).
+                if (w.phase != Phase.Waiting) w.goneSince = Time.time;
+                w.phase = Phase.Waiting;
+                return;
+            }
             w.phase = Phase.Working;
             w.settled = false;
             w.lookAt = w.centre;
@@ -383,17 +397,21 @@ namespace Trainoro
             return false;
         }
 
-        /// <summary>The first item in the repair order no other worker is on.</summary>
+        /// <summary>The first item in the repair order no other worker is on; KI-101: one nobody is playing at first.</summary>
         PlacedItem NextJob(Worker me)
         {
+            PlacedItem busy = null;
             foreach (var i in _todo)
             {
                 if (_calls.Contains(i)) continue; // waits for the next free worker as a call
+                if (_director.MatchTableBusy(i)) continue; // KI-101: not during a home match
                 bool taken = false;
                 foreach (var w in _workers) if (w != me && w.item == i) { taken = true; break; }
-                if (!taken) return i;
+                if (taken) continue;
+                if (!_director.TableBusy(i)) return i;
+                if (busy == null) busy = i; // in play: only if there is nothing else to do (then wait for the game to end)
             }
-            return null;
+            return busy;
         }
 
         // ---------------------------------------------------------------- Out of order (MAINT-004)
@@ -409,10 +427,22 @@ namespace Trainoro
             {
                 if (w.item != item) continue;
                 if (w.phase == Phase.Working) return true;
-                if (w.phase == Phase.Going && (w.person.transform.position - w.spot).sqrMagnitude < 2.5f * 2.5f) return true;
+                if (w.phase == Phase.Going && !_director.TableBusy(item) // KI-101: a game in play is never stopped
+                    && (w.person.transform.position - w.spot).sqrMagnitude < 2.5f * 2.5f) return true;
             }
             return false;
         }
+
+        /// <summary>KI-101: a worker is on the way to this item or waiting beside it for its game to end.</summary>
+        public bool Reserved(PlacedItem item)
+        {
+            if (item == null) return false;
+            foreach (var w in _workers) if (w.item == item && (w.phase == Phase.Going || w.phase == Phase.Waiting)) return true;
+            return false;
+        }
+
+        /// <summary>KI-101: how long a routine visit waits beside a table in play before trying another job (s).</summary>
+        const float MaxWait = 90f; // a squad game lasts up to 72 s
 
         /// <summary>
         /// MAINT-004: a table nobody may play on: broken (below <see cref="PlacedItem.BrokenBelow"/>), or being repaired by
@@ -505,17 +535,18 @@ namespace Trainoro
             }
             int waiting = 0;
             foreach (var i in f.RepairOrder()) if ((f.IsCalled(i) || i.Condition < VisitBelow) && i != w.item) waiting++;
-            return StaffLine(w.name, w.phase == Phase.Working ? 2 : w.phase == Phase.Going ? 1 : 0,
+            return StaffLine(w.name, w.phase == Phase.Working ? 2 : w.phase == Phase.Waiting ? 3 : w.phase == Phase.Going ? 1 : 0,
                              w.item != null ? w.item.Definition.displayName : null, w.item != null ? w.item.Condition : 100f,
                              waiting, f.MaintenanceStaff, f.StaffRepairPerDay < f.DailyWearPoints - 0.01f, f.BrokenItems);
         }
 
         /// <summary>
-        /// What a worker says (public for tests). <paramref name="doing"/>: 0 idle, 1 on the way, 2 working.
+        /// What a worker says (public for tests). <paramref name="doing"/>: 0 idle, 1 on the way, 2 working, 3 waiting for a game to end.
         /// </summary>
         public static string StaffLine(string name, int doing, string item, float condition, int waiting, int staff, bool behind, int broken)
         {
             string job = doing == 2 && item != null ? $"\"Fixing the {item}, nearly done.\""
+                       : doing == 3 && item != null ? $"\"Waiting for the game on the {item} to finish ({condition:0}%).\""
                        : doing == 1 && item != null ? $"\"On my way to the {item} ({condition:0}%).\""
                        : waiting > 0 ? "\"Just finished a job.\""
                        : $"\"All quiet: everything is above {VisitBelow:0}%.\"";
