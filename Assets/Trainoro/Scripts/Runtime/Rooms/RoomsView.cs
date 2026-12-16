@@ -1286,6 +1286,19 @@ namespace Trainoro
             const float cell = HallLayout.CellSize, gap = 0.35f;
             bool turned = rotation % 2 == 1;
             float halfW = (turned ? fp.y : fp.x) * cell / 2f, halfD = (turned ? fp.x : fp.y) * cell / 2f; // along / front extents
+            // KI-100: in a tournament hall every seat (team bench, waiting chairs, sofa, spectator bench) seats the players
+            // waiting for their game, one place per seat it has.
+            if (room.Purpose == RoomType.TournamentHall && def.waitingPlaces > 0 && def.roomRole != RoomRole.SpectatorStand)
+            {
+                int n = def.waitingPlaces;
+                float step = Mathf.Min(0.6f, halfW * 2f / n);
+                for (int k = 0; k < n; k++)
+                {
+                    float off = (k - (n - 1) / 2f) * step;
+                    Visit("Team_Seat", c + front * def.seatForward + along * off, front, c + front * (halfD + gap) + along * off);
+                }
+                return;
+            }
             switch (def.roomRole)
             {
                 case RoomRole.CafeTable when room.Purpose == RoomType.Cafe:
@@ -1357,10 +1370,6 @@ namespace Trainoro
                 case RoomRole.CompetitionTable when room.Purpose == RoomType.TournamentHall:
                     Mark(_visits, "Match_A", c - along * (halfW + ClubLifeModel.PlayerGap - 0.15f), along);
                     Mark(_visits, "Match_B", c + along * (halfW + ClubLifeModel.PlayerGap - 0.15f), -along);
-                    break;
-                case RoomRole.TeamBench when room.Purpose == RoomType.TournamentHall:
-                    foreach (var off in new[] { -0.6f, 0f, 0.6f })
-                        Visit("Team_Seat", c + along * off, front, c + front * (halfD + gap) + along * off);
                     break;
                 case RoomRole.LoungeSeat when RoomSettings.ItemWorksIn(RoomRole.LoungeSeat, room.Purpose):
                     foreach (var off in new[] { -0.6f, 0f, 0.6f })
