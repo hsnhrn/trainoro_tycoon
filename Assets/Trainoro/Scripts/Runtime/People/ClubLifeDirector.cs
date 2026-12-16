@@ -163,6 +163,11 @@ namespace Trainoro
             /// <summary>The ball in flight (its hitter's shot), the receiver's planned answer, and where the ball lands.</summary>
             public Shot shot, next;
             public Vector3 land;
+            /// <summary>TECH-010: the receiver's bat as it was when the ball was hit (the straight line the ball flies on), the
+            /// planned ball's bounce time (0–1), and whether the next frame starts a new flight.</summary>
+            public Vector3 lineTo;
+            public float bounceU = RallyModel.BounceAt;
+            public bool newFlight;
             /// <summary>A ball that went wrong, flown by the app's physics in its hitter's table frame.</summary>
             public BallPhysics phys;
             public TableFrame physFrame;
@@ -1876,7 +1881,7 @@ namespace Trainoro
                 t.serve = false;
                 // Robot drill: towardsB = the ball flies to the hitter; only the hitter swings (the robot feeds silently).
                 var striker = !drill ? (t.towardsB ? t.pair.a : t.pair.b) : t.towardsB ? null : t.pair.Hitter;
-                if (striker != null) { t.hitFrom = striker.StrokeContact; striker.Swing(); hit = true; } // the player who just hit
+                if (striker != null) { t.hitFrom = striker.StrokeContact; striker.Swing(); hit = true; t.newFlight = true; } // the player who just hit
                 else
                 {
                     t.hitFrom = t.nozzle; // fed by the robot
@@ -1889,6 +1894,7 @@ namespace Trainoro
             else if (!drill) hitTo = (t.towardsB ? t.pair.b : t.pair.a).StrokeContact;
             else if (t.towardsB) hitTo = t.pair.Hitter.StrokeContact;
             else hitTo = Vector3.Lerp(t.hitSpot, t.robotEnd, 0.87f) + Vector3.up * 0.95f;
+            if (t.newFlight || t.lineTo == Vector3.zero) { t.lineTo = hitTo; t.newFlight = false; } // TECH-010
             float u = t.rallyT, floor = t.centre.y;
             // AUD-001: bat on the hit, table when the ball crosses a bounce point this frame.
             // DR-029: only the table the player is listening to.
@@ -1896,12 +1902,12 @@ namespace Trainoro
             {
                 // AUD-006: a planned shot sounds like its stroke, and lands on the table or its edge.
                 if (hit) ClubAudio.Play(planned ? StrokeSounds.Contact(t.shot.kind) : Sfx.BallBat, t.hitFrom);
-                else if (before < RallyModel.BounceAt && u >= RallyModel.BounceAt
-                         || t.serve && before < RallyModel.ServeBounceAt && u >= RallyModel.ServeBounceAt)
-                    ClubAudio.Play(planned && !t.serve ? StrokeSounds.Bounce(t.shot.landX / 100f - BallPhysics.TableWidth / 2f, t.shot.landY / 100f) : Sfx.BallTable,
-                                   t.ball.transform.position);
+                else if (before < (planned ? t.bounceU : RallyModel.BounceAt) && u >= (planned ? t.bounceU : RallyModel.BounceAt))
+                    ClubAudio.Play(planned ? PlannedBounce(t) : Sfx.BallTable, t.ball.transform.position);
+                else if (t.serve && before < RallyModel.ServeBounceAt && u >= RallyModel.ServeBounceAt)
+                    ClubAudio.Play(Sfx.BallTable, t.ball.transform.position);
             }
-            var pos = planned ? PlannedFlight(t, t.shot, t.hitFrom, hitTo, t.land, u) : RallyModel.Flight(t.hitFrom, hitTo, floor, u, t.serve);
+            var pos = planned ? PlannedFlight(t, t.shot, t.hitFrom, hitTo, u) : RallyModel.Flight(t.hitFrom, hitTo, floor, u, t.serve);
             var was = t.ball.transform.position;
             t.ball.transform.position = pos;
             // The ball hits someone, or reaches someone standing between the players (as a real player would stop).
@@ -2024,7 +2030,7 @@ namespace Trainoro
             }
             server.BeginStrokes(true); // after the serve's follow-through
             t.phase = RallyPhase.Rally; t.serve = true;
-            t.rallyT = 0f; t.hitFrom = hit;
+            t.rallyT = 0f; t.hitFrom = hit; t.newFlight = true;
             t.ball.transform.position = hit;
             if (IsHeard(t.itemId)) ClubAudio.Play(Sfx.BallBat, hit);
             if (t == _mpTable) MpServeHit(t, server); // TECH-006: your serve's timing, or their serve coming to you

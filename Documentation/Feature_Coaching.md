@@ -121,6 +121,9 @@ One check per player per visit. If the pair leaves anyway (hall closes, broken t
 - The coach's spot comes from the player's real blade (`CharacterKit.AdjustSpot`). ANIM-007 (Codex) will make the player hold the blade still.
 - **ANIM-007 (2026-12-16):** if the player has the `Player_OfferRacket` state, they hold the racket out still with that clip instead of the ready stance. During the grip (0.3 s ramp in before 0.92 s, held to 1.72 s, 0.3 s ramp out) the coach's left hand is pulled by IK onto the real blade (`Person.ReachLeftHand`, `CharacterKit.AdjustReach`); the wrist stops 6 cm short, toward the coach. Retargeted bodies hold the blade at 0.75–0.80 m, so the clip alone missed by 11–17 cm.
 
+## The ball's path (TECH-010)
+- Seen from above, a planned rally ball flies straight from the hitter's bat to where the receiver's bat was at the hit. It bounces on that line at the shot's length (short / long from the planner), keeps 85 % of its speed through the bounce (`FlightPath`), and clips the edge if it is aimed at the very side. Error balls keep the app's physics.
+
 ## You play (TECH-006)
 - **PLAY (P)** in walk mode near a game: you take the nearer player's place; they watch from the side. **STOP PLAYING (P)** hands it back.
 - **Read:** while a ball comes to you the game runs at 0.5× and the top panel says what it is (serve name · length · spin · side).

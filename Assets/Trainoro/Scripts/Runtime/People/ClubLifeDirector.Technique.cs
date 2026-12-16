@@ -234,28 +234,50 @@ namespace Trainoro
         }
 
         /// <summary>
-        /// The ball of a planned shot at <paramref name="u"/> (0 = hit, 1 = at the receiver's bat): it lands on the shot's
-        /// landing at <see cref="RallyModel.BounceAt"/> and always clears the net. A serve bounces on its own half first.
+        /// The ball of a planned shot at <paramref name="u"/> (0 = hit, 1 = at the receiver's bat). TECH-010: seen from above
+        /// it flies straight from the bat to the receiver's bat (<see cref="TableSlot.lineTo"/>, fixed at the hit), landing
+        /// on that line at the shot's length, at the moment that keeps its speed smooth (<see cref="FlightPath"/>). It
+        /// always clears the net. A serve bounces on its own half first.
         /// </summary>
-        static Vector3 PlannedFlight(TableSlot t, in Shot s, Vector3 from, Vector3 to, Vector3 land, float u)
+        static Vector3 PlannedFlight(TableSlot t, in Shot s, Vector3 from, Vector3 to, float u)
         {
+            var f = FrameFor(t, s.byA);
+            f.Local(from, out float x0, out float y0, out _);
+            f.Local(t.lineTo, out float x1, out float y1, out _);
+            float landY = s.landY / 100f;
+            var land = f.World(FlightPath.AcrossAt(x0, y0, x1, y1, landY), landY, 0f);
+            t.land = land;
             float start = 0f;
             if (s.IsServe)
             {
-                var f = FrameFor(t, s.byA);
-                f.Local(from, out float fx, out _, out _);
-                var own = f.World(Mathf.Lerp(Mathf.Clamp(fx, -0.7f, 0.7f), s.landX / 100f - BallPhysics.TableWidth / 2f, 0.3f), 0.5f, 0f);
-                if (u < RallyModel.ServeBounceAt) return Vector3.Lerp(from, own, u / RallyModel.ServeBounceAt);
+                const float ownY = 0.5f; // the serve's first bounce, on the server's half
+                var own = f.World(FlightPath.AcrossAt(x0, y0, x1, y1, ownY), ownY, 0f);
+                if (u < RallyModel.ServeBounceAt)
+                {
+                    float k = u / RallyModel.ServeBounceAt;
+                    return Vector3.Lerp(from, own, k) + Vector3.up * (Mathf.Sin(k * Mathf.PI) * 0.04f);
+                }
                 from = own; start = RallyModel.ServeBounceAt;
             }
-            if (u >= RallyModel.BounceAt)
+            var before = land - from; before.y = 0f;
+            var after = to - land; after.y = 0f;
+            float bu = FlightPath.BounceU(start, before.magnitude, after.magnitude);
+            t.bounceU = bu;
+            if (u >= bu)
             {
-                float k = (u - RallyModel.BounceAt) / (1f - RallyModel.BounceAt);
+                float k = (u - bu) / (1f - bu);
                 float rise = s.high ? 0.5f : s.spin == BallSpin.Topspin ? 0.1f : s.spin == BallSpin.Backspin ? 0.07f : 0.12f;
                 return Vector3.Lerp(land, to, k) + Vector3.up * (Mathf.Sin(k * Mathf.PI) * rise);
             }
-            float g = (u - start) / (RallyModel.BounceAt - start);
+            float g = (u - start) / (bu - start);
             return Vector3.Lerp(from, land, g) + Vector3.up * (Mathf.Sin(g * Mathf.PI) * ClearArc(t, s, from, land));
+        }
+
+        /// <summary>AUD-006: the planned ball's bounce sound: the table, or its edge.</summary>
+        static Sfx PlannedBounce(TableSlot t)
+        {
+            FrameFor(t, t.shot.byA).Local(t.land, out float x, out float y, out _);
+            return StrokeSounds.Bounce(x, y);
         }
 
         /// <summary>The stroke's arc, raised where needed so the ball passes 2.5 cm over the net.</summary>
