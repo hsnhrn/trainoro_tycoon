@@ -1,5 +1,5 @@
 # ART-012: Tournament hall furniture
-Status: Integrated (2026-12-11, trophy cabinet still open)
+Status: Integrated (2026-12-11; trophy cabinet 2026-12-16)
 
 ## Goal
 The player can build a **tournament hall** room (ROOM-001 step 6, `Documentation/Feature_Rooms.md` → "Tournament hall"). Home league matches and club tournaments are played there in front of spectators. Spectators buy tickets and the club earns reputation. Six new furniture pieces make the room read as a competition venue: spectator stands, court barriers, a scorer's table, a team bench, a trophy cabinet and a winners' podium. Claude builds the room logic with placeholder boxes in parallel and swaps in these models afterwards.
@@ -110,7 +110,7 @@ Dimensions are Blender X × Y × Z in metres. All six pivots are at the footprin
 - **Checked:** the Result, the budgets (5,268 triangles for all six), the game-view and cabinet renders. Stands meet flush, the court ring reads at 14 m, the trophies show through the glass, and seat heights are measured at 0.43 m.
 - **Integrated:** `Trainoro → Rooms → Build Room Kit` imported the FBXs into `Assets/Trainoro/Art/Models/TournamentHall/` (new materials `Seat`, `Barrier`, `Gold`). Stand, barrier, scorer's table, team bench and podium are now room items. Footprints: stand 6 × 5 cells (15 seats), barrier 4 × 1, scorer 3 × 1, bench 4 × 1, podium 4 × 2. An editor-scene preview of all of them looked right (`Captures/art012_unity_preview.png`). Console: 0 errors.
 - **Open:**
-  - **TrophyCabinet:** the game still uses the older ART-003 annex cabinet (`room.trophies`, already placed in receptions). Swapping in this model is a small follow-up.
+  - ~~**TrophyCabinet:**~~ **integrated 2026-12-16:** `room.trophies` now uses this model (`Assets/Trainoro/Art/Models/TournamentHall/TrophyCabinet.fbx`, built in `RoomPlaceholderItems.BuildPlaceholderItems`). Same id, price, comfort and 3 × 1 footprint, so cabinets already placed stay put. Checked in Play Mode on the user's save: in the tournament hall and a reception, trophies read through the glass (`Captures/art012_trophy_tournament.png`, `art012_trophy_reception.png`), 0 console errors. The ART-003 cabinet remains only in the annex scene build.
   - **Competition table:** still a placeholder; it may reuse the hall table model later.
   - **Seats:** spectators sitting on `seats.json` positions comes with the match-day people step.
   - **Phone:** not checked.

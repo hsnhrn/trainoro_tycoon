@@ -118,7 +118,22 @@ namespace Trainoro.Simulation
         /// <summary>Σ waiting places of benches, lounges… (covers overflow).</summary>
         public int WaitingPlaces
         {
-            get { int n = 0; foreach (var i in Layout.Items) n += i.Definition.waitingPlaces; return n; }
+            get { int n = 0; foreach (var lay in TrainingGrids()) foreach (var i in lay.Items) n += i.Definition.waitingPlaces; return n; }
+        }
+
+        /// <summary>BUILD-010: the grids members train on: the hall floor, then each training room's furniture.</summary>
+        public IEnumerable<HallLayout> TrainingGrids()
+        {
+            yield return Layout;
+            foreach (var lay in RoomLayouts)
+                foreach (var r in lay.TrainingRooms()) yield return r.Furniture;
+        }
+
+        /// <summary>BUILD-010: every table members train at (hall floor and training rooms).</summary>
+        public IEnumerable<PlacedItem> TrainingTables()
+        {
+            foreach (var g in TrainingGrids())
+                foreach (var i in g.Items) if (i.Definition.isTable) yield return i;
         }
 
         /// <summary>Sets the admission limit (clamped 0…max). Setting it to optimal makes it follow optimal again. Never removes members.</summary>
@@ -135,7 +150,7 @@ namespace Trainoro.Simulation
         public bool IsMaxLevel => Level >= Definition.MaxLevel;
         public FacilityLevel Current => Definition.levels[Level - 1];
         public FacilityLevel Next => IsMaxLevel ? null : Definition.levels[Level];
-        public int Tables => Layout.TableCount;
+        public int Tables { get { int n = 0; foreach (var _ in TrainingTables()) n++; return n; } } // BUILD-010: rooms too
 
         /// <summary>Σ floor(table capacity factor × level members-per-table).</summary>
         public int Capacity
@@ -143,7 +158,7 @@ namespace Trainoro.Simulation
             get
             {
                 int cap = 0;
-                foreach (var i in Layout.Items) if (!i.Broken) cap += CapacityOf(i); // MAINT-006: nobody plays on a broken table
+                foreach (var i in TrainingTables()) if (!i.Broken) cap += CapacityOf(i); // MAINT-006: nobody plays on a broken table
                 return cap;
             }
         }
@@ -154,7 +169,7 @@ namespace Trainoro.Simulation
             get
             {
                 float sum = 0f; int cap = 0;
-                foreach (var i in Layout.Items)
+                foreach (var i in TrainingTables())
                 {
                     int c = CapacityOf(i);
                     sum += c * i.Definition.quality;
@@ -178,7 +193,7 @@ namespace Trainoro.Simulation
             get
             {
                 float sum = 0f; int cap = 0;
-                foreach (var i in Layout.Items)
+                foreach (var i in TrainingTables())
                 {
                     int c = CapacityOf(i);
                     sum += c * i.Definition.quality * (1f + i.TrainingBonus);
@@ -198,7 +213,7 @@ namespace Trainoro.Simulation
             get
             {
                 float sum = 0f; int cap = 0;
-                foreach (var i in Layout.Items)
+                foreach (var i in TrainingTables())
                 {
                     int c = CapacityOf(i);
                     if (c <= 0) continue;
@@ -323,7 +338,7 @@ namespace Trainoro.Simulation
         public int BrokenItems { get { int n = 0; foreach (var i in AllItems()) if (!i.Definition.isTable && i.Broken) n++; return n; } }
 
         /// <summary>MAINT-006: tables below <see cref="PlacedItem.BrokenBelow"/>: out of play until repaired.</summary>
-        public int BrokenTables { get { int n = 0; foreach (var i in Layout.Items) if (i.Definition.isTable && i.Broken) n++; return n; } }
+        public int BrokenTables { get { int n = 0; foreach (var i in TrainingTables()) if (i.Broken) n++; return n; } }
 
         /// <summary>Hires (+) or lets go (−) maintenance staff, between 0 and <see cref="MaxMaintenanceStaff"/>.</summary>
         public void SetMaintenanceStaff(int count)
@@ -397,7 +412,7 @@ namespace Trainoro.Simulation
         /// <summary>Current factor scores and happiness targets (computed on demand).</summary>
         public HappinessBreakdown EvaluateHappiness()
         {
-            var b = Happiness.Evaluate(Layout, TableCapacity, Rules);
+            var b = Happiness.Evaluate(TrainingGrids(), TableCapacity, Rules); // BUILD-010: training rooms too
             Happiness.ApplyPrices(ref b, MemberFee, FairMemberFee, VisitPrice, FairVisitPrice, Rules);
             Happiness.ApplyCoaching(ref b, Effects.coachingBonus);
             Happiness.ApplyCondition(ref b, AverageTableCondition, Rules);
@@ -586,7 +601,7 @@ namespace Trainoro.Simulation
         public bool CanBuy(EquipmentDefinition def, Ledger ledger, out string reason, int colorIndex = 0)
         {
             if (def == null) { reason = "No item"; return false; }
-            if (def.IsRoomItem && !RoomSettings.FitsHallFloor(def)) { reason = "This goes inside a room"; return false; }
+            if (def.onWall) { reason = "Hangs on a wall: put it in a room"; return false; } // BUILD-010: everything else may stand here
             if (Level < def.minHallLevel) { reason = $"Requires hall level {def.minHallLevel}"; return false; }
             int price = def.PriceFor(colorIndex);
             if (ledger == null || !ledger.CanAfford(price))
@@ -604,7 +619,7 @@ namespace Trainoro.Simulation
         /// </summary>
         public bool CanBuyRoomItem(EquipmentDefinition def, Ledger ledger, out string reason)
         {
-            if (def == null || !def.IsRoomItem) { reason = "Not a room item"; return false; }
+            if (def == null || def.IsAddon) { reason = "Not an item for a room"; return false; } // BUILD-010: any other item
             if (Level < def.minHallLevel) { reason = $"Requires hall level {def.minHallLevel}"; return false; }
             if (ledger == null || !ledger.CanAfford(def.price)) { reason = $"Need ${def.price - (ledger?.Money ?? 0):N0} more"; return false; }
             reason = null;
@@ -676,9 +691,9 @@ namespace Trainoro.Simulation
         // ---------------------------------------------------------------- Court add-ons (BUILD-004)
 
         /// <summary>Whether <paramref name="addon"/> can go on table <paramref name="itemId"/> (slot free, hall level, money).</summary>
-        public bool CanBuyAddon(int itemId, EquipmentDefinition addon, Ledger ledger, out string reason)
+        public bool CanBuyAddon(int itemId, EquipmentDefinition addon, Ledger ledger, out string reason, int roomId = 0)
         {
-            var item = Layout.Find(itemId);
+            var item = roomId == 0 ? Layout.Find(itemId) : FindRoom(roomId)?.Furniture.Find(itemId); // BUILD-010: or a room's table
             if (item == null || !item.Definition.isTable) { reason = "Select a table"; return false; }
             if (addon == null || !addon.IsAddon) { reason = "No add-on"; return false; }
             if (item.AddonIn(addon.addonSlot) != null) { reason = $"This table already has a {item.AddonIn(addon.addonSlot).displayName.ToLowerInvariant()}"; return false; }
@@ -695,9 +710,8 @@ namespace Trainoro.Simulation
             if (Level < addon.minHallLevel) { reason = $"Requires hall level {addon.minHallLevel}"; return false; }
             if (ledger == null || !ledger.CanAfford(addon.price)) { reason = $"Need ${addon.price - (ledger?.Money ?? 0):N0} more"; return false; }
             bool anyTable = false;
-            foreach (var item in Layout.Items)
+            foreach (var item in TrainingTables()) // BUILD-010: tables in training rooms too
             {
-                if (!item.Definition.isTable) continue;
                 anyTable = true;
                 if (item.AddonIn(addon.addonSlot) == null) { reason = null; return true; }
             }
@@ -705,10 +719,11 @@ namespace Trainoro.Simulation
             return false;
         }
 
-        public bool TryBuyAddon(int itemId, EquipmentDefinition addon, Ledger ledger, out string reason)
+        public bool TryBuyAddon(int itemId, EquipmentDefinition addon, Ledger ledger, out string reason, int roomId = 0)
         {
-            if (!CanBuyAddon(itemId, addon, ledger, out reason)) return false;
-            if (!Layout.TrySetAddon(itemId, addon)) { reason = "Doesn't fit this table"; return false; }
+            if (!CanBuyAddon(itemId, addon, ledger, out reason, roomId)) return false;
+            bool fitted = roomId == 0 ? Layout.TrySetAddon(itemId, addon) : LayoutOf(roomId).SetAddon(FindRoom(roomId), itemId, addon);
+            if (!fitted) { reason = "Doesn't fit this table"; return false; }
             ledger.TrySpend(addon.price, $"Bought {addon.displayName}", FinanceCategory.Equipment);
             Changed?.Invoke();
             return true;
@@ -1107,7 +1122,7 @@ namespace Trainoro.Simulation
         public int ItemUpkeep => (int)Math.Ceiling(WorkingItems(RoomRole.VendingMachine) * Math.Max(0f, RoomRules.vendingUpkeep)
                                                  + WorkingItems(RoomRole.ProShop) * Math.Max(0f, RoomRules.shopUpkeep) - 1e-4);
 
-        /// <summary>Sponsor money a day from a scoreboard on the hall floor (one counts).</summary>
+        /// <summary>Sponsor money a day from a scoreboard on the hall floor or in a tournament hall (one counts).</summary>
         public int ScoreboardSponsor => WorkingItems(RoomRole.Scoreboard) > 0 ? Math.Max(0, RoomRules.scoreboardSponsorPerDay) : 0;
 
         /// <summary>Visitors × this: info screen, scoreboard, umpire chairs (one per table).</summary>
@@ -1119,12 +1134,12 @@ namespace Trainoro.Simulation
                 float f = 1f;
                 if (WorkingItems(RoomRole.InfoScreen) > 0) f += Math.Max(0f, r.infoScreenVisitorBoost);
                 if (WorkingItems(RoomRole.Scoreboard) > 0) f += Math.Max(0f, r.scoreboardVisitorBoost);
-                f += Math.Min(WorkingItems(RoomRole.UmpireChair), TableCount) * Math.Max(0f, r.umpireVisitorBoost);
+                f += Math.Min(WorkingItems(RoomRole.UmpireChair), TableCount + WorkingItems(RoomRole.CompetitionTable)) * Math.Max(0f, r.umpireVisitorBoost); // KI-099: the match table has its umpire too
                 return f;
             }
         }
 
-        int TableCount { get { int n = 0; foreach (var i in Layout.Items) if (i.Definition.isTable) n++; return n; } }
+        int TableCount => Tables;
 
         /// <summary>A TV in a working café.</summary>
         public bool CafeTv => WorkingItems(RoomRole.TvScreen) > 0;
@@ -1352,7 +1367,7 @@ namespace Trainoro.Simulation
         {
             var room = FindRoom(roomId);
             if (room == null) { reason = "No such room"; return false; }
-            if (def == null || !def.IsRoomItem) { reason = "Not a room item"; return false; }
+            if (def == null || def.IsAddon) { reason = "Not an item for a room"; return false; } // BUILD-010: any other item
             if (Level < def.minHallLevel) { reason = $"Requires hall level {def.minHallLevel}"; return false; }
             reason = LayoutOf(roomId).WhyNot(room, def, x, y, rotation); // KI-087: names what is in the way
             if (reason != null) return false;
@@ -1389,8 +1404,9 @@ namespace Trainoro.Simulation
             var zone = LayoutOf(roomId);
             var room = zone?.Find(roomId);
             if (room == null || !zone.RemoveItem(room, itemId, out var item)) return false;
-            refund = item.Definition.SellValueFor(item.ColorIndex);
+            refund = item.Definition.SellValueFor(item.ColorIndex) + item.AddonSellValue; // BUILD-010: a table's add-ons go with it
             if (refund > 0) ledger.Add(refund, $"Sold {item.Definition.displayName.ToLowerInvariant()} ({DisplayName})", FinanceCategory.Sales);
+            if (item.Definition.isTable && Members > AdmissionLimit) Members = AdmissionLimit; // fewer tables: members above the limit leave
             return true;
         }
 

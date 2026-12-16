@@ -205,14 +205,16 @@ namespace Trainoro.Simulation
         public EquipmentDefinition FindItem(string id)
         {
             if (furniture != null) foreach (var d in furniture) if (d != null && d.id == id) return d;
-            return null;
+            return catalogLookup?.Invoke(id); // BUILD-010: every item goes in a room (a table, a separator…)
         }
 
-        /// <summary>ROOM-003: can this room item also stand on the hall floor (bought in the hall's shop)? Not the reception
-        /// desk (it belongs to a reception) and nothing hung on a wall.</summary>
-        public static bool FitsHallFloor(EquipmentDefinition d) =>
-            d != null && d.IsRoomItem && !d.onWall && d.roomRole != RoomRole.ReceptionDesk
-            && !(ItemWorks(d.roomRole, out var where, out _) && where == TournamentOnly); // tournament hall furniture stays in its room
+        /// <summary>BUILD-010: the game's whole equipment catalogue (set by the simulation), for items saved in rooms that
+        /// are not on <see cref="furniture"/>.</summary>
+        [NonSerialized] public Func<string, EquipmentDefinition> catalogLookup;
+
+        /// <summary>BUILD-010: can this item stand on the open hall floor? Everything but wall items (they need a room's wall)
+        /// and court add-ons (they go on a table). Where an item has an effect is <see cref="ItemWorks"/>.</summary>
+        public static bool FitsHallFloor(EquipmentDefinition d) => d != null && !d.onWall && !d.IsAddon;
 
         /// <summary>
         /// ROOM-007: where a club item has its effect. <paramref name="purposes"/> = the working rooms it counts in
@@ -235,8 +237,8 @@ namespace Trainoro.Simulation
                 case RoomRole.TvScreen: purposes = CafeOnly; return true;
                 case RoomRole.Computer: purposes = OfficeOnly; return true;
                 case RoomRole.InfoScreen: purposes = ReceptionOnly; return true;
-                case RoomRole.Scoreboard:
-                case RoomRole.UmpireChair: purposes = NoRoom; hallFloor = true; return true;
+                case RoomRole.Scoreboard:   // KI-099: match-day items: on the hall floor or in a tournament hall
+                case RoomRole.UmpireChair: purposes = TournamentOnly; hallFloor = true; return true;
                 case RoomRole.SpectatorStand:
                 case RoomRole.CourtBarrier:
                 case RoomRole.ScorerTable:

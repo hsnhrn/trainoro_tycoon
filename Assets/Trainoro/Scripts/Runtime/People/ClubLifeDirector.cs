@@ -133,7 +133,9 @@ namespace Trainoro
             public float clearFor;    // ANIM-004: seconds the way between the players has been clear again
             public bool serve, aServed = true;
             public int hitsLeft;
-            public int itemId;
+            public int itemId;          // BUILD-010: the slot key (a room's table: RoomTableKey)
+            public PlacedItem item;     // the table (hall floor or a training room)
+            public Room room;           // its training room (null: the hall floor)
             public Vector3 spotA, spotB, centre;
             public SpaceTier tier;
             public bool reachable;
@@ -351,7 +353,7 @@ namespace Trainoro
         internal bool TableWorkPoint(PlacedItem item, Vector3 from, out Vector3 point, out Vector3 lookAt)
         {
             point = lookAt = default;
-            if (item == null || !_tables.TryGetValue(item.Id, out var slot)) return false;
+            if (item == null || !_tables.TryGetValue(TableKey(item), out var slot)) return false;
             var along = slot.spotB - slot.spotA;
             along.y = 0f;
             if (along.sqrMagnitude < 0.01f) return false;
@@ -801,24 +803,26 @@ namespace Trainoro
             _layoutDirty = false;
             var layout = _hall.State.Layout;
             var seen = new HashSet<int>();
-            foreach (var item in layout.Items)
+            foreach (var (room, item) in TrainingTableItems())
             {
-                if (!item.Definition.isTable) continue;
-                seen.Add(item.Id);
+                int key = TableKey(room, item);
+                seen.Add(key);
                 ClubLifeModel.PlaySpots(item.Rect, out var a, out var b);
-                var spotA = Snap(ToWorld(a)); var spotB = Snap(ToWorld(b));
-                if (!_tables.TryGetValue(item.Id, out var slot))
+                var spotA = Snap(GridToWorld(room, a)); var spotB = Snap(GridToWorld(room, b));
+                if (!_tables.TryGetValue(key, out var slot))
                 {
-                    slot = new TableSlot { itemId = item.Id };
-                    _tables[item.Id] = slot;
+                    slot = new TableSlot { itemId = key };
+                    _tables[key] = slot;
                 }
+                slot.item = item;
+                slot.room = room;
                 bool moved = (slot.spotA - spotA).sqrMagnitude > 0.01f;
                 slot.spotA = spotA; slot.spotB = spotB;
-                slot.coachSpot = Snap(ToWorld(ClubLifeModel.CoachSpot(item.Rect)));
+                slot.coachSpot = Snap(GridToWorld(room, ClubLifeModel.CoachSpot(item.Rect)));
                 if (moved) foreach (var w in _walkers) if (w.at == slot) w.until = 0f; // walk to the new spot
                 slot.centre = (spotA + spotB) * 0.5f;
                 slot.tier = item.Space;
-                slot.coverage = Happiness.Coverage(_hall.State.Layout, item, _hall.State.Definition.happiness ?? new HappinessSettings());
+                slot.coverage = Happiness.Coverage(room != null ? room.Furniture : _hall.State.Layout, item, _hall.State.Definition.happiness ?? new HappinessSettings());
                 // A table with no play space left (a wall or room built across it) earns nothing: nobody plays there.
                 slot.reachable = !(item.Definition.HasPlayZone && item.Space == SpaceTier.None) && Reachable(spotA) && Reachable(spotB);
                 bool hadRobot = slot.robot;
@@ -842,15 +846,15 @@ namespace Trainoro
             foreach (var s in _seats) if (s.taken != null || s.coach != null) keep.Add(s);
             _seats.Clear();
             _seats.AddRange(keep);
-            foreach (var item in layout.Items)
+            foreach (var (room, item) in TrainingGridItems())
             {
-                if (item.Definition.waitingPlaces <= 0) continue; // benches, lounge (HAP-006)
+                if (item.Definition.waitingPlaces <= 0) continue; // benches, lounge (HAP-006); BUILD-010: also in training rooms
                 var d = item.Definition;
                 var list = ClubLifeModel.BenchSeats(item.Rect, item.Rotation, d.seatForward, d.seatAlongOffset, d.seatLength, out var facing2);
                 var facing = _hall.transform.TransformDirection(new Vector3(facing2.x, 0, facing2.y));
                 foreach (var p in list)
                 {
-                    var sit = ToWorld(p);
+                    var sit = GridToWorld(room, p);
                     bool occupied = false;
                     foreach (var k in keep) if ((k.sit - sit).sqrMagnitude < 0.05f) occupied = true;
                     if (occupied) continue;
@@ -867,10 +871,11 @@ namespace Trainoro
         /// </summary>
         void UpdateRobot(TableSlot slot, PlacedItem item)
         {
-            var view = item.AddonIn(AddonSlot.Robot) != null ? _hall.GetItemView(item.Id) : null;
-            slot.robot = view != null;
+            var view = item.AddonIn(AddonSlot.Robot) != null && slot.room == null ? _hall.GetItemView(item.Id) : null;
+            slot.robot = item.AddonIn(AddonSlot.Robot) != null && (view != null || slot.room != null);
             if (!slot.robot) return;
-            var t = view.transform;
+            // BUILD-010: a table in a room has no hall view: its pose from the grid (centre, turned like the room's items).
+            var t = view != null ? view.transform : RoomTablePose(slot.room, item);
             var (pose, _) = TrainingHallView.AddonPose(item.Definition, AddonSlot.Robot);
             slot.nozzle = t.TransformPoint(pose + new Vector3(-0.28f, 0.25f, 0f)); // ART-004 nozzle tip (model +X, turned 180°)
             bool robotAtB = (slot.spotB - slot.nozzle).sqrMagnitude < (slot.spotA - slot.nozzle).sqrMagnitude;
@@ -883,6 +888,43 @@ namespace Trainoro
 
         Vector3 ToWorld(Vector2 hallMetres) =>
             _hall.transform.TransformPoint(_hall.gridOrigin + new Vector3(hallMetres.x, 0f, hallMetres.y));
+
+        /// <summary>BUILD-010: world point of metres on a grid: the hall floor (room null) or a room's furniture grid.</summary>
+        Vector3 GridToWorld(Room room, Vector2 metres) =>
+            room == null || _roomsView == null ? ToWorld(metres) : _roomsView.transform.TransformPoint(_roomsView.RoomPoint(room, metres));
+
+        /// <summary>BUILD-010: slot key of a table: its id on the hall floor, a room-unique key in a training room.</summary>
+        static int TableKey(Room room, PlacedItem item) => room == null ? item.Id : RoomTableBase + room.Id * 1000 + item.Id;
+        int TableKey(PlacedItem item) => TableKey(_hall.State.RoomOfItem(item), item);
+        const int RoomTableBase = 1000000;
+
+        /// <summary>BUILD-010: the tables members train at, with their training room (null: the hall floor).</summary>
+        IEnumerable<(Room, PlacedItem)> TrainingTableItems()
+        {
+            foreach (var (room, item) in TrainingGridItems()) if (item.Definition.isTable) yield return (room, item);
+        }
+
+        /// <summary>BUILD-010: everything on the hall floor and in the training rooms, with its room.</summary>
+        IEnumerable<(Room, PlacedItem)> TrainingGridItems()
+        {
+            var f = _hall.State;
+            foreach (var i in f.Layout.Items) yield return (null, i);
+            if (_roomsView == null) yield break; // rooms are only placed with their view
+            foreach (var lay in f.RoomLayouts)
+                foreach (var r in lay.TrainingRooms())
+                    foreach (var i in r.Furniture.Items) yield return (r, i);
+        }
+
+        Transform _poseHelper;
+
+        /// <summary>BUILD-010: a transform at a room table's centre, turned like it (for add-on poses).</summary>
+        Transform RoomTablePose(Room room, PlacedItem item)
+        {
+            if (_poseHelper == null) { _poseHelper = new GameObject("RoomTablePose").transform; _poseHelper.SetParent(transform, false); }
+            ItemCentre(item, out var c);
+            _poseHelper.SetPositionAndRotation(c, _hall.transform.rotation * Quaternion.Euler(0f, item.Rotation * 90f, 0f));
+            return _poseHelper;
+        }
 
         static Vector3 Snap(Vector3 p) => NavMesh.SamplePosition(p, out var hit, 0.6f, NavMesh.AllAreas) ? hit.position : p;
 
@@ -1373,7 +1415,7 @@ namespace Trainoro
             _nextOutOfOrder = Time.unscaledTime + 0.25f;
             foreach (var t in _tables.Values)
             {
-                var item = _hall.State.Layout.Find(t.itemId);
+                var item = t.item;
                 bool off = item != null && _crew.OutOfOrder(item);
                 if (off == t.outOfOrder) continue;
                 t.outOfOrder = off;
@@ -2027,7 +2069,7 @@ namespace Trainoro
                 var slot = pair.table;
                 c.tier = slot.tier;
                 c.coverage = slot.coverage;
-                var item = f.Layout.Find(slot.itemId);
+                var item = slot.item;
                 if (item != null) { c.condition = item.Condition; c.tableQuality = item.Definition.quality; }
                 c.coachAtTable = !pair.squad && slot.coachAt != null;
                 c.interrupted = Time.time - pair.interruptedAt < interruptedMoodSeconds;
@@ -2201,7 +2243,7 @@ namespace Trainoro
             if (_focusTable >= 0 && !_tables.ContainsKey(_focusTable)) _focusTable = -1;
 
             int table = FocusTable;
-            var item = table >= 0 ? _hall.State.Layout.Find(table) : null;
+            var item = table >= 0 && _tables.TryGetValue(table, out var focusSlot) ? focusSlot.item : null;
             if (item == null) { _focusMarker?.Hide(); return; }
             if (_focusMarker == null)
             {

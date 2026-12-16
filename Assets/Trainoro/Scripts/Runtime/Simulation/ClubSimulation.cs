@@ -88,6 +88,7 @@ namespace Trainoro.Simulation
                 throw new InvalidOperationException($"Duplicate facility id '{facility.Id}'.");
             _byId.Add(facility.Id, facility);
             _facilities.Add(facility);
+            if (facility.RoomRules.catalogLookup == null) facility.RoomRules.catalogLookup = _equipmentLookup; // BUILD-010: hall items in rooms
             facility.Changed += CheckGoals;
             facility.SetEffects(Club.EffectsFor(facility.Members));
         }

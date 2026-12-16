@@ -265,7 +265,11 @@ namespace Trainoro.EditorTools
                 catalog = ScriptableObject.CreateInstance<EquipmentCatalog>();
                 AssetDatabase.CreateAsset(catalog, CatalogPath);
             }
-            catalog.items = items; // the legacy court_ittf kit is no longer sold (saves convert it, DR-012)
+            // The legacy court_ittf kit is no longer sold (saves convert it, DR-012). BUILD-010: the room furniture stays in
+            // the one catalogue, after the hall's equipment.
+            foreach (var d in catalog.items) if (d != null && d.id != null && d.id.StartsWith("room.") && !items.Contains(d)) items.Add(d);
+            catalog.items = items;
+            foreach (var d in items) ShopCatalog.ApplyShared(d, items);
             EditorUtility.SetDirty(catalog);
             GenerateIcons(items);
             AssetDatabase.SaveAssets();

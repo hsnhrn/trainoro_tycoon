@@ -16,7 +16,7 @@ namespace Trainoro
     {
         [Header("New game")]
         [SerializeField] int startingMoney = 1000;
-        [SerializeField, Min(0.1f)] float secondsPerDay = 5f;
+        [SerializeField, Min(0.1f)] float secondsPerDay = 15f; // DR-062: was 5 s (user: "make the day changing slow")
 
         [Header("Saving")]
         [SerializeField] string saveSlot = "main";
@@ -54,10 +54,25 @@ namespace Trainoro
         /// <summary>Set before a New-game reload: the fresh club starts straight away, without the start screen.</summary>
         static bool _skipStartScreenOnce;
 
+        /// <summary>BUILD-010: any item by its save id: the catalogue, then the halls' room furniture lists.</summary>
+        EquipmentDefinition FindEquipment(string id)
+        {
+            var d = catalog != null ? catalog.Find(id) : null;
+            if (d != null || string.IsNullOrEmpty(id)) return d;
+            var views = _views ?? FindObjectsByType<TrainingHallView>(FindObjectsSortMode.None);
+            foreach (var v in views)
+            {
+                var rooms = v != null && v.definition != null ? v.definition.rooms : null;
+                if (rooms?.furniture == null) continue;
+                foreach (var x in rooms.furniture) if (x != null && x.id == id) return x;
+            }
+            return null;
+        }
+
         void Awake()
         {
             if (catalog == null) Debug.LogError("[Trainoro] GameBootstrap has no EquipmentCatalog; saved equipment cannot be restored.", this);
-            Simulation = new ClubSimulation(startingMoney, catalog != null ? catalog.Find : (Func<string, EquipmentDefinition>)null,
+            Simulation = new ClubSimulation(startingMoney, catalog != null ? FindEquipment : (Func<string, EquipmentDefinition>)null,
                                             club != null ? club.settings : null, SimRandom.SeedFromTime());
             Clock = new SimulationClock(secondsPerDay);
             Saves = new SaveService(Application.persistentDataPath);

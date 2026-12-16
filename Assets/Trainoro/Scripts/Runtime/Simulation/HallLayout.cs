@@ -180,7 +180,7 @@ namespace Trainoro.Simulation
         /// clearances don't count (people may sit or stand in them).</summary>
         public bool SpaceFree(GridRect rect, int ignoreId = 0) => Check(rect, default, ignoreId, false) == PlacementError.None;
 
-        PlacementError Check(GridRect rect, GridRect zone, int ignoreId, bool extraBlocks, EquipmentDefinition def = null)
+        PlacementError Check(GridRect rect, GridRect zone, int ignoreId, bool extraBlocks, EquipmentDefinition def = null, bool ignoreZones = false)
         {
             bool hasZone = !zone.IsEmpty;
             if (!rect.IsInside(Width, Depth)) return PlacementError.OutOfBounds;
@@ -194,6 +194,7 @@ namespace Trainoro.Simulation
                 var other = i.Rect;
                 if (rect.Overlaps(other))
                     return def != null && def.onWall != i.Definition.onWall ? PlacementError.TooTallForWall : PlacementError.Overlaps;
+                if (ignoreZones) continue;
                 var otherZone = i.MinZone;
                 if (rect.Overlaps(otherZone)) return PlacementError.InPlayZone;
                 if (hasZone && (zone.Overlaps(other) || zone.Overlaps(otherZone))) return PlacementError.InPlayZone;
@@ -406,6 +407,10 @@ namespace Trainoro.Simulation
             // Runtime blocks (door fronts, hall rooms and walls) may legally cover a saved table's space: keep the table.
             // KI-089: with the item's definition, so a wall item over low furniture (KI-086) survives a load.
             error = Check(def.RectAt(x, y, rotation), def.MinZoneAt(x, y, rotation), 0, false, def);
+            // BUILD-010: an item that only collides with a play zone (an old tournament hall whose competition table became a
+            // real table with a play zone) is kept; the table then has no play space until the player makes room.
+            if (error == PlacementError.InPlayZone || error == PlacementError.OutOfBounds && def.RectAt(x, y, rotation).IsInside(Width, Depth))
+                error = Check(def.RectAt(x, y, rotation), default, 0, false, def, ignoreZones: true);
             if (error != PlacementError.None) return false;
             var item = new PlacedItem(id, def, x, y, rotation, ClampColor(def, colorIndex));
             _items.Add(item);

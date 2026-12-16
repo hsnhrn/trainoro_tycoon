@@ -16,16 +16,16 @@ MonoBehaviour:
   displayName: Competition table
   description: 'A tournament hall needs one: home league matches and tournaments
     are played on it.'
-  category: 4
+  category: 1
   price: 1500
   sellRefund: 0.5
   footprint: {x: 6, y: 4}
-  zoneOptimal: {x: 0, y: 0}
-  zoneMedium: {x: 0, y: 0}
-  zoneSmall: {x: 0, y: 0}
+  zoneOptimal: {x: 14, y: 8}
+  zoneMedium: {x: 12, y: 7}
+  zoneSmall: {x: 10, y: 6}
   minHallLevel: 1
   capacityFactor: 1
-  quality: 1
+  quality: 1.25
   comfort: 0
   waitingPlaces: 0
   addonSlot: 0

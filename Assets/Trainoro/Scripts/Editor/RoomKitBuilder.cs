@@ -158,6 +158,7 @@ namespace Trainoro.EditorTools
                 EditorUtility.SetDirty(hallDef);
             }
             GenerateIcons(furniture); // ROOM-003: shop pictures (the hall's shop sells them for the hall floor)
+            SyncCatalog(); // BUILD-010: one catalogue, the families' shared data
 
             // The entrance canopy (ART-005, front = +Z at yaw 0).
             if (HasModel("Canopy_Entrance"))
@@ -254,6 +255,28 @@ namespace Trainoro.EditorTools
         /// Run Trainoro → Bake Lighting afterwards.
         /// </summary>
         /// <summary>ROOM-003: renders the room items' shop pictures (Art/Icons/Icon_room.*.png) without rebuilding the kit.</summary>
+        /// <summary>
+        /// BUILD-010 / DR-063: the equipment catalogue holds every item (the hall's equipment, then the room furniture), and
+        /// both looks of a family (Separator / Court barrier…) get the data they share (<see cref="ShopCatalog.ApplyShared"/>).
+        /// </summary>
+        [MenuItem("Trainoro/Sync Equipment Catalogue (BUILD-010)")]
+        public static void SyncCatalog()
+        {
+            const string catalogPath = "Assets/Trainoro/Data/EquipmentCatalog.asset";
+            var catalog = AssetDatabase.LoadAssetAtPath<EquipmentCatalog>(catalogPath);
+            var hallDef = AssetDatabase.LoadAssetAtPath<FacilityDefinition>(DefinitionPath);
+            if (catalog == null) { Debug.LogError("[Trainoro] No equipment catalogue."); return; }
+            var all = new List<EquipmentDefinition>();
+            foreach (var d in catalog.items) if (d != null && !all.Contains(d)) all.Add(d);
+            if (hallDef != null && hallDef.rooms != null && hallDef.rooms.furniture != null)
+                foreach (var d in hallDef.rooms.furniture) if (d != null && !all.Contains(d)) all.Add(d);
+            foreach (var d in all) { ShopCatalog.ApplyShared(d, all); EditorUtility.SetDirty(d); }
+            catalog.items = all;
+            EditorUtility.SetDirty(catalog);
+            AssetDatabase.SaveAssets();
+            Debug.Log($"[Trainoro] BUILD-010: catalogue has {all.Count} items.");
+        }
+
         [MenuItem("Trainoro/Rooms/Render Room Item Icons")]
         public static void RenderRoomItemIcons()
         {

@@ -226,12 +226,19 @@ namespace Trainoro.Simulation
         }
 
         /// <summary>Scores everything except value, which needs the prices (see <see cref="FacilityState"/>).</summary>
-        public static HappinessBreakdown Evaluate(HallLayout layout, Func<EquipmentDefinition, int> capacityOf, HappinessSettings s)
+        public static HappinessBreakdown Evaluate(HallLayout layout, Func<EquipmentDefinition, int> capacityOf, HappinessSettings s) =>
+            Evaluate(new[] { layout }, capacityOf, s);
+
+        /// <summary>BUILD-010: the hall floor and the training rooms together (each table scored on its own grid).</summary>
+        public static HappinessBreakdown Evaluate(IEnumerable<HallLayout> layouts, Func<EquipmentDefinition, int> capacityOf, HappinessSettings s)
         {
             var b = new HappinessBreakdown();
-            var separators = SeparatorRects(layout);
             float spaceSum = 0f, coverSum = 0f, comfort = 0f;
             int capSum = 0, tables = 0;
+            foreach (var layout in layouts)
+            {
+            if (layout == null) continue;
+            var separators = SeparatorRects(layout);
             foreach (var i in layout.Items)
             {
                 var d = i.Definition;
@@ -248,6 +255,7 @@ namespace Trainoro.Simulation
                 capSum += c;
                 spaceSum += c * TierScore(i.Space, s);
                 coverSum += c * Coverage(layout, i, s, separators);
+            }
             }
             b.space = capSum > 0 ? spaceSum / capSum : 0f;
             b.separatorCoverage = capSum > 0 ? coverSum / capSum : 0f;

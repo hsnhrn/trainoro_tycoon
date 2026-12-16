@@ -6,7 +6,7 @@ Sources (MVP): membership fees (player-set), visitor fees (player-set, per visit
 Sinks (MVP): hall upgrades, equipment purchases, upkeep, coach wages. Post-MVP: maintenance/durability, employees, travel/entry fees.
 
 ## Current parameters (prototype)
-Starting money $1,000 · one free starter court · day = 5 s at 1× · member join rate 25 % of free capacity per day × happiness factor (see below) · starting members 3 · starting happiness 70.
+Starting money $1,000 · one free starter court · day = 15 s at 1× (DR-062; was 5 s) · member join rate 25 % of free capacity per day × happiness factor (see below) · starting members 3 · starting happiness 70.
 
 | Lvl | Name | Upgrade cost | Days | Members/table | Fair fee/day | Fair visit price | Visitor demand | Upkeep/day |
 |---|---|---|---|---|---|---|---|---|

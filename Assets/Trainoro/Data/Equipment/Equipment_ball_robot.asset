@@ -30,6 +30,10 @@ MonoBehaviour:
   waitingPlaces: 0
   addonSlot: 1
   trainingBonus: 0.2
+  roomRole: 0
+  roomUnits: 0
+  onWall: 0
+  heightRange: {x: 0, y: 0}
   seatForward: 0
   seatAlongOffset: 0
   seatLength: 0

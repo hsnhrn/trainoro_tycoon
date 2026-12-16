@@ -1068,6 +1068,8 @@ namespace Trainoro
         }
 
         const int NotWalkableArea = 1; // Unity's built-in "Not Walkable" NavMesh area
+        /// <summary>KI-098: a barrier's solid part for walking: its panel (m thick) and the open stretch at each end (m).</summary>
+        const float BarrierThickness = RoomWalk.BarrierThickness, BarrierEndGap = RoomWalk.BarrierEndGap; // same shape as the walk check
 
         static void Collider(Transform parent, Vector3 min, Vector3 max)
         {
@@ -1151,6 +1153,7 @@ namespace Trainoro
                     // KI-090: a wall item hangs on the wall's face, not on the grid line inside the wall.
                     inst.transform.localPosition = def.onWall ? c + rot * Vector3.forward * WallDepthInRoom(rooms, room, def, item) : c;
                     inst.transform.localRotation = rot;
+                    DressHallItem(inst, item); // BUILD-010: a table's colour and add-ons (hall equipment in a room)
                     // KI-082: a screen or board on an outer wall goes with that wall's full height (hidden with it when the
                     // cutaway drops the wall to a stub), not floating over the stub.
                     var meshes = inside;
@@ -1175,12 +1178,21 @@ namespace Trainoro
                     else { inst.name = $"{def.id}_{item.Id}"; inst.transform.SetParent(root, true); } // meshes not readable: keep it
                 }
                 // People walk onto mats and into shower stalls (ROOM-006): no collider for those.
-                if (!def.onWall && def.roomRole != RoomRole.DoorMat && def.roomRole != RoomRole.Shower && def.id != "room.gymmat")
+                if (RoomWalk.Solid(def))
                 {
                     var go = new GameObject($"Col_{def.id}_{item.Id}");
                     go.transform.SetParent(colliders, false);
                     go.transform.localPosition = c + Vector3.up * 0.6f;
-                    go.AddComponent<BoxCollider>().size = new Vector3(Mathf.Max(0.1f, fp.x * cell - 0.06f), 1.2f, Mathf.Max(0.1f, fp.y * cell - 0.06f));
+                    var box = new Vector3(Mathf.Max(0.1f, fp.x * cell - 0.06f), 1.2f, Mathf.Max(0.1f, fp.y * cell - 0.06f));
+                    // KI-098: a barrier is a thin panel, not its whole 0.5 m cell, and its ends are open feet: a 0.5 m gap
+                    // between two barriers (or a barrier and a wall) is a way through for people, as it is in a real hall.
+                    if (RoomWalk.IsBarrier(def))
+                    {
+                        bool alongX = fp.x >= fp.y;
+                        float len = Mathf.Max(0.1f, (alongX ? fp.x : fp.y) * cell - BarrierEndGap * 2f);
+                        box = alongX ? new Vector3(len, 1.2f, BarrierThickness) : new Vector3(BarrierThickness, 1.2f, len);
+                    }
+                    go.AddComponent<BoxCollider>().size = box;
                     // KI-096: its top is not floor (the NavMesh made walkable islands on big items: the manager was put on the
                     // competition table and couldn't get off).
                     var mod = go.AddComponent<NavMeshModifier>();
@@ -1234,6 +1246,34 @@ namespace Trainoro
             }
 
             if (works && room.Purpose == RoomType.Reception && rooms.Entrance == room) StandingSpots(rooms, room, origin, foyer, 5);
+        }
+
+        /// <summary>
+        /// BUILD-010: hall equipment in a room looks as on the hall floor: its chosen colour and its court add-ons (merged
+        /// into the room's meshes with it; colliders and pick markers of the prefabs go).
+        /// </summary>
+        static void DressHallItem(GameObject inst, PlacedItem item)
+        {
+            var def = item.Definition;
+            if (def.IsColorable)
+            {
+                var mat = def.colorOptions[Mathf.Clamp(item.ColorIndex, 0, def.colorOptions.Count - 1)];
+                foreach (var cr in inst.GetComponentsInChildren<ColorableRenderer>(true)) cr.Apply(mat);
+            }
+            foreach (var a in item.Addons)
+            {
+                if (a == null || a.prefab == null) continue;
+                var v = Instantiate(a.prefab, inst.transform, false);
+                v.name = "Addon_" + a.id;
+                foreach (var col in v.GetComponentsInChildren<Collider>(true)) Destroy(col);
+                var marker = v.GetComponent<PlacedItemView>();
+                if (marker != null) Destroy(marker);
+                var (pos, yaw) = TrainingHallView.AddonPose(def, a.addonSlot);
+                v.transform.localPosition = pos;
+                v.transform.localRotation = Quaternion.Euler(0f, yaw, 0f);
+            }
+            var pick = inst.GetComponent<PlacedItemView>();
+            if (pick != null) Destroy(pick); // hall items carry the hall's pick marker: rooms pick by grid
         }
 
         /// <summary>
@@ -1570,6 +1610,13 @@ namespace Trainoro
         /// <summary>Position in a room's 0.5 m furniture grid (fractional cells) of a hall-local point.</summary>
         public Vector2 RoomGridAt(Room room, Vector3 local) =>
             (new Vector2(local.x, local.z) - OriginOf(room) - new Vector2(room.Rect.x, room.Rect.y)) / HallLayout.CellSize;
+
+        /// <summary>BUILD-010: hall-local point (floor level) of metres from a room's furniture grid corner.</summary>
+        public Vector3 RoomPoint(Room room, Vector2 metres)
+        {
+            var p = OriginOf(room) + new Vector2(room.Rect.x, room.Rect.y) + metres;
+            return new Vector3(p.x, 0f, p.y);
+        }
 
         /// <summary>Hall-local centre (floor level) of a footprint at (x, y) in a room's furniture grid.</summary>
         public Vector3 RoomItemCentre(Room room, int x, int y, Vector2Int footprint)

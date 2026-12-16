@@ -1944,7 +1944,7 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Trainoro.Runtime::Trainoro.GameBootstrap
   startingMoney: 1000
-  secondsPerDay: 5
+  secondsPerDay: 15
   saveSlot: main
   loadOnStart: 1
   autosaveDaily: 1
@@ -2002,6 +2002,10 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: a89a0d4abb490b790917b9412866df76, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Trainoro.Runtime::Trainoro.ClubLifeDirector
+  maxSpectatorsShown: 30
+  matchPlayerHurry: 1.2
+  clapShare: 0.35
+  cheerShare: 0.6
   skinMaterial: {fileID: 2100000, guid: ba5ef8c751cd19a9e9e63464f0b6bac9, type: 2}
   memberShirt: {fileID: 2100000, guid: db77aa2441eb3a1ba96eff143bf8e272, type: 2}
   visitorShirt: {fileID: 2100000, guid: 47b0be9067200da51b927c6a493be912, type: 2}
@@ -2246,6 +2250,7 @@ MonoBehaviour:
   spawnInterval: 2.5
   moodInterval: {x: 9, y: 18}
   rallyHalfSeconds: 0.8
+  interruptedMoodSeconds: 25
 --- !u!1 &480480938
 GameObject:
   m_ObjectHideFlags: 0

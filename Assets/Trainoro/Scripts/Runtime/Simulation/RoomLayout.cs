@@ -211,6 +211,12 @@ namespace Trainoro.Simulation
             return false;
         }
 
+        /// <summary>BUILD-010: a table stands in it (a room without a name plate is then a training room).</summary>
+        public bool HasTable
+        {
+            get { foreach (var i in Furniture.Items) if (i.Definition.isTable) return true; return false; }
+        }
+
         /// <summary>What the furniture would sell for.</summary>
         public int FurnitureValue
         {
@@ -461,7 +467,7 @@ namespace Trainoro.Simulation
         {
             if (r == null) return "";
             if (!string.IsNullOrEmpty(r.Name)) return r.Name;
-            if (!r.HasPurpose) return "Unnamed room";
+            if (!r.HasPurpose) return r.HasTable ? "Training room" : "Unnamed room"; // BUILD-010
             return Settings.Find(r.Purpose)?.displayName ?? r.Purpose.ToString();
         }
 
@@ -1113,7 +1119,7 @@ namespace Trainoro.Simulation
         /// </summary>
         public PlacementError CheckItem(Room room, EquipmentDefinition def, int x, int y, int rotation, int ignoreId = 0, bool keepDoorsClear = false)
         {
-            if (room == null || def == null || !def.IsRoomItem) return PlacementError.UnknownItem;
+            if (room == null || def == null || def.IsAddon) return PlacementError.UnknownItem; // BUILD-010: any item but a court add-on
             var error = room.Furniture.Check(def, x, y, rotation, ignoreId);
             if (error != PlacementError.None) return error;
             if (def.onWall && !AgainstWall(room, def, x, y, rotation)) return PlacementError.NotOnWall; // KI-082
@@ -1326,11 +1332,12 @@ namespace Trainoro.Simulation
                 if (!s.Reached) s.Problems.Add(blocked ? "No way in: a door is blocked (furniture inside it, or something in front of it in the hall)"
                                              : Plot.inHall ? "No way in: give it a door onto the hall floor, or a door to a room that has one"
                                                            : "No way in: give it a door in the hall's wall, or a door to a room that leads to the hall");
-                if (!r.HasPurpose) s.Problems.Add("No name plate yet: say what it is for");
+                if (!r.HasPurpose && !r.HasTable) s.Problems.Add("No name plate yet: say what it is for"); // BUILD-010: tables make it a training room
                 else if (def != null && def.requiredRole != RoomRole.None && !r.Has(def.requiredRole))
                     s.Problems.Add($"Needs {RoleName(def.requiredRole, true)}");
                 if (r.Purpose == RoomType.Reception && !s.StreetDoor) s.Problems.Add("Needs a door to the street on an outside wall");
                 if (r.Purpose == RoomType.TournamentHall) TournamentProblems(r, s.Problems); // ROOM-001 step 6
+                if (r.Purpose == RoomType.TournamentHall && s.Reached) TournamentWalkNotes(r, s.Notes); // KI-098
                 s.Works = s.Problems.Count == 0;
                 if (r.Purpose == RoomType.Cafe)
                 {
@@ -1343,6 +1350,16 @@ namespace Trainoro.Simulation
             }
         }
 
+        /// <summary>
+        /// BUILD-010: rooms whose tables members train at (as on the hall floor): built, reached through doors, and not a
+        /// tournament hall (its table is the match table).
+        /// </summary>
+        public IEnumerable<Room> TrainingRooms()
+        {
+            foreach (var r in _rooms)
+                if (r.IsBuilt && r.Purpose != RoomType.TournamentHall && r.HasTable && Status(r).Reached) yield return r;
+        }
+
         /// <summary>ROOM-001 step 6: a tournament hall also needs its court barriers and a spectator stand.</summary>
         void TournamentProblems(Room r, List<string> problems)
         {
@@ -1353,6 +1370,33 @@ namespace Trainoro.Simulation
             if (!r.Has(RoomRole.SpectatorStand)) problems.Add("Needs a spectator stand");
         }
 
+        /// <summary>
+        /// KI-098: on a match day nobody shows up where they can't walk to from the door: spectators need the front of a
+        /// stand, players the match table. Barriers leave a way through at a gap of ½ m or more.
+        /// </summary>
+        void TournamentWalkNotes(Room r, List<string> notes)
+        {
+            var zones = ClearZones(r);
+            if (zones.Count == 0) return;
+            RoomWalk walk = null;
+            bool anyStand = false, standOk = false, anyTable = false, tableOk = false;
+            foreach (var i in r.Furniture.Items)
+            {
+                var role = i.Definition.roomRole;
+                if (role != RoomRole.SpectatorStand && role != RoomRole.CompetitionTable) continue;
+                if (walk == null) walk = new RoomWalk(r, zones);
+                if (role == RoomRole.SpectatorStand) { anyStand = true; standOk |= walk.ReachesFront(i, WalkUpReach); }
+                else { anyTable = true; tableOk |= walk.ReachesAround(i, WalkUpReach); }
+            }
+            if (anyStand && !standOk) notes.Add(StandUnreachableNote);
+            if (anyTable && !tableOk) notes.Add(TableUnreachableNote);
+        }
+
+        /// <summary>KI-098: how far in front of a stand (or round the match table) people stand to use it, metres.</summary>
+        const float WalkUpReach = 0.8f;
+        public const string StandUnreachableNote = "Spectators can't walk to the stand: leave a gap of at least ½ m in the barriers and a walkway to the front of the stand (match days aren't shown)";
+        public const string TableUnreachableNote = "Players can't walk to the match table: leave a gap of at least ½ m in the court barriers (match days aren't shown)";
+
         /// <summary>ROOM-007: a note for each kind of club item standing in a room where it does nothing.</summary>
         void ItemNotes(Room r, List<string> notes)
         {
@@ -1360,6 +1404,7 @@ namespace Trainoro.Simulation
             foreach (var i in r.Furniture.Items)
             {
                 var role = i.Definition.roomRole;
+                if (i.Definition.isTable || i.Definition.waitingPlaces > 0) continue; // BUILD-010: tables train, seats seat, anywhere
                 if (!RoomSettings.ItemWorks(role, out var purposes, out bool hallFloor)) continue;
                 if (!r.HasPurpose || RoomSettings.ItemWorksIn(role, r.Purpose)) continue; // unnamed: the plate problem says it
                 if (seen == null) seen = new List<RoomRole>();
@@ -1745,6 +1790,14 @@ namespace Trainoro.Simulation
             return item;
         }
 
+        /// <summary>BUILD-010: a court add-on on a table in this room.</summary>
+        internal bool SetAddon(Room room, int itemId, EquipmentDefinition addon)
+        {
+            bool ok = room.Furniture.TrySetAddon(itemId, addon);
+            if (ok) Bump();
+            return ok;
+        }
+
         internal bool MoveItem(Room room, int itemId, int x, int y, int rotation)
         {
             bool ok = room.Furniture.TryMove(itemId, x, y, rotation, out _);
@@ -1853,7 +1906,15 @@ namespace Trainoro.Simulation
                 if (def == null || !room.Furniture.TryRestore(it.id, def, it.x, it.y, it.rotation, it.colorIndex, out _))
                     warnings?.Add($"{hallId}: room item '{it.equipmentId}' couldn't be placed back and was dropped.");
                 else if (room.Furniture.Find(it.id) is PlacedItem placed)
+                {
                     placed.Condition = it.condition >= 0f ? Math.Min(100f, it.condition) : 100f; // MAINT-002 (older saves: new)
+                    if (it.addons != null) // BUILD-010: court add-ons on a table in a room
+                        foreach (var addonId in it.addons)
+                        {
+                            var a = Settings.FindItem(addonId);
+                            if (a == null || !room.Furniture.TrySetAddon(it.id, a)) warnings?.Add($"{hallId}: add-on '{addonId}' on room item #{it.id} skipped.");
+                        }
+                }
             }
             room.Furniture.EnsureNextId(s.nextItemId);
         }
@@ -1926,7 +1987,11 @@ namespace Trainoro.Simulation
                 var seed = r.Strips()[0];
                 s.seedX = seed.x; s.seedY = seed.y;
                 foreach (var i in r.Furniture.Items)
-                    s.items.Add(new PlacedItemSaveData { id = i.Id, equipmentId = i.Definition.id, x = i.X, y = i.Y, rotation = i.Rotation, colorIndex = i.ColorIndex, condition = i.Condition });
+                {
+                    var item = new PlacedItemSaveData { id = i.Id, equipmentId = i.Definition.id, x = i.X, y = i.Y, rotation = i.Rotation, colorIndex = i.ColorIndex, condition = i.Condition };
+                    if (i.Addons.Count > 0) { item.addons = new List<string>(); foreach (var a in i.Addons) item.addons.Add(a.id); } // BUILD-010
+                    s.items.Add(item);
+                }
                 d.rooms.Add(s);
             }
             foreach (var o in _openings)

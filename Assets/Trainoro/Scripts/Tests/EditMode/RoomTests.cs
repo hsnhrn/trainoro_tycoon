@@ -335,7 +335,7 @@ namespace Trainoro.Tests
             Assert.IsFalse(f.Rooms.IsBlocked(street), "free again once it's sold");
             Assert.IsFalse(f.CanPlaceRoomItem(reception.Id, _data.Plant, 12, 3, 0, sim.Ledger, out why));
             Assert.AreEqual(RoomLayout.DescribeItem(PlacementError.OutOfBounds), why);
-            Assert.IsFalse(f.CanPlaceRoomItem(reception.Id, _data.Table, 4, 4, 0, sim.Ledger, out _), "hall equipment doesn't go in rooms");
+            Assert.IsFalse(f.CanPlaceRoomItem(reception.Id, _data.Robot, 4, 4, 0, sim.Ledger, out _), "BUILD-010: anything but a court add-on goes in rooms");
 
             var free = Enumerable.Range(0, 12).SelectMany(x => Enumerable.Range(0, 16).Select(y => (x, y)))
                 .First(c => f.Rooms.CheckItem(reception, _data.Plant, c.x, c.y, 0, keepDoorsClear: true) == PlacementError.None);
@@ -1128,9 +1128,9 @@ namespace Trainoro.Tests
             sim.AdvanceDay();
             Assert.IsTrue(sim.Club.HasOffice);
 
-            // Hall-floor-only items say so in a room; on the floor they count.
+            // Match-day items say where they work in any other room; on the floor (or in a tournament hall) they count.
             PlaceIn(f, f.HallRooms, room, _data.Umpire, sim);
-            StringAssert.Contains("on the hall floor only", string.Join("; ", f.HallRooms.Status(room).Notes));
+            StringAssert.Contains("in a tournament hall, or on the hall floor", string.Join("; ", f.HallRooms.Status(room).Notes));
             Assert.AreEqual(0, f.WorkingItems(RoomRole.UmpireChair));
         }
 
@@ -1177,6 +1177,138 @@ namespace Trainoro.Tests
             Assert.GreaterOrEqual(sim.Ledger.Finance.LastDay.Get(FinanceCategory.Sponsors), Settings.scoreboardSponsorPerDay);
         }
 
+        // ---------------------------------------------------------------- BUILD-010: one catalogue, every item anywhere
+
+        [Test]
+        public void Build010_HallEquipment_GoesInARoom_AndItsTablesTrainMembers()
+        {
+            var f = HallWithFloor(); // 3 tables on the hall floor
+            var sim = Sim(f);
+            var room = ReachableHallRoom(f, sim); // 4 × 4 m with a door onto the hall floor
+            int tables = f.Tables, cap = f.Capacity;
+            Assert.AreEqual("Unnamed room", f.HallRooms.Title(room));
+
+            PlaceIn(f, f.HallRooms, room, _data.Mini, sim);
+            Assert.AreEqual(tables + 1, f.Tables, "a table in a room counts");
+            Assert.AreEqual(cap + f.TableCapacity(_data.Mini), f.Capacity, "members train there");
+            Assert.AreEqual("Training room", f.HallRooms.Title(room));
+            Assert.IsFalse(f.HallRooms.Status(room).Problems.Any(p => p.Contains("name plate")), "a room with tables needs no plate");
+
+            // A court add-on fits it (and counts for training), like on the hall floor.
+            var table = room.Furniture.Items.First(i => i.Definition.isTable);
+            float training = f.AverageCourtTraining;
+            Assert.IsTrue(f.CanFitAddonSomewhere(_data.CourtBasket, sim.Ledger, out string why), why);
+            Assert.IsTrue(f.TryBuyAddon(table.Id, _data.CourtBasket, sim.Ledger, out why, room.Id), why);
+            Assert.AreSame(_data.CourtBasket, table.AddonIn(AddonSlot.Basket));
+            Assert.Greater(f.AverageCourtTraining, training);
+
+            // Seats for waiting members, and a separator, go in too.
+            int waiting = f.WaitingPlaces;
+            PlaceIn(f, f.HallRooms, room, _data.Bench, sim);
+            Assert.AreEqual(waiting + _data.Bench.waitingPlaces, f.WaitingPlaces, "waiting places in a training room count");
+            PlaceIn(f, f.HallRooms, room, _data.Barrier, sim);
+
+            // Saved and loaded with its add-on.
+            Assert.IsTrue(SaveService.TryFromJson(SaveService.ToJson(sim.CreateSaveData()), out var data, out string error), error);
+            var copy = HallWithFloor();
+            var copySim = new ClubSimulation(0, _data.Find, new ClubSettings(), 5u);
+            copySim.AddFacility(copy);
+            var warnings = copySim.Restore(data);
+            Assert.IsEmpty(warnings, string.Join("; ", warnings));
+            var loaded = copy.FindRoom(room.Id);
+            var loadedTable = loaded.Furniture.Items.Single(i => i.Definition.isTable);
+            Assert.AreSame(_data.Mini, loadedTable.Definition);
+            Assert.AreSame(_data.CourtBasket, loadedTable.AddonIn(AddonSlot.Basket));
+            Assert.AreEqual(f.Tables, copy.Tables);
+            Assert.AreEqual(f.Capacity, copy.Capacity);
+
+            // Sold with its add-on: the refund covers both.
+            int money = sim.Ledger.Money;
+            Assert.IsTrue(f.TrySellRoomItem(room.Id, table.Id, sim.Ledger, out int refund));
+            Assert.AreEqual(_data.Mini.SellValue + _data.CourtBasket.SellValue, refund);
+            Assert.AreEqual(money + refund, sim.Ledger.Money);
+            Assert.AreEqual(tables, f.Tables);
+        }
+
+        [Test]
+        public void Build010_RoomFurniture_StandsOnTheHallFloor_ButWallItemsNeedARoom()
+        {
+            var f = HallWithFloor();
+            var sim = Sim(f);
+            Assert.IsTrue(f.CanBuy(_data.Stand, sim.Ledger, out string why), why);
+            Assert.IsTrue(f.CanBuy(_data.Desk, sim.Ledger, out why), "even the reception desk: " + why);
+            BuyOnFloor(f, _data.Stand, sim);
+            BuyOnFloor(f, _data.Sofa, sim);
+            Assert.IsFalse(f.CanBuy(_data.Tv, sim.Ledger, out why));
+            StringAssert.Contains("wall", why);
+            Assert.IsFalse(RoomSettings.FitsHallFloor(_data.Tv));
+            Assert.IsFalse(RoomSettings.FitsHallFloor(_data.Robot), "add-ons go on a table");
+            Assert.IsFalse(f.CanBuyRoomItem(_data.Robot, sim.Ledger, out _), "…not in a room either");
+        }
+
+        [Test]
+        public void Build010_TournamentHall_TakesTheOtherLooks_AndItsTableIsTheMatchTable()
+        {
+            var f = HallWithFloor();
+            var sim = Sim(f);
+            var def = Settings.Find(RoomType.TournamentHall);
+            def.minSide = 3; def.minArea = 9;
+            // The hall's separator and competition table, made one family with the tournament looks (ShopCatalog.ApplyShared).
+            var all = new List<EquipmentDefinition> { _data.Barrier, _data.ProTable, _data.CompTable, _data.CourtBarrier };
+            var mini = _data.Equipment("table_mini_comp", 900, new UnityEngine.Vector2Int(4, 2), 1, EquipmentCategory.Table);
+            mini.zoneOptimal = mini.zoneMedium = mini.zoneSmall = new UnityEngine.Vector2Int(8, 4);
+            mini.roomRole = RoomRole.CompetitionTable; // a competition table small enough for the 4 × 4 m test room
+            foreach (var d in all) ShopCatalog.ApplyShared(d, all);
+            Assert.AreEqual(RoomRole.CourtBarrier, _data.Barrier.roomRole, "the separator counts as a court barrier");
+            Assert.AreEqual(EquipmentCategory.Separator, _data.CourtBarrier.category, "the court barrier is laid like a separator");
+            Assert.AreEqual(RoomRole.CompetitionTable, _data.ProTable.roomRole);
+            Assert.IsTrue(_data.CompTable.isTable, "the tournament look is a real table");
+
+            var room = ReachableHallRoom(f, sim);
+            int tables = f.Tables;
+            Assert.IsTrue(f.TrySetRoomPlate(room.Id, RoomType.TournamentHall, null, out string why), why);
+            PlaceIn(f, f.HallRooms, room, mini, sim);
+            for (int i = 0; i < 4; i++) PlaceIn(f, f.HallRooms, room, _data.Barrier, sim);
+            PlaceIn(f, f.HallRooms, room, _data.Plant, sim);
+            var problems = string.Join("; ", f.HallRooms.Status(room).Problems);
+            Assert.IsFalse(problems.Contains("court barrier"), "separators count: " + problems);
+            Assert.IsFalse(problems.Contains("Needs a competition table"), problems);
+            Assert.AreEqual(tables, f.Tables, "the tournament hall's table is the match table: nobody trains there");
+        }
+
+        [Test]
+        public void Build010_ShopCatalogue_EachItemOnce_InOneTab_FamiliesAreOneCard()
+        {
+            var seen = new HashSet<string>();
+            foreach (var fam in ShopCatalog.Families)
+            {
+                Assert.AreEqual(fam.ids.Length, fam.looks.Length, fam.key);
+                foreach (var id in fam.ids)
+                {
+                    Assert.IsTrue(seen.Add(id), $"{id} is in one family only");
+                    Assert.AreSame(fam, ShopCatalog.FamilyOf(id));
+                }
+            }
+            Assert.AreEqual("Court barrier", ShopCatalog.LookOf("room.barrier"));
+            Assert.IsNull(ShopCatalog.FamilyOf("room.plant"));
+            Assert.AreEqual(ShopGroup.Tables, ShopCatalog.GroupOf(_data.CompTable), "the competition table is under Tables");
+            Assert.AreEqual(ShopGroup.Tables, ShopCatalog.GroupOf(_data.Mini));
+            Assert.AreEqual(ShopGroup.Barriers, ShopCatalog.GroupOf(_data.Barrier));
+            Assert.AreEqual(ShopGroup.Barriers, ShopCatalog.GroupOf(_data.CourtBarrier));
+            Assert.AreEqual(ShopGroup.Seating, ShopCatalog.GroupOf(_data.Bench));
+            Assert.AreEqual(ShopGroup.Seating, ShopCatalog.GroupOf(_data.Sofa));
+            Assert.AreEqual(ShopGroup.MatchDay, ShopCatalog.GroupOf(_data.Stand));
+            Assert.AreEqual(ShopGroup.Sport, ShopCatalog.GroupOf(_data.GymBike));
+            Assert.AreEqual(ShopGroup.CafeShop, ShopCatalog.GroupOf(_data.Vending));
+            Assert.AreEqual(ShopGroup.ClubRooms, ShopCatalog.GroupOf(_data.Locker));
+            Assert.AreEqual(ShopGroup.Decor, ShopCatalog.GroupOf(_data.Tv));
+            Assert.AreEqual(ShopGroup.Addons, ShopCatalog.GroupOf(_data.Robot));
+            // Every saved id resolves through one lookup, also for an item kept in a room that isn't on the room list.
+            var f = HallWithFloor();
+            Sim(f);
+            Assert.AreSame(_data.Table, f.RoomRules.FindItem(_data.Table.id));
+        }
+
         // ---------------------------------------------------------------- ROOM-001 step 6: tournament hall
 
         /// <summary>A working tournament hall on the hall floor (sizes relaxed for the small test room).</summary>
@@ -1197,11 +1329,27 @@ namespace Trainoro.Tests
         }
 
         [Test]
+        public void Ki099_ScoreboardAndUmpireChair_WorkInATournamentHall()
+        {
+            var f = HallWithFloor();
+            var sim = Sim(f);
+            var room = TournamentHall(f, sim);
+            float before = f.ItemVisitorFactor;
+            PlaceIn(f, f.HallRooms, room, _data.Scoreboard, sim);
+            PlaceIn(f, f.HallRooms, room, _data.Umpire, sim);
+            StringAssert.DoesNotContain("does nothing", string.Join("; ", f.HallRooms.Status(room).Notes), "they belong in a tournament hall"); // (the packed test room may get a walk note)
+            Assert.AreEqual(1, f.WorkingItems(RoomRole.Scoreboard));
+            Assert.AreEqual(1, f.WorkingItems(RoomRole.UmpireChair));
+            Assert.AreEqual(Settings.scoreboardSponsorPerDay, f.ScoreboardSponsor);
+            Assert.Greater(f.ItemVisitorFactor, before);
+        }
+
+        [Test]
         public void TournamentHall_NeedsTableBarriersAndStand_AndGivesSeatsAndHomeAdvantage()
         {
             var f = HallWithFloor(); // 3 tables
             var sim = Sim(f);
-            Assert.IsFalse(RoomSettings.FitsHallFloor(_data.Stand), "tournament furniture isn't sold for the hall floor");
+            Assert.IsTrue(RoomSettings.FitsHallFloor(_data.Stand), "BUILD-010: every item may stand on the hall floor");
             var room = TournamentHall(f, sim);
             Assert.IsTrue(f.HasTournamentHall);
             Assert.AreEqual(15, f.VenueSeats);
@@ -1605,12 +1753,11 @@ namespace Trainoro.Tests
         {
             var f = Hall();
             var sim = Sim(f);
-            Assert.IsFalse(f.CanBuy(_data.Desk, sim.Ledger, out string why), "a reception desk belongs in a reception");
-            StringAssert.Contains("room", why);
-            // DR-045: the shop still sells it; it is placed into a room.
+            // BUILD-010: every item may stand on the hall floor (a reception desk too: it only works in a reception).
+            Assert.IsTrue(f.CanBuy(_data.Desk, sim.Ledger, out string why), why);
             Assert.IsTrue(f.CanBuyRoomItem(_data.Desk, sim.Ledger, out why), why);
-            Assert.IsFalse(f.CanBuyRoomItem(_data.Bench, sim.Ledger, out _), "hall equipment is not a room item");
-            CollectionAssert.DoesNotContain(Settings.HallFloorItems().ToList(), _data.Desk);
+            Assert.IsTrue(f.CanBuyRoomItem(_data.Bench, sim.Ledger, out why), "hall equipment goes in rooms too: " + why);
+            CollectionAssert.Contains(Settings.HallFloorItems().ToList(), _data.Desk);
             CollectionAssert.Contains(Settings.HallFloorItems().ToList(), _data.Locker);
 
             Assert.IsTrue(f.TryBuy(_data.Locker, 10, 20, 0, sim.Ledger, out _, out why), why);

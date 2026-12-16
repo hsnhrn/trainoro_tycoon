@@ -30,6 +30,7 @@ namespace Trainoro
 
         // Furniture
         EquipmentDefinition _pick;
+        int _pickColour; // BUILD-010: colour of a colourable item bought from the shop
         int _rot, _itemX, _itemY;
         bool _hasItemSpot, _movingItem;
         PlacedItem _selItem;
@@ -37,6 +38,14 @@ namespace Trainoro
         EquipmentDefinition _ghostDef;
         Material _ghostMat;
         RectOutline _itemOutline;
+
+        // Court barriers: press-drag-release lays a line of them (like the separators on the hall floor).
+        bool _lining;
+        Vector2Int _lineStart, _lineEnd;
+        List<Vector2Int> _lineCells = new List<Vector2Int>();
+        int _lineRot;
+        readonly List<GameObject> _lineGhosts = new List<GameObject>();
+        EquipmentDefinition _lineGhostDef;
 
         // Name plate
         RoomType _platePurpose;
@@ -85,6 +94,8 @@ namespace Trainoro
         {
             if (_ghost != null) Destroy(_ghost);
             _ghost = null; _ghostDef = null;
+            ClearLineGhosts();
+            _lining = false;
             if (_openingGhost != null) Destroy(_openingGhost);
             _openingGhost = null;
             _itemOutline?.Destroy();
@@ -125,8 +136,56 @@ namespace Trainoro
                 if (hit != null) { _selItem = hit; StartMoveItem(); _dragMove = true; return true; }
             }
             if (_pick == null || !InsideRoom(_selected, local, 0.5f)) return false;
+            if (LinePick)
+            {
+                _lining = true;
+                _lineStart = _lineEnd = LineCell(local);
+                UpdateLineCells();
+            }
             DesignDrag(local);
             return true;
+        }
+
+        /// <summary>The held item is laid in lines: barriers / separators (KI-097, BUILD-010), as on the hall floor.</summary>
+        bool LinePick => _pick != null && !_movingItem && _selected != null
+                         && (_pick.category == EquipmentCategory.Separator || _pick.roomRole == RoomRole.CourtBarrier);
+
+        Vector2Int LineCell(Vector3 local)
+        {
+            var g = _rooms.RoomGridAt(_selected, local);
+            return new Vector2Int(Mathf.FloorToInt(g.x), Mathf.FloorToInt(g.y));
+        }
+
+        /// <summary>A real line: the drag covers more than one barrier.</summary>
+        bool LineShown => _lining && _lineCells.Count > 1;
+
+        void UpdateLineCells()
+        {
+            var fp = _pick.FootprintFor(0);
+            _lineCells = BarrierLine.Segments(_lineStart, _lineEnd, fp, out _lineRot, 32);
+        }
+
+        /// <summary>Buys every barrier of the dragged line that fits (and that the money covers).</summary>
+        void PlaceLine()
+        {
+            var f = _hall.State;
+            int bought = 0, blocked = 0;
+            string firstWhy = null;
+            foreach (var c in _lineCells)
+            {
+                if (f.TryPlaceRoomItem(_selected.Id, _pick, c.x, c.y, _lineRot, _sim.Ledger, out _, out string why, _pickColour)) bought++;
+                else { blocked++; firstWhy ??= why; }
+            }
+            if (bought > 0)
+            {
+                ClubAudio.Ui(Sfx.UiCash);
+                string name = _pick.displayName.ToLowerInvariant();
+                Toast($"Placed {bought} {name}{(bought == 1 ? "" : "s")} (−${bought * _pick.PriceFor(_pickColour):N0}){(blocked > 0 ? $" · {blocked} didn't fit" : "")}");
+                if (_shop) ShopItemBought?.Invoke();
+            }
+            else Fail(firstWhy ?? "No free spot along that line");
+            _hasItemSpot = false; // keep the item picked to lay another line
+            Refresh();
         }
 
         bool _dragMove, _clickCycles;
@@ -138,6 +197,12 @@ namespace Trainoro
         /// mode); a dragged placed item drops where it is. On touch a new item waits for Place.</summary>
         void DesignRelease()
         {
+            if (_lining)
+            {
+                bool line = LineShown;
+                _lining = false;
+                if (line && _tool == Tool.Furniture && _pick != null && _selected != null) { _dragMove = false; PlaceLine(); return; }
+            }
             if (_tool != Tool.Furniture || _pick == null || !_hasItemSpot) { _dragMove = false; return; }
             bool drop = _dragMove || !PointerInput.TouchMode;
             _dragMove = false;
@@ -165,6 +230,7 @@ namespace Trainoro
         void DesignDrag(Vector3 local)
         {
             if (_tool != Tool.Furniture || _pick == null || _selected == null) return;
+            if (_lining && LinePick) { _lineEnd = LineCell(local); UpdateLineCells(); }
             var g = _rooms.RoomGridAt(_selected, local);
             var fp = _pick.FootprintFor(_rot);
             var f = _selected.Furniture;
@@ -302,6 +368,7 @@ namespace Trainoro
         void PickItem(EquipmentDefinition def)
         {
             _pick = def;
+            _pickColour = 0;
             _rot = _pick != null && _selected != null ? DefaultRotation() : 0;
             _hasItemSpot = false;
             _selItem = null;
@@ -394,10 +461,10 @@ namespace Trainoro
                         }
                         else Fail(why);
                     }
-                    else if (f.TryPlaceRoomItem(_selected.Id, _pick, _itemX, _itemY, _rot, _sim.Ledger, out _, out why))
+                    else if (f.TryPlaceRoomItem(_selected.Id, _pick, _itemX, _itemY, _rot, _sim.Ledger, out _, out why, _pickColour))
                     {
                         ClubAudio.Ui(Sfx.UiCash);
-                        Toast($"Bought a {_pick.displayName.ToLowerInvariant()} (−${_pick.price:N0})");
+                        Toast($"Bought a {_pick.displayName.ToLowerInvariant()} (−${_pick.PriceFor(_pickColour):N0})");
                         _hasItemSpot = false; // keep the item picked to place another
                         if (_shop)
                         {
@@ -512,7 +579,7 @@ namespace Trainoro
                 why = LayoutFor(_selected).WhyNot(_selected, _pick, _itemX, _itemY, _rot, _selItem != null ? _selItem.Id : 0); // KI-087
                 return why == null;
             }
-            return _hall.State.CanPlaceRoomItem(_selected.Id, _pick, _itemX, _itemY, _rot, _sim.Ledger, out why);
+            return _hall.State.CanPlaceRoomItem(_selected.Id, _pick, _itemX, _itemY, _rot, _sim.Ledger, out why, _pickColour);
         }
 
         static string Describe(OpeningKind k) => RoomLayout.OpeningName(k);
@@ -580,7 +647,9 @@ namespace Trainoro
 
             // Furniture ghost and footprint / selection outline.
             if (_itemOutline == null) _itemOutline = new RectOutline("RoomItemOutline");
-            bool showGhost = _tool == Tool.Furniture && _pick != null && _hasItemSpot && _selected != null && _pick.prefab != null;
+            bool showLine = _tool == Tool.Furniture && LineShown && LinePick && _pick.prefab != null;
+            if (showLine) ShowLineGhosts(); else HideLineGhosts();
+            bool showGhost = !showLine && _tool == Tool.Furniture && _pick != null && _hasItemSpot && _selected != null && _pick.prefab != null;
             if (showGhost)
             {
                 if (_ghost == null || _ghostDef != _pick)
@@ -625,6 +694,58 @@ namespace Trainoro
             }
         }
 
+        void ShowLineGhosts()
+        {
+            if (_lineGhostDef != _pick) ClearLineGhosts();
+            _lineGhostDef = _pick;
+            while (_lineGhosts.Count < _lineCells.Count)
+            {
+                var g = Instantiate(_pick.prefab);
+                g.name = "RoomLineGhost";
+                foreach (var col in g.GetComponentsInChildren<Collider>(true)) Destroy(col);
+                foreach (var r in g.GetComponentsInChildren<Renderer>(true)) r.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
+                _lineGhosts.Add(g);
+            }
+            var fp = _pick.FootprintFor(_lineRot);
+            var lay = LayoutFor(_selected);
+            int affordable = _sim.Ledger.Money / Mathf.Max(1, _pick.PriceFor(_pickColour)), valid = 0;
+            for (int i = 0; i < _lineGhosts.Count; i++)
+            {
+                var g = _lineGhosts[i];
+                bool used = i < _lineCells.Count;
+                if (g.activeSelf != used) g.SetActive(used);
+                if (!used) continue;
+                var cell = _lineCells[i];
+                var c = _rooms.RoomItemCentre(_selected, cell.x, cell.y, fp);
+                g.transform.SetPositionAndRotation(_hall.transform.TransformPoint(c), _hall.transform.rotation * Quaternion.Euler(0f, _lineRot * 90f, 0f));
+                bool ok = valid < affordable && _hall.State.CanPlaceRoomItem(_selected.Id, _pick, cell.x, cell.y, _lineRot, _sim.Ledger, out _, _pickColour);
+                if (ok) valid++;
+                var mat = ok ? _build.ghostValid : _build.ghostInvalid;
+                foreach (var r in g.GetComponentsInChildren<Renderer>(true))
+                {
+                    if (r.sharedMaterial == mat) continue;
+                    var mats = new Material[r.sharedMaterials.Length];
+                    for (int m = 0; m < mats.Length; m++) mats[m] = mat;
+                    r.sharedMaterials = mats;
+                }
+            }
+            _lineValid = valid;
+        }
+
+        int _lineValid;
+
+        void HideLineGhosts()
+        {
+            foreach (var g in _lineGhosts) if (g != null && g.activeSelf) g.SetActive(false);
+        }
+
+        void ClearLineGhosts()
+        {
+            foreach (var g in _lineGhosts) if (g != null) Destroy(g);
+            _lineGhosts.Clear();
+            _lineGhostDef = null;
+        }
+
         // ---------------------------------------------------------------- Text
 
         string DesignBarText()
@@ -662,9 +783,12 @@ namespace Trainoro
                     if (_pick != null)
                     {
                         string head = $"<b>{_pick.displayName}</b>{(_movingItem ? " (moving)" : $" · <color=#{Hex(Gold)}>${_pick.price:N0}</color>")}{UnitsText(_pick)}";
-                        if (!_hasItemSpot) return $"{head}\n<size=18>{(touch ? "Drag a finger" : "Point")} inside a room to place it</size>";
+                        if (LineShown && LinePick)
+                            return $"{head}\n<size=18>Line of {_lineCells.Count}: {_lineValid} fit (−${_lineValid * _pick.PriceFor(_pickColour):N0}) · let go to place</size>";
+                        if (!_hasItemSpot) return $"{head}\n<size=18>{(touch ? "Drag a finger" : "Point")} inside a room to place it{(LinePick ? " · drag a line to lay several" : "")}</size>";
                         bool ok = EvaluateItem(out string why);
                         string how = touch ? $"Drag to adjust · Rotate · {(_movingItem ? "Apply" : "Place")}" : $"Click to {(_movingItem ? "drop" : "place")} · R rotates · right click / Esc stops";
+                        if (LinePick) how += " · press and drag to lay a line";
                         if (ok && LayoutFor(_selected).CoversDoor(_selected, _pick, _itemX, _itemY, _rot))
                             how = $"<color=#{Hex(Negative)}>Blocks a door: rooms behind it can't be reached</color> · " + how;
                         return head + (ok ? $"\n<size=18>{how}</size>" : $"\n<color=#{Hex(Negative)}>{why}</color>");

@@ -25,8 +25,8 @@ MonoBehaviour:
   minHallLevel: 1
   capacityFactor: 1
   quality: 1
-  comfort: 0
-  waitingPlaces: 0
+  comfort: 1
+  waitingPlaces: 3
   addonSlot: 0
   trainingBonus: 0
   roomRole: 29

@@ -286,6 +286,18 @@ namespace Trainoro.EditorTools
             ImportModels(TournamentSource, TournamentFolder, System.Linq.Enumerable.Select(TournamentItems, c => c.model));
             foreach (var it in TournamentItems)
                 furniture.Add(BuildRoomItem(kit, toPlusZ, TournamentFolder, it.model, it.id, it.name, it.role, it.units, it.price, false, it.description, it.boxes));
+            // ART-012 trophy cabinet replaces the ART-003 annex one (same id, same 3 × 1 footprint, so placed cabinets stay).
+            ImportModels(TournamentSource, TournamentFolder, new[] { "TrophyCabinet" });
+            if (System.IO.File.Exists($"{TournamentFolder}/TrophyCabinet.fbx"))
+            {
+                int i = furniture.FindIndex(d => d != null && d.id == "room.trophies");
+                var old = i >= 0 ? furniture[i] : null;
+                var def = BuildRoomItem(kit, toPlusZ, TournamentFolder, "TrophyCabinet", "room.trophies", "Trophy cabinet", RoomRole.TrophyCabinet, 0,
+                                        old != null ? old.price : 600, false, old != null ? old.description : "Shows off the club's cups.", null);
+                (def.comfort, def.waitingPlaces) = HallFloorEffect(RoomRole.TrophyCabinet);
+                EditorUtility.SetDirty(def);
+                if (i >= 0) furniture[i] = def; else furniture.Add(def);
+            }
         }
 
         /// <summary>ART-014: the cup and dumbbell people hold in the café / gym (Resources/RoomProps, loaded by Person).</summary>

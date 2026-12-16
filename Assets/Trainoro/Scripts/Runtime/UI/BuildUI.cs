@@ -19,23 +19,24 @@ namespace Trainoro
     /// </summary>
     public class BuildUI : MonoBehaviour
     {
+        /// <summary>BUILD-010: one card per item, or per family of looks (Separator / Court barrier…), with its colours.</summary>
         class Card
         {
-            public EquipmentDefinition def;
-            public int colorIndex;          // −1 = not colourable
-            public GameObject go;
+            public List<EquipmentDefinition> looks = new List<EquipmentDefinition>();
+            public ShopCatalog.Family family;
+            public int look;
+            public int colour;              // chosen colour (ignored for items without colours)
+            public EquipmentDefinition def => looks[Mathf.Clamp(look, 0, looks.Count - 1)];
+            public int colorIndex => def.IsColorable ? Mathf.Clamp(colour, 0, def.colorOptions.Count - 1) : -1;
+            public GameObject go, lookButton;
             public CanvasGroup group;
-            public TMP_Text price, stats, lockText;
+            public Image icon;
+            public TMP_Text name, lookLabel, price, stats, lockText;
+            public readonly List<Image> swatches = new List<Image>();
         }
 
-        static readonly (EquipmentCategory cat, string title)[] Tabs =
-        {
-            (EquipmentCategory.Table, "Tables"),
-            (EquipmentCategory.Separator, "Separators"),
-            (EquipmentCategory.Furniture, "Furniture"),
-            (EquipmentCategory.Addon, "Court add-ons"), // BUILD-004: pick here, then tap a table
-            (EquipmentCategory.Room, "Room furniture"), // ROOM-003 / DR-045: into a room, or (most items) onto the hall floor
-        };
+        /// <summary>BUILD-010: the shop's tabs are what an item is (<see cref="ShopCatalog.Groups"/>); every item goes anywhere.</summary>
+        static (ShopGroup cat, string title)[] Tabs => ShopCatalog.Groups;
 
         static readonly Color CardBg = new Color(0.14f, 0.17f, 0.23f, 1f);
         static readonly Color PlaceGreen = new Color(0.18f, 0.62f, 0.3f);
@@ -76,7 +77,7 @@ namespace Trainoro
         readonly List<Image> _tabImages = new List<Image>();
         readonly List<Image> _barSwatches = new List<Image>();
         List<Material> _palette = new List<Material>();
-        EquipmentCategory _tab = EquipmentCategory.Table;
+        ShopGroup _tab = ShopGroup.Tables;
         bool _shopOpen;
         string _lastBarText;
         /// <summary>DR-045: where the shop was opened from (EDIT HALL or its ROOMS, with the room), to go back after buying.</summary>
@@ -268,7 +269,7 @@ namespace Trainoro
             SetShopOpen(true);
             _returnTo = Session.Rooms;
             _returnRoom = _forRoom = room.Id;
-            SelectTab(EquipmentCategory.Room);
+            SelectTab(TabFor(room));
         }
 
         /// <summary>The shop session ended (bought, cancelled, closed): back to where it was opened from.</summary>
@@ -359,12 +360,12 @@ namespace Trainoro
                 Refresh();
                 return;
             }
-            if (def.IsRoomItem && _roomsUi != null && _roomsUi.Available)
+            if (_roomsUi != null && _roomsUi.Available)
             {
-                // DR-045: into a room (the rooms editor's placer) or, if it may stand there, onto the hall floor.
+                // DR-045 / BUILD-010: any item into a room (the rooms editor's placer) or, if it may stand there, onto the hall floor.
                 if (!_hall.State.CanBuyRoomItem(def, _sim.Ledger, out string why)) { OnNotice(why); return; }
                 _shopOpen = false;
-                _roomsUi.BeginShopPlace(_hall, def, _forRoom);
+                _roomsUi.BeginShopPlace(_hall, def, _forRoom, c);
                 if (RoomSettings.FitsHallFloor(def)) _build.BeginPlace(def, c);
                 Refresh();
                 return;
@@ -375,7 +376,26 @@ namespace Trainoro
             Refresh();
         }
 
-        void SelectTab(EquipmentCategory cat)
+        /// <summary>BUILD-010: the tab with what the room's name plate needs (or most of what suits it).</summary>
+        ShopGroup TabFor(Room room)
+        {
+            var rules = _hall.State.RoomRules;
+            var need = rules?.Find(room.Purpose);
+            var counts = new int[ShopCatalog.Groups.Length];
+            foreach (var c in _cards)
+            {
+                foreach (var d in c.looks)
+                {
+                    if (need != null && need.requiredRole != RoomRole.None && d.roomRole == need.requiredRole) return ShopCatalog.GroupOf(d);
+                    if (rules != null && RoomsUI.Suits(rules, room.Purpose, d)) counts[(int)ShopCatalog.GroupOf(d)]++;
+                }
+            }
+            int best = 0;
+            for (int i = 1; i < counts.Length; i++) if (counts[i] > counts[best]) best = i;
+            return counts[best] > 0 ? (ShopGroup)best : _tab;
+        }
+
+        void SelectTab(ShopGroup cat)
         {
             _tab = cat;
             _readyTab = false;
@@ -455,23 +475,24 @@ namespace Trainoro
             {
                 int first = 0;
                 foreach (var c in _cards)
-                    if (c.def.IsRoomItem && RoomsUI.Suits(rules, forRoom.Purpose, c.def)) c.go.transform.SetSiblingIndex(first++);
+                    if (RoomsUI.Suits(rules, forRoom.Purpose, c.def)) c.go.transform.SetSiblingIndex(first++);
             }
             foreach (var c in _cards)
             {
                 var d = c.def;
-                bool visible = !_readyTab && d.category == _tab;
+                bool visible = !_readyTab && ShopCatalog.GroupOf(c.looks[0]) == _tab;
                 c.go.SetActive(visible);
                 if (!visible) continue;
                 int colour = Mathf.Max(0, c.colorIndex);
+                ShowCard(c);
                 string reason;
                 bool can = d.IsAddon ? f.CanFitAddonSomewhere(d, _sim.Ledger, out reason)
-                         : d.IsRoomItem ? f.CanBuyRoomItem(d, _sim.Ledger, out reason)
+                         : _roomsUi != null && _roomsUi.Available ? f.CanBuyRoomItem(d, _sim.Ledger, out reason)
                          : f.CanBuy(d, _sim.Ledger, out reason, colour);
                 c.group.alpha = can ? 1f : 0.55f;
                 c.price.text = $"${d.PriceFor(colour):N0}";
                 c.stats.text = CardStats(d, f);
-                if (forRoom != null && d.IsRoomItem && RoomsUI.Suits(rules, forRoom.Purpose, d))
+                if (forRoom != null && RoomsUI.Suits(rules, forRoom.Purpose, d))
                 {
                     string title = f.LayoutOf(forRoom.Id)?.Title(forRoom) ?? "room";
                     c.stats.text = $"<color=#{Hex(Positive)}>For {title}</color>  " + c.stats.text;
@@ -508,13 +529,26 @@ namespace Trainoro
                 return $"{f.TableCapacity(d)} members · quality ×{d.quality:0.00}\nspace {d.ZoneLabel(SpaceTier.Small)} – {d.ZoneLabel(SpaceTier.Optimal)}";
             if (d.category == EquipmentCategory.Separator) return $"{size}\ndrag to draw a line";
             if (d.IsAddon) return $"+{d.trainingBonus * 100f:0}% training on its court · comfort +{d.comfort:0.#}\none per table: tap a table to fit it";
-            if (d.IsRoomItem && d.roomRole == RoomRole.Locker)
+            if (d.roomRole == RoomRole.Locker)
                 return $"{size} · {d.roomUnits} lockers\nfull value only with a changing room";
-            if (d.IsRoomItem && !RoomSettings.FitsHallFloor(d)) return $"{size}\ngoes inside a room";
             var parts = new List<string>();
             if (d.comfort > 0) parts.Add($"comfort +{d.comfort:0.#}");
             if (d.waitingPlaces > 0) parts.Add($"{d.waitingPlaces} waiting places");
+            string works = WorksText(d, f.RoomRules);
+            if (works != null) parts.Add(works);
+            if (d.onWall) parts.Add("hangs on a room's wall");
             return parts.Count > 0 ? $"{size}\n{string.Join(" · ", parts)}" : size;
+        }
+
+        /// <summary>BUILD-010: where a club item has its effect ("works in: café, reception, hall floor"); null if anywhere.</summary>
+        static string WorksText(EquipmentDefinition d, RoomSettings rules)
+        {
+            if (!RoomSettings.ItemWorks(d.roomRole, out var purposes, out bool hallFloor) || purposes == null && hallFloor) return null;
+            var names = new List<string>();
+            if (purposes == null) names.Add("any room");
+            else foreach (var p in purposes) names.Add((rules?.Find(p)?.displayName ?? p.ToString()).ToLowerInvariant());
+            if (hallFloor) names.Add("hall floor");
+            return "works in: " + string.Join(", ", names);
         }
 
         void UpdateBarButtons()
@@ -570,10 +604,10 @@ namespace Trainoro
                 case BuildModeController.Mode.Placing when def != null && def.category == EquipmentCategory.Separator:
                     if (_build.IsDraggingLine)
                         return $"Release to buy {_build.LineValidCount} of {_build.LineCount} × {def.displayName} = ${_build.LineValidCount * def.price:N0}{bad}";
-                    return $"<b>{def.displayName}</b> ${def.price}: {(touch ? "drag a finger" : "click-drag")} along the floor to draw a line";
+                    return $"<b>{def.displayName}</b> ${def.price}: {(touch ? "drag a finger" : "click-drag")} along the floor{(RoomShop ? " or inside a room" : "")} to draw a line";
                 case BuildModeController.Mode.Placing when def != null:
                     string what = def.IsColorable ? $"{def.displayName} ({def.ColorName(_build.SelectedColor)})" : def.displayName;
-                    if (def.IsRoomItem) what += "</b> → on the hall floor<b>"; // DR-045: or point into a room
+                    if (RoomShop) what += "</b> → on the hall floor<b>"; // DR-045 / BUILD-010: or point into a room
                     return touch
                         ? $"<b>{what}</b> ${def.PriceFor(_build.SelectedColor):N0}: touch the floor to move it, then Place.{SpaceHint(def)}{bad}"
                         : $"<b>{what}</b> ${def.PriceFor(_build.SelectedColor):N0}: click to place · R rotate · right-click / Esc to stop.{SpaceHint(def)}{bad}";
@@ -754,17 +788,21 @@ namespace Trainoro
             var close = Btn("Close", header.transform, "X", 26, ButtonDark, () => SetShopOpen(false), out _, Sfx.UiBack);
             Size(close.gameObject, 72, 64);
 
-            // Tabs
-            var tabs = Row("Tabs", rt, 12);
+            // Tabs (BUILD-010: what an item is; two rows)
+            var tabs = NewRect("Tabs", rt);
+            var tabGrid = tabs.gameObject.AddComponent<GridLayoutGroup>();
+            tabGrid.cellSize = new Vector2(292, 56);
+            tabGrid.spacing = new Vector2(10, 10);
+            tabGrid.constraint = GridLayoutGroup.Constraint.FixedColumnCount;
+            tabGrid.constraintCount = 5;
+            tabs.gameObject.AddComponent<LayoutElement>().preferredHeight = 56 * 2 + 10;
             foreach (var (cat, label) in Tabs)
             {
                 var c = cat;
-                var t = Btn($"Tab_{label}", tabs.transform, label, 24, ButtonDark, () => SelectTab(c), out _);
-                Size(t.gameObject, 228, 70);
+                var t = Btn($"Tab_{label}", tabs.transform, label, 22, ButtonDark, () => SelectTab(c), out _);
                 _tabImages.Add(t.GetComponent<Image>());
             }
-            var ready = Btn("Tab_Ready-made rooms", tabs.transform, "Ready-made rooms", 24, ButtonDark, SelectReadyTab, out _);
-            Size(ready.gameObject, 260, 70);
+            var ready = Btn("Tab_Ready-made rooms", tabs.transform, "Ready-made rooms", 22, ButtonDark, SelectReadyTab, out _);
             _readyTabImage = ready.GetComponent<Image>();
 
             // Scrollable card grid
@@ -776,10 +814,10 @@ namespace Trainoro
             content.anchorMin = new Vector2(0, 1); content.anchorMax = new Vector2(1, 1); content.pivot = new Vector2(0.5f, 1);
             content.offsetMin = content.offsetMax = Vector2.zero;
             var grid = content.gameObject.AddComponent<GridLayoutGroup>();
-            grid.cellSize = new Vector2(480, 380);
+            grid.cellSize = new Vector2(480, 400);
             grid.spacing = new Vector2(18, 18);
             grid.constraint = GridLayoutGroup.Constraint.FixedColumnCount;
-            grid.constraintCount = 3; // tables: one row per model, one card per colour
+            grid.constraintCount = 3;
             content.gameObject.AddComponent<ContentSizeFitter>().verticalFit = ContentSizeFitter.FitMode.PreferredSize;
             var scroll = viewport.gameObject.AddComponent<ScrollRect>();
             scroll.content = content;
@@ -787,17 +825,23 @@ namespace Trainoro
             scroll.viewport = viewport;
             scroll.movementType = ScrollRect.MovementType.Clamped;
 
-            // ROOM-003: room items that may stand on the hall floor (the room furniture list of the hall's definition).
+            // BUILD-010: one catalogue (the hall's equipment and the room furniture), each item once: a family of looks
+            // (Separator / Court barrier…) is one card.
             var shopItems = new List<EquipmentDefinition>(_catalog.items);
             var roomRules = _hall.State.Definition.rooms;
-            // DR-045: every room item is sold here; those that may stand on the hall floor can go there too.
             if (roomRules != null && roomRules.furniture != null) foreach (var d in roomRules.furniture) if (d != null && !shopItems.Contains(d)) shopItems.Add(d);
+            shopItems.RemoveAll(d => d == null);
+            var carded = new HashSet<EquipmentDefinition>();
             foreach (var d in shopItems)
             {
-                if (d == null) continue;
-                if (d.IsColorable)
-                    for (int i = 0; i < d.colorOptions.Count; i++) _cards.Add(BuildCard(content, d, i));
-                else _cards.Add(BuildCard(content, d, -1));
+                if (carded.Contains(d)) continue;
+                var card = new Card { family = ShopCatalog.FamilyOf(d.id) };
+                if (card.family != null)
+                    foreach (var id in card.family.ids) { var x = shopItems.Find(i => i.id == id); if (x != null) card.looks.Add(x); }
+                if (card.looks.Count == 0) card.looks.Add(d);
+                foreach (var x in card.looks) carded.Add(x);
+                BuildCard(content, card);
+                _cards.Add(card);
             }
             // ROOM-008: ready-made rooms with a purpose (the empty ones are in ROOMS → Walls).
             if (roomRules != null)
@@ -838,41 +882,87 @@ namespace Trainoro
             return (t, go, group, price, stats, lockText);
         }
 
-        Card BuildCard(Transform parent, EquipmentDefinition d, int colorIndex)
+        void BuildCard(Transform parent, Card card)
         {
-            string suffix = colorIndex >= 0 ? "_" + d.ColorName(colorIndex).ToLowerInvariant() : "";
-            var bg = Img($"Card_{d.id}{suffix}", parent, CardBg);
+            var d = card.looks[0];
+            var bg = Img($"Card_{d.id}", parent, CardBg);
             var go = bg.gameObject;
             var button = go.AddComponent<Button>();
             button.targetGraphic = bg;
-            var captured = d;
-            button.onClick.AddListener(() => PickCard(captured, colorIndex));
+            button.onClick.AddListener(() => PickCard(card.def, card.colorIndex));
             var group = go.AddComponent<CanvasGroup>();
             var v = go.AddComponent<VerticalLayoutGroup>();
-            v.padding = new RectOffset(14, 14, 14, 14);
-            v.spacing = 6;
+            v.padding = new RectOffset(14, 14, 12, 12);
+            v.spacing = 5;
             v.childControlWidth = v.childControlHeight = true;
             v.childForceExpandWidth = true; v.childForceExpandHeight = false;
 
             var iconBg = Img("IconBg", go.transform, new Color(0.26f, 0.29f, 0.36f));
-            iconBg.gameObject.AddComponent<LayoutElement>().preferredHeight = 200;
+            iconBg.gameObject.AddComponent<LayoutElement>().preferredHeight = 170;
             iconBg.raycastTarget = false;
             var icon = Img("Icon", iconBg.transform, Color.white);
             var irt = icon.rectTransform;
             irt.anchorMin = Vector2.zero; irt.anchorMax = Vector2.one; irt.offsetMin = new Vector2(6, 6); irt.offsetMax = new Vector2(-6, -6);
             icon.preserveAspect = true;
             icon.raycastTarget = false;
-            var sprite = d.IconFor(Mathf.Max(0, colorIndex));
-            if (sprite != null) icon.sprite = sprite;
-            else icon.color = new Color(1, 1, 1, 0.08f);
 
             var name = Txt("Name", go.transform, 26, TextAnchor.MiddleLeft, FontStyle.Bold, Color.white);
-            name.text = colorIndex >= 0 ? $"{d.displayName}  <color=#{Hex(Muted)}>{d.ColorName(colorIndex)}</color>" : d.displayName;
+            // Looks and colours: small buttons inside the card (a tap on the rest of the card buys).
+            int maxColours = 0;
+            foreach (var x in card.looks) if (x.IsColorable) maxColours = Mathf.Max(maxColours, x.colorOptions.Count);
+            if (card.looks.Count > 1 || maxColours > 0)
+            {
+                var row = Row("Options", go.transform, 8);
+                Size(row.gameObject, 440, 44);
+                if (card.looks.Count > 1)
+                {
+                    var lb = Btn("Look", row.transform, "", 18, ButtonDark, () => { card.look = (card.look + 1) % card.looks.Count; RefreshCards(); }, out var lookLabel);
+                    Size(lb.gameObject, 250, 44);
+                    card.lookButton = lb.gameObject;
+                    card.lookLabel = lookLabel;
+                }
+                for (int i = 0; i < maxColours; i++)
+                {
+                    int index = i;
+                    var sw = Btn($"Colour_{i}", row.transform, "", 12, Color.grey, () => { card.colour = index; RefreshCards(); }, out _);
+                    Size(sw.gameObject, 40, 40);
+                    var o = sw.gameObject.AddComponent<Outline>();
+                    o.effectColor = Color.white;
+                    o.effectDistance = new Vector2(3, -3);
+                    card.swatches.Add(sw.GetComponent<Image>());
+                }
+            }
             var price = Txt("Price", go.transform, 28, TextAnchor.MiddleLeft, FontStyle.Bold, Gold);
             var stats = Txt("Stats", go.transform, 18, TextAnchor.UpperLeft, FontStyle.Normal, Muted);
             var lockText = Txt("Lock", go.transform, 18, TextAnchor.UpperLeft, FontStyle.Bold, Negative);
             foreach (var t in new[] { name, price, stats, lockText }) t.raycastTarget = false;
-            return new Card { def = d, colorIndex = colorIndex, go = go, group = group, price = price, stats = stats, lockText = lockText };
+            card.go = go; card.group = group; card.icon = icon; card.name = name;
+            card.price = price; card.stats = stats; card.lockText = lockText;
+            ShowCard(card);
+        }
+
+        /// <summary>BUILD-010: the card's picture, name, look and colour swatches for its chosen look and colour.</summary>
+        static void ShowCard(Card c)
+        {
+            var d = c.def;
+            int colour = Mathf.Max(0, c.colorIndex);
+            var sprite = d.IconFor(colour);
+            c.icon.sprite = sprite;
+            c.icon.color = sprite != null ? Color.white : new Color(1, 1, 1, 0.08f);
+            string title = c.family != null ? c.family.title : d.displayName;
+            c.name.text = c.colorIndex >= 0 ? $"{title}  <color=#{Hex(Muted)}>{d.ColorName(colour)}</color>" : title;
+            if (c.lookLabel != null) c.lookLabel.text = $"Look: {ShopCatalog.LookOf(d.id) ?? d.displayName}  →";
+            for (int i = 0; i < c.swatches.Count; i++)
+            {
+                bool has = d.IsColorable && i < d.colorOptions.Count;
+                c.swatches[i].gameObject.SetActive(has);
+                if (!has) continue;
+                var mat = d.colorOptions[i];
+                var col = mat != null && mat.HasProperty("_BaseColor") ? mat.GetColor("_BaseColor") : Color.grey;
+                col.a = 1f;
+                c.swatches[i].color = col;
+                c.swatches[i].GetComponent<Outline>().enabled = i == colour;
+            }
         }
 
         void BuildSwatches(Transform parent, List<Image> into, System.Action<int> onPick, float size)

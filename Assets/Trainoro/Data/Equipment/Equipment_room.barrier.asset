@@ -16,7 +16,7 @@ MonoBehaviour:
   displayName: Court barrier
   description: 'A 2 m surround panel: a tournament hall needs at least 4 round its
     court.'
-  category: 4
+  category: 2
   price: 120
   sellRefund: 0.5
   footprint: {x: 4, y: 1}

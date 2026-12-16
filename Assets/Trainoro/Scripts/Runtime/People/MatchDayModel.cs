@@ -18,7 +18,7 @@ namespace Trainoro
         /// <summary>Game days before the match day on which the spectators arrive.</summary>
         public const float ArriveDays = 1f;
         /// <summary>Game days the match is played over, from the start of the match day.</summary>
-        public const int PlayDays = 3;
+        public const int PlayDays = 5; // DR-062: was 3 (longer games; a 7-day round leaves room for arrive 1 + play 5 + leave ½)
         /// <summary>Game days after the play in which everyone walks out.</summary>
         public const float LeaveDays = 0.5f;
         /// <summary>The last game ends at this share of the play, so its cheer comes before people stand up.</summary>
@@ -118,8 +118,17 @@ namespace Trainoro
             return false;
         }
 
-        /// <summary>Game <paramref name="k"/> (0-based) is home player k / 3 against away player k % 3 (the League's order).</summary>
-        public static (int home, int away) Pairing(int k, int teamSize = 3) => (k / Math.Max(1, teamSize), k % Math.Max(1, teamSize));
+        /// <summary>
+        /// DR-062: the usual 3-player team order A-X, B-Y, C-Z, B-X, A-Z, C-Y, B-Z, C-X, A-Y (both players change every
+        /// game). Shown players only: the simulated games don't depend on it. Other team sizes: home k / n v away k % n.
+        /// </summary>
+        public static (int home, int away) Pairing(int k, int teamSize = 3)
+        {
+            if (teamSize == 3 && k >= 0) return TeamOrder[k % TeamOrder.Length];
+            return (k / Math.Max(1, teamSize), k % Math.Max(1, teamSize));
+        }
+
+        static readonly (int home, int away)[] TeamOrder = { (0, 0), (1, 1), (2, 2), (1, 0), (0, 2), (2, 1), (1, 2), (2, 0), (0, 1) };
 
         /// <summary>
         /// MATCH-001 live scoreboard: the big line (clubs and games score) and the small line (what is on now) for the

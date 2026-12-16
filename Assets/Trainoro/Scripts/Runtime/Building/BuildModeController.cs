@@ -177,7 +177,18 @@ namespace Trainoro
             StateChanged?.Invoke();
         }
 
-        void FitOn(PlacedItem table)
+        /// <summary>BUILD-010: the table under the pointer: on the hall floor, or in a room (<paramref name="room"/> set).</summary>
+        PlacedItem PickTable(Ray ray, out Room room)
+        {
+            room = null;
+            var hall = PickItem(ray);
+            if (hall != null && hall.Definition.isTable) return hall;
+            var inRoom = RoomsUI.ItemOnRay(_hall, ray, out var r);
+            if (inRoom != null && inRoom.Definition.isTable) { room = r; return inRoom; }
+            return null;
+        }
+
+        void FitOn(PlacedItem table, Room room)
         {
             var addon = FitDefinition;
             if (table == null || !table.Definition.isTable)
@@ -186,7 +197,7 @@ namespace Trainoro
                 Notice?.Invoke($"Tap a table to fit the {addon.displayName.ToLowerInvariant()}");
                 return;
             }
-            if (!Facility.TryBuyAddon(table.Id, addon, _sim.Ledger, out string reason))
+            if (!Facility.TryBuyAddon(table.Id, addon, _sim.Ledger, out string reason, room != null ? room.Id : 0))
             {
                 ClubAudio.Ui(Sfx.UiError);
                 Notice?.Invoke(reason);
@@ -203,18 +214,31 @@ namespace Trainoro
         /// <summary>Mouse: shows the add-on on the table under the pointer (green: can fit, red: can't).</summary>
         void UpdateFitGhost(Ray ray, bool overUi)
         {
-            var table = overUi ? null : PickItem(ray);
-            if (table != null && !table.Definition.isTable) table = null;
+            Room room = null;
+            var table = overUi ? null : PickTable(ray, out room);
             EnsureFitGhost();
             var g = _ghosts[0];
             if (table == null) { ShowGhost(g, false); InvalidReason = null; return; }
-            var view = _hall.GetItemView(table.Id);
-            if (view == null) { ShowGhost(g, false); return; }
+            Vector3 at; Quaternion turn;
+            if (room == null)
+            {
+                var view = _hall.GetItemView(table.Id);
+                if (view == null) { ShowGhost(g, false); return; }
+                at = view.transform.position; turn = view.transform.rotation;
+            }
+            else
+            {
+                // BUILD-010: a table in a room (merged into the room's meshes): its centre and turn from the room grid.
+                var rooms = _hall.GetComponent<RoomsView>();
+                if (rooms == null) { ShowGhost(g, false); return; }
+                at = _hall.transform.TransformPoint(rooms.RoomItemCentre(room, table.X, table.Y, table.Definition.FootprintFor(table.Rotation)));
+                turn = _hall.transform.rotation * Quaternion.Euler(0f, table.Rotation * 90f, 0f);
+            }
             ShowGhost(g, true);
             g.plate.SetActive(false);
             var (pos, yaw) = TrainingHallView.AddonPose(table.Definition, FitDefinition.addonSlot);
-            g.root.transform.SetPositionAndRotation(view.transform.TransformPoint(pos), view.transform.rotation * Quaternion.Euler(0f, yaw, 0f));
-            bool ok = Facility.CanBuyAddon(table.Id, FitDefinition, _sim.Ledger, out string reason);
+            g.root.transform.SetPositionAndRotation(at + turn * pos, turn * Quaternion.Euler(0f, yaw, 0f));
+            bool ok = Facility.CanBuyAddon(table.Id, FitDefinition, _sim.Ledger, out string reason, room != null ? room.Id : 0);
             InvalidReason = ok ? null : reason;
             SetGhostState(g, ok ? 3 : 0);
         }
@@ -381,7 +405,7 @@ namespace Trainoro
                 else if (_fitPress && !ptr.isDown)
                 {
                     _fitPress = false;
-                    if ((ptr.position - _fitPressPos).magnitude <= PointerInput.DragThreshold) FitOn(PickItem(ray));
+                    if ((ptr.position - _fitPressPos).magnitude <= PointerInput.DragThreshold) { var t = PickTable(ray, out var room); FitOn(t, room); }
                 }
                 return;
             }

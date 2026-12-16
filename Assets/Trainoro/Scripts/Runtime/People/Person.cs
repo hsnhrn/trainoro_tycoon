@@ -729,6 +729,7 @@ namespace Trainoro
             _speedFactor = Mathf.Max(0f, factor); // errands keep their clock while sitting (agent off)
             if (!_agent.enabled) return;
             _agent.speed = _baseSpeed * Mathf.Max(0.01f, factor);
+            _agent.acceleration = 6f * Mathf.Max(1f, factor); // DR-062: faster walkers start and stop as briskly (same as before at 1×)
             bool paused = factor <= 0f;
             if ((Current == State.Walking || Current == State.Leaving) && EnsureOnNavMesh()) _agent.isStopped = paused;
         }

@@ -17,7 +17,7 @@ namespace Trainoro
         [Tooltip("At most this many spectators are drawn (mobile budget; the simulation still counts every ticket).")]
         public int maxSpectatorsShown = 30;
         [Tooltip("MATCH-004: match players move this many times walking speed (× game speed) between bench and table.")]
-        [SerializeField, Min(0.5f)] float matchPlayerHurry = 2f;
+        [SerializeField, Min(0.5f)] float matchPlayerHurry = 1.2f;
         [Tooltip("Share of the seated crowd that claps after a point / cheers after a home game.")]
         [Range(0f, 1f)] public float clapShare = 0.35f, cheerShare = 0.6f;
 
@@ -33,6 +33,8 @@ namespace Trainoro
             public Vector3 seat, approach, facing;
             public float lift;
             public Person taken;
+            /// <summary>MATCH-004: a stand seat kept for match players waiting for their game (spectators don't take it).</summary>
+            public bool forPlayers;
         }
 
         readonly List<MatchSeat> _standSeats = new List<MatchSeat>(), _teamSeats = new List<MatchSeat>();
@@ -163,7 +165,7 @@ namespace Trainoro
         void UpdateMatchDay(float speed)
         {
             foreach (var p in _crowdPool) if (p.Current != Person.State.Pooled) p.SetSpeedFactor(speed);
-            // MATCH-004: players jog between the bench and the table and keep up with the game speed (games last seconds).
+            // MATCH-004: players walk a little briskly between their seat and the table and keep up with the game speed.
             float hurry = speed <= 0f ? 0f : matchPlayerHurry * Mathf.Max(1f, _clock != null ? _clock.Speed : 1f);
             if (_matchPair != null) { if (Alive(_matchPair.a)) _matchPair.a.SetSpeedFactor(hurry); if (Alive(_matchPair.b)) _matchPair.b.SetSpeedFactor(hurry); }
             foreach (var p in _benchPlayers) if (Alive(p)) p.SetSpeedFactor(hurry);
@@ -211,13 +213,13 @@ namespace Trainoro
             {
                 _tourResult = tres;
                 int days = Mathf.Max(1, _sim.League.Settings.hostedTournamentDays);
-                if (tres.Spectators > 0) _showTarget = MatchDayModel.Shown(tres.Spectators / days, _standSeats.Count, maxSpectatorsShown);
+                if (tres.Spectators > 0) _showTarget = MatchDayModel.Shown(tres.Spectators / days, SpectatorSeats, maxSpectatorsShown);
             }
             if (!tour && res != null && _showResult == null)
             {
                 _showResult = res;
                 _showOrder = MatchDayModel.Order(res);
-                if (res.Spectators > 0) _showTarget = MatchDayModel.Shown(res.Spectators, _standSeats.Count, maxSpectatorsShown);
+                if (res.Spectators > 0) _showTarget = MatchDayModel.Shown(res.Spectators, SpectatorSeats, maxSpectatorsShown);
             }
 
             // Spectators: walk in over the arrival day; anyone still to come once play starts is simply there.
@@ -265,9 +267,10 @@ namespace Trainoro
             _nextArrive = 0f;
             _namedGame = -1;
             _boardKey = -2;
-            _showTarget = MatchDayModel.Shown(_sim.League.Spectators(_sim.Club, 1f), _standSeats.Count, maxSpectatorsShown);
-            if (_debugDay == day && !tour) _showTarget = MatchDayModel.Shown(_debugResult.Spectators, _standSeats.Count, maxSpectatorsShown);
-            if (tour) _showTarget = MatchDayModel.Shown(_sim.League.Spectators(_sim.Club, _sim.League.Settings.hostedTournamentCrowd), _standSeats.Count, maxSpectatorsShown);
+            ReservePlayerSeats();
+            _showTarget = MatchDayModel.Shown(_sim.League.Spectators(_sim.Club, 1f), SpectatorSeats, maxSpectatorsShown);
+            if (_debugDay == day && !tour) _showTarget = MatchDayModel.Shown(_debugResult.Spectators, SpectatorSeats, maxSpectatorsShown);
+            if (tour) _showTarget = MatchDayModel.Shown(_sim.League.Spectators(_sim.Club, _sim.League.Settings.hostedTournamentCrowd), SpectatorSeats, maxSpectatorsShown);
             SpawnMatchPlayers();
         }
 
@@ -327,7 +330,14 @@ namespace Trainoro
         /// <summary>Where an off-table player goes: a free team-bench seat, else a place standing beside the bench (or the court).</summary>
         Vector3 OffTableSpot(Person p, bool peek)
         {
-            foreach (var s in _teamSeats) if (s.taken == null || s.taken == p) { if (!peek) s.taken = p; return s.approach; }
+            // DR-062: each team sits in its own place: our players on the team bench, visitors in the stand seats kept for them.
+            bool standFirst = p.IsVisitor;
+            for (int pass = 0; pass < 2; pass++)
+            {
+                bool stand = (pass == 0) == standFirst;
+                foreach (var s in stand ? _standSeats : _teamSeats)
+                    if ((!stand || s.forPlayers) && (s.taken == null || s.taken == p)) { if (!peek) s.taken = p; return s.approach; }
+            }
             int slot = System.Array.IndexOf(_waitSlots, p);
             if (slot < 0) { slot = System.Array.IndexOf(_waitSlots, null); if (slot < 0) slot = 0; }
             if (!peek) _waitSlots[slot] = p;
@@ -355,6 +365,24 @@ namespace Trainoro
             return Snap(basePos + right * (0.65f * (k - 3.5f)));
         }
 
+        /// <summary>MATCH-004: every waiting match player gets a seat: up to this many sit while two play.</summary>
+        const int WaitingPlayers = 6;
+
+        /// <summary>Stand seats spectators may take (the rest are kept for waiting players).</summary>
+        int SpectatorSeats { get { int n = 0; foreach (var s in _standSeats) if (!s.forPlayers) n++; return n; } }
+
+        /// <summary>MATCH-004 / DR-062: keeps the stand seats nearest the court for the visiting players (and any the team bench can't seat).</summary>
+        void ReservePlayerSeats()
+        {
+            foreach (var s in _standSeats) s.forPlayers = false;
+            int need = Mathf.Max(0, WaitingPlayers - _teamSeats.Count);
+            if (need == 0 || _standSeats.Count == 0) return;
+            var near = _matchSlot != null ? _matchSlot.centre : _teamSeats.Count > 0 ? _teamSeats[0].seat : _standCentre; // the front seats by the court
+            var order = new List<MatchSeat>(_standSeats);
+            order.Sort((x, y) => (x.seat - near).sqrMagnitude.CompareTo((y.seat - near).sqrMagnitude));
+            for (int i = 0; i < Mathf.Min(need, order.Count - 1); i++) order[i].forPlayers = true;
+        }
+
         /// <summary>Sends <paramref name="p"/> to the bench (or a waiting place) and sits / stands them there.</summary>
         void SendOff(Person p)
         {
@@ -365,6 +393,7 @@ namespace Trainoro
             p.WalkTo(target, x =>
             {
                 foreach (var s in _teamSeats) if (s.taken == x) { x.Sit(s.seat, s.facing, s.lift); return; }
+                foreach (var s in _standSeats) if (s.taken == x) { x.Sit(s.seat, s.facing, s.lift); return; }
                 if (_matchSlot != null) x.StandFacing(_matchSlot.centre);
             });
         }
@@ -374,6 +403,8 @@ namespace Trainoro
         {
             foreach (var s in _teamSeats)
                 if (s.taken == p) { if (p.Current == Person.State.Sitting) p.Sit(s.approach, s.facing); s.taken = null; }
+            foreach (var s in _standSeats)
+                if (s.taken == p && s.forPlayers) { if (p.Current == Person.State.Sitting) p.Sit(s.approach, s.facing); s.taken = null; }
             for (int i = 0; i < _waitSlots.Length; i++) if (_waitSlots[i] == p) _waitSlots[i] = null;
             p.StandUp();
         }
@@ -414,7 +445,7 @@ namespace Trainoro
         bool AddSpectator(bool seated)
         {
             MatchSeat seat = null; int free = 0;
-            foreach (var s in _standSeats) if (s.taken == null && Random.Range(0, ++free) == 0) seat = s; // a random free seat
+            foreach (var s in _standSeats) if (s.taken == null && !s.forPlayers && Random.Range(0, ++free) == 0) seat = s; // a random free seat
             if (seat == null) return false;
             var p = CrowdPerson(); if (p == null) return false;
             p.Spawn(seated ? seat.approach : WayIn(seat.approach), true, visitorShirt);
@@ -521,13 +552,6 @@ namespace Trainoro
             else if (i < _homeNames.Length) _matchPair.a.DisplayName = _homeNames[i];
             if (_awayPeople != null && j < _awayPeople.Length && Alive(_awayPeople[j])) PutAtTable(false, _awayPeople[j]);
             else if (j < _awayNames.Length) _matchPair.b.DisplayName = _awayNames[j];
-            // The next game's players get ready beside the table (games are seconds long).
-            if (_showResult != null && k + 1 < _showOrder.Length && _homePeople != null && _awayPeople != null)
-            {
-                var (ni, nj) = MatchDayModel.Pairing(k + 1);
-                if (ni < _homePeople.Length) StageNext(true, _homePeople[ni]);
-                if (nj < _awayPeople.Length) StageNext(false, _awayPeople[nj]);
-            }
         }
 
         string ClubName(int id) => id == League.Us ? _sim.Club.Name : _sim.League.Rival(id)?.Name ?? "Guest";
@@ -548,16 +572,6 @@ namespace Trainoro
             if (pa != null) PutAtTable(true, pa, knockedOut); else if (_matchPair.a != null) { _matchPair.a.DisplayName = m.NameA; _matchPair.a.SetShirt(Shirt(m.ClubA)); }
             if (pb != null) PutAtTable(false, pb, knockedOut); else if (_matchPair.b != null) { _matchPair.b.DisplayName = m.NameB; _matchPair.b.SetShirt(Shirt(m.ClubB)); }
             foreach (var x in _benchPlayers.ToArray()) if (knockedOut(x)) { _benchPlayers.Remove(x); WalkOut(x, _teamSeats); }
-            // The next round's featured players get ready beside the table.
-            var next = MatchDayModel.Featured(_tourResult, k + 1);
-            if (next != null)
-            {
-                var na = TourPlayer(next.NameA, next.ClubA, NextUpSpot(true), stage: true);
-                var nb = TourPlayer(next.NameB, next.ClubB, NextUpSpot(false), stage: true);
-                KeepEnds(ref na, ref nb);
-                StageNext(true, na);
-                StageNext(false, nb);
-            }
         }
 
         Material Shirt(int clubId) => clubId == League.Us ? _squadShirt : visitorShirt;
@@ -581,26 +595,6 @@ namespace Trainoro
         {
             if (_matchPair == null) return;
             if ((a != null && a == _matchPair.b) || (b != null && b == _matchPair.a)) { var t = a; a = b; b = t; }
-        }
-
-        /// <summary>MATCH-004: the place beside the table's end <paramref name="sideA"/> where the next game's player waits.</summary>
-        Vector3 NextUpSpot(bool sideA)
-        {
-            var spot = sideA ? _matchSlot.spotA : _matchSlot.spotB;
-            var along = _matchSlot.spotB - _matchSlot.spotA; along.y = 0f; along.Normalize();
-            var side = Vector3.Cross(Vector3.up, along);
-            if (_teamSeats.Count > 0 && Vector3.Dot(_teamSeats[0].approach - _matchSlot.centre, side) < 0f) side = -side; // the bench side
-            return Snap(spot + side * 1.4f + (sideA ? along : -along) * 0.3f);
-        }
-
-        /// <summary>MATCH-004: <paramref name="p"/> plays next at end A (or B): leaves the bench and stands ready beside it.</summary>
-        void StageNext(bool sideA, Person p)
-        {
-            if (!Alive(p) || _matchPair == null || p == _matchPair.a || p == _matchPair.b) return;
-            Rise(p);
-            p.Owner = _crowdTag;
-            if (!_benchPlayers.Contains(p)) _benchPlayers.Add(p);
-            p.WalkTo(NextUpSpot(sideA), x => x.StandFacing(_matchSlot.centre));
         }
 
         /// <summary>MATCH-003: round <paramref name="k"/> is over: a cheer when our player won its featured game, applause otherwise.</summary>

@@ -20,10 +20,12 @@ namespace Trainoro.Tests
             Assert.AreEqual(MatchShowPhase.Arriving, MatchDayModel.Phase(19.0f, 20));
             Assert.AreEqual(MatchShowPhase.Arriving, MatchDayModel.Phase(19.99f, 20));
             Assert.AreEqual(MatchShowPhase.Playing, MatchDayModel.Phase(20.0f, 20));
-            Assert.AreEqual(MatchShowPhase.Playing, MatchDayModel.Phase(22.99f, 20));
-            Assert.AreEqual(MatchShowPhase.Leaving, MatchDayModel.Phase(23.2f, 20));
-            Assert.AreEqual(MatchShowPhase.None, MatchDayModel.Phase(23.5f, 20));
-            Assert.AreEqual(23, MatchDayModel.ResultDay(20), "the toast comes the day after the play");
+            Assert.AreEqual(MatchShowPhase.Playing, MatchDayModel.Phase(24.99f, 20));
+            Assert.AreEqual(MatchShowPhase.Leaving, MatchDayModel.Phase(25.2f, 20));
+            Assert.AreEqual(MatchShowPhase.None, MatchDayModel.Phase(25.5f, 20));
+            Assert.AreEqual(25, MatchDayModel.ResultDay(20), "the toast comes the day after the play");
+            // DR-062: a show (arrive, play, leave) ends before the next round's crowd arrives.
+            Assert.LessOrEqual(MatchDayModel.PlayDays + MatchDayModel.LeaveDays, new LeagueSettings().matchEveryDays - MatchDayModel.ArriveDays);
         }
 
         [Test]
@@ -32,7 +34,7 @@ namespace Trainoro.Tests
             Assert.AreEqual(0, MatchDayModel.GamesShown(19.5f, 20, 8));
             Assert.AreEqual(0, MatchDayModel.GamesShown(20.0f, 20, 8));
             int last = 0;
-            for (float t = 20f; t < 23f; t += 0.05f)
+            for (float t = 20f; t < 20f + MatchDayModel.PlayDays; t += 0.05f)
             {
                 int n = MatchDayModel.GamesShown(t, 20, 8);
                 Assert.GreaterOrEqual(n, last, "never goes back");
@@ -73,12 +75,23 @@ namespace Trainoro.Tests
             b = MatchDayModel.Board(MatchShowPhase.Playing, "Us", "Them", "HAHHAHH", 0, home, away);
             Assert.AreEqual("Us  0 – 0  Them", b.top); Assert.AreEqual("Game 1 · Ann v Xi", b.bottom);
             b = MatchDayModel.Board(MatchShowPhase.Playing, "Us", "Them", "HAHHAHH", 4, home, away);
-            Assert.AreEqual("Us  3 – 1  Them", b.top); Assert.AreEqual("Game 5 · Bo v Yu", b.bottom, "game 5 = home 2 v away 2");
+            Assert.AreEqual("Us  3 – 1  Them", b.top); Assert.AreEqual("Game 5 · Ann v Zo", b.bottom, "game 5 = A v Z");
             b = MatchDayModel.Board(MatchShowPhase.Playing, "Us", "Them", "HAHHAHH", 7, home, away);
             Assert.AreEqual("Us  5 – 2  Them", b.top); Assert.AreEqual("FINAL · WIN", b.bottom);
             b = MatchDayModel.Board(MatchShowPhase.Playing, "Us", "Them", "AAHAA", 5, home, away);
             Assert.AreEqual("FINAL · LOSS", b.bottom);
-            Assert.AreEqual((2, 1), MatchDayModel.Pairing(7));
+            Assert.AreEqual((2, 0), MatchDayModel.Pairing(7), "game 8 = C v X");
+            // DR-062: both players change after every game, and each pairing comes once.
+            var seen = new HashSet<(int, int)>();
+            for (int k = 0; k < 9; k++)
+            {
+                Assert.IsTrue(seen.Add(MatchDayModel.Pairing(k)), "each pairing once");
+                if (k > 0)
+                {
+                    Assert.AreNotEqual(MatchDayModel.Pairing(k - 1).home, MatchDayModel.Pairing(k).home, "home player changes");
+                    Assert.AreNotEqual(MatchDayModel.Pairing(k - 1).away, MatchDayModel.Pairing(k).away, "away player changes");
+                }
+            }
         }
 
         [Test]

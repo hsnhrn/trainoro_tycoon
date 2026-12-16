@@ -35,7 +35,7 @@ namespace Trainoro
         public bool ShopBought { get; set; }
 
         /// <summary>Starts placing <paramref name="def"/> bought in the shop; <paramref name="roomId"/> (if any) gets it first.</summary>
-        public void BeginShopPlace(TrainingHallView view, EquipmentDefinition def, int roomId)
+        public void BeginShopPlace(TrainingHallView view, EquipmentDefinition def, int roomId, int colour = 0)
         {
             if (IsOpen) Close();
             _hall = view;
@@ -54,6 +54,7 @@ namespace Trainoro
             _selected = roomId != 0 ? _hall.State.FindRoom(roomId) : null;
             if (_selected != null && !_selected.IsBuilt) _selected = null;
             PickItem(def);
+            _pickColour = Mathf.Max(0, colour); // BUILD-010: a table's colour from the shop card
             bool given = _selected != null;
             // KI-087: an item that only goes in a room shows at once, in the nearest room it suits and fits (it used to stay
             // hidden until the pointer found a room).
@@ -246,16 +247,20 @@ namespace Trainoro
             var p = _pick;
             if (!ShopPlacing || p == null) return "";
             bool touch = PointerInput.TouchMode;
-            string head = $"<b>{p.displayName}</b> · <color=#{Hex(Gold)}>${p.price:N0}</color>{UnitsText(p)}";
+            string colour = p.IsColorable ? $" ({p.ColorName(_pickColour)})" : "";
+            string head = $"<b>{p.displayName}{colour}</b> · <color=#{Hex(Gold)}>${p.PriceFor(_pickColour):N0}</color>{UnitsText(p)}";
+            if (LineShown && LinePick)
+                return $"{head}\n<size=18>Line of {_lineCells.Count}: {_lineValid} fit (−${_lineValid * p.PriceFor(_pickColour):N0}) · let go to place</size>";
             string stop = touch ? (ShopBought ? "Done finishes" : "Cancel stops") : "right click / Esc stops";
             if (_selected == null || !_hasItemSpot)
-                return $"{head}\n<size=18>{(touch ? "Drag a finger" : "Point")} into a room{(_shopHallFloor ? " or onto the hall floor" : " (it only goes in a room)")} to place it · {stop}</size>";
+                return $"{head}\n<size=18>{(touch ? "Drag a finger" : "Point")} into a room{(_shopHallFloor ? " or onto the hall floor" : " (it hangs on a room's wall)")} to place it{(LinePick || p.category == EquipmentCategory.Separator ? " · drag to lay a line" : "")} · {stop}</size>";
             var layout = LayoutFor(_selected);
             string title = layout.Title(_selected);
             bool suits = Suits(_hall.State.RoomRules, _selected.Purpose, p);
             string where = $" → into <b>{title}</b>{(suits ? $"  <color=#{Hex(Positive)}>for this {title}</color>" : "")}";
             bool ok = EvaluateItem(out string why);
             string how = touch ? "Drag to adjust · Rotate · Place" : $"Click to place · R rotates · {stop}";
+            if (LinePick) how += " · press and drag to lay a line";
             if (ok && layout.CoversDoor(_selected, p, _itemX, _itemY, _rot))
                 how = $"<color=#{Hex(Negative)}>Blocks a door: rooms behind it can't be reached</color> · " + how;
             return head + where + (ok ? $"\n<size=18>{how}</size>" : $"\n<color=#{Hex(Negative)}>{why}</color>");
