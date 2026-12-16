@@ -34,7 +34,7 @@ namespace Trainoro
         // Person card (HAP-005)
         GameObject _card;
         Image _cardFace;
-        TMP_Text _cardTitle, _cardReason, _cardEffect, _cardFixLabel;
+        TMP_Text _cardTitle, _cardReason, _cardEffect, _cardFixLabel, _cardTraining;
         Button _cardFix;
         Person _cardPerson;
         MoodFix _cardFixKind;
@@ -415,10 +415,17 @@ namespace Trainoro
             _cardTitle = Txt("Title", col, 16, TextAnchor.UpperLeft, FontStyle.Bold, Muted);
             _cardReason = Txt("Reason", col, 21, TextAnchor.UpperLeft, FontStyle.Bold, Color.white);
             _cardEffect = Txt("Effect", col, 15, TextAnchor.UpperLeft, FontStyle.Italic, Muted);
+            // TECH-003: what they are training, how their strokes go, and what the coach is working on.
+            _cardTraining = Txt("Training", col, 18, TextAnchor.UpperLeft, FontStyle.Normal, Color.white);
 
             _cardFix = Btn("Fix", rt, "Fix", 17, ButtonBlue, OnCardFix, out _cardFixLabel);
             var le = _cardFix.gameObject.AddComponent<LayoutElement>();
             le.preferredWidth = le.minWidth = 150; le.preferredHeight = 56;
+            // TECH-005: this person has a question for you.
+            _cardAsk = Btn("Answer", rt, "ANSWER ?", 18, Orange, OnCardAnswer, out _).gameObject;
+            var la = _cardAsk.AddComponent<LayoutElement>();
+            la.preferredWidth = la.minWidth = 150; la.preferredHeight = 56;
+            _cardAsk.SetActive(false);
             _card.SetActive(false);
         }
 
@@ -454,6 +461,11 @@ namespace Trainoro
             _cardReason.text = r.text ?? "…";
             _cardReason.color = r.mood == Mood.Unhappy ? Negative : r.mood == Mood.Neutral ? Warning : Positive;
             _cardEffect.text = EffectText(r);
+            bool asks = life != null && life.HasQuestion(p);
+            if (_cardAsk.activeSelf != asks) _cardAsk.SetActive(asks);
+            string training = life != null ? life.TrainingCard(p) : null;
+            _cardTraining.gameObject.SetActive(!string.IsNullOrEmpty(training));
+            if (training != null) _cardTraining.text = training;
             _cardFixKind = r.fix;
             _cardFix.gameObject.SetActive(r.fix != MoodFix.None);
             _cardFixLabel.text = FixLabel(r.fix);
@@ -495,6 +507,15 @@ namespace Trainoro
                 case MoodFix.Club: return "CLUB";
                 default: return "";
             }
+        }
+
+        GameObject _cardAsk;
+
+        void OnCardAnswer()
+        {
+            var p = _cardPerson;
+            HideCard();
+            if (life != null && p != null) life.AnswerQuestion(p);
         }
 
         void OnCardFix()

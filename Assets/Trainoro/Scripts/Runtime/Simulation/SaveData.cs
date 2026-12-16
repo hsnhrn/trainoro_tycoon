@@ -144,6 +144,10 @@ namespace Trainoro.Simulation
         public int signedDay;
         public float lastGain;
         public int contractEndDay;
+        /// <summary>TECH-003 (no version bump): false in older saves, so the player's habits are rolled once on load.</summary>
+        public bool faultsRolled;
+        public List<FaultState> faults = new List<FaultState>();
+        public List<string> recentDrills = new List<string>();
     }
 
     [Serializable]

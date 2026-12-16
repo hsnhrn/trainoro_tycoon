@@ -77,8 +77,8 @@ namespace Trainoro
         WalkModeController _walk;
         readonly System.Collections.Generic.List<GameObject> _orbitButtons = new System.Collections.Generic.List<GameObject>();
         Image _walkIcon, _runImage, _stickBase, _stickKnob;
-        GameObject _runButton, _talkButton, _fixButton, _coachButton, _callButton;
-        TMP_Text _talkLabel, _fixLabel, _coachLabel, _callLabel;
+        GameObject _runButton, _talkButton, _fixButton, _coachButton, _callButton, _checkButton;
+        TMP_Text _talkLabel, _fixLabel, _coachLabel, _callLabel, _checkLabel;
         Person _talkShown;
         TMP_Text _walkHint;
         float _walkHintUntil;
@@ -677,6 +677,7 @@ namespace Trainoro
             _fixButton = Action("Fix", ButtonBlue, () => { if (_walk != null) _walk.Fix(); }, out _fixLabel);
             _callButton = Action("Call staff", ButtonDark, () => { if (_walk != null) _walk.CallStaff(); }, out _callLabel); // MAINT-001
             _coachButton = Action("Coach", Positive * 0.8f + Color.black * 0.2f, () => { if (_walk != null) _walk.Coach(); }, out _coachLabel);
+            _checkButton = Action("Check", Orange, () => { if (_walk != null) _walk.Check(); }, out _checkLabel); // TECH-005
         }
 
         void RefreshWalkHud()
@@ -707,10 +708,17 @@ namespace Trainoro
             if (_coachButton != null && _coachButton.activeSelf != coachOn) _coachButton.SetActive(coachOn);
             if (busy == WalkModeController.Job.Coaching) _coachLabel.text = $"COACHING…  {_walk.JobProgress * 100f:0}%";
             else if (coachOn) _coachLabel.text = touch ? "COACH this game" : "COACH (C) this game";
-            if (target != null && target != _talkShown)
+            // TECH-005: a player showing a fault nearby: CHECK; someone with a question: TALK answers it.
+            var check = on && busy == WalkModeController.Job.None && !CoachingUI.IsOpen ? _walk.CheckTarget : null;
+            if (_checkButton != null && _checkButton.activeSelf != (check != null)) _checkButton.SetActive(check != null);
+            if (check != null) _checkLabel.text = (touch ? "CHECK" : "CHECK (X)") + (string.IsNullOrEmpty(check.DisplayName) ? "" : $"  ·  {check.DisplayName}");
+            if (target != null)
             {
+                var life = ClubLifeDirector.Instance;
+                bool asks = life != null && life.HasQuestion(target);
                 string name = string.IsNullOrEmpty(target.DisplayName) ? "" : $"  ·  {target.DisplayName}";
-                _talkLabel.text = (PointerInput.TouchMode ? "TALK" : "TALK (E)") + name;
+                string label = (asks ? (touch ? "ANSWER" : "ANSWER (E)") : (touch ? "TALK" : "TALK (E)")) + name;
+                if (_talkLabel.text != label) _talkLabel.text = label;
             }
             _talkShown = target;
             bool stick = on && _walk.StickHeld;

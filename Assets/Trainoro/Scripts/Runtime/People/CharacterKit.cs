@@ -115,6 +115,58 @@ namespace Trainoro
         /// <summary>MATCH-001: seated spectator reactions (clap loops; cheer once, back to sitting).</summary>
         public static readonly int Clap = Animator.StringToHash("Clap"), Cheer = Animator.StringToHash("Cheer");
 
+        /// <summary>
+        /// TECH-002: the animator state of each stroke kind. ANIM-005 states are named like the kind ("FhTopspin",
+        /// "BhPush"…); the first three use the existing clips. A missing state falls back (see Person.StateFor).
+        /// </summary>
+        public static int StrokeState(StrokeKind k) =>
+            k == StrokeKind.FhDrive ? Play : k == StrokeKind.BhDrive ? Backhand : k == StrokeKind.FhSmash ? Smash
+            : k == StrokeKind.Serve ? Serve : StrokeStates[(int)k];
+        static readonly int[] StrokeStates = MakeStrokeStates();
+        static int[] MakeStrokeStates()
+        {
+            var names = System.Enum.GetNames(typeof(StrokeKind));
+            var hashes = new int[names.Length];
+            for (int i = 0; i < names.Length; i++) hashes[i] = Animator.StringToHash(names[i]);
+            return hashes;
+        }
+        /// <summary>ANIM-005: the serves with their own clip (state "Serve_X" plays TT_Serve_X).</summary>
+        public static readonly string[] ServeClips =
+            { "Serve_ReversePendulum", "Serve_Tomahawk", "Serve_BhBackspin", "Serve_FastLong", "Serve_HighToss", "Serve_SideTopspin" };
+        static readonly int[] ServeHashes = System.Array.ConvertAll(ServeClips, Animator.StringToHash);
+        public static readonly int HighTossServe = Animator.StringToHash("Serve_HighToss");
+
+        /// <summary>The serve clip for an app serve id: its own clip, or the nearest one (backhand serves → the backhand
+        /// backspin serve, reverse tomahawk → tomahawk); everything else uses the pendulum serve.</summary>
+        public static int ServeState(string serveId)
+        {
+            switch (serveId)
+            {
+                case "srv_fh_reverse_pendulum": return ServeHashes[0];
+                case "srv_fh_tomahawk": case "srv_fh_reverse_tomahawk": return ServeHashes[1];
+                case "srv_bh_backspin": case "srv_bh_sidespin": case "srv_bh_reverse": case "srv_bh_fast_long": return ServeHashes[2];
+                case "srv_fh_fast_long": return ServeHashes[3];
+                case "srv_fh_high_toss": return ServeHashes[4];
+                case "srv_fh_pendulum_side_topspin": return ServeHashes[5];
+                default: return Serve;
+            }
+        }
+
+        public static bool IsServeState(int state)
+        {
+            if (state == Serve) return true;
+            foreach (var h in ServeHashes) if (h == state) return true;
+            return false;
+        }
+
+        /// <summary>Every rally stroke state (not the serve or ready).</summary>
+        public static bool IsStrokeState(int state)
+        {
+            if (state == Play || state == Backhand || state == Smash) return true;
+            foreach (var h in StrokeStates) if (h == state && h != StrokeStates[(int)StrokeKind.Serve]) return true;
+            return false;
+        }
+
         /// <summary>Walk_Loop covers about this many metres per second at speed 1 (tuned by eye against foot sliding).</summary>
         public float walkClipSpeed = 1.3f;
         /// <summary>Normalized time of ball contact in TT_Rally_Forehand (frame ~21 of 40).</summary>

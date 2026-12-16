@@ -140,5 +140,8 @@ namespace Trainoro.Simulation
 
         [Header("League, rival clubs, tournaments (SYS-004)")]
         public LeagueSettings league = new LeagueSettings();
+
+        [Header("Training variety, faults and coaching (TECH-002…006)")]
+        public TechniqueSettings technique = new TechniqueSettings();
     }
 }

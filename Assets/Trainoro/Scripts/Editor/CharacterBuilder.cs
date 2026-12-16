@@ -548,7 +548,12 @@ namespace Trainoro.EditorTools
         static readonly string[] OwnClips = { "TT_Locker_Use", "TT_Bench_ChangeShoes",
             "TT_Rally_Backhand", "TT_Rally_Smash", "TT_Serve", "TT_Ready_Idle", "TT_Rally_Drive", // ANIM-002, ANIM-004
             "TT_Gym_Bike", "TT_Gym_Treadmill", "TT_Gym_Row", "TT_Gym_BenchPress", "TT_Gym_Dumbbell", // ANIM-003 room activities
-            "TT_Cafe_Drink", "TT_Desk_Type", "TT_Physio_Lie", "TT_Spectator_Clap", "TT_Spectator_Cheer" }; // MATCH-001 spectators
+            "TT_Cafe_Drink", "TT_Desk_Type", "TT_Physio_Lie", "TT_Spectator_Clap", "TT_Spectator_Cheer", // MATCH-001 spectators
+            // ANIM-005 / TECH-004: the app's other strokes and serves.
+            "TT_Rally_FhTopspin", "TT_Rally_BhTopspin", "TT_Rally_FhPush", "TT_Rally_BhPush", "TT_Rally_FhBlock", "TT_Rally_BhBlock",
+            "TT_Rally_FhFlick", "TT_Rally_BhFlick", "TT_Rally_FhCounter", "TT_Rally_BhCounter", "TT_Rally_FhChop", "TT_Rally_BhChop",
+            "TT_Rally_FhLob", "TT_Serve_ReversePendulum", "TT_Serve_Tomahawk", "TT_Serve_BhBackspin", "TT_Serve_FastLong",
+            "TT_Serve_HighToss", "TT_Serve_SideTopspin" };
 
         /// <summary>ANIM-003 review: these start and end with the hands in the lap; only their middle loops (seconds).</summary>
         internal static readonly Dictionary<string, (float from, float to)> LoopPart = new Dictionary<string, (float, float)>
@@ -652,6 +657,11 @@ namespace Trainoro.EditorTools
             // ANIM-001: changing-room stops (missing clips → no state; Person falls back to Idle / Sit).
             if (File.Exists($"{OwnClipFolder}/Member_A@TT_Locker_Use.fbx")) State("Locker", $"{OwnClipFolder}/Member_A@TT_Locker_Use.fbx", "TT_Locker_Use");
             if (File.Exists($"{OwnClipFolder}/Member_A@TT_Bench_ChangeShoes.fbx")) State("ChangeShoes", $"{OwnClipFolder}/Member_A@TT_Bench_ChangeShoes.fbx", "TT_Bench_ChangeShoes");
+            // ANIM-005 / TECH-004: a state per stroke kind ("FhTopspin" plays TT_Rally_FhTopspin) and per serve ("Serve_Tomahawk").
+            foreach (var kind in System.Enum.GetNames(typeof(StrokeKind)))
+                if (File.Exists($"{OwnClipFolder}/Member_A@TT_Rally_{kind}.fbx")) State(kind, $"{OwnClipFolder}/Member_A@TT_Rally_{kind}.fbx", $"TT_Rally_{kind}");
+            foreach (var serve in CharacterKit.ServeClips)
+                if (File.Exists($"{OwnClipFolder}/Member_A@TT_{serve}.fbx")) State(serve, $"{OwnClipFolder}/Member_A@TT_{serve}.fbx", $"TT_{serve}");
             foreach (var (state, clip) in ActivityStates)
                 if (File.Exists($"{OwnClipFolder}/Member_A@{clip}.fbx")) State(state, $"{OwnClipFolder}/Member_A@{clip}.fbx", clip);
             EditorUtility.SetDirty(ctrl);

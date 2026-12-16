@@ -122,7 +122,7 @@ namespace Trainoro
             public Seat talkSeat;   // talking to the person waiting on this seat
         }
 
-        enum RallyPhase { None, Serve, Rally, Missed, Blocked }
+        enum RallyPhase { None, Serve, Rally, Missed, Blocked, Error }
 
         class TableSlot
         {
@@ -153,6 +153,22 @@ namespace Trainoro
             public Vector3 nozzle, hitSpot, robotEnd, asideSpot;
             /// <summary>MAINT-004: broken or being repaired: nobody plays here until it is fixed.</summary>
             public bool outOfOrder;
+            /// <summary>TECH-002: the pair's session and the planned balls (null: the old random rally).</summary>
+            public RallyPlanner planner;
+            public Pair plannedFor;
+            public Person plannedA, plannedB;
+            public List<SessionBlock> plan;
+            public float sessionStart;
+            public int block = -1, robotStroke;
+            /// <summary>The ball in flight (its hitter's shot), the receiver's planned answer, and where the ball lands.</summary>
+            public Shot shot, next;
+            public Vector3 land;
+            /// <summary>A ball that went wrong, flown by the app's physics in its hitter's table frame.</summary>
+            public BallPhysics phys;
+            public TableFrame physFrame;
+            /// <summary>TECH-003: a coach's lesson at this table, and play stopped for it (explaining, swapping places).</summary>
+            public CoachSession coaching;
+            public bool paused;
         }
 
         /// <summary>A changing-room bench seat or locker spot (markers under Annex/ChangingRoom).</summary>
@@ -792,6 +808,8 @@ namespace Trainoro
                 _nextSpawn = Time.time + spawnInterval / speed;
             }
             AnimateRallies(speed);
+            UpdateCoaching(); // TECH-003
+            UpdateQuestions(); // TECH-005
             ApplyDayEvents();
             UpdateMoods(f);
         }
@@ -1446,6 +1464,8 @@ namespace Trainoro
                 var pair = t.pair;
                 var other = pair.coach == null && !pair.squad ? FreeTable() : null;
                 if (other == null) { SendHome(pair); continue; }
+                EndCoaching(pair);
+                EndCheck(pair);
                 if (t.coachAt != null && t.coachAt == pair.coach) t.coachAt = null;
                 t.pair = null;
                 if (t.ball != null) t.ball.SetActive(false);
@@ -1456,6 +1476,8 @@ namespace Trainoro
         void SendHome(Pair pair)
         {
             if (pair.leaving) return;
+            EndCoaching(pair); // TECH-003: the coach may be standing in for a player
+            EndCheck(pair); // TECH-005: a check of this pair ends with them
             pair.leaving = true;
             ReleaseSeats(pair);
             ReleaseStanding(pair);
@@ -1677,7 +1699,9 @@ namespace Trainoro
             foreach (var w in _walkers)
             {
                 if (w.leaving) continue;
+                if (w.at != null && w.at.coaching != null && w.at.coaching.coach == w.p) continue; // TECH-003: mid-lesson
                 bool coaching = w.at != null && w.at.coachAt == w.p && TableActive(w.at);
+                if (coaching && Time.time >= w.until && NeedsLesson(w.at)) w.until = Time.time + 5f; // TECH-003: still watching a fault
                 if (coaching && Time.time < w.until) continue;
                 if (!coaching && w.at != null) LeaveTable(w); // players gone (or never arrived): don't stand there alone
                 var next = MemberTableNeedingCoach(w.at);
@@ -1713,10 +1737,13 @@ namespace Trainoro
         TableSlot MemberTableNeedingCoach(TableSlot current)
         {
             TableSlot best = null;
+            bool bestFault = false;
             foreach (var t in _tables.Values)
             {
                 if (t == current || !t.reachable || t.coachAt != null || !TableActive(t)) continue;
-                if (best == null || Random.value < 0.5f) best = t;
+                // TECH-003: a coach goes where someone shows a habit worth fixing.
+                bool fault = NeedsLesson(t);
+                if (best == null || (fault && !bestFault) || (fault == bestFault && Random.value < 0.5f)) { best = t; bestFault = fault; }
             }
             return best;
         }
@@ -1793,7 +1820,7 @@ namespace Trainoro
         void AnimateTable(TableSlot t, float speed)
         {
             bool playing = t.pair != null && t.pair.playUntil > 0f && t.pair.arrivedA && t.pair.arrivedB;
-            if (!playing) { t.phase = RallyPhase.None; t.aServed = true; if (t.ball != null && t.ball.activeSelf) t.ball.SetActive(false); return; }
+            if (!playing || t.paused) { t.phase = RallyPhase.None; if (!playing) t.aServed = true; if (t.ball != null && t.ball.activeSelf) t.ball.SetActive(false); return; }
             if (t.ball == null) t.ball = MakeBall();
             if (!t.ball.activeSelf) t.ball.SetActive(true);
 
@@ -1814,11 +1841,14 @@ namespace Trainoro
                 {
                     t.phase = RallyPhase.Rally; t.serve = false;
                     t.hitFrom = drill ? t.nozzle : t.pair.a.StrokeContact;
+                    if (drill) QueueRobotStroke(t); // TECH-002: the drill's strokes
                 }
             }
             if (t.phase == RallyPhase.Serve) { AnimateServe(t); return; }
             if (t.phase == RallyPhase.Missed) { AnimateMiss(t); return; }
             if (t.phase == RallyPhase.Blocked) { AnimateBlocked(t); return; }
+            if (t.phase == RallyPhase.Error) { AnimateError(t, speed); return; }
+            bool planned = !drill && t.planner != null && t.plannedFor == t.pair;
             // The robot feeds no lobs; partners swap during a drill.
             if (drill && !t.pair.Hitter.VariesStrokes && t.pair.Hitter.HasStrokes) t.pair.Hitter.BeginStrokes(false);
 
@@ -1827,7 +1857,7 @@ namespace Trainoro
             bool hit = false;
             if (t.rallyT >= 1f)
             {
-                if (!drill && t.pair.a.HasStrokes && --t.hitsLeft < 0)
+                if (!drill && !planned && t.pair.a.HasStrokes && --t.hitsLeft < 0)
                 {
                     // The receiver misses this one.
                     t.phase = RallyPhase.Missed; t.phaseT = 0f;
@@ -1841,10 +1871,16 @@ namespace Trainoro
                 // Robot drill: towardsB = the ball flies to the hitter; only the hitter swings (the robot feeds silently).
                 var striker = !drill ? (t.towardsB ? t.pair.a : t.pair.b) : t.towardsB ? null : t.pair.Hitter;
                 if (striker != null) { t.hitFrom = striker.StrokeContact; striker.Swing(); hit = true; } // the player who just hit
-                else t.hitFrom = t.nozzle; // fed by the robot
+                else
+                {
+                    t.hitFrom = t.nozzle; // fed by the robot
+                    QueueRobotStroke(t);
+                }
+                if (planned && PlayPlanned(t, striker)) return;
             }
             Vector3 hitTo;
-            if (!drill) hitTo = (t.towardsB ? t.pair.b : t.pair.a).StrokeContact;
+            if (planned) hitTo = (t.towardsB ? t.pair.b : t.pair.a).NextContact;
+            else if (!drill) hitTo = (t.towardsB ? t.pair.b : t.pair.a).StrokeContact;
             else if (t.towardsB) hitTo = t.pair.Hitter.StrokeContact;
             else hitTo = Vector3.Lerp(t.hitSpot, t.robotEnd, 0.87f) + Vector3.up * 0.95f;
             float u = t.rallyT, floor = t.centre.y;
@@ -1857,7 +1893,7 @@ namespace Trainoro
                          || t.serve && before < RallyModel.ServeBounceAt && u >= RallyModel.ServeBounceAt)
                     ClubAudio.Play(Sfx.BallTable, t.ball.transform.position);
             }
-            var pos = RallyModel.Flight(t.hitFrom, hitTo, floor, u, t.serve);
+            var pos = planned ? PlannedFlight(t, t.shot, t.hitFrom, hitTo, t.land, u) : RallyModel.Flight(t.hitFrom, hitTo, floor, u, t.serve);
             var was = t.ball.transform.position;
             t.ball.transform.position = pos;
             // The ball hits someone, or reaches someone standing between the players (as a real player would stop).
@@ -1937,10 +1973,12 @@ namespace Trainoro
 
         void StartServe(TableSlot t, bool aServes)
         {
+            t.hitsLeft = t == _matchSlot ? RallyModel.MatchLength(UnityEngine.Random.value) : RallyModel.Length(UnityEngine.Random.value); // KI-102
+            bool planned = EnsureSession(t);
+            if (planned) aServes = PlanServe(t, aServes); // TECH-002
             t.towardsB = aServes;
             t.phase = RallyPhase.Serve; t.phaseT = 0f;
-            t.hitsLeft = t == _matchSlot ? RallyModel.MatchLength(UnityEngine.Random.value) : RallyModel.Length(UnityEngine.Random.value); // KI-102
-            (aServes ? t.pair.a : t.pair.b).BeginServe();
+            (aServes ? t.pair.a : t.pair.b).BeginServe(planned ? t.shot.serveId : null); // TECH-004: the serve's own clip
             (aServes ? t.pair.b : t.pair.a).BeginReady();
         }
 
@@ -1957,7 +1995,17 @@ namespace Trainoro
             if (t.phaseT < RallyModel.ReleaseAt) { t.missFrom = server.LeftPalm; t.ball.transform.position = t.missFrom; return; }
             if (t.phaseT < RallyModel.ServeHitAt)
             {
-                t.ball.transform.position = RallyModel.Toss(t.missFrom, hit, t.phaseT - RallyModel.ReleaseAt);
+                var toss = RallyModel.Toss(t.missFrom, hit, t.phaseT - RallyModel.ReleaseAt);
+                // TECH-003: serve faults show on the toss: barely thrown up, or thrown back behind the body.
+                if (server.ShownFault == FaultLook.Toss || server.ShownFault == FaultLook.HiddenBall || server.HighToss)
+                {
+                    var line = Vector3.Lerp(t.missFrom, hit, Mathf.Clamp01((t.phaseT - RallyModel.ReleaseAt) / (RallyModel.ServeHitAt - RallyModel.ReleaseAt)));
+                    float arc = Mathf.Sin(Mathf.PI * Mathf.Clamp01((t.phaseT - RallyModel.ReleaseAt) / (RallyModel.ServeHitAt - RallyModel.ReleaseAt)));
+                    if (server.HighToss) toss = line + (toss - line) * 2.2f; // TECH-004: the high-toss serve (same release and contact times)
+                    if (server.ShownFault == FaultLook.Toss) toss = line + (toss - line) * (1f - 0.7f * server.ShownStrength);
+                    else if (server.ShownFault == FaultLook.HiddenBall) toss -= server.transform.forward * (0.25f * server.ShownStrength * arc);
+                }
+                t.ball.transform.position = toss;
                 return;
             }
             server.BeginStrokes(true); // after the serve's follow-through
@@ -1965,6 +2013,7 @@ namespace Trainoro
             t.rallyT = 0f; t.hitFrom = hit;
             t.ball.transform.position = hit;
             if (IsHeard(t.itemId)) ClubAudio.Play(Sfx.BallBat, hit);
+            if (t.planner != null && t.plannedFor == t.pair && t.shot.outcome != ShotOutcome.In) StartError(t, t.shot, hit); // TECH-002
         }
 
         void AnimateMiss(TableSlot t)

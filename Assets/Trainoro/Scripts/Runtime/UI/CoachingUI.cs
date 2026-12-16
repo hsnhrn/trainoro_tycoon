@@ -1,0 +1,158 @@
+using System;
+using TMPro;
+using UnityEngine;
+using UnityEngine.InputSystem;
+using UnityEngine.UI;
+using static Trainoro.UIKit;
+
+namespace Trainoro
+{
+    /// <summary>
+    /// TECH-005: the multiple-choice panel. Shows a question with four answers (keys 1–4 or tap); after the answer the
+    /// right one turns green, a wrong pick red, with the explanation, and CONTINUE (Enter / Space) closes or goes on.
+    /// Built in code on first use (its own canvas over the HUD).
+    /// </summary>
+    public sealed class CoachingUI : MonoBehaviour
+    {
+        static CoachingUI _instance;
+
+        public static bool IsOpen => _instance != null && _instance._root != null && _instance._root.activeSelf;
+
+        GameObject _root;
+        TMP_Text _who, _question, _explanation, _continueLabel;
+        readonly Image[] _optionBg = new Image[4];
+        readonly TMP_Text[] _optionText = new TMP_Text[4];
+        Button _continue;
+        Mcq _mcq;
+        int _picked = -1;
+        Action<bool> _answered;
+        Action _closed;
+
+        static readonly Color OptionColor = new Color(0.16f, 0.2f, 0.28f, 1f);
+        static readonly Color RightColor = new Color(0.2f, 0.55f, 0.28f, 1f);
+        static readonly Color WrongColor = new Color(0.65f, 0.22f, 0.2f, 1f);
+
+        /// <summary>Opens a question. <paramref name="answered"/> runs as soon as an answer is picked (right or not);
+        /// <paramref name="closed"/> when it closes (CONTINUE, or Esc / cancelled before an answer).</summary>
+        public static void Show(string who, Mcq mcq, Action<bool> answered, Action closed = null)
+        {
+            if (mcq == null) return;
+            if (_instance == null)
+            {
+                var go = new GameObject("CoachingUI");
+                _instance = go.AddComponent<CoachingUI>();
+                _instance.Build();
+            }
+            _instance.Open(who, mcq, answered, closed);
+        }
+
+        /// <summary>Closes now, answered or not (Esc, walked away, mode changed); <c>closed</c> still runs.</summary>
+        public static void Cancel()
+        {
+            if (!IsOpen) return;
+            _instance._root.SetActive(false);
+            var closed = _instance._closed;
+            _instance._closed = null;
+            closed?.Invoke();
+        }
+
+        /// <summary>The question on screen was answered.</summary>
+        public static bool Answered => IsOpen && _instance._picked >= 0;
+
+        void Build()
+        {
+            EnsureEventSystem();
+            var canvas = CreateCanvas("CoachingCanvas", transform, 40);
+            var safe = SafeRoot(canvas);
+            var dim = Img("Dim", safe, new Color(0f, 0f, 0f, 0.45f)); // also keeps taps off the hall behind
+            dim.rectTransform.anchorMin = Vector2.zero; dim.rectTransform.anchorMax = Vector2.one;
+            dim.rectTransform.offsetMin = dim.rectTransform.offsetMax = Vector2.zero;
+            _root = dim.gameObject;
+
+            var panel = Img("Panel", dim.transform, PanelBg);
+            Place(panel.rectTransform, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(1100f, 0f));
+            VerticalPanel(panel, 28, 12);
+
+            _who = Txt("Who", panel.transform, 20, TextAnchor.UpperLeft, FontStyle.Bold, Accent);
+            _question = Txt("Question", panel.transform, 28, TextAnchor.UpperLeft, FontStyle.Bold, Color.white);
+            for (int i = 0; i < 4; i++)
+            {
+                int index = i;
+                var bg = Img($"Option{i}", panel.transform, OptionColor);
+                var btn = bg.gameObject.AddComponent<Button>();
+                btn.targetGraphic = bg;
+                btn.onClick.AddListener(() => Pick(index));
+                var v = bg.gameObject.AddComponent<VerticalLayoutGroup>();
+                v.padding = new RectOffset(18, 18, 12, 12);
+                v.childControlWidth = v.childControlHeight = true; v.childForceExpandWidth = true; v.childForceExpandHeight = false;
+                bg.gameObject.AddComponent<LayoutElement>().minHeight = 64f;
+                _optionBg[i] = bg;
+                _optionText[i] = Txt("Text", bg.transform, 22, TextAnchor.MiddleLeft, FontStyle.Normal, Color.white);
+            }
+            _explanation = Txt("Explanation", panel.transform, 21, TextAnchor.UpperLeft, FontStyle.Italic, Muted);
+            _continue = Btn("Continue", panel.transform, "CONTINUE", 24, ButtonBlue, Close, out _continueLabel, Sfx.UiConfirm);
+            Size(_continue.gameObject, 300f, 64f);
+            _root.SetActive(false);
+        }
+
+        void Open(string who, Mcq mcq, Action<bool> answered, Action closed)
+        {
+            _mcq = mcq; _picked = -1; _answered = answered; _closed = closed;
+            _who.text = who ?? "";
+            _who.gameObject.SetActive(!string.IsNullOrEmpty(who));
+            _question.text = mcq.question;
+            bool keys = !PointerInput.TouchMode;
+            for (int i = 0; i < 4; i++)
+            {
+                _optionBg[i].color = OptionColor;
+                _optionText[i].text = (keys ? $"<b>{i + 1}</b>   " : "") + mcq.options[i].text;
+            }
+            _explanation.text = "";
+            _explanation.gameObject.SetActive(false);
+            _continue.gameObject.SetActive(false);
+            _root.SetActive(true);
+        }
+
+        void Pick(int i)
+        {
+            if (_picked >= 0 || _mcq == null) return;
+            _picked = i;
+            bool right = _mcq.options[i].right;
+            int r = _mcq.Right;
+            for (int k = 0; k < 4; k++)
+                _optionBg[k].color = k == r ? RightColor : k == i ? WrongColor : OptionColor;
+            _explanation.text = (right ? "<color=#73E680><b>Right.</b></color> " : "<color=#FF6661><b>Not quite.</b></color> ")
+                                + _mcq.options[i].explanation
+                                + (right ? "" : $"\n<b>Right answer:</b> {_mcq.options[r].text}. {_mcq.options[r].explanation}");
+            _explanation.gameObject.SetActive(true);
+            _continue.gameObject.SetActive(true);
+            ClubAudio.Ui(right ? Sfx.UiConfirm : Sfx.UiBack);
+            _answered?.Invoke(right);
+        }
+
+        void Close()
+        {
+            if (_picked < 0) return;
+            _root.SetActive(false);
+            var closed = _closed;
+            _closed = null;
+            closed?.Invoke();
+        }
+
+        void Update()
+        {
+            if (!IsOpen) return;
+            var kb = Keyboard.current;
+            if (kb == null) return;
+            if (_picked < 0)
+            {
+                if (kb.digit1Key.wasPressedThisFrame || kb.numpad1Key.wasPressedThisFrame) Pick(0);
+                else if (kb.digit2Key.wasPressedThisFrame || kb.numpad2Key.wasPressedThisFrame) Pick(1);
+                else if (kb.digit3Key.wasPressedThisFrame || kb.numpad3Key.wasPressedThisFrame) Pick(2);
+                else if (kb.digit4Key.wasPressedThisFrame || kb.numpad4Key.wasPressedThisFrame) Pick(3);
+                else if (kb.escapeKey.wasPressedThisFrame) Cancel();
+            }
+            else if (kb.enterKey.wasPressedThisFrame || kb.spaceKey.wasPressedThisFrame || kb.escapeKey.wasPressedThisFrame) Close();
+        }
+    }
+}

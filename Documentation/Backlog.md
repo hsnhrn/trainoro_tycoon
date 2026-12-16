@@ -84,5 +84,12 @@ _Last updated: 2026-11-27 · P0 = MVP-critical · P1 = MVP-nice / vertical slice
 | SYS-005 | Sponsors | M7 | P2 | done → SPON-001 |
 | SYS-006 | Club expansion / additional facilities | M7 | P2 | → LOC-001 (A2 done) |
 | SITE-001 | Sports centre around the club: badminton wing next door, car park with cars, road, trees, sign; façade with near-wall cutaway (DR-037, Feature_SportsCentre.md) | M7 | P1 | done 2026-12-03 (blockout + ART-005 art); phone check open |
+| TECH-001 | Trainoro app catalogs (54 drills, 16 serves, 12 receives, 18 skill checks, cues) exported + app ball physics ported (Feature_Coaching.md, DR-065) | M7 | P1 | done 2026-12-16 |
+| TECH-002 | Varied training: session planner (warm-up, drills by need / neglect, serve & receive, game) + rally planner (serve repertoire, receive answers, reply table, fault-based errors) | M7 | P1 | done 2026-12-16 (Play Mode checked) |
+| TECH-003 | Faults (12, saved for squad players, visible poses) + coach lesson: observe, diagnose, explain, demonstrate, practise, result; person card training line | M7 | P1 | done 2026-12-16 (Play Mode checked; phone open) |
+| TECH-004 | Integrate ANIM-005 stroke / serve clips (Codex) into the animator and stroke mapping | M7 | P1 | done 2026-12-16 (Play Mode checked; chop / lob / high toss not seen yet) |
+| TECH-005 | Player questions as MCQs (1 right of 4) + walk-mode table check (CHECK, "!" marker, Tell / Show) | M7 | P1 | done 2026-12-16 (Play Mode checked by script; Show (play) → TECH-006) |
+| TECH-005b | Check shows where the fault is: ring + area label on the body (racket, arms, legs and feet, upper body, toss hand), blade arrow; options from the same area (user feedback) | M7 | P1 | done 2026-12-16 |
+| TECH-006 | Manager plays table tennis in walk mode: read, choose, time; demonstrations count | M7 | P1 | todo |
 | DEF-001 | First-person walking mode | post-launch | P2 | deferred |
 | DEF-002 | iOS release (needs Mac/cloud) | M9 | P2 | deferred |

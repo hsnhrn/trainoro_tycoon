@@ -45,6 +45,10 @@ namespace Trainoro.Simulation
         public int CoachId { get; internal set; }
         /// <summary>Skill gained on the last day.</summary>
         public float LastGain { get; internal set; }
+        /// <summary>TECH-003: technique faults (saved). They slow training until a coach or the manager fixes them.</summary>
+        public PlayerFaults Faults { get; internal set; } = new PlayerFaults();
+        /// <summary>TECH-002: drills done lately, newest last (saved), so the next sessions vary.</summary>
+        public List<string> RecentDrills { get; } = new List<string>();
     }
 
     /// <summary>How the club (reputation, coaches) changes a facility's numbers. All neutral by default.</summary>
@@ -543,7 +547,8 @@ namespace Trainoro.Simulation
             var s = Settings;
             float gap = Mathf.Clamp01((p.Potential - p.Skill) / Mathf.Max(1f, s.potentialSlowdown));
             float age = p.Age <= 17 ? 1.3f : p.Age <= 23 ? 1f : p.Age <= 28 ? 0.8f : 0.6f;
-            return s.baseSkillGain * Mathf.Max(0f, hallQuality) * TrainingFactor(p) * gap * age;
+            var t = s.technique;
+            return s.baseSkillGain * Mathf.Max(0f, hallQuality) * TrainingFactor(p) * gap * age * p.Faults.GainFactor(t.gainLossPerFault, t.gainFloor);
         }
 
         // ---------------------------------------------------------------- Candidates
@@ -580,6 +585,7 @@ namespace Trainoro.Simulation
                 Id = _nextId++, Name = NameGenerator.Next(Rng), Age = Rng.Range(11, 27), Skill = skill, Potential = potential,
             };
             p.Wage = MarketWage(skill);
+            TechniqueFaults.Roll(p.Faults, p.Id, p.Skill); // TECH-003: habits they bring
             return p;
         }
 
@@ -604,6 +610,8 @@ namespace Trainoro.Simulation
                 float before = p.Skill;
                 p.Skill = Mathf.Min(p.Potential, p.Skill + DailyGain(p, quality));
                 p.LastGain = p.Skill - before;
+                CoachFaults(p);
+                NewHabit(p, day);
             }
 
             var b = EvaluateReputation(hall);
@@ -700,11 +708,54 @@ namespace Trainoro.Simulation
             Morale = c.morale >= 0f ? Mathf.Clamp(c.morale, 0f, 100f) : MoraleRules.start, // pre-v9: settled
             LastMoveDay = c.morale >= 0f ? c.lastMoveDay : -999, QuitDay = c.morale >= 0f ? c.quitDay : -1,
         };
-        static PlayerSaveData Save(ClubPlayer p) => new PlayerSaveData { id = p.Id, name = p.Name, age = p.Age, skill = p.Skill, potential = p.Potential, wage = p.Wage, signedDay = p.SignedDay, lastGain = p.LastGain, contractEndDay = p.ContractEndDay };
-        static ClubPlayer Load(PlayerSaveData p) => new ClubPlayer
+        static PlayerSaveData Save(ClubPlayer p) => new PlayerSaveData
         {
-            Id = p.id, Name = p.name ?? "Player", Age = Mathf.Clamp(p.age, 8, 60), Potential = Mathf.Clamp(p.potential, 1, 100),
-            Skill = Mathf.Clamp(p.skill, 0f, Mathf.Clamp(p.potential, 1, 100)), Wage = Math.Max(0, p.wage), SignedDay = p.signedDay, LastGain = p.lastGain, ContractEndDay = p.contractEndDay,
+            id = p.Id, name = p.Name, age = p.Age, skill = p.Skill, potential = p.Potential, wage = p.Wage, signedDay = p.SignedDay, lastGain = p.LastGain, contractEndDay = p.ContractEndDay,
+            faults = new List<FaultState>(p.Faults.list), faultsRolled = true, recentDrills = new List<string>(p.RecentDrills),
         };
+        static ClubPlayer Load(PlayerSaveData p)
+        {
+            var c = new ClubPlayer
+            {
+                Id = p.id, Name = p.name ?? "Player", Age = Mathf.Clamp(p.age, 8, 60), Potential = Mathf.Clamp(p.potential, 1, 100),
+                Skill = Mathf.Clamp(p.skill, 0f, Mathf.Clamp(p.potential, 1, 100)), Wage = Math.Max(0, p.wage), SignedDay = p.signedDay, LastGain = p.lastGain, ContractEndDay = p.contractEndDay,
+            };
+            // TECH-003: saves from before faults roll the player's habits once (seeded by id, so always the same).
+            if (!p.faultsRolled) TechniqueFaults.Roll(c.Faults, c.Id, c.Skill);
+            else if (p.faults != null)
+                foreach (var f in p.faults)
+                    if (Enum.IsDefined(typeof(FaultId), f.id)) c.Faults.Add(f.id, f.strength);
+            if (p.recentDrills != null) c.RecentDrills.AddRange(p.recentDrills);
+            return c;
+        }
+
+        /// <summary>
+        /// TECH-003: now and then a squad player picks up a new habit (about once in <see cref="TechniqueSettings.newHabitDays"/>
+        /// days). Rolled from the player and the day, not from <see cref="Rng"/>, so nothing else in the day changes.
+        /// </summary>
+        void NewHabit(ClubPlayer p, int day)
+        {
+            var t = Settings.technique;
+            if (t.newHabitDays <= 0f) return;
+            var r = new SimRandom((uint)(p.Id * 92821 ^ day * 68917) | 1u);
+            if (r.NextFloat() >= 1f / t.newHabitDays) return;
+            p.Faults.Add((FaultId)r.Range(0, TechniqueFaults.All.Length), r.Range(0.3f, 0.6f));
+        }
+
+        /// <summary>TECH-003: a player's own performance coach works on their strongest fault every day.</summary>
+        void CoachFaults(ClubPlayer p)
+        {
+            var c = p.CoachId != 0 ? FindCoach(p.CoachId) : null;
+            if (c == null || !p.Faults.Strongest(out var worst, visibleOnly: false)) return;
+            p.Faults.Reduce(worst.id, Settings.technique.coachFaultWorkPerStar * c.Stars * MoraleFactor(c));
+        }
+
+        /// <summary>TECH-003: a fault of a squad player was worked on (coach, manager). The fault's new strength.</summary>
+        public float WorkOnFault(ClubPlayer p, FaultId id, float by)
+        {
+            float s = p.Faults.Reduce(id, by);
+            Changed?.Invoke();
+            return s;
+        }
     }
 }

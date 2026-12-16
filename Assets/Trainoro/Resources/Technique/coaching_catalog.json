@@ -1,0 +1,4809 @@
+{
+ "drills": [
+  {
+   "id": "tt_b01_fh_drive_basics",
+   "name": "Forehand Drive Basics",
+   "description": "Build the fundamental forehand drive stroke from a stable ready position using correct waist rotation and consistent bat angle.",
+   "difficulty": "beginner",
+   "minutes": 10,
+   "focus": [
+    "forehand",
+    "consistency"
+   ],
+   "type": "rally",
+   "setup": "partner",
+   "instructions": [
+    "Stand in ready position — feet shoulder-width apart, slight knee bend, weight on the balls of your feet.",
+    "Turn your waist slightly toward the playing side as the ball approaches.",
+    "Contact the ball at the top of its bounce with a flat, slightly upward bat angle.",
+    "Follow through toward your target, finishing with the bat around shoulder height.",
+    "Return immediately to ready position after each stroke.",
+    "Complete 3 sets of 20 consecutive forehand drives crosscourt to the opponent's forehand side."
+   ],
+   "mistakes": [
+    "Using only arm strength instead of rotating the waist.",
+    "Contacting the ball too late — behind the body.",
+    "Not returning to ready position between shots."
+   ],
+   "strokes": [
+    {
+     "by": "player",
+     "kind": "fhDrive",
+     "toX": 30.0,
+     "toY": 240.0,
+     "fromX": -1.0,
+     "altX": []
+    },
+    {
+     "by": "partner",
+     "kind": "fhDrive",
+     "toX": 122.0,
+     "toY": 36.0,
+     "fromX": -1.0,
+     "altX": []
+    }
+   ]
+  },
+  {
+   "id": "tt_b02_bh_drive_basics",
+   "name": "Backhand Drive Basics",
+   "description": "Develop a consistent backhand drive with correct elbow position, forearm rotation, and controlled follow-through.",
+   "difficulty": "beginner",
+   "minutes": 10,
+   "focus": [
+    "backhand",
+    "consistency"
+   ],
+   "type": "rally",
+   "setup": "partner",
+   "instructions": [
+    "Stand close to the table in ready position, elbow bent at ~90° and close to the body.",
+    "As the ball rises to its peak, rotate the forearm forward.",
+    "Contact the ball with the bat face slightly closed, moving forward and slightly upward.",
+    "Follow through in the direction of the target without locking the elbow.",
+    "Relax the grip between shots and return to ready position.",
+    "Aim for 3 sets of 20 consistent backhand drives crosscourt."
+   ],
+   "mistakes": [
+    "Locking the elbow tightly against the body — restricts movement.",
+    "Opening the bat face too much, sending the ball long.",
+    "Gripping too tightly throughout the entire stroke."
+   ],
+   "strokes": [
+    {
+     "by": "player",
+     "kind": "bhDrive",
+     "toX": 122.0,
+     "toY": 238.0,
+     "fromX": -1.0,
+     "altX": []
+    },
+    {
+     "by": "partner",
+     "kind": "bhDrive",
+     "toX": 30.0,
+     "toY": 36.0,
+     "fromX": -1.0,
+     "altX": []
+    }
+   ]
+  },
+  {
+   "id": "tt_b03_push_rally",
+   "name": "Cross-Table Push Rally",
+   "description": "Learn the fundamental push shot for controlling backspin balls and maintaining neutral play at the table.",
+   "difficulty": "beginner",
+   "minutes": 8,
+   "focus": [
+    "push",
+    "ballControl",
+    "consistency"
+   ],
+   "type": "rally",
+   "setup": "partner",
+   "instructions": [
+    "With a partner, start a slow backspin ball from the backhand corner.",
+    "Open the bat face to approximately 45 degrees relative to the table.",
+    "Move the bat forward and slightly downward under the ball.",
+    "Brush the bottom of the ball to generate backspin on your return.",
+    "Keep the ball short — it should bounce twice on the opponent's side if left.",
+    "Maintain a controlled push rally for 3 continuous minutes."
+   ],
+   "mistakes": [
+    "Closing the bat face — sends the ball straight into the net.",
+    "Hitting through the ball instead of brushing underneath it.",
+    "Letting the ball drop too low before contact."
+   ],
+   "strokes": [
+    {
+     "by": "player",
+     "kind": "bhPush",
+     "toX": 120.0,
+     "toY": 168.0,
+     "fromX": -1.0,
+     "altX": []
+    },
+    {
+     "by": "partner",
+     "kind": "bhPush",
+     "toX": 32.0,
+     "toY": 108.0,
+     "fromX": -1.0,
+     "altX": []
+    }
+   ]
+  },
+  {
+   "id": "tt_b04_fh_bh_transition",
+   "name": "Forehand-Backhand Transition",
+   "description": "Practice switching between forehand and backhand drives in an alternating pattern to develop recovery footwork.",
+   "difficulty": "beginner",
+   "minutes": 10,
+   "focus": [
+    "forehand",
+    "backhand",
+    "footwork"
+   ],
+   "type": "footwork",
+   "setup": "partner",
+   "instructions": [
+    "Partner feeds alternately to your forehand then backhand side.",
+    "After each forehand drive, side-step back to center.",
+    "Pivot to play the backhand drive, then recover to center again.",
+    "Maintain a steady rhythm — do not rush or lunge.",
+    "Focus on balanced footwork between shots, not just arm movement.",
+    "Perform 3 sets of 20 transition cycles with a 60-second rest between sets."
+   ],
+   "mistakes": [
+    "Crossing feet instead of side-stepping to recover.",
+    "Neglecting recovery after each shot.",
+    "Applying the same stroke mechanics to both forehand and backhand."
+   ],
+   "strokes": [
+    {
+     "by": "partner",
+     "kind": "feed",
+     "toX": 122.0,
+     "toY": 38.0,
+     "fromX": -1.0,
+     "altX": []
+    },
+    {
+     "by": "player",
+     "kind": "fhDrive",
+     "toX": 118.0,
+     "toY": 238.0,
+     "fromX": -1.0,
+     "altX": []
+    },
+    {
+     "by": "partner",
+     "kind": "feed",
+     "toX": 30.0,
+     "toY": 38.0,
+     "fromX": -1.0,
+     "altX": []
+    },
+    {
+     "by": "player",
+     "kind": "bhDrive",
+     "toX": 118.0,
+     "toY": 240.0,
+     "fromX": -1.0,
+     "altX": []
+    }
+   ]
+  },
+  {
+   "id": "tt_b05_topspin_serve_intro",
+   "name": "Topspin Serve Introduction",
+   "description": "Learn the basic forehand topspin serve to put pressure on the opponent and establish first-strike advantage.",
+   "difficulty": "beginner",
+   "minutes": 12,
+   "focus": [
+    "serve",
+    "placement"
+   ],
+   "type": "serve",
+   "setup": "solo",
+   "instructions": [
+    "Toss the ball straight up at least 16 cm from an open palm.",
+    "As the ball descends, swing the bat forward with a slightly closed face.",
+    "Brush upward over the top of the ball at contact — thin, fast contact creates spin.",
+    "Aim for the ball to land short on your side near the net, then bounce twice on the opponent's side.",
+    "Perform 20 serves and assess placement consistency.",
+    "Alternate target between wide backhand and wide forehand."
+   ],
+   "mistakes": [
+    "Tossing the ball too close to the body — restricts the swing.",
+    "Hitting flat instead of brushing over the top.",
+    "Toss tilting forward or sideways instead of going straight up."
+   ],
+   "strokes": [
+    {
+     "by": "player",
+     "kind": "serve",
+     "toX": 130.0,
+     "toY": 166.0,
+     "fromX": 45.0,
+     "altX": []
+    },
+    {
+     "by": "player",
+     "kind": "serve",
+     "toX": 22.0,
+     "toY": 166.0,
+     "fromX": 45.0,
+     "altX": []
+    }
+   ]
+  },
+  {
+   "id": "tt_b06_push_serve_return",
+   "name": "Push Serve Return",
+   "description": "Develop a reliable return of short backspin serves using a controlled push, building reading and footwork skills.",
+   "difficulty": "beginner",
+   "minutes": 10,
+   "focus": [
+    "returnOfServe",
+    "push",
+    "ballControl"
+   ],
+   "type": "returnOfServe",
+   "setup": "partner",
+   "instructions": [
+    "Partner serves short backspin balls to your backhand side.",
+    "Read the serve early — watch the bat angle at the moment of contact.",
+    "Move your body close to the table, leading with the playing arm.",
+    "Open the bat face and push the ball back short or deep depending on the opening.",
+    "Return to ready position instantly after each return.",
+    "Complete 3 sets of 10 return repetitions."
+   ],
+   "mistakes": [
+    "Standing too far from the table to reach short balls.",
+    "Using the wrong bat angle — causes the ball to go into the net.",
+    "Rushing the stroke before the ball reaches you."
+   ],
+   "strokes": [
+    {
+     "by": "partner",
+     "kind": "serve",
+     "toX": 35.0,
+     "toY": 105.0,
+     "fromX": 115.0,
+     "altX": []
+    },
+    {
+     "by": "player",
+     "kind": "bhPush",
+     "toX": 110.0,
+     "toY": 165.0,
+     "fromX": -1.0,
+     "altX": []
+    },
+    {
+     "by": "partner",
+     "kind": "serve",
+     "toX": 35.0,
+     "toY": 105.0,
+     "fromX": 115.0,
+     "altX": []
+    },
+    {
+     "by": "player",
+     "kind": "bhPush",
+     "toX": 95.0,
+     "toY": 245.0,
+     "fromX": -1.0,
+     "altX": []
+    }
+   ]
+  },
+  {
+   "id": "tt_b07_multiball_fh_consistency",
+   "name": "Multiball Forehand Consistency",
+   "description": "High-repetition multiball feeding to groove the forehand drive technique and build muscle memory.",
+   "difficulty": "beginner",
+   "minutes": 15,
+   "focus": [
+    "forehand",
+    "consistency"
+   ],
+   "type": "multiball",
+   "setup": "multiball",
+   "instructions": [
+    "Coach/partner feeds balls at steady medium pace to your forehand side.",
+    "Return each ball with a controlled forehand drive crosscourt.",
+    "Focus on consistent stroke shape and bat angle — not power.",
+    "Perform 3 sets of 30 continuous balls with 60-second rest between sets.",
+    "Count successful returns in each set — target 25 out of 30 minimum."
+   ],
+   "mistakes": [
+    "Trying to hit too hard before the technique is established.",
+    "Watching the ball into the net — keep your focus through the contact point.",
+    "Inconsistent bat angle from shot to shot."
+   ],
+   "strokes": [
+    {
+     "by": "partner",
+     "kind": "feed",
+     "toX": 120.0,
+     "toY": 40.0,
+     "fromX": 76.0,
+     "altX": []
+    },
+    {
+     "by": "player",
+     "kind": "fhDrive",
+     "toX": 30.0,
+     "toY": 238.0,
+     "fromX": -1.0,
+     "altX": []
+    }
+   ]
+  },
+  {
+   "id": "tt_b08_shadow_footwork",
+   "name": "Shadow Footwork",
+   "description": "Develop fluid footwork patterns without the ball to build lower-body automaticity and stance awareness.",
+   "difficulty": "beginner",
+   "minutes": 8,
+   "focus": [
+    "footwork"
+   ],
+   "type": "footwork",
+   "setup": "solo",
+   "instructions": [
+    "Stand at the table in ready position — feet shoulder-width, knees slightly bent.",
+    "Side-step left, mimic a backhand stroke with full waist rotation, recover to center.",
+    "Side-step right, mimic a forehand stroke with follow-through, recover to center.",
+    "Repeat for 60 seconds, gradually increasing speed.",
+    "Add a third position: wide forehand (pivot position around the backhand corner).",
+    "Perform 4 intervals of 60 seconds with 30 seconds rest between each."
+   ],
+   "mistakes": [
+    "Moving with flat feet instead of on the balls of the feet.",
+    "Mimicking only arm movement — waist rotation must be included.",
+    "Pausing too long at each position instead of continuous flow."
+   ],
+   "strokes": []
+  },
+  {
+   "id": "tt_b09_bh_down_the_line",
+   "name": "Down-the-Line Backhand Drive",
+   "description": "Develop directional control of the backhand drive by practicing placement along the straight backhand line.",
+   "difficulty": "beginner",
+   "minutes": 10,
+   "focus": [
+    "backhand",
+    "placement"
+   ],
+   "type": "rally",
+   "setup": "partner",
+   "instructions": [
+    "Partner feeds medium-pace balls to your backhand side.",
+    "Drive each ball down the backhand line — not crosscourt.",
+    "Adjust your body angle slightly toward the line before contact.",
+    "Aim for consistent depth — landing within the back third of the table.",
+    "Perform 4 sets of 15 repetitions with 45-second rest between sets."
+   ],
+   "mistakes": [
+    "Opening the bat face too much — redirects the ball crosscourt.",
+    "Not adjusting body angle toward the target line.",
+    "Contacting the ball too late — reduces ability to control direction."
+   ],
+   "strokes": [
+    {
+     "by": "partner",
+     "kind": "feed",
+     "toX": 28.0,
+     "toY": 38.0,
+     "fromX": -1.0,
+     "altX": []
+    },
+    {
+     "by": "player",
+     "kind": "bhDrive",
+     "toX": 28.0,
+     "toY": 245.0,
+     "fromX": -1.0,
+     "altX": []
+    }
+   ]
+  },
+  {
+   "id": "tt_b10_ball_control_bounce",
+   "name": "Ball Control Bounce",
+   "description": "Build bat feel, ball sense, and soft touch by bouncing the ball continuously on the bat face.",
+   "difficulty": "beginner",
+   "minutes": 8,
+   "focus": [
+    "ballControl"
+   ],
+   "type": "custom",
+   "setup": "solo",
+   "instructions": [
+    "Hold the bat flat and balance a ball on its surface.",
+    "Begin bouncing the ball gently up and down on the forehand bat face.",
+    "Alternate between forehand and backhand bat face every 10 bounces.",
+    "Target 100 consecutive bounces without dropping the ball.",
+    "Progression: vary bounce height, then try using the edge of the bat.",
+    "Track your personal best and aim to beat it each session."
+   ],
+   "mistakes": [
+    "Hitting the ball with force rather than absorbing and releasing gently.",
+    "Stiffening the wrist and elbow — reduces cushioning.",
+    "Losing focus and trying to rush through to 100."
+   ],
+   "strokes": []
+  },
+  {
+   "id": "tt_b11_point_reset_routine",
+   "name": "Point-Reset Concentration Routine",
+   "description": "Build the habit of mentally resetting between points using a structured pre-point routine to stay focused throughout a session.",
+   "difficulty": "beginner",
+   "minutes": 10,
+   "focus": [
+    "mentalFocus"
+   ],
+   "type": "custom",
+   "setup": "partner",
+   "instructions": [
+    "Before each point, take one slow breath in through the nose and out through the mouth.",
+    "Bounce the ball on your bat three times — use this as a deliberate reset cue.",
+    "Say one short focus word to yourself (e.g., \"ready\", \"here\") before serving or receiving.",
+    "Play out the point fully, then immediately reset without lingering on the result.",
+    "Practice this routine in a 10-minute cooperative rally session — apply it before every rally.",
+    "Track how many consecutive points you maintained the routine without skipping it."
+   ],
+   "mistakes": [
+    "Rushing through the routine when losing — it matters most under pressure.",
+    "Thinking about the previous point instead of committing to the reset cue.",
+    "Using the routine only on big points rather than every single point."
+   ],
+   "strokes": []
+  },
+  {
+   "id": "tt_b12_deuce_practice_game",
+   "name": "Deuce Practice Game",
+   "description": "Simulate the pressure of deuce play from the very first point to build comfort in tight, high-stakes exchanges.",
+   "difficulty": "beginner",
+   "minutes": 15,
+   "focus": [
+    "pressurePlay"
+   ],
+   "type": "custom",
+   "setup": "partner",
+   "instructions": [
+    "Play a game starting at 9–9 (deuce from the start) instead of 0–0.",
+    "First to 2 consecutive points wins the game.",
+    "Play 10 games in a row, keeping a tally of wins and losses.",
+    "After each game, identify one thing you did well and one thing to improve.",
+    "Focus on keeping your routine and breathing steady — not trying to win by force.",
+    "Debrief with your partner: discuss what changed when you were one point from losing."
+   ],
+   "mistakes": [
+    "Playing overly safe on every ball — deuce rewards decisive play, not passive play.",
+    "Letting nerves shorten your swing — trust your technique.",
+    "Forgetting your pre-point routine under increased pressure."
+   ],
+   "strokes": []
+  },
+  {
+   "id": "tt_b13_match_notes_session",
+   "name": "Post-Match Notes Session",
+   "description": "Develop the habit of reflecting on your performance immediately after a match to accelerate tactical learning.",
+   "difficulty": "beginner",
+   "minutes": 10,
+   "focus": [
+    "matchAnalysis"
+   ],
+   "type": "custom",
+   "setup": "solo",
+   "instructions": [
+    "Within 10 minutes of finishing a match, write down or voice-record your notes.",
+    "Answer three questions: (1) What worked well? (2) What cost me the most points? (3) What will I change next time?",
+    "Note any serve or receive patterns the opponent used that caused problems.",
+    "Rate your mental state during the match from 1–5 and describe why.",
+    "Keep a dedicated match log (notebook or app) and review entries from the last 3 matches before your next session.",
+    "Bring one specific finding to your next practice and turn it into a drill focus."
+   ],
+   "mistakes": [
+    "Waiting too long to record — memory of specific points fades quickly.",
+    "Only noting losses and ignoring patterns from wins.",
+    "Writing vague notes like \"played badly\" instead of specific observations."
+   ],
+   "strokes": []
+  },
+  {
+   "id": "tt_b14_structured_solo_session",
+   "name": "Structured Solo Practice Session",
+   "description": "Learn to plan and execute a solo training session with clear goals, time blocks, and measurable outcomes.",
+   "difficulty": "beginner",
+   "minutes": 20,
+   "focus": [
+    "trainingHabits"
+   ],
+   "type": "custom",
+   "setup": "solo",
+   "instructions": [
+    "Before the session, write down one technical goal and one tactical goal for today.",
+    "Warm up for 5 minutes: shadow footwork, then ball bounce on bat.",
+    "Block 1 (7 min): forehand drive repetitions — count consecutive clean hits, target 20 in a row.",
+    "Block 2 (7 min): push and receive drills — alternate serve and return with a partner or robot.",
+    "Cooldown (1 min): 10 slow shadow strokes, forehand and backhand.",
+    "Write a one-sentence session verdict in your training log before leaving."
+   ],
+   "mistakes": [
+    "Skipping the warm-up and going straight to high-intensity drills.",
+    "Not writing goals before the session — you drift to whatever feels easy.",
+    "Filling log entries only when things go well rather than consistently."
+   ],
+   "strokes": []
+  },
+  {
+   "id": "tt_b15_wall_rally_solo",
+   "name": "Solo Wall Rally",
+   "description": "Train touch and timing without a partner by rallying against a wall or the folded-up half of the table.",
+   "difficulty": "beginner",
+   "minutes": 8,
+   "focus": [
+    "ballControl",
+    "consistency"
+   ],
+   "type": "custom",
+   "setup": "solo",
+   "instructions": [
+    "Fold up the far half of the table, or push the table against a wall so the ball comes back to you.",
+    "Start with a gentle backhand drive: let the ball bounce once on your side and play it against the wall.",
+    "Keep the stroke short and the ball low — the wall returns the ball faster than a partner would.",
+    "Count your consecutive hits and try to beat your record each set.",
+    "After 2 minutes switch to the forehand, then alternate one backhand and one forehand.",
+    "Finish with 2 minutes of pushes: open bat, brush under the ball, keep it low."
+   ],
+   "mistakes": [
+    "Hitting hard — the ball comes back too fast and the rally ends after two shots.",
+    "Standing upright with straight legs instead of staying low in the ready position.",
+    "Letting the ball bounce twice before playing it."
+   ],
+   "strokes": []
+  },
+  {
+   "id": "tt_b16_serve_length_ladder",
+   "name": "Serve Length Ladder",
+   "description": "Learn to control the length of your serve: short, half-long and long with the same backspin motion.",
+   "difficulty": "beginner",
+   "minutes": 10,
+   "focus": [
+    "serve",
+    "placement"
+   ],
+   "type": "serve",
+   "setup": "solo",
+   "instructions": [
+    "Take a bucket of balls and serve alone. Use your normal backspin serve for every ball.",
+    "Short: the first bounce on your own side lands near the net, so the ball would bounce twice on the far side. Serve 10.",
+    "Half-long: the second bounce on the far side would land right on the end line. Serve 10.",
+    "Long: the first bounce on your own side lands close to your end line, the ball lands deep within 20 cm of the far end line. Serve 10.",
+    "Now climb the ladder: one short, one half-long, one long, and start again. Count how many complete ladders you manage out of 10.",
+    "Keep the toss and the swing the same for all three — only the first bounce on your own side changes."
+   ],
+   "mistakes": [
+    "Changing the whole motion for the long serve, which tells the receiver what is coming.",
+    "Serving high to make the short serve short — a high serve gets attacked.",
+    "Judging length by where the ball first lands on the far side instead of by where it would bounce a second time."
+   ],
+   "strokes": [
+    {
+     "by": "player",
+     "kind": "serve",
+     "toX": 76.0,
+     "toY": 165.0,
+     "fromX": 40.0,
+     "altX": []
+    },
+    {
+     "by": "player",
+     "kind": "serve",
+     "toX": 110.0,
+     "toY": 195.0,
+     "fromX": 40.0,
+     "altX": []
+    },
+    {
+     "by": "player",
+     "kind": "serve",
+     "toX": 126.0,
+     "toY": 252.0,
+     "fromX": 40.0,
+     "altX": []
+    }
+   ]
+  },
+  {
+   "id": "tt_b17_smash_high_ball",
+   "name": "Smash the High Ball",
+   "description": "Stop missing the easy one: learn to finish a high ball with a controlled forehand smash.",
+   "difficulty": "beginner",
+   "minutes": 10,
+   "focus": [
+    "forehand",
+    "placement"
+   ],
+   "type": "rally",
+   "setup": "partner",
+   "instructions": [
+    "Partner lifts a high ball (about head height) to the middle of your side.",
+    "Move your feet first: get behind the ball with the left foot forward and stand side-on.",
+    "Take the bat back high, level with your head, and wait for the ball to drop to shoulder height.",
+    "Hit down and forward through the ball with a flat bat, shifting your weight onto the front foot.",
+    "Aim deep into a corner, not at maximum power — 70% pace with good placement wins the point.",
+    "Play 3 sets of 10 smashes and count the ones that land."
+   ],
+   "mistakes": [
+    "Hitting the ball on the way up or too far in front, sending it long.",
+    "Swinging at full power with the arm only and losing balance.",
+    "Standing still and reaching for the ball instead of stepping behind it."
+   ],
+   "strokes": []
+  },
+  {
+   "id": "tt_i01_fh_loop_vs_backspin",
+   "name": "Forehand Loop vs Backspin",
+   "description": "Develop the forehand topspin loop against a backspin ball — the primary attacking weapon in modern table tennis.",
+   "difficulty": "intermediate",
+   "minutes": 15,
+   "focus": [
+    "forehand",
+    "loop",
+    "placement"
+   ],
+   "type": "multiball",
+   "setup": "multiball",
+   "instructions": [
+    "Partner pushes or chops a consistent backspin ball to your forehand side.",
+    "Drop your bat below table height, face slightly open, arm relaxed.",
+    "Brush steeply upward and forward over the back-top of the ball — thin contact.",
+    "Accelerate explosively through the contact, snapping the forearm upward.",
+    "Follow through high and to the left (right-handers), then recover immediately.",
+    "Perform 4 sets of 15 loops, targeting crosscourt placement on each ball."
+   ],
+   "mistakes": [
+    "Hitting through the ball instead of brushing — produces a flat floater.",
+    "Starting the swing too high rather than below the ball's level.",
+    "Not adjusting bat angle for different levels of backspin."
+   ],
+   "strokes": [
+    {
+     "by": "partner",
+     "kind": "fhPush",
+     "toX": 120.0,
+     "toY": 45.0,
+     "fromX": -1.0,
+     "altX": []
+    },
+    {
+     "by": "player",
+     "kind": "fhTopspin",
+     "toX": 30.0,
+     "toY": 238.0,
+     "fromX": -1.0,
+     "altX": []
+    }
+   ]
+  },
+  {
+   "id": "tt_i02_bh_loop_vs_backspin",
+   "name": "Backhand Loop vs Backspin",
+   "description": "Build the backhand topspin loop against backspin — essential for attacking short or mid-length pushes.",
+   "difficulty": "intermediate",
+   "minutes": 15,
+   "focus": [
+    "backhand",
+    "loop"
+   ],
+   "type": "multiball",
+   "setup": "multiball",
+   "instructions": [
+    "Partner pushes medium-depth backspin to your backhand side.",
+    "Bring the bat back and low with a slightly closed face.",
+    "Drive the bat steeply upward, brushing the ball's top-back surface.",
+    "Accelerate by contracting the forearm upward at contact — elbow stays relatively fixed.",
+    "Direct the ball crosscourt with moderate pace and heavy topspin.",
+    "Perform 4 sets of 15 loops with 60-second recovery between sets."
+   ],
+   "mistakes": [
+    "Using the elbow as the pivot point rather than forearm rotation.",
+    "Contacting the ball too high — take it just after the peak, not at the top.",
+    "Bat angle too open — ball floats long with insufficient spin."
+   ],
+   "strokes": [
+    {
+     "by": "partner",
+     "kind": "bhPush",
+     "toX": 32.0,
+     "toY": 55.0,
+     "fromX": -1.0,
+     "altX": []
+    },
+    {
+     "by": "player",
+     "kind": "bhTopspin",
+     "toX": 120.0,
+     "toY": 238.0,
+     "fromX": -1.0,
+     "altX": []
+    }
+   ]
+  },
+  {
+   "id": "tt_i03_2_1_footwork",
+   "name": "2-1 Footwork Pattern (FH-FH-BH)",
+   "description": "Classic intermediate footwork sequence: two forehand positions plus one backhand, training crossover recovery.",
+   "difficulty": "intermediate",
+   "minutes": 15,
+   "focus": [
+    "footwork",
+    "forehand",
+    "backhand"
+   ],
+   "type": "footwork",
+   "setup": "partner",
+   "instructions": [
+    "Partner feeds in a repeating pattern: wide forehand, middle forehand, backhand middle.",
+    "Move to the wide forehand with a crossover step, play the stroke.",
+    "Recover with a side-step to the middle forehand, play the stroke.",
+    "Pivot to the backhand middle, play the stroke, then recover to center.",
+    "Run 3-minute continuous sets with 90-second breaks between sets.",
+    "Maintain consistent stroke quality — do not sacrifice technique for speed."
+   ],
+   "mistakes": [
+    "Running with large strides instead of small, controlled recovery steps.",
+    "Losing the crossover step rhythm — reducing the pattern to a shuffle.",
+    "Stopping the feet between shots instead of continuous movement."
+   ],
+   "strokes": [
+    {
+     "by": "partner",
+     "kind": "feed",
+     "toX": 135.0,
+     "toY": 40.0,
+     "fromX": -1.0,
+     "altX": []
+    },
+    {
+     "by": "player",
+     "kind": "fhTopspin",
+     "toX": 115.0,
+     "toY": 240.0,
+     "fromX": -1.0,
+     "altX": []
+    },
+    {
+     "by": "partner",
+     "kind": "feed",
+     "toX": 105.0,
+     "toY": 40.0,
+     "fromX": -1.0,
+     "altX": []
+    },
+    {
+     "by": "player",
+     "kind": "fhTopspin",
+     "toX": 115.0,
+     "toY": 240.0,
+     "fromX": -1.0,
+     "altX": []
+    },
+    {
+     "by": "partner",
+     "kind": "feed",
+     "toX": 50.0,
+     "toY": 40.0,
+     "fromX": -1.0,
+     "altX": []
+    },
+    {
+     "by": "player",
+     "kind": "bhDrive",
+     "toX": 115.0,
+     "toY": 240.0,
+     "fromX": -1.0,
+     "altX": []
+    }
+   ]
+  },
+  {
+   "id": "tt_i04_short_serve_3rd_ball",
+   "name": "Short Serve + Third-Ball Attack",
+   "description": "Practice the serve-attack combination: serve short to force a push, then attack the expected return.",
+   "difficulty": "intermediate",
+   "minutes": 15,
+   "focus": [
+    "serve",
+    "forehand",
+    "loop"
+   ],
+   "type": "serve",
+   "setup": "partner",
+   "instructions": [
+    "Serve short backspin or no-spin to the opponent's backhand.",
+    "As soon as you serve, move immediately to your forehand attack position.",
+    "Attack the expected push return with a forehand loop.",
+    "Partner blocks the loop — continue the rally.",
+    "Alternate between short serve to backhand and short serve to middle.",
+    "Perform 4 sets of 5 serve-attack sequences with a 60-second break."
+   ],
+   "mistakes": [
+    "Not recovering to ready position fast enough after serving.",
+    "Over-committing to one side when the return can go anywhere.",
+    "Serving too deep, making your own serve attackable by the opponent."
+   ],
+   "strokes": [
+    {
+     "by": "player",
+     "kind": "serve",
+     "toX": 122.0,
+     "toY": 165.0,
+     "fromX": 40.0,
+     "altX": []
+    },
+    {
+     "by": "partner",
+     "kind": "bhPush",
+     "toX": 100.0,
+     "toY": 60.0,
+     "fromX": -1.0,
+     "altX": []
+    },
+    {
+     "by": "player",
+     "kind": "fhTopspin",
+     "toX": 118.0,
+     "toY": 240.0,
+     "fromX": -1.0,
+     "altX": []
+    },
+    {
+     "by": "partner",
+     "kind": "bhBlock",
+     "toX": 110.0,
+     "toY": 40.0,
+     "fromX": -1.0,
+     "altX": []
+    },
+    {
+     "by": "player",
+     "kind": "serve",
+     "toX": 76.0,
+     "toY": 163.0,
+     "fromX": 40.0,
+     "altX": []
+    },
+    {
+     "by": "partner",
+     "kind": "bhPush",
+     "toX": 105.0,
+     "toY": 60.0,
+     "fromX": -1.0,
+     "altX": []
+    },
+    {
+     "by": "player",
+     "kind": "fhTopspin",
+     "toX": 30.0,
+     "toY": 240.0,
+     "fromX": -1.0,
+     "altX": []
+    },
+    {
+     "by": "partner",
+     "kind": "fhBlock",
+     "toX": 120.0,
+     "toY": 40.0,
+     "fromX": -1.0,
+     "altX": []
+    }
+   ]
+  },
+  {
+   "id": "tt_i05_crosscourt_fh_bh_rally",
+   "name": "Crosscourt Forehand-Backhand Rally",
+   "description": "Sustained diagonal rally building endurance, consistency, and controlled topspin across both wings.",
+   "difficulty": "intermediate",
+   "minutes": 12,
+   "focus": [
+    "forehand",
+    "backhand",
+    "consistency"
+   ],
+   "type": "rally",
+   "setup": "partner",
+   "instructions": [
+    "Both players rally crosscourt — player A forehand to player B forehand.",
+    "Aim for 50 consecutive exchanges before switching diagonal.",
+    "Maintain moderate pace with controlled topspin — prioritise consistency.",
+    "After 50 exchanges, swap diagonals so each player practises the other wing.",
+    "Perform 4 rounds total (2 per diagonal)."
+   ],
+   "mistakes": [
+    "Breaking the crosscourt direction by opening the angle.",
+    "Increasing pace too quickly and breaking the rally.",
+    "Becoming passive — actively move to the ball rather than waiting."
+   ],
+   "strokes": [
+    {
+     "by": "player",
+     "kind": "fhTopspin",
+     "toX": 30.0,
+     "toY": 238.0,
+     "fromX": 122.0,
+     "altX": []
+    },
+    {
+     "by": "partner",
+     "kind": "fhTopspin",
+     "toX": 122.0,
+     "toY": 36.0,
+     "fromX": -1.0,
+     "altX": []
+    },
+    {
+     "by": "player",
+     "kind": "bhTopspin",
+     "toX": 122.0,
+     "toY": 238.0,
+     "fromX": 30.0,
+     "altX": []
+    },
+    {
+     "by": "partner",
+     "kind": "bhTopspin",
+     "toX": 30.0,
+     "toY": 36.0,
+     "fromX": -1.0,
+     "altX": []
+    }
+   ]
+  },
+  {
+   "id": "tt_i06_fh_loop_rally",
+   "name": "Diagonal Forehand Loop Rally",
+   "description": "Loop-to-loop forehand exchange building topspin consistency, timing, and sustainable rally mechanics.",
+   "difficulty": "intermediate",
+   "minutes": 15,
+   "focus": [
+    "forehand",
+    "loop",
+    "consistency"
+   ],
+   "type": "rally",
+   "setup": "partner",
+   "instructions": [
+    "Both players rally forehand-to-forehand crosscourt with topspin loops.",
+    "Start slow and controlled; gradually increase pace after 10 exchanges.",
+    "Focus on brushing — think spin first, pace second.",
+    "Aim for rallies of 30 exchanges or more without error.",
+    "When the rally breaks, identify whether the error came from technique or late footwork.",
+    "Perform 5 separate rally attempts per set, 3 sets total."
+   ],
+   "mistakes": [
+    "Contacting the ball too late after the peak — reduces control.",
+    "Reducing spin under pressure and reverting to a flat drive.",
+    "Standing too close to the table — looping requires distance from the ball."
+   ],
+   "strokes": [
+    {
+     "by": "player",
+     "kind": "fhTopspin",
+     "toX": 30.0,
+     "toY": 240.0,
+     "fromX": -1.0,
+     "altX": []
+    },
+    {
+     "by": "partner",
+     "kind": "fhTopspin",
+     "toX": 122.0,
+     "toY": 34.0,
+     "fromX": -1.0,
+     "altX": []
+    }
+   ]
+  },
+  {
+   "id": "tt_i07_receive_push_flick",
+   "name": "Receive Short Ball (Push & Flick)",
+   "description": "Master two receiving options for short balls: the controlled push and the aggressive wrist flick.",
+   "difficulty": "intermediate",
+   "minutes": 15,
+   "focus": [
+    "returnOfServe",
+    "push",
+    "flick"
+   ],
+   "type": "returnOfServe",
+   "setup": "partner",
+   "instructions": [
+    "Partner serves short topspin or no-spin balls to forehand and backhand alternately.",
+    "First 10 serves: receive with a controlled short push each time.",
+    "Next 10 serves: flick the ball aggressively using a quick wrist snap.",
+    "Final 10 serves: choose push or flick freely based on ball quality and position.",
+    "Rest 2 minutes then repeat the full 30-serve block for a second set."
+   ],
+   "mistakes": [
+    "Moving the ball too high on the flick — gives opponent an easy attack.",
+    "Failing to lean into the table to reach short balls early.",
+    "Same preparation stance for both push and flick — opponent reads your choice."
+   ],
+   "strokes": [
+    {
+     "by": "partner",
+     "kind": "serve",
+     "toX": 122.0,
+     "toY": 105.0,
+     "fromX": 115.0,
+     "altX": []
+    },
+    {
+     "by": "player",
+     "kind": "fhPush",
+     "toX": 76.0,
+     "toY": 165.0,
+     "fromX": -1.0,
+     "altX": []
+    },
+    {
+     "by": "partner",
+     "kind": "serve",
+     "toX": 32.0,
+     "toY": 105.0,
+     "fromX": 115.0,
+     "altX": []
+    },
+    {
+     "by": "player",
+     "kind": "bhPush",
+     "toX": 110.0,
+     "toY": 166.0,
+     "fromX": -1.0,
+     "altX": []
+    },
+    {
+     "by": "partner",
+     "kind": "serve",
+     "toX": 122.0,
+     "toY": 105.0,
+     "fromX": 115.0,
+     "altX": []
+    },
+    {
+     "by": "player",
+     "kind": "fhFlick",
+     "toX": 40.0,
+     "toY": 238.0,
+     "fromX": -1.0,
+     "altX": []
+    },
+    {
+     "by": "partner",
+     "kind": "serve",
+     "toX": 32.0,
+     "toY": 105.0,
+     "fromX": 115.0,
+     "altX": []
+    },
+    {
+     "by": "player",
+     "kind": "bhFlick",
+     "toX": 118.0,
+     "toY": 240.0,
+     "fromX": -1.0,
+     "altX": []
+    }
+   ]
+  },
+  {
+   "id": "tt_i08_pivot_fh_attack",
+   "name": "Pivot Forehand Attack",
+   "description": "Step around the backhand corner to attack from the forehand — a foundational tournament tactic.",
+   "difficulty": "intermediate",
+   "minutes": 12,
+   "focus": [
+    "footwork",
+    "forehand",
+    "loop"
+   ],
+   "type": "footwork",
+   "setup": "partner",
+   "instructions": [
+    "Partner feeds backspin or topspin to your backhand corner.",
+    "Side-step left (right-handers) and pivot around the left hip, clearing the corner.",
+    "Execute a powerful forehand loop or drive from the pivot position.",
+    "Recover to center immediately — partner plays to your forehand or backhand at random.",
+    "Play the next ball wherever it goes.",
+    "Perform 3 sets of 15 pivot attacks with 90-second rest between sets."
+   ],
+   "mistakes": [
+    "Not fully clearing the corner — restricts the swing arc.",
+    "Slow recovery after the pivot — leaves wide forehand exposed.",
+    "Rushing the stroke before the feet are fully in position."
+   ],
+   "strokes": [
+    {
+     "by": "partner",
+     "kind": "feed",
+     "toX": 30.0,
+     "toY": 40.0,
+     "fromX": -1.0,
+     "altX": []
+    },
+    {
+     "by": "player",
+     "kind": "fhTopspin",
+     "toX": 118.0,
+     "toY": 242.0,
+     "fromX": -1.0,
+     "altX": []
+    },
+    {
+     "by": "partner",
+     "kind": "bhBlock",
+     "toX": 120.0,
+     "toY": 40.0,
+     "fromX": -1.0,
+     "altX": [
+      30.0
+     ]
+    },
+    {
+     "by": "player",
+     "kind": "fhTopspin",
+     "toX": 30.0,
+     "toY": 240.0,
+     "fromX": -1.0,
+     "altX": []
+    }
+   ]
+  },
+  {
+   "id": "tt_i09_block_counter_rally",
+   "name": "Block and Counter Rally",
+   "description": "Develop the block technique for neutralising fast attacks, then transition into a counter-drive sequence.",
+   "difficulty": "intermediate",
+   "minutes": 12,
+   "focus": [
+    "block",
+    "counter"
+   ],
+   "type": "rally",
+   "setup": "partner",
+   "instructions": [
+    "Partner drives or loops consistently to your backhand while you block.",
+    "Keep the bat angle slightly closed, absorb pace with a firm but relaxed wrist.",
+    "Return the ball flat and deep with minimal backswing.",
+    "After 10 blocks, accelerate into 5 counter-drives.",
+    "Partner resumes driving after the counter sequence.",
+    "Run 4 cycles of this block-then-counter pattern per set."
+   ],
+   "mistakes": [
+    "Taking a large backswing when blocking — causes timing errors.",
+    "Passive wrist at contact — produces a weak, floating return.",
+    "Not reading the ball early enough to preset the correct bat angle."
+   ],
+   "strokes": [
+    {
+     "by": "partner",
+     "kind": "bhTopspin",
+     "toX": 30.0,
+     "toY": 40.0,
+     "fromX": -1.0,
+     "altX": []
+    },
+    {
+     "by": "player",
+     "kind": "bhBlock",
+     "toX": 118.0,
+     "toY": 242.0,
+     "fromX": -1.0,
+     "altX": []
+    },
+    {
+     "by": "partner",
+     "kind": "bhTopspin",
+     "toX": 30.0,
+     "toY": 40.0,
+     "fromX": -1.0,
+     "altX": []
+    },
+    {
+     "by": "player",
+     "kind": "bhCounter",
+     "toX": 122.0,
+     "toY": 246.0,
+     "fromX": -1.0,
+     "altX": []
+    }
+   ]
+  },
+  {
+   "id": "tt_i10_rapid_fire_fh",
+   "name": "Rapid-Fire Forehand Multiball",
+   "description": "High-intensity multiball session developing forehand automaticity, speed, and stroke integrity under fatigue.",
+   "difficulty": "intermediate",
+   "minutes": 15,
+   "focus": [
+    "forehand",
+    "consistency",
+    "loop"
+   ],
+   "type": "multiball",
+   "setup": "multiball",
+   "instructions": [
+    "Coach feeds balls rapidly (approx. 1 per second) to the forehand side.",
+    "Loop or drive every ball crosscourt — no blocking or pushing allowed.",
+    "Run 30-second high-intensity bursts followed by 30 seconds of rest.",
+    "Perform 6 work intervals per set, 2 sets total.",
+    "Count errors per interval — target fewer than 3 errors per interval."
+   ],
+   "mistakes": [
+    "Shortening the swing under pace pressure — reverts to a slap with no spin.",
+    "Drifting back from the table after 10-15 balls.",
+    "Gripping too tightly — prevents fast grip relaxation between shots."
+   ],
+   "strokes": [
+    {
+     "by": "partner",
+     "kind": "feed",
+     "toX": 120.0,
+     "toY": 40.0,
+     "fromX": 76.0,
+     "altX": []
+    },
+    {
+     "by": "player",
+     "kind": "fhTopspin",
+     "toX": 30.0,
+     "toY": 238.0,
+     "fromX": -1.0,
+     "altX": []
+    }
+   ]
+  },
+  {
+   "id": "tt_i11_pressure_points_game",
+   "name": "Pressure Points Game",
+   "description": "Recreate high-pressure match moments in practice to build mental resilience and calm decision-making when it counts.",
+   "difficulty": "intermediate",
+   "minutes": 20,
+   "focus": [
+    "mentalFocus",
+    "pressurePlay"
+   ],
+   "type": "custom",
+   "setup": "partner",
+   "instructions": [
+    "Play games to 11. However: only the final 5 points (6–10) count — the first 6 points are practice play.",
+    "When you reach 6–6 in the \"real\" portion, pause, apply your pre-point reset routine.",
+    "Partner deliberately varies pace and placement to create uncomfortable scenarios.",
+    "After each game, both players share what thought or feeling disrupted their routine — discuss it briefly.",
+    "Play 8 games per session. Track win rate for the final-5 segment specifically.",
+    "Goal: consistently perform your pre-point routine on every one of the 5 pressure points."
+   ],
+   "mistakes": [
+    "Treating the first 6 practice points casually — this prevents learning the pressure shift.",
+    "Abandoning routine after losing two points in a row.",
+    "Focusing solely on the score instead of the process (routine → decision → execute)."
+   ],
+   "strokes": []
+  },
+  {
+   "id": "tt_i12_tactical_pattern_review",
+   "name": "Tactical Pattern Review",
+   "description": "Analyse your own serving and receiving patterns after each practice match to identify exploitable habits and tactical blind spots.",
+   "difficulty": "intermediate",
+   "minutes": 15,
+   "focus": [
+    "matchAnalysis"
+   ],
+   "type": "custom",
+   "setup": "solo",
+   "instructions": [
+    "Record a 15-minute practice match on video (phone or tablet on a tripod works well).",
+    "Immediately after, watch the recording and tally: (1) serves used, (2) third-ball results, (3) receive decisions.",
+    "Mark every point where you used the same tactic three times in a row — opponents read patterns quickly.",
+    "Identify the two most common patterns you default to under pressure.",
+    "Design a drill for your next session specifically targeting one of those patterns.",
+    "Repeat the filming process the following week and compare tallies."
+   ],
+   "mistakes": [
+    "Watching the video to enjoy good shots rather than analysing patterns.",
+    "Only reviewing losses — winning patterns also reveal over-reliance on specific tactics.",
+    "Not converting findings into a concrete next-session drill."
+   ],
+   "strokes": []
+  },
+  {
+   "id": "tt_i13_goal_block_training",
+   "name": "Goal-Block Training Session",
+   "description": "Structure training around measurable micro-goals rather than open-ended drilling to build deliberate practice habits.",
+   "difficulty": "intermediate",
+   "minutes": 20,
+   "focus": [
+    "trainingHabits"
+   ],
+   "type": "custom",
+   "setup": "solo",
+   "instructions": [
+    "Set three specific, countable goals before the session begins (e.g., \"50 successful third-ball attacks\", \"30 consecutive push rallies\", \"3 new serve variations\").",
+    "Divide the session into 3 blocks of 6 minutes — one goal per block.",
+    "Track your count during each block and stop when the goal is reached.",
+    "If you reach the goal early, raise it by 20% and continue.",
+    "After all three blocks, log your results and whether each goal was met, nearly met, or missed.",
+    "Adjust difficulty of next session's goals based on today's results."
+   ],
+   "mistakes": [
+    "Setting goals that are too vague (\"improve my loop\") — must be countable.",
+    "Abandoning the structure when the session feels easy and you stop counting.",
+    "Not raising the target when you reach it early — this is where growth happens."
+   ],
+   "strokes": []
+  },
+  {
+   "id": "tt_i14_falkenberg",
+   "name": "Falkenberg Footwork",
+   "description": "The classic three-ball footwork drill: backhand, pivot forehand from the backhand corner, then forehand from the wide forehand.",
+   "difficulty": "intermediate",
+   "minutes": 15,
+   "focus": [
+    "footwork",
+    "forehand",
+    "backhand"
+   ],
+   "type": "footwork",
+   "setup": "partner",
+   "instructions": [
+    "Partner blocks every ball from the backhand corner. You play every ball back to that backhand.",
+    "Ball 1: partner blocks to your backhand corner — play a backhand topspin.",
+    "Ball 2: partner blocks to your backhand corner again — step around and play a forehand topspin from the backhand corner.",
+    "Ball 3: partner blocks to your wide forehand — move across with a side-step or crossover and play a forehand topspin down the line.",
+    "Recover to the backhand corner and start again without a pause.",
+    "Play 6 rounds of 90 seconds with 60 seconds rest. Start at 70% pace and only speed up while your feet keep up."
+   ],
+   "mistakes": [
+    "Pivoting too late, so the forehand from the backhand corner is played with a cramped arm.",
+    "Reaching for the wide forehand instead of moving the feet first.",
+    "Standing up between shots instead of staying low through the whole round."
+   ],
+   "strokes": [
+    {
+     "by": "partner",
+     "kind": "bhBlock",
+     "toX": 30.0,
+     "toY": 40.0,
+     "fromX": -1.0,
+     "altX": []
+    },
+    {
+     "by": "player",
+     "kind": "bhTopspin",
+     "toX": 120.0,
+     "toY": 240.0,
+     "fromX": -1.0,
+     "altX": []
+    },
+    {
+     "by": "partner",
+     "kind": "bhBlock",
+     "toX": 34.0,
+     "toY": 40.0,
+     "fromX": -1.0,
+     "altX": []
+    },
+    {
+     "by": "player",
+     "kind": "fhTopspin",
+     "toX": 118.0,
+     "toY": 242.0,
+     "fromX": -1.0,
+     "altX": []
+    },
+    {
+     "by": "partner",
+     "kind": "bhBlock",
+     "toX": 126.0,
+     "toY": 40.0,
+     "fromX": -1.0,
+     "altX": []
+    },
+    {
+     "by": "player",
+     "kind": "fhTopspin",
+     "toX": 122.0,
+     "toY": 240.0,
+     "fromX": -1.0,
+     "altX": []
+    }
+   ]
+  },
+  {
+   "id": "tt_i15_middle_ball_decision",
+   "name": "Middle Ball Decision",
+   "description": "Solve the ball aimed at your playing elbow: decide early, move out of the way and attack it.",
+   "difficulty": "intermediate",
+   "minutes": 12,
+   "focus": [
+    "footwork",
+    "forehand",
+    "backhand"
+   ],
+   "type": "footwork",
+   "setup": "partner",
+   "instructions": [
+    "Partner blocks from the backhand corner. You play every ball back to that backhand.",
+    "Ball 1: partner blocks to your middle, at your playing elbow.",
+    "Decide at once: step the left foot back and to the left to make room, then play a forehand topspin. If the ball comes fast and you are close to the table, lean left and play a backhand instead.",
+    "Ball 2: partner blocks to either corner at random — play the matching stroke and return to the centre.",
+    "Keep the pattern going: middle, corner, middle, corner.",
+    "Play 5 rounds of 2 minutes. Count the middle balls you attacked cleanly."
+   ],
+   "mistakes": [
+    "Waiting for the ball and getting jammed, then poking at it with the arm.",
+    "Leaning the body away without moving the feet.",
+    "Deciding the same way every time instead of reading the speed and height of the ball."
+   ],
+   "strokes": [
+    {
+     "by": "partner",
+     "kind": "bhBlock",
+     "toX": 84.0,
+     "toY": 40.0,
+     "fromX": -1.0,
+     "altX": []
+    },
+    {
+     "by": "player",
+     "kind": "fhTopspin",
+     "toX": 120.0,
+     "toY": 240.0,
+     "fromX": -1.0,
+     "altX": []
+    },
+    {
+     "by": "partner",
+     "kind": "bhBlock",
+     "toX": 30.0,
+     "toY": 40.0,
+     "fromX": -1.0,
+     "altX": [
+      126.0
+     ]
+    },
+    {
+     "by": "player",
+     "kind": "bhTopspin",
+     "toX": 122.0,
+     "toY": 240.0,
+     "fromX": -1.0,
+     "altX": []
+    }
+   ]
+  },
+  {
+   "id": "tt_i16_in_out_footwork",
+   "name": "In-and-Out Footwork",
+   "description": "Train the step in to a short ball and the step back out to attack the next deep ball.",
+   "difficulty": "intermediate",
+   "minutes": 12,
+   "focus": [
+    "footwork",
+    "flick",
+    "loop"
+   ],
+   "type": "multiball",
+   "setup": "multiball",
+   "instructions": [
+    "Feeder plays one short ball to your forehand, then one deep ball to your forehand, and repeats.",
+    "Short ball: step in under the table with the right foot, body low, and flick the ball crosscourt.",
+    "Push off that right foot at once and step back out to the ready position.",
+    "Deep ball: you are back in time — play a full forehand topspin crosscourt.",
+    "Play 15 pairs, rest 45 seconds, 5 sets.",
+    "Later let the feeder send the short ball to either side, so you step in with the forehand or the backhand."
+   ],
+   "mistakes": [
+    "Staying close to the table after the short ball and getting the deep ball in the body.",
+    "Reaching for the short ball with a straight arm instead of stepping in.",
+    "Standing up while stepping in, which lifts the flick over the table."
+   ],
+   "strokes": [
+    {
+     "by": "partner",
+     "kind": "feed",
+     "toX": 120.0,
+     "toY": 105.0,
+     "fromX": 76.0,
+     "altX": []
+    },
+    {
+     "by": "player",
+     "kind": "fhFlick",
+     "toX": 40.0,
+     "toY": 238.0,
+     "fromX": -1.0,
+     "altX": []
+    },
+    {
+     "by": "partner",
+     "kind": "feed",
+     "toX": 116.0,
+     "toY": 40.0,
+     "fromX": 76.0,
+     "altX": []
+    },
+    {
+     "by": "player",
+     "kind": "fhTopspin",
+     "toX": 30.0,
+     "toY": 240.0,
+     "fromX": -1.0,
+     "altX": []
+    }
+   ]
+  },
+  {
+   "id": "tt_i17_semi_random_bh_fh",
+   "name": "One or Two Backhands, Then Forehand",
+   "description": "The bridge from fixed patterns to match play: you know the ball will switch to the forehand, but not when.",
+   "difficulty": "intermediate",
+   "minutes": 15,
+   "focus": [
+    "footwork",
+    "consistency",
+    "backhand",
+    "forehand"
+   ],
+   "type": "rally",
+   "setup": "partner",
+   "instructions": [
+    "Partner blocks from the backhand corner. You play every ball back to that backhand.",
+    "Partner blocks one or two balls to your backhand — their choice each time — then one ball to your forehand.",
+    "Play backhand topspin on the backhand balls and forehand topspin down the line on the forehand ball.",
+    "After the forehand, recover to the backhand side and the pattern starts again.",
+    "Watch the partner's bat, not the pattern: react to where the ball goes, do not guess.",
+    "Play 5 rounds of 2 minutes. When it feels easy, the partner may block one, two or three backhands."
+   ],
+   "mistakes": [
+    "Guessing the switch and moving to the forehand before the partner has played.",
+    "Dropping the quality of the backhand while waiting for the switch.",
+    "Not recovering after the forehand and being late for the next backhand."
+   ],
+   "strokes": [
+    {
+     "by": "partner",
+     "kind": "bhBlock",
+     "toX": 30.0,
+     "toY": 40.0,
+     "fromX": -1.0,
+     "altX": []
+    },
+    {
+     "by": "player",
+     "kind": "bhTopspin",
+     "toX": 120.0,
+     "toY": 240.0,
+     "fromX": -1.0,
+     "altX": []
+    },
+    {
+     "by": "partner",
+     "kind": "bhBlock",
+     "toX": 32.0,
+     "toY": 40.0,
+     "fromX": -1.0,
+     "altX": [
+      124.0
+     ]
+    },
+    {
+     "by": "player",
+     "kind": "bhTopspin",
+     "toX": 122.0,
+     "toY": 240.0,
+     "fromX": -1.0,
+     "altX": []
+    },
+    {
+     "by": "partner",
+     "kind": "bhBlock",
+     "toX": 124.0,
+     "toY": 40.0,
+     "fromX": -1.0,
+     "altX": []
+    },
+    {
+     "by": "player",
+     "kind": "fhTopspin",
+     "toX": 120.0,
+     "toY": 242.0,
+     "fromX": -1.0,
+     "altX": []
+    }
+   ]
+  },
+  {
+   "id": "tt_i18_attack_long_serve",
+   "name": "Attack the Long Serve",
+   "description": "Punish the fast long serve: read the length early and open with topspin instead of pushing.",
+   "difficulty": "intermediate",
+   "minutes": 12,
+   "focus": [
+    "returnOfServe",
+    "loop"
+   ],
+   "type": "returnOfServe",
+   "setup": "partner",
+   "instructions": [
+    "Partner serves fast and long, alternating between your backhand corner and your forehand.",
+    "Stand one small step further back than for a short serve and watch the first bounce on the server's side — a bounce near their end line means long.",
+    "Long to the backhand: short backswing, play a backhand topspin crosscourt, deep.",
+    "Long to the forehand: turn the hips and play a forehand topspin crosscourt, deep.",
+    "Use a short stroke with spin, not power — the serve already brings the speed.",
+    "Receive 10 serves, swap roles, 4 sets. Later the server mixes in one short serve in every five."
+   ],
+   "mistakes": [
+    "Pushing a long serve, which gives the server an easy first attack.",
+    "A big backswing that makes you late against a fast ball.",
+    "Standing so close to the table that the long serve reaches your body."
+   ],
+   "strokes": [
+    {
+     "by": "partner",
+     "kind": "serve",
+     "toX": 30.0,
+     "toY": 30.0,
+     "fromX": 115.0,
+     "altX": []
+    },
+    {
+     "by": "player",
+     "kind": "bhTopspin",
+     "toX": 120.0,
+     "toY": 240.0,
+     "fromX": -1.0,
+     "altX": []
+    },
+    {
+     "by": "partner",
+     "kind": "serve",
+     "toX": 118.0,
+     "toY": 32.0,
+     "fromX": 115.0,
+     "altX": []
+    },
+    {
+     "by": "player",
+     "kind": "fhTopspin",
+     "toX": 30.0,
+     "toY": 240.0,
+     "fromX": -1.0,
+     "altX": []
+    }
+   ]
+  },
+  {
+   "id": "tt_i19_doubles_movement",
+   "name": "Doubles Movement and Serve Receive",
+   "description": "Learn to hit and get out of your partner's way, and to serve and receive in the doubles diagonal.",
+   "difficulty": "intermediate",
+   "minutes": 15,
+   "focus": [
+    "footwork",
+    "placement"
+   ],
+   "type": "custom",
+   "setup": "partner",
+   "instructions": [
+    "You need a doubles partner and at least one player on the other side.",
+    "Movement: play a forehand crosscourt rally, alternating shots with your partner. After your shot, step back and out to the side you came from; never stand still at the table.",
+    "Move in a loop: in from one side, hit, out to the back, around. Agree on the direction before you start.",
+    "Serve: the doubles serve must go from your right half to the receiver's right half. Serve 10 short serves each into the diagonal box, close to the centre line.",
+    "Receive: stand at the right half and receive 10 serves each with a short push or a flick.",
+    "Finish with a game to 11 and call the planned serve to your partner with a hand signal under the table."
+   ],
+   "mistakes": [
+    "Watching your own shot and blocking your partner's path to the ball.",
+    "Playing the ball back to the player who just hit it — play to where your partner is ready for the reply.",
+    "Serving long in doubles, where the receiver knows the diagonal and attacks."
+   ],
+   "strokes": []
+  },
+  {
+   "id": "tt_a01_open_up_heavy_backspin",
+   "name": "Open-Up vs Heavy Backspin",
+   "description": "Train the forehand loop opener against heavy backspin — technically the most demanding single shot in the game.",
+   "difficulty": "advanced",
+   "minutes": 15,
+   "focus": [
+    "forehand",
+    "loop"
+   ],
+   "type": "multiball",
+   "setup": "multiball",
+   "instructions": [
+    "Coach feeds heavy backspin balls to various forehand positions.",
+    "Adjust bat angle to more open than normal — degree depends on spin level.",
+    "Drop the bat well below the ball, brush steeply upward with explosive forearm snap.",
+    "Aim for clearance 20 cm above the net with a heavy topspin arc.",
+    "Vary placements: wide forehand, down the line, and short crosscourt.",
+    "Perform 5 sets of 12 balls with 90-second rest between sets."
+   ],
+   "mistakes": [
+    "Underestimating backspin and pushing the ball into the net.",
+    "Over-opening the bat — ball sails long with insufficient spin.",
+    "Insufficient upward acceleration at contact — produces a weak float."
+   ],
+   "strokes": [
+    {
+     "by": "partner",
+     "kind": "feed",
+     "toX": 118.0,
+     "toY": 60.0,
+     "fromX": 76.0,
+     "altX": []
+    },
+    {
+     "by": "player",
+     "kind": "fhTopspin",
+     "toX": 18.0,
+     "toY": 242.0,
+     "fromX": -1.0,
+     "altX": []
+    },
+    {
+     "by": "partner",
+     "kind": "feed",
+     "toX": 110.0,
+     "toY": 55.0,
+     "fromX": 76.0,
+     "altX": []
+    },
+    {
+     "by": "player",
+     "kind": "fhTopspin",
+     "toX": 125.0,
+     "toY": 240.0,
+     "fromX": -1.0,
+     "altX": []
+    },
+    {
+     "by": "partner",
+     "kind": "feed",
+     "toX": 125.0,
+     "toY": 60.0,
+     "fromX": 76.0,
+     "altX": []
+    },
+    {
+     "by": "player",
+     "kind": "fhTopspin",
+     "toX": 30.0,
+     "toY": 175.0,
+     "fromX": -1.0,
+     "altX": []
+    }
+   ]
+  },
+  {
+   "id": "tt_a02_sidespin_serve_placement",
+   "name": "Side-Spin Serve with Placement Variation",
+   "description": "Develop deceptive pendulum and reverse-pendulum side-spin serves with precise placement control.",
+   "difficulty": "advanced",
+   "minutes": 15,
+   "focus": [
+    "serve",
+    "placement"
+   ],
+   "type": "serve",
+   "setup": "solo",
+   "instructions": [
+    "Execute the pendulum serve: sweep the bat inward contacting the outer edge of the ball.",
+    "Vary the contact point on the bat to change the side-spin direction and amount.",
+    "Target landing short on the opponent's middle or wide backhand.",
+    "Perform 5-serve blocks varying spin amount (more side, less side, mixed).",
+    "Track landing position and spin consistency across each block.",
+    "Alternate pendulum and reverse-pendulum serves in blocks of 5."
+   ],
+   "mistakes": [
+    "Body rotation telegraphs the serve direction before contact.",
+    "Contacting the ball too late in the swing — reduces spin dramatically.",
+    "First bounce too deep on the server's side — makes the serve long."
+   ],
+   "strokes": [
+    {
+     "by": "player",
+     "kind": "serve",
+     "toX": 78.0,
+     "toY": 164.0,
+     "fromX": 40.0,
+     "altX": []
+    },
+    {
+     "by": "player",
+     "kind": "serve",
+     "toX": 128.0,
+     "toY": 164.0,
+     "fromX": 40.0,
+     "altX": []
+    }
+   ]
+  },
+  {
+   "id": "tt_a03_wide_angle_footwork",
+   "name": "Wide-Angle Full-Table Footwork",
+   "description": "Maximum-width footwork pattern across the entire table, demanding explosive lateral speed and quality recovery.",
+   "difficulty": "advanced",
+   "minutes": 15,
+   "focus": [
+    "footwork",
+    "forehand",
+    "backhand"
+   ],
+   "type": "footwork",
+   "setup": "multiball",
+   "instructions": [
+    "Coach feeds balls alternating between wide forehand and wide backhand corners.",
+    "Cover each ball with a full stroke — loops or drives only, no pushes.",
+    "Recover fully to center after every shot.",
+    "Start at one ball every 2.5 seconds; progress to one every 1.8 seconds.",
+    "Run 4 work intervals of 90 seconds with 2-minute recovery between each."
+   ],
+   "mistakes": [
+    "Using crossover steps for medium-width balls — side-steps are faster for these.",
+    "Sacrificing stroke quality for recovery speed.",
+    "Stopping at mid-table rather than recovering past the center line."
+   ],
+   "strokes": [
+    {
+     "by": "partner",
+     "kind": "feed",
+     "toX": 135.0,
+     "toY": 40.0,
+     "fromX": 76.0,
+     "altX": []
+    },
+    {
+     "by": "player",
+     "kind": "fhTopspin",
+     "toX": 30.0,
+     "toY": 240.0,
+     "fromX": -1.0,
+     "altX": []
+    },
+    {
+     "by": "partner",
+     "kind": "feed",
+     "toX": 18.0,
+     "toY": 40.0,
+     "fromX": 76.0,
+     "altX": []
+    },
+    {
+     "by": "player",
+     "kind": "bhTopspin",
+     "toX": 122.0,
+     "toY": 240.0,
+     "fromX": -1.0,
+     "altX": []
+    }
+   ]
+  },
+  {
+   "id": "tt_a04_bh_banana_flick",
+   "name": "Backhand Banana Flick",
+   "description": "Master the backhand banana flick to attack short topspin or no-spin balls with a curving, aggressive trajectory.",
+   "difficulty": "advanced",
+   "minutes": 15,
+   "focus": [
+    "flick",
+    "backhand",
+    "returnOfServe"
+   ],
+   "type": "returnOfServe",
+   "setup": "partner",
+   "instructions": [
+    "Partner places short topspin or no-spin balls to the middle or wide backhand.",
+    "Lean forward over the table, leading the movement with the right elbow (right-handers).",
+    "At contact, rapidly pronate the forearm while snapping the wrist upward and to the left.",
+    "The ball should curve from right to left (right-handers) with heavy topspin.",
+    "Target the opponent's wide forehand corner for maximum pressure.",
+    "Perform 5 sets of 10 banana flicks, alternating targets: deep wide forehand corner and sharp angle."
+   ],
+   "mistakes": [
+    "Contacting the ball too late — behind the body — losing the curving trajectory.",
+    "Using too much arm and not enough wrist snap — reduces speed and spin.",
+    "Trajectory too high — gives the opponent time to reset and counter-attack."
+   ],
+   "strokes": [
+    {
+     "by": "partner",
+     "kind": "feed",
+     "toX": 35.0,
+     "toY": 105.0,
+     "fromX": 76.0,
+     "altX": []
+    },
+    {
+     "by": "player",
+     "kind": "bhFlick",
+     "toX": 20.0,
+     "toY": 246.0,
+     "fromX": -1.0,
+     "altX": []
+    },
+    {
+     "by": "partner",
+     "kind": "feed",
+     "toX": 76.0,
+     "toY": 105.0,
+     "fromX": 76.0,
+     "altX": []
+    },
+    {
+     "by": "player",
+     "kind": "bhFlick",
+     "toX": 12.0,
+     "toY": 190.0,
+     "fromX": -1.0,
+     "altX": []
+    }
+   ]
+  },
+  {
+   "id": "tt_a05_3rd_5th_ball_sequence",
+   "name": "Third- and Fifth-Ball Attack Sequence",
+   "description": "Combine serve, third-ball attack, and fifth-ball counter into a complete tactical sequence used at elite level.",
+   "difficulty": "advanced",
+   "minutes": 20,
+   "focus": [
+    "serve",
+    "loop",
+    "forehand",
+    "counter"
+   ],
+   "type": "serve",
+   "setup": "partner",
+   "instructions": [
+    "Serve short; partner pushes or flicks back (this is your third ball).",
+    "Attack the return with your strongest forehand or backhand loop.",
+    "Partner blocks (fourth ball); you counter-loop or drive aggressively (fifth ball).",
+    "Continue playing out the rally to conclusion.",
+    "Alternate serve patterns: short backspin to backhand, short no-spin to middle.",
+    "Perform 5 sets of 5 sequence cycles with 90-second rest between sets."
+   ],
+   "mistakes": [
+    "Over-committing on the third ball — leaves no energy or position for the fifth.",
+    "Using the same serve every sequence — opponent reads the pattern.",
+    "Not recovering to center between third and fifth ball shots."
+   ],
+   "strokes": [
+    {
+     "by": "player",
+     "kind": "serve",
+     "toX": 122.0,
+     "toY": 163.0,
+     "fromX": 40.0,
+     "altX": []
+    },
+    {
+     "by": "partner",
+     "kind": "bhPush",
+     "toX": 100.0,
+     "toY": 60.0,
+     "fromX": -1.0,
+     "altX": []
+    },
+    {
+     "by": "player",
+     "kind": "fhTopspin",
+     "toX": 118.0,
+     "toY": 242.0,
+     "fromX": -1.0,
+     "altX": []
+    },
+    {
+     "by": "partner",
+     "kind": "bhBlock",
+     "toX": 30.0,
+     "toY": 40.0,
+     "fromX": -1.0,
+     "altX": []
+    },
+    {
+     "by": "player",
+     "kind": "bhCounter",
+     "toX": 120.0,
+     "toY": 246.0,
+     "fromX": -1.0,
+     "altX": []
+    },
+    {
+     "by": "player",
+     "kind": "serve",
+     "toX": 78.0,
+     "toY": 162.0,
+     "fromX": 40.0,
+     "altX": []
+    },
+    {
+     "by": "partner",
+     "kind": "bhPush",
+     "toX": 35.0,
+     "toY": 62.0,
+     "fromX": -1.0,
+     "altX": []
+    },
+    {
+     "by": "player",
+     "kind": "bhTopspin",
+     "toX": 30.0,
+     "toY": 242.0,
+     "fromX": -1.0,
+     "altX": []
+    },
+    {
+     "by": "partner",
+     "kind": "fhBlock",
+     "toX": 118.0,
+     "toY": 40.0,
+     "fromX": -1.0,
+     "altX": []
+    },
+    {
+     "by": "player",
+     "kind": "fhCounter",
+     "toX": 30.0,
+     "toY": 245.0,
+     "fromX": -1.0,
+     "altX": []
+    }
+   ]
+  },
+  {
+   "id": "tt_a06_counter_loop_rally",
+   "name": "Counter-Looping Rally",
+   "description": "Sustained topspin-vs-topspin rally at high speed — tests stroke mechanics and spin reading under maximum pressure.",
+   "difficulty": "advanced",
+   "minutes": 15,
+   "focus": [
+    "forehand",
+    "loop",
+    "counter"
+   ],
+   "type": "rally",
+   "setup": "partner",
+   "instructions": [
+    "Both players stand mid-distance from the table.",
+    "One player opens with a controlled loop; opponent counter-loops; rally continues.",
+    "Maintain brush contact — do not flatten the stroke as pace increases.",
+    "Drop back from the table as the exchange speed increases.",
+    "Aim for 15-exchange counter-loop rallies.",
+    "Run 6 rally attempts per set, 3 sets total."
+   ],
+   "mistakes": [
+    "Flattening the stroke under time pressure — produces an attackable ball.",
+    "Standing too close to the table — insufficient time to swing correctly.",
+    "Failing to read the incoming spin — contacting the wrong part of the ball."
+   ],
+   "strokes": [
+    {
+     "by": "player",
+     "kind": "fhCounter",
+     "toX": 30.0,
+     "toY": 246.0,
+     "fromX": -1.0,
+     "altX": []
+    },
+    {
+     "by": "partner",
+     "kind": "fhCounter",
+     "toX": 122.0,
+     "toY": 30.0,
+     "fromX": -1.0,
+     "altX": []
+    }
+   ]
+  },
+  {
+   "id": "tt_a07_reverse_pendulum_serve",
+   "name": "Reverse Pendulum Serve",
+   "description": "Master the reverse pendulum (tomahawk) serve — one of the most deceptive serves in elite table tennis.",
+   "difficulty": "advanced",
+   "minutes": 15,
+   "focus": [
+    "serve",
+    "placement"
+   ],
+   "type": "serve",
+   "setup": "solo",
+   "instructions": [
+    "Toss the ball and sweep the bat from left to right (right-handers) under the ball.",
+    "Contact the right side of the ball to produce left side-spin that kicks away from a right-handed opponent.",
+    "Vary the bat angle at contact to mix between pure side-spin and side-backspin.",
+    "Keep the first bounce on your side near the net — the serve must stay short.",
+    "Target the opponent's wide forehand and middle — both high-pressure zones.",
+    "Perform 30 serves: 10 pure side-spin, 10 side-backspin, 10 mixed."
+   ],
+   "mistakes": [
+    "Sweeping too slowly — produces weak, easily read spin.",
+    "Contacting the center of the ball instead of the outer edge — no side-spin.",
+    "First bounce too deep on the server's side — the serve becomes long."
+   ],
+   "strokes": [
+    {
+     "by": "player",
+     "kind": "serve",
+     "toX": 25.0,
+     "toY": 163.0,
+     "fromX": 40.0,
+     "altX": []
+    },
+    {
+     "by": "player",
+     "kind": "serve",
+     "toX": 76.0,
+     "toY": 160.0,
+     "fromX": 40.0,
+     "altX": []
+    }
+   ]
+  },
+  {
+   "id": "tt_a08_multiball_chaos",
+   "name": "Multiball Chaos Placement",
+   "description": "Unpredictable multiball feeding to random positions requiring adaptive footwork and dynamic stroke selection.",
+   "difficulty": "advanced",
+   "minutes": 15,
+   "focus": [
+    "footwork",
+    "placement",
+    "consistency",
+    "ballControl"
+   ],
+   "type": "multiball",
+   "setup": "multiball",
+   "instructions": [
+    "Coach feeds balls randomly across the full table — no repeating pattern.",
+    "Player selects the appropriate stroke (loop, push, flick, block) for each ball.",
+    "Return every ball to a called target zone — coach calls the zone before feeding each ball.",
+    "Run 60-second chaos intervals followed by 60 seconds of rest.",
+    "Perform 6 work intervals per set, 2 sets total."
+   ],
+   "mistakes": [
+    "Reverting to a single preferred stroke for all ball types.",
+    "Watching your feet instead of reading the next ball early.",
+    "Tensing under pressure — a relaxed grip enables faster transitions."
+   ],
+   "strokes": []
+  },
+  {
+   "id": "tt_a09_short_game_touch",
+   "name": "Short-Game Touch and Sensitivity",
+   "description": "Elite-level short-game drill developing fine touch for drops, stops, and short-ball manipulation in the mid-table zone.",
+   "difficulty": "advanced",
+   "minutes": 15,
+   "focus": [
+    "push",
+    "flick",
+    "ballControl",
+    "placement"
+   ],
+   "type": "rally",
+   "setup": "partner",
+   "instructions": [
+    "Both players play entirely short — all balls must bounce twice on the opponent's side if untouched.",
+    "Mix short pushes, drop shots, no-spin returns, and touch flicks.",
+    "Alternate between backhand-to-backhand and forehand-to-forehand short exchanges.",
+    "If either player attacks, reset with a new short ball from neutral.",
+    "Play 5-minute sets aiming for rallies of 20 or more exchanges."
+   ],
+   "mistakes": [
+    "Returning balls too long — allows easy mid-distance attack.",
+    "Over-accelerating the wrist — produces too much speed to keep the ball short.",
+    "Not varying spin — opponent reads and anticipates every ball."
+   ],
+   "strokes": [
+    {
+     "by": "player",
+     "kind": "bhPush",
+     "toX": 122.0,
+     "toY": 165.0,
+     "fromX": 35.0,
+     "altX": []
+    },
+    {
+     "by": "partner",
+     "kind": "bhPush",
+     "toX": 35.0,
+     "toY": 108.0,
+     "fromX": -1.0,
+     "altX": []
+    },
+    {
+     "by": "player",
+     "kind": "fhPush",
+     "toX": 30.0,
+     "toY": 166.0,
+     "fromX": 118.0,
+     "altX": []
+    },
+    {
+     "by": "partner",
+     "kind": "fhPush",
+     "toX": 118.0,
+     "toY": 108.0,
+     "fromX": -1.0,
+     "altX": []
+    }
+   ]
+  },
+  {
+   "id": "tt_a10_match_simulation",
+   "name": "Match Simulation Drill",
+   "description": "Realistic coached match-play simulation covering all tactical scenarios — the capstone advanced drill.",
+   "difficulty": "advanced",
+   "minutes": 20,
+   "focus": [
+    "forehand",
+    "backhand",
+    "footwork",
+    "placement",
+    "counter",
+    "serve",
+    "returnOfServe"
+   ],
+   "type": "custom",
+   "setup": "partner",
+   "instructions": [
+    "Coach plays a competitive point against you using live serve or multiball. Real match rules apply.",
+    "Points are played to full completion.",
+    "After every 5-point block, coach gives specific tactical feedback.",
+    "Block 1 (5 points): focus on serve variation and third-ball attack.",
+    "Block 2 (5 points): focus on receive and transition to attack.",
+    "Block 3 (5 points): free play — implement all coached elements.",
+    "Repeat the three-block structure for a total of 25 coached points per session."
+   ],
+   "mistakes": [
+    "Playing too safely — the risk-free shot that applies no pressure loses points at advanced level.",
+    "Forgetting the tactical plan under match pressure — rehearse decision trees before starting.",
+    "Not adapting after the opponent reads and exploits your pattern."
+   ],
+   "strokes": []
+  },
+  {
+   "id": "tt_a11_concentration_fatigue",
+   "name": "Concentration Under Fatigue",
+   "description": "Maintain full technical and tactical focus during the final third of a long training session — where elite matches are decided.",
+   "difficulty": "advanced",
+   "minutes": 20,
+   "focus": [
+    "mentalFocus",
+    "consistency"
+   ],
+   "type": "custom",
+   "setup": "partner",
+   "instructions": [
+    "Schedule this drill as the final block of a full training session (after at least 60 minutes of prior training).",
+    "Play 5 games to 11 against a training partner at full competitive intensity.",
+    "Before each game, state your tactical plan out loud (e.g., \"serve short, attack middle, vary pace\").",
+    "Between points, maintain your full pre-point routine without abbreviating it.",
+    "After each game, rate your focus on a 1–5 scale and compare it to your technical accuracy.",
+    "Review whether focus and accuracy declined together — that linkage is what this drill is training."
+   ],
+   "mistakes": [
+    "Doing this drill when fresh — the fatigue is the training stimulus, not an obstacle.",
+    "Shortening the routine \"just for this drill\" — defeats the purpose entirely.",
+    "Competing to win instead of competing to maintain process — track focus, not score."
+   ],
+   "strokes": []
+  },
+  {
+   "id": "tt_a12_emotion_control_training",
+   "name": "Emotion Control Protocol",
+   "description": "Systematically expose yourself to frustration triggers and train a structured response — composure is a trainable skill.",
+   "difficulty": "advanced",
+   "minutes": 20,
+   "focus": [
+    "pressurePlay"
+   ],
+   "type": "custom",
+   "setup": "partner",
+   "instructions": [
+    "Ask your training partner to deliberately use unsettling tactics: edge balls, net cords, slow serves, long pauses.",
+    "Your only rule: maintain the same pre-point routine regardless of the provocation.",
+    "If you visibly react (bat slam, verbal reaction, extended pause), that is a tracked \"break\" — note it without judgement.",
+    "After 20 points, count your breaks. Target fewer than 3 breaks per 20 points.",
+    "Between every 5 points, perform a 10-second breathing reset: 4 counts in, 4 counts out.",
+    "Repeat this protocol once per week for a month and track whether break count decreases."
+   ],
+   "mistakes": [
+    "Suppressing the emotion rather than acknowledging and redirecting it — suppression builds tension.",
+    "Treating a break as a failure rather than training data.",
+    "Skipping the breathing reset because it feels artificial — it builds a physical anchor for composure."
+   ],
+   "strokes": []
+  },
+  {
+   "id": "tt_a13_video_analysis_session",
+   "name": "Video Analysis Session",
+   "description": "Full structured video review session — the primary analytical tool used at national and international level.",
+   "difficulty": "advanced",
+   "minutes": 20,
+   "focus": [
+    "matchAnalysis"
+   ],
+   "type": "custom",
+   "setup": "solo",
+   "instructions": [
+    "Record a full competitive match (or 3 sets of a practice match) from a fixed side-angle camera.",
+    "Review the footage in blocks of 5 points and tag each point with: serve type used, result, receive option used, result.",
+    "Identify your three highest-frequency patterns — these are what opponents study and exploit.",
+    "Note any tactical adjustments the opponent made mid-match that affected your win rate.",
+    "Write a one-page scouting report on yourself: strengths to preserve, patterns to break, responses to train.",
+    "Share the report with your coach and build 2 new tactical drills from it before your next tournament."
+   ],
+   "mistakes": [
+    "Reviewing without tagging — watching without categorising produces no actionable data.",
+    "Only analysing sets you lost rather than mapping the full tactical landscape.",
+    "Failing to convert the report into specific new drills — analysis without action changes nothing."
+   ],
+   "strokes": []
+  },
+  {
+   "id": "tt_a14_periodised_training_week",
+   "name": "Periodised Training Week Design",
+   "description": "Plan and execute a full training week with periodised load — technical, tactical, physical, and recovery blocks — as elite players do.",
+   "difficulty": "advanced",
+   "minutes": 20,
+   "focus": [
+    "trainingHabits"
+   ],
+   "type": "custom",
+   "setup": "solo",
+   "instructions": [
+    "Map out 5 sessions for the week before the week begins. Assign each session a primary focus: Technical, Tactical, Physical, Match-Play, or Recovery.",
+    "Technical session: 60% structured drills, 20% serve practice, 20% multiball.",
+    "Tactical session: 50% pattern drills, 30% situational games, 20% serve-receive sequences.",
+    "Physical session: footwork circuits, explosive movement, interval conditioning.",
+    "Match-Play session: full games with post-match analysis (see Video Analysis drill).",
+    "Recovery session: shadow footwork only, light ball bounce, review previous week's logs.",
+    "At the end of the week, rate each session 1–5 for quality and execution — adjust next week's plan accordingly."
+   ],
+   "mistakes": [
+    "Repeating the same session type every day — adaptation requires varied stimulus.",
+    "Skipping the recovery session when it feels like \"not real training\" — it is.",
+    "Not rating sessions — without feedback the plan cannot improve week over week."
+   ],
+   "strokes": []
+  },
+  {
+   "id": "tt_a15_half_long_decision",
+   "name": "Half-Long Ball: Loop or Push",
+   "description": "Master the hardest length in the game: decide in a split second whether the ball comes off the table and loop it if it does.",
+   "difficulty": "advanced",
+   "minutes": 15,
+   "focus": [
+    "loop",
+    "push",
+    "placement"
+   ],
+   "type": "rally",
+   "setup": "partner",
+   "instructions": [
+    "Serve short to the partner's backhand. Partner pushes half-long: the second bounce would land on or just past your end line.",
+    "Read it early: watch the height and pace of the push as it crosses the net. A slow, dropping ball stays short; a flatter, faster ball comes off the table.",
+    "Comes off the end: stay low, let the ball drop to table height and loop it with a short, mostly upward swing over the edge of the table.",
+    "Stays on the table: step in and push short or flick — do not swing at it and hit the table.",
+    "Partner blocks your loop and the point is played out.",
+    "Play 10 points each to the forehand and to the backhand, then 10 where the partner chooses the side."
+   ],
+   "mistakes": [
+    "Deciding late and looping a ball that would have bounced twice — the bat hits the table.",
+    "Standing up and swinging forward instead of brushing up over the table edge.",
+    "Pushing every half-long ball back long, which hands the attack to the opponent."
+   ],
+   "strokes": [
+    {
+     "by": "player",
+     "kind": "serve",
+     "toX": 122.0,
+     "toY": 165.0,
+     "fromX": 40.0,
+     "altX": []
+    },
+    {
+     "by": "partner",
+     "kind": "bhPush",
+     "toX": 112.0,
+     "toY": 72.0,
+     "fromX": -1.0,
+     "altX": []
+    },
+    {
+     "by": "player",
+     "kind": "fhTopspin",
+     "toX": 118.0,
+     "toY": 240.0,
+     "fromX": -1.0,
+     "altX": []
+    },
+    {
+     "by": "partner",
+     "kind": "bhBlock",
+     "toX": 110.0,
+     "toY": 40.0,
+     "fromX": -1.0,
+     "altX": []
+    },
+    {
+     "by": "player",
+     "kind": "serve",
+     "toX": 122.0,
+     "toY": 165.0,
+     "fromX": 40.0,
+     "altX": []
+    },
+    {
+     "by": "partner",
+     "kind": "bhPush",
+     "toX": 36.0,
+     "toY": 72.0,
+     "fromX": -1.0,
+     "altX": []
+    },
+    {
+     "by": "player",
+     "kind": "bhTopspin",
+     "toX": 120.0,
+     "toY": 240.0,
+     "fromX": -1.0,
+     "altX": []
+    },
+    {
+     "by": "partner",
+     "kind": "bhBlock",
+     "toX": 40.0,
+     "toY": 40.0,
+     "fromX": -1.0,
+     "altX": []
+    }
+   ]
+  },
+  {
+   "id": "tt_a16_lob_and_counter",
+   "name": "Lob, Fish and Counter-Attack",
+   "description": "Survive away from the table and turn defence into attack: fish and lob with spin, then step in and counter the weak smash.",
+   "difficulty": "advanced",
+   "minutes": 12,
+   "focus": [
+    "counter",
+    "footwork",
+    "pressurePlay"
+   ],
+   "type": "rally",
+   "setup": "partner",
+   "instructions": [
+    "Partner attacks with strong topspin or smashes. You start two to three metres behind the table.",
+    "Fish: return the ball at about net-to-head height with topspin, deep on the table, moving your feet behind every ball.",
+    "Lob: when pushed further back, lift the ball high with heavy topspin so it lands in the last 30 cm and kicks up.",
+    "Aim deep and to the backhand corner — a short lob is a lost point.",
+    "When the smash comes weak or to your forehand, step forward and counter-loop it. Then play the point out.",
+    "Play 8 rallies, swap roles, 3 sets."
+   ],
+   "mistakes": [
+    "Lobbing without topspin, so the ball sits up and is easy to smash.",
+    "Landing the lob in the middle of the table instead of deep.",
+    "Staying back forever instead of looking for the ball to counter-attack."
+   ],
+   "strokes": []
+  },
+  {
+   "id": "tt_a17_serve_disguise_pairs",
+   "name": "Serve Disguise Pairs",
+   "description": "Make two serves look like one: the same motion with heavy backspin or with no spin, so the receiver pushes into the net or pops the ball up.",
+   "difficulty": "advanced",
+   "minutes": 15,
+   "focus": [
+    "serve",
+    "placement"
+   ],
+   "type": "serve",
+   "setup": "solo",
+   "instructions": [
+    "Take a bucket of balls. Use your pendulum serve and keep stance, toss and swing speed identical for both versions.",
+    "Heavy backspin: contact the ball low on the bat, near the tip, with a fast brush under the ball.",
+    "No spin: same swing, but contact near the handle and push the ball forward with almost no brush.",
+    "Serve 10 of each, both short to the middle. Check the spin: the backspin ball should stop or come back, the no-spin ball should run on.",
+    "Now alternate: backspin, no spin, backspin, no spin — the two must look the same from the other side.",
+    "Film yourself from the receiver's side and watch at full speed. If you can tell them apart, so can your opponent."
+   ],
+   "mistakes": [
+    "Slowing the arm down for the no-spin serve — the difference in speed gives it away.",
+    "A higher or longer no-spin serve because the ball was pushed too hard.",
+    "Adding a different follow-through for each version instead of one identical finish."
+   ],
+   "strokes": [
+    {
+     "by": "player",
+     "kind": "serve",
+     "toX": 76.0,
+     "toY": 165.0,
+     "fromX": 40.0,
+     "altX": []
+    },
+    {
+     "by": "player",
+     "kind": "serve",
+     "toX": 122.0,
+     "toY": 166.0,
+     "fromX": 40.0,
+     "altX": []
+    }
+   ]
+  },
+  {
+   "id": "tt_a18_vs_left_hander",
+   "name": "Patterns Against a Left-Hander",
+   "description": "Prepare for the opponent whose angles are reversed: where to serve, where to place the ball and which of their shots to expect.",
+   "difficulty": "advanced",
+   "minutes": 20,
+   "focus": [
+    "placement",
+    "serve",
+    "returnOfServe"
+   ],
+   "type": "rally",
+   "setup": "partner",
+   "instructions": [
+    "Train with a left-handed partner. If you have none, a right-hander stands in the forehand corner and plays only forehands from there.",
+    "Know the geometry: your backhand crosscourt now goes into their forehand, and their forehand crosscourt comes wide into your backhand.",
+    "Serve: 10 short serves to their short forehand and 10 fast long serves into their body — count the weak returns.",
+    "Rally: play your backhand down the line into their backhand, 3 sets of 10. This takes away their forehand.",
+    "Receive: their pendulum serve curves out wide to your forehand. Stand half a step further to the right than usual and receive 10 serves, short or with a flick crosscourt into their backhand.",
+    "Play a game to 11 and note which of the three patterns won you the most points."
+   ],
+   "mistakes": [
+    "Playing your usual backhand crosscourt and feeding their strong forehand.",
+    "Standing in your normal receive position and being pulled wide by the serve.",
+    "Avoiding their wide forehand completely — one ball there opens up the backhand corner."
+   ],
+   "strokes": []
+  }
+ ],
+ "serves": [
+  {
+   "id": "srv_fh_pendulum_backspin",
+   "name": "Pendulum Backspin",
+   "description": "The short, heavy backspin serve every other pendulum serve is built on: it stays low, bounces twice and is very hard to attack.",
+   "family": "forehand",
+   "difficulty": "beginner",
+   "spins": [
+    "backspin"
+   ],
+   "instructions": [
+    "Grip: let go of the handle with the last three fingers and hold the blade between thumb and forefinger, so the wrist swings freely.",
+    "Stance: stand at your backhand corner, side-on to the table with the left foot nearer the net, knees bent and weight on the back foot.",
+    "Toss: rest the ball on your flat, open palm behind the end line and above the table, throw it straight up at least 16 cm, then take the free arm out of the way.",
+    "Backswing: lift the elbow and take the racket up and back beside the right shoulder with the wrist cocked, shoulders turned away from the table.",
+    "Contact: as the ball drops to just above table height, lay the blade open and slide it under the ball, forward and across toward your left hip, and snap the wrist — brush the bottom of the ball with the outer half of the blade.",
+    "Finish: stop the racket low by your left hip, shift onto the front foot and step back into your ready position at once."
+   ],
+   "reading": [
+    "The blade is laid open and travels under the ball, forward and down.",
+    "A fast arm with a slow ball means heavy backspin: the speed went into spin.",
+    "The ball floats, slows down in the air and sits up after the bounce instead of coming on to you.",
+    "Contact near the tip of the blade is the heavy one; the same swing with contact near the handle is the no-spin fake."
+   ],
+   "returning": [
+    "Short: step in with the right foot under the table and push it back short or long with an open racket, brushing under the ball.",
+    "If it would bounce off the end, open the racket slightly and loop it up — lift with the legs, do not hit forward.",
+    "A flat or closed racket puts it in the net: when in doubt, open more and aim higher over the net."
+   ],
+   "mistakes": [
+    "Hitting the back of the ball instead of brushing under it — the serve goes long and has no spin.",
+    "Meeting the ball too high, which makes it bounce high and easy to attack.",
+    "Tossing out of the hand with spin, less than 16 cm, or hiding the ball behind the body or free arm — all faults."
+   ],
+   "cues": [
+    "Side-on at the backhand corner, left foot forward, knees bent, ball on the flat palm.",
+    "Straight up at least 16 cm; take the free arm out of the way.",
+    "Elbow up, racket beside the right shoulder, wrist cocked, weight on the back foot.",
+    "Open blade slides under the ball, tip leading; weight onto the front foot.",
+    "The racket stops low by the left hip.",
+    "Right foot round, square to the table, racket up for the third ball."
+   ]
+  },
+  {
+   "id": "srv_fh_pendulum_side_backspin",
+   "name": "Pendulum Side-Backspin",
+   "description": "The classic pendulum: sidespin and backspin together, curving into a right-hander's backhand and dragging the return wide.",
+   "family": "forehand",
+   "difficulty": "intermediate",
+   "spins": [
+    "sidespin",
+    "backspin"
+   ],
+   "instructions": [
+    "Grip: thumb and forefinger on the blade, the other fingers loose, so the wrist can whip.",
+    "Stance: side-on at the backhand corner, left foot nearer the net, crouched low so your eyes are close to the height of the ball.",
+    "Toss: from the flat open palm, straight up at least 16 cm, behind the end line; pull the free arm clear.",
+    "Backswing: elbow up and back, wrist cocked so the racket is raised beside the right shoulder, shoulders turned away from the table.",
+    "Contact: let the racket drop so its tip points down, then swing the forearm like a pendulum from right to left toward your belly and brush the back-bottom of the ball with the blade half open.",
+    "Finish: let the racket carry on past the left hip, then recover behind the table for the third ball."
+   ],
+   "reading": [
+    "The racket tip points down and the racket sweeps from the server's right to their left, on a downward path.",
+    "The ball curves in the air toward your left — into a right-hander's backhand — and keeps going that way after the bounce.",
+    "Half-open blade and a swing that goes down as well as across: expect backspin with the sidespin.",
+    "Watch the contact itself, not the follow-through: good servers pull the racket up afterwards to fake topspin."
+   ],
+   "returning": [
+    "The sidespin kicks the ball off your racket to your right, so aim left of where you want it — toward the server's forehand side.",
+    "Push with an open racket angled a little to the left, or loop it if it comes long.",
+    "Move your feet so you take the ball in front of you after it has curved, not reaching sideways for it."
+   ],
+   "mistakes": [
+    "Dropping the elbow, which turns the pendulum into a push with little sidespin.",
+    "Swinging the whole arm from the shoulder instead of the forearm and wrist — slow racket, little spin.",
+    "Standing so that the body or the free arm hides the ball at contact, which is a fault."
+   ],
+   "cues": [
+    "Side-on at the backhand corner, left foot forward, knees bent, ball on the flat palm.",
+    "Straight up at least 16 cm; take the free arm out of the way.",
+    "Elbow up, racket beside the right shoulder, wrist cocked, weight on the back foot.",
+    "Forearm swings right to left, blade half open: brush the back-bottom of the ball.",
+    "The racket carries on past the left hip.",
+    "Right foot round, square to the table, racket up for the third ball."
+   ]
+  },
+  {
+   "id": "srv_fh_pendulum_side_topspin",
+   "name": "Pendulum Side-Topspin",
+   "description": "The same pendulum swing, met on the way up: the ball kicks forward and sideways, and a receiver who pushes it pops it up.",
+   "family": "forehand",
+   "difficulty": "intermediate",
+   "spins": [
+    "sidespin",
+    "topspin"
+   ],
+   "instructions": [
+    "Grip: the loose pendulum grip, thumb and forefinger on the blade.",
+    "Stance: exactly the stance of your backspin pendulum — the disguise starts with the feet.",
+    "Toss: same height and place as your backspin serve, from the open palm, at least 16 cm.",
+    "Backswing: the same raised racket as for backspin; then let it drop a little lower before it meets the ball.",
+    "Contact: meet the ball slightly later, when the pendulum is already rising — brush the back of the ball upward and across with the blade upright.",
+    "Finish: the racket ends higher, in front of the chest; recover quickly, because this serve comes back faster."
+   ],
+   "reading": [
+    "At contact the blade is upright, not open, and it is moving up and across.",
+    "The ball dips, then jumps forward and to your left off the bounce instead of sitting up.",
+    "The contact is later and a little lower in the swing than on the backspin version.",
+    "The trajectory is flatter and quicker; a backspin serve of the same swing hangs."
+   ],
+   "returning": [
+    "Close the racket and play over the ball: flick it if short, drive or loop it if long.",
+    "Aim to your left of the target — the sidespin still throws the ball to your right.",
+    "Do not push it: an open racket sends topspin high or off the end."
+   ],
+   "mistakes": [
+    "Opening the blade as for backspin — you get a floating, high ball instead of a kick.",
+    "Changing the toss or the stance for this serve, which tells the receiver what is coming.",
+    "Serving it long by accident: keep the first bounce in the middle of your own half."
+   ],
+   "cues": [
+    "Side-on at the backhand corner, left foot forward, knees bent, ball on the flat palm.",
+    "Straight up at least 16 cm; take the free arm out of the way.",
+    "Elbow up, racket a little lower than for backspin, wrist cocked.",
+    "The same swing with an upright blade, rising: brush up the back of the ball.",
+    "The racket finishes up in front of the chest.",
+    "Right foot round, square to the table, racket up for the third ball."
+   ]
+  },
+  {
+   "id": "srv_fh_pendulum_no_spin",
+   "name": "Pendulum No-Spin (Float)",
+   "description": "A backspin swing with nothing on the ball. It only works next to a real backspin serve — the receiver pushes it and pops it up for your attack.",
+   "family": "forehand",
+   "difficulty": "intermediate",
+   "spins": [
+    "noSpin"
+   ],
+   "instructions": [
+    "Grip: the same loose pendulum grip, but hold the wrist firm this time.",
+    "Stance: identical to your backspin pendulum.",
+    "Toss: identical too — same height, same place, at least 16 cm from the open palm.",
+    "Backswing: the full backspin backswing, elbow up and blade open; sell it.",
+    "Contact: push the ball forward with the part of the blade near the handle, the blade a little less open, and no wrist snap — hit it, do not brush it.",
+    "Finish: complete the swing as fast as on the real one, then get ready to attack the high return."
+   ],
+   "reading": [
+    "The contact is near the handle, where the blade moves slowest, and it sounds more solid — a knock rather than a hiss.",
+    "The ball comes a little faster and flatter than the heavy backspin, and does not slow down after the bounce.",
+    "On a slow no-spin ball you can see the logo; on a heavy one it blurs.",
+    "The wrist stays stiff through contact even though the arm is fast."
+   ],
+   "returning": [
+    "Treat it as a dead ball: flick it, or push with a firmer, less open racket and aim lower over the net.",
+    "A soft, open push floats it high — that is exactly what the server wants.",
+    "If you are unsure whether it is backspin or nothing, play it short and low rather than long and high."
+   ],
+   "mistakes": [
+    "Slowing the arm down for the no-spin version, so the difference is obvious.",
+    "Serving it high or long: a dead ball that is not low and short is simply an easy ball.",
+    "Using it without having shown the heavy backspin first."
+   ],
+   "cues": [
+    "Side-on at the backhand corner, left foot forward, knees bent, ball on the flat palm.",
+    "Straight up at least 16 cm; take the free arm out of the way.",
+    "Elbow up, racket beside the right shoulder, wrist cocked, weight on the back foot.",
+    "The backspin swing, but push the ball near the handle with a quiet wrist.",
+    "Finish like the backspin serve: it has to look the same.",
+    "Right foot round, square to the table, racket up for the third ball."
+   ]
+  },
+  {
+   "id": "srv_fh_reverse_pendulum",
+   "name": "Reverse Pendulum",
+   "description": "The pendulum turned inside out: the forehand face is swept away from the body, so the ball breaks the other way — out toward a right-hander's forehand.",
+   "family": "forehand",
+   "difficulty": "advanced",
+   "spins": [
+    "sidespin",
+    "backspin",
+    "topspin"
+   ],
+   "instructions": [
+    "Grip: thumb and forefinger only, and turn the racket in the hand so the wrist can curl inward.",
+    "Stance: the pendulum stance at the backhand corner, a little more upright and with room in front of the chest.",
+    "Toss: straight up from the open palm, at least 16 cm, slightly further from the body than for the pendulum.",
+    "Backswing: raise the elbow to shoulder height and curl the wrist in, so the racket tip points down and back toward your belly.",
+    "Contact: push the elbow forward and uncurl the wrist, sweeping the forehand face from left to right, away from your body, across the back of the ball.",
+    "Finish: the racket ends out to your right with the elbow still high; step back to cover the wide forehand."
+   ],
+   "reading": [
+    "The elbow is high and leads; the racket travels from the server's left to their right, away from the body.",
+    "The ball curves to your right — toward a right-hander's forehand — and breaks further that way after the bounce.",
+    "Open blade and a downward path add backspin; an upright blade rising through the ball adds topspin.",
+    "It looks like a pendulum until the last moment: the wrist curling inward before contact is the giveaway."
+   ],
+   "returning": [
+    "The ball kicks off your racket to your left, so aim to the right of your target — toward the server's backhand side.",
+    "Short to the forehand: step in with the right foot and flick or push with the racket angled to the right.",
+    "Expect it wide: start your move to the forehand side as soon as you see the high elbow."
+   ],
+   "mistakes": [
+    "A low elbow: the wrist then has no room and the serve becomes a weak push.",
+    "Forcing it with the shoulder — the spin comes from the forearm and the uncurling wrist.",
+    "Turning the body so far that the ball is hidden from the receiver at contact."
+   ],
+   "cues": [
+    "Side-on at the backhand corner, left foot forward, knees bent, ball on the flat palm.",
+    "Straight up at least 16 cm; take the free arm out of the way.",
+    "Elbow high and out, wrist curled in toward the body.",
+    "The forehand face sweeps away from the body, left to right.",
+    "The racket finishes out to the right.",
+    "Right foot round, square to the table, racket up for the third ball."
+   ]
+  },
+  {
+   "id": "srv_fh_tomahawk",
+   "name": "Tomahawk",
+   "description": "The racket is held up like an axe and chopped across the ball. It gives the same sidespin as a backhand serve, from a forehand stance and with a very different look.",
+   "family": "forehand",
+   "difficulty": "intermediate",
+   "spins": [
+    "sidespin",
+    "backspin"
+   ],
+   "instructions": [
+    "Grip: a normal shakehand grip, loosened a little; the racket stands upright with the tip pointing at the ceiling.",
+    "Stance: half facing the table near the backhand corner, feet shoulder-width apart, knees bent.",
+    "Toss: from the open palm, at least 16 cm, in front of your right shoulder.",
+    "Backswing: lift the racket hand to shoulder height on the left of the ball, forearm upright, forehand face toward the net.",
+    "Contact: chop the forearm across from left to right, brushing the back of the ball with the upright blade; let the path go down as well for backspin.",
+    "Finish: the racket falls away to the right of your body; bring it back in front as you return to ready."
+   ],
+   "reading": [
+    "The racket tip points up and the racket moves from the server's left to their right.",
+    "The ball curves to your right, toward a right-hander's forehand, like a backhand serve.",
+    "A chop that travels downward is side-backspin; a level or rising swing is side-topspin.",
+    "The contact is higher than on a pendulum, so the serve tends to bounce a little higher — look for the chance to attack."
+   ],
+   "returning": [
+    "It kicks to your left off the racket: aim right of the target, toward the server's backhand side.",
+    "Against the side-backspin version, push with an open racket angled to the right.",
+    "If it sits up, flick or loop it — the higher contact often makes this serve attackable."
+   ],
+   "mistakes": [
+    "Meeting the ball too high above the table, which makes the serve bounce high.",
+    "Swinging with a stiff wrist: the last bit of spin comes from the wrist turning the blade across.",
+    "Letting the racket tip drop before contact, which turns it into a weak pendulum."
+   ],
+   "cues": [
+    "Half open to the table, knees bent, ball on the flat palm.",
+    "Straight up at least 16 cm; take the free arm out of the way.",
+    "Racket up beside the head like an axe, tip pointing up.",
+    "Chop across the ball from left to right with the forehand face.",
+    "The racket ends low on the right.",
+    "Right foot round, square to the table, racket up for the third ball."
+   ]
+  },
+  {
+   "id": "srv_fh_reverse_tomahawk",
+   "name": "Reverse Tomahawk",
+   "description": "The raised racket cut the other way, from right to left. Same spin as a pendulum, but from the tomahawk position — a strong partner to the tomahawk.",
+   "family": "forehand",
+   "difficulty": "advanced",
+   "spins": [
+    "sidespin",
+    "topspin"
+   ],
+   "instructions": [
+    "Grip: shakehand, loosened, the racket upright; turn the wrist outward so the forehand face can look to your left.",
+    "Stance: the tomahawk stance — the two serves must start the same.",
+    "Toss: from the open palm, at least 16 cm, in front of the right shoulder.",
+    "Backswing: take the upright racket out to the right of the ball, elbow in front of the body.",
+    "Contact: pull the racket across from right to left with the forearm and a turn of the wrist, brushing the back of the ball; brush upward for topspin.",
+    "Finish: the racket ends in front of the left side of your chest; recover to ready."
+   ],
+   "reading": [
+    "Racket tip up, as on the tomahawk — but the racket travels from the server's right to their left.",
+    "The ball curves to your left, into a right-hander's backhand, like a pendulum serve.",
+    "Starting position alone does not tell you: watch which way the racket moves through the ball.",
+    "It is hard to put backspin on this serve, so expect sidespin with topspin or nothing."
+   ],
+   "returning": [
+    "It kicks to your right off the racket: aim left of the target, toward the server's forehand side.",
+    "Close the racket a little and play over it — flick short ones, loop or drive long ones.",
+    "Pushing it with an open racket sends it high and wide to your right."
+   ],
+   "mistakes": [
+    "Starting from a different position than the tomahawk, which removes the surprise.",
+    "Using the shoulder instead of the forearm and wrist, so the racket is slow.",
+    "Tossing too close to the body, leaving no room for the racket to pass in front."
+   ],
+   "cues": [
+    "Half open to the table, knees bent, ball on the flat palm.",
+    "Straight up at least 16 cm; take the free arm out of the way.",
+    "Racket up beside the head, tip pointing up.",
+    "The same raised racket, cut right to left across the ball.",
+    "The racket ends in front of the left hip.",
+    "Right foot round, square to the table, racket up for the third ball."
+   ]
+  },
+  {
+   "id": "srv_fh_hook",
+   "name": "Hook Serve",
+   "description": "The blade lies sideways and the wrist hooks it around the ball from left to right. It gives reverse-pendulum sidespin with much less strain on the wrist.",
+   "family": "forehand",
+   "difficulty": "advanced",
+   "spins": [
+    "sidespin",
+    "backspin"
+   ],
+   "instructions": [
+    "Grip: thumb and forefinger on the blade, racket turned so the tip points to your left and the forehand face looks at the net.",
+    "Stance: half facing the table, knees bent, the racket hand in front of the belly.",
+    "Toss: from the open palm, at least 16 cm, slightly to the left of the racket hand.",
+    "Backswing: draw the racket in toward the left side of your body, elbow relaxed and low, wrist cocked back.",
+    "Contact: sweep the forearm out to the right and let the wrist hook the blade around the back of the ball, tip swinging from left to forward.",
+    "Finish: the racket ends out to the right, tip pointing at the net; recover to ready."
+   ],
+   "reading": [
+    "The racket lies sideways with its tip toward the server's left, and it moves from their left to their right.",
+    "The ball curves to your right, toward a right-hander's forehand — reverse-pendulum spin.",
+    "The elbow stays low and close; a reverse pendulum with the same spin has the elbow high.",
+    "An open blade passing under the ball adds backspin; a hook over the back of the ball adds topspin."
+   ],
+   "returning": [
+    "It kicks to your left off the racket: aim right of the target, toward the server's backhand side.",
+    "Short to the forehand: step in and flick, or push with the racket angled to the right.",
+    "Read the backspin from how open the blade is, then choose push or flick."
+   ],
+   "mistakes": [
+    "Moving only the arm: without the wrist hooking round the ball there is little spin.",
+    "Tossing the ball too far to the right, which leaves the racket no path across it.",
+    "Lifting the elbow, which turns it into a reverse pendulum and loses the disguise."
+   ],
+   "cues": [
+    "Half open to the table, knees bent, ball on the flat palm.",
+    "Straight up at least 16 cm; take the free arm out of the way.",
+    "Blade sideways, tip to the left, wrist bent back.",
+    "The wrist hooks the blade round the ball, left to right.",
+    "The racket finishes out to the right, tip forward.",
+    "Right foot round, square to the table, racket up for the third ball."
+   ]
+  },
+  {
+   "id": "srv_fh_shovel",
+   "name": "Shovel Serve",
+   "description": "An open blade pushed straight forward under the ball, like a shovel. A last-moment turn of the wrist sends it left or right, so the direction is very hard to read.",
+   "family": "forehand",
+   "difficulty": "advanced",
+   "spins": [
+    "backspin",
+    "noSpin",
+    "sidespin"
+   ],
+   "instructions": [
+    "Grip: shakehand with the forefinger along the bottom edge; the blade lies open, tip pointing at the net.",
+    "Stance: half facing the table, low, the racket in front of the right hip.",
+    "Toss: from the open palm, at least 16 cm, in front of the racket.",
+    "Backswing: draw the racket straight back beside the hip, elbow close to the ribs, blade open.",
+    "Contact: push the blade forward under the ball; hold the wrist still for no-spin, slide under fast for backspin, or turn the wrist left or right at contact for sidespin.",
+    "Finish: a short follow-through toward the target, then back to ready."
+   ],
+   "reading": [
+    "The blade lies open with its tip toward the net and travels straight at you, not across.",
+    "Which way the wrist turns at the very end decides the direction and the sidespin — watch the tip of the blade.",
+    "A fast slide under the ball is backspin; a push with a quiet wrist is a dead ball.",
+    "The serve is usually short and low with little curve in the air."
+   ],
+   "returning": [
+    "Decide late: wait for the bounce before you commit to forehand or backhand.",
+    "Against backspin push with an open racket; against the dead ball flick or push firmly and low.",
+    "If the tip turned to one side at contact, the ball kicks off your racket toward that side — aim the other way."
+   ],
+   "mistakes": [
+    "Lifting the ball: the blade must travel forward, not up, or the serve bounces high.",
+    "Turning the wrist too early, which shows the direction.",
+    "Standing upright — the serve only stays low if you are low."
+   ],
+   "cues": [
+    "Half open to the table, knees bent, ball on the flat palm.",
+    "Straight up at least 16 cm; take the free arm out of the way.",
+    "Blade open, tip toward the net, just behind the ball.",
+    "Push straight forward under the ball with a firm wrist.",
+    "The racket carries on toward the net, low.",
+    "Right foot round, square to the table, racket up for the third ball."
+   ]
+  },
+  {
+   "id": "srv_fh_high_toss",
+   "name": "High-Toss Pendulum",
+   "description": "The pendulum under a ball thrown far above the head. The falling ball arrives faster, so the same brush makes more spin — if your timing holds.",
+   "family": "forehand",
+   "difficulty": "expert",
+   "spins": [
+    "sidespin",
+    "backspin"
+   ],
+   "instructions": [
+    "Grip: the loose pendulum grip.",
+    "Stance: the pendulum stance, feet a little wider, because you will drop your weight as the ball falls.",
+    "Toss: from the open palm, straight up two to three metres; the ball must come down where it went up, so lift with the whole arm and the legs, not a flick of the hand.",
+    "Backswing: keep your eyes on the ball, take the free arm clear, and wait with the elbow up and the racket back.",
+    "Contact: sink at the knees with the falling ball and meet it just above table height with a fast pendulum brush — the later and lower, the better.",
+    "Finish: follow through past the left hip and recover; the long toss also gives you time to watch the receiver."
+   ],
+   "reading": [
+    "It is a pendulum: the same cues apply — tip down, racket moving from the server's right to left.",
+    "The high toss means more speed on the ball and usually more spin than the server's normal pendulum.",
+    "Do not follow the ball up: keep your eyes on the racket and the contact.",
+    "The long wait is meant to stiffen you — keep your feet moving until contact."
+   ],
+   "returning": [
+    "Read it as a pendulum with extra spin: more racket angle than you think you need.",
+    "It kicks off your racket to your right, so aim left, toward the server's forehand side.",
+    "If the server mistimes it the serve comes high or long — be ready to attack."
+   ],
+   "mistakes": [
+    "A toss that drifts forward or sideways, so you have to chase the ball and lose the brush.",
+    "Meeting the ball too high because you did not wait for it to fall.",
+    "Projecting the ball forward out of the hand instead of near vertically upward, which is a fault."
+   ],
+   "cues": [
+    "Side-on at the backhand corner, left foot forward, knees bent, ball on the flat palm.",
+    "Well above head height, straight up; your eyes follow the ball.",
+    "Wait for it: racket up, weight back, while the ball comes down fast.",
+    "The pendulum swing under a fast-falling ball: more speed, more spin.",
+    "The racket carries on past the left hip.",
+    "Right foot round, square to the table, racket up for the third ball."
+   ]
+  },
+  {
+   "id": "srv_fh_fast_long",
+   "name": "Fast Long Serve",
+   "description": "A flat, fast serve to the corner or the elbow. It is the surprise that keeps the receiver from creeping in on your short serves.",
+   "family": "forehand",
+   "difficulty": "intermediate",
+   "spins": [
+    "speed",
+    "topspin"
+   ],
+   "instructions": [
+    "Grip: the pendulum grip, so it looks like your short serve.",
+    "Stance: the pendulum stance at the backhand corner; do not stand differently for this serve.",
+    "Toss: low — just over the 16 cm the rules ask for — from the open palm, a little behind the end line.",
+    "Backswing: short, straight back, with the blade upright and the racket low.",
+    "Contact: meet the ball barely above table height, behind the end line, and drive the upright blade forward through it with a little upward brush; the first bounce must land close to your own end line.",
+    "Finish: a short follow-through toward the target, then recover fast — the ball comes straight back."
+   ],
+   "reading": [
+    "The racket travels forward, hard, instead of under or across the ball.",
+    "The first bounce is near the server's end line; on a short serve it is near the net.",
+    "The toss is low and the contact very low and far back.",
+    "Watch the server's body: it drives forward into this serve."
+   ],
+   "returning": [
+    "Stay back off the table as your starting position so a long ball does not jam you.",
+    "Loop or drive it — it is long, so it is yours to attack; a small backswing is enough, the speed is already there.",
+    "If it catches you late, block with a slightly closed racket rather than pushing."
+   ],
+   "mistakes": [
+    "First bounce too close to the net: the serve then goes off the end or sits up half-long.",
+    "Hitting down on the ball from too high, which makes it bounce up.",
+    "Changing the stance or the toss so that the receiver sees it coming."
+   ],
+   "cues": [
+    "Side-on at the backhand corner, left foot forward, knees bent, ball on the flat palm.",
+    "A low toss, just the 16 cm: the serve is fast, not disguised.",
+    "Racket back behind the hip, blade upright, low.",
+    "Just above table height: drive forward through the ball with a firm wrist.",
+    "The racket follows the ball forward.",
+    "Right foot round, square to the table, racket up for the third ball."
+   ]
+  },
+  {
+   "id": "srv_fh_squat",
+   "name": "Squat Serve",
+   "description": "The server drops into a full squat under the falling ball and cuts it at table height with the racket upright. The low contact and the fast drop make the spin very hard to see.",
+   "family": "forehand",
+   "difficulty": "expert",
+   "spins": [
+    "sidespin",
+    "backspin",
+    "topspin"
+   ],
+   "instructions": [
+    "Grip: shakehand, loosened, the racket upright with the tip toward the ceiling.",
+    "Stance: facing the table with the feet wider than the shoulders, standing fairly upright to begin with.",
+    "Toss: from the open palm, well above head height, straight up in front of the body.",
+    "Backswing: as the ball falls, drop into a deep squat, heels lifting, and take the upright racket to the left of the ball at face height.",
+    "Contact: at table height, cut across the ball from left to right with the forehand face for tomahawk-type spin — or the other way with the backhand face; chop down for backspin, brush up for topspin.",
+    "Finish: let the racket run out, then drive up out of the squat at once: you must be standing before the return arrives."
+   ],
+   "reading": [
+    "Watch which face strikes the ball and which way it travels — red or black, left to right or right to left.",
+    "Forehand face from the server's left to right curves the ball to your right; the backhand face going right to left curves it to your left.",
+    "The contact is very low and partly behind the table edge from your view, so read the direction of the racket before and after it.",
+    "The server needs a moment to stand up: a fast return to a corner is hard for them to reach."
+   ],
+   "returning": [
+    "Aim toward the side the server's racket came from to cancel the sidespin.",
+    "Take the ball a little later than usual, after the curve has shown itself.",
+    "Return fast and wide, or long to the body, before the server is back on their feet."
+   ],
+   "mistakes": [
+    "Squatting too late or too early, so that the ball is met above table height and the serve bounces high.",
+    "Staying down after the serve — the third ball is lost.",
+    "Tossing forward over the table: the ball must still be struck behind the end line."
+   ],
+   "cues": [
+    "Facing the table, feet apart, ball on the flat palm.",
+    "Higher than usual: you need the time to drop under it.",
+    "Drop into a full squat under the falling ball, racket up.",
+    "At table height: chop across the ball from left to right.",
+    "The racket ends low on the right.",
+    "Up out of the squat at once, racket in front."
+   ]
+  },
+  {
+   "id": "srv_bh_backspin",
+   "name": "Backhand Backspin",
+   "description": "The simplest serve to learn and one of the safest: square to the table, the backhand face laid open and pushed under the ball.",
+   "family": "backhand",
+   "difficulty": "beginner",
+   "spins": [
+    "backspin"
+   ],
+   "instructions": [
+    "Grip: a normal shakehand grip with the thumb pressed on the forehand rubber for support.",
+    "Stance: face the table from the middle or the backhand side, right foot slightly ahead, knees bent, body leaning over the ball.",
+    "Toss: from the open palm in front of your belly, straight up at least 16 cm; move the free arm away to the left.",
+    "Backswing: draw the racket back to the left hip with the elbow pointing forward and the backhand face open.",
+    "Contact: unfold the forearm from the elbow and slide the open blade forward and down under the ball, just above table height.",
+    "Finish: the racket ends low in front of you, tip toward the net; you are already square and ready for the next ball."
+   ],
+   "reading": [
+    "The server faces you and the black or red backhand face is open, travelling forward under the ball.",
+    "A short, fast forearm with a slow ball means heavy backspin.",
+    "The ball floats and stops short after the bounce.",
+    "The racket travels straight toward you — no sideways movement, so little or no sidespin."
+   ],
+   "returning": [
+    "Push with an open racket, short or deep to a corner.",
+    "If it is long, open the racket a little and loop it upward.",
+    "Because the server is already square to the table, avoid a soft long push to the middle."
+   ],
+   "mistakes": [
+    "Moving the whole arm from the shoulder instead of unfolding the forearm.",
+    "A stiff wrist and a slow racket: the ball is pushed, not brushed.",
+    "Hiding the ball with the free arm, which must be moved out of the way at once."
+   ],
+   "cues": [
+    "Square to the table, right foot a little ahead, ball in front of the chest.",
+    "Straight up at least 16 cm; take the free arm out of the way.",
+    "Racket back to the left hip, backhand face open, knees bend.",
+    "The backhand face slides forward and down under the ball.",
+    "The racket ends low over the table.",
+    "Right foot back level, knees bent, racket up for the third ball."
+   ]
+  },
+  {
+   "id": "srv_bh_sidespin",
+   "name": "Backhand Sidespin",
+   "description": "The racket is drawn across the body from the left hip out to the right. The ball curves away toward a right-hander's forehand, with backspin or topspin mixed in by the blade angle.",
+   "family": "backhand",
+   "difficulty": "intermediate",
+   "spins": [
+    "sidespin",
+    "backspin",
+    "topspin"
+   ],
+   "instructions": [
+    "Grip: shakehand, slightly loosened, thumb on the forehand rubber.",
+    "Stance: facing the table, right foot a little ahead, crouched, with the upper body turned slightly to the left.",
+    "Toss: from the open palm in front of the left side of your belly, at least 16 cm.",
+    "Backswing: wind the racket in to the left hip, elbow forward and raised, the tip of the blade pointing left and down.",
+    "Contact: pull the elbow out to the right and whip the forearm across, brushing the back of the ball from left to right; open the blade and go down for side-backspin, keep it upright and rising for side-topspin.",
+    "Finish: the elbow ends high out to the right with the racket following it; drop back into your ready position."
+   ],
+   "reading": [
+    "The backhand face strikes the ball and the racket moves from the server's left to their right, elbow leading.",
+    "The ball curves to your right — toward a right-hander's forehand.",
+    "Racket going down with an open blade: side-backspin. Racket rising with an upright blade: side-topspin.",
+    "A high finish with the elbow up does not mean topspin — judge the path at contact."
+   ],
+   "returning": [
+    "It kicks off your racket to your left: aim right of the target, toward the server's backhand side.",
+    "Side-backspin: push with an open racket angled to the right. Side-topspin: close the racket and flick or drive.",
+    "Step toward the forehand side early, because the ball keeps moving away from you."
+   ],
+   "mistakes": [
+    "Keeping the elbow still, so the serve is all wrist and has little spin.",
+    "Tossing too far to the right, which leaves no room to swing across.",
+    "Straightening up before contact, which lifts the serve."
+   ],
+   "cues": [
+    "Square to the table, right foot a little ahead, ball in front of the chest.",
+    "Straight up at least 16 cm; take the free arm out of the way.",
+    "Racket drawn back past the left hip, elbow forward.",
+    "The elbow leads: the backhand face is pulled across the ball, left to right.",
+    "The racket finishes out to the right.",
+    "Right foot back level, knees bent, racket up for the third ball."
+   ]
+  },
+  {
+   "id": "srv_bh_fast_long",
+   "name": "Backhand Fast Long",
+   "description": "A quick, flat backhand serve deep to the corner or into the body. It needs almost no backswing, so it gives very little warning.",
+   "family": "backhand",
+   "difficulty": "intermediate",
+   "spins": [
+    "speed",
+    "topspin"
+   ],
+   "instructions": [
+    "Grip: shakehand, firm, thumb on the forehand rubber.",
+    "Stance: your backhand-serve stance, facing the table — the same as for the short one.",
+    "Toss: low, just over 16 cm, from the open palm in front of the belly.",
+    "Backswing: a short draw back toward the belly, blade upright, racket just above table height.",
+    "Contact: punch the upright backhand face forward through the back of the ball, behind the end line and very low, with a slight upward roll of the wrist; first bounce near your own end line.",
+    "Finish: a short push toward the target and straight back to ready."
+   ],
+   "reading": [
+    "The backhand face is upright and the racket moves straight forward and fast.",
+    "The first bounce is close to the server's end line.",
+    "The backswing is short and low — if the racket does not wind in to the left hip, expect speed rather than sidespin.",
+    "The server's weight goes forward into the ball."
+   ],
+   "returning": [
+    "Keep a starting position that leaves room for a long ball.",
+    "Attack it: a compact loop or drive, using the speed that is already on the ball.",
+    "Into the body: step aside first, then play — do not reach across yourself."
+   ],
+   "mistakes": [
+    "First bounce in the middle of your own half, which makes the serve slow or long.",
+    "An open blade: the serve then floats and sits up.",
+    "A bigger backswing than on your short backhand serve, which announces it."
+   ],
+   "cues": [
+    "Square to the table, right foot a little ahead, ball in front of the chest.",
+    "A low toss, just the 16 cm.",
+    "Racket back to the belly, blade upright.",
+    "Low over the end line: drive forward through the ball with a firm wrist.",
+    "The racket follows the ball forward and up.",
+    "Right foot back level, knees bent, racket up for the third ball."
+   ]
+  },
+  {
+   "id": "srv_bh_reverse",
+   "name": "Reverse Backhand",
+   "description": "A pendulum made with the backhand face: elbow up in front, racket tip down and to the left, swung in toward the left hip. It gives pendulum-type sidespin from a backhand stance — rare, and for that reason awkward to read.",
+   "family": "backhand",
+   "difficulty": "expert",
+   "spins": [
+    "sidespin"
+   ],
+   "instructions": [
+    "Grip: shakehand, loosened to thumb and forefinger so the wrist can swing.",
+    "Stance: your backhand-serve stance, facing the table, a little more upright.",
+    "Toss: from the open palm in front of the belly, at least 16 cm.",
+    "Backswing: raise the elbow in front of the chest and let the racket hang, tip pointing down and to the left, out to the right of the ball, backhand face toward the net.",
+    "Contact: swing the forearm in from right to left toward the left hip and brush the back of the ball with the backhand face, the wrist snapping inward.",
+    "Finish: the racket ends by the left hip; lower the elbow and recover to ready."
+   ],
+   "reading": [
+    "The backhand face strikes the ball, but the racket moves from the server's right to their left — the opposite of a normal backhand serve.",
+    "The elbow is up in front of the chest and the tip of the racket hangs down and to the server's left.",
+    "The ball curves to your left, into a right-hander's backhand, like a forehand pendulum.",
+    "Do not judge by the stance: it is the normal backhand-serve stance with the opposite spin."
+   ],
+   "returning": [
+    "It kicks off your racket to your right: aim left of the target, toward the server's forehand side.",
+    "Read backspin or topspin from the blade angle and the height of the racket path, as on a pendulum.",
+    "If you misread the first one, play the next safely to the middle and watch the racket direction."
+   ],
+   "mistakes": [
+    "A low elbow, which leaves the racket no room to hang and swing.",
+    "Trying it without a reliable normal backhand serve to pair it with.",
+    "Swinging so far across the body that the ball is hidden at contact."
+   ],
+   "cues": [
+    "Square to the table, right foot a little ahead, ball in front of the chest.",
+    "Straight up at least 16 cm; take the free arm out of the way.",
+    "Elbow in front of the chest, racket hanging tip down to the right of the ball.",
+    "The forearm swings in from right to left, the wrist snapping inward.",
+    "The racket ends by the left hip; nothing rises above the chest.",
+    "Right foot back level, knees bent, racket up for the third ball."
+   ]
+  }
+ ],
+ "receives": [
+  {
+   "id": "rcv_fh_short_push",
+   "name": "Forehand Short Push",
+   "description": "The safe answer to a short backspin serve on your forehand: step in under the table, slide an open blade under the ball right off the bounce and drop it back short and low.",
+   "family": "forehand",
+   "difficulty": "beginner",
+   "incoming": [
+    "backspin"
+   ],
+   "outgoing": [
+    "backspin"
+   ],
+   "answers": [
+    "srv_fh_pendulum_backspin",
+    "srv_fh_pendulum_side_backspin",
+    "srv_bh_backspin"
+   ],
+   "answerWhen": [
+    "Short, to the forehand",
+    "Short, to the forehand",
+    "Short, to the forehand"
+   ],
+   "answerHow": [
+    "Pure backspin: open the blade, brush under the ball and aim straight.",
+    "The sidespin bends the ball in toward you and it comes off the racket to your right: turn the blade to the left, into the spin, and still brush under the ball.",
+    "Served from nearer the middle, so it comes at a straighter angle; the stroke is the same."
+   ],
+   "instructions": [
+    "Read: an open blade travelling under the ball, a slow floating serve and a second bounce that would stay on the table mean short backspin — decide on the push before the ball crosses the net.",
+    "Footwork: take a small split step as the server strikes, then step the right foot in under the table toward the ball and let the trunk follow it, left heel lifting, so your head is over the ball.",
+    "Backswing: hardly any — bring the racket in above and just behind the ball with the blade open about halfway and the wrist laid back a little, elbow in front of the body.",
+    "Contact: meet the ball right after the bounce, before it reaches the top; extend the forearm from the elbow and slide the blade forward and slightly down under the ball, with a small snap of the wrist to brush it.",
+    "Finish: stop the racket a hand's width past the ball, still low over the table and still open — a long follow-through sends the ball long.",
+    "Recover: push off the right foot at once and get back behind the end line in your ready position before the ball has landed."
+   ],
+   "cues": [
+    "Watch the server's blade: open and under the ball means backspin.",
+    "Split step, then the right foot goes in under the table.",
+    "Open blade above and behind the ball, wrist laid back a little.",
+    "Right off the bounce: forearm forward, wrist brushes under the ball.",
+    "Short finish, blade still open and low over the table.",
+    "Push off the right foot and get back behind the line."
+   ],
+   "whenToUse": [
+    "Against short backspin or side-backspin to the forehand that you cannot attack: a short, low push takes the third-ball attack away from the server.",
+    "Mix it with the long fast push and the flick from the same step-in, so the server cannot tell which one is coming."
+   ],
+   "mistakes": [
+    "Reaching with the arm instead of stepping in — the contact is late and far from the body, and the ball pops up.",
+    "Blade too flat against heavy backspin: the ball goes into the net. Open more and brush under it.",
+    "Waiting for the top of the bounce or pushing hard: the return goes long and is looped."
+   ]
+  },
+  {
+   "id": "rcv_bh_short_push",
+   "name": "Backhand Short Push",
+   "description": "The basic answer to a short backspin serve in front of your body: step in, keep the elbow in front of the belly and let the forearm slide an open blade under the ball, short and low.",
+   "family": "backhand",
+   "difficulty": "beginner",
+   "incoming": [
+    "backspin"
+   ],
+   "outgoing": [
+    "backspin"
+   ],
+   "answers": [
+    "srv_fh_pendulum_backspin",
+    "srv_fh_pendulum_side_backspin",
+    "srv_bh_backspin"
+   ],
+   "answerWhen": [
+    "Short, to the middle or backhand",
+    "Short, to the middle or backhand",
+    "Short, to the middle or backhand"
+   ],
+   "answerHow": [
+    "Pure backspin: open the blade, brush under the ball and aim straight.",
+    "It comes off the racket to your right: turn the blade a little to the left, into the spin, and still brush under the ball.",
+    "Served from nearer the middle, so it comes at a straighter angle; the stroke is the same."
+   ],
+   "instructions": [
+    "Read: an open blade under the ball, a slow serve and a second bounce that would stay on the table mean short backspin; if it is in front of your body or on the backhand side, take it with the backhand.",
+    "Footwork: split step, then the right foot in under the table so the ball is in front of your belly, not out to the side; lean over it.",
+    "Backswing: hardly any — the elbow stays in front of the body as the hinge, the racket comes back toward the belly with the blade open and its tip pointing to the left.",
+    "Contact: right after the bounce, unfold the forearm forward from the elbow and slide the blade under the ball, forward and slightly down, with a small push of the wrist.",
+    "Finish: stop a hand's width past the ball, the blade still open and low over the table.",
+    "Recover: push off the right foot and get back behind the end line before the ball has landed."
+   ],
+   "cues": [
+    "Open blade under the ball, slow serve: short backspin.",
+    "Split step, right foot under the table, ball in front of the belly.",
+    "Elbow in front as the hinge, blade open, tip to the left.",
+    "Right off the bounce: forearm unfolds, blade slides under the ball.",
+    "Short finish, blade open and low.",
+    "Push off the right foot, back behind the line."
+   ],
+   "whenToUse": [
+    "Against short backspin to the middle or backhand when you do not want to risk a flick: short and low, it gives the server nothing to attack.",
+    "Vary it with the long push and the banana flick from the same step-in."
+   ],
+   "mistakes": [
+    "Taking the ball beside the body instead of in front of it: the elbow has no room and the blade angle is guesswork.",
+    "Pushing from the shoulder with a stiff arm — the ball goes long.",
+    "A blade that is too flat against heavy backspin: into the net."
+   ]
+  },
+  {
+   "id": "rcv_fh_long_push",
+   "name": "Forehand Long Push",
+   "description": "The aggressive push: from the same step-in as the short one, but taken at the top of the bounce and driven deep and fast with a sharp wrist — heavy backspin into the server's body or wide backhand.",
+   "family": "forehand",
+   "difficulty": "intermediate",
+   "incoming": [
+    "backspin"
+   ],
+   "outgoing": [
+    "backspin",
+    "speed"
+   ],
+   "answers": [
+    "srv_fh_pendulum_backspin",
+    "srv_fh_pendulum_side_backspin",
+    "srv_bh_backspin"
+   ],
+   "answerWhen": [
+    "Short, to the forehand",
+    "Short, to the forehand",
+    "Short, to the forehand"
+   ],
+   "answerHow": [
+    "Pure backspin: a less open blade than for the short push, and drive it forward with the wrist.",
+    "It comes off the racket to your right: turn the blade a little to the left, into the spin, and still brush under the ball.",
+    "Served from nearer the middle, so it comes at a straighter angle; the stroke is the same."
+   ],
+   "instructions": [
+    "Read: the same short backspin serve as for the short push. Decide late: the long push only works as a surprise.",
+    "Footwork: split step and the right foot in under the table, exactly as for the short push, so the two look alike.",
+    "Backswing: a little more than for the short push — the wrist cocked further back, the blade open about a third, the racket above and behind the ball.",
+    "Contact: at the top of the bounce, drive the forearm forward and snap the wrist under and through the ball; the blade travels forward far more than down.",
+    "Finish: a long finish, the racket carrying on toward where the ball should land, low over the table.",
+    "Recover: push off the right foot at once — the ball comes back as a loop, and you want to block or counter it."
+   ],
+   "cues": [
+    "The same short backspin: decide late, surprise the server.",
+    "The same step in as for the short push.",
+    "Wrist cocked back further, blade open a third.",
+    "Top of the bounce: forearm drives forward, wrist snaps through.",
+    "Long finish toward the target, low over the table.",
+    "Push off at once: a loop is coming back."
+   ],
+   "whenToUse": [
+    "When the server is waiting for a short push, or stands close to the table: deep and fast into the elbow or the wide backhand, the push becomes hard to loop well.",
+    "Not as your standard receive: a long push that is read is simply looped."
+   ],
+   "mistakes": [
+    "Slow and long: that is a present for the server. Fast, low and heavy, or short.",
+    "The blade as open as for a short push — the ball floats high.",
+    "No wrist: without the snap the push has neither spin nor speed."
+   ]
+  },
+  {
+   "id": "rcv_bh_long_push",
+   "name": "Backhand Long Push",
+   "description": "The backhand push played deep and fast: the wrist is bent in and then snapped forward under the ball at the top of the bounce, so it skids low into the server's elbow or backhand corner.",
+   "family": "backhand",
+   "difficulty": "intermediate",
+   "incoming": [
+    "backspin"
+   ],
+   "outgoing": [
+    "backspin",
+    "speed"
+   ],
+   "answers": [
+    "srv_fh_pendulum_backspin",
+    "srv_fh_pendulum_side_backspin",
+    "srv_bh_backspin"
+   ],
+   "answerWhen": [
+    "Short, to the middle or backhand",
+    "Short, to the middle or backhand",
+    "Short, to the middle or backhand"
+   ],
+   "answerHow": [
+    "Pure backspin: a less open blade than for the short push, and drive it forward with the wrist.",
+    "It comes off the racket to your right: turn the blade a little to the left, into the spin, and still brush under the ball.",
+    "Served from nearer the middle, so it comes at a straighter angle; the stroke is the same."
+   ],
+   "instructions": [
+    "Read: short backspin in front of the body. As with the forehand, decide late so that it looks like a short push.",
+    "Footwork: split step and the right foot in under the table, the ball in front of your belly.",
+    "Backswing: the elbow in front as the hinge, the racket drawn back to the belly and the wrist bent in, blade open about a third.",
+    "Contact: at the top of the bounce, the forearm shoots forward from the elbow and the wrist snaps straight — the blade cuts under and through the ball, forward.",
+    "Finish: the arm ends nearly straight, the racket pointing where the ball is going, low over the table.",
+    "Recover: back behind the line at once and ready for the loop that follows."
+   ],
+   "cues": [
+    "Short backspin in front of the body: decide late.",
+    "Split step, right foot in, ball in front of the belly.",
+    "Elbow in front, racket to the belly, wrist bent in.",
+    "Top of the bounce: forearm shoots forward, wrist snaps straight.",
+    "Arm nearly straight, racket pointing at the target.",
+    "Back behind the line, ready for the loop."
+   ],
+   "whenToUse": [
+    "To push the server back from the table or catch the elbow: deep, fast and heavy, it forces a slow first loop that you can counter.",
+    "Mix it with the short push; played every time, it is looped every time."
+   ],
+   "mistakes": [
+    "Taking the ball late, as it drops: it goes high and slow.",
+    "Lifting the elbow out to the side — the blade angle changes and the ball flies off.",
+    "Aiming at the middle of the table: go for the corner or the elbow."
+   ]
+  },
+  {
+   "id": "rcv_fh_touch",
+   "name": "Forehand Short Touch",
+   "description": "The drop shot of the receive: no swing at all. A very open blade waits where the ball bounces and cushions it with a soft hand, so it falls back just over the net and would bounce twice.",
+   "family": "forehand",
+   "difficulty": "advanced",
+   "incoming": [
+    "backspin"
+   ],
+   "outgoing": [
+    "backspin"
+   ],
+   "answers": [
+    "srv_fh_pendulum_backspin",
+    "srv_fh_pendulum_no_spin",
+    "srv_bh_backspin"
+   ],
+   "answerWhen": [
+    "Short and low, to the forehand",
+    "Short and low, to the forehand",
+    "Short and low, to the forehand"
+   ],
+   "answerHow": [
+    "Backspin does the work: a very open blade, a soft hand, and the ball drops just over the net.",
+    "No spin does not bite into the rubber: open the blade less, or the ball pops up.",
+    "Served from nearer the middle, so it comes at a straighter angle; the stroke is the same."
+   ],
+   "instructions": [
+    "Read: it needs a short, low serve with backspin or little spin. Anything half-long or high is not for the touch.",
+    "Footwork: split step, then right in under the table with the right foot — you must get your racket to the bounce, so be early and close.",
+    "Backswing: none. Put the very open blade just behind where the ball will bounce and keep the wrist relaxed.",
+    "Contact: meet the ball the instant it leaves the table, a few centimetres up; hardly move the racket and let the grip go soft, so the ball dies on the blade.",
+    "Finish: the racket stays where it was, low and open; there is no follow-through.",
+    "Recover: back behind the line quickly — a good touch forces the server to come in, and you want to be ready for what is lifted."
+   ],
+   "cues": [
+    "Short, low and with backspin: this one can be dropped short.",
+    "Split step and right in: your racket has to reach the bounce.",
+    "No backswing. Very open blade behind the bounce, wrist loose.",
+    "The instant it leaves the table: soft hand, hardly any movement.",
+    "No follow-through: the racket stays low and open.",
+    "Back behind the line, ready for what comes up."
+   ],
+   "whenToUse": [
+    "Against a server who wants to loop your push: a touch that would bounce twice cannot be looped at all.",
+    "Especially on the forehand side close to the net, where a flick is risky."
+   ],
+   "mistakes": [
+    "Taking the ball at the top of the bounce: by then it is too high to keep short and low.",
+    "Any forward swing — it sends the ball half-long, straight into the loop.",
+    "A tight grip: the ball bounces off a hard hand."
+   ]
+  },
+  {
+   "id": "rcv_bh_touch",
+   "name": "Backhand Short Touch",
+   "description": "The same drop with the backhand, in front of the body: the open blade is already at the bounce, the wrist stays still and the ball is only cushioned back over the net.",
+   "family": "backhand",
+   "difficulty": "advanced",
+   "incoming": [
+    "backspin"
+   ],
+   "outgoing": [
+    "backspin"
+   ],
+   "answers": [
+    "srv_fh_pendulum_backspin",
+    "srv_fh_pendulum_no_spin",
+    "srv_bh_backspin"
+   ],
+   "answerWhen": [
+    "Short and low, to the middle or backhand",
+    "Short and low, to the middle or backhand",
+    "Short and low, to the middle or backhand"
+   ],
+   "answerHow": [
+    "Backspin does the work: a very open blade, a soft hand, and the ball drops just over the net.",
+    "No spin does not bite into the rubber: open the blade less, or the ball pops up.",
+    "Served from nearer the middle, so it comes at a straighter angle; the stroke is the same."
+   ],
+   "instructions": [
+    "Read: short and low, with backspin or nothing on it, in front of your body. A ball that sits up is flicked, not touched.",
+    "Footwork: split step and the right foot well in under the table; bring your chest over the ball.",
+    "Backswing: none. The elbow in front, the very open blade waiting just behind the bounce, its tip pointing to the left.",
+    "Contact: as the ball comes off the table, let it meet the blade; the wrist does not move and the hand gives a little.",
+    "Finish: nothing follows — the racket stays low and open over the table.",
+    "Recover: out again quickly and ready: the server now has to come in to a ball that is short and low."
+   ],
+   "cues": [
+    "Short, low, in front of the body: drop it short.",
+    "Split step, right foot well in, chest over the ball.",
+    "No backswing. Open blade behind the bounce, tip to the left.",
+    "Off the table and onto the blade: still wrist, giving hand.",
+    "Nothing follows: racket low and open.",
+    "Out again, ready for the server's next ball."
+   ],
+   "whenToUse": [
+    "When the server loops every push: the double-bouncing touch takes the loop away.",
+    "As the partner of the banana flick: the same step in, and the server cannot wait for either."
+   ],
+   "mistakes": [
+    "Waiting for the ball instead of going to the bounce.",
+    "Pushing at it: any forward movement makes it half-long.",
+    "A blade that is not open enough: backspin drags the ball into the net."
+   ]
+  },
+  {
+   "id": "rcv_fh_flick",
+   "name": "Forehand Flick",
+   "description": "The attack over the table on the forehand side: the wrist is laid right back behind a short ball and then snapped forward and up over it, at the top of the bounce.",
+   "family": "forehand",
+   "difficulty": "intermediate",
+   "incoming": [
+    "noSpin",
+    "topspin"
+   ],
+   "outgoing": [
+    "topspin",
+    "speed"
+   ],
+   "answers": [
+    "srv_fh_pendulum_no_spin",
+    "srv_fh_pendulum_side_topspin",
+    "srv_fh_pendulum_backspin"
+   ],
+   "answerWhen": [
+    "Short, to the forehand",
+    "Short, to the forehand",
+    "Short, to the forehand"
+   ],
+   "answerHow": [
+    "Nothing on the ball: lay the wrist back, meet the back of the ball at the top of the bounce and go forward and up.",
+    "Topspin kicks up: close the blade over the ball and go forward more than up.",
+    "Against backspin open the blade and brush up the back of the ball, more up than forward — only if it sits up; a low one is pushed."
+   ],
+   "instructions": [
+    "Read: a short serve to the forehand that sits up a little — no-spin, topspin or light backspin. Against heavy, low backspin push instead.",
+    "Footwork: split step and the right foot in under the table, close enough that the elbow stays bent; the head comes down to the ball.",
+    "Backswing: lay the wrist right back so the tip of the racket points out to the right, the blade just behind and a little below the ball, forearm relaxed.",
+    "Contact: at the top of the bounce, snap forearm and wrist forward and up through the back of the ball; the blade closes over it as it goes.",
+    "Finish: short — the racket ends at about forehead height in front of you, the wrist released.",
+    "Recover: push off the right foot straight away; a flick comes back fast."
+   ],
+   "cues": [
+    "A short serve that sits up: flick it.",
+    "Split step, right foot in, elbow still bent.",
+    "Wrist laid right back, blade just behind and below the ball.",
+    "Top of the bounce: forearm and wrist snap forward and up.",
+    "Short finish in front of the forehead.",
+    "Push off at once: it comes back fast."
+   ],
+   "whenToUse": [
+    "Against short no-spin and topspin serves to the forehand, where a push would pop up.",
+    "Wide to the server's forehand or into the elbow: placement matters more than power."
+   ],
+   "mistakes": [
+    "Reaching with a straight arm — the wrist cannot snap and there is no control.",
+    "Hitting it on the way down: the ball is below the net and has to be lifted.",
+    "A big swing from the shoulder. Over the table it is the forearm and the wrist."
+   ]
+  },
+  {
+   "id": "rcv_bh_banana",
+   "name": "Backhand Banana Flick",
+   "description": "The modern attacking receive: over the table, with the elbow up and the wrist wound right up, you turn the racket round the side of a short ball and flick it with topspin and sidespin — even against backspin.",
+   "family": "backhand",
+   "difficulty": "advanced",
+   "incoming": [
+    "backspin"
+   ],
+   "outgoing": [
+    "topspin",
+    "sidespin"
+   ],
+   "answers": [
+    "srv_fh_pendulum_backspin",
+    "srv_fh_pendulum_no_spin",
+    "srv_fh_pendulum_side_backspin",
+    "srv_fh_pendulum_side_topspin",
+    "srv_fh_reverse_pendulum",
+    "srv_bh_backspin"
+   ],
+   "answerWhen": [
+    "Short, to the middle or backhand",
+    "Short, to the middle or backhand",
+    "Short, to the middle or backhand",
+    "Short or half-long, to the middle or backhand",
+    "Short, to the middle or backhand",
+    "Short, to the middle or backhand"
+   ],
+   "answerHow": [
+    "Heavy backspin: brush up the side of the ball, more up than forward.",
+    "Nothing on the ball to lift against: meet more of its back and go forward, or it flies long.",
+    "It comes off the racket to your right: turn the blade a little to the left, into the spin, and brush up.",
+    "Topspin kicks up and forward: close the blade over the ball and go forward more than up.",
+    "The reverse sidespin comes off the racket to your left: turn the blade a little to the right, into the spin.",
+    "Served from nearer the middle; the same stroke as against the pendulum backspin."
+   ],
+   "instructions": [
+    "Read: it works against any short serve to the middle or backhand and many to the forehand; against heavy backspin brush more up the side of the ball, against no-spin or topspin go more forward.",
+    "Footwork: split step, then the right foot in under the table so the ball is in front of your chest; lean in over it and stay low.",
+    "Backswing: lift the elbow forward and up, level with the wrist or higher, and curl the wrist in until the tip of the racket points back at your belly and the backhand face looks down at the table.",
+    "Contact: at the top of the bounce, unwind the forearm and wrist round the still elbow and brush the left side of the ball forward and up — the wrist does the work, the arm barely moves.",
+    "Finish: the racket ends in front of your right shoulder with its tip pointing forward and up, the wrist fully released.",
+    "Recover: push back off the right foot straight away — a flick comes back fast, and you want to be ready to loop the next ball."
+   ],
+   "cues": [
+    "A short serve to the middle or backhand: go for the flick.",
+    "Split step, right foot under the table, chest over the ball.",
+    "Elbow up and forward, wrist curled, tip pointing at your belly.",
+    "Unwind forearm and wrist round the side of the ball, forward and up.",
+    "Wrist fully released, tip pointing forward and up.",
+    "Push off the right foot, ready for a fast ball back."
+   ],
+   "whenToUse": [
+    "Whenever you want the initiative against a short serve instead of pushing: it turns the server's third-ball attack into your own first attack.",
+    "Even on the forehand side against a short serve there, by stepping across — it saves you a weak forehand flick.",
+    "Not against a serve that is half-long or long: loop that one instead."
+   ],
+   "mistakes": [
+    "Elbow low and tucked in: the wrist has no room to wind up and the ball goes into the net.",
+    "Hitting the back of the ball against backspin instead of brushing up its side — the spin drags it down.",
+    "Swinging the whole arm. The power comes from the forearm turning and the wrist; a big swing over the table is slow and wild."
+   ]
+  },
+  {
+   "id": "rcv_bh_strawberry",
+   "name": "Strawberry Flick",
+   "description": "The banana's opposite number. From the same wind-up over the table the backhand face sweeps outward across the back of the ball, left to right, with the elbow leading — and the ball leaves with the other sidespin, the wrong way for a server expecting the banana.",
+   "family": "backhand",
+   "difficulty": "expert",
+   "incoming": [
+    "backspin"
+   ],
+   "outgoing": [
+    "sidespin",
+    "topspin"
+   ],
+   "answers": [
+    "srv_fh_pendulum_backspin",
+    "srv_fh_pendulum_no_spin",
+    "srv_bh_backspin"
+   ],
+   "answerWhen": [
+    "Short, to the backhand",
+    "Short, to the backhand",
+    "Short, to the backhand"
+   ],
+   "answerHow": [
+    "Against backspin the ball must sit up a little: meet its back and sweep across it, slightly upward.",
+    "Nothing on the ball: close the blade a little and sweep across; it will not need lifting.",
+    "Served from nearer the middle, so it comes at a straighter angle; the stroke is the same."
+   ],
+   "instructions": [
+    "Read: a short serve to the backhand or middle that you could banana-flick. The strawberry lives off looking the same until the last moment.",
+    "Footwork: split step and the right foot in under the table, chest over the ball, exactly as for the banana.",
+    "Backswing: the elbow forward, the racket drawn in to the left of the ball with its tip pointing left and down, the backhand face looking at the ball.",
+    "Contact: at the top of the bounce the elbow leads out to the right and the wrist bends back, so the backhand face wipes across the back of the ball from left to right, a little upward.",
+    "Finish: the racket ends out to the right of where it met the ball, its tip still trailing; the stroke is short.",
+    "Recover: push off the right foot. The ball curves away and the reply usually comes to your backhand side."
+   ],
+   "cues": [
+    "A short ball you could banana: disguise it.",
+    "The same step in as for the banana.",
+    "Elbow forward, racket in to the left of the ball, tip left and down.",
+    "Elbow leads right, wrist bends back: wipe across the back of the ball.",
+    "Short finish out to the right, tip trailing.",
+    "Push off; expect the reply on your backhand side."
+   ],
+   "whenToUse": [
+    "As the surprise next to the banana flick: the same preparation, the opposite sidespin, and the server leans the wrong way.",
+    "Sparingly. It has less speed and less safety than the banana and is worth it only when it is not expected."
+   ],
+   "mistakes": [
+    "Giving it away with a different backswing from the banana.",
+    "Using the arm instead of the wrist: over the table there is no room for a swing.",
+    "Trying it against a low, heavy backspin ball — it needs a ball that sits up."
+   ]
+  },
+  {
+   "id": "rcv_fh_loop_backspin",
+   "name": "Forehand Loop vs Long Backspin",
+   "description": "When the backspin serve comes off the end of the table, do not push it: drop the racket below the ball and lift it with legs, trunk and forearm into a slow, heavy topspin.",
+   "family": "forehand",
+   "difficulty": "intermediate",
+   "incoming": [
+    "backspin"
+   ],
+   "outgoing": [
+    "topspin"
+   ],
+   "answers": [
+    "srv_fh_pendulum_backspin",
+    "srv_fh_pendulum_side_backspin",
+    "srv_bh_backspin"
+   ],
+   "answerWhen": [
+    "Long: the second bounce would be off the end",
+    "Long: the second bounce would be off the end",
+    "Long: the second bounce would be off the end"
+   ],
+   "answerHow": [
+    "Pure backspin: get under the ball and lift it, more up than forward.",
+    "The ball drifts in toward you and comes off the racket to your right: turn the blade a little to the left and keep lifting.",
+    "Served from nearer the middle; the same loop."
+   ],
+   "instructions": [
+    "Read: the same open blade as the short serve, but the first bounce is near the server's end line and the ball keeps coming — if the second bounce would be off the table, it is yours to loop.",
+    "Footwork: split step, then drop the right foot back and out, turn side-on and put your weight on the bent right leg; stay a step behind the end line so the ball can come to you.",
+    "Backswing: turn the shoulders and let the racket drop beside the right knee, below the height of the ball, blade open to nearly upright and the wrist laid back; the free arm points at the ball.",
+    "Contact: as the ball starts to drop, push up from the right leg, unwind the hips and trunk and snap the forearm up — brush the back of the ball upward far more than forward.",
+    "Finish: the racket ends in front of your forehead, elbow bent, and your weight has moved onto the left foot.",
+    "Recover: bring the right foot back level and the racket down in front of you; the loop is slow, so the block comes back early."
+   ],
+   "cues": [
+    "First bounce near the server's end line: this one is coming long.",
+    "Right foot back, side-on, weight on the bent right leg.",
+    "Racket down beside the right knee, below the ball, wrist laid back.",
+    "Legs and trunk lift, forearm snaps up: brush the ball upward.",
+    "Finish in front of the forehead, weight on the left foot.",
+    "Feet level again, racket in front: the block comes back early."
+   ],
+   "whenToUse": [
+    "Against every backspin serve that would bounce only once on your side: pushing a long serve hands the attack to the server.",
+    "Aim deep into the server's elbow or wide backhand, and value spin and height over the net above speed."
+   ],
+   "mistakes": [
+    "Hitting forward against the backspin instead of lifting — the ball goes into the net.",
+    "Starting the racket level with the ball: there is no room to brush upward. Get it below the ball first.",
+    "Using the arm alone. Without the legs and the turn of the trunk the loop has no spin and no margin."
+   ]
+  },
+  {
+   "id": "rcv_bh_loop_backspin",
+   "name": "Backhand Loop vs Long Backspin",
+   "description": "The long backspin serve into your backhand is opened with a backhand loop: square to the ball, knees bent, the tip of the racket dropped between them, then legs, forearm and wrist whip up and over it.",
+   "family": "backhand",
+   "difficulty": "intermediate",
+   "incoming": [
+    "backspin"
+   ],
+   "outgoing": [
+    "topspin"
+   ],
+   "answers": [
+    "srv_fh_pendulum_backspin",
+    "srv_fh_pendulum_side_backspin",
+    "srv_bh_backspin"
+   ],
+   "answerWhen": [
+    "Long to the backhand: the second bounce would be off the end",
+    "Long to the backhand: the second bounce would be off the end",
+    "Long to the backhand: the second bounce would be off the end"
+   ],
+   "answerHow": [
+    "Pure backspin: drop the tip below the ball and lift with the legs, more up than forward.",
+    "The ball drifts in toward you and comes off the racket to your right: turn the blade a little to the left and keep lifting.",
+    "Served from nearer the middle; the same loop."
+   ],
+   "instructions": [
+    "Read: backspin, but the first bounce is near the server's end line and the ball is coming off your end. To the backhand or the body, that is a backhand loop.",
+    "Footwork: split step, then a small step so the ball is in front of your body between the feet; stay behind the end line and square to it.",
+    "Backswing: bend the knees and let the racket drop between them, tip pointing down, wrist bent in, the elbow in front of the body and a little out.",
+    "Contact: as the ball reaches the top or just starts to drop, straighten the legs and whip forearm and wrist up and forward about the elbow — brush up the back of the ball with a slightly closed blade.",
+    "Finish: the racket ends at head height out in front, its tip pointing forward and up, wrist released.",
+    "Recover: knees bent again and racket in front; the block comes back early."
+   ],
+   "cues": [
+    "Backspin coming off your end, to the backhand: loop it.",
+    "A small step: ball in front of the body, square, behind the line.",
+    "Knees bend, racket drops between them, wrist bent in.",
+    "Legs straighten, forearm and wrist whip up the back of the ball.",
+    "Finish at head height, tip forward and up.",
+    "Knees bent, racket in front: the block comes early."
+   ],
+   "whenToUse": [
+    "Against every long backspin serve to the backhand or body: it takes the attack before the server can.",
+    "Spin first. Deep to the elbow or the wide backhand with a safe arc is worth more than speed."
+   ],
+   "mistakes": [
+    "Standing too close: the ball jams you and the racket cannot get below it.",
+    "Pulling the elbow back instead of turning the forearm about it.",
+    "Hitting forward with stiff legs — against backspin that is the net."
+   ]
+  },
+  {
+   "id": "rcv_bh_punch",
+   "name": "Backhand Punch",
+   "description": "The answer to the fast long serve: there is no time for a swing. The racket is already in front of the body, closed, and a short firm press of the forearm sends the server's own speed back early.",
+   "family": "backhand",
+   "difficulty": "beginner",
+   "incoming": [
+    "speed",
+    "topspin"
+   ],
+   "outgoing": [
+    "speed"
+   ],
+   "answers": [
+    "srv_fh_fast_long",
+    "srv_bh_fast_long"
+   ],
+   "answerWhen": [
+    "Fast and long, to the backhand or the elbow",
+    "Fast and long, to the backhand or the elbow"
+   ],
+   "answerHow": [
+    "It comes diagonally from the server's backhand corner: have the racket in front early and send it back along the line it came on, or down the line.",
+    "Served from nearer the middle, it reaches your elbow sooner: decide for the backhand at once."
+   ],
+   "instructions": [
+    "Read: a low toss, a flat fast swing and a first bounce right at the server's end line mean a fast long serve. It is on you in a moment.",
+    "Footwork: split step, then only a small adjusting step back so the ball does not jam you; stay square, weight forward.",
+    "Backswing: almost none — the racket stays in front of the belly, blade slightly closed, elbow bent and in front of the body.",
+    "Contact: early, soon after the bounce: press the forearm a short way forward from the elbow with a firm wrist and let the ball's own speed do the rest.",
+    "Finish: a hand's width forward, no more; the blade stays closed.",
+    "Recover: at once to the ready position. The ball is back on the server's side very quickly."
+   ],
+   "cues": [
+    "Low toss, flat swing, bounce at the server's end line: fast and long.",
+    "Split step, a small step back, stay square.",
+    "Racket in front of the belly, blade slightly closed.",
+    "Early: a short firm press from the forearm, wrist firm.",
+    "A hand's width forward, blade still closed.",
+    "Ready again at once."
+   ],
+   "whenToUse": [
+    "Whenever a fast long serve surprises you on the backhand or at the elbow: safe, early and placed beats a rushed loop.",
+    "Place it: down the line or back into the server's body, who is still finishing the serve."
+   ],
+   "mistakes": [
+    "Taking a backswing — the ball is past you before the racket comes back.",
+    "An open blade against the topspin of a fast serve: off the end.",
+    "Leaning back. The weight stays forward, or the ball goes up."
+   ]
+  }
+ ],
+ "skillChecks": [
+  {
+   "id": "ktq_pendulum_1",
+   "stimulus": "pendulumServe",
+   "options": [
+    {
+     "id": "ktq_pendulum_1_optA",
+     "technique": "shortPush",
+     "outcome": "correct",
+     "explanation": "Short and heavy backspin — a short push keeps it low and denies an easy attack."
+    },
+    {
+     "id": "ktq_pendulum_1_optB",
+     "technique": "topspinLoop",
+     "outcome": "net",
+     "explanation": "Too low and short to loop safely — the heavy backspin catches the racket face and it dies in the net."
+    },
+    {
+     "id": "ktq_pendulum_1_optC",
+     "technique": "driveHit",
+     "outcome": "net",
+     "explanation": "A flat drive doesn't lift against this much backspin — it has no chance to clear the net."
+    },
+    {
+     "id": "ktq_pendulum_1_optD",
+     "technique": "aggressiveFlick",
+     "outcome": "long",
+     "explanation": "There's not enough ball to flick at this height — swinging through sends it long."
+    }
+   ]
+  },
+  {
+   "id": "ktq_pendulum_2",
+   "stimulus": "pendulumServe",
+   "options": [
+    {
+     "id": "ktq_pendulum_2_optA",
+     "technique": "shortPush",
+     "outcome": "correct",
+     "explanation": "Heavy sidespin curving wide, but still short — a controlled push angled to compensate keeps it in play."
+    },
+    {
+     "id": "ktq_pendulum_2_optB",
+     "technique": "driveHit",
+     "outcome": "net",
+     "explanation": "Flat contact can't handle the backspin/sidespin combo — it dies in the net."
+    },
+    {
+     "id": "ktq_pendulum_2_optC",
+     "technique": "chop",
+     "outcome": "net",
+     "explanation": "There's no room to chop something this short — the stroke overruns the ball and it nets."
+    },
+    {
+     "id": "ktq_pendulum_2_optD",
+     "technique": "flatSmash",
+     "outcome": "long",
+     "explanation": "Smashing a short, low ball this early sends it long — there is no margin for that much power."
+    }
+   ]
+  },
+  {
+   "id": "ktq_pendulum_3",
+   "stimulus": "pendulumServe",
+   "options": [
+    {
+     "id": "ktq_pendulum_3_optA",
+     "technique": "aggressiveFlick",
+     "outcome": "correct",
+     "explanation": "The spin is lighter than usual and the ball sits up above the net — attack it with a flick before it drops."
+    },
+    {
+     "id": "ktq_pendulum_3_optB",
+     "technique": "shortPush",
+     "outcome": "net",
+     "explanation": "Reading it as heavy backspin and pushing tentatively catches the net — this serve carries less spin than it looks."
+    },
+    {
+     "id": "ktq_pendulum_3_optC",
+     "technique": "driveHit",
+     "outcome": "net",
+     "explanation": "A flat drive still respects leftover backspin poorly at this contact height and nets."
+    },
+    {
+     "id": "ktq_pendulum_3_optD",
+     "technique": "topspinLoop",
+     "outcome": "long",
+     "explanation": "Over-rotating on a ball that isn't carrying much spin sends the loop long."
+    }
+   ]
+  },
+  {
+   "id": "ktq_reverse_pendulum_1",
+   "stimulus": "reversePendulumServe",
+   "options": [
+    {
+     "id": "ktq_reverse_pendulum_1_optA",
+     "technique": "shortPush",
+     "outcome": "correct",
+     "explanation": "Same principle, mirrored spin: keep it short and low with a controlled push."
+    },
+    {
+     "id": "ktq_reverse_pendulum_1_optB",
+     "technique": "topspinLoop",
+     "outcome": "net",
+     "explanation": "No margin to brush up on a ball this short and low — it nets."
+    },
+    {
+     "id": "ktq_reverse_pendulum_1_optC",
+     "technique": "topspinCounterLoop",
+     "outcome": "net",
+     "explanation": "There's no incoming loop to counter yet — swinging through a short serve like this nets."
+    },
+    {
+     "id": "ktq_reverse_pendulum_1_optD",
+     "technique": "flatSmash",
+     "outcome": "long",
+     "explanation": "Way too much power for a short, dead ball — it flies long."
+    }
+   ]
+  },
+  {
+   "id": "ktq_reverse_pendulum_2",
+   "stimulus": "reversePendulumServe",
+   "options": [
+    {
+     "id": "ktq_reverse_pendulum_2_optA",
+     "technique": "aggressiveFlick",
+     "outcome": "correct",
+     "explanation": "The serve curves in and sits up slightly above the net — flick it before it drops back down."
+    },
+    {
+     "id": "ktq_reverse_pendulum_2_optB",
+     "technique": "shortPush",
+     "outcome": "net",
+     "explanation": "Too tentative against a ball that has already risen above net height — the push catches the net."
+    },
+    {
+     "id": "ktq_reverse_pendulum_2_optC",
+     "technique": "driveHit",
+     "outcome": "net",
+     "explanation": "Flat contact mistimed on the rising ball catches the net."
+    },
+    {
+     "id": "ktq_reverse_pendulum_2_optD",
+     "technique": "topspinCounterLoop",
+     "outcome": "long",
+     "explanation": "There's no incoming loop yet to counter — a full counter-loop swing on a serve overpowers it long."
+    }
+   ]
+  },
+  {
+   "id": "ktq_reverse_pendulum_3",
+   "stimulus": "reversePendulumServe",
+   "options": [
+    {
+     "id": "ktq_reverse_pendulum_3_optA",
+     "technique": "shortPush",
+     "outcome": "correct",
+     "explanation": "Short, heavy backspin aimed at the body — a compact push kept low is the safe reply."
+    },
+    {
+     "id": "ktq_reverse_pendulum_3_optB",
+     "technique": "chop",
+     "outcome": "net",
+     "explanation": "There's no time or distance to chop a ball this short and close — the stroke drops it in the net."
+    },
+    {
+     "id": "ktq_reverse_pendulum_3_optC",
+     "technique": "lob",
+     "outcome": "long",
+     "explanation": "A defensive lob against a soft, short serve massively overcooks it and it flies long."
+    },
+    {
+     "id": "ktq_reverse_pendulum_3_optD",
+     "technique": "flatSmash",
+     "outcome": "net",
+     "explanation": "Smashing down into a very short, low ball leaves no margin over the net — it catches the tape."
+    }
+   ]
+  },
+  {
+   "id": "ktq_long_backspin_1",
+   "stimulus": "longBackspinServe",
+   "options": [
+    {
+     "id": "ktq_long_backspin_1_optA",
+     "technique": "topspinLoop",
+     "outcome": "correct",
+     "explanation": "Brush up the back of the ball with a low-to-high swing to counter the heavy backspin."
+    },
+    {
+     "id": "ktq_long_backspin_1_optB",
+     "technique": "driveHit",
+     "outcome": "net",
+     "explanation": "A flat drive doesn't compensate for the underspin — it catches the net."
+    },
+    {
+     "id": "ktq_long_backspin_1_optC",
+     "technique": "block",
+     "outcome": "net",
+     "explanation": "A block borrows the pace of incoming topspin — against backspin it has nothing to redirect and drops into the net."
+    },
+    {
+     "id": "ktq_long_backspin_1_optD",
+     "technique": "flatSmash",
+     "outcome": "long",
+     "explanation": "Smashing without lifting against this much backspin sends it long."
+    }
+   ]
+  },
+  {
+   "id": "ktq_long_backspin_2",
+   "stimulus": "longBackspinServe",
+   "options": [
+    {
+     "id": "ktq_long_backspin_2_optA",
+     "technique": "topspinLoop",
+     "outcome": "correct",
+     "explanation": "Low body position, swing through your legs and waist, brush up to clear the net."
+    },
+    {
+     "id": "ktq_long_backspin_2_optB",
+     "technique": "driveHit",
+     "outcome": "net",
+     "explanation": "Flat contact against heavy backspin has no lift and nets."
+    },
+    {
+     "id": "ktq_long_backspin_2_optC",
+     "technique": "aggressiveFlick",
+     "outcome": "net",
+     "explanation": "A short, wristy flick has no margin against this much backspin and nets."
+    },
+    {
+     "id": "ktq_long_backspin_2_optD",
+     "technique": "flatSmash",
+     "outcome": "long",
+     "explanation": "The underspin fights a flat trajectory — the extra power just carries it out."
+    }
+   ]
+  },
+  {
+   "id": "ktq_long_backspin_3",
+   "stimulus": "longBackspinServe",
+   "options": [
+    {
+     "id": "ktq_long_backspin_3_optA",
+     "technique": "topspinLoop",
+     "outcome": "correct",
+     "explanation": "Deep and heavy to the wide forehand — step around and loop it back with plenty of lift."
+    },
+    {
+     "id": "ktq_long_backspin_3_optB",
+     "technique": "shortPush",
+     "outcome": "net",
+     "explanation": "A push has no lift against this much backspin over this distance and it nets."
+    },
+    {
+     "id": "ktq_long_backspin_3_optC",
+     "technique": "block",
+     "outcome": "net",
+     "explanation": "There is no incoming pace to redirect from a serve — a block motion undershoots and nets."
+    },
+    {
+     "id": "ktq_long_backspin_3_optD",
+     "technique": "flatSmash",
+     "outcome": "long",
+     "explanation": "Smashing a deep backspin ball without lift sends it long."
+    }
+   ]
+  },
+  {
+   "id": "ktq_long_backspin_4",
+   "stimulus": "longBackspinServe",
+   "options": [
+    {
+     "id": "ktq_long_backspin_4_optA",
+     "technique": "topspinLoop",
+     "outcome": "correct",
+     "explanation": "Even from off the table, loop it: brush up through the ball to beat the heavy underspin."
+    },
+    {
+     "id": "ktq_long_backspin_4_optB",
+     "technique": "driveHit",
+     "outcome": "net",
+     "explanation": "A flat drive from distance still has no answer for the underspin and nets."
+    },
+    {
+     "id": "ktq_long_backspin_4_optC",
+     "technique": "chop",
+     "outcome": "net",
+     "explanation": "Chopping backspin with more backspin leaves nothing to clear the net with, and it drops short into it."
+    },
+    {
+     "id": "ktq_long_backspin_4_optD",
+     "technique": "lob",
+     "outcome": "long",
+     "explanation": "A defensive lob is overkill here and over-lifts the ball long."
+    }
+   ]
+  },
+  {
+   "id": "ktq_topspin_loop_1",
+   "stimulus": "topspinLoopRally",
+   "options": [
+    {
+     "id": "ktq_topspin_loop_1_optA",
+     "technique": "block",
+     "outcome": "correct",
+     "explanation": "Closed racket angle, short compact stroke, contact on top of the ball to absorb the incoming pace."
+    },
+    {
+     "id": "ktq_topspin_loop_1_optB",
+     "technique": "shortPush",
+     "outcome": "net",
+     "explanation": "A passive push against this much incoming topspin buries the ball in the net."
+    },
+    {
+     "id": "ktq_topspin_loop_1_optC",
+     "technique": "aggressiveFlick",
+     "outcome": "net",
+     "explanation": "Over-closing the racket against heavy incoming topspin catches the net."
+    },
+    {
+     "id": "ktq_topspin_loop_1_optD",
+     "technique": "flatSmash",
+     "outcome": "long",
+     "explanation": "An open racket doesn't account for the incoming topspin carrying it further — it sails long."
+    }
+   ]
+  },
+  {
+   "id": "ktq_topspin_loop_2",
+   "stimulus": "topspinLoopRally",
+   "options": [
+    {
+     "id": "ktq_topspin_loop_2_optA",
+     "technique": "block",
+     "outcome": "correct",
+     "explanation": "Heavy topspin to the wide backhand — a quick, closed block redirects the pace back."
+    },
+    {
+     "id": "ktq_topspin_loop_2_optB",
+     "technique": "shortPush",
+     "outcome": "net",
+     "explanation": "Too soft against this much pace — the ball is buried in the net."
+    },
+    {
+     "id": "ktq_topspin_loop_2_optC",
+     "technique": "chop",
+     "outcome": "net",
+     "explanation": "There's no time to load a chop against this pace — it's mistimed into the net."
+    },
+    {
+     "id": "ktq_topspin_loop_2_optD",
+     "technique": "driveHit",
+     "outcome": "long",
+     "explanation": "A flat drive can't handle the topspin arriving with this much pace and sails long."
+    }
+   ]
+  },
+  {
+   "id": "ktq_topspin_loop_3",
+   "stimulus": "topspinLoopRally",
+   "options": [
+    {
+     "id": "ktq_topspin_loop_3_optA",
+     "technique": "block",
+     "outcome": "correct",
+     "explanation": "A second loop at medium pace to the middle — stay compact and block it back."
+    },
+    {
+     "id": "ktq_topspin_loop_3_optB",
+     "technique": "aggressiveFlick",
+     "outcome": "net",
+     "explanation": "Flicking at a fast-arriving loop over-closes the racket and nets it."
+    },
+    {
+     "id": "ktq_topspin_loop_3_optC",
+     "technique": "topspinCounterLoop",
+     "outcome": "net",
+     "explanation": "Attempting a full counter-loop swing this early in the exchange mistimes and nets."
+    },
+    {
+     "id": "ktq_topspin_loop_3_optD",
+     "technique": "lob",
+     "outcome": "long",
+     "explanation": "An over-defensive lob against a manageable loop overcooks it long."
+    }
+   ]
+  },
+  {
+   "id": "ktq_topspin_loop_4",
+   "stimulus": "topspinLoopRally",
+   "options": [
+    {
+     "id": "ktq_topspin_loop_4_optA",
+     "technique": "block",
+     "outcome": "correct",
+     "explanation": "A heavy, high-arcing loop landing deep — a closed, compact block keeps it on the table."
+    },
+    {
+     "id": "ktq_topspin_loop_4_optB",
+     "technique": "shortPush",
+     "outcome": "net",
+     "explanation": "Pushing against this much incoming topspin and pace buries it in the net."
+    },
+    {
+     "id": "ktq_topspin_loop_4_optC",
+     "technique": "chop",
+     "outcome": "net",
+     "explanation": "Chopping a heavy loop this deep and fast is mistimed and drops into the net."
+    },
+    {
+     "id": "ktq_topspin_loop_4_optD",
+     "technique": "flatSmash",
+     "outcome": "long",
+     "explanation": "Trying to out-hit a heavy loop with an open racket doesn't account for the incoming spin — it flies long."
+    }
+   ]
+  },
+  {
+   "id": "ktq_smash_1",
+   "stimulus": "smashRally",
+   "options": [
+    {
+     "id": "ktq_smash_1_optA",
+     "technique": "block",
+     "outcome": "correct",
+     "explanation": "A quick compact block redirects the pace without needing to generate any of your own."
+    },
+    {
+     "id": "ktq_smash_1_optB",
+     "technique": "topspinLoop",
+     "outcome": "net",
+     "explanation": "There's no time to load a full loop swing this close to the table — the stroke stalls and nets."
+    },
+    {
+     "id": "ktq_smash_1_optC",
+     "technique": "shortPush",
+     "outcome": "net",
+     "explanation": "A push has no answer for this much incoming pace and is smothered into the net."
+    },
+    {
+     "id": "ktq_smash_1_optD",
+     "technique": "flatSmash",
+     "outcome": "long",
+     "explanation": "Trying to out-hit a smash with a flat counter-smash overpowers the return and it flies long."
+    }
+   ]
+  },
+  {
+   "id": "ktq_smash_2",
+   "stimulus": "smashRally",
+   "options": [
+    {
+     "id": "ktq_smash_2_optA",
+     "technique": "block",
+     "outcome": "correct",
+     "explanation": "A hard flat smash to the wide forehand corner — a short, closed block is the only reply with time enough."
+    },
+    {
+     "id": "ktq_smash_2_optB",
+     "technique": "lob",
+     "outcome": "long",
+     "explanation": "Lifting a lob against a ball already flying this fast sends it way long."
+    },
+    {
+     "id": "ktq_smash_2_optC",
+     "technique": "chop",
+     "outcome": "net",
+     "explanation": "Chopping a fast flat smash this close to the table is mistimed and nets."
+    },
+    {
+     "id": "ktq_smash_2_optD",
+     "technique": "topspinLoop",
+     "outcome": "net",
+     "explanation": "There's no time to load a loop against a smash — the swing is mistimed into the net."
+    }
+   ]
+  },
+  {
+   "id": "ktq_smash_3",
+   "stimulus": "smashRally",
+   "options": [
+    {
+     "id": "ktq_smash_3_optA",
+     "technique": "block",
+     "outcome": "correct",
+     "explanation": "Jammed on the body with no room to swing — a tight, compact block is the only option."
+    },
+    {
+     "id": "ktq_smash_3_optB",
+     "technique": "flatSmash",
+     "outcome": "long",
+     "explanation": "Trying to counter-smash a ball jammed on the body typically mishits it long."
+    },
+    {
+     "id": "ktq_smash_3_optC",
+     "technique": "driveHit",
+     "outcome": "net",
+     "explanation": "No room to swing a full drive when jammed on the body — it catches the net."
+    },
+    {
+     "id": "ktq_smash_3_optD",
+     "technique": "aggressiveFlick",
+     "outcome": "net",
+     "explanation": "A flick needs room to work too — jammed on the body, it nets."
+    }
+   ]
+  },
+  {
+   "id": "ktq_smash_4",
+   "stimulus": "smashRally",
+   "options": [
+    {
+     "id": "ktq_smash_4_optA",
+     "technique": "block",
+     "outcome": "correct",
+     "explanation": "A hard smash down the middle at high pace — stay compact and block it back."
+    },
+    {
+     "id": "ktq_smash_4_optB",
+     "technique": "shortPush",
+     "outcome": "net",
+     "explanation": "A push is smothered by this much incoming pace and nets."
+    },
+    {
+     "id": "ktq_smash_4_optC",
+     "technique": "chop",
+     "outcome": "long",
+     "explanation": "Chopping this far back against a fast flat smash over-slices it and it sails long."
+    },
+    {
+     "id": "ktq_smash_4_optD",
+     "technique": "topspinCounterLoop",
+     "outcome": "net",
+     "explanation": "There's no time to load a counter-loop against a smash — it's mistimed into the net."
+    }
+   ]
+  }
+ ],
+ "cues": [
+  {
+   "key": "kneeFlexLeftLow",
+   "text": "Left leg too straight — bend the knees, power starts from the legs."
+  },
+  {
+   "key": "kneeFlexLeftHigh",
+   "text": "Left knee overly crouched — you lose mobility for the next ball."
+  },
+  {
+   "key": "kneeFlexRightLow",
+   "text": "Right leg too straight — bend the knees, power starts from the legs."
+  },
+  {
+   "key": "kneeFlexRightHigh",
+   "text": "Right knee overly crouched — you lose mobility for the next ball."
+  },
+  {
+   "key": "forwardLeanLow",
+   "text": "Standing too upright — hinge slightly forward into an athletic posture."
+  },
+  {
+   "key": "forwardLeanHigh",
+   "text": "Leaning too far forward — you will be late recovering for the next shot."
+  },
+  {
+   "key": "stanceRatioLow",
+   "text": "Stance too narrow — widen your feet beyond shoulder width for balance."
+  },
+  {
+   "key": "stanceRatioHigh",
+   "text": "Stance very wide — hard to move; bring the feet in slightly."
+  },
+  {
+   "key": "elbowAngleLow",
+   "text": "Elbow very collapsed — the stroke gets cramped; give the arm room."
+  },
+  {
+   "key": "elbowAngleHigh",
+   "text": "Arm nearly straight — a stiff arm kills acceleration; keep a relaxed bend."
+  },
+  {
+   "key": "wristVsElbowLow",
+   "text": "Racket hanging low below the elbow — raise the playing arm to ready height."
+  },
+  {
+   "key": "wristVsElbowHigh",
+   "text": "Wrist unusually high above the elbow — tense setup; relax the arm."
+  },
+  {
+   "key": "headOverBaseLow",
+   "text": "Head behind your base — you are leaning back through contact."
+  },
+  {
+   "key": "headOverBaseHigh",
+   "text": "Head far past your feet — overreaching instead of moving to the ball."
+  },
+  {
+   "key": "weightDistLow",
+   "text": "Hips behind your feet at contact — move your body into the ball as you hit."
+  },
+  {
+   "key": "weightDistHigh",
+   "text": "Falling forward through contact — brake the transfer for balance."
+  },
+  {
+   "key": "freeArmLow",
+   "text": "Free arm hanging — use it for balance and rotation, roughly at waist height."
+  },
+  {
+   "key": "freeArmHigh",
+   "text": "Free arm very high — it disturbs balance; keep it relaxed near chest height."
+  },
+  {
+   "key": "contactDistLow",
+   "text": "Contact cramped, too close to the body — create space with the feet."
+  },
+  {
+   "key": "contactDistHigh",
+   "text": "Reaching for the ball — move the feet instead of stretching the arm."
+  },
+  {
+   "key": "contactHeightLow",
+   "text": "Contact very low — against topspin or a no-spin ball take it earlier, closer to the top of the bounce. When lifting backspin a lower contact is fine."
+  },
+  {
+   "key": "contactHeightHigh",
+   "text": "Contact very high for this stroke — adjust timing or positioning."
+  },
+  {
+   "key": "contactVsHipLow",
+   "text": "Contact behind the body — you are late; start the stroke earlier."
+  },
+  {
+   "key": "contactVsHipHigh",
+   "text": "Contact very far in front — you may be over-committing early."
+  },
+  {
+   "key": "racketFaceLow",
+   "text": "Racket face more closed than usual for this stroke — fine against heavy topspin, otherwise the ball tends to drop into the net."
+  },
+  {
+   "key": "racketFaceHigh",
+   "text": "Racket face more open than usual for this stroke — fine against heavy backspin, otherwise the ball tends to pop up or go long."
+  },
+  {
+   "key": "racketBallSanityHigh",
+   "text": "Ball and racket marks are far apart — this may not be the impact frame; re-check your marks or scrub position."
+  },
+  {
+   "key": "tableDistanceLow",
+   "text": "Very close to the table — cramped for a full stroke from here."
+  },
+  {
+   "key": "tableDistanceHigh",
+   "text": "Far from the table for this stroke — step in."
+  },
+  {
+   "key": "lateralPosHigh",
+   "text": "Far from the table centre — recover toward the middle after the shot."
+  },
+  {
+   "key": "ballOverTableLow",
+   "text": "Contact far behind the end line — you are giving up table position."
+  },
+  {
+   "key": "ballOverTableHigh",
+   "text": "Contact well down the table — check you are not reaching over the end line."
+  },
+  {
+   "key": "ballAboveTableLow",
+   "text": "The ball looks at or below table level — the ITTF service law requires it to stay above the playing surface until you strike it."
+  },
+  {
+   "key": "bladeVsTableLow",
+   "text": "The blade is very low relative to the table here — check the frame is the one you meant."
+  },
+  {
+   "key": "bladeVsTableHigh",
+   "text": "The blade finishes very high — a serve follow-through should stay compact."
+  },
+  {
+   "key": "tossDirectionHigh",
+   "text": "The toss leans away from vertical — the law asks for a near-vertical throw, and a slanted toss also costs you consistency."
+  },
+  {
+   "key": "ballVsBodyClearanceLow",
+   "text": "The ball looks close to (or behind) your body outline — the receiver must see it from the moment it leaves your hand."
+  },
+  {
+   "key": "ballVsFreeArmLow",
+   "text": "The free arm is close to the ball — clear it out of the space between the ball and the net after the toss."
+  },
+  {
+   "key": "contactLateralHigh",
+   "text": "Contact far off the table centre line — fine if it is deliberate, but it telegraphs the angle."
+  },
+  {
+   "key": "ballOnPalmHigh",
+   "text": "The ball is not sitting on the free hand in this frame — the law asks it to rest freely on a flat, open, still palm before the toss. Check first that this really is the frame you meant, then check the hand."
+  },
+  {
+   "key": "receiveBallOverTableLow",
+   "text": "You let the short ball drop off the end of the table — step in and take it over the playing surface."
+  },
+  {
+   "key": "receiveBallOverTableHigh",
+   "text": "You are taking the ball a long way behind the table — for this serve length, move in."
+  },
+  {
+   "key": "receiveStanceRatioLow",
+   "text": "Base too narrow to receive from — widen and lower before the serve is struck, not after."
+  },
+  {
+   "key": "serveContactHeightHigh",
+   "text": "Contact well above the table for a serve — you lose control of length and give the receiver a long ball."
+  },
+  {
+   "key": "serveFreeArmLow",
+   "text": "Free arm dropped early — hold it up to keep the toss honest and the ball visible."
+  }
+ ],
+ "metricLabels": [
+  {
+   "key": "kneeFlexLeft",
+   "text": "Knee flexion (left)"
+  },
+  {
+   "key": "kneeFlexRight",
+   "text": "Knee flexion (right)"
+  },
+  {
+   "key": "forwardLean",
+   "text": "Forward lean of torso"
+  },
+  {
+   "key": "stanceRatio",
+   "text": "Stance width vs shoulder width"
+  },
+  {
+   "key": "elbowAngle",
+   "text": "Playing-arm elbow angle"
+  },
+  {
+   "key": "wristVsElbow",
+   "text": "Wrist height vs elbow"
+  },
+  {
+   "key": "headOverBase",
+   "text": "Head position over base of support"
+  },
+  {
+   "key": "weightDist",
+   "text": "Weight shift toward the ball"
+  },
+  {
+   "key": "freeArm",
+   "text": "Free-arm height"
+  },
+  {
+   "key": "contactDist",
+   "text": "Contact distance from body (torso lengths)"
+  },
+  {
+   "key": "contactHeight",
+   "text": "Contact height (body scale, 0=ankle 1=head)"
+  },
+  {
+   "key": "contactVsHip",
+   "text": "Contact point in front of hip (torso lengths)"
+  },
+  {
+   "key": "racketFace",
+   "text": "Racket face angle vs vertical (negative=closed, positive=open)"
+  },
+  {
+   "key": "racketBallSanity",
+   "text": "Ball-to-blade distance (blade diameters)"
+  },
+  {
+   "key": "tableDistance",
+   "text": "Distance from table"
+  },
+  {
+   "key": "lateralPos",
+   "text": "Lateral offset from table centre"
+  },
+  {
+   "key": "ballOverTable",
+   "text": "Ball position along table (cm past near edge)"
+  },
+  {
+   "key": "ballAboveTable",
+   "text": "Ball height above table level (torso lengths, projective estimate)"
+  },
+  {
+   "key": "bladeVsTable",
+   "text": "Blade height above table level (torso lengths, projective estimate)"
+  },
+  {
+   "key": "tossDirection",
+   "text": "Toss deviation from vertical"
+  },
+  {
+   "key": "ballVsBodyClearance",
+   "text": "Ball clearance from the body silhouette (torso lengths)"
+  },
+  {
+   "key": "ballVsFreeArm",
+   "text": "Ball clearance from the free arm (torso lengths)"
+  },
+  {
+   "key": "contactLateral",
+   "text": "Contact point lateral offset from table centre"
+  },
+  {
+   "key": "ballOnPalm",
+   "text": "Ball distance from the free hand (torso lengths)"
+  }
+ ],
+ "skillCheckLabels": [
+  {
+   "key": "pendulumServe",
+   "text": "Pendulum Serve"
+  },
+  {
+   "key": "reversePendulumServe",
+   "text": "Reverse Pendulum Serve"
+  },
+  {
+   "key": "longBackspinServe",
+   "text": "Long Backspin Serve"
+  },
+  {
+   "key": "topspinLoopRally",
+   "text": "Topspin Loop"
+  },
+  {
+   "key": "smashRally",
+   "text": "Smash"
+  },
+  {
+   "key": "shortPush",
+   "text": "Short Push"
+  },
+  {
+   "key": "longPush",
+   "text": "Long Push"
+  },
+  {
+   "key": "aggressiveFlick",
+   "text": "Aggressive Flick"
+  },
+  {
+   "key": "topspinLoop",
+   "text": "Topspin Loop"
+  },
+  {
+   "key": "topspinCounterLoop",
+   "text": "Topspin Counter-Loop"
+  },
+  {
+   "key": "block",
+   "text": "Block"
+  },
+  {
+   "key": "chop",
+   "text": "Chop"
+  },
+  {
+   "key": "lob",
+   "text": "Lob"
+  },
+  {
+   "key": "flatSmash",
+   "text": "Smash (Open Racket)"
+  },
+  {
+   "key": "driveHit",
+   "text": "Flat Drive"
+  }
+ ],
+ "source": "Trainoro app (user's own), exported by Tools/TrainoroExport/export_coaching_catalog.py"
+}

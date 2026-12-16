@@ -296,6 +296,10 @@ namespace Trainoro
             IsVisitor = visitor;
             SetShirt(shirt);
             Wear(Outfit.Sport); // the director dresses arrivals in street clothes when they will change (DR-027)
+            Technique = null; // TECH-002: a new visit, a new session
+            ShownFault = FaultLook.None; ShownStrength = 0f;
+            FaultHintOn = false;
+            _queued = 0;
             gameObject.SetActive(true);
             _animState = -1;
             _bat.gameObject.SetActive(true);
@@ -596,58 +600,350 @@ namespace Trainoro
                                   && HasState(CharacterKit.Backhand) && HasState(CharacterKit.Smash);
 
         public bool VariesStrokes => _varied;
-        public void BeginServe() { _play = CharacterKit.Serve; _varied = false; }
+        /// <summary>ANIM-005: the serve's own clip when this body has it (else the pendulum serve).</summary>
+        public void BeginServe(string serveId = null)
+        {
+            int own = CharacterKit.ServeState(serveId);
+            _serveState = IsCharacter && HasState(own) ? own : CharacterKit.Serve;
+            _play = _serveState; _varied = false;
+        }
+        int _serveState = CharacterKit.Serve;
+        /// <summary>The serve being played is the high-toss serve (the game throws the ball higher).</summary>
+        public bool HighToss => _serveState == CharacterKit.HighTossServe;
         public void BeginReady() { _play = CharacterKit.Ready; _varied = false; }
 
         /// <summary>From now on: mixed strokes. A server first finishes the serve; anyone else starts a stroke now.</summary>
         public void BeginStrokes(bool smashes)
         {
             _varied = true; _smashes = smashes;
-            if (_play == CharacterKit.Serve) _readyAt = Time.time + RallyModel.ServeSeconds - RallyModel.ServeHitAt;
+            if (CharacterKit.IsServeState(_play)) _readyAt = Time.time + RallyModel.ServeSeconds - RallyModel.ServeHitAt;
             else { PickStroke(); _readyAt = float.MaxValue; }
         }
 
         void PickStroke()
         {
+            if (_queued != 0) { _play = _queued; _queued = 0; return; } // TECH-002: the planned stroke
+            if (Technique != null && HasState(CharacterKit.Ready)) { _play = CharacterKit.Ready; return; } // wait for the plan
             var s = RallyModel.Next(UnityEngine.Random.value, _smashes);
             _play = s == Stroke.Backhand ? CharacterKit.Backhand : s == Stroke.Smash ? CharacterKit.Smash : CharacterKit.Play;
         }
 
-        bool IsStroke(int state) => state == CharacterKit.Play || state == CharacterKit.Backhand || state == CharacterKit.Smash;
+        bool IsStroke(int state) => CharacterKit.IsStrokeState(state);
+
+        // ---------------------------------------------------------------- Fault pose (TECH-003)
+
+        /// <summary>TECH-003: the technique fault this person shows while playing, and how strongly (0–1).</summary>
+        public FaultLook ShownFault { get; private set; }
+        public float ShownStrength { get; private set; }
+
+        public void ShowFault(FaultLook look, float strength)
+        {
+            ShownFault = strength > 0.02f ? look : FaultLook.None;
+            ShownStrength = Mathf.Clamp01(strength);
+        }
+
+        /// <summary>
+        /// Bends the animated pose toward the fault, scaled by its strength: straight legs (hips lowered back onto the
+        /// feet), an upright back, a square waist, a locked elbow, a turned blade, a hanging free arm. Only while playing
+        /// and on screen; a few bone rotations.
+        /// </summary>
+        void ApplyFaultPose()
+        {
+            if (ShownFault == FaultLook.None || Current != State.Playing || !IsCharacter || _body == null || !_body.isVisible) return;
+            float s = ShownStrength;
+            var up = transform.up; var right = transform.right;
+            switch (ShownFault)
+            {
+                case FaultLook.Knees:
+                {
+                    var hips = _anim.GetBoneTransform(HumanBodyBones.Hips);
+                    float lift = Straighten(HumanBodyBones.LeftUpperLeg, HumanBodyBones.LeftLowerLeg, HumanBodyBones.LeftFoot, 0.75f * s)
+                               + Straighten(HumanBodyBones.RightUpperLeg, HumanBodyBones.RightLowerLeg, HumanBodyBones.RightFoot, 0.75f * s);
+                    if (hips != null) hips.position += up * (lift * 0.5f); // the feet stay on the floor
+                    break;
+                }
+                case FaultLook.Spine:
+                case FaultLook.Recovery:
+                    Turn(HumanBodyBones.Spine, right, -16f * s);
+                    Turn(HumanBodyBones.Chest, right, -8f * s);
+                    break;
+                case FaultLook.Hips:
+                {
+                    // Square shoulders: undo the trunk's turn away from the table.
+                    var l = _anim.GetBoneTransform(HumanBodyBones.LeftShoulder); var r = _anim.GetBoneTransform(HumanBodyBones.RightShoulder);
+                    if (l == null || r == null) break;
+                    var line = Vector3.ProjectOnPlane(r.position - l.position, up);
+                    float yaw = Vector3.SignedAngle(right, line, up);
+                    Turn(HumanBodyBones.Spine, up, -yaw * 0.8f * s);
+                    break;
+                }
+                case FaultLook.Elbow:
+                    Straighten(HumanBodyBones.RightUpperArm, HumanBodyBones.RightLowerArm, HumanBodyBones.RightHand, 0.8f * s);
+                    break;
+                case FaultLook.FaceClosed:
+                case FaultLook.FaceOpen:
+                {
+                    var hand = _anim.GetBoneTransform(HumanBodyBones.RightHand); var fore = _anim.GetBoneTransform(HumanBodyBones.RightLowerArm);
+                    if (hand == null || fore == null) break;
+                    var axis = (hand.position - fore.position).normalized;
+                    hand.rotation = Quaternion.AngleAxis((ShownFault == FaultLook.FaceClosed ? 28f : -28f) * s, axis) * hand.rotation;
+                    break;
+                }
+                case FaultLook.FreeArm:
+                {
+                    var arm = _anim.GetBoneTransform(HumanBodyBones.LeftUpperArm); var elbow = _anim.GetBoneTransform(HumanBodyBones.LeftLowerArm);
+                    if (arm == null || elbow == null) break;
+                    var dir = elbow.position - arm.position;
+                    arm.rotation = Quaternion.Slerp(Quaternion.identity, Quaternion.FromToRotation(dir, -up), 0.8f * s) * arm.rotation;
+                    break;
+                }
+            }
+        }
+
+        // ---------------------------------------------------------------- Fault hint (TECH-005b)
+
+        /// <summary>
+        /// TECH-005b: rings round the body area where the shown fault is, a label naming the area and, for a turned
+        /// blade, an arrow from the racket showing where its face sends the ball (down: closed, up: open). Set by the director on the one player the
+        /// manager can check (walk mode); a few sprites, only then.
+        /// </summary>
+        public bool FaultHintOn { get; set; }
+
+        sealed class HintView
+        {
+            public GameObject root;
+            public SpriteRenderer[] rings;
+            public LineRenderer arrow;
+            public TMPro.TextMeshPro label;
+        }
+
+        HintView _hint;
+        static Sprite _ringSprite;
+        static readonly Color HintColour = new Color(1f, 0.55f, 0.15f);
+        /// <summary>Bat root (grip centre) to the blade's centre along the handle (ART-009 bat).</summary>
+        const float BladeCentreFromGrip = 0.13f;
+        /// <summary>The face arrow's tilt from level (down for a closed blade, up for an open one).</summary>
+        const float FaceArrowDegrees = 40f;
+        readonly Vector3[] _hintAt = new Vector3[2];
+        readonly float[] _hintRadius = new float[2];
+
+        void UpdateFaultHint()
+        {
+            bool on = FaultHintOn && ShownFault != FaultLook.None && gameObject.activeInHierarchy;
+            if (!on) { if (_hint != null && _hint.root.activeSelf) _hint.root.SetActive(false); return; }
+            if (_hint == null) _hint = MakeHint();
+            if (!_hint.root.activeSelf) _hint.root.SetActive(true);
+            var cam = Camera.main;
+            int n = HintPoints();
+            float pulse = 1f + 0.12f * Mathf.Sin(Time.unscaledTime * 6f);
+            var toCam = cam != null ? cam.transform.position : transform.position + transform.forward * 3f;
+            for (int i = 0; i < _hint.rings.Length; i++)
+            {
+                var r = _hint.rings[i];
+                bool show = i < n;
+                if (r.enabled != show) r.enabled = show;
+                if (!show) continue;
+                var at = _hintAt[i];
+                // A little towards the camera, so the limb inside the ring doesn't hide it.
+                r.transform.position = at + (toCam - at).normalized * 0.15f;
+                if (cam != null) r.transform.rotation = cam.transform.rotation;
+                r.transform.localScale = Vector3.one * (_hintRadius[i] * 2f * pulse);
+            }
+            // Where the blade sends the ball: down into the net (closed) or up and long (open). The live face normal
+            // turns all through the stroke, so the arrow shows the result instead of a flickering direction.
+            bool face = ShownFault == FaultLook.FaceClosed || ShownFault == FaultLook.FaceOpen;
+            if (_hint.arrow.enabled != face) _hint.arrow.enabled = face;
+            if (face)
+            {
+                var c = BladeCentre();
+                float tilt = (ShownFault == FaultLook.FaceClosed ? -1f : 1f) * FaceArrowDegrees * Mathf.Deg2Rad;
+                var dir = transform.forward * Mathf.Cos(tilt) + transform.up * Mathf.Sin(tilt);
+                _hint.arrow.SetPosition(0, c);
+                _hint.arrow.SetPosition(1, c + dir * 0.45f);
+            }
+            if (n > 0)
+            {
+                var right = cam != null ? cam.transform.right : transform.right;
+                _hint.label.transform.position = _hintAt[0] + right * (_hintRadius[0] + 0.06f) + (toCam - _hintAt[0]).normalized * 0.15f;
+                if (cam != null) _hint.label.transform.rotation = cam.transform.rotation;
+            }
+            _hint.label.text = TechniqueFaults.AreaLabel(TechniqueFaults.AreaOf(ShownFault));
+        }
+
+        /// <summary>Where the rings go for the shown fault (up to 2); fills <see cref="_hintAt"/> / <see cref="_hintRadius"/>.</summary>
+        int HintPoints()
+        {
+            switch (ShownFault)
+            {
+                case FaultLook.FaceClosed: case FaultLook.FaceOpen: case FaultLook.Timing:
+                    return Point(0, BladeCentre(), 0.17f);
+                case FaultLook.Knees:
+                    return Point(0, Bone(HumanBodyBones.LeftLowerLeg, 0.5f), 0.14f) + Point(1, Bone(HumanBodyBones.RightLowerLeg, 0.5f), 0.14f);
+                case FaultLook.Recovery:
+                    return Point(0, Bone(HumanBodyBones.LeftFoot, 0.08f), 0.15f) + Point(1, Bone(HumanBodyBones.RightFoot, 0.08f), 0.15f);
+                case FaultLook.Spine:
+                    return Point(0, Bone(HumanBodyBones.Chest, 1.25f), 0.3f);
+                case FaultLook.Hips:
+                    return Point(0, Bone(HumanBodyBones.Hips, 0.95f), 0.3f);
+                case FaultLook.Elbow:
+                    return Point(0, Bone(HumanBodyBones.RightLowerArm, 1.1f), 0.13f);
+                case FaultLook.FreeArm:
+                    return Point(0, Bone(HumanBodyBones.LeftLowerArm, 1.0f), 0.13f) + Point(1, Bone(HumanBodyBones.LeftHand, 0.85f), 0.12f);
+                case FaultLook.Toss: case FaultLook.HiddenBall:
+                    return Point(0, Bone(HumanBodyBones.LeftHand, 1.0f), 0.14f);
+                default:
+                    return 0;
+            }
+
+            int Point(int i, Vector3 at, float radius) { _hintAt[i] = at; _hintRadius[i] = radius; return 1; }
+        }
+
+        /// <summary>A bone's position, or a point at this height on a placeholder body.</summary>
+        Vector3 Bone(HumanBodyBones bone, float fallbackHeight)
+        {
+            var b = IsCharacter ? _anim.GetBoneTransform(bone) : null;
+            return b != null ? b.position : transform.position + transform.up * fallbackHeight;
+        }
+
+        Vector3 BladeCentre() => _bat.position + _bat.up * BladeCentreFromGrip;
+
+        HintView MakeHint()
+        {
+            var root = new GameObject("FaultHint");
+            root.transform.SetParent(transform, false);
+            var view = new HintView { root = root, rings = new SpriteRenderer[2] };
+            for (int i = 0; i < 2; i++)
+            {
+                var go = new GameObject("Ring" + i);
+                go.transform.SetParent(root.transform, false);
+                var sr = go.AddComponent<SpriteRenderer>();
+                sr.sprite = RingSprite();
+                sr.color = HintColour;
+                sr.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
+                view.rings[i] = sr;
+            }
+            var line = new GameObject("FaceArrow").AddComponent<LineRenderer>();
+            line.transform.SetParent(root.transform, false);
+            line.sharedMaterial = view.rings[0].sharedMaterial; // the sprite material: vertex colour, no shader lookup
+            line.useWorldSpace = true;
+            line.positionCount = 2;
+            line.widthCurve = new AnimationCurve(new Keyframe(0f, 0.04f), new Keyframe(0.72f, 0.04f), new Keyframe(0.73f, 0.09f), new Keyframe(1f, 0f));
+            line.startColor = line.endColor = HintColour;
+            line.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
+            line.receiveShadows = false;
+            line.numCapVertices = 0;
+            line.enabled = false;
+            view.arrow = line;
+            var label = new GameObject("AreaLabel").AddComponent<TMPro.TextMeshPro>();
+            label.transform.SetParent(root.transform, false);
+            label.rectTransform.sizeDelta = new Vector2(1.4f, 0.3f);
+            label.rectTransform.pivot = new Vector2(0f, 0.5f);
+            label.alignment = TMPro.TextAlignmentOptions.MidlineLeft;
+            label.fontSize = 1.3f; // about 0.12 m
+            label.fontStyle = TMPro.FontStyles.Bold;
+            label.color = HintColour;
+            label.outlineWidth = 0.25f;
+            label.outlineColor = new Color32(20, 24, 32, 255);
+            var mr = label.GetComponent<MeshRenderer>();
+            if (mr != null) mr.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
+            view.label = label;
+            return view;
+        }
+
+        /// <summary>A soft ring, made once (64 px, 1 unit across).</summary>
+        static Sprite RingSprite()
+        {
+            if (_ringSprite != null) return _ringSprite;
+            const int size = 64;
+            var tex = new Texture2D(size, size, TextureFormat.RGBA32, false) { name = "FaultHintRing", wrapMode = TextureWrapMode.Clamp };
+            var px = new Color32[size * size];
+            float c = (size - 1) * 0.5f;
+            for (int y = 0; y < size; y++)
+                for (int x = 0; x < size; x++)
+                {
+                    float d = Mathf.Sqrt((x - c) * (x - c) + (y - c) * (y - c)) / c; // 0 centre, 1 edge
+                    float a = Mathf.Clamp01(1f - Mathf.Abs(d - 0.86f) / 0.1f);
+                    px[y * size + x] = new Color32(255, 255, 255, (byte)(a * 255f));
+                }
+            tex.SetPixels32(px);
+            tex.Apply(false, true);
+            return _ringSprite = Sprite.Create(tex, new Rect(0, 0, size, size), new Vector2(0.5f, 0.5f), size);
+        }
+
+        /// <summary>Turns a bone about a world axis.</summary>
+        void Turn(HumanBodyBones bone, Vector3 axis, float degrees)
+        {
+            var b = _anim.GetBoneTransform(bone);
+            if (b != null) b.rotation = Quaternion.AngleAxis(degrees, axis) * b.rotation;
+        }
+
+        /// <summary>Straightens a joint (knee, elbow) by <paramref name="amount"/> (0–1); returns how much longer the limb got.</summary>
+        float Straighten(HumanBodyBones upper, HumanBodyBones lower, HumanBodyBones end, float amount)
+        {
+            var u = _anim.GetBoneTransform(upper); var l = _anim.GetBoneTransform(lower); var e = _anim.GetBoneTransform(end);
+            if (u == null || l == null || e == null) return 0f;
+            float before = Vector3.Distance(u.position, e.position);
+            var straight = Quaternion.FromToRotation(e.position - l.position, l.position - u.position);
+            l.rotation = Quaternion.Slerp(Quaternion.identity, straight, amount) * l.rotation;
+            return Vector3.Distance(u.position, e.position) - before;
+        }
+
+        // ---------------------------------------------------------------- Planned strokes (TECH-002)
+
+        /// <summary>TECH-002: the visit's training session at a table (set by the director; cleared on spawn).</summary>
+        public TechniqueParticipant Technique;
+        int _queued;
+
+        /// <summary>The animator state for a stroke kind: its own ANIM-005 state when the controller has it, else the
+        /// nearest existing clip (backhand kinds → Backhand, smash / lob → Smash, the rest → the forehand drive).</summary>
+        public int StateFor(StrokeKind k)
+        {
+            int own = CharacterKit.StrokeState(k);
+            if (!IsCharacter || HasState(own)) return own;
+            if (k == StrokeKind.FhLob || k == StrokeKind.FhSmash) return HasState(CharacterKit.Smash) ? CharacterKit.Smash : CharacterKit.Play;
+            return TechniqueCatalog.IsBackhand(k) && HasState(CharacterKit.Backhand) ? CharacterKit.Backhand : CharacterKit.Play;
+        }
+
+        /// <summary>The stroke this person plays next, from the planner: taken when the swing is back in the ready pose
+        /// (or at once when they are already in the ready stance between points).</summary>
+        public void QueueStroke(StrokeKind k)
+        {
+            _queued = StateFor(k);
+            if (_varied && !IsStroke(_play) && !CharacterKit.IsServeState(_play)) { _play = _queued; _queued = 0; }
+        }
 
         /// <summary>World point where the bat meets the ball in the current stroke.</summary>
-        public Vector3 StrokeContact => transform.TransformPoint(Contacts()[_play == CharacterKit.Backhand ? 1 : _play == CharacterKit.Smash ? 2 : 0]);
+        public Vector3 StrokeContact => transform.TransformPoint(Contact(IsStroke(_play) ? _play : CharacterKit.Play));
+        /// <summary>World point where the bat will meet the ball in the queued (or current) stroke.</summary>
+        public Vector3 NextContact => transform.TransformPoint(Contact(_queued != 0 ? _queued : IsStroke(_play) ? _play : CharacterKit.Play));
         /// <summary>World point where the bat meets the tossed ball.</summary>
-        public Vector3 ServeContact => transform.TransformPoint(Contacts()[3]);
+        public Vector3 ServeContact => transform.TransformPoint(Contact(_serveState));
 
-        static readonly Dictionary<Avatar, Vector3[]> _contacts = new Dictionary<Avatar, Vector3[]>();
-        static readonly Vector3[] DefaultContacts =
-            { RallyModel.Contact(Stroke.Forehand), RallyModel.Contact(Stroke.Backhand), RallyModel.Contact(Stroke.Smash), RallyModel.ServeContact };
+        static readonly Dictionary<(Avatar, int), Vector3> _contacts = new Dictionary<(Avatar, int), Vector3>();
 
-        /// <summary>Forehand, backhand, smash and serve contact from this body's root. Tall and short bodies differ by up to
-        /// 30 cm, so each body type is posed once at its contact frames and the bat's blade measured.</summary>
-        Vector3[] Contacts()
+        static Vector3 DefaultContact(int state) =>
+            CharacterKit.IsServeState(state) ? RallyModel.ServeContact : state == CharacterKit.Backhand ? RallyModel.Contact(Stroke.Backhand)
+            : state == CharacterKit.Smash ? RallyModel.Contact(Stroke.Smash) : RallyModel.Contact(Stroke.Forehand);
+
+        /// <summary>A stroke's contact from this body's root. Tall and short bodies differ by up to 30 cm, so each body type
+        /// is posed once per stroke at its contact frame and the bat's blade measured.</summary>
+        Vector3 Contact(int state)
         {
-            if (!HasStrokes || _anim.avatar == null) return DefaultContacts;
-            if (_contacts.TryGetValue(_anim.avatar, out var known)) return known;
+            if (!HasStrokes || _anim.avatar == null || !HasState(state)) return DefaultContact(state);
+            if (_contacts.TryGetValue((_anim.avatar, state), out var known)) return known;
             Renderer blade = null;
             foreach (var r in _bat.GetComponentsInChildren<Renderer>()) if (blade == null || r.name.EndsWith("_Bat")) blade = r;
-            if (blade == null) return DefaultContacts;
+            if (blade == null) return DefaultContact(state);
             var now = _anim.GetCurrentAnimatorStateInfo(0);
             var culling = _anim.cullingMode;
             _anim.cullingMode = AnimatorCullingMode.AlwaysAnimate;
-            var made = new Vector3[4];
-            int[] states = { CharacterKit.Play, CharacterKit.Backhand, CharacterKit.Smash, CharacterKit.Serve };
-            for (int i = 0; i < states.Length; i++)
-            {
-                _anim.Play(states[i], 0, i == 3 ? RallyModel.ServeHitAt / RallyModel.ServeSeconds : _kit.contactTime);
-                _anim.Update(0f);
-                made[i] = transform.InverseTransformPoint(blade.bounds.center);
-            }
+            _anim.Play(state, 0, CharacterKit.IsServeState(state) ? RallyModel.ServeHitAt / RallyModel.ServeSeconds : _kit.contactTime);
+            _anim.Update(0f);
+            var made = transform.InverseTransformPoint(blade.bounds.center);
             _anim.Play(now.shortNameHash, 0, now.normalizedTime);
             _anim.Update(0f);
             _anim.cullingMode = culling;
-            _contacts[_anim.avatar] = made;
+            _contacts[(_anim.avatar, state)] = made;
             return made;
         }
 
@@ -676,13 +972,16 @@ namespace Trainoro
             if (IsCharacter && Current == State.Playing && IsStroke(_animState))
             {
                 // At the contact itself: the app's swing is fast there, and starting 0.03 early put the bat ~15 cm off.
-                _anim.CrossFade(_animState, 0.06f, 0, _kit.contactTime);
+                // TECH-003 late contact: the swing is still behind when the ball arrives (up to 0.12 s).
+                float late = ShownFault == FaultLook.Timing ? 0.12f * ShownStrength / RallyModel.StrokeSeconds : 0f;
+                _anim.CrossFade(_animState, 0.06f, 0, Mathf.Max(0f, _kit.contactTime - late));
                 _readyAt = Time.time + (1f - _kit.contactTime) * RallyModel.StrokeSeconds;
             }
         }
 
         /// <summary>Coaches standing beside a table carry no bat.</summary>
         public void SetBatVisible(bool visible) => _bat.gameObject.SetActive(visible);
+        public bool BatVisible => _bat != null && _bat.gameObject.activeSelf;
 
         /// <summary>
         /// SITE-001: gives the person a badminton racket for the neighbour hall: the ART-005 model when
@@ -989,7 +1288,7 @@ namespace Trainoro
             // a fresh figure snaps into its pose; changes blend
             if (_animState == -1) _anim.Play(want, 0, UnityEngine.Random.value);
             // Between strokes both clips are in the same ready pose: a short blend, from the start of the clip.
-            else if (Current == State.Playing && (IsStroke(want) || want == CharacterKit.Serve)) _anim.CrossFadeInFixedTime(want, 0.08f, 0, 0f);
+            else if (Current == State.Playing && (IsStroke(want) || CharacterKit.IsServeState(want))) _anim.CrossFadeInFixedTime(want, 0.08f, 0, 0f);
             else _anim.CrossFade(want, want == CharacterKit.Walk || _animState == CharacterKit.Walk ? 0.15f : 0.25f);
             _animState = want;
         }
@@ -1277,8 +1576,10 @@ namespace Trainoro
 
         void LateUpdate()
         {
+            ApplyFaultPose(); // TECH-003: before the grip, so the fingers follow a turned hand
             // KI-078: after the animation, the fingers close round the handle while the bat is in hand.
             if (_grip != null && _bat.gameObject.activeSelf) _grip.Apply();
+            if (_hint != null || FaultHintOn) UpdateFaultHint(); // TECH-005b: after the fault pose and the grip
             if (_act != null && _errandPhase == ErrandPhase.Doing) UpdateActivity();
             if (!_bubble.enabled) return;
             var cam = Camera.main;

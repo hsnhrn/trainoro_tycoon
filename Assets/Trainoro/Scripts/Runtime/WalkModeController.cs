@@ -68,6 +68,8 @@ namespace Trainoro
         public Simulation.PlacedItem CallTarget { get; private set; }
         /// <summary>CAM-004: a table with a game on within reach (−1: none).</summary>
         public int CoachTable { get; private set; } = -1;
+        /// <summary>TECH-005: a player near the manager showing a fault ("!"): CHECK (X) asks what is wrong.</summary>
+        public Person CheckTarget { get; private set; }
         public enum Job { None, Fixing, Coaching }
         /// <summary>CAM-004: what the manager is busy with (walking off stops it).</summary>
         public Job Busy { get; private set; }
@@ -163,6 +165,7 @@ namespace Trainoro
             TalkTarget = null;
             FixTarget = null;
             CoachTable = -1;
+            CheckTarget = null;
             Busy = Job.None;
             Vector3 at = _manager != null ? _manager.transform.position : _pivot;
             if (_manager != null) _manager.EndDriven();
@@ -211,6 +214,7 @@ namespace Trainoro
             else HandleMouse();
             HandleKeyboard(ref move, ref run);
             if (ScriptedInput.HasValue) move = ScriptedInput.Value;
+            if (CoachingUI.IsOpen) { move = Vector2.zero; run = false; } // TECH-005: answering stands still
 
             float strength = Mathf.Clamp01(move.magnitude);
             if (Busy != Job.None && strength > 0.2f) StopJob("Stopped: walked away."); // CAM-004
@@ -221,8 +225,9 @@ namespace Trainoro
 
             ScanTalkTarget();
             UpdateJob();
-            if (kb != null && !UIKit.IsTyping())
+            if (kb != null && !UIKit.IsTyping() && !CoachingUI.IsOpen)
             {
+                if (kb.xKey.wasPressedThisFrame) Check();
                 if (kb.eKey.wasPressedThisFrame) Talk();
                 if (kb.fKey.wasPressedThisFrame) Fix();
                 if (kb.cKey.wasPressedThisFrame) Coach();
@@ -246,6 +251,17 @@ namespace Trainoro
             FixTarget = director != null && _manager != null ? director.NearestRepairable(_manager.transform.position, fixRange, out _) : null;
             CallTarget = director != null && _manager != null ? director.NearestRepairable(_manager.transform.position, fixRange, out _, true) : null;
             CoachTable = director != null && _manager != null ? director.NearestPlayingTable(_manager.transform.position, coachRange, out _) : -1;
+            CheckTarget = director != null && _manager != null ? director.NearestFaultyPlayer(_manager.transform.position, coachRange) : null;
+        }
+
+        /// <summary>TECH-005: checks <see cref="CheckTarget"/>: the game stops and you say what's wrong, then how to fix it.</summary>
+        public void Check()
+        {
+            var director = ClubLifeDirector.Instance;
+            var p = CheckTarget;
+            if (!Active || director == null || p == null || _manager == null || Busy != Job.None || CoachingUI.IsOpen) return;
+            _manager.TalkTowards(p.transform.position, talkSeconds);
+            director.CheckPlayer(p);
         }
 
         // ---------------------------------------------------------------- Repair and coach (CAM-004)
@@ -382,8 +398,9 @@ namespace Trainoro
                 if (said != null) Message?.Invoke(said);
                 return said;
             }
-            bool before = p.Chatted;
             p.TurnToFace(_manager.transform.position);
+            if (director.HasQuestion(p)) { director.AnswerQuestion(p); return null; } // TECH-005: their question first
+            bool before = p.Chatted;
             float boost = director.Chat(p);
             var s = Rules(director);
             string msg = ChatMessage(p.DisplayName, p.Role, before, boost, s.managerBoostMax, s.managerChatHappiness);

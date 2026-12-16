@@ -442,6 +442,13 @@ namespace Trainoro.Simulation
             return ManagerBoost;
         }
 
+        /// <summary>TECH-005: a wrong answer to a player costs some of the boost (not below 0); returns the new boost.</summary>
+        public float LowerManagerBoost(float points)
+        {
+            ManagerBoost = Math.Max(0f, ManagerBoost - Math.Max(0f, points));
+            return ManagerBoost;
+        }
+
         /// <summary>CAM-003: the manager talked to a member or visitor (counted once per person per visit by the caller).</summary>
         public float RegisterManagerChat() => AddManagerBoost(Rules.managerChatHappiness);
 
