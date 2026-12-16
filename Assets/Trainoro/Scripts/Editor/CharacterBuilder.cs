@@ -557,7 +557,7 @@ namespace Trainoro.EditorTools
             // ANIM-006 / TECH-007: coaching gestures
             "TT_Coach_PointHigh", "TT_Coach_PointMid", "TT_Coach_PointLow", "TT_Coach_ShowKnees", "TT_Coach_ShowWaist",
             "TT_Coach_ShowBlade", "TT_Coach_ShowReady", "TT_Coach_ShowToss", "TT_Coach_AdjustRacket", "TT_Coach_Approve",
-            "TT_Player_Listen" };
+            "TT_Player_Listen", "TT_Player_OfferRacket" }; // ANIM-007
 
         /// <summary>ANIM-003 review: these start and end with the hands in the lap; only their middle loops (seconds).</summary>
         internal static readonly Dictionary<string, (float from, float to)> LoopPart = new Dictionary<string, (float, float)>
@@ -577,6 +577,7 @@ namespace Trainoro.EditorTools
             ("Coach_ShowKnees", "TT_Coach_ShowKnees"), ("Coach_ShowWaist", "TT_Coach_ShowWaist"), ("Coach_ShowBlade", "TT_Coach_ShowBlade"),
             ("Coach_ShowReady", "TT_Coach_ShowReady"), ("Coach_ShowToss", "TT_Coach_ShowToss"), ("Coach_AdjustRacket", "TT_Coach_AdjustRacket"),
             ("Coach_Approve", "TT_Coach_Approve"), ("Player_Listen", "TT_Player_Listen"),
+            ("Player_OfferRacket", "TT_Player_OfferRacket"), // ANIM-007 / TECH-008
         };
 
         [MenuItem("Trainoro/Update People Animations (keeps bodies and scene)")]

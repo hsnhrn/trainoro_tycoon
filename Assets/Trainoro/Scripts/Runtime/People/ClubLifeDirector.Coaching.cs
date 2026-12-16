@@ -12,7 +12,7 @@ namespace Trainoro
     /// </summary>
     public partial class ClubLifeDirector
     {
-        enum CoachStep { Explain, ToDemo, Demo, Back, Practise, Done }
+        enum CoachStep { Explain, ToDemo, Demo, Back, Practise, Done, AdjustReady, AdjustIn, Adjust, AdjustOut }
 
         class CoachSession
         {
@@ -30,6 +30,9 @@ namespace Trainoro
             public float strengthBefore;
             public CoachWalker walker;
             public SessionBlock drillBlock;
+            /// <summary>TECH-008: the coach steps up and turns the player's blade right (racket-angle faults).</summary>
+            public bool adjust, offer;
+            public float adjustStart;
         }
 
         /// <summary>The last coaching outcome per person this visit ("Straight legs: fixed"), for the person card.</summary>
@@ -129,6 +132,10 @@ namespace Trainoro
             c.step = CoachStep.Explain;
             // TECH-007: the coach points at the body area, then shows the fix with their own body; the player listens.
             int point = CharacterKit.PointFor(TechniqueFaults.AreaOf(fault)), show = CharacterKit.ShowFor(def.look);
+            // TECH-008: a blade fault is put right by hand: the coach steps up and turns the player's racket.
+            c.adjust = (def.look == FaultLook.FaceClosed || def.look == FaultLook.FaceOpen) && coach.CanPlay(CharacterKit.AdjustRacket)
+                       && person.BatVisible && person.CanPlay(CharacterKit.Ready);
+            if (c.adjust) show = 0;
             float explain = Mathf.Max(Tech.explainSeconds, CharacterKit.PointSeconds + (show != 0 ? CharacterKit.ShowSeconds : 0f) + 0.4f);
             c.until = Time.time + explain;
             coach.StandFacing(person.transform.position);
@@ -160,6 +167,7 @@ namespace Trainoro
             {
                 case CoachStep.Explain:
                     if (Time.time < c.until) return;
+                    if (c.adjust) { c.adjust = false; StartAdjust(t); return; } // TECH-008
                     if (def.look == FaultLook.None || !c.coach.HasStrokes) { StartPractise(t); return; } // nothing to show: practise it
                     // The player steps aside; the coach takes the bat and their place.
                     var along = (c.targetIsA ? t.spotB - t.spotA : t.spotA - t.spotB); along.y = 0f; along.Normalize();
@@ -219,6 +227,12 @@ namespace Trainoro
                     if (done < Tech.practiseStrokes) return;
                     FinishCoaching(t);
                     return;
+                case CoachStep.AdjustReady:
+                case CoachStep.AdjustIn:
+                case CoachStep.Adjust:
+                case CoachStep.AdjustOut:
+                    RunAdjust(t, def);
+                    return;
                 case CoachStep.Done:
                     if (Time.time < c.until) return;
                     t.coaching = null;
@@ -272,6 +286,83 @@ namespace Trainoro
             return now;
         }
 
+        // ---------------------------------------------------------------- Adjusting the racket (TECH-008)
+
+        /// <summary>The player holds the racket out (ready stance); the coach then steps up to it.</summary>
+        void StartAdjust(TableSlot t)
+        {
+            var c = t.coaching;
+            // ANIM-007: the player's own offer clip holds the blade at a known point (else: the ready stance, measured).
+            c.offer = c.target.CanPlay(CharacterKit.OfferRacket);
+            c.target.Gesture(c.offer ? CharacterKit.Listen : CharacterKit.Ready, CharacterKit.AdjustSeconds + 3f);
+            Say(c.coach, "Show me your racket.", 3f);
+            c.step = CoachStep.AdjustReady;
+            c.until = Time.time + 0.5f; // the stance settles before the blade is measured
+        }
+
+        void RunAdjust(TableSlot t, FaultDef def)
+        {
+            var c = t.coaching;
+            switch (c.step)
+            {
+                case CoachStep.AdjustReady:
+                    if (Time.time < c.until) return;
+                    var facing = c.offer ? -c.target.transform.forward : c.target.transform.position - c.coach.transform.position;
+                    var blade = c.offer ? c.target.transform.TransformPoint(CharacterKit.OfferBlade) : c.target.BladePoint;
+                    var spot = CharacterKit.AdjustSpot(blade, facing, c.coach.transform.position.y);
+                    facing.y = 0f;
+                    c.coach.StepTo(spot, spot + facing.normalized * 3f);
+                    c.step = CoachStep.AdjustIn;
+                    c.until = Time.time + 6f;
+                    return;
+                case CoachStep.AdjustIn:
+                    if (c.coach.Stepping && Time.time < c.until) return;
+                    c.coach.Gesture(CharacterKit.AdjustRacket, CharacterKit.AdjustSeconds);
+                    if (c.offer) c.target.Gesture(CharacterKit.OfferRacket, CharacterKit.AdjustSeconds); // in step: the wrist turns in the clip
+                    else
+                    {
+                        c.target.FaultPoseStanding = true; // the blade shows its wrong angle, then the coach turns it right
+                        c.target.ShowFault(def.look, c.strengthBefore);
+                    }
+                    c.adjustStart = Time.time;
+                    c.step = CoachStep.Adjust;
+                    return;
+                case CoachStep.Adjust:
+                    float k = Time.time - c.adjustStart;
+                    if (!c.offer) c.target.ShowFault(def.look, c.strengthBefore * CharacterKit.AdjustFault(k));
+                    var toCoach = c.coach.transform.position - c.target.transform.position; toCoach.y = 0f;
+                    c.coach.ReachLeftHand(c.target.BladePoint + toCoach.normalized * CharacterKit.ReachWristBack, CharacterKit.AdjustReach(k));
+                    if (k < CharacterKit.AdjustSeconds + 0.1f) return;
+                    c.coach.ReachLeftHand(Vector3.zero, 0f);
+                    Say(c.coach, "Like this. Keep that angle.", 3f);
+                    c.target.FaultPoseStanding = false;
+                    c.target.Gesture(CharacterKit.Listen, 1.5f);
+                    c.coach.StepBack(c.coachHome);
+                    c.step = CoachStep.AdjustOut;
+                    c.until = Time.time + 6f;
+                    return;
+                case CoachStep.AdjustOut:
+                    if (c.coach.Stepping && Time.time < c.until) return;
+                    if (c.coach.Stepping) c.coach.ArriveAt(c.coachHome);
+                    c.step = CoachStep.Explain; // on with the lesson: the coach shows it in the player's place
+                    c.until = Time.time;
+                    return;
+            }
+        }
+
+        /// <summary>An adjustment cut short: the coach is back on the floor, the player's blade looks as it did.</summary>
+        void EndAdjust(CoachSession c)
+        {
+            c.coach.ReachLeftHand(Vector3.zero, 0f);
+            if (c.coach.Current != Person.State.Pooled && (c.coach.Stepping || c.step == CoachStep.Adjust || c.step == CoachStep.AdjustIn || c.step == CoachStep.AdjustOut))
+                c.coach.ArriveAt(c.coachHome);
+            if (c.target.Current != Person.State.Pooled)
+            {
+                c.target.FaultPoseStanding = false;
+                c.target.Gesture(0, 0f);
+            }
+        }
+
         /// <summary>A coaching session stops at once (the pair leaves, the table breaks): everyone back to their own role.</summary>
         void AbortCoaching(TableSlot t)
         {
@@ -279,6 +370,7 @@ namespace Trainoro
             t.coaching = null;
             t.paused = false;
             if (c == null) return;
+            if (c.step >= CoachStep.AdjustReady) EndAdjust(c); // TECH-008: off the player's spot, the blade's look back
             var pair = c.pair;
             if (pair.a == c.coach) pair.a = c.target;
             if (pair.b == c.coach) pair.b = c.target;

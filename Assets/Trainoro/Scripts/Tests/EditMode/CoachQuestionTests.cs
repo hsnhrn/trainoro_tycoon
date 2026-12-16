@@ -108,6 +108,38 @@ namespace Trainoro.Tests
         }
 
         [Test]
+        public void AdjustRacket_CoachStandsSoTheHandMeetsTheBlade_AndTurnsItRightBetweenGrabAndRelease()
+        {
+            var blade = new UnityEngine.Vector3(2f, 0.95f, 5f);
+            foreach (var facing in new[] { UnityEngine.Vector3.forward, UnityEngine.Vector3.right, new UnityEngine.Vector3(-1f, 0f, 1f) })
+            {
+                var spot = CharacterKit.AdjustSpot(blade, facing, 0f);
+                var rot = UnityEngine.Quaternion.LookRotation(facing.normalized, UnityEngine.Vector3.up);
+                var hand = spot + rot * CharacterKit.AdjustTarget;
+                Assert.Less(UnityEngine.Vector2.Distance(new UnityEngine.Vector2(hand.x, hand.z), new UnityEngine.Vector2(blade.x, blade.z)), 1e-4f, facing.ToString());
+                Assert.AreEqual(0f, spot.y, 1e-5f);
+            }
+            Assert.AreEqual(1f, CharacterKit.AdjustFault(0.5f), 1e-5f);   // before the grab: the player's own angle
+            Assert.AreEqual(1f, CharacterKit.AdjustFault(CharacterKit.AdjustGrab), 1e-5f);
+            Assert.AreEqual(0f, CharacterKit.AdjustFault(CharacterKit.AdjustRelease), 1e-5f); // put right when let go
+            Assert.AreEqual(0f, CharacterKit.AdjustFault(CharacterKit.AdjustSeconds), 1e-5f);
+            float mid = CharacterKit.AdjustFault((CharacterKit.AdjustGrab + CharacterKit.AdjustRelease) / 2f);
+            Assert.Greater(mid, 0.2f); Assert.Less(mid, 0.8f);
+        }
+
+        [Test]
+        public void AdjustReach_PullsTheHandOntoTheBlade_OnlyAroundTheGrip()
+        {
+            Assert.AreEqual(0f, Trainoro.CharacterKit.AdjustReach(0f), 1e-4f);
+            Assert.AreEqual(0f, Trainoro.CharacterKit.AdjustReach(Trainoro.CharacterKit.AdjustGrab - 0.31f), 1e-4f);
+            Assert.AreEqual(1f, Trainoro.CharacterKit.AdjustReach(Trainoro.CharacterKit.AdjustGrab), 1e-4f);
+            Assert.AreEqual(1f, Trainoro.CharacterKit.AdjustReach(1.3f), 1e-4f);
+            Assert.AreEqual(1f, Trainoro.CharacterKit.AdjustReach(Trainoro.CharacterKit.AdjustRelease), 1e-4f);
+            Assert.AreEqual(0f, Trainoro.CharacterKit.AdjustReach(Trainoro.CharacterKit.AdjustRelease + 0.31f), 1e-4f);
+            Assert.AreEqual(0f, Trainoro.CharacterKit.AdjustReach(Trainoro.CharacterKit.AdjustSeconds), 1e-4f);
+        }
+
+        [Test]
         public void Gestures_PointAtTheFaultsArea_AndShowTheFix()
         {
             Assert.AreEqual(CharacterKit.PointLow, CharacterKit.PointFor(TechniqueFaults.AreaOf(FaultId.StraightLegs)));

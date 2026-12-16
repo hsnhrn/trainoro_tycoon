@@ -85,7 +85,7 @@ namespace Trainoro
 
         Activity _act;
         bool _actClip, _batBeforeActivity, _actHeard;
-        HandReach _reach;
+        HandReach _reach, _reachL;
         Vector3 _cupGrip;
         float _actLastPhase = -1f;
         Transform _propR, _propL;
@@ -294,6 +294,7 @@ namespace Trainoro
         public void Spawn(Vector3 at, bool visitor, Material shirt)
         {
             CancelErrand();
+            if (_reachL != null) _reachL.weight = 0f;
             _kitIndex = UnityEngine.Random.Range(0, 1 << 16); // own kit colour for this visit (DR-026)
             _design = _character != null ? _character.DesignFor(shirt, UnityEngine.Random.value) : 1;
             IsVisitor = visitor;
@@ -302,6 +303,7 @@ namespace Trainoro
             Technique = null; // TECH-002: a new visit, a new session
             ShownFault = FaultLook.None; ShownStrength = 0f;
             FaultHintOn = false;
+            FaultPoseStanding = false;
             _gesture = _gestureNext = 0;
             _queued = 0;
             gameObject.SetActive(true);
@@ -640,6 +642,26 @@ namespace Trainoro
         public FaultLook ShownFault { get; private set; }
         public float ShownStrength { get; private set; }
 
+        /// <summary>TECH-008: the fault pose also while standing (a coach turning the player's blade right).</summary>
+        public bool FaultPoseStanding { get; set; }
+        /// <summary>The middle of the bat's blade (world).</summary>
+        public Vector3 BladePoint => BladeCentre();
+
+        /// <summary>ANIM-007: pulls the left hand (IK) to <paramref name="target"/> by <paramref name="weight"/> (0 = the clip's own hand).</summary>
+        public void ReachLeftHand(Vector3 target, float weight)
+        {
+            if (_anim == null) return;
+            if (_reachL == null)
+            {
+                if (weight <= 0f) return;
+                _reachL = _anim.gameObject.AddComponent<HandReach>();
+                _reachL.anim = _anim; _reachL.goal = AvatarIKGoal.LeftHand;
+            }
+            _reachL.target = target; _reachL.weight = weight;
+        }
+        /// <summary>This figure has the animator state (a gesture clip).</summary>
+        public bool CanPlay(int state) => IsCharacter && HasState(state);
+
         public void ShowFault(FaultLook look, float strength)
         {
             ShownFault = strength > 0.02f ? look : FaultLook.None;
@@ -653,7 +675,7 @@ namespace Trainoro
         /// </summary>
         void ApplyFaultPose()
         {
-            if (ShownFault == FaultLook.None || Current != State.Playing || !IsCharacter || _body == null || !_body.isVisible) return;
+            if (ShownFault == FaultLook.None || (Current != State.Playing && !FaultPoseStanding) || !IsCharacter || _body == null || !_body.isVisible) return;
             float s = ShownStrength;
             var up = transform.up; var right = transform.right;
             switch (ShownFault)

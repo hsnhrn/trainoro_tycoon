@@ -121,9 +121,42 @@ namespace Trainoro
             ShowWaist = Animator.StringToHash("Coach_ShowWaist"), ShowBlade = Animator.StringToHash("Coach_ShowBlade"),
             ShowReady = Animator.StringToHash("Coach_ShowReady"), ShowToss = Animator.StringToHash("Coach_ShowToss"),
             AdjustRacket = Animator.StringToHash("Coach_AdjustRacket"), Approve = Animator.StringToHash("Coach_Approve"),
-            Listen = Animator.StringToHash("Player_Listen");
+            Listen = Animator.StringToHash("Player_Listen"), OfferRacket = Animator.StringToHash("Player_OfferRacket");
         /// <summary>Clip lengths (s), from ANIM-006.</summary>
         public const float PointSeconds = 2.4f, ShowSeconds = 3.2f, ApproveSeconds = 1.6f, ListenSeconds = 4f;
+
+        /// <summary>TECH-008: Coach_AdjustRacket: 2.6 s; the left hand holds the player's blade from grab to release and
+        /// turns it there; the blade it meets is at <see cref="AdjustTarget"/> in coach space (x right, y up, z forward).</summary>
+        public const float AdjustSeconds = 2.6f, AdjustGrab = 0.92f, AdjustRelease = 1.72f;
+        public static readonly Vector3 AdjustTarget = new Vector3(0.30f, 0.95f, 0.55f);
+        /// <summary>ANIM-007: Player_OfferRacket (2.6 s, started with the coach's clip) holds the blade centre still here in
+        /// player space (x right, y up, z forward) from 0.6 to 2.2 s, the wrist turning with the coach's hand.</summary>
+        public static readonly Vector3 OfferBlade = new Vector3(0.25f, 0.95f, 0.42f);
+
+        /// <summary>Where the coach stands (on the floor at <paramref name="floorY"/>), facing <paramref name="facing"/>, so
+        /// the clip's hand meets a blade at <paramref name="blade"/>.</summary>
+        public static Vector3 AdjustSpot(Vector3 blade, Vector3 facing, float floorY)
+        {
+            facing.y = 0f;
+            facing = facing.sqrMagnitude > 1e-6f ? facing.normalized : Vector3.forward;
+            var right = Vector3.Cross(Vector3.up, facing);
+            var spot = blade - right * AdjustTarget.x - facing * AdjustTarget.z;
+            spot.y = floorY;
+            return spot;
+        }
+
+        /// <summary>ANIM-007: how far the coach's left hand is pulled (IK) onto the real blade at clip time <paramref name="t"/>
+        /// (s): in over the 0.3 s before the grab, held to the release, out over 0.3 s. Retargeted to the club's bodies,
+        /// the clip's hand stops 11–17 cm off the blade (measured in Play Mode).</summary>
+        public static float AdjustReach(float t) =>
+            Mathf.SmoothStep(0f, 1f, Mathf.InverseLerp(AdjustGrab - ReachRamp, AdjustGrab, t))
+            * (1f - Mathf.SmoothStep(0f, 1f, Mathf.InverseLerp(AdjustRelease, AdjustRelease + ReachRamp, t)));
+        public const float ReachRamp = 0.3f;
+        /// <summary>The wrist stops this far short of the blade centre (toward the coach), so the fingers lie on it.</summary>
+        public const float ReachWristBack = 0.06f;
+
+        /// <summary>The blade's angle at clip time <paramref name="t"/> (s): 1 = the player's own (faulty) angle, 0 = put right.</summary>
+        public static float AdjustFault(float t) => 1f - Mathf.SmoothStep(0f, 1f, Mathf.InverseLerp(AdjustGrab, AdjustRelease, t));
 
         /// <summary>Where to point for a fault's body area: chest and arms high, racket / hand / hips middle, legs low.</summary>
         public static int PointFor(FaultArea area) =>

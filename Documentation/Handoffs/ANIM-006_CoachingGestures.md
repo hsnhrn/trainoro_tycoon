@@ -137,6 +137,6 @@ All 38 pre-existing FBXs also matched the initial hash list.
 
 **Integrated 2026-12-16 (TECH-007):**
 - 10 clips are used: in the lesson (point, show, approve, listen) and in the manager's CHECK (point, show, listen).
-- `Coach_AdjustRacket` is imported but not used yet: it needs the coach placed by the player's real blade.
+- `Coach_AdjustRacket` is wired since TECH-008 (2026-12-16): the coach is placed from the player's real blade; the hand came within 5.3 cm. ANIM-007 adds the player's side.
 - Checked in Play Mode on the manager and a coach body. See ProjectStatus for the details.
 

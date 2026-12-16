@@ -116,6 +116,11 @@ One check per player per visit. If the pair leaves anyway (hall closes, broken t
 
 **Panel (`CoachingUI`):** keys 1–4 answer, Enter / Space continue, Esc cancels; on a phone the options are buttons. The game keeps running behind it.
 
+## The coach turns the racket (TECH-008)
+- In a lesson on a blade-angle fault the coach points at the racket, the player holds the bat out, and the coach steps up and turns the blade right by hand (`Coach_AdjustRacket`). The player's blade goes from the faulty angle to the right one between grab and release. Then the coach steps back and the lesson goes on.
+- The coach's spot comes from the player's real blade (`CharacterKit.AdjustSpot`). ANIM-007 (Codex) will make the player hold the blade still.
+- **ANIM-007 (2026-12-16):** if the player has the `Player_OfferRacket` state, they hold the racket out still with that clip instead of the ready stance. During the grip (0.3 s ramp in before 0.92 s, held to 1.72 s, 0.3 s ramp out) the coach's left hand is pulled by IK onto the real blade (`Person.ReachLeftHand`, `CharacterKit.AdjustReach`); the wrist stops 6 cm short, toward the coach. Retargeted bodies hold the blade at 0.75–0.80 m, so the clip alone missed by 11–17 cm.
+
 ## You play (TECH-006)
 - **PLAY (P)** in walk mode near a game: you take the nearer player's place; they watch from the side. **STOP PLAYING (P)** hands it back.
 - **Read:** while a ball comes to you the game runs at 0.5× and the top panel says what it is (serve name · length · spin · side).

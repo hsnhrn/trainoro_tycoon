@@ -93,6 +93,8 @@ _Last updated: 2026-11-27 · P0 = MVP-critical · P1 = MVP-nice / vertical slice
 | TECH-006 | Manager plays table tennis in walk mode: read, choose, time; demonstrations count | M7 | P1 | done 2026-12-16 (scripted Play Mode check; hand play and phone not checked; free-table play deferred) |
 | ART-016 | Codex: stroke + serve icons for the play buttons | M7 | P3 | done 2026-12-16 (phone readability not checked) |
 | ANIM-006 | **Coaching gestures** (Codex): coach points at the fault area, shows knees / waist / blade / ready / toss, turns the player's racket, approves; player listens | M7 | P2 | integrated 2026-12-16 |
-| TECH-007 | Integrate ANIM-006: coach and manager gestures in the lesson and the check, player listening | M7 | P2 | done 2026-12-16 (AdjustRacket not wired yet) |
+| TECH-007 | Integrate ANIM-006: coach and manager gestures in the lesson and the check, player listening | M7 | P2 | done 2026-12-16 (AdjustRacket wired in TECH-008) |
+| TECH-008 | Coach steps up and turns the player's blade (Coach_AdjustRacket) in blade-fault lessons | M7 | P2 | done 2026-12-16 (hand 5.3 cm off the blade: ANIM-007 to make it exact) |
+| ANIM-007 | Codex: player offers the racket, holding the blade still, in step with AdjustRacket | M7 | P3 | done 2026-12-16 (integrated + coach hand IK onto the real blade: wrist 6–8 cm from the blade centre) |
 | DEF-001 | First-person walking mode | post-launch | P2 | deferred |
 | DEF-002 | iOS release (needs Mac/cloud) | M9 | P2 | deferred |

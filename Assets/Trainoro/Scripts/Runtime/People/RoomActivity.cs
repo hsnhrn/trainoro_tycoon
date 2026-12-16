@@ -12,12 +12,14 @@ namespace Trainoro
         public Animator anim;
         public Vector3 target;
         public float weight;
+        /// <summary>The hand moved: the right (café cup) or the left (ANIM-007: the coach's hand on the player's blade).</summary>
+        public AvatarIKGoal goal = AvatarIKGoal.RightHand;
 
         void OnAnimatorIK(int layer)
         {
             if (anim == null) return;
-            anim.SetIKPositionWeight(AvatarIKGoal.RightHand, weight);
-            if (weight > 0f) anim.SetIKPosition(AvatarIKGoal.RightHand, target);
+            anim.SetIKPositionWeight(goal, weight);
+            if (weight > 0f) anim.SetIKPosition(goal, target);
         }
     }
 
