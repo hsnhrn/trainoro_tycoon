@@ -144,7 +144,7 @@ namespace Trainoro
         }
 
         bool Checkable(TableSlot t) =>
-            t.pair != null && !t.pair.leaving && !t.pair.robotDrill && t.planner != null && t.plannedFor == t.pair && t.coaching == null
+            t != _mpTable && t.pair != null && !t.pair.leaving && !t.pair.robotDrill && t.planner != null && t.plannedFor == t.pair && t.coaching == null
             && !t.paused && t.pair.playUntil > 0f && t.pair.arrivedA && t.pair.arrivedB;
 
         bool Faulty(Person p) =>
@@ -181,7 +181,15 @@ namespace Trainoro
                     if (!sawIt || _checkPair != pair || t.pair != pair) { Resume(t); return; }
                     var def = TechniqueFaults.Get(f.id);
                     CoachingUI.Show($"Checking {p.DisplayName}: {def.title.ToLowerInvariant()}", CoachQuestions.FaultFix(f.id, p.DisplayName, TechRng),
-                        right => { if (_checkPair == pair && t.pair == pair) Corrected(p, part, f.id, right); }, () => Resume(t));
+                        right => { if (_checkPair == pair && t.pair == pair) Corrected(p, part, f.id, right); }, () => Resume(t),
+                        // TECH-006: or show them by playing (3 good shots of 5).
+                        PointerInput.TouchMode ? "SHOW BY PLAYING" : "SHOW BY PLAYING (P)",
+                        () =>
+                        {
+                            var walk = WalkModeController.Instance;
+                            string why = walk != null && t.pair == pair ? walk.ShowByPlaying(p, f.id) : "They have gone.";
+                            if (why != null) Toast(why);
+                        });
                 });
         }
 

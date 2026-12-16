@@ -78,6 +78,7 @@ namespace Trainoro
         readonly System.Collections.Generic.List<GameObject> _orbitButtons = new System.Collections.Generic.List<GameObject>();
         Image _walkIcon, _runImage, _stickBase, _stickKnob;
         GameObject _runButton, _talkButton, _fixButton, _coachButton, _callButton, _checkButton;
+        GameObject _playButton; TMP_Text _playLabel; // TECH-006
         TMP_Text _talkLabel, _fixLabel, _coachLabel, _callLabel, _checkLabel;
         Person _talkShown;
         TMP_Text _walkHint;
@@ -177,7 +178,9 @@ namespace Trainoro
             {
                 if (kb.escapeKey.wasPressedThisFrame && _settings != null && _settings.activeSelf) { _settings.SetActive(false); return; }
                 if (kb.escapeKey.wasPressedThisFrame && (build == null || !build.IsActive)) _panel.SetActive(false);
-                if (kb.spaceKey.wasPressedThisFrame && !IsTyping()) _clock.SetSpeed(_clock.IsPaused ? 1f : 0f);
+                // KI-103: Space also hits your serve (TECH-006) and continues a question (TECH-005): no pause then.
+                bool spaceTaken = CoachingUI.IsOpen || CoachingUI.ClosedFrame == Time.frameCount || (ClubLifeDirector.Instance != null && ClubLifeDirector.Instance.ManagerPlaying);
+                if (kb.spaceKey.wasPressedThisFrame && !IsTyping() && !spaceTaken) _clock.SetSpeed(_clock.IsPaused ? 1f : 0f);
             }
 
             if (build != null && build.IsActive) return;
@@ -637,7 +640,7 @@ namespace Trainoro
             {
                 _walkHint.text = !on ? "" : PointerInput.TouchMode
                     ? "Left thumb: walk  ·  drag: look round  ·  RUN  ·  top button: back to the club view"
-                    : "WASD walk  ·  Shift run  ·  right mouse: look  ·  E talk  ·  F fix  ·  G call staff  ·  C coach  ·  V club view";
+                    : "WASD walk  ·  Shift run  ·  right mouse: look  ·  E talk  ·  X check  ·  P play  ·  F fix  ·  G call staff  ·  C coach  ·  V club view";
                 _walkHintUntil = on ? Time.unscaledTime + 7f : 0f;
             }
         }
@@ -678,6 +681,7 @@ namespace Trainoro
             _callButton = Action("Call staff", ButtonDark, () => { if (_walk != null) _walk.CallStaff(); }, out _callLabel); // MAINT-001
             _coachButton = Action("Coach", Positive * 0.8f + Color.black * 0.2f, () => { if (_walk != null) _walk.Coach(); }, out _coachLabel);
             _checkButton = Action("Check", Orange, () => { if (_walk != null) _walk.Check(); }, out _checkLabel); // TECH-005
+            _playButton = Action("Play", ButtonBlue, () => { if (_walk != null) _walk.TogglePlay(); }, out _playLabel); // TECH-006
         }
 
         void RefreshWalkHud()
@@ -693,6 +697,13 @@ namespace Trainoro
             }
             bool touch = PointerInput.TouchMode;
             var busy = on ? _walk.Busy : WalkModeController.Job.None;
+            // TECH-006: while you play, the play HUD has the buttons (STOP included).
+            bool playing = on && _walk.Playing;
+            bool playOn = on && !playing && busy == WalkModeController.Job.None && !CoachingUI.IsOpen && _walk.CanPlay;
+            if (_playButton != null && _playButton.activeSelf != playOn) _playButton.SetActive(playOn);
+            if (playOn) _playLabel.text = touch ? "PLAY here" : "PLAY (P) here";
+            if (playing && _walkHint != null && _walkHint.text.Length > 0) _walkHint.text = ""; // the keys hint would cover the stroke buttons
+            if (playing) on = false;
             var target = on && busy == WalkModeController.Job.None ? _walk.TalkTarget : null;
             if (_talkButton != null && _talkButton.activeSelf != (target != null)) _talkButton.SetActive(target != null);
             // CAM-004: while busy only that job's button shows, with its progress.

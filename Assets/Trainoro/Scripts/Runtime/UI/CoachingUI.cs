@@ -16,6 +16,9 @@ namespace Trainoro
     {
         static CoachingUI _instance;
 
+        /// <summary>KI-103: the frame it last closed (its Space / Enter must not reach the hall's pause key).</summary>
+        public static int ClosedFrame { get; private set; } = -1;
+
         public static bool IsOpen => _instance != null && _instance._root != null && _instance._root.activeSelf;
 
         GameObject _root;
@@ -27,6 +30,10 @@ namespace Trainoro
         int _picked = -1;
         Action<bool> _answered;
         Action _closed;
+        // TECH-006: another way to answer (SHOW BY PLAYING), offered before an answer is picked.
+        Button _extra;
+        TMP_Text _extraLabel;
+        Action _extraAction;
 
         static readonly Color OptionColor = new Color(0.16f, 0.2f, 0.28f, 1f);
         static readonly Color RightColor = new Color(0.2f, 0.55f, 0.28f, 1f);
@@ -34,7 +41,7 @@ namespace Trainoro
 
         /// <summary>Opens a question. <paramref name="answered"/> runs as soon as an answer is picked (right or not);
         /// <paramref name="closed"/> when it closes (CONTINUE, or Esc / cancelled before an answer).</summary>
-        public static void Show(string who, Mcq mcq, Action<bool> answered, Action closed = null)
+        public static void Show(string who, Mcq mcq, Action<bool> answered, Action closed = null, string extraLabel = null, Action extra = null)
         {
             if (mcq == null) return;
             if (_instance == null)
@@ -43,13 +50,14 @@ namespace Trainoro
                 _instance = go.AddComponent<CoachingUI>();
                 _instance.Build();
             }
-            _instance.Open(who, mcq, answered, closed);
+            _instance.Open(who, mcq, answered, closed, extraLabel, extra);
         }
 
         /// <summary>Closes now, answered or not (Esc, walked away, mode changed); <c>closed</c> still runs.</summary>
         public static void Cancel()
         {
             if (!IsOpen) return;
+            ClosedFrame = Time.frameCount;
             _instance._root.SetActive(false);
             var closed = _instance._closed;
             _instance._closed = null;
@@ -108,11 +116,16 @@ namespace Trainoro
             _explanation = Txt("Explanation", panel.transform, 21, TextAnchor.UpperLeft, FontStyle.Italic, Muted);
             _continue = Btn("Continue", panel.transform, "CONTINUE", 24, ButtonBlue, Close, out _continueLabel, Sfx.UiConfirm);
             Size(_continue.gameObject, 300f, 64f);
+            _extra = Btn("Extra", panel.transform, "", 22, Positive * 0.7f + Color.black * 0.3f, Extra, out _extraLabel, Sfx.UiConfirm);
+            Size(_extra.gameObject, 420f, 64f);
             _root.SetActive(false);
         }
 
-        void Open(string who, Mcq mcq, Action<bool> answered, Action closed)
+        void Open(string who, Mcq mcq, Action<bool> answered, Action closed, string extraLabel, Action extra)
         {
+            _extraAction = extra;
+            _extraLabel.text = extraLabel ?? "";
+            _extra.gameObject.SetActive(extra != null);
             _mcq = mcq; _picked = -1; _answered = answered; _closed = closed;
             _who.text = who ?? "";
             _who.gameObject.SetActive(!string.IsNullOrEmpty(who));
@@ -143,13 +156,25 @@ namespace Trainoro
                                 + (right ? "" : $"\n<b>Right answer:</b> {_mcq.options[r].text}. {_mcq.options[r].explanation}");
             _explanation.gameObject.SetActive(true);
             _continue.gameObject.SetActive(true);
+            _extra.gameObject.SetActive(false);
             ClubAudio.Ui(right ? Sfx.UiConfirm : Sfx.UiBack);
             _answered?.Invoke(right);
+        }
+
+        /// <summary>The other answer (SHOW BY PLAYING): the panel closes (closed runs), then the action.</summary>
+        void Extra()
+        {
+            if (_picked >= 0 || _extraAction == null) return;
+            var act = _extraAction;
+            _extraAction = null;
+            Cancel();
+            act();
         }
 
         void Close()
         {
             if (_picked < 0) return;
+            ClosedFrame = Time.frameCount;
             _root.SetActive(false);
             var closed = _closed;
             _closed = null;
@@ -167,6 +192,7 @@ namespace Trainoro
                 else if (kb.digit2Key.wasPressedThisFrame || kb.numpad2Key.wasPressedThisFrame) Pick(1);
                 else if (kb.digit3Key.wasPressedThisFrame || kb.numpad3Key.wasPressedThisFrame) Pick(2);
                 else if (kb.digit4Key.wasPressedThisFrame || kb.numpad4Key.wasPressedThisFrame) Pick(3);
+                else if (kb.pKey.wasPressedThisFrame && _extraAction != null) Extra();
                 else if (kb.escapeKey.wasPressedThisFrame) Cancel();
             }
             else if (kb.enterKey.wasPressedThisFrame || kb.spaceKey.wasPressedThisFrame || kb.escapeKey.wasPressedThisFrame) Close();

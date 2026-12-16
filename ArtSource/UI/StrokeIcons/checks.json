@@ -1,0 +1,186 @@
+[
+  {
+    "file": "icon_stroke_push.png",
+    "size_px": [
+      256,
+      256
+    ],
+    "size_bytes": 2925,
+    "has_alpha": true,
+    "alpha_bounds_px": [
+      61,
+      60,
+      168,
+      222
+    ],
+    "colours_used": [
+      "#FFFFFF"
+    ]
+  },
+  {
+    "file": "icon_stroke_flick.png",
+    "size_px": [
+      256,
+      256
+    ],
+    "size_bytes": 3848,
+    "has_alpha": true,
+    "alpha_bounds_px": [
+      33,
+      84,
+      232,
+      189
+    ],
+    "colours_used": [
+      "#FFFFFF"
+    ]
+  },
+  {
+    "file": "icon_stroke_loop.png",
+    "size_px": [
+      256,
+      256
+    ],
+    "size_bytes": 5732,
+    "has_alpha": true,
+    "alpha_bounds_px": [
+      33,
+      26,
+      209,
+      222
+    ],
+    "colours_used": [
+      "#FFFFFF",
+      "#FF9426"
+    ]
+  },
+  {
+    "file": "icon_stroke_block.png",
+    "size_px": [
+      256,
+      256
+    ],
+    "size_bytes": 2704,
+    "has_alpha": true,
+    "alpha_bounds_px": [
+      76,
+      70,
+      179,
+      185
+    ],
+    "colours_used": [
+      "#FFFFFF"
+    ]
+  },
+  {
+    "file": "icon_stroke_drive.png",
+    "size_px": [
+      256,
+      256
+    ],
+    "size_bytes": 3011,
+    "has_alpha": true,
+    "alpha_bounds_px": [
+      44,
+      58,
+      209,
+      223
+    ],
+    "colours_used": [
+      "#FFFFFF"
+    ]
+  },
+  {
+    "file": "icon_stroke_smash.png",
+    "size_px": [
+      256,
+      256
+    ],
+    "size_bytes": 3677,
+    "has_alpha": true,
+    "alpha_bounds_px": [
+      26,
+      55,
+      202,
+      211
+    ],
+    "colours_used": [
+      "#FFFFFF"
+    ]
+  },
+  {
+    "file": "icon_serve_pendulum_backspin.png",
+    "size_px": [
+      256,
+      256
+    ],
+    "size_bytes": 4350,
+    "has_alpha": true,
+    "alpha_bounds_px": [
+      27,
+      83,
+      227,
+      212
+    ],
+    "colours_used": [
+      "#FFFFFF",
+      "#FF9426"
+    ]
+  },
+  {
+    "file": "icon_serve_tomahawk.png",
+    "size_px": [
+      256,
+      256
+    ],
+    "size_bytes": 5274,
+    "has_alpha": true,
+    "alpha_bounds_px": [
+      20,
+      59,
+      226,
+      198
+    ],
+    "colours_used": [
+      "#FFFFFF",
+      "#FF9426"
+    ]
+  },
+  {
+    "file": "icon_serve_no_spin.png",
+    "size_px": [
+      256,
+      256
+    ],
+    "size_bytes": 3302,
+    "has_alpha": true,
+    "alpha_bounds_px": [
+      24,
+      85,
+      194,
+      194
+    ],
+    "colours_used": [
+      "#FFFFFF"
+    ]
+  },
+  {
+    "file": "icon_serve_fast_long.png",
+    "size_px": [
+      256,
+      256
+    ],
+    "size_bytes": 3830,
+    "has_alpha": true,
+    "alpha_bounds_px": [
+      29,
+      86,
+      234,
+      210
+    ],
+    "colours_used": [
+      "#FFFFFF",
+      "#FF9426"
+    ]
+  }
+]

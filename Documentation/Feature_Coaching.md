@@ -116,6 +116,14 @@ One check per player per visit. If the pair leaves anyway (hall closes, broken t
 
 **Panel (`CoachingUI`):** keys 1–4 answer, Enter / Space continue, Esc cancels; on a phone the options are buttons. The game keeps running behind it.
 
+## You play (TECH-006)
+- **PLAY (P)** in walk mode near a game: you take the nearer player's place; they watch from the side. **STOP PLAYING (P)** hands it back.
+- **Read:** while a ball comes to you the game runs at 0.5× and the top panel says what it is (serve name · length · spin · side).
+- **Choose + time:** 6 strokes (1–6). The press is the timing tap against a ring closing on your bat: ±60 ms perfect, ±120 ms good, earlier = wide, later or no press = long (game time). The stroke must suit the ball (`ManagerRally.Answer`): short backspin → push / flick; long backspin → loop / push; topspin or fast → block / loop / drive; sidespin → push / flick / loop / drive; float → drive / loop (short: flick); high → smash / loop / drive. A wrong one fails with a coach's reason.
+- **Buttons** carry ART-016 icons (the bat's angle and path; the serve's spin).
+- **Serve:** pick 1 of 4 (1–4), then HIT (Space) on the toss; off time is a fault serve.
+- **Show by playing:** in a CHECK's fix question, SHOW BY PLAYING (P): 3 good shots of 5 lower the fault by `fixedReduce` ("shown by you").
+- The opponent's replies come from the session planner (reply table, their level and faults); your balls never miss at random.
+
 ## Still to do
-- **TECH-006 "Show (play)"** in the check: fix the fault by playing it right yourself.
-- **TECH-006:** the manager plays (PLAY (P)): read the ball (spin colour + cue), choose the stroke, tap on time (perfect ±60 ms, good ±120 ms). 3 of 5 good shots count as "showed him".
+- Play a member at a free table (deferred).

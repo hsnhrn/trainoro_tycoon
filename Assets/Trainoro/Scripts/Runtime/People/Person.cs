@@ -1207,6 +1207,19 @@ namespace Trainoro
             if (dir.sqrMagnitude > 0.001f) { _faceRotation = Quaternion.LookRotation(dir, Vector3.up); _face = true; }
         }
 
+        /// <summary>TECH-006: the manager stops playing and walks on (no bat, no stroke waiting, turns by walking again).</summary>
+        public void ResumeDriven()
+        {
+            if (!PlayerDriven) return;
+            _bat.gameObject.SetActive(false);
+            _face = false;
+            _queued = 0; _varied = false; _play = CharacterKit.Play;
+            _returning = false;
+            if (_agent.enabled && _agent.isOnNavMesh) { _agent.ResetPath(); _agent.isStopped = true; }
+            _drivenVelocity = Vector3.zero;
+            Current = State.Waiting;
+        }
+
         /// <summary>CAM-002: the player let go of the figure: it goes back into the pool.</summary>
         public void EndDriven()
         {

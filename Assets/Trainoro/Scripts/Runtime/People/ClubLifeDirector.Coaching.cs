@@ -89,7 +89,7 @@ namespace Trainoro
             foreach (var t in _tables.Values)
             {
                 if (t.coaching != null) { RunCoaching(t); continue; }
-                if (t.coachAt == null || t.pair == null || t.pair.leaving || t.pair.robotDrill || t.planner == null || t.plannedFor != t.pair) continue;
+                if (t.coachAt == null || t == _mpTable || t.pair == null || t.pair.leaving || t.pair.robotDrill || t.planner == null || t.plannedFor != t.pair) continue;
                 // A lesson stretches the visit for as long as it runs, so it can start until the last few seconds.
                 if (t.pair.playUntil <= 0f || !t.pair.arrivedA || !t.pair.arrivedB || t.pair.playUntil - Time.time < 4f) continue;
                 if (t.coachAt.Current != Person.State.Playing && t.coachAt.Current != Person.State.Waiting) continue; // still walking up

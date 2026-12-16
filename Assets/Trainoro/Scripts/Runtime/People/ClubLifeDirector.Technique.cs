@@ -136,7 +136,8 @@ namespace Trainoro
             if (t.shot.outcome == ShotOutcome.In)
             {
                 t.next = pl.Next();
-                (aServes ? t.pair.b : t.pair.a).QueueStroke(t.next.kind);
+                var receiver = aServes ? t.pair.b : t.pair.a;
+                if (t != _mpTable || receiver != _mpManager) receiver.QueueStroke(t.next.kind); // TECH-006: you choose your own
             }
             return aServes;
         }
@@ -148,6 +149,7 @@ namespace Trainoro
         /// </summary>
         bool PlayPlanned(TableSlot t, Person striker)
         {
+            if (t == _mpTable && striker == _mpManager) t.next = MpHit(t); // TECH-006: your stroke, judged
             t.shot = t.next;
             if (t.shot.outcome != ShotOutcome.In)
             {
@@ -156,7 +158,9 @@ namespace Trainoro
             }
             t.land = LandWorld(t, t.shot);
             t.next = t.planner.Next();
-            (striker == t.pair.a ? t.pair.b : t.pair.a).QueueStroke(t.next.kind);
+            var receiver = striker == t.pair.a ? t.pair.b : t.pair.a;
+            if (t == _mpTable && receiver == _mpManager) MpIncoming(t); // TECH-006: the ball comes to you
+            else receiver.QueueStroke(t.next.kind);
             return false;
         }
 
@@ -273,6 +277,7 @@ namespace Trainoro
         /// <summary>The hitter's ball goes into the net, long or wide: launched with the Trainoro app's physics.</summary>
         void StartError(TableSlot t, in Shot s, Vector3 contact)
         {
+            if (t == _mpTable) MpPoint(s); // TECH-006: the score
             var f = FrameFor(t, s.byA);
             f.Local(contact, out float x, out float y, out float z);
             z = Mathf.Max(0.05f, z);

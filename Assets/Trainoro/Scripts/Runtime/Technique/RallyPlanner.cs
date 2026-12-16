@@ -49,6 +49,8 @@ namespace Trainoro
         }
 
         public Shot Last => _last;
+        /// <summary>TECH-006: a ball the manager played: the next reply answers it.</summary>
+        public void SetLast(in Shot s) { _last = s; _hits++; }
         public int Hits => _hits;
         TechniqueParticipant Of(bool a) => a ? A : B;
 
@@ -281,7 +283,8 @@ namespace Trainoro
             else shot.outcome = _rng.NextFloat() < 0.5f ? ShotOutcome.Net : _rng.NextFloat() < 0.7f ? ShotOutcome.Long : ShotOutcome.Wide;
         }
 
-        static void MissLanding(ref Shot shot)
+        /// <summary>Where a ball that went wrong is aimed (the net's line, beyond the end, off the side).</summary>
+        public static void MissLanding(ref Shot shot)
         {
             switch (shot.outcome)
             {

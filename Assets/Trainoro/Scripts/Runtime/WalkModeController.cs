@@ -70,6 +70,10 @@ namespace Trainoro
         public int CoachTable { get; private set; } = -1;
         /// <summary>TECH-005: a player near the manager showing a fault ("!"): CHECK (X) asks what is wrong.</summary>
         public Person CheckTarget { get; private set; }
+        /// <summary>TECH-006: a game near enough to join with PLAY (P).</summary>
+        public bool CanPlay { get; private set; }
+        /// <summary>TECH-006: the manager is playing at a table (walking and the other actions wait).</summary>
+        public bool Playing => Active && ClubLifeDirector.Instance != null && ClubLifeDirector.Instance.ManagerPlaying;
         public enum Job { None, Fixing, Coaching }
         /// <summary>CAM-004: what the manager is busy with (walking off stops it).</summary>
         public Job Busy { get; private set; }
@@ -161,6 +165,7 @@ namespace Trainoro
         public string Exit()
         {
             if (!Active) return null;
+            if (Playing) ClubLifeDirector.Instance.StopManagerPlay(); // TECH-006
             Active = false;
             TalkTarget = null;
             FixTarget = null;
@@ -215,17 +220,20 @@ namespace Trainoro
             HandleKeyboard(ref move, ref run);
             if (ScriptedInput.HasValue) move = ScriptedInput.Value;
             if (CoachingUI.IsOpen) { move = Vector2.zero; run = false; } // TECH-005: answering stands still
+            bool playing = Playing;
+            if (playing) { move = Vector2.zero; run = false; } // TECH-006: at the table
 
             float strength = Mathf.Clamp01(move.magnitude);
             if (Busy != Job.None && strength > 0.2f) StopJob("Stopped: walked away."); // CAM-004
             var dir = ThirdPersonMath.MoveDirection(move, _yaw);
             float speed = ThirdPersonMath.Speed(strength, run, walkSpeed, runSpeed);
             // Real time (the manager walks even when the club is paused), at the game's frame time.
-            _manager.Drive(dir.sqrMagnitude > 1e-6f ? dir.normalized * speed : Vector3.zero, dt);
+            if (!playing) _manager.Drive(dir.sqrMagnitude > 1e-6f ? dir.normalized * speed : Vector3.zero, dt);
 
             ScanTalkTarget();
             UpdateJob();
-            if (kb != null && !UIKit.IsTyping() && !CoachingUI.IsOpen)
+            if (kb != null && !UIKit.IsTyping() && kb.pKey.wasPressedThisFrame && !CoachingUI.IsOpen) TogglePlay();
+            if (kb != null && !UIKit.IsTyping() && !CoachingUI.IsOpen && !playing)
             {
                 if (kb.xKey.wasPressedThisFrame) Check();
                 if (kb.eKey.wasPressedThisFrame) Talk();
@@ -252,6 +260,38 @@ namespace Trainoro
             CallTarget = director != null && _manager != null ? director.NearestRepairable(_manager.transform.position, fixRange, out _, true) : null;
             CoachTable = director != null && _manager != null ? director.NearestPlayingTable(_manager.transform.position, coachRange, out _) : -1;
             CheckTarget = director != null && _manager != null ? director.NearestFaultyPlayer(_manager.transform.position, coachRange) : null;
+            CanPlay = director != null && _manager != null && director.CanPlayNear(_manager.transform.position, coachRange);
+        }
+
+        /// <summary>TECH-006: PLAY takes the nearer player's place at the table in reach; again (or STOP) hands it back.</summary>
+        public void TogglePlay()
+        {
+            var director = ClubLifeDirector.Instance;
+            if (!Active || director == null || _manager == null) return;
+            if (director.ManagerPlaying) { director.StopManagerPlay(); Message?.Invoke("You handed the bat back."); return; }
+            if (Busy != Job.None || CoachingUI.IsOpen) return;
+            var why = director.StartManagerPlay(_manager, _manager.transform.position, coachRange);
+            if (why != null) { Message?.Invoke(why); return; }
+            FaceTable();
+        }
+
+        /// <summary>TECH-006: "show by playing": take <paramref name="p"/>'s place to show them the fix.</summary>
+        public string ShowByPlaying(Person p, FaultId fault)
+        {
+            var director = ClubLifeDirector.Instance;
+            if (!Active || director == null || _manager == null) return "Walk over to the table first.";
+            var why = director.StartDemoPlay(_manager, p, fault);
+            if (why == null) FaceTable();
+            return why;
+        }
+
+        /// <summary>The camera goes behind the manager, looking down the table.</summary>
+        void FaceTable()
+        {
+            ManagerPlayUI.Ensure();
+            _yaw = _manager.transform.eulerAngles.y;
+            _pitch = Mathf.Max(_pitch, 14f);
+            Busy = Job.None;
         }
 
         /// <summary>TECH-005: checks <see cref="CheckTarget"/>: the game stops and you say what's wrong, then how to fix it.</summary>

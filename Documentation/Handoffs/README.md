@@ -44,7 +44,8 @@ Status values: `Ready` · `In progress (Codex)` · `Done (Codex), awaiting Claud
 | [ART-014](ART-014_MovingMachineParts.md) | Gym machines with separate moving parts (crank, rower seat / handle, bar, belt) + cup and dumbbell | Integrated 2026-12-15 |
 | [ART-015](ART-015_TournamentTable.md) | Tournament competition table ("Tournament" look of the Competition table family): ART-002 top + net reused, arena-style centre-base undercarriage in club red, ≤ 1,500 tris | Integrated 2026-12-16 |
 | [ANIM-005](ANIM-005_StrokeVariety.md) | 13 more strokes (topspin, push, block, flick, counter, chop, lob) and 6 serves from the Trainoro app's pose data, on the ANIM-004 builder (TECH-004) | Integrated 2026-12-16 |
-| [ANIM-006](ANIM-006_CoachingGestures.md) | 11 coaching gestures: point high / mid / low, show knees / waist / blade / ready / toss, adjust the racket, approve, player listening (TECH-007) | Done (Codex), awaiting Claude review |
+| [ANIM-006](ANIM-006_CoachingGestures.md) | 11 coaching gestures: point high / mid / low, show knees / waist / blade / ready / toss, adjust the racket, approve, player listening (TECH-007) | Integrated 2026-12-16 (AdjustRacket not wired yet) |
+| [ART-016](ART-016_StrokeIcons.md) | Icons for the manager's 6 stroke buttons and 4 serve buttons (TECH-006 play HUD) | Integrated 2026-12-16 |
 
 ## Template
 ```markdown
