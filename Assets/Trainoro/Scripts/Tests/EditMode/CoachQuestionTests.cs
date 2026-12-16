@@ -108,6 +108,20 @@ namespace Trainoro.Tests
         }
 
         [Test]
+        public void Gestures_PointAtTheFaultsArea_AndShowTheFix()
+        {
+            Assert.AreEqual(CharacterKit.PointLow, CharacterKit.PointFor(TechniqueFaults.AreaOf(FaultId.StraightLegs)));
+            Assert.AreEqual(CharacterKit.PointMid, CharacterKit.PointFor(TechniqueFaults.AreaOf(FaultId.ClosedFace)));
+            Assert.AreEqual(CharacterKit.PointHigh, CharacterKit.PointFor(TechniqueFaults.AreaOf(FaultId.Upright)));
+            Assert.AreEqual(CharacterKit.ShowBlade, CharacterKit.ShowFor(FaultLook.FaceOpen));
+            Assert.AreEqual(CharacterKit.ShowReady, CharacterKit.ShowFor(FaultLook.Recovery));
+            Assert.AreEqual(CharacterKit.ShowToss, CharacterKit.ShowFor(FaultLook.Toss));
+            int shown = 0;
+            foreach (var f in TechniqueFaults.All) if (f.look != FaultLook.None && CharacterKit.ShowFor(f.look) != 0) shown++;
+            Assert.GreaterOrEqual(shown, 10, "every visible fault but the free arm has a demonstration");
+        }
+
+        [Test]
         public void FaultHint_EveryVisibleFaultHasAnArea_AndTheCheckOffersThatAreasOtherFaultsFirst()
         {
             var byArea = new Dictionary<FaultArea, List<FaultDef>>();

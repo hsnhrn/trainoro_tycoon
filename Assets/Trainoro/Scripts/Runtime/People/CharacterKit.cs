@@ -115,6 +115,34 @@ namespace Trainoro
         /// <summary>MATCH-001: seated spectator reactions (clap loops; cheer once, back to sitting).</summary>
         public static readonly int Clap = Animator.StringToHash("Clap"), Cheer = Animator.StringToHash("Cheer");
 
+        /// <summary>ANIM-006 / TECH-007: coaching gestures (coach, manager) and the taught player listening.</summary>
+        public static readonly int PointHigh = Animator.StringToHash("Coach_PointHigh"), PointMid = Animator.StringToHash("Coach_PointMid"),
+            PointLow = Animator.StringToHash("Coach_PointLow"), ShowKnees = Animator.StringToHash("Coach_ShowKnees"),
+            ShowWaist = Animator.StringToHash("Coach_ShowWaist"), ShowBlade = Animator.StringToHash("Coach_ShowBlade"),
+            ShowReady = Animator.StringToHash("Coach_ShowReady"), ShowToss = Animator.StringToHash("Coach_ShowToss"),
+            AdjustRacket = Animator.StringToHash("Coach_AdjustRacket"), Approve = Animator.StringToHash("Coach_Approve"),
+            Listen = Animator.StringToHash("Player_Listen");
+        /// <summary>Clip lengths (s), from ANIM-006.</summary>
+        public const float PointSeconds = 2.4f, ShowSeconds = 3.2f, ApproveSeconds = 1.6f, ListenSeconds = 4f;
+
+        /// <summary>Where to point for a fault's body area: chest and arms high, racket / hand / hips middle, legs low.</summary>
+        public static int PointFor(FaultArea area) =>
+            area == FaultArea.LegsFeet ? PointLow : area == FaultArea.UpperBody || area == FaultArea.Arms ? PointHigh : PointMid;
+
+        /// <summary>The coach's own demonstration of the fix (0: none, pointing and talking only).</summary>
+        public static int ShowFor(FaultLook look)
+        {
+            switch (look)
+            {
+                case FaultLook.Knees: case FaultLook.Spine: return ShowKnees; // athletic stance, knees bent
+                case FaultLook.Hips: case FaultLook.Timing: case FaultLook.Elbow: return ShowWaist; // shadow stroke from the waist, in front
+                case FaultLook.FaceClosed: case FaultLook.FaceOpen: return ShowBlade;
+                case FaultLook.Recovery: return ShowReady;
+                case FaultLook.Toss: case FaultLook.HiddenBall: return ShowToss;
+                default: return 0;
+            }
+        }
+
         /// <summary>
         /// TECH-002: the animator state of each stroke kind. ANIM-005 states are named like the kind ("FhTopspin",
         /// "BhPush"…); the first three use the existing clips. A missing state falls back (see Person.StateFor).

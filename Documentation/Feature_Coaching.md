@@ -110,6 +110,10 @@ One check per player per visit. If the pair leaves anyway (hall closes, broken t
 
 **Hint on the body (TECH-005b):** the player the manager can check gets a pulsing orange ring round the body area of the fault and a label naming the area ("look at the racket"): racket (closed / open blade, late contact), arms (stiff arm, free arm), legs and feet (straight legs, no recovery), upper body (too upright, arm only), toss hand (low toss, hidden ball). A turned blade also gets an arrow showing where its face sends the ball (down: net, up: long). The "what is wrong" options come from the same area first, so the hint says where to look, not the answer.
 
+**Gestures (TECH-007, ANIM-006 clips):**
+- In a lesson the coach points at the fault's area (high: chest and arms; middle: racket, hand and hips; low: legs and feet), then shows the fix with their own body (knees, waist, blade, recovery hop, toss), then talks. The player listens and nods. A fix that worked earns a thumbs-up.
+- In a CHECK the manager points the same way and shows the fix after a right answer.
+
 **Panel (`CoachingUI`):** keys 1–4 answer, Enter / Space continue, Esc cancels; on a phone the options are buttons. The game keeps running behind it.
 
 ## Still to do

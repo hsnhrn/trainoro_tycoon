@@ -91,5 +91,7 @@ _Last updated: 2026-11-27 · P0 = MVP-critical · P1 = MVP-nice / vertical slice
 | TECH-005 | Player questions as MCQs (1 right of 4) + walk-mode table check (CHECK, "!" marker, Tell / Show) | M7 | P1 | done 2026-12-16 (Play Mode checked by script; Show (play) → TECH-006) |
 | TECH-005b | Check shows where the fault is: ring + area label on the body (racket, arms, legs and feet, upper body, toss hand), blade arrow; options from the same area (user feedback) | M7 | P1 | done 2026-12-16 |
 | TECH-006 | Manager plays table tennis in walk mode: read, choose, time; demonstrations count | M7 | P1 | todo |
+| ANIM-006 | **Coaching gestures** (Codex): coach points at the fault area, shows knees / waist / blade / ready / toss, turns the player's racket, approves; player listens | M7 | P2 | integrated 2026-12-16 |
+| TECH-007 | Integrate ANIM-006: coach and manager gestures in the lesson and the check, player listening | M7 | P2 | done 2026-12-16 (AdjustRacket not wired yet) |
 | DEF-001 | First-person walking mode | post-launch | P2 | deferred |
 | DEF-002 | iOS release (needs Mac/cloud) | M9 | P2 | deferred |

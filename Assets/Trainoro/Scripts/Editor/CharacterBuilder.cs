@@ -553,7 +553,11 @@ namespace Trainoro.EditorTools
             "TT_Rally_FhTopspin", "TT_Rally_BhTopspin", "TT_Rally_FhPush", "TT_Rally_BhPush", "TT_Rally_FhBlock", "TT_Rally_BhBlock",
             "TT_Rally_FhFlick", "TT_Rally_BhFlick", "TT_Rally_FhCounter", "TT_Rally_BhCounter", "TT_Rally_FhChop", "TT_Rally_BhChop",
             "TT_Rally_FhLob", "TT_Serve_ReversePendulum", "TT_Serve_Tomahawk", "TT_Serve_BhBackspin", "TT_Serve_FastLong",
-            "TT_Serve_HighToss", "TT_Serve_SideTopspin" };
+            "TT_Serve_HighToss", "TT_Serve_SideTopspin",
+            // ANIM-006 / TECH-007: coaching gestures
+            "TT_Coach_PointHigh", "TT_Coach_PointMid", "TT_Coach_PointLow", "TT_Coach_ShowKnees", "TT_Coach_ShowWaist",
+            "TT_Coach_ShowBlade", "TT_Coach_ShowReady", "TT_Coach_ShowToss", "TT_Coach_AdjustRacket", "TT_Coach_Approve",
+            "TT_Player_Listen" };
 
         /// <summary>ANIM-003 review: these start and end with the hands in the lap; only their middle loops (seconds).</summary>
         internal static readonly Dictionary<string, (float from, float to)> LoopPart = new Dictionary<string, (float, float)>
@@ -568,6 +572,11 @@ namespace Trainoro.EditorTools
             ("GymBike", "TT_Gym_Bike"), ("GymTreadmill", "TT_Gym_Treadmill"), ("GymRow", "TT_Gym_Row"), ("GymBench", "TT_Gym_BenchPress"),
             ("GymDumbbell", "TT_Gym_Dumbbell"), ("CafeDrink", "TT_Cafe_Drink"), ("DeskType", "TT_Desk_Type"), ("PhysioLie", "TT_Physio_Lie"),
             ("Clap", "TT_Spectator_Clap"), ("Cheer", "TT_Spectator_Cheer"), // MATCH-001
+            // ANIM-006 / TECH-007: state "Coach_PointHigh" plays TT_Coach_PointHigh, and so on
+            ("Coach_PointHigh", "TT_Coach_PointHigh"), ("Coach_PointMid", "TT_Coach_PointMid"), ("Coach_PointLow", "TT_Coach_PointLow"),
+            ("Coach_ShowKnees", "TT_Coach_ShowKnees"), ("Coach_ShowWaist", "TT_Coach_ShowWaist"), ("Coach_ShowBlade", "TT_Coach_ShowBlade"),
+            ("Coach_ShowReady", "TT_Coach_ShowReady"), ("Coach_ShowToss", "TT_Coach_ShowToss"), ("Coach_AdjustRacket", "TT_Coach_AdjustRacket"),
+            ("Coach_Approve", "TT_Coach_Approve"), ("Player_Listen", "TT_Player_Listen"),
         };
 
         [MenuItem("Trainoro/Update People Animations (keeps bodies and scene)")]

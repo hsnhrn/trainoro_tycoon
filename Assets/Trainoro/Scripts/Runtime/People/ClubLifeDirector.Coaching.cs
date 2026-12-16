@@ -127,11 +127,16 @@ namespace Trainoro
             t.coaching = c;
             Pause(t);
             c.step = CoachStep.Explain;
-            c.until = Time.time + Tech.explainSeconds;
+            // TECH-007: the coach points at the body area, then shows the fix with their own body; the player listens.
+            int point = CharacterKit.PointFor(TechniqueFaults.AreaOf(fault)), show = CharacterKit.ShowFor(def.look);
+            float explain = Mathf.Max(Tech.explainSeconds, CharacterKit.PointSeconds + (show != 0 ? CharacterKit.ShowSeconds : 0f) + 0.4f);
+            c.until = Time.time + explain;
             coach.StandFacing(person.transform.position);
-            coach.TalkTowards(person.transform.position, Tech.explainSeconds + 0.5f);
-            Say(coach, $"{person.DisplayName}: {def.fix}", Tech.explainSeconds + 2f);
+            coach.TalkTowards(person.transform.position, explain + 0.5f);
+            coach.Gesture(point, CharacterKit.PointSeconds, show, CharacterKit.ShowSeconds);
+            Say(coach, $"{person.DisplayName}: {def.fix}", explain + 2f);
             person.StandFacing(coach.transform.position);
+            person.Gesture(CharacterKit.Listen, explain);
         }
 
         void Pause(TableSlot t)
@@ -244,6 +249,7 @@ namespace Trainoro
             float now = WorkOnFault(c.targetPart, c.fault, fixedIt ? s.fixedReduce : s.partialReduce);
             var def = TechniqueFaults.Get(c.fault);
             Say(c.coach, fixedIt ? $"That's it, {c.target.DisplayName}!" : "Better. Keep working on it.", 4f);
+            if (fixedIt) c.coach.Gesture(CharacterKit.Approve, CharacterKit.ApproveSeconds); // TECH-007: thumbs up
             c.target.ShowMood(SpriteFor(Mood.Happy), 4f);
             if (_coached.Count > 200) _coached.Clear();
             _coached[c.targetPart] = $"{def.title}: {Mathf.RoundToInt(c.strengthBefore * 100f)} % → {Mathf.RoundToInt(now * 100f)} %"

@@ -59,6 +59,21 @@ namespace Trainoro
         /// <summary>The question on screen was answered.</summary>
         public static bool Answered => IsOpen && _instance._picked >= 0;
 
+        Image _dim;
+        RectTransform _panel;
+
+        /// <summary>TECH-007: in walk mode the panel sits on the right and the hall stays bright, so the manager's
+        /// gesture, the player and the hint ring stay in view; elsewhere it is centred over a dimmed screen.</summary>
+        void Layout()
+        {
+            bool walk = WalkModeController.Instance != null && WalkModeController.Instance.Active;
+            var anchor = walk ? new Vector2(1f, 0.5f) : new Vector2(0.5f, 0.5f);
+            _panel.anchorMin = _panel.anchorMax = _panel.pivot = anchor;
+            _panel.anchoredPosition = walk ? new Vector2(-24f, 40f) : Vector2.zero;
+            _panel.sizeDelta = new Vector2(walk ? 720f : 1100f, _panel.sizeDelta.y);
+            _dim.color = new Color(0f, 0f, 0f, walk ? 0.12f : 0.45f);
+        }
+
         void Build()
         {
             EnsureEventSystem();
@@ -70,6 +85,7 @@ namespace Trainoro
             _root = dim.gameObject;
 
             var panel = Img("Panel", dim.transform, PanelBg);
+            _dim = dim; _panel = panel.rectTransform;
             Place(panel.rectTransform, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(1100f, 0f));
             VerticalPanel(panel, 28, 12);
 
@@ -110,6 +126,7 @@ namespace Trainoro
             _explanation.text = "";
             _explanation.gameObject.SetActive(false);
             _continue.gameObject.SetActive(false);
+            Layout();
             _root.SetActive(true);
         }
 

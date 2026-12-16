@@ -128,6 +128,9 @@ namespace Trainoro
         public bool PlayerDriven { get; private set; }
         Vector3 _drivenVelocity;
         float _talkUntil;
+        // ANIM-006 / TECH-007: a gesture (then an optional second one) over standing, talking or a paused game.
+        int _gesture, _gestureNext;
+        float _gestureUntil, _gestureNextSeconds;
         bool _talkWork, _talkKneel;
         /// <summary>MAINT-005: a short step off the NavMesh, right up to a table (agent off), and back out again.</summary>
         bool _stepping, _stepRelease, _steppedIn;
@@ -299,6 +302,7 @@ namespace Trainoro
             Technique = null; // TECH-002: a new visit, a new session
             ShownFault = FaultLook.None; ShownStrength = 0f;
             FaultHintOn = false;
+            _gesture = _gestureNext = 0;
             _queued = 0;
             gameObject.SetActive(true);
             _animState = -1;
@@ -1167,6 +1171,32 @@ namespace Trainoro
         /// <summary>CAM-004: the manager (or a worker) stops talking / working (walked off, or done).</summary>
         public void StopActing() => _talkUntil = 0f;
 
+        /// <summary>
+        /// ANIM-006 / TECH-007: plays a gesture for <paramref name="seconds"/>, then <paramref name="next"/> (0: none),
+        /// over standing, talking or a paused game (not while walking). Missing states are skipped. 0 stops gesturing.
+        /// </summary>
+        public void Gesture(int state, float seconds, int next = 0, float nextSeconds = 0f)
+        {
+            bool first = state != 0 && IsCharacter && HasState(state);
+            bool second = next != 0 && IsCharacter && HasState(next);
+            if (!first && second) { state = next; seconds = nextSeconds; first = true; second = false; }
+            _gesture = first ? state : 0;
+            _gestureUntil = first ? Time.time + seconds : 0f;
+            _gestureNext = second ? next : 0;
+            _gestureNextSeconds = nextSeconds;
+        }
+
+        bool Gesturing()
+        {
+            if (_gesture == 0) return false;
+            if (Time.time < _gestureUntil) return true;
+            if (_gestureNext == 0) { _gesture = 0; return false; }
+            _gesture = _gestureNext; _gestureNext = 0;
+            _gestureUntil = Time.time + _gestureNextSeconds;
+            _animState = -2; // the same state again still restarts
+            return true;
+        }
+
         /// <summary>CAM-003: turns to look at <paramref name="point"/> when standing about (not walking, sitting or playing).</summary>
         public void TurnToFace(Vector3 point)
         {
@@ -1276,6 +1306,7 @@ namespace Trainoro
             else if (_errandPhase == ErrandPhase.Doing && _errand.changing && HasState(_errand.sit ? CharacterKit.ChangeShoes : CharacterKit.Locker))
                 want = _errand.sit ? CharacterKit.ChangeShoes : CharacterKit.Locker; // changing room (ANIM-001)
             else if (Current == State.Sitting) want = Time.time < _reactUntil && HasState(_react) ? _react : CharacterKit.Sit; // MATCH-001 clap / cheer
+            else if (!moving && Gesturing()) want = _gesture; // TECH-007
             else if (Current == State.Playing && !_returning) want = _bat.gameObject.activeSelf ? _play : CharacterKit.Talk;
             else if (moving) want = CharacterKit.Walk;
             else if (Time.time < _talkUntil && _talkKneel && HasState(CharacterKit.Fix)) want = CharacterKit.Fix; // MAINT-004 kneeling repair
@@ -1289,6 +1320,7 @@ namespace Trainoro
             if (_animState == -1) _anim.Play(want, 0, UnityEngine.Random.value);
             // Between strokes both clips are in the same ready pose: a short blend, from the start of the clip.
             else if (Current == State.Playing && (IsStroke(want) || CharacterKit.IsServeState(want))) _anim.CrossFadeInFixedTime(want, 0.08f, 0, 0f);
+            else if (want == _gesture) _anim.CrossFadeInFixedTime(want, 0.25f, 0, 0f); // a gesture always from its start
             else _anim.CrossFade(want, want == CharacterKit.Walk || _animState == CharacterKit.Walk ? 0.15f : 0.25f);
             _animState = want;
         }

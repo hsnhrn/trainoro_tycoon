@@ -165,6 +165,14 @@ namespace Trainoro
             Pause(t);
             var pair = t.pair;
             _checkTable = t; _checkPair = pair; _checkPerson = p;
+            // TECH-007: the manager turns to the player and points at the body area; the player listens.
+            var manager = WalkModeController.Instance != null && WalkModeController.Instance.Active ? WalkModeController.Instance.Manager : null;
+            if (manager != null)
+            {
+                manager.TalkTowards(p.transform.position, 0.5f);
+                manager.Gesture(CharacterKit.PointFor(TechniqueFaults.AreaOf(f.id)), CharacterKit.PointSeconds);
+            }
+            p.Gesture(CharacterKit.Listen, 60f);
             bool sawIt = false;
             CoachingUI.Show($"Checking {p.DisplayName}", CoachQuestions.FaultWhat(f.id, p.DisplayName, TechRng),
                 right => { sawIt = right; if (!right) Say(p, "Hm, I don't think that's it.", 4f); },
@@ -188,6 +196,10 @@ namespace Trainoro
                 hall?.AddManagerBoost(Tech.rightAnswerHappiness);
                 p.ShowMood(SpriteFor(Mood.Happy), 4f);
                 Say(p, "Got it, thanks!", 4f);
+                // TECH-007: the manager shows the fix with their own body.
+                var walk = WalkModeController.Instance;
+                if (walk != null && walk.Active && walk.Manager != null)
+                    walk.Manager.Gesture(CharacterKit.ShowFor(def.look), CharacterKit.ShowSeconds);
                 if (_coached.Count > 200) _coached.Clear();
                 _coached[part] = $"{def.title}: {Mathf.RoundToInt(before * 100f)} % → {Mathf.RoundToInt(now * 100f)} % (by you)";
             }
@@ -201,7 +213,11 @@ namespace Trainoro
 
         void Resume(TableSlot t)
         {
-            if (t == _checkTable) { _checkTable = null; _checkPair = null; _checkPerson = null; }
+            if (t == _checkTable)
+            {
+                if (_checkPerson != null) _checkPerson.Gesture(0, 0f); // stops listening
+                _checkTable = null; _checkPair = null; _checkPerson = null;
+            }
             if (t.coaching == null) t.paused = false;
         }
 
@@ -211,6 +227,7 @@ namespace Trainoro
         {
             if (pair == null || pair != _checkPair) return;
             var t = _checkTable;
+            if (_checkPerson != null) _checkPerson.Gesture(0, 0f);
             _checkTable = null; _checkPair = null; _checkPerson = null;
             if (t != null && t.coaching == null) t.paused = false;
             CoachingUI.Cancel();
