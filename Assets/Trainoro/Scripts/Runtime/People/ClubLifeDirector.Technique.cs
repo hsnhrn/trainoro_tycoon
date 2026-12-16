@@ -153,6 +153,7 @@ namespace Trainoro
             t.shot = t.next;
             if (t.shot.outcome != ShotOutcome.In)
             {
+                if (IsHeard(t.itemId)) ClubAudio.Play(StrokeSounds.Contact(t.shot.kind), t.hitFrom); // AUD-006: the miss is hit too
                 StartError(t, t.shot, t.hitFrom);
                 return true;
             }
@@ -334,7 +335,8 @@ namespace Trainoro
             if (t.phys.z <= floorZ + 1e-3f && t.phys.vz == 0f) { t.phys.vx *= 1f - 2f * dt; t.phys.vy *= 1f - 2f * dt; }
             var pos = t.physFrame.World(t.phys);
             t.ball.transform.position = pos;
-            if (IsHeard(t.itemId) && t.phys.bouncedThisStep) ClubAudio.Play(Sfx.BallTable, pos);
+            if (IsHeard(t.itemId) && t.phys.hitNetThisStep) ClubAudio.Play(Sfx.BallNet, pos); // AUD-006
+            if (IsHeard(t.itemId) && t.phys.bouncedThisStep) ClubAudio.Play(StrokeSounds.Bounce(t.phys.x, t.phys.y), pos);
             if (before < 0.45f && t.phaseT >= 0.45f)
             {
                 t.pair.a.BeginReady(); t.pair.b.BeginReady();

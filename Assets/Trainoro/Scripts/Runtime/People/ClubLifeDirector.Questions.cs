@@ -174,7 +174,7 @@ namespace Trainoro
             }
             p.Gesture(CharacterKit.Listen, 60f);
             bool sawIt = false;
-            CoachingUI.Show($"Checking {p.DisplayName}", CoachQuestions.FaultWhat(f.id, p.DisplayName, TechRng),
+            CoachingUI.Show($"Checking {p.DisplayName}", CoachQuestions.FaultWhat(f.id, p.DisplayName, TechRng, part.report.Summary(2)),
                 right => { sawIt = right; if (!right) Say(p, "Hm, I don't think that's it.", 4f); },
                 () =>
                 {

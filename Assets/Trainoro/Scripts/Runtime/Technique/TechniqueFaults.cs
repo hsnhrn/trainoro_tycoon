@@ -88,6 +88,27 @@ namespace Trainoro
 
         public static FaultDef Get(FaultId id) => All[(int)id];
 
+        /// <summary>ART-017: the fault's icon in Resources (UI/FaultIcons/icon_fault_…).</summary>
+        public static string IconPath(FaultId id)
+        {
+            switch (id)
+            {
+                case FaultId.StraightLegs: return "UI/FaultIcons/icon_fault_straight_legs";
+                case FaultId.Upright: return "UI/FaultIcons/icon_fault_upright";
+                case FaultId.LateContact: return "UI/FaultIcons/icon_fault_late_contact";
+                case FaultId.StiffArm: return "UI/FaultIcons/icon_fault_stiff_arm";
+                case FaultId.ArmOnly: return "UI/FaultIcons/icon_fault_arm_only";
+                case FaultId.ClosedFace: return "UI/FaultIcons/icon_fault_closed_face";
+                case FaultId.OpenFace: return "UI/FaultIcons/icon_fault_open_face";
+                case FaultId.NoRecovery: return "UI/FaultIcons/icon_fault_no_recovery";
+                case FaultId.FreeArmHanging: return "UI/FaultIcons/icon_fault_free_arm";
+                case FaultId.LowToss: return "UI/FaultIcons/icon_fault_low_toss";
+                case FaultId.HiddenBall: return "UI/FaultIcons/icon_fault_hidden_ball";
+                case FaultId.WrongReceive: return "UI/FaultIcons/icon_fault_wrong_receive";
+            }
+            return null;
+        }
+
         /// <summary>TECH-005b: the body area a look shows on (blade angle and late contact at the racket, the knees and
         /// the ready position at the legs and feet…).</summary>
         public static FaultArea AreaOf(FaultLook look)

@@ -60,6 +60,13 @@ namespace Trainoro
                 case Sfx.CrowdMurmur: return "crowd_murmur_loop"; // MATCH-001
                 case Sfx.CrowdApplause: return "crowd_applause_";
                 case Sfx.CrowdCheer: return "crowd_cheer_";
+                case Sfx.HitPush: return "hit_push_"; // AUD-006
+                case Sfx.HitLoop: return "hit_loop_";
+                case Sfx.HitSmash: return "hit_smash_";
+                case Sfx.HitBlock: return "hit_block_";
+                case Sfx.HitChop: return "hit_chop_";
+                case Sfx.BallNet: return "ball_net_";
+                case Sfx.BallEdge: return "ball_edge_";
             }
             return null;
         }
@@ -168,6 +175,14 @@ namespace Trainoro
                 E(Sfx.CrowdMurmur, 0.45f, true, 25f, 1.4f, 1, 0f, 1),
                 E(Sfx.CrowdApplause, 0.6f, true, 25f, 1.4f, 2, 1.2f, 3),
                 E(Sfx.CrowdCheer, 0.65f, true, 25f, 1.4f, 1, 1.5f, 2),
+                // AUD-006: the files carry the level differences to ball_bat (push −5 dB … smash +1.5 dB), so the same mix.
+                E(Sfx.HitPush, 0.55f, true, 25f, 1.4f, 6, 0.03f, 4),
+                E(Sfx.HitLoop, 0.55f, true, 25f, 1.4f, 6, 0.03f, 4),
+                E(Sfx.HitSmash, 0.55f, true, 25f, 1.4f, 6, 0.03f, 4),
+                E(Sfx.HitBlock, 0.55f, true, 25f, 1.4f, 6, 0.03f, 3),
+                E(Sfx.HitChop, 0.55f, true, 25f, 1.4f, 6, 0.03f, 3),
+                E(Sfx.BallNet, 0.45f, true, 25f, 1.4f, 2, 0.1f, 3),
+                E(Sfx.BallEdge, 0.45f, true, 25f, 1.4f, 2, 0.1f, 2),
             };
             foreach (var e in list) if (!e.world) { e.volumeJitter = 0f; e.pitchJitter = e.id == Sfx.UiClick ? 0.03f : 0f; }
             list.Find(e => e.id == Sfx.AmbHall).enabled = false; // DR-029: calm music instead of a room tone

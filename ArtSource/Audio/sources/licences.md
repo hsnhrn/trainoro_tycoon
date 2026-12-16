@@ -152,3 +152,40 @@ wrapped synthesis and direct PCM16 quantization.
 | `review/AUD-005/waveform_spectrogram.png` | original project work | CC0-1.0 | Waveforms, STFT views and measured levels from the nineteen exports |
 | `review/AUD-005/checks.json` | original project work | CC0-1.0 | PCM format, true peak, loudness, boundary measurements and SHA-256 |
 | `scripts/build_room_sounds.py` | original project work | CC0-1.0 | Reproducible modal, noise and formant synthesis with waveform/spectrogram QA |
+
+## AUD-006 provenance and licences
+
+All 23 new clips are original procedural synthesis dedicated under CC0-1.0.
+The new clips use modal impacts and seeded filtered noise. The AUD-001 bat
+and table clips provide level references, and the rally preview also mixes
+selected AUD-001 exports and the hall ambience with the new clips.
+
+| File (relative to ArtSource/Audio) | Source | Licence | Processing |
+|---|---|---|---|
+| `export/hit_push_01.wav` | original synthesis | CC0-1.0 | Rounded rubber-cushioned shell contact with a short low-pass transient |
+| `export/hit_push_02.wav` | original synthesis | CC0-1.0 | Higher-pitched shell contact with a longer blade decay |
+| `export/hit_push_03.wav` | original synthesis | CC0-1.0 | Shortest cushioned tock with its own shaped noise transient |
+| `export/hit_push_04.wav` | original synthesis | CC0-1.0 | Lower-pitched tock with the longest push decay |
+| `export/hit_loop_01.wav` | original synthesis | CC0-1.0 | Modulated rubber friction with a light shell click on release |
+| `export/hit_loop_02.wav` | original synthesis | CC0-1.0 | Higher-pitched, longer friction pass with delayed click |
+| `export/hit_loop_03.wav` | original synthesis | CC0-1.0 | Short, quick friction pass with early release click |
+| `export/hit_loop_04.wav` | original synthesis | CC0-1.0 | Lower-pitched, longer brush with a soft trailing click |
+| `export/hit_smash_01.wav` | original synthesis | CC0-1.0 | Broad impact noise over quickly damped blade and shell modes |
+| `export/hit_smash_02.wav` | original synthesis | CC0-1.0 | Higher, longer shell crack with seeded broadband impact |
+| `export/hit_smash_03.wav` | original synthesis | CC0-1.0 | Shortest crack with a quick broadband impact |
+| `export/hit_smash_04.wav` | original synthesis | CC0-1.0 | Lower hard-contact modes with a longer decay |
+| `export/hit_block_01.wav` | original synthesis | CC0-1.0 | Short, damped blade knock with a low-band transient |
+| `export/hit_block_02.wav` | original synthesis | CC0-1.0 | Higher blade knock with a slightly longer decay |
+| `export/hit_block_03.wav` | original synthesis | CC0-1.0 | Alternate knock with independent seed and no brush |
+| `export/hit_chop_01.wav` | original synthesis | CC0-1.0 | Soft contact with three descending friction bands |
+| `export/hit_chop_02.wav` | original synthesis | CC0-1.0 | Higher, longer descending slice with more separated friction grains |
+| `export/hit_chop_03.wav` | original synthesis | CC0-1.0 | Shorter descending slice with a soft leading contact |
+| `export/ball_net_01.wav` | original synthesis | CC0-1.0 | Muffled mesh thud with five seeded flutter bursts |
+| `export/ball_net_02.wav` | original synthesis | CC0-1.0 | Higher thud with more widely spaced mesh and tape flutter |
+| `export/ball_net_03.wav` | original synthesis | CC0-1.0 | Shorter net contact with tighter flutter spacing |
+| `export/ball_edge_01.wav` | original synthesis | CC0-1.0 | Short, hard wooden lip and shell tick |
+| `export/ball_edge_02.wav` | original synthesis | CC0-1.0 | Higher and longer edge tick with independent impact noise |
+| `scripts/build_stroke_sounds.py` | original project work, reuses AUD-001 / AUD-003 audio_common.py | CC0-1.0 | Seeded synthesis, PCM output, review assembly and measurements |
+| `review/AUD-006_all.wav` | 23 AUD-006 exports | CC0-1.0 | Sample-exact concatenation in handoff order with 0.5 s gaps |
+| `review/AUD-006_rally_demo.wav` | AUD-006 exports and AUD-001 ball_bat, ball_table and amb_hall_loop exports | CC0-1.0 | 20 s single-table preview over hall ambience |
+| `review/AUD-006_checks.json` | original project work | CC0-1.0 | PCM, loudness, level comparisons, spectral measurements and placement timings |

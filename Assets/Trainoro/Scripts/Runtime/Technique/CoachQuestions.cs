@@ -9,6 +9,8 @@ namespace Trainoro
     {
         public string text, explanation;
         public bool right;
+        /// <summary>ART-017: the fault this option names (shown with its icon), or null.</summary>
+        public FaultId? fault;
     }
 
     public enum McqKind { SkillCheck, ReturnServe, ReadServe, ServiceRule, FaultWhat, FaultFix }
@@ -21,6 +23,10 @@ namespace Trainoro
         public McqOption[] options;
         /// <summary>The fault a table-check question is about.</summary>
         public FaultId fault;
+        /// <summary>A hint under the question that leads to the answer (table check), or null.</summary>
+        public string hint;
+        /// <summary>The icon shown with the hint (the fault found), or null.</summary>
+        public FaultId? hintFault;
 
         public int Right => Array.FindIndex(options, o => o.right);
     }
@@ -175,16 +181,17 @@ namespace Trainoro
         };
 
         /// <summary>Table check, question 1: what the player is doing wrong (their fault's problem, three others).</summary>
-        public static Mcq FaultWhat(FaultId fault, string name, SimRandom rng)
+        public static Mcq FaultWhat(FaultId fault, string name, SimRandom rng, string seen = null)
         {
             var def = TechniqueFaults.Get(fault);
             var opts = new List<McqOption>
             {
-                new McqOption { text = def.problem, right = true, explanation = $"Yes: {Lower(def.problem)} {ErrorText(def.error)}" },
+                new McqOption { text = def.problem, right = true, fault = fault, explanation = $"Yes: {Lower(def.problem)} {ErrorText(def.error)}" },
             };
             foreach (var o in Others(fault, rng))
-                opts.Add(new McqOption { text = o.problem, explanation = $"No, that's fine. Look again: {Lower(def.problem)}" });
-            return Finish(new Mcq { kind = McqKind.FaultWhat, fault = fault, question = $"What is {Who(name)} doing wrong?" }, opts, rng);
+                opts.Add(new McqOption { text = o.problem, fault = o.id, explanation = $"No, that's fine. Look again: {Lower(def.problem)}" });
+            return Finish(new Mcq { kind = McqKind.FaultWhat, fault = fault, question = $"What is {Who(name)} doing wrong?",
+                hint = WhatHint(fault, seen) }, opts, rng);
         }
 
         /// <summary>Table check, question 2: how to put it right (the fault's fix, three other faults' fixes).</summary>
@@ -193,11 +200,12 @@ namespace Trainoro
             var def = TechniqueFaults.Get(fault);
             var opts = new List<McqOption>
             {
-                new McqOption { text = def.fix, right = true, explanation = $"That's the fix for {Lower(def.title)}." },
+                new McqOption { text = def.fix, right = true, fault = fault, explanation = $"That's the fix for {Lower(def.title)}." },
             };
             foreach (var o in Others(fault, rng))
-                opts.Add(new McqOption { text = o.fix, explanation = $"That fixes {Lower(o.title)}, not {Lower(def.title)}. Better: {Lower(def.fix)}" });
-            return Finish(new Mcq { kind = McqKind.FaultFix, fault = fault, question = $"What do you tell {Who(name)}?" }, opts, rng);
+                opts.Add(new McqOption { text = o.fix, fault = o.id, explanation = $"That fixes {Lower(o.title)}, not {Lower(def.title)}. Better: {Lower(def.fix)}" });
+            return Finish(new Mcq { kind = McqKind.FaultFix, fault = fault, question = $"What do you tell {Who(name)}?",
+                hint = $"The fault: {def.problem} Pick the fix with the same picture.", hintFault = fault }, opts, rng);
         }
 
         /// <summary>Three other visible faults; TECH-005b: those in the same body area first (the hint ring shows the
@@ -259,6 +267,25 @@ namespace Trainoro
         static string ErrorText(ShotOutcome e) =>
             e == ShotOutcome.Net ? "That's why the ball goes into the net." : e == ShotOutcome.Long ? "That's why the ball goes long."
             : e == ShotOutcome.Wide ? "That's why the next ball is late and goes wide." : e == ShotOutcome.ServeFault ? "That makes the serve a fault." : "";
+
+        /// <summary>Question 1's hint: what the manager saw at the table (the strokes and where the misses went), the
+        /// body area to look at, and what the misses mean.</summary>
+        public static string WhatHint(FaultId fault, string seen)
+        {
+            var def = TechniqueFaults.Get(fault);
+            var sb = new System.Text.StringBuilder();
+            if (!string.IsNullOrEmpty(seen)) sb.Append("You saw: ").Append(seen).Append(". ");
+            sb.Append("Look at ").Append(AreaWords(TechniqueFaults.AreaOf(fault))).Append('.');
+            string miss = def.error == ShotOutcome.Net ? " Misses into the net: something pulls the ball down."
+                : def.error == ShotOutcome.Long ? " Misses going long: the ball flies too high or too far."
+                : def.error == ShotOutcome.Wide ? " The next ball comes late and goes wide."
+                : def.error == ShotOutcome.ServeFault ? " It's about the serve rules." : "";
+            return sb.Append(miss).ToString();
+        }
+
+        static string AreaWords(FaultArea a) =>
+            a == FaultArea.Racket ? "the racket" : a == FaultArea.Arms ? "the arms" : a == FaultArea.LegsFeet ? "the legs and feet"
+            : a == FaultArea.UpperBody ? "the upper body" : a == FaultArea.TossHand ? "the serve's toss hand" : "the whole player";
 
         static string Lower(string s) => string.IsNullOrEmpty(s) ? s : char.ToLowerInvariant(s[0]) + s.Substring(1);
         static string Who(string name) => string.IsNullOrEmpty(name) ? "this player" : name;

@@ -25,6 +25,9 @@ namespace Trainoro
         TMP_Text _who, _question, _explanation, _continueLabel;
         readonly Image[] _optionBg = new Image[4];
         readonly TMP_Text[] _optionText = new TMP_Text[4];
+        readonly Image[] _optionIcon = new Image[4];
+        GameObject _hint; Image _hintIcon; TMP_Text _hintText;
+        readonly System.Collections.Generic.Dictionary<FaultId, Sprite> _faultIcons = new System.Collections.Generic.Dictionary<FaultId, Sprite>();
         Button _continue;
         Mcq _mcq;
         int _picked = -1;
@@ -112,13 +115,43 @@ namespace Trainoro
                 bg.gameObject.AddComponent<LayoutElement>().minHeight = 64f;
                 _optionBg[i] = bg;
                 _optionText[i] = Txt("Text", bg.transform, 22, TextAnchor.MiddleLeft, FontStyle.Normal, Color.white);
+                // ART-017: the fault's icon on the left (only on "what is wrong?" options).
+                var icon = Img("Icon", bg.transform, Color.white);
+                icon.raycastTarget = false; icon.preserveAspect = true;
+                icon.gameObject.AddComponent<LayoutElement>().ignoreLayout = true;
+                var irt = icon.rectTransform;
+                irt.anchorMin = irt.anchorMax = irt.pivot = new Vector2(0f, 0.5f);
+                irt.anchoredPosition = new Vector2(12f, 0f); irt.sizeDelta = new Vector2(56f, 56f);
+                icon.gameObject.SetActive(false);
+                _optionIcon[i] = icon;
             }
+            // The hint: a row under the question, the fault's icon (question 2) and the text that leads to the answer.
+            var hint = Img("Hint", panel.transform, new Color(1f, 0.58f, 0.15f, 0.14f));
+            var hl = hint.gameObject.AddComponent<HorizontalLayoutGroup>();
+            hl.padding = new RectOffset(14, 14, 8, 8); hl.spacing = 12f; hl.childAlignment = TextAnchor.MiddleLeft;
+            hl.childControlWidth = hl.childControlHeight = true; hl.childForceExpandWidth = false; hl.childForceExpandHeight = false;
+            _hintIcon = Img("Icon", hint.transform, Color.white);
+            _hintIcon.preserveAspect = true; _hintIcon.raycastTarget = false;
+            var hle = _hintIcon.gameObject.AddComponent<LayoutElement>(); hle.preferredWidth = hle.preferredHeight = hle.minWidth = hle.minHeight = 48f;
+            _hintText = Txt("Text", hint.transform, 21, TextAnchor.MiddleLeft, FontStyle.Normal, Accent);
+            _hintText.gameObject.AddComponent<LayoutElement>().flexibleWidth = 1f;
+            _hint = hint.gameObject;
             _explanation = Txt("Explanation", panel.transform, 21, TextAnchor.UpperLeft, FontStyle.Italic, Muted);
             _continue = Btn("Continue", panel.transform, "CONTINUE", 24, ButtonBlue, Close, out _continueLabel, Sfx.UiConfirm);
             Size(_continue.gameObject, 300f, 64f);
             _extra = Btn("Extra", panel.transform, "", 22, Positive * 0.7f + Color.black * 0.3f, Extra, out _extraLabel, Sfx.UiConfirm);
             Size(_extra.gameObject, 420f, 64f);
             _root.SetActive(false);
+        }
+
+        /// <summary>ART-017: the fault's icon (loaded once), or null if missing (text only).</summary>
+        Sprite FaultIcon(FaultId id)
+        {
+            if (_faultIcons.TryGetValue(id, out var s)) return s;
+            var tex = Resources.Load<Texture2D>(TechniqueFaults.IconPath(id));
+            s = tex != null ? Sprite.Create(tex, new Rect(0, 0, tex.width, tex.height), new Vector2(0.5f, 0.5f), 100f) : null;
+            _faultIcons[id] = s;
+            return s;
         }
 
         void Open(string who, Mcq mcq, Action<bool> answered, Action closed, string extraLabel, Action extra)
@@ -130,11 +163,20 @@ namespace Trainoro
             _who.text = who ?? "";
             _who.gameObject.SetActive(!string.IsNullOrEmpty(who));
             _question.text = mcq.question;
+            _hint.SetActive(!string.IsNullOrEmpty(mcq.hint));
+            _hintText.text = "<b>Hint:</b> " + mcq.hint;
+            var hintSprite = mcq.hintFault.HasValue ? FaultIcon(mcq.hintFault.Value) : null;
+            _hintIcon.sprite = hintSprite;
+            _hintIcon.gameObject.SetActive(hintSprite != null);
             bool keys = !PointerInput.TouchMode;
             for (int i = 0; i < 4; i++)
             {
                 _optionBg[i].color = OptionColor;
                 _optionText[i].text = (keys ? $"<b>{i + 1}</b>   " : "") + mcq.options[i].text;
+                var sprite = mcq.options[i].fault.HasValue ? FaultIcon(mcq.options[i].fault.Value) : null;
+                _optionIcon[i].sprite = sprite;
+                _optionIcon[i].gameObject.SetActive(sprite != null);
+                _optionBg[i].GetComponent<VerticalLayoutGroup>().padding = new RectOffset(sprite != null ? 80 : 18, 18, 12, 12); // the setter re-lays it out
             }
             _explanation.text = "";
             _explanation.gameObject.SetActive(false);

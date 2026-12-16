@@ -1,0 +1,242 @@
+[
+  {
+    "file": "icon_fault_straight_legs.png",
+    "size_px": [
+      256,
+      256
+    ],
+    "size_bytes": 2863,
+    "has_alpha": true,
+    "alpha_bounds_px": [
+      73,
+      29,
+      194,
+      222
+    ],
+    "minimum_transparent_margin_px": 29,
+    "colours_used": [
+      "#FFFFFF",
+      "#FF9426"
+    ]
+  },
+  {
+    "file": "icon_fault_upright.png",
+    "size_px": [
+      256,
+      256
+    ],
+    "size_bytes": 3037,
+    "has_alpha": true,
+    "alpha_bounds_px": [
+      89,
+      23,
+      188,
+      221
+    ],
+    "minimum_transparent_margin_px": 23,
+    "colours_used": [
+      "#FFFFFF",
+      "#FF9426"
+    ]
+  },
+  {
+    "file": "icon_fault_late_contact.png",
+    "size_px": [
+      256,
+      256
+    ],
+    "size_bytes": 4734,
+    "has_alpha": true,
+    "alpha_bounds_px": [
+      28,
+      25,
+      194,
+      229
+    ],
+    "minimum_transparent_margin_px": 25,
+    "colours_used": [
+      "#FFFFFF",
+      "#FF9426"
+    ]
+  },
+  {
+    "file": "icon_fault_stiff_arm.png",
+    "size_px": [
+      256,
+      256
+    ],
+    "size_bytes": 3191,
+    "has_alpha": true,
+    "alpha_bounds_px": [
+      29,
+      42,
+      232,
+      195
+    ],
+    "minimum_transparent_margin_px": 24,
+    "colours_used": [
+      "#FFFFFF",
+      "#FF9426"
+    ]
+  },
+  {
+    "file": "icon_fault_arm_only.png",
+    "size_px": [
+      256,
+      256
+    ],
+    "size_bytes": 5020,
+    "has_alpha": true,
+    "alpha_bounds_px": [
+      53,
+      38,
+      227,
+      230
+    ],
+    "minimum_transparent_margin_px": 26,
+    "colours_used": [
+      "#FFFFFF",
+      "#FF9426"
+    ]
+  },
+  {
+    "file": "icon_fault_closed_face.png",
+    "size_px": [
+      256,
+      256
+    ],
+    "size_bytes": 3352,
+    "has_alpha": true,
+    "alpha_bounds_px": [
+      19,
+      60,
+      234,
+      217
+    ],
+    "minimum_transparent_margin_px": 19,
+    "colours_used": [
+      "#FFFFFF",
+      "#FF9426"
+    ]
+  },
+  {
+    "file": "icon_fault_open_face.png",
+    "size_px": [
+      256,
+      256
+    ],
+    "size_bytes": 4006,
+    "has_alpha": true,
+    "alpha_bounds_px": [
+      19,
+      29,
+      234,
+      217
+    ],
+    "minimum_transparent_margin_px": 19,
+    "colours_used": [
+      "#FFFFFF",
+      "#FF9426"
+    ]
+  },
+  {
+    "file": "icon_fault_no_recovery.png",
+    "size_px": [
+      256,
+      256
+    ],
+    "size_bytes": 5203,
+    "has_alpha": true,
+    "alpha_bounds_px": [
+      52,
+      21,
+      212,
+      224
+    ],
+    "minimum_transparent_margin_px": 21,
+    "colours_used": [
+      "#FFFFFF",
+      "#FF9426"
+    ]
+  },
+  {
+    "file": "icon_fault_free_arm.png",
+    "size_px": [
+      256,
+      256
+    ],
+    "size_bytes": 5014,
+    "has_alpha": true,
+    "alpha_bounds_px": [
+      58,
+      27,
+      224,
+      222
+    ],
+    "minimum_transparent_margin_px": 27,
+    "colours_used": [
+      "#FFFFFF",
+      "#FF9426"
+    ]
+  },
+  {
+    "file": "icon_fault_low_toss.png",
+    "size_px": [
+      256,
+      256
+    ],
+    "size_bytes": 2923,
+    "has_alpha": true,
+    "alpha_bounds_px": [
+      36,
+      45,
+      218,
+      227
+    ],
+    "minimum_transparent_margin_px": 29,
+    "colours_used": [
+      "#FFFFFF",
+      "#FF9426"
+    ]
+  },
+  {
+    "file": "icon_fault_hidden_ball.png",
+    "size_px": [
+      256,
+      256
+    ],
+    "size_bytes": 3895,
+    "has_alpha": true,
+    "alpha_bounds_px": [
+      45,
+      29,
+      184,
+      225
+    ],
+    "minimum_transparent_margin_px": 29,
+    "colours_used": [
+      "#FFFFFF",
+      "#FF9426"
+    ]
+  },
+  {
+    "file": "icon_fault_wrong_receive.png",
+    "size_px": [
+      256,
+      256
+    ],
+    "size_bytes": 4785,
+    "has_alpha": true,
+    "alpha_bounds_px": [
+      19,
+      26,
+      234,
+      217
+    ],
+    "minimum_transparent_margin_px": 19,
+    "colours_used": [
+      "#FFFFFF",
+      "#FF9426"
+    ]
+  }
+]

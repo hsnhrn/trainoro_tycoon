@@ -18,8 +18,10 @@ namespace Trainoro
             switch (id)
             {
                 case Sfx.BallBat:
+                case Sfx.HitPush: case Sfx.HitLoop: case Sfx.HitSmash: case Sfx.HitBlock: case Sfx.HitChop: // AUD-006 files missing
                     return Partials(0.12f, rng, v, new[] { 950f, 1750f, 2700f }, new[] { 1f, 0.5f, 0.25f }, new[] { 0.012f, 0.008f, 0.005f }, 0.6f, 0.004f);
                 case Sfx.BallTable:
+                case Sfx.BallNet: case Sfx.BallEdge:
                     return Mix(Partials(0.15f, rng, v, new[] { 2300f, 3900f, 5600f }, new[] { 1f, 0.55f, 0.3f }, new[] { 0.02f, 0.012f, 0.008f }, 0.4f, 0.003f),
                                Partials(0.15f, rng, v, new[] { 430f }, new[] { 0.35f }, new[] { 0.03f }, 0f, 0.01f));
                 case Sfx.BallFloor:

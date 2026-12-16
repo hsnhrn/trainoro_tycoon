@@ -1,0 +1,6 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="256" height="256" viewBox="0 0 256 256">
+  <circle cx="49" cy="62" r="20" fill="#FFFFFF"/>
+  <path d="M 65,88 L 85,111 L 74,186 M 85,111 H 176" fill="none" stroke="#FFFFFF" stroke-width="17" stroke-linecap="round" stroke-linejoin="round"/>
+  <path d="M 0,-51 C 18,-51 28,-31 28,-7 C 28,15 20,31 9,37 L 11,62 Q 11,68 5,68 H -5 Q -11,68 -11,62 L -9,37 C -20,31 -28,15 -28,-7 C -28,-31 -18,-51 0,-51 Z" fill="#FFFFFF" transform="translate(207 85) rotate(51) scale(0.55)"/>
+  <circle cx="130" cy="111" r="12" fill="#FF9426"/>
+</svg>

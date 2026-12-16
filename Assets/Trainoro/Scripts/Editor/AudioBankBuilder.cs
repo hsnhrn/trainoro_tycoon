@@ -43,7 +43,7 @@ namespace Trainoro.EditorTools
             ai.forceToMono = true;
             ai.loadInBackground = false;
             var s = ai.defaultSampleSettings;
-            bool loop = Path.GetFileNameWithoutExtension(assetPath).Contains("_loop");
+            bool loop = Path.GetFileNameWithoutExtension(assetPath).EndsWith("_loop"); // AUD-006: not hit_loop_01 (a loop stroke)
             s.loadType = loop ? AudioClipLoadType.CompressedInMemory : AudioClipLoadType.DecompressOnLoad;
             s.compressionFormat = loop ? AudioCompressionFormat.Vorbis : AudioCompressionFormat.ADPCM;
             s.quality = loop ? 0.45f : 1f;

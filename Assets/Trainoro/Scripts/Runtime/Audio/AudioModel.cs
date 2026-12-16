@@ -18,6 +18,8 @@ namespace Trainoro
         GymBike, GymTreadmill, GymRow, GymWeight, CafeCup, CafeCoffee, Shower, VendingDrop,
         /// <summary>MATCH-001 / AUD-005: the tournament hall audience (murmur loop, applause after a point, cheer after a game).</summary>
         CrowdMurmur, CrowdApplause, CrowdCheer,
+        /// <summary>AUD-006: the bat's contact by stroke (push, loop, smash, block, chop); the ball into the net; an edge ball.</summary>
+        HitPush, HitLoop, HitSmash, HitBlock, HitChop, BallNet, BallEdge,
     }
 
     /// <summary>

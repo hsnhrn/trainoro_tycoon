@@ -1894,10 +1894,12 @@ namespace Trainoro
             // DR-029: only the table the player is listening to.
             if (IsHeard(t.itemId))
             {
-                if (hit) ClubAudio.Play(Sfx.BallBat, t.hitFrom);
+                // AUD-006: a planned shot sounds like its stroke, and lands on the table or its edge.
+                if (hit) ClubAudio.Play(planned ? StrokeSounds.Contact(t.shot.kind) : Sfx.BallBat, t.hitFrom);
                 else if (before < RallyModel.BounceAt && u >= RallyModel.BounceAt
                          || t.serve && before < RallyModel.ServeBounceAt && u >= RallyModel.ServeBounceAt)
-                    ClubAudio.Play(Sfx.BallTable, t.ball.transform.position);
+                    ClubAudio.Play(planned && !t.serve ? StrokeSounds.Bounce(t.shot.landX / 100f - BallPhysics.TableWidth / 2f, t.shot.landY / 100f) : Sfx.BallTable,
+                                   t.ball.transform.position);
             }
             var pos = planned ? PlannedFlight(t, t.shot, t.hitFrom, hitTo, t.land, u) : RallyModel.Flight(t.hitFrom, hitTo, floor, u, t.serve);
             var was = t.ball.transform.position;

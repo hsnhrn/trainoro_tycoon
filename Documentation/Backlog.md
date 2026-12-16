@@ -96,5 +96,8 @@ _Last updated: 2026-11-27 · P0 = MVP-critical · P1 = MVP-nice / vertical slice
 | TECH-007 | Integrate ANIM-006: coach and manager gestures in the lesson and the check, player listening | M7 | P2 | done 2026-12-16 (AdjustRacket wired in TECH-008) |
 | TECH-008 | Coach steps up and turns the player's blade (Coach_AdjustRacket) in blade-fault lessons | M7 | P2 | done 2026-12-16 (hand 5.3 cm off the blade: ANIM-007 to make it exact) |
 | ANIM-007 | Codex: player offers the racket, holding the blade still, in step with AdjustRacket | M7 | P3 | done 2026-12-16 (integrated + coach hand IK onto the real blade: wrist 6–8 cm from the blade centre) |
+| ART-017 | Codex: fault icons (12) on the CHECK question options and the training card | M7 | P2 | done 2026-12-16 (on the CHECK options; training card needs a TMP sprite asset: later) |
+| AUD-006 | Codex: stroke sounds (push, loop, smash, block, chop, net, edge); then Claude plays them per stroke | M7 | P2 | done 2026-12-16 (integrated; not checked by ear) |
+| TECH-009 | Exact hints on the CHECK questions (what you saw, the body area; the fault's picture on the fixes) | M7 | P2 | done 2026-12-16 |
 | DEF-001 | First-person walking mode | post-launch | P2 | deferred |
 | DEF-002 | iOS release (needs Mac/cloud) | M9 | P2 | deferred |
