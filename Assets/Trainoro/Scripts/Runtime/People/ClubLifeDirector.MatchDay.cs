@@ -16,6 +16,8 @@ namespace Trainoro
         [Header("Match days (MATCH-001)")]
         [Tooltip("At most this many spectators are drawn (mobile budget; the simulation still counts every ticket).")]
         public int maxSpectatorsShown = 30;
+        [Tooltip("MATCH-004: match players move this many times walking speed (× game speed) between bench and table.")]
+        [SerializeField, Min(0.5f)] float matchPlayerHurry = 2f;
         [Tooltip("Share of the seated crowd that claps after a point / cheers after a home game.")]
         [Range(0f, 1f)] public float clapShare = 0.35f, cheerShare = 0.6f;
 
@@ -103,6 +105,8 @@ namespace Trainoro
             _spectators.Clear(); _benchPlayers.Clear();
             foreach (var s in _standSeats) s.taken = null;
             foreach (var s in _teamSeats) s.taken = null;
+            System.Array.Clear(_waitSlots, 0, _waitSlots.Length);
+            _homePeople = _awayPeople = null;
             if (_matchSlot != null) { _matchSlot.pair = null; if (_matchSlot.ball != null) Destroy(_matchSlot.ball); _matchSlot.ball = null; }
             _matchPair = null;
             _showDay = int.MinValue;
@@ -159,6 +163,10 @@ namespace Trainoro
         void UpdateMatchDay(float speed)
         {
             foreach (var p in _crowdPool) if (p.Current != Person.State.Pooled) p.SetSpeedFactor(speed);
+            // MATCH-004: players jog between the bench and the table and keep up with the game speed (games last seconds).
+            float hurry = speed <= 0f ? 0f : matchPlayerHurry * Mathf.Max(1f, _clock != null ? _clock.Speed : 1f);
+            if (_matchPair != null) { if (Alive(_matchPair.a)) _matchPair.a.SetSpeedFactor(hurry); if (Alive(_matchPair.b)) _matchPair.b.SetSpeedFactor(hurry); }
+            foreach (var p in _benchPlayers) if (Alive(p)) p.SetSpeedFactor(hurry);
             FaceBoard(); // also while paused (the camera still moves)
             bool running = _showDay != int.MinValue;
             if (speed <= 0f) { ClubAudio.Loop(ref _murmur, Sfx.CrowdMurmur, _standCentre, false); return; }
@@ -284,6 +292,8 @@ namespace Trainoro
             if (b == null) { a.Despawn(); return; }
             b.Spawn(WayIn(_matchSlot.spotB), true, visitorShirt);
             a.DisplayName = home[0]; b.DisplayName = away[0];
+            _homePeople = new Person[3]; _awayPeople = new Person[3];
+            _homePeople[0] = a; _awayPeople[0] = b;
             var pair = new Pair { a = a, b = b, table = _matchSlot, playUntil = float.MaxValue, since = Time.time, squad = true };
             a.Owner = b.Owner = pair;
             _matchPair = pair;
@@ -294,23 +304,111 @@ namespace Trainoro
 
             for (int i = 1; i < 3; i++)
             {
-                BenchPlayer(home[i], _squadShirt, false);
-                BenchPlayer(away[i], visitorShirt, true);
+                _homePeople[i] = BenchPlayer(home[i], _squadShirt, false);
+                _awayPeople[i] = BenchPlayer(away[i], visitorShirt, true);
             }
         }
 
-        void BenchPlayer(string name, Material shirt, bool visitor)
+        /// <summary>A match player who isn't at the table: comes in and sits on the team bench (or waits beside it).</summary>
+        Person BenchPlayer(string name, Material shirt, bool visitor, float wayIn = WayInMetres)
         {
-            MatchSeat seat = null;
-            foreach (var s in _teamSeats) if (s.taken == null) { seat = s; break; }
-            if (seat == null) return;
-            var p = CrowdPerson(); if (p == null) return;
-            p.Spawn(WayIn(seat.approach), visitor, shirt);
-            p.Owner = _crowdTag;
+            var p = CrowdPerson(); if (p == null) return null;
+            p.Spawn(WayIn(OffTableSpot(p, peek: true), wayIn), visitor, shirt);
             p.DisplayName = name;
-            seat.taken = p;
-            _benchPlayers.Add(p);
-            p.WalkTo(seat.approach, x => { if (seat.taken == x) x.Sit(seat.seat, seat.facing, seat.lift); });
+            SendOff(p);
+            return p;
+        }
+
+        // ---------------------------------------------------------------- Players swapping between games (MATCH-004)
+
+        readonly Person[] _waitSlots = new Person[8];
+        Person[] _homePeople, _awayPeople;
+
+        /// <summary>Where an off-table player goes: a free team-bench seat, else a place standing beside the bench (or the court).</summary>
+        Vector3 OffTableSpot(Person p, bool peek)
+        {
+            foreach (var s in _teamSeats) if (s.taken == null || s.taken == p) { if (!peek) s.taken = p; return s.approach; }
+            int slot = System.Array.IndexOf(_waitSlots, p);
+            if (slot < 0) { slot = System.Array.IndexOf(_waitSlots, null); if (slot < 0) slot = 0; }
+            if (!peek) _waitSlots[slot] = p;
+            return WaitSpot(slot);
+        }
+
+        /// <summary>Standing places in a row in front of the team bench; without a bench, beside the court at the table's side.</summary>
+        Vector3 WaitSpot(int k)
+        {
+            Vector3 basePos, facing;
+            if (_teamSeats.Count > 0)
+            {
+                basePos = Vector3.zero; facing = Vector3.zero;
+                foreach (var s in _teamSeats) { basePos += s.approach; facing += s.facing; }
+                basePos /= _teamSeats.Count; facing = facing.sqrMagnitude > 0.001f ? facing.normalized : Vector3.forward;
+                basePos += facing * 0.7f;
+            }
+            else
+            {
+                var along = (_matchSlot.spotB - _matchSlot.spotA); along.y = 0f;
+                facing = Vector3.Cross(Vector3.up, along.normalized);
+                basePos = _matchSlot.centre + facing * 2.2f;
+            }
+            var right = Vector3.Cross(Vector3.up, facing);
+            return Snap(basePos + right * (0.65f * (k - 3.5f)));
+        }
+
+        /// <summary>Sends <paramref name="p"/> to the bench (or a waiting place) and sits / stands them there.</summary>
+        void SendOff(Person p)
+        {
+            Rise(p);
+            p.Owner = _crowdTag;
+            if (!_benchPlayers.Contains(p)) _benchPlayers.Add(p);
+            var target = OffTableSpot(p, peek: false);
+            p.WalkTo(target, x =>
+            {
+                foreach (var s in _teamSeats) if (s.taken == x) { x.Sit(s.seat, s.facing, s.lift); return; }
+                if (_matchSlot != null) x.StandFacing(_matchSlot.centre);
+            });
+        }
+
+        /// <summary>Gets <paramref name="p"/> up from a team-bench seat or waiting place, freeing it.</summary>
+        void Rise(Person p)
+        {
+            foreach (var s in _teamSeats)
+                if (s.taken == p) { if (p.Current == Person.State.Sitting) p.Sit(s.approach, s.facing); s.taken = null; }
+            for (int i = 0; i < _waitSlots.Length; i++) if (_waitSlots[i] == p) _waitSlots[i] = null;
+            p.StandUp();
+        }
+
+        /// <summary>
+        /// <paramref name="incoming"/> takes side A (or B) of the match table; whoever stood there goes to the bench, or home
+        /// when <paramref name="outgoingLeaves"/> says so (knocked out of a tournament). Play stops until both are in place.
+        /// </summary>
+        void PutAtTable(bool sideA, Person incoming, System.Func<Person, bool> outgoingLeaves = null)
+        {
+            var pair = _matchPair;
+            if (pair == null || incoming == null || _matchSlot == null) return;
+            var current = sideA ? pair.a : pair.b;
+            if (current == incoming) return;
+            if (current != null)
+            {
+                if (outgoingLeaves != null && outgoingLeaves(current)) { _benchPlayers.Remove(current); WalkOut(current, null); }
+                else SendOff(current);
+            }
+            if (sideA && pair.b == incoming) { pair.b = null; pair.arrivedB = false; } // changes ends (tournament)
+            if (!sideA && pair.a == incoming) { pair.a = null; pair.arrivedA = false; }
+            Rise(incoming);
+            _benchPlayers.Remove(incoming);
+            incoming.Owner = pair;
+            var slot = _matchSlot;
+            if (sideA) { pair.a = incoming; pair.arrivedA = false; } else { pair.b = incoming; pair.arrivedB = false; }
+            StartRallyWhenBoth(pair, slot); // the one staying waits, facing the table
+            incoming.WalkTo(sideA ? slot.spotA : slot.spotB, x =>
+            {
+                if (pair.leaving || _matchPair != pair) return;
+                if (sideA && pair.a == x) pair.arrivedA = true;
+                else if (!sideA && pair.b == x) pair.arrivedB = true;
+                else return;
+                StartRallyWhenBoth(pair, slot);
+            });
         }
 
         bool AddSpectator(bool seated)
@@ -347,12 +445,15 @@ namespace Trainoro
             _benchPlayers.Clear(); _spectators.Clear();
             foreach (var s in _standSeats) s.taken = null;
             foreach (var s in _teamSeats) s.taken = null;
+            System.Array.Clear(_waitSlots, 0, _waitSlots.Length);
+            _homePeople = _awayPeople = null;
         }
 
         void WalkOut(Person p, List<MatchSeat> seats)
         {
             if (p == null || p.Current == Person.State.Pooled) return;
-            if (seats != null && p.Current == Person.State.Sitting)
+            if (seats == null || seats == _teamSeats) Rise(p); // frees a team-bench seat or waiting place (MATCH-004)
+            else if (p.Current == Person.State.Sitting)
                 foreach (var s in seats)
                     if (s.taken == p) { p.Sit(s.approach, s.facing); break; } // step down to the floor in front of the seat
             p.StandUp();
@@ -364,11 +465,11 @@ namespace Trainoro
         /// Where match-day people appear and go: <see cref="WayInMetres"/> back along the walk from the club's entrance to
         /// <paramref name="target"/>. A game day is only seconds long, too short to cross the whole building (DR-061).
         /// </summary>
-        Vector3 WayIn(Vector3 target)
+        Vector3 WayIn(Vector3 target, float metres = WayInMetres)
         {
             if (!UnityEngine.AI.NavMesh.CalculatePath(_entrance, target, UnityEngine.AI.NavMesh.AllAreas, _path) || _path.corners.Length < 2) return _entrance;
             var c = _path.corners;
-            float left = WayInMetres;
+            float left = metres;
             for (int i = c.Length - 1; i > 0; i--)
             {
                 float leg = Vector3.Distance(c[i], c[i - 1]);
@@ -379,6 +480,8 @@ namespace Trainoro
         }
 
         const float WayInMetres = 7f;
+        /// <summary>MATCH-004: a tournament player not yet in the hall appears this close to the table (games are seconds long).</summary>
+        const float SwapInMetres = 3f;
 
         /// <summary>A free match-day figure (a member body, never a coach's), made on demand.</summary>
         Person CrowdPerson()
@@ -413,8 +516,18 @@ namespace Trainoro
             _namedGame = k;
             if (_matchPair == null || _homeNames == null) return;
             var (i, j) = MatchDayModel.Pairing(k);
-            if (i < _homeNames.Length) _matchPair.a.DisplayName = _homeNames[i];
-            if (j < _awayNames.Length) _matchPair.b.DisplayName = _awayNames[j];
+            // MATCH-004: the players of game k walk to the table; the others go to the bench.
+            if (_homePeople != null && i < _homePeople.Length && Alive(_homePeople[i])) PutAtTable(true, _homePeople[i]);
+            else if (i < _homeNames.Length) _matchPair.a.DisplayName = _homeNames[i];
+            if (_awayPeople != null && j < _awayPeople.Length && Alive(_awayPeople[j])) PutAtTable(false, _awayPeople[j]);
+            else if (j < _awayNames.Length) _matchPair.b.DisplayName = _awayNames[j];
+            // The next game's players get ready beside the table (games are seconds long).
+            if (_showResult != null && k + 1 < _showOrder.Length && _homePeople != null && _awayPeople != null)
+            {
+                var (ni, nj) = MatchDayModel.Pairing(k + 1);
+                if (ni < _homePeople.Length) StageNext(true, _homePeople[ni]);
+                if (nj < _awayPeople.Length) StageNext(false, _awayPeople[nj]);
+            }
         }
 
         string ClubName(int id) => id == League.Us ? _sim.Club.Name : _sim.League.Rival(id)?.Name ?? "Guest";
@@ -425,8 +538,69 @@ namespace Trainoro
             _namedGame = k;
             var m = MatchDayModel.Featured(_tourResult, k);
             if (_matchPair == null || m == null) return;
-            _matchPair.a.DisplayName = m.NameA; _matchPair.a.SetShirt(m.ClubA == League.Us ? _squadShirt : visitorShirt);
-            _matchPair.b.DisplayName = m.NameB; _matchPair.b.SetShirt(m.ClubB == League.Us ? _squadShirt : visitorShirt);
+            // MATCH-004: the featured game's players come to the table; whoever is out of the tournament goes home.
+            var still = new HashSet<string>();
+            foreach (var g in _tourResult.Rounds[k]) { still.Add(g.NameA); still.Add(g.NameB); }
+            System.Func<Person, bool> knockedOut = x => !still.Contains(x.DisplayName);
+            var pa = TourPlayer(m.NameA, m.ClubA, _matchSlot.spotA);
+            var pb = TourPlayer(m.NameB, m.ClubB, _matchSlot.spotB);
+            KeepEnds(ref pa, ref pb);
+            if (pa != null) PutAtTable(true, pa, knockedOut); else if (_matchPair.a != null) { _matchPair.a.DisplayName = m.NameA; _matchPair.a.SetShirt(Shirt(m.ClubA)); }
+            if (pb != null) PutAtTable(false, pb, knockedOut); else if (_matchPair.b != null) { _matchPair.b.DisplayName = m.NameB; _matchPair.b.SetShirt(Shirt(m.ClubB)); }
+            foreach (var x in _benchPlayers.ToArray()) if (knockedOut(x)) { _benchPlayers.Remove(x); WalkOut(x, _teamSeats); }
+            // The next round's featured players get ready beside the table.
+            var next = MatchDayModel.Featured(_tourResult, k + 1);
+            if (next != null)
+            {
+                var na = TourPlayer(next.NameA, next.ClubA, NextUpSpot(true), stage: true);
+                var nb = TourPlayer(next.NameB, next.ClubB, NextUpSpot(false), stage: true);
+                KeepEnds(ref na, ref nb);
+                StageNext(true, na);
+                StageNext(false, nb);
+            }
+        }
+
+        Material Shirt(int clubId) => clubId == League.Us ? _squadShirt : visitorShirt;
+        static bool Alive(Person p) => p != null && p.Current != Person.State.Pooled;
+
+        /// <summary>MATCH-004: the person playing as <paramref name="name"/> in a tournament: already here, else one who comes in close to the table.</summary>
+        Person TourPlayer(string name, int clubId, Vector3 spot, bool stage = false)
+        {
+            if (_matchPair != null && _matchPair.a != null && _matchPair.a.DisplayName == name) return _matchPair.a;
+            if (_matchPair != null && _matchPair.b != null && _matchPair.b.DisplayName == name) return _matchPair.b;
+            foreach (var x in _benchPlayers) if (x.DisplayName == name && Alive(x)) { x.SetShirt(Shirt(clubId)); return x; }
+            var p = CrowdPerson(); if (p == null) return null;
+            p.Spawn(WayIn(spot, SwapInMetres), clubId != League.Us, Shirt(clubId));
+            p.DisplayName = name;
+            if (stage) { p.Owner = _crowdTag; _benchPlayers.Add(p); }
+            return p;
+        }
+
+        /// <summary>MATCH-004: a player who stays on keeps their end of the table (no walking round it between games).</summary>
+        void KeepEnds(ref Person a, ref Person b)
+        {
+            if (_matchPair == null) return;
+            if ((a != null && a == _matchPair.b) || (b != null && b == _matchPair.a)) { var t = a; a = b; b = t; }
+        }
+
+        /// <summary>MATCH-004: the place beside the table's end <paramref name="sideA"/> where the next game's player waits.</summary>
+        Vector3 NextUpSpot(bool sideA)
+        {
+            var spot = sideA ? _matchSlot.spotA : _matchSlot.spotB;
+            var along = _matchSlot.spotB - _matchSlot.spotA; along.y = 0f; along.Normalize();
+            var side = Vector3.Cross(Vector3.up, along);
+            if (_teamSeats.Count > 0 && Vector3.Dot(_teamSeats[0].approach - _matchSlot.centre, side) < 0f) side = -side; // the bench side
+            return Snap(spot + side * 1.4f + (sideA ? along : -along) * 0.3f);
+        }
+
+        /// <summary>MATCH-004: <paramref name="p"/> plays next at end A (or B): leaves the bench and stands ready beside it.</summary>
+        void StageNext(bool sideA, Person p)
+        {
+            if (!Alive(p) || _matchPair == null || p == _matchPair.a || p == _matchPair.b) return;
+            Rise(p);
+            p.Owner = _crowdTag;
+            if (!_benchPlayers.Contains(p)) _benchPlayers.Add(p);
+            p.WalkTo(NextUpSpot(sideA), x => x.StandFacing(_matchSlot.centre));
         }
 
         /// <summary>MATCH-003: round <paramref name="k"/> is over: a cheer when our player won its featured game, applause otherwise.</summary>
