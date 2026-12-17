@@ -933,7 +933,7 @@ namespace Trainoro
             _canvasRoot = canvas.gameObject;
 
             // Left panel: the tool strip, a hint and a scrollable list for the tool.
-            var panel = Img("RoomTools", root, PanelBg);
+            var panel = Panel(Img("RoomTools", root, PanelBg));
             _list = panel.gameObject;
             var prt = panel.rectTransform;
             prt.anchorMin = new Vector2(0, 0); prt.anchorMax = new Vector2(0, 1); prt.pivot = new Vector2(0, 0.5f);
@@ -980,7 +980,7 @@ namespace Trainoro
             scroll.movementType = ScrollRect.MovementType.Clamped;
 
             // Action bar along the bottom, right of the list.
-            var bar = Img("RoomsBar", root, PanelBg);
+            var bar = Panel(Img("RoomsBar", root, PanelBg));
             _bar = bar.gameObject;
             var brt = bar.rectTransform;
             brt.anchorMin = new Vector2(0, 0); brt.anchorMax = new Vector2(1, 0); brt.pivot = new Vector2(0.5f, 0);

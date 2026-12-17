@@ -9,7 +9,8 @@ namespace Trainoro
 {
     /// <summary>
     /// Code-built uGUI helpers and palette shared by the HUDs. Text is TextMeshPro (M6 UI polish, DR-031) with the
-    /// TMP default font (Liberation Sans SDF, SIL OFL); prefabs are still UI-003.
+    /// TMP default font (Noto Sans SDF, SIL OFL, UI-003; Liberation Sans as the fallback). UI-003 skin: ART-019 rounded
+    /// frames and line icons from Resources/UI/Kit (see <see cref="Skin"/>, <see cref="Panel"/>, <see cref="IconOn"/>).
     /// </summary>
     public static class UIKit
     {
@@ -25,6 +26,86 @@ namespace Trainoro
         public static readonly Color Orange = new Color(1f, 0.55f, 0.2f);
 
         /// <summary>Green ≥ 70, yellow ≥ 50, orange ≥ 35, red below.</summary>
+        // ------------------------------------------------------------------ UI-003 skin (ART-019)
+
+        static readonly System.Collections.Generic.Dictionary<string, Sprite> _kit = new System.Collections.Generic.Dictionary<string, Sprite>();
+
+        /// <summary>A sprite of the UI kit (Resources/UI/Kit/<paramref name="path"/>), or null without the kit.</summary>
+        public static Sprite Kit(string path)
+        {
+            if (_kit.TryGetValue(path, out var s)) return s;
+            s = Resources.Load<Sprite>("UI/Kit/" + path);
+            _kit[path] = s;
+            return s;
+        }
+
+        /// <summary>A white 9-slice frame (panel, card, button, button_outline, pill, circle, field, bar_track, bar_fill, toast, focus_ring).</summary>
+        public static Sprite Frame(string name) => Kit("frames/" + name);
+
+        /// <summary>A white line icon (ART-019 names: money, shop, talk, play_tt, turn_left …).</summary>
+        public static Sprite Icon(string name) => Kit("icons/icon_" + name);
+
+        /// <summary>Gives <paramref name="img"/> the rounded <paramref name="frame"/> (tinted by its colour). Without the kit it stays flat.</summary>
+        public static Image Skin(Image img, string frame, float cornerScale = 1f)
+        {
+            var s = Frame(frame);
+            if (img == null || s == null) return img;
+            img.sprite = s;
+            img.type = Image.Type.Sliced;
+            img.pixelsPerUnitMultiplier = 1f / Mathf.Max(0.1f, cornerScale);
+            return img;
+        }
+
+        /// <summary>A rounded panel with a soft drop shadow (the panel's own shape, offset down).</summary>
+        public static Image Panel(Image img, bool shadow = true)
+        {
+            Skin(img, "panel");
+            if (shadow && img != null && img.GetComponent<Shadow>() == null && Frame("panel") != null)
+            {
+                var sh = img.gameObject.AddComponent<Shadow>();
+                sh.effectColor = new Color(0f, 0f, 0f, 0.35f);
+                sh.effectDistance = new Vector2(0f, -6f);
+            }
+            return img;
+        }
+
+        /// <summary>
+        /// Puts icon <paramref name="icon"/> on a button: left of its label, or centred when the label is empty (or
+        /// null). Returns the icon image (null without the kit).
+        /// </summary>
+        public static Image IconOn(Button b, TMP_Text label, string icon, float size = 30f)
+        {
+            var s = Icon(icon);
+            if (b == null || s == null) return null;
+            var img = Img("Icon", b.transform, Color.white);
+            img.sprite = s; img.preserveAspect = true; img.raycastTarget = false;
+            var rt = img.rectTransform;
+            bool alone = label == null || string.IsNullOrEmpty(label.text);
+            rt.anchorMin = rt.anchorMax = alone ? new Vector2(0.5f, 0.5f) : new Vector2(0f, 0.5f);
+            rt.pivot = new Vector2(0.5f, 0.5f);
+            rt.sizeDelta = new Vector2(size, size);
+            rt.anchoredPosition = alone ? Vector2.zero : new Vector2(10f + size * 0.5f, 0f);
+            if (!alone)
+            {
+                var lrt = label.rectTransform;
+                lrt.offsetMin = new Vector2(10f + size + 4f, lrt.offsetMin.y);
+                lrt.offsetMax = new Vector2(-6f, lrt.offsetMax.y);
+            }
+            if (alone && label != null) label.gameObject.SetActive(false);
+            return img;
+        }
+
+        /// <summary>A small icon in a layout row (top bar: money, day, reputation).</summary>
+        public static Image IconIn(Transform row, string icon, float size, Color color)
+        {
+            var s = Icon(icon);
+            if (s == null) return null;
+            var img = Img("Icon_" + icon, row, color);
+            img.sprite = s; img.preserveAspect = true; img.raycastTarget = false;
+            Size(img.gameObject, size, size);
+            return img;
+        }
+
         public static Color HappinessColor(float h) => h >= 70f ? Positive : h >= 50f ? Warning : h >= 35f ? Orange : Negative;
 
         public static string Hex(Color c) => ColorUtility.ToHtmlStringRGB(c);
@@ -167,7 +248,7 @@ namespace Trainoro
         public static Button Btn(string name, Transform parent, string label, int fontSize, Color color, Action onClick, out TMP_Text labelText,
                                  Sfx? sound = Sfx.UiClick)
         {
-            var img = Img(name, parent, color);
+            var img = Skin(Img(name, parent, color), "button"); // UI-003: rounded
             var btn = img.gameObject.AddComponent<Button>();
             btn.targetGraphic = img;
             btn.onClick.AddListener(() => { if (sound.HasValue) ClubAudio.Ui(sound.Value); onClick(); });
@@ -176,6 +257,9 @@ namespace Trainoro
             var lrt = labelText.rectTransform;
             lrt.anchorMin = Vector2.zero; lrt.anchorMax = Vector2.one;
             lrt.offsetMin = new Vector2(8, 0); lrt.offsetMax = new Vector2(-8, 0);
+            // UI-003: close and stepper buttons everywhere get their icon instead of the character.
+            string glyph = label == "X" ? "close" : label == "+" ? "plus" : label == "−" ? "minus" : null;
+            if (glyph != null && IconOn(btn, null, glyph, Mathf.Max(20f, fontSize * 1.1f)) != null) labelText.gameObject.SetActive(false);
             return btn;
         }
 
@@ -185,7 +269,8 @@ namespace Trainoro
             Size(holder.gameObject, width, height);
             background = holder.gameObject.AddComponent<Image>();
             background.color = new Color(1, 1, 1, 0.12f);
-            var fill = Img("Fill", holder, fillColor).rectTransform;
+            Skin(background, "bar_track", Mathf.Clamp01(height / 24f)); // UI-003: round ends at any height
+            var fill = Skin(Img("Fill", holder, fillColor), "bar_fill", Mathf.Clamp01(height / 24f)).rectTransform;
             SetFill(fill, 0f);
             return fill;
         }
@@ -207,7 +292,7 @@ namespace Trainoro
         public static TMP_InputField InputField(string name, Transform parent, float width, float height, int fontSize,
                                                 string placeholderText, int characterLimit)
         {
-            var field = Img(name, parent, new Color(1f, 1f, 1f, 0.1f));
+            var field = Skin(Img(name, parent, new Color(1f, 1f, 1f, 0.1f)), "field");
             Size(field.gameObject, width, height);
             var area = NewRect("TextArea", field.transform);
             area.anchorMin = Vector2.zero; area.anchorMax = Vector2.one;

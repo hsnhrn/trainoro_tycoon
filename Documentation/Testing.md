@@ -14,6 +14,7 @@ _Last updated: 2026-11-27_
 ## Test log
 | Date | Scope | Type | Result | Evidence / notes |
 |---|---|---|---|---|
+| 2026-12-17 | UI-003 skin + icons (ART-019) | EditMode + Play Mode screenshots | Pass 445/445 | `Captures/ui003_*.png`; club-window overlap and top-bar label size fixed; not on phone |
 | 2026-11-27 | Hall builder | Compile + console | Pass | No errors/warnings after build |
 | 2026-11-27 | Hall visuals | Screenshots (overview + interior) | Reviewed | Fixed fill-light hotspot |
 | 2026-11-27 | Orbit camera | Play Mode start | Pass (no exceptions) | Input not exercised manually |

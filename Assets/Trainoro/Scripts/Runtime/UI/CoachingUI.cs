@@ -95,7 +95,7 @@ namespace Trainoro
             dim.rectTransform.offsetMin = dim.rectTransform.offsetMax = Vector2.zero;
             _root = dim.gameObject;
 
-            var panel = Img("Panel", dim.transform, PanelBg);
+            var panel = Panel(Img("Panel", dim.transform, PanelBg));
             _dim = dim; _panel = panel.rectTransform;
             Place(panel.rectTransform, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(1100f, 0f));
             VerticalPanel(panel, 28, 12);

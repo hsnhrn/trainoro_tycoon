@@ -57,7 +57,7 @@ namespace Trainoro
             var srt = shade.rectTransform;
             srt.anchorMin = Vector2.zero; srt.anchorMax = Vector2.one; srt.offsetMin = srt.offsetMax = Vector2.zero; // blocks the hall behind it
 
-            var panel = Img("Panel", shade.transform, new Color(PanelBg.r, PanelBg.g, PanelBg.b, 1f));
+            var panel = Panel(Img("Panel", shade.transform, new Color(PanelBg.r, PanelBg.g, PanelBg.b, 1f)));
             bool fresh = !_boot.LoadedSave;
             if (fresh) // top of the screen: the phone keyboard covers the lower half while the name is typed
                 Place(panel.rectTransform, new Vector2(0.5f, 1f), new Vector2(0.5f, 1f), new Vector2(0f, -40f), new Vector2(760, 0));
@@ -140,7 +140,7 @@ namespace Trainoro
             var srt = shade.rectTransform;
             srt.anchorMin = Vector2.zero; srt.anchorMax = Vector2.one; srt.offsetMin = srt.offsetMax = Vector2.zero;
 
-            var panel = Img("Panel", shade.transform, new Color(PanelBg.r, PanelBg.g, PanelBg.b, 1f));
+            var panel = Panel(Img("Panel", shade.transform, new Color(PanelBg.r, PanelBg.g, PanelBg.b, 1f)));
             Place(panel.rectTransform, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(700, 0));
             VerticalPanel(panel, 30, 14);
             var title = SingleLine(Txt("Title", panel.transform, 30, TextAnchor.MiddleLeft, FontStyle.Bold, Color.white));

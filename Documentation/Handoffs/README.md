@@ -50,6 +50,7 @@ Status values: `Ready` · `In progress (Codex)` · `Done (Codex), awaiting Claud
 | [ART-017](ART-017_FaultIcons.md) | 12 fault icons for the CHECK question options and the training card | Integrated 2026-12-16 (CHECK options), training card 2026-12-17 |
 | [AUD-006](AUD-006_StrokeSounds.md) | Stroke sounds: push, loop, smash, block, chop contacts, ball into the net, edge ball (23 files) | Integrated 2026-12-16 |
 | [AUD-007](AUD-007_PlayFeedbackSounds.md) | Feedback sounds for your own game: perfect / good / miss, your point / their point, ring tick, small applause (12 files) | Integrated 2026-12-17 |
+| [ART-019](ART-019_UIKit.md) | Production UI kit (UI-003): 14 tintable 9-slice frames, 58 line icons, OFL font (3 weights), HUD style mock | Integrated |
 
 ## Template
 ```markdown

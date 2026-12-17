@@ -672,26 +672,32 @@ namespace Trainoro
             var root = SafeRoot(CreateCanvas("BuildCanvas", transform, 11));
 
             // Corner buttons: SHOP top-right (buy new), EDIT HALL / DONE bottom-right (change what's placed)
-            var shop = Btn("ShopButton", root, "SHOP", 28, PlaceGreen, () => SetShopOpen(true), out _);
+            var shop = Btn("ShopButton", root, "SHOP", 28, PlaceGreen, () => SetShopOpen(true), out var shopLbl);
+            IconOn(shop, shopLbl, "shop", 36); // UI-003
             _shopButton = shop.gameObject;
             Place((RectTransform)shop.transform, new Vector2(1, 1), new Vector2(1, 1), new Vector2(-24, -76), new Vector2(220, 76));
-            var edit = Btn("EditButton", root, "EDIT HALL", 26, ButtonBlue, StartEdit, out _);
+            var edit = Btn("EditButton", root, "EDIT HALL", 26, ButtonBlue, StartEdit, out var editLbl);
+            IconOn(edit, editLbl, "edit", 36); // UI-003
             _editButton = edit.gameObject;
             Place((RectTransform)edit.transform, new Vector2(1, 0), new Vector2(1, 0), new Vector2(-24, 24), new Vector2(220, 80));
-            var done = Btn("DoneButton", root, "DONE", 28, Accent, Done, out _, Sfx.UiConfirm);
+            var done = Btn("DoneButton", root, "DONE", 28, Accent, Done, out var doneLbl, Sfx.UiConfirm);
+            IconOn(done, doneLbl, "confirm", 36); // UI-003
             _doneButton = done.gameObject;
             Place((RectTransform)done.transform, new Vector2(1, 0), new Vector2(1, 0), new Vector2(-24, 24), new Vector2(220, 80));
 
             var roomsBtn = Btn("RoomsButton", root, "ROOMS", 26, ButtonBlue, ToggleRooms, out _roomsLabel);
+            IconOn(roomsBtn, _roomsLabel, "rooms", 32); // UI-003
             _roomsButton = roomsBtn.gameObject;
             SingleLine(_roomsLabel);
             Place((RectTransform)roomsBtn.transform, new Vector2(1, 0), new Vector2(1, 0), new Vector2(-24, 24 + 80 + 14), new Vector2(220, 80));
 
             // KI-084: UNDO / REDO under SHOP while editing, once something was built
             _undoButton = Btn("UndoButton", root, "UNDO", 22, ButtonBlue, () => Step(false), out var undoLabel);
+            IconOn(_undoButton, undoLabel, "undo", 26); // UI-003
             SingleLine(undoLabel);
             Place((RectTransform)_undoButton.transform, new Vector2(1, 1), new Vector2(1, 1), new Vector2(-24 - 104 - 12, -76 - 76 - 12), new Vector2(104, 64));
             _redoButton = Btn("RedoButton", root, "REDO", 22, ButtonBlue, () => Step(true), out var redoLabel);
+            IconOn(_redoButton, redoLabel, "redo", 26); // UI-003
             SingleLine(redoLabel);
             Place((RectTransform)_redoButton.transform, new Vector2(1, 1), new Vector2(1, 1), new Vector2(-24, -76 - 76 - 12), new Vector2(104, 64));
             _undoButton.gameObject.SetActive(false);
@@ -703,7 +709,7 @@ namespace Trainoro
 
         void BuildActionBar(Transform root)
         {
-            var img = Img("ActionBar", root, PanelBg);
+            var img = Panel(Img("ActionBar", root, PanelBg));
             _bar = img.gameObject;
             var rt = img.rectTransform;
             Place(rt, new Vector2(0.5f, 0), new Vector2(0.5f, 0), new Vector2(-90, 24), new Vector2(1420, 120)); // wider for the add-on buttons (BUILD-004)
@@ -745,7 +751,8 @@ namespace Trainoro
             {
                 if (RoomShop && _roomsUi.ShopOwnsPointer()) _roomsUi.ShopConfirm();
                 else _build.ConfirmPlacement();
-            }, out _);
+            }, out var placeLbl);
+            IconOn(place, placeLbl, "confirm", 30); // UI-003
             Size(place.gameObject, 170, 88);
             _placeBtn = place.gameObject;
             _placeImage = place.GetComponent<Image>();
@@ -768,7 +775,7 @@ namespace Trainoro
 
         void BuildShopWindow(Transform root)
         {
-            var img = Img("ShopWindow", root, PanelBg);
+            var img = Panel(Img("ShopWindow", root, PanelBg));
             _shop = img.gameObject;
             var rt = img.rectTransform;
             Place(rt, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(0, -10), new Vector2(1560, 800));
@@ -802,7 +809,8 @@ namespace Trainoro
                 var t = Btn($"Tab_{label}", tabs.transform, label, 22, ButtonDark, () => SelectTab(c), out _);
                 _tabImages.Add(t.GetComponent<Image>());
             }
-            var ready = Btn("Tab_Ready-made rooms", tabs.transform, "Ready-made rooms", 22, ButtonDark, SelectReadyTab, out _);
+            var ready = Btn("Tab_Ready-made rooms", tabs.transform, "Ready-made rooms", 22, ButtonDark, SelectReadyTab, out var readyLbl);
+            IconOn(ready, readyLbl, "template", 26); // UI-003
             _readyTabImage = ready.GetComponent<Image>();
 
             // Scrollable card grid

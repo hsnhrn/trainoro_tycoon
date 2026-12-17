@@ -55,6 +55,7 @@ namespace Trainoro
 
         static readonly float[] Speeds = { 0f, 1f, 2f, 4f };
         static readonly string[] SpeedLabels = { "II", "1x", "2x", "4x" };
+        static readonly string[] SpeedIcons = { "pause", "play", "fast", "faster" }; // UI-003
 
         TMP_Text _brand, _money, _net, _day, _rep, _title, _subtitle, _desc, _statLabels, _statValues, _nextTitle, _nextBody, _upgradeLabel, _toast;
         TMP_Text _memberHappyValue, _visitorHappyValue, _factorLabels, _factorValues, _memberFeeValue, _visitPriceValue;
@@ -521,8 +522,9 @@ namespace Trainoro
             _brand.overflowMode = TextOverflowModes.Truncate;
             _brand.enableAutoSizing = true; _brand.fontSizeMin = 16; _brand.fontSizeMax = 24;
             _brand.lineSpacing = -20;
-            Size(_brand.gameObject, 250, 48);
+            Size(_brand.gameObject, 230, 48);
 
+            IconIn(bar, "money", 28, Gold); // UI-003
             _money = Txt("Money", bar, 30, TextAnchor.MiddleLeft, FontStyle.Bold, Gold);
             // KI-085: always one line; big balances shrink a little to fit, from $10M they read "$12.35M".
             _money.textWrappingMode = TextWrappingModes.NoWrap;
@@ -532,10 +534,12 @@ namespace Trainoro
             _net = Txt("Net", bar, 20, TextAnchor.MiddleLeft, FontStyle.Normal, Positive);
             Size(_net.gameObject, 160, 44);
 
-            _day = Txt("Day", bar, 22, TextAnchor.MiddleRight, FontStyle.Bold, Color.white);
-            Size(_day.gameObject, 130, 44);
+            IconIn(bar, "calendar", 24, Color.white);
+            _day = Txt("Day", bar, 22, TextAnchor.MiddleLeft, FontStyle.Bold, Color.white);
+            Size(_day.gameObject, 120, 44);
             _dayFill = ProgressBar("DayProgress", bar, 90, 10, Accent, out _);
 
+            IconIn(bar, "reputation", 24, Gold);
             _rep = Txt("Reputation", bar, 20, TextAnchor.MiddleLeft, FontStyle.Normal, Gold);
             Size(_rep.gameObject, 190, 44); // "Rep 72 International" on one line
 
@@ -547,31 +551,37 @@ namespace Trainoro
             {
                 float s = Speeds[i];
                 var b = Btn($"Speed_{SpeedLabels[i]}", bar, SpeedLabels[i], 20, ButtonDark,
-                    () => _clock.SetSpeed(s), out _);
+                    () => _clock.SetSpeed(s), out var speedLabel);
+                Skin(b.GetComponent<Image>(), "pill");
+                if (IconOn(b, null, SpeedIcons[i], 26) != null) speedLabel.gameObject.SetActive(false); // UI-003: pause / play / fast / faster
                 Size(b.gameObject, 56, 40);
                 _speedImages[i] = b.GetComponent<Image>();
             }
 
-            var settings = Btn("Settings", bar, "SETTINGS", 18, ButtonDark, ToggleSettings, out _);
-            Size(settings.gameObject, 120, 40);
+            var settings = Btn("Settings", bar, "SETTINGS", 18, ButtonDark, ToggleSettings, out var settingsLabel);
+            IconOn(settings, settingsLabel, "settings", 22);
+            Size(settings.gameObject, 140, 40);
 
             var regionBtn = Btn("OpenRegion", bar, "REGION", 20, ButtonBlue, () =>
             {
                 if (_hallMenu != null) _hallMenu.SetActive(false);
                 if (club != null) club.Toggle(ClubUI.Tab.Region);
-            }, out _);
-            Size(regionBtn.gameObject, 120, 40);
+            }, out var regionLabel);
+            IconOn(regionBtn, regionLabel, "region", 22);
+            Size(regionBtn.gameObject, 130, 40);
 
             var clubBtn = Btn("OpenClub", bar, "CLUB", 20, ButtonBlue, () =>
             {
                 if (_hallMenu != null) _hallMenu.SetActive(false);
                 if (club != null) club.Toggle();
-            }, out _);
-            Size(clubBtn.gameObject, 110, 40);
+            }, out var clubLabel);
+            IconOn(clubBtn, clubLabel, "club", 22);
+            Size(clubBtn.gameObject, 112, 40);
 
             // LOC-001: the shown hall's name; with several halls it opens the hall list.
             var hallBtn = Btn("OpenHall", bar, "Training Hall", 20, ButtonBlue, OnHallButton, out _hallBtnLabel);
             SingleLine(_hallBtnLabel);
+            IconOn(hallBtn, _hallBtnLabel, "hall", 24);
             Size(hallBtn.gameObject, 220, 40);
 
             var menu = NewRect("HallMenu", root);
@@ -609,13 +619,15 @@ namespace Trainoro
             walkBtn.GetComponent<Image>().color = ButtonBlue;
             Size(walkBtn.gameObject, 76, 70);
             void Orbit(Button b) { Size(b.gameObject, 76, 70); _orbitButtons.Add(b.gameObject); }
-            Orbit(Btn("ZoomIn", col, "+", 40, ButtonDark, () => { if (_orbit != null) _orbit.ZoomBy(0.8f); }, out _));
-            Orbit(Btn("ZoomOut", col, "−", 40, ButtonDark, () => { if (_orbit != null) _orbit.ZoomBy(1.25f); }, out _));
+            Orbit(IconBtn("ZoomIn", col, Icon("zoom_in"), () => { if (_orbit != null) _orbit.ZoomBy(0.8f); }, "+"));
+            Orbit(IconBtn("ZoomOut", col, Icon("zoom_out"), () => { if (_orbit != null) _orbit.ZoomBy(1.25f); }, "−"));
             // The arrow shows how the hall turns on screen: clockwise = the camera heading turns the other way.
             Orbit(IconBtn("TurnAnticlockwise", col, CameraIcons.Turn(false), () => { if (_orbit != null) _orbit.RotateBy(_orbit.rotateStep); }));
             Orbit(IconBtn("TurnClockwise", col, CameraIcons.Turn(true), () => { if (_orbit != null) _orbit.RotateBy(-_orbit.rotateStep); }));
             Orbit(IconBtn("Home", col, CameraIcons.Home(), () => { if (_orbit != null) _orbit.GoHome(); }));
-            var run = Btn("Run", col, "RUN", 24, ButtonDark, () => { if (_walk != null) _walk.RunToggle = !_walk.RunToggle; }, out _);
+            var run = Btn("Run", col, "RUN", 24, ButtonDark, () => { if (_walk != null) _walk.RunToggle = !_walk.RunToggle; }, out var runLbl);
+            Skin(run.GetComponent<Image>(), "circle");
+            if (IconOn(run, null, "run", 40) != null) runLbl.gameObject.SetActive(false); // UI-003
             Size(run.gameObject, 76, 70);
             _runImage = run.GetComponent<Image>();
             _runButton = run.gameObject;
@@ -670,19 +682,20 @@ namespace Trainoro
             h.childAlignment = TextAnchor.MiddleCenter;
             h.childControlWidth = h.childControlHeight = true;
             h.childForceExpandWidth = h.childForceExpandHeight = false;
-            GameObject Action(string name, Color color, System.Action click, out TMP_Text label)
+            GameObject Action(string name, Color color, System.Action click, out TMP_Text label, string icon)
             {
                 var b = Btn(name, row, name.ToUpper(), 26, color, click, out label);
+                IconOn(b, label, icon, 34); // UI-003
                 Size(b.gameObject, 330, 64);
                 b.gameObject.SetActive(false);
                 return b.gameObject;
             }
-            _talkButton = Action("Talk", Accent, () => { if (_walk != null) _walk.Talk(); }, out _talkLabel);
-            _fixButton = Action("Fix", ButtonBlue, () => { if (_walk != null) _walk.Fix(); }, out _fixLabel);
-            _callButton = Action("Call staff", ButtonDark, () => { if (_walk != null) _walk.CallStaff(); }, out _callLabel); // MAINT-001
-            _coachButton = Action("Coach", Positive * 0.8f + Color.black * 0.2f, () => { if (_walk != null) _walk.Coach(); }, out _coachLabel);
-            _checkButton = Action("Check", Orange, () => { if (_walk != null) _walk.Check(); }, out _checkLabel); // TECH-005
-            _playButton = Action("Play", ButtonBlue, () => { if (_walk != null) _walk.TogglePlay(); }, out _playLabel); // TECH-006
+            _talkButton = Action("Talk", Accent, () => { if (_walk != null) _walk.Talk(); }, out _talkLabel, "talk");
+            _fixButton = Action("Fix", ButtonBlue, () => { if (_walk != null) _walk.Fix(); }, out _fixLabel, "fix");
+            _callButton = Action("Call staff", ButtonDark, () => { if (_walk != null) _walk.CallStaff(); }, out _callLabel, "call"); // MAINT-001
+            _coachButton = Action("Coach", Positive * 0.8f + Color.black * 0.2f, () => { if (_walk != null) _walk.Coach(); }, out _coachLabel, "coach");
+            _checkButton = Action("Check", Orange, () => { if (_walk != null) _walk.Check(); }, out _checkLabel, "check"); // TECH-005
+            _playButton = Action("Play", ButtonBlue, () => { if (_walk != null) _walk.TogglePlay(); }, out _playLabel, "play_tt"); // TECH-006
         }
 
         void RefreshWalkHud()
@@ -765,9 +778,11 @@ namespace Trainoro
             knob.sizeDelta = new Vector2(0.9f * r, 0.9f * r);
         }
 
-        Button IconBtn(string name, Transform parent, Sprite icon, System.Action onClick)
+        /// <param name="fallback">Label shown when there is no icon (no UI kit).</param>
+        Button IconBtn(string name, Transform parent, Sprite icon, System.Action onClick, string fallback = "")
         {
-            var btn = Btn(name, parent, "", 40, ButtonDark, onClick, out _);
+            var btn = Btn(name, parent, icon == null ? fallback : "", 40, ButtonDark, onClick, out _);
+            Skin(btn.GetComponent<Image>(), "circle"); // UI-003: round camera buttons
             var img = Img("Icon", btn.transform, Color.white);
             img.sprite = icon;
             img.preserveAspect = true;
@@ -830,7 +845,7 @@ namespace Trainoro
 
         void BuildSettings(Transform root)
         {
-            var img = Img("SettingsPanel", root, new Color(PanelBg.r, PanelBg.g, PanelBg.b, 1f));
+            var img = Panel(Img("SettingsPanel", root, new Color(PanelBg.r, PanelBg.g, PanelBg.b, 1f)));
             _settings = img.gameObject;
             Place(img.rectTransform, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(700, 0));
             VerticalPanel(img, 24, 10);
@@ -908,14 +923,15 @@ namespace Trainoro
             var gl = SingleLine(Txt("GameLabel", gRow.transform, 18, TextAnchor.MiddleLeft, FontStyle.Bold, Accent));
             gl.text = "GAME";
             gl.gameObject.AddComponent<LayoutElement>().flexibleWidth = 1;
-            var ng = Btn("NewGame", gRow.transform, "New game…", 20, ButtonDark, () => { _settings.SetActive(false); StartScreenUI.Instance?.ShowConfirm(); }, out _);
+            var ng = Btn("NewGame", gRow.transform, "New game…", 20, ButtonDark, () => { _settings.SetActive(false); StartScreenUI.Instance?.ShowConfirm(); }, out var ngLbl);
+            IconOn(ng, ngLbl, "new_game", 24); // UI-003
             Size(ng.gameObject, 200, 56);
             _settings.SetActive(false);
         }
 
         void BuildPanel(Transform root)
         {
-            var panelImg = Img("HallPanel", root, PanelBg);
+            var panelImg = Panel(Img("HallPanel", root, PanelBg));
             _panel = panelImg.gameObject;
             var rt = panelImg.rectTransform;
             rt.anchorMin = rt.anchorMax = rt.pivot = new Vector2(0, 0);
@@ -993,6 +1009,7 @@ namespace Trainoro
             SetFill(_buildFill, 0f);
 
             _upgradeBtn = Btn("UpgradeButton", rt, "Upgrade", 22, ButtonBlue, OnUpgradeClicked, out _upgradeLabel, null); // confirm / error from the handler
+            IconOn(_upgradeBtn, _upgradeLabel, "upgrade", 26); // UI-003
             _upgradeBtn.gameObject.AddComponent<LayoutElement>().preferredHeight = 48;
             var colors = _upgradeBtn.colors;
             colors.disabledColor = new Color(0.45f, 0.45f, 0.5f, 0.6f);

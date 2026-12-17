@@ -52,7 +52,7 @@ namespace Trainoro
             _ringImage = _ring.GetComponent<Image>();
 
             // Top: score, the read, the verdict.
-            var top = Img("Top", root, PanelBg);
+            var top = Panel(Img("Top", root, PanelBg));
             Place(top.rectTransform, new Vector2(0f, 1f), new Vector2(0f, 1f), new Vector2(24f, -100f), new Vector2(560f, 0f)); // top left: the hall's goal line and notices are top centre
             VerticalPanel(top, 16, 6);
             _score = Txt("Score", top.transform, 26, TextAnchor.UpperLeft, FontStyle.Bold, Gold);

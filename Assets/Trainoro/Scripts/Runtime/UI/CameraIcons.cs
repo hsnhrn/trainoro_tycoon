@@ -14,11 +14,13 @@ namespace Trainoro
         /// <summary>A circular arrow, turning clockwise or anticlockwise (seen on screen).</summary>
         public static Sprite Turn(bool clockwise)
         {
+            var kit = UIKit.Icon(clockwise ? "turn_right" : "turn_left"); // UI-003: the ART-019 icon when present
+            if (kit != null) return kit;
             if (clockwise) return _turnRight != null ? _turnRight : (_turnRight = Make("Clockwise", TurnShape));
             return _turnLeft != null ? _turnLeft : (_turnLeft = Make("Anticlockwise", (x, y) => TurnShape(Size - x, y)));
         }
 
-        public static Sprite Home() => _home != null ? _home : (_home = Make("Home", HomeShape));
+        public static Sprite Home() => UIKit.Icon("home_view") ?? (_home != null ? _home : (_home = Make("Home", HomeShape)));
 
         static Sprite _walker, _overview, _disc;
 
@@ -26,10 +28,10 @@ namespace Trainoro
         public static Sprite Disc() => _disc != null ? _disc : (_disc = Make("Disc", (x, y) => (x - 32f) * (x - 32f) + (y - 32f) * (y - 32f) <= 31f * 31f));
 
         /// <summary>CAM-002: a walking figure (switch to walk mode).</summary>
-        public static Sprite Walker() => _walker != null ? _walker : (_walker = Make("Walker", WalkerShape));
+        public static Sprite Walker() => UIKit.Icon("walk") ?? (_walker != null ? _walker : (_walker = Make("Walker", WalkerShape)));
 
         /// <summary>CAM-002: the floor seen from above with an arrow down onto it (back to the tycoon view).</summary>
-        public static Sprite Overview() => _overview != null ? _overview : (_overview = Make("Overview", OverviewShape));
+        public static Sprite Overview() => UIKit.Icon("overview") ?? (_overview != null ? _overview : (_overview = Make("Overview", OverviewShape)));
 
         static Sprite _spanner;
 

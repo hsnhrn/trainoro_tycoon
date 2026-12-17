@@ -341,7 +341,7 @@ namespace Trainoro
             srt.anchorMin = Vector2.zero; srt.anchorMax = Vector2.one; srt.offsetMin = srt.offsetMax = Vector2.zero;
 
             // Upper half of the screen: the phone keyboard covers the lower half.
-            var panel = Img("Panel", shade.transform, new Color(PanelBg.r, PanelBg.g, PanelBg.b, 1f));
+            var panel = Panel(Img("Panel", shade.transform, new Color(PanelBg.r, PanelBg.g, PanelBg.b, 1f)));
             Place(panel.rectTransform, new Vector2(0.5f, 1f), new Vector2(0.5f, 1f), new Vector2(0f, -90f), new Vector2(720, 0));
             VerticalPanel(panel, 30, 14);
             var title = SingleLine(Txt("Title", panel.transform, 30, TextAnchor.MiddleLeft, FontStyle.Bold, Color.white));
@@ -391,7 +391,7 @@ namespace Trainoro
 
         void BuildCard(Transform root)
         {
-            var img = Img("PersonCard", root, new Color(PanelBg.r, PanelBg.g, PanelBg.b, 0.97f));
+            var img = Panel(Img("PersonCard", root, new Color(PanelBg.r, PanelBg.g, PanelBg.b, 0.97f)));
             _card = img.gameObject;
             var rt = img.rectTransform;
             rt.anchorMin = rt.anchorMax = rt.pivot = new Vector2(0.5f, 0f);
@@ -552,7 +552,7 @@ namespace Trainoro
 
         void BuildGoalWidget(Transform root)
         {
-            var img = Img("GoalWidget", root, PanelBg);
+            var img = Panel(Img("GoalWidget", root, PanelBg));
             _goal = img.gameObject;
             var rt = img.rectTransform;
             // Top centre: clear of the hall panel (left), SHOP / zoom (right) and the toast (below).
@@ -630,7 +630,7 @@ namespace Trainoro
         void BuildWindow(Transform root)
         {
             // Opaque: with linear colour space the 92 % panel colour lets the bright hall show through behind dense lists.
-            var img = Img("ClubWindow", root, new Color(PanelBg.r, PanelBg.g, PanelBg.b, 1f));
+            var img = Panel(Img("ClubWindow", root, new Color(PanelBg.r, PanelBg.g, PanelBg.b, 1f)));
             _window = img.gameObject;
             var rt = img.rectTransform;
             Place(rt, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(0, -20), new Vector2(1240, 820));
@@ -714,7 +714,7 @@ namespace Trainoro
                 Cell(row, C.Role(c.Role).title, halls ? 150 : 170, 17, FontStyle.Normal, Muted);
                 Stars(row, c.Stars);
                 Cell(row, WageText(c.Wage, C.MarketWage(c), c.ContractEndDay), halls ? 140 : 150, 17, FontStyle.Normal, Color.white);
-                Cell(row, halls ? CoachWhere(c) : CoachEffect(c), halls ? 220 : 250, 15, FontStyle.Normal, Muted);
+                Cell(row, halls ? CoachWhere(c) : CoachEffect(c), halls ? 240 : 250, 15, FontStyle.Normal, Muted);
                 Flex(row);
                 int pay = C.CoachSeverance(c);
                 int id = c.Id;
@@ -762,7 +762,7 @@ namespace Trainoro
             var m = C.Settings.morale ?? new CoachMoraleSettings();
             Color mc = c.Morale < m.quit ? Negative : c.Morale < m.low ? Warning : Positive;
             string quit = c.QuitDay >= 0 ? $"  <color=#{Hex(Negative)}>quits day {c.QuitDay}</color>" : "";
-            return $"<color=#FFFFFF>{name}</color>{(c.Lent ? " (lent)" : "")}  ·  morale <color=#{Hex(mc)}>{c.Morale:0}</color>{quit}\n{CoachEffect(c)}";
+            return $"<color=#FFFFFF>{name}</color>{(c.Lent ? " (lent)" : "")}  ·  morale <color=#{Hex(mc)}>{c.Morale:0}</color>{quit}\n{CoachEffect(c, true)}"; // UI-003: 2 lines fit the row
         }
 
         /// <summary>LOC-001 Q3: the halls a coach can be sent to, with the price of moving.</summary>
@@ -790,15 +790,17 @@ namespace Trainoro
                  $"Below {m.low:0} the coach works at {m.lowFactor * 100:0} %; below {m.quit:0} they quit after {m.quitDays} days.");
         }
 
-        string CoachEffect(Coach c)
+        string CoachEffect(Coach c, bool brief = false)
         {
             if (c.Role == CoachRole.Performance)
             {
                 int n = 0;
                 foreach (var p in C.Players) if (p.CoachId == c.Id) n++;
+                if (brief) return $"{n}/{C.Settings.performanceCoach.capacity} players · ×{C.Settings.coachFactorBase + C.Settings.coachFactorPerStar * c.Stars:0.0} speed";
                 return $"Training {n}/{C.Settings.performanceCoach.capacity} players (×{C.Settings.coachFactorBase + C.Settings.coachFactorPerStar * c.Stars:0.0} speed)";
             }
             int members = _sim.MainFacility?.Members ?? 0;
+            if (brief) return $"+{C.CoachingBonus(members):0} happiness · {C.Settings.clubCoach.capacity} members";
             return $"Covers {C.Settings.clubCoach.capacity} members · club bonus +{C.CoachingBonus(members):0} happiness";
         }
 
