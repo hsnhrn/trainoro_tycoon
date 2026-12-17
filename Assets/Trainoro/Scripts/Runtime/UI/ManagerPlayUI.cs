@@ -18,7 +18,9 @@ namespace Trainoro
         GameObject _root, _strokes, _serves, _hit;
         Image _hitBg;
         static readonly Color HitColor = Positive * 0.75f + Color.black * 0.25f, HitIdle = new Color(0.25f, 0.3f, 0.36f, 1f);
-        TMP_Text _score, _read, _feedback, _demo;
+        TMP_Text _score, _read, _feedback, _demo, _games, _banner; // TECH-012: _games, _banner
+        GameObject _bannerBox, _rematch;
+        Image _bannerBg;
         readonly Image[] _strokeBg = new Image[6];
         RectTransform _area, _ring, _target;
         Image _ringImage;
@@ -56,6 +58,7 @@ namespace Trainoro
             Place(top.rectTransform, new Vector2(0f, 1f), new Vector2(0f, 1f), new Vector2(24f, -100f), new Vector2(560f, 0f)); // top left: the hall's goal line and notices are top centre
             VerticalPanel(top, 16, 6);
             _score = Txt("Score", top.transform, 26, TextAnchor.UpperLeft, FontStyle.Bold, Gold);
+            _games = Txt("Games", top.transform, 19, TextAnchor.UpperLeft, FontStyle.Normal, Color.white); // TECH-012
             _read = Txt("Read", top.transform, 28, TextAnchor.UpperLeft, FontStyle.Bold, Color.white);
             _feedback = Txt("Feedback", top.transform, 21, TextAnchor.UpperLeft, FontStyle.Normal, Muted);
             _demo = Txt("Demo", top.transform, 20, TextAnchor.UpperLeft, FontStyle.Italic, Accent);
@@ -92,7 +95,25 @@ namespace Trainoro
             var stop = Btn("Stop", root, PointerInput.TouchMode ? "STOP PLAYING" : "STOP PLAYING (P)", 22, ButtonDark,
                 () => WalkModeController.Instance?.TogglePlay(), out _, Sfx.UiBack);
             Place((RectTransform)stop.transform, new Vector2(0f, 0f), new Vector2(0f, 0f), new Vector2(40f, 40f), new Vector2(320f, 64f)); // the walk stick's corner (unused while playing)
+            // TECH-012: the match's big moments (game point, a game won, the result) and REMATCH.
+            _bannerBg = Panel(Img("Banner", root, PanelBg));
+            Place(_bannerBg.rectTransform, new Vector2(0.5f, 1f), new Vector2(0.5f, 1f), new Vector2(0f, -230f), new Vector2(760f, 84f));
+            _banner = Txt("Text", _bannerBg.transform, 34, TextAnchor.MiddleCenter, FontStyle.Bold, Color.white);
+            Stretch(_banner.rectTransform, 16f);
+            SingleLine(_banner);
+            _bannerBox = _bannerBg.gameObject;
+            var re = Btn("Rematch", root, PointerInput.TouchMode ? "REMATCH" : "REMATCH (R)", 24, Accent,
+                () => ClubLifeDirector.Instance?.MpRematch(), out var reLabel);
+            IconOn(re, reLabel, "new_game", 28);
+            Place((RectTransform)re.transform, new Vector2(0f, 0f), new Vector2(0f, 0f), new Vector2(40f, 120f), new Vector2(320f, 72f));
+            _rematch = re.gameObject;
             _root.SetActive(false);
+        }
+
+        static void Stretch(RectTransform rt, float pad)
+        {
+            rt.anchorMin = Vector2.zero; rt.anchorMax = Vector2.one;
+            rt.offsetMin = new Vector2(pad, 0f); rt.offsetMax = new Vector2(-pad, 0f);
         }
 
         /// <summary>ART-016 icons, in <see cref="ManagerRally.Serves"/> order.</summary>
@@ -178,6 +199,16 @@ namespace Trainoro
             if (!on) { _ring.gameObject.SetActive(false); _target.gameObject.SetActive(false); return; }
 
             _score.text = $"You  {d.MpYou} : {d.MpThem}  {d.MpOpponent}";
+            var m = d.MpMatch; // TECH-012
+            _games.gameObject.SetActive(m != null);
+            if (m != null)
+                _games.text = m.Over ? $"Match over  ·  {m.History}"
+                    : $"Game {m.Game + 1} of {m.GamesToWin * 2 - 1}  ·  games {m.GamesYou}-{m.GamesThem}  ·  {(m.YouServe ? "<color=#FFC940>● your serve</color>" : $"{d.MpOpponent} serves")}";
+            string banner = d.MpBanner;
+            if (_bannerBox.activeSelf != (banner != null)) _bannerBox.SetActive(banner != null);
+            if (banner != null) { _banner.text = banner; _banner.color = d.MpBannerGood ? Gold : Color.white; }
+            bool over = d.MpMatchOver;
+            if (_rematch.activeSelf != over) _rematch.SetActive(over);
             bool choosing = d.MpChoosing, serveChoice = d.MpChooseServe, serving = d.MpServing, serveTurn = d.MpServeTurn;
             _read.text = choosing ? d.MpRead : serveChoice ? "Your serve: pick one" : serving ? "Hit the toss as the ring closes"
                 : serveTurn ? "Get ready: the toss goes up…" : "";
@@ -192,7 +223,7 @@ namespace Trainoro
             bool hitShown = serveTurn && !serveChoice;
             if (_hit.activeSelf != hitShown) _hit.SetActive(hitShown);
             if (hitShown) _hitBg.color = serving ? HitColor : HitIdle;
-            bool strokes = !serveChoice && !serveTurn;
+            bool strokes = !serveChoice && !serveTurn && !over;
             if (_strokes.activeSelf != strokes) _strokes.SetActive(strokes);
             for (int i = 0; i < _strokeBg.Length; i++) _strokeBg[i].color = choosing ? StrokeColor : StrokeIdle;
 
@@ -219,6 +250,7 @@ namespace Trainoro
 
             var kb = Keyboard.current;
             if (kb == null || UIKit.IsTyping()) return;
+            if (over && kb.rKey.wasPressedThisFrame) { d.MpRematch(); return; } // TECH-012
             if (serveChoice)
             {
                 if (kb.digit1Key.wasPressedThisFrame) d.MpPickServe(0);

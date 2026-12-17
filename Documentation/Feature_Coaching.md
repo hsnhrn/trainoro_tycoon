@@ -138,4 +138,13 @@ One check per player per visit. If the pair leaves anyway (hall closes, broken t
 
 PLAY with no game in reach but an empty table nearby: a member comes in from the hall door to the far end and plays you there (a new pair of you + them; you are the pair's member until STOP, as when you take a place). Their serve first, once they are in place. STOP or the end of their visit sends them home. Robot, broken, reserved, match, checked and coached tables are not used.
 
+## Your game as a real match (TECH-012)
+- `TableMatch` (plain C#, `TableMatchTests`): games to 11 with 2 clear points, best of 3; two serves each, one each from 10-10; the other player serves the first point of the next game. The opponent serves first; a rematch starts with the other server.
+- At your table the server of the next point comes from the match (`NextServe`), so the serve buttons appear exactly on your serves.
+- Banners: GAME POINT / MATCH POINT (with the opponent's name when it is theirs), deuce, "Game 1 to you 11-7 · games 1-0", a 4-s break with nobody serving, "Game 2 / the decider", the result. The score panel shows the game, the games score and who serves.
+- End: result banner, the games ("12-10, 0-11, 11-4"), **REMATCH (R)** or STOP PLAYING. A finished match adds `TechniqueSettings.matchHappiness` (1) to the hall's manager boost, won or lost; the opponent reacts. Watchers cheer when you win.
+- Sounds: AUD-008 (game point, game won / lost, match won / lost, cheer).
+- A "show by playing" demonstration is no match (it keeps its 5 shots).
+- Not done: changing ends (players keep their sides).
+
 ## Still to do

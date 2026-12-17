@@ -1,0 +1,81 @@
+namespace Trainoro
+{
+    /// <summary>
+    /// TECH-012: the score of a real table tennis match (ITTF rules): games to 11 with 2 clear points,
+    /// best of <see cref="GamesToWin"/> × 2 − 1, two serves each, every point from 10-10, the first server
+    /// alternates per game. Plain C#, tested in TableMatchTests. "You" is the manager; "them" the opponent.
+    /// </summary>
+    public sealed class TableMatch
+    {
+        public enum Result { Point, GameWon, GameLost, MatchWon, MatchLost }
+
+        public const int PointsToWin = 11;
+        public int GamesToWin { get; }
+        public bool FirstServerYou { get; }
+
+        public int You { get; private set; }
+        public int Them { get; private set; }
+        public int GamesYou { get; private set; }
+        public int GamesThem { get; private set; }
+        public bool Over => GamesYou >= GamesToWin || GamesThem >= GamesToWin;
+        public bool YouWon => GamesYou >= GamesToWin;
+        /// <summary>0-based number of the game being played (or the last one, when over).</summary>
+        public int Game => Over ? GamesYou + GamesThem - 1 : GamesYou + GamesThem;
+        public bool Deciding => GamesYou == GamesToWin - 1 && GamesThem == GamesToWin - 1;
+        /// <summary>The scores of the finished games, "11-7, 9-11".</summary>
+        public string History => _history.ToString();
+
+        readonly System.Text.StringBuilder _history = new System.Text.StringBuilder();
+
+        public TableMatch(bool firstServerYou, int gamesToWin = 2)
+        {
+            FirstServerYou = firstServerYou;
+            GamesToWin = gamesToWin < 1 ? 1 : gamesToWin;
+        }
+
+        /// <summary>Who serves the next point: 2 serves each, then 1 each from 10-10; game 2 starts with the other player.</summary>
+        public bool YouServe
+        {
+            get
+            {
+                int p = You + Them;
+                bool first = p < 2 * (PointsToWin - 1) ? (p / 2) % 2 == 0 : p % 2 == 0;
+                bool gameFirstYou = Game % 2 == 0 ? FirstServerYou : !FirstServerYou;
+                return first ? gameFirstYou : !gameFirstYou;
+            }
+        }
+
+        /// <summary>One side needs one more point to win the game (you: +1, them: −1, nobody: 0).</summary>
+        public int GamePoint
+        {
+            get
+            {
+                if (Over) return 0;
+                if (You >= PointsToWin - 1 && You > Them) return 1;
+                if (Them >= PointsToWin - 1 && Them > You) return -1;
+                return 0;
+            }
+        }
+
+        /// <summary>The game point is also match point.</summary>
+        public bool MatchPoint => GamePoint > 0 ? GamesYou == GamesToWin - 1 : GamePoint < 0 && GamesThem == GamesToWin - 1;
+
+        /// <summary>10-10 or later and level.</summary>
+        public bool Deuce => You >= PointsToWin - 1 && You == Them;
+
+        public Result Point(bool youWon)
+        {
+            if (Over) return YouWon ? Result.MatchWon : Result.MatchLost;
+            if (youWon) You++; else Them++;
+            bool done = (You >= PointsToWin || Them >= PointsToWin) && System.Math.Abs(You - Them) >= 2;
+            if (!done) return Result.Point;
+            if (_history.Length > 0) _history.Append(", ");
+            _history.Append(You).Append('-').Append(Them);
+            bool won = You > Them;
+            if (won) GamesYou++; else GamesThem++;
+            if (Over) return won ? Result.MatchWon : Result.MatchLost; // the last game's score stays on the board
+            You = Them = 0;
+            return won ? Result.GameWon : Result.GameLost;
+        }
+    }
+}

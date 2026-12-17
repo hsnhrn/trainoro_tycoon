@@ -22,6 +22,8 @@ namespace Trainoro
         HitPush, HitLoop, HitSmash, HitBlock, HitChop, BallNet, BallEdge,
         /// <summary>AUD-007: your own game: the stroke's result, the point, the timing ring's tick, members clapping.</summary>
         PlayPerfect, PlayGood, PlayMiss, PlayPointYou, PlayPointThem, PlayRingTick, WatchClap,
+        /// <summary>AUD-008 / TECH-012: your match: game or match point, a game won / lost, the match won / lost, watchers cheering.</summary>
+        MatchGamePoint, MatchGameWon, MatchGameLost, MatchWon, MatchLost, MatchCheer,
     }
 
     /// <summary>

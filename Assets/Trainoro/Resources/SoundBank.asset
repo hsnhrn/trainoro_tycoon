@@ -742,6 +742,85 @@ MonoBehaviour:
     maxVoices: 1
     minInterval: 1
     placeholderVariants: 3
+  - id: 51
+    enabled: 1
+    clips:
+    - {fileID: 8300000, guid: a7a34d72f22e65a07bf8547d9cbc6975, type: 3}
+    volume: 0.7
+    volumeJitter: 0
+    pitchJitter: 0
+    world: 0
+    refDistance: 0
+    rolloff: 0
+    maxVoices: 1
+    minInterval: 0.5
+    placeholderVariants: 1
+  - id: 52
+    enabled: 1
+    clips:
+    - {fileID: 8300000, guid: bac2711dc3bedec61a9ee279e80b7067, type: 3}
+    volume: 0.7
+    volumeJitter: 0
+    pitchJitter: 0
+    world: 0
+    refDistance: 0
+    rolloff: 0
+    maxVoices: 1
+    minInterval: 0.5
+    placeholderVariants: 1
+  - id: 53
+    enabled: 1
+    clips:
+    - {fileID: 8300000, guid: ca2f7e66cd39131a0b22dd43b95dffe7, type: 3}
+    volume: 0.7
+    volumeJitter: 0
+    pitchJitter: 0
+    world: 0
+    refDistance: 0
+    rolloff: 0
+    maxVoices: 1
+    minInterval: 0.5
+    placeholderVariants: 1
+  - id: 54
+    enabled: 1
+    clips:
+    - {fileID: 8300000, guid: 6822fc5467f8b0806aaafb99fa6bd210, type: 3}
+    volume: 0.7
+    volumeJitter: 0
+    pitchJitter: 0
+    world: 0
+    refDistance: 0
+    rolloff: 0
+    maxVoices: 1
+    minInterval: 1
+    placeholderVariants: 1
+  - id: 55
+    enabled: 1
+    clips:
+    - {fileID: 8300000, guid: 198bd1e15640aad10918d2dfbfdd5e6b, type: 3}
+    volume: 0.7
+    volumeJitter: 0
+    pitchJitter: 0
+    world: 0
+    refDistance: 0
+    rolloff: 0
+    maxVoices: 1
+    minInterval: 1
+    placeholderVariants: 1
+  - id: 56
+    enabled: 1
+    clips:
+    - {fileID: 8300000, guid: 5ef74b35f1c9876cd9da4b39e0206da8, type: 3}
+    - {fileID: 8300000, guid: 6ef0d6a70dcf7f8769c6b1e49e1d7e47, type: 3}
+    volume: 0.7
+    volumeJitter: 0
+    pitchJitter: 0
+    world: 0
+    refDistance: 0
+    rolloff: 0
+    maxVoices: 1
+    minInterval: 1
+    placeholderVariants: 2
   music:
   - {fileID: 8300000, guid: 2d92c068a7700b10893793eb221ec862, type: 3}
   - {fileID: 8300000, guid: 89e1921c01a53204fb641f5321435347, type: 3}

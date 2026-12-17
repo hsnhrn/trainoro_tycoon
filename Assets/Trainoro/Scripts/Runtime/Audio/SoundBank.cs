@@ -74,6 +74,12 @@ namespace Trainoro
                 case Sfx.PlayPointThem: return "play_point_them";
                 case Sfx.PlayRingTick: return "play_ring_tick";
                 case Sfx.WatchClap: return "watch_clap_";
+                case Sfx.MatchGamePoint: return "match_game_point"; // AUD-008
+                case Sfx.MatchGameWon: return "match_game_won";
+                case Sfx.MatchGameLost: return "match_game_lost";
+                case Sfx.MatchWon: return "match_won";
+                case Sfx.MatchLost: return "match_lost";
+                case Sfx.MatchCheer: return "match_cheer_";
             }
             return null;
         }
@@ -198,6 +204,13 @@ namespace Trainoro
                 E(Sfx.PlayPointThem, 0.7f, false, 0f, 0f, 1, 0.3f, 1),
                 E(Sfx.PlayRingTick, 0.7f, false, 0f, 0f, 1, 0.1f, 1),
                 E(Sfx.WatchClap, 0.7f, false, 0f, 0f, 1, 1f, 3),
+                // AUD-008: UI-style too; levels in the files.
+                E(Sfx.MatchGamePoint, 0.7f, false, 0f, 0f, 1, 0.5f, 1),
+                E(Sfx.MatchGameWon, 0.7f, false, 0f, 0f, 1, 0.5f, 1),
+                E(Sfx.MatchGameLost, 0.7f, false, 0f, 0f, 1, 0.5f, 1),
+                E(Sfx.MatchWon, 0.7f, false, 0f, 0f, 1, 1f, 1),
+                E(Sfx.MatchLost, 0.7f, false, 0f, 0f, 1, 1f, 1),
+                E(Sfx.MatchCheer, 0.7f, false, 0f, 0f, 1, 1f, 2),
             };
             foreach (var e in list) if (!e.world) { e.volumeJitter = 0f; e.pitchJitter = e.id == Sfx.UiClick ? 0.03f : 0f; }
             list.Find(e => e.id == Sfx.AmbHall).enabled = false; // DR-029: calm music instead of a room tone

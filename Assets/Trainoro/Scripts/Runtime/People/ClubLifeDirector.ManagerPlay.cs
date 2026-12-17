@@ -43,6 +43,22 @@ namespace Trainoro
         public bool ManagerPlaying => _mpTable != null;
         public int MpYou { get; private set; }
         public int MpThem { get; private set; }
+
+        // TECH-012: your game is a real match (to 11, best of 3, 2 serves each); null while showing a fault by playing.
+        TableMatch _mpMatch;
+        float _mpBreakUntil = -1f, _mpBannerUntil = -1f, _mpMatchSfxAt = -1f;
+        Sfx _mpMatchSfx;
+        bool _mpCheer;
+        string _mpBanner;
+        /// <summary>The match being played (null: a demonstration, no match).</summary>
+        public TableMatch MpMatch => _mpMatch;
+        /// <summary>Between games or after the match: nobody serves.</summary>
+        public bool MpPaused => _mpMatch != null && (_mpMatch.Over || Time.time < _mpBreakUntil);
+        public bool MpMatchOver => _mpMatch != null && _mpMatch.Over;
+        /// <summary>"GAME POINT", "Game 1 to you 11-7", "You won the match 2-1!" (null when nothing to announce).</summary>
+        public string MpBanner => _mpBanner != null && (Time.time < _mpBannerUntil || MpMatchOver) ? _mpBanner : null;
+        /// <summary>The banner is good news for you.</summary>
+        public bool MpBannerGood { get; private set; }
         /// <summary>The last stroke's verdict (with the coach's why when it went wrong).</summary>
         public string MpFeedback { get; private set; }
         public bool MpFeedbackGood { get; private set; }
@@ -52,7 +68,7 @@ namespace Trainoro
         public string MpRead => _mpIncoming ? ManagerRally.Read(_mpIncomingShot, TechCat) : null;
         /// <summary>Your serve: pick one (the game waits).</summary>
         public bool MpChooseServe => _mpTable != null && _mpStopAt < 0f && !_mpServeReady && !_mpServing && _mpTable.phase == RallyPhase.None && _mpTable.aServed == _mpIsA
-            && _mpPair.arrivedA && _mpPair.arrivedB; // TECH-011: not while your invited partner walks over
+            && _mpPair.arrivedA && _mpPair.arrivedB && !MpPaused; // TECH-011: not while your invited partner walks over
         /// <summary>The toss is up: hit it on time.</summary>
         public bool MpServing => _mpServing && !_mpPressAt.HasValue;
         /// <summary>KI-104: your serve is on, from picking it until the bat meets the ball (the HIT button stays up).</summary>
@@ -223,7 +239,7 @@ namespace Trainoro
             {
                 if (mIsA) pair.arrivedA = true; else pair.arrivedB = true;
                 StartRallyWhenBoth(pair, t);
-                if (pair == _mpPair) t.aServed = !_mpIsA; // the waiting table reset the serve: they serve first
+                if (pair == _mpPair) t.aServed = _mpMatch != null ? _mpMatch.YouServe == _mpIsA : !_mpIsA; // the waiting table reset the serve
                 if (pair == _mpPair) Feedback($"{m.DisplayName} is ready. They serve first: read the ball, pick a stroke on time.", true);
             });
             JoinGame(t, pair, manager);
@@ -372,6 +388,8 @@ namespace Trainoro
             manager.BeginReady();
             (_mpIsA ? pair.b : pair.a).BeginReady();
             MpYou = MpThem = 0;
+            _mpMatch = new TableMatch(false); // TECH-012: they serve first
+            _mpBreakUntil = _mpBannerUntil = _mpMatchSfxAt = -1f; _mpBanner = null; _mpCheer = false;
             _mpIncoming = _mpServeReady = _mpServing = false;
             _mpChoice = null; _mpPressAt = null; _mpStopAt = -1f;
             _mpDemo = false;
@@ -382,6 +400,7 @@ namespace Trainoro
         {
             var why = StartManagerPlay(manager, manager != null ? manager.transform.position : Vector3.zero, 99f, p);
             if (why != null) return why;
+            _mpMatch = null; // TECH-012: a demonstration is no match
             _mpDemo = true;
             _mpDemoFor = p.Technique;
             _mpDemoPerson = p;
@@ -401,6 +420,7 @@ namespace Trainoro
             var replaced = _mpReplaced;
             _mpTable = null; _mpPair = null; _mpManager = null; _mpReplaced = null;
             _mpIncoming = _mpServeReady = _mpServing = false; _mpDemo = false; _mpStopAt = -1f;
+            _mpMatch = null; _mpBreakUntil = _mpBannerUntil = _mpMatchSfxAt = -1f; _mpBanner = null; // TECH-012
             Time.timeScale = 1f;
             if (t == null) return;
             if (pair != null && replaced == null)
@@ -489,12 +509,24 @@ namespace Trainoro
             { _mpTicked = true; ClubAudio.Ui(Sfx.PlayRingTick); }
             if (_mpClapAt > 0f && Time.time >= _mpClapAt) { _mpClapAt = -1f; ClubAudio.Ui(Sfx.WatchClap); }
             if (_mpThemSfxAt > 0f && Time.time >= _mpThemSfxAt) { _mpThemSfxAt = -1f; ClubAudio.Ui(Sfx.PlayPointThem); }
+            if (_mpMatchSfxAt > 0f && Time.time >= _mpMatchSfxAt) // TECH-012: after the point's own jingle
+            {
+                _mpMatchSfxAt = -1f;
+                ClubAudio.Ui(_mpMatchSfx);
+                if (_mpCheer) { _mpCheer = false; WatchersClap(); _mpClapAt = -1f; ClubAudio.Ui(Sfx.MatchCheer); }
+            }
+            if (_mpBreakUntil > 0f && Time.time >= _mpBreakUntil && _mpMatch != null && !_mpMatch.Over)
+            {
+                _mpBreakUntil = -1f;
+                Banner($"Game {_mpMatch.Game + 1}" + (_mpMatch.Deciding ? ": the decider" : ""), true, 2.5f);
+                t.aServed = _mpMatch.YouServe == _mpIsA;
+            }
             float want = _mpIncoming || _mpServing ? ManagerRally.SlowMotion : 1f;
             if (!Mathf.Approximately(Time.timeScale, want)) Time.timeScale = want;
         }
 
         /// <summary>The game waits at "None" until you have picked your serve (their serve goes ahead).</summary>
-        bool MpReadyToServe(bool aServes) => _mpStopAt < 0f && (aServes != _mpIsA || _mpServeReady);
+        bool MpReadyToServe(bool aServes) => _mpStopAt < 0f && !MpPaused && (aServes != _mpIsA || _mpServeReady);
 
         /// <summary>Serve button: that serve is played next.</summary>
         public void MpPickServe(int i)
@@ -603,14 +635,107 @@ namespace Trainoro
         void MpPoint(in Shot s)
         {
             _mpIncoming = false; _mpServing = false; _mpPressAt = null;
-            if (s.byA == _mpIsA) { MpThem++; _mpThemSfxAt = Time.time + 0.35f; } // after your miss sound, not on top of it
+            bool you = s.byA != _mpIsA;
+            if (!you) { MpThem++; _mpThemSfxAt = Time.time + 0.35f; } // after your miss sound, not on top of it
             else
             {
                 MpYou++;
                 Feedback($"{MpOpponent} missed: your point.", true);
                 ClubAudio.Ui(Sfx.PlayPointYou); // AUD-007
-                if (MpYou % 3 == 0 || TechRng.NextFloat() < 0.2f) WatchersClap();
             }
+            if (_mpMatch == null) { if (you && (MpYou % 3 == 0 || TechRng.NextFloat() < 0.2f)) WatchersClap(); return; }
+            MatchPoint(you);
+        }
+
+        /// <summary>TECH-012: the point counts in the match: game / match point, a game or the match ends.</summary>
+        void MatchPoint(bool you)
+        {
+            var m = _mpMatch;
+            var r = m.Point(you);
+            MpYou = m.You; MpThem = m.Them;
+            float after = you ? 0.6f : 0.95f; // after the point's own jingle
+            var them = _mpIsA ? _mpPair.b : _mpPair.a;
+            switch (r)
+            {
+                case TableMatch.Result.Point:
+                    if (m.GamePoint != 0)
+                    {
+                        bool mine = m.GamePoint > 0;
+                        Banner((m.MatchPoint ? "MATCH POINT" : "GAME POINT") + (mine ? "" : $" {MpOpponent}"), mine, 2.5f);
+                        MatchSfx(Sfx.MatchGamePoint, after);
+                    }
+                    else if (m.Deuce) Banner("Deuce: 2 clear points to win", true, 2.5f);
+                    else if (you && (MpYou % 3 == 0 || TechRng.NextFloat() < 0.2f)) WatchersClap();
+                    break;
+                case TableMatch.Result.GameWon:
+                case TableMatch.Result.GameLost:
+                    {
+                        bool won = r == TableMatch.Result.GameWon;
+                        Banner($"Game {m.Game} to {(won ? "you" : MpOpponent)}  {LastGame(m)}   ·   games {m.GamesYou}-{m.GamesThem}", won, 4f);
+                        MatchSfx(won ? Sfx.MatchGameWon : Sfx.MatchGameLost, after);
+                        _mpBreakUntil = Time.time + 4f;
+                        MpYou = MpThem = 0;
+                        if (them != null) Say(them, won ? "Good game. Next one's mine!" : "Yes! One more?", 3f);
+                        if (won) WatchersClap();
+                        break;
+                    }
+                default:
+                    {
+                        bool won = r == TableMatch.Result.MatchWon;
+                        Banner(won ? $"You won the match {m.GamesYou}-{m.GamesThem}!" : $"{MpOpponent} won the match {m.GamesThem}-{m.GamesYou}", won, 0f);
+                        Feedback($"Games: {m.History}.  REMATCH or STOP PLAYING.", won);
+                        MatchSfx(won ? Sfx.MatchWon : Sfx.MatchLost, after);
+                        _mpCheer = won;
+                        _hall?.State?.AddManagerBoost(Tech.matchHappiness); // a full match with the boss: the hall talks about it
+                        if (them != null)
+                        {
+                            them.ShowMood(SpriteFor(won ? Mood.Neutral : Mood.Happy), 5f);
+                            Say(them, won ? "Well played! Rematch sometime?" : "I beat the boss!", 4f);
+                        }
+                        break;
+                    }
+            }
+        }
+
+        static string LastGame(TableMatch m)
+        {
+            string h = m.History;
+            int i = h.LastIndexOf(", ");
+            return i < 0 ? h : h.Substring(i + 2);
+        }
+
+        void Banner(string text, bool good, float seconds)
+        {
+            _mpBanner = text;
+            MpBannerGood = good;
+            _mpBannerUntil = Time.time + seconds;
+        }
+
+        void MatchSfx(Sfx id, float delay)
+        {
+            _mpMatchSfx = id;
+            _mpMatchSfxAt = Time.time + delay;
+        }
+
+        /// <summary>TECH-012: after the match, play another one at the same table (the other player serves first).</summary>
+        public void MpRematch()
+        {
+            if (!MpMatchOver || _mpTable == null) return;
+            _mpMatch = new TableMatch(!_mpMatch.FirstServerYou);
+            MpYou = MpThem = 0;
+            _mpBanner = null; _mpBreakUntil = -1f;
+            _mpTable.aServed = _mpMatch.YouServe == _mpIsA;
+            Banner("Rematch: game 1", true, 2.5f);
+            Feedback(_mpMatch.YouServe ? "Your serve first." : $"{MpOpponent} serves first.", true);
+            var them = _mpIsA ? _mpPair.b : _mpPair.a;
+            if (them != null) Say(them, "You're on!", 3f);
+        }
+
+        /// <summary>The next point's server: the match decides at your table, otherwise they take turns.</summary>
+        void NextServe(TableSlot t)
+        {
+            if (t == _mpTable && _mpMatch != null) t.aServed = _mpMatch.YouServe == _mpIsA;
+            else t.aServed = !t.aServed;
         }
 
         const float WatchRange = 7f;

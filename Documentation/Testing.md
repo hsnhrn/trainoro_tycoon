@@ -14,6 +14,7 @@ _Last updated: 2026-11-27_
 ## Test log
 | Date | Scope | Type | Result | Evidence / notes |
 |---|---|---|---|---|
+| 2026-12-17 | TECH-012 match + AUD-008 | EditMode + Play Mode (scripted match) | Pass 450/450 | `Captures/tech012_*.png`; serve rotation verified in real points; not heard by ear |
 | 2026-12-17 | UI-003 skin + icons (ART-019) | EditMode + Play Mode screenshots | Pass 445/445 | `Captures/ui003_*.png`; club-window overlap and top-bar label size fixed; not on phone |
 | 2026-11-27 | Hall builder | Compile + console | Pass | No errors/warnings after build |
 | 2026-11-27 | Hall visuals | Screenshots (overview + interior) | Reviewed | Fixed fill-light hotspot |

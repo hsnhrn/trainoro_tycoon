@@ -54,6 +54,13 @@ namespace Trainoro
                     return Notes(new[] { 392f, 330f }, 0.1f);
                 case Sfx.PlayRingTick:
                     return Partials(0.04f, rng, 1f, new[] { 1400f }, new[] { 1f }, new[] { 0.006f }, 0.2f, 0.002f);
+                case Sfx.MatchGamePoint: // AUD-008 files missing
+                    return Notes(new[] { 587f, 784f }, 0.12f);
+                case Sfx.MatchGameWon: case Sfx.MatchWon:
+                    return Notes(new[] { 523f, 659f, 784f, 1046f }, 0.12f);
+                case Sfx.MatchGameLost: case Sfx.MatchLost:
+                    return Notes(new[] { 523f, 440f, 392f }, 0.14f);
+                case Sfx.MatchCheer:
                 case Sfx.WatchClap:
                     return Noise(0.12f, rng, 0.03f, 0.12f, 0.002f);
                 case Sfx.UiGoal:

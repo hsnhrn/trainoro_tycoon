@@ -101,6 +101,7 @@ _Last updated: 2026-11-27 · P0 = MVP-critical · P1 = MVP-nice / vertical slice
 | TECH-009 | Exact hints on the CHECK questions (what you saw, the body area; the fault's picture on the fixes) | M7 | P2 | done 2026-12-16 |
 | TECH-010 | Rally ball flies straight from bat to bat (no zigzag at the bounce, smooth speed) | M7 | P1 | done 2026-12-16 |
 | TECH-011 | Play a member at a free table (walk mode PLAY at an empty table invites a member; PLAY next to a waiting player invites them to the next free table) | M7 | P1 | done 2026-12-17 |
+| TECH-012 | Your game as a real match: to 11 (2 clear), best of 3, 2 serves each (1 each from 10-10), game / match point, break between games, result + REMATCH, hall boost; AUD-008 sounds (Codex) | M7 | P1 | done 2026-12-17 |
 | AUD-007 | Feedback sounds for your own game (Codex): perfect / good / miss, points, ring tick, small applause | M7 | P2 | done 2026-12-17 (integrated, not heard by ear) |
 | DEF-001 | First-person walking mode | post-launch | P2 | deferred |
 | DEF-002 | iOS release (needs Mac/cloud) | M9 | P2 | deferred |

@@ -54,6 +54,8 @@ namespace Trainoro
         [Tooltip("Game days between player questions in a hall (at most one open).")]
         public float questionDays = 3f;
         public float rightAnswerHappiness = 1f, wrongAnswerHappiness = -0.5f;
+        [Tooltip("TECH-012: a finished match against you lifts the hall's happiness (manager boost) by this much, won or lost.")]
+        public float matchHappiness = 1f;
         [Tooltip("A wrong correction makes the fault this much stronger.")]
         public float wrongCorrection = 0.1f;
     }

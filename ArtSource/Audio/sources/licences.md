@@ -220,3 +220,28 @@ The review JSON lists the exact reference files and demo event sources.
 | `review/AUD-007_all.wav` | 12 AUD-007 exports | CC0-1.0 | Sample-exact concatenation in handoff order with 0.5 s gaps |
 | `review/AUD-007_game_demo.wav` | AUD-007 exports, AUD-001 `amb_hall_loop` and `ball_bat`, `ball_table`, `ball_floor` exports, AUD-006 `hit_push`, `hit_loop`, `hit_block`, `ball_net` exports | CC0-1.0 | 20 s mock game with three points |
 | `review/AUD-007_checks.json` | original project work, measured from the listed WAVs | CC0-1.0 | PCM, duration, level, spectrum, pitch, event timings and SHA-256 |
+
+## AUD-008 · Manager match sounds
+
+The five score cues reuse AUD-007's struck mallet synthesizer in C major.
+The two cheers use the original AUD-005 handclap model and newly synthesized
+wordless whistles tuned to G5 and C6. The seven exports contain no recorded audio.
+The review demo uses project-original CC0-1.0 exports, with exact inputs and
+placement listed in `review/AUD-008_checks.json`.
+
+Rebuild with `python3 ArtSource/Audio/scripts/build_match_sounds.py`.
+Requires NumPy, SciPy (through the AUD-005 module) and `/usr/bin/ffmpeg`.
+
+| File (relative to ArtSource/Audio) | Source | Licence | Processing |
+|---|---|---|---|
+| `export/match_game_point.wav` | original synthesis using AUD-007 mallet model | CC0-1.0 | G4, B4, D5 rising dominant arpeggio |
+| `export/match_game_won.wav` | original synthesis using AUD-007 mallet model | CC0-1.0 | Rising four-note C-major mallet phrase |
+| `export/match_game_lost.wav` | original synthesis using AUD-007 mallet model | CC0-1.0 | Damped G4, E4, C4 phrase |
+| `export/match_won.wav` | original synthesis using AUD-007 mallet model | CC0-1.0 | Six-note melody with lower mallet harmony and C-major finish |
+| `export/match_lost.wav` | original synthesis using AUD-007 mallet model | CC0-1.0 | A4, G4, E4, C4 with soft mallet harmony |
+| `export/match_cheer_01.wav` | original synthesis using AUD-005 handclap model and new whistle model | CC0-1.0 | Eight clappers, two pitched whistles, short room reflections |
+| `export/match_cheer_02.wav` | original synthesis using AUD-005 handclap model and new whistle model | CC0-1.0 | Ten clappers, two pitched whistles, short room reflections |
+| `scripts/build_match_sounds.py` | original project work using `audio_common.py`, AUD-007's `build_play_feedback_sounds.py` and AUD-005's `build_room_sounds.py` | CC0-1.0 | Seeded synthesis, mix and QA |
+| `review/AUD-008_all.wav` | seven AUD-008 exports | CC0-1.0 | Sample-exact concatenation with 0.5 s gaps |
+| `review/AUD-008_match_demo.wav` | AUD-008 exports, AUD-001 hall ambience and ball sounds, AUD-006 stroke and net sounds, AUD-007 point sounds | CC0-1.0 | 25 s match sequence and alternate ending |
+| `review/AUD-008_checks.json` | original project work measured from AUD-001, AUD-005, AUD-007 and AUD-008 WAVs | CC0-1.0 | PCM, duration, level, spectrum, pitch, timing and SHA-256 |
