@@ -875,7 +875,7 @@ namespace Trainoro
         /// <summary>A tappable card in the left list.</summary>
         Image Card(string text, bool picked, bool locked, System.Action onClick)
         {
-            var bg = Img("Card", _content, picked ? PickedBg : CardBg);
+            var bg = Skin(Img("Card", _content, picked ? PickedBg : CardBg), "card"); // UI-003
             if (onClick != null)
             {
                 var button = bg.gameObject.AddComponent<Button>();

@@ -807,9 +807,11 @@ namespace Trainoro
             {
                 var c = cat;
                 var t = Btn($"Tab_{label}", tabs.transform, label, 22, ButtonDark, () => SelectTab(c), out _);
+                Skin(t.GetComponent<Image>(), "pill", 0.75f); // UI-003: rounded tabs
                 _tabImages.Add(t.GetComponent<Image>());
             }
             var ready = Btn("Tab_Ready-made rooms", tabs.transform, "Ready-made rooms", 22, ButtonDark, SelectReadyTab, out var readyLbl);
+            Skin(ready.GetComponent<Image>(), "pill", 0.75f);
             IconOn(ready, readyLbl, "template", 26); // UI-003
             _readyTabImage = ready.GetComponent<Image>();
 
@@ -859,7 +861,7 @@ namespace Trainoro
 
         (RoomTemplate, GameObject, CanvasGroup, TMP_Text, TMP_Text, TMP_Text) BuildTemplateCard(Transform parent, RoomTemplate t)
         {
-            var bg = Img($"Card_template.{t.id}", parent, CardBg);
+            var bg = Skin(Img($"Card_template.{t.id}", parent, CardBg), "card"); // UI-003
             var go = bg.gameObject;
             var button = go.AddComponent<Button>();
             button.targetGraphic = bg;
@@ -893,7 +895,7 @@ namespace Trainoro
         void BuildCard(Transform parent, Card card)
         {
             var d = card.looks[0];
-            var bg = Img($"Card_{d.id}", parent, CardBg);
+            var bg = Skin(Img($"Card_{d.id}", parent, CardBg), "card"); // UI-003
             var go = bg.gameObject;
             var button = go.AddComponent<Button>();
             button.targetGraphic = bg;

@@ -431,10 +431,13 @@ namespace Trainoro
             _cardTraining.gameObject.AddComponent<LayoutElement>().flexibleWidth = 1;
 
             _cardFix = Btn("Fix", rt, "Fix", 17, ButtonBlue, OnCardFix, out _cardFixLabel);
+            _cardFixIcon = IconOn(_cardFix, _cardFixLabel, "hall", 24); // UI-003: the icon of the screen it opens
             var le = _cardFix.gameObject.AddComponent<LayoutElement>();
             le.preferredWidth = le.minWidth = 150; le.preferredHeight = 56;
             // TECH-005: this person has a question for you.
-            _cardAsk = Btn("Answer", rt, "ANSWER ?", 18, Orange, OnCardAnswer, out _).gameObject;
+            var ask = Btn("Answer", rt, "ANSWER", 18, Orange, OnCardAnswer, out var askLabel);
+            IconOn(ask, askLabel, "question", 26); // UI-003
+            _cardAsk = ask.gameObject;
             var la = _cardAsk.AddComponent<LayoutElement>();
             la.preferredWidth = la.minWidth = 150; la.preferredHeight = 56;
             _cardAsk.SetActive(false);
@@ -485,6 +488,7 @@ namespace Trainoro
             _cardFixKind = r.fix;
             _cardFix.gameObject.SetActive(r.fix != MoodFix.None);
             _cardFixLabel.text = FixLabel(r.fix);
+            if (_cardFixIcon != null) _cardFixIcon.sprite = Icon(FixIcon(r.fix)) ?? _cardFixIcon.sprite;
         }
 
         string EffectText(MoodReason r)
@@ -510,6 +514,19 @@ namespace Trainoro
                 case MoodRole.ClubCoach: return "Club coach";
                 case MoodRole.PerformanceCoach: return "Performance coach";
                 default: return "Member";
+            }
+        }
+
+        Image _cardFixIcon;
+
+        static string FixIcon(MoodFix fix)
+        {
+            switch (fix)
+            {
+                case MoodFix.Shop: return "shop";
+                case MoodFix.EditHall: return "edit";
+                case MoodFix.Club: return "club";
+                default: return "hall";
             }
         }
 
@@ -648,8 +665,10 @@ namespace Trainoro
             for (int i = 0; i < TabNames.Length; i++)
             {
                 var t = (Tab)i;
-                var b = Btn($"Tab_{TabNames[i]}", header.transform, TabNames[i], 18, ButtonDark, () => { _tab = t; _clubPage = -1; _localityPage = null; _confirmLeave = null; _movingCoach = -1; _dirty = true; }, out _);
-                Size(b.gameObject, 100, 48); // 9 tabs (SYS-004 / DR-035 / LOC-001)
+                var b = Btn($"Tab_{TabNames[i]}", header.transform, TabNames[i], 18, ButtonDark, () => { _tab = t; _clubPage = -1; _localityPage = null; _confirmLeave = null; _movingCoach = -1; _dirty = true; }, out var tabLabel);
+                Skin(b.GetComponent<Image>(), "pill"); // UI-003: rounded tabs
+                // 9 tabs (SYS-004 / DR-035 / LOC-001): each as wide as its label (UI-003: "Reputation" was shrunk in a 100-px tab).
+                Size(b.gameObject, Mathf.Clamp(tabLabel.GetPreferredValues(TabNames[i]).x + 30f, 78f, 130f), 48);
                 _tabImages[i] = b.GetComponent<Image>();
             }
             NewRect("Spacer", header.transform).gameObject.AddComponent<LayoutElement>().flexibleWidth = 1;

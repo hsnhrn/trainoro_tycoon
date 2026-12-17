@@ -68,6 +68,7 @@ namespace Trainoro
         Button _upgradeBtn;
         Image[] _speedImages;
         float _toastUntil;
+        Image _toastBg; // UI-003: the toast frame behind the message
         GameObject _settings;
         Image[] _soundImages, _musicImages;
         Image[] _qualityImages, _fpsImages;
@@ -166,7 +167,8 @@ namespace Trainoro
             {
                 float a = Mathf.Clamp01(_toastUntil - Time.unscaledTime);
                 var c = _toast.color; c.a = a; _toast.color = c;
-                if (a <= 0f) _toast.enabled = false;
+                var bc = _toastBg.color; bc.a = 0.92f * a; _toastBg.color = bc;
+                if (a <= 0f) { _toast.enabled = false; _toastBg.enabled = false; }
             }
 
             HandleInput();
@@ -299,6 +301,11 @@ namespace Trainoro
             if (_toast == null) return;
             _toast.text = message;
             _toast.enabled = true;
+            // UI-003: the frame fits the message (1–2 lines, at most 1400 wide).
+            float w = Mathf.Clamp(_toast.GetPreferredValues(message).x + 48f, 280f, 1400f);
+            float h = _toast.GetPreferredValues(message, w - 48f, 0f).y + 22f;
+            _toastBg.rectTransform.sizeDelta = new Vector2(w, Mathf.Max(60f, h));
+            _toastBg.enabled = true;
             _toastUntil = Time.unscaledTime + 3.5f;
         }
 
@@ -498,9 +505,16 @@ namespace Trainoro
             BuildZoomButtons(root);
             BuildSettings(root);
 
-            _toast = Txt("Toast", root, 26, TextAnchor.MiddleCenter, FontStyle.Bold, Color.white);
-            Place(_toast.rectTransform, new Vector2(0.5f, 1f), new Vector2(0.5f, 1f), new Vector2(0, -250), new Vector2(1000, 40)); // below the goal widget and the alert bar
-            _toast.gameObject.AddComponent<Outline>().effectColor = new Color(0, 0, 0, 0.8f);
+            // UI-003: toasts on their own canvas, above the club / shop windows (they were hidden behind them).
+            var toastRoot = SafeRoot(CreateCanvas("ToastCanvas", transform, 45));
+            _toastBg = Skin(Img("ToastBg", toastRoot, new Color(0.08f, 0.11f, 0.17f, 0.92f)), "toast"); // UI-003
+            _toastBg.raycastTarget = false;
+            Place(_toastBg.rectTransform, new Vector2(0.5f, 1f), new Vector2(0.5f, 1f), new Vector2(0, -240), new Vector2(1000, 60)); // below the goal widget and the alert bar
+            _toastBg.enabled = false;
+            _toast = Txt("Toast", _toastBg.transform, 24, TextAnchor.MiddleCenter, FontStyle.Bold, Color.white);
+            var trt = _toast.rectTransform;
+            trt.anchorMin = Vector2.zero; trt.anchorMax = Vector2.one; trt.offsetMin = new Vector2(24, 0); trt.offsetMax = new Vector2(-24, 0);
+            _toast.raycastTarget = false;
             _toast.enabled = false;
         }
 
