@@ -133,5 +133,9 @@ One check per player per visit. If the pair leaves anyway (hall closes, broken t
 - **Show by playing:** in a CHECK's fix question, SHOW BY PLAYING (P): 3 good shots of 5 lower the fault by `fixedReduce` ("shown by you").
 - The opponent's replies come from the session planner (reply table, their level and faults); your balls never miss at random.
 
+## Playing a member at a free table (TECH-011)
+**Inviting a waiting member:** PLAY within 2.2 m of a member waiting for a table (bench, standing spot, or at their table while the partner is changing) shows "PLAY with <name>". Their partner goes home; the next free table is theirs and yours (`FreeTable()` gives nobody else one meanwhile); they walk to its far end and the game starts when you are within 3.5 m of it. PLAY again cancels (they go home); 4 min without a table also cancels.
+
+PLAY with no game in reach but an empty table nearby: a member comes in from the hall door to the far end and plays you there (a new pair of you + them; you are the pair's member until STOP, as when you take a place). Their serve first, once they are in place. STOP or the end of their visit sends them home. Robot, broken, reserved, match, checked and coached tables are not used.
+
 ## Still to do
-- Play a member at a free table (deferred).

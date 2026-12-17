@@ -79,6 +79,7 @@ namespace Trainoro
         Image _walkIcon, _runImage, _stickBase, _stickKnob;
         GameObject _runButton, _talkButton, _fixButton, _coachButton, _callButton, _checkButton;
         GameObject _playButton; TMP_Text _playLabel; // TECH-006
+        int _playLabelKey = -1; Person _playLabelWho; bool _playLabelTouch; // TECH-011b
         TMP_Text _talkLabel, _fixLabel, _coachLabel, _callLabel, _checkLabel;
         Person _talkShown;
         TMP_Text _walkHint;
@@ -701,7 +702,20 @@ namespace Trainoro
             bool playing = on && _walk.Playing;
             bool playOn = on && !playing && busy == WalkModeController.Job.None && !CoachingUI.IsOpen && _walk.CanPlay;
             if (_playButton != null && _playButton.activeSelf != playOn) _playButton.SetActive(playOn);
-            if (playOn) _playLabel.text = touch ? "PLAY here" : "PLAY (P) here";
+            if (playOn)
+            {
+                // TECH-011b: "PLAY with Noah" next to a waiting member; while your invite waits: what's next + cancel.
+                var d = ClubLifeDirector.Instance;
+                var man = _walk.Manager;
+                var who = d == null || man == null ? null : d.MpInvitePending ? d.MpInvitee : d.PlayInviteeNear(man.transform.position);
+                int key = d == null ? 0 : d.MpInvitePending ? (d.MpInviteHasTable ? 3 : 2) : who != null ? 1 : 0;
+                if (key != _playLabelKey || who != _playLabelWho || touch != _playLabelTouch) // rebuilt only when it changes
+                {
+                    _playLabelKey = key; _playLabelWho = who; _playLabelTouch = touch;
+                    string p = touch ? "PLAY" : "PLAY (P)";
+                    _playLabel.text = key >= 2 ? d.MpInviteStatus + "  ·  CANCEL" : key == 1 ? $"{p} with {who.DisplayName}" : $"{p} here";
+                }
+            }
             if (playing && _walkHint != null && _walkHint.text.Length > 0) _walkHint.text = ""; // the keys hint would cover the stroke buttons
             if (playing) on = false;
             var target = on && busy == WalkModeController.Job.None ? _walk.TalkTarget : null;

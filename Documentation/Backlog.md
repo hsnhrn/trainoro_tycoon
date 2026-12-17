@@ -100,5 +100,6 @@ _Last updated: 2026-11-27 · P0 = MVP-critical · P1 = MVP-nice / vertical slice
 | AUD-006 | Codex: stroke sounds (push, loop, smash, block, chop, net, edge); then Claude plays them per stroke | M7 | P2 | done 2026-12-16 (integrated; not checked by ear) |
 | TECH-009 | Exact hints on the CHECK questions (what you saw, the body area; the fault's picture on the fixes) | M7 | P2 | done 2026-12-16 |
 | TECH-010 | Rally ball flies straight from bat to bat (no zigzag at the bounce, smooth speed) | M7 | P1 | done 2026-12-16 |
+| TECH-011 | Play a member at a free table (walk mode PLAY at an empty table invites a member; PLAY next to a waiting player invites them to the next free table) | M7 | P1 | done 2026-12-17 |
 | DEF-001 | First-person walking mode | post-launch | P2 | deferred |
 | DEF-002 | iOS release (needs Mac/cloud) | M9 | P2 | deferred |

@@ -50,7 +50,8 @@ namespace Trainoro
         /// <summary>What you read off the coming ball.</summary>
         public string MpRead => _mpIncoming ? ManagerRally.Read(_mpIncomingShot, TechCat) : null;
         /// <summary>Your serve: pick one (the game waits).</summary>
-        public bool MpChooseServe => _mpTable != null && _mpStopAt < 0f && !_mpServeReady && !_mpServing && _mpTable.phase == RallyPhase.None && _mpTable.aServed == _mpIsA;
+        public bool MpChooseServe => _mpTable != null && _mpStopAt < 0f && !_mpServeReady && !_mpServing && _mpTable.phase == RallyPhase.None && _mpTable.aServed == _mpIsA
+            && _mpPair.arrivedA && _mpPair.arrivedB; // TECH-011: not while your invited partner walks over
         /// <summary>The toss is up: hit it on time.</summary>
         public bool MpServing => _mpServing && !_mpPressAt.HasValue;
         /// <summary>KI-104: your serve is on, from picking it until the bat meets the ball (the HIT button stays up).</summary>
@@ -85,8 +86,32 @@ namespace Trainoro
             return best;
         }
 
-        /// <summary>A table the manager could play at nearby (for the PLAY button).</summary>
-        public bool CanPlayNear(Vector3 from, float range) => !ManagerPlaying && TechCat != null && NearestPlayableTable(from, range) != null;
+        /// <summary>TECH-011: an empty table where a member could come over to play you.</summary>
+        bool FreeForYou(TableSlot t) =>
+            t.pair == null && t.reachable && !t.outOfOrder && !t.robot && t != _matchSlot && t != _checkTable && t.coaching == null
+            && !Reserved(t) && !MatchTableBusy(t.item);
+
+        TableSlot NearestFreeTable(Vector3 from, float range)
+        {
+            TableSlot best = null;
+            float bestD = range * range;
+            foreach (var t in _tables.Values)
+            {
+                if (!FreeForYou(t)) continue;
+                var d = t.centre - from; d.y = 0f;
+                if (d.sqrMagnitude < bestD) { bestD = d.sqrMagnitude; best = t; }
+            }
+            return best;
+        }
+
+        /// <summary>A table the manager could play at nearby (for the PLAY button): a game to join, or (TECH-011) a free
+        /// table to invite a member to.</summary>
+        public bool CanPlayNear(Vector3 from, float range) => !ManagerPlaying && TechCat != null
+            && (_mpInvite != null || NearestWaiting(from, InviteReach) != null
+                || NearestPlayableTable(from, range) != null || NearestFreeTable(from, range) != null);
+
+        /// <summary>The waiting member PLAY would invite from here (null: PLAY joins a game or uses a free table).</summary>
+        public Person PlayInviteeNear(Vector3 from) => _mpInvite != null ? null : NearestWaiting(from, InviteReach);
 
         /// <summary>
         /// PLAY: takes the nearer player's place at the nearest table (or <paramref name="replace"/>'s). Null when it
@@ -96,9 +121,16 @@ namespace Trainoro
         {
             if (ManagerPlaying) return "You're already playing.";
             if (manager == null || !manager.PlayerDriven || !manager.HasStrokes) return "You can't play here.";
+            if (replace == null && _mpInvite == null)
+            {
+                var w = NearestWaiting(from, InviteReach); // TECH-011b: standing next to a waiting member
+                if (w != null) return InviteWaiting(manager, w);
+            }
+            if (_mpInvite != null) return "You already invited someone.";
             TableSlot t = null;
             if (replace != null) { foreach (var s in _tables.Values) if (s.pair != null && (s.pair.a == replace || s.pair.b == replace)) t = s; }
             else t = NearestPlayableTable(from, range);
+            if (t == null && replace == null) return InviteToPlay(manager, from, range);
             if (t == null || !Playable(t)) return "No game near you to join.";
             if (!EnsureSession(t)) return "No game near you to join.";
             var pair = t.pair;
@@ -127,6 +159,208 @@ namespace Trainoro
             manager.Owner = pair; // one of the pair now (a pair whose member isn't theirs is sent home, KI-052)
             if (_mpIsA) pair.a = manager; else pair.b = manager;
             if (pair.playUntil > 0f && pair.playUntil < Time.time + 10f) pair.playUntil = Time.time + 10f;
+            JoinGame(t, pair, manager);
+            Feedback($"You took {_mpReplaced.DisplayName}'s place. {MpOpponent} serves first: read the ball, pick a stroke on time.", true);
+            return null;
+        }
+
+        /// <summary>
+        /// TECH-011: PLAY at an empty table. A member comes over from the hall door for a game with you; you wait at the
+        /// nearer end, and the first point starts once they are in place. STOP ends the game and they go home.
+        /// </summary>
+        string InviteToPlay(Person manager, Vector3 from, float range)
+        {
+            var t = NearestFreeTable(from, range);
+            if (t == null) return "No game or free table near you.";
+            var m = FreePerson();
+            if (m == null) return "Nobody is free for a game right now.";
+            m.Spawn(_insideDoor, false, memberShirt);
+            Name(m);
+            _mpIsA = (t.spotA - from).sqrMagnitude <= (t.spotB - from).sqrMagnitude;
+            var pair = _mpIsA ? new Pair { a = manager, b = m, since = Time.time } : new Pair { a = m, b = manager, since = Time.time };
+            m.Owner = pair;
+            _mpManagerOwner = manager.Owner;
+            manager.Owner = pair;
+            _pairs.Add(pair);
+            pair.table = t;
+            t.pair = pair;
+            pair.robotDrill = false;
+            t.rallyT = 0f; t.towardsB = true;
+            pair.arrivedA = _mpIsA; pair.arrivedB = !_mpIsA; // you are there; they walk over
+            return PlayInvited(t, pair, m, manager, false);
+        }
+
+        /// <summary>
+        /// TECH-011: your game with an invited member at <paramref name="t"/> (you are already one of the pair and in it
+        /// on your side). You take your end; they walk to theirs unless <paramref name="theyAreThere"/>.
+        /// </summary>
+        string PlayInvited(TableSlot t, Pair pair, Person m, Person manager, bool theyAreThere)
+        {
+            _mpTable = t; _mpPair = pair; _mpManager = manager;
+            _mpReplaced = null; _mpReplacedPart = null;
+            var spot = _mpIsA ? t.spotA : t.spotB;
+            var theirs = _mpIsA ? t.spotB : t.spotA;
+            var along = theirs - spot; along.y = 0f; along.Normalize();
+            manager.ArriveAt(spot);
+            manager.SetBatVisible(true);
+            manager.transform.rotation = Quaternion.LookRotation(along, Vector3.up);
+            manager.PlayFacing(t.centre);
+            _mpPart = new TechniqueParticipant { name = "You", level = SkillLevel.Advanced };
+            _mpPart.serves.AddRange(ManagerRally.Serves);
+            manager.Technique = _mpPart; // the session's participant for you
+            manager.ShowFault(FaultLook.None, 0f);
+            if (!EnsureSession(t)) { StopManagerPlay(); return "You can't play here."; }
+            bool mIsA = !_mpIsA;
+            if (theyAreThere)
+            {
+                JoinGame(t, pair, manager);
+                StartRallyWhenBoth(pair, t);
+                Feedback($"{m.DisplayName} is ready. They serve first: read the ball, pick a stroke on time.", true);
+                return null;
+            }
+            m.WalkTo(theirs, _ =>
+            {
+                if (mIsA) pair.arrivedA = true; else pair.arrivedB = true;
+                StartRallyWhenBoth(pair, t);
+                if (pair == _mpPair) t.aServed = !_mpIsA; // the waiting table reset the serve: they serve first
+                if (pair == _mpPair) Feedback($"{m.DisplayName} is ready. They serve first: read the ball, pick a stroke on time.", true);
+            });
+            JoinGame(t, pair, manager);
+            Feedback($"{m.DisplayName} comes over for a game with you. Wait at the table.", true);
+            return null;
+        }
+
+        // ---------------------------------------------------------------- Inviting a waiting member (TECH-011b)
+
+        Pair _mpInvite;          // you + them, before the game: no table yet, or they are walking to it
+        Person _mpInvitee, _mpInviter;
+        bool _mpInviteMIsA;
+        float _mpInviteSince;
+        const float InviteReach = 2.2f, InviteMeet = 3.5f, InviteGiveUp = 240f;
+
+        /// <summary>You invited a waiting member and the game hasn't started yet.</summary>
+        public bool MpInvitePending => _mpInvite != null;
+        /// <summary>The invite has a table: meet them there.</summary>
+        public bool MpInviteHasTable => _mpInvite != null && _mpInvite.table != null;
+        public Person MpInvitee => _mpInvitee;
+        /// <summary>"Noah waits with you for the next free table" / "Meet Noah at the free table".</summary>
+        public string MpInviteStatus => _mpInvite == null ? null
+            : _mpInvite.table == null ? $"{_mpInvitee.DisplayName} waits with you for the next free table"
+            : $"Meet {_mpInvitee.DisplayName} at the free table";
+
+        /// <summary>A pair on a bench / standing spot waiting for a table, or one of them standing at their table while
+        /// the partner is still on the way (changing).</summary>
+        bool WaitingForTable(Pair pr) =>
+            !pr.leaving && !pr.squad && !pr.turnedAway && pr.coach == null && !pr.coachDue && pr != _mpInvite
+            && (pr.table == null ? pr.seats.Count > 0 || pr.standing.Count > 0
+                : pr.table != _matchSlot && !pr.robotDrill && pr.playUntil < 0f && pr.arrivedA != pr.arrivedB);
+
+        bool Invitable(Person p) => p != null && p.Current != Person.State.Pooled && p.HasStrokes && !p.OnErrand && !p.PlayerDriven;
+
+        /// <summary>The nearest member within <paramref name="range"/> who is sitting or standing, waiting for a table.</summary>
+        Person NearestWaiting(Vector3 from, float range)
+        {
+            Person best = null;
+            float bestD = range * range;
+            foreach (var pr in _pairs)
+            {
+                if (!WaitingForTable(pr)) continue;
+                for (int i = 0; i < 2; i++)
+                {
+                    var p = i == 0 ? pr.a : pr.b;
+                    if (!Invitable(p) || pr.table != null && !(i == 0 ? pr.arrivedA : pr.arrivedB)) continue; // at a table: the one there
+                    var d = p.transform.position - from; d.y = 0f;
+                    if (d.sqrMagnitude < bestD) { bestD = d.sqrMagnitude; best = p; }
+                }
+            }
+            return best;
+        }
+
+        /// <summary>
+        /// PLAY next to a waiting member: they play you at the next free table (before the other waiting pairs; their
+        /// partner goes home, which frees their table if they were waiting at one). They keep their place until a table is free, then go to its far end; the game starts when
+        /// you come to the table.
+        /// </summary>
+        string InviteWaiting(Person manager, Person m)
+        {
+            Pair old = null;
+            foreach (var pr in _pairs) if (WaitingForTable(pr) && (pr.a == m || pr.b == m)) old = pr;
+            if (old == null) return "They are not waiting any more.";
+            var inv = new Pair { a = m, b = manager, since = Time.time };
+            int i = old.a == m ? 0 : 1;
+            if (old.seats.Count > i) { var s = old.seats[i]; old.seats.RemoveAt(i); s.taken = inv; inv.seats.Add(s); }
+            else if (old.standing.Count > i) { var s = old.standing[i]; old.standing.RemoveAt(i); s.taken = inv; inv.standing.Add(s); }
+            m.Owner = inv; // out of their pair: the partner goes home (KI-052 rule), they stay where they are
+            SendHome(old);
+            _mpInvite = inv; _mpInvitee = m; _mpInviter = manager; _mpInviteSince = Time.time;
+            Say(m, "A game with you? Sure!", 3f);
+            UpdateInvite();
+            return null;
+        }
+
+        /// <summary>PLAY again (or walking off) before the game starts: they go home.</summary>
+        public void CancelInvite()
+        {
+            var inv = _mpInvite; var m = _mpInvitee;
+            _mpInvite = null; _mpInvitee = null; _mpInviter = null;
+            if (inv == null) return;
+            ReleaseSeats(inv); ReleaseStanding(inv);
+            if (inv.table != null && inv.table.pair == inv) inv.table.pair = null;
+            inv.table = null; inv.leaving = true;
+            if (m == null || Gone(m, inv)) return;
+            m.StandUp();
+            TryChangingStop(m, arriving: false);
+            m.WalkTo(_entrance, q => q.Despawn(), leaving: true);
+        }
+
+        /// <summary>Each frame while an invite is pending: find them a table, then start once you are at it.</summary>
+        void UpdateInvite()
+        {
+            var inv = _mpInvite;
+            if (inv == null) return;
+            var m = _mpInvitee; var man = _mpInviter;
+            var walk = WalkModeController.Instance;
+            if (Gone(m, inv) || man == null || !man.PlayerDriven || walk == null || !walk.Active || ManagerPlaying
+                || Time.time - _mpInviteSince > InviteGiveUp)
+            { CancelInvite(); return; }
+            var t = inv.table;
+            if (t == null)
+            {
+                t = NearestFreeTable(man.transform.position, 1000f);
+                if (t == null) return; // FreeTable() gives nobody else a table meanwhile
+                ReleaseSeats(inv); ReleaseStanding(inv);
+                inv.table = t; t.pair = inv;
+                inv.robotDrill = false; inv.arrivedA = inv.arrivedB = false; inv.playUntil = -1f;
+                t.rallyT = 0f; t.towardsB = true;
+                // They take the end away from you.
+                bool mIsA = (t.spotA - man.transform.position).sqrMagnitude > (t.spotB - man.transform.position).sqrMagnitude;
+                _mpInviteMIsA = mIsA;
+                var centre = t.centre;
+                m.StandUp();
+                m.WalkTo(mIsA ? t.spotA : t.spotB, q => { if (mIsA) inv.arrivedA = true; else inv.arrivedB = true; q.StandFacing(centre); });
+                Say(m, "A table is free: come on!", 3f);
+                return;
+            }
+            if (t.pair != inv || t.outOfOrder) { CancelInvite(); return; }
+            bool there = _mpInviteMIsA ? inv.arrivedA : inv.arrivedB;
+            var d = t.centre - man.transform.position; d.y = 0f;
+            if (!there || d.sqrMagnitude > InviteMeet * InviteMeet) return;
+            // You are both at the table: the game starts.
+            bool theirA = _mpInviteMIsA;
+            _mpInvite = null; _mpInvitee = null; _mpInviter = null;
+            if (theirA) { inv.a = m; inv.b = man; } else { inv.a = man; inv.b = m; }
+            _mpIsA = !theirA;
+            _mpManagerOwner = man.Owner;
+            man.Owner = inv;
+            inv.since = Time.time;
+            if (_mpIsA) inv.arrivedA = true; else inv.arrivedB = true;
+            _pairs.Add(inv);
+            if (PlayInvited(t, inv, m, man, true) == null) walk.PlayStarted();
+        }
+
+        /// <summary>Your game at the table: a match only, your choice and timing decide, they serve first.</summary>
+        void JoinGame(TableSlot t, Pair pair, Person manager)
+        {
             if (_mpIsA) t.planner.A = _mpPart; else t.planner.B = _mpPart;
             t.planner.Flawless = _mpPart; // no random misses of yours: your choice and timing decide (MpHit)
             t.plannedA = pair.a; t.plannedB = pair.b;
@@ -140,8 +374,6 @@ namespace Trainoro
             _mpIncoming = _mpServeReady = _mpServing = false;
             _mpChoice = null; _mpPressAt = null; _mpStopAt = -1f;
             _mpDemo = false;
-            Feedback($"You took {_mpReplaced.DisplayName}'s place. {MpOpponent} serves first: read the ball, pick a stroke on time.", true);
-            return null;
         }
 
         /// <summary>"Show by playing": you take <paramref name="p"/>'s place; 3 good shots of 5 lower their fault.</summary>
@@ -170,7 +402,16 @@ namespace Trainoro
             _mpIncoming = _mpServeReady = _mpServing = false; _mpDemo = false; _mpStopAt = -1f;
             Time.timeScale = 1f;
             if (t == null) return;
-            if (pair != null)
+            if (pair != null && replaced == null)
+            {
+                // TECH-011: your invited game ends; they go home (you are not one of the pair any more).
+                if (t.planner != null) t.planner.Flawless = null;
+                if (t.plan == GameOnly) { t.plan = _mpOldPlan; t.block = -1; }
+                t.phase = RallyPhase.None;
+                if (manager != null && manager.Owner == pair) manager.Owner = _mpManagerOwner;
+                if (!pair.leaving) SendHome(pair);
+            }
+            else if (pair != null)
             {
                 bool wasA = pair.a == manager;
                 if (pair.a == manager) pair.a = replaced;
@@ -223,6 +464,7 @@ namespace Trainoro
 
         void UpdateManagerPlay()
         {
+            UpdateInvite(); // TECH-011b
             if (_mpTable == null) return;
             var walk = WalkModeController.Instance;
             var t = _mpTable;

@@ -958,6 +958,7 @@ namespace Trainoro
 
         TableSlot FreeTable()
         {
+            if (_mpInvite != null && _mpInvite.table == null) return null; // TECH-011b: the next free table is yours
             TableSlot best = null;
             foreach (var t in _tables.Values)
                 if (t.pair == null && t.reachable && !t.outOfOrder && !Reserved(t) && (best == null || Random.value < 0.5f)) best = t;
@@ -1468,6 +1469,7 @@ namespace Trainoro
                 if (off == t.outOfOrder) continue;
                 t.outOfOrder = off;
                 if (!off || t.pair == null || t.pair.leaving) continue;
+                if (t.pair == _mpInvite) continue; // TECH-011b: your invite is called off (UpdateInvite)
                 var pair = t.pair;
                 var other = pair.coach == null && !pair.squad ? FreeTable() : null;
                 if (other == null) { SendHome(pair); continue; }
@@ -1485,6 +1487,7 @@ namespace Trainoro
         {
             if (pair.leaving) return;
             EndManagerPlay(pair); // TECH-006: you hand the place back first
+            if (pair.leaving) return; // TECH-011: your invited game ended, which already sent them home
             EndCoaching(pair); // TECH-003: the coach may be standing in for a player
             EndCheck(pair); // TECH-005: a check of this pair ends with them
             pair.leaving = true;

@@ -269,11 +269,16 @@ namespace Trainoro
             var director = ClubLifeDirector.Instance;
             if (!Active || director == null || _manager == null) return;
             if (director.ManagerPlaying) { director.StopManagerPlay(); Message?.Invoke("You handed the bat back."); return; }
+            if (director.MpInvitePending) { director.CancelInvite(); Message?.Invoke("You called the game off."); return; } // TECH-011b
             if (Busy != Job.None || CoachingUI.IsOpen) return;
             var why = director.StartManagerPlay(_manager, _manager.transform.position, coachRange);
             if (why != null) { Message?.Invoke(why); return; }
+            if (director.MpInvitePending) { Message?.Invoke(director.MpInviteStatus + "."); return; } // TECH-011b: not yet at a table
             FaceTable();
         }
+
+        /// <summary>TECH-011b: the game with the member you invited starts (you came to their table).</summary>
+        public void PlayStarted() => FaceTable();
 
         /// <summary>TECH-006: "show by playing": take <paramref name="p"/>'s place to show them the fix.</summary>
         public string ShowByPlaying(Person p, FaultId fault)
