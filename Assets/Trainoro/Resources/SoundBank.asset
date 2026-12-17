@@ -646,6 +646,102 @@ MonoBehaviour:
     maxVoices: 2
     minInterval: 0.1
     placeholderVariants: 2
+  - id: 44
+    enabled: 1
+    clips:
+    - {fileID: 8300000, guid: 8a50ca49ed9a50c61bf6a2de60bd834b, type: 3}
+    - {fileID: 8300000, guid: c690d4042e317410c95a8afb449ba3dc, type: 3}
+    volume: 0.7
+    volumeJitter: 0
+    pitchJitter: 0
+    world: 0
+    refDistance: 0
+    rolloff: 0
+    maxVoices: 1
+    minInterval: 0.1
+    placeholderVariants: 2
+  - id: 45
+    enabled: 1
+    clips:
+    - {fileID: 8300000, guid: 3dc70b5da333b3e809c9f479af0037af, type: 3}
+    - {fileID: 8300000, guid: 38da37ca4d9f68bf8a552c01a93f4d27, type: 3}
+    volume: 0.7
+    volumeJitter: 0
+    pitchJitter: 0
+    world: 0
+    refDistance: 0
+    rolloff: 0
+    maxVoices: 1
+    minInterval: 0.1
+    placeholderVariants: 2
+  - id: 46
+    enabled: 1
+    clips:
+    - {fileID: 8300000, guid: 6f75af3440e4e7f8695231d8d4f5e885, type: 3}
+    - {fileID: 8300000, guid: d46fa59cc0f8924ba853400a0326a5a8, type: 3}
+    volume: 0.7
+    volumeJitter: 0
+    pitchJitter: 0
+    world: 0
+    refDistance: 0
+    rolloff: 0
+    maxVoices: 1
+    minInterval: 0.1
+    placeholderVariants: 2
+  - id: 47
+    enabled: 1
+    clips:
+    - {fileID: 8300000, guid: bfa2d4d77d5b989008c5de14ad132525, type: 3}
+    volume: 0.7
+    volumeJitter: 0
+    pitchJitter: 0
+    world: 0
+    refDistance: 0
+    rolloff: 0
+    maxVoices: 1
+    minInterval: 0.3
+    placeholderVariants: 1
+  - id: 48
+    enabled: 1
+    clips:
+    - {fileID: 8300000, guid: 6efc415e5a805fcd2a4dd862e29b56e3, type: 3}
+    volume: 0.7
+    volumeJitter: 0
+    pitchJitter: 0
+    world: 0
+    refDistance: 0
+    rolloff: 0
+    maxVoices: 1
+    minInterval: 0.3
+    placeholderVariants: 1
+  - id: 49
+    enabled: 1
+    clips:
+    - {fileID: 8300000, guid: 993dc564881ff320390a9192b88960ae, type: 3}
+    volume: 0.7
+    volumeJitter: 0
+    pitchJitter: 0
+    world: 0
+    refDistance: 0
+    rolloff: 0
+    maxVoices: 1
+    minInterval: 0.1
+    placeholderVariants: 1
+  - id: 50
+    enabled: 1
+    clips:
+    - {fileID: 8300000, guid: 94e566a4c355827b2b661d3534e6dcd8, type: 3}
+    - {fileID: 8300000, guid: 5adf125f887d5500683cf68de31163e3, type: 3}
+    - {fileID: 8300000, guid: 88f0004c719674a6aa0e69cc7e7a7a24, type: 3}
+    volume: 0.7
+    volumeJitter: 0
+    pitchJitter: 0
+    world: 0
+    refDistance: 0
+    rolloff: 0
+    maxVoices: 1
+    minInterval: 1
+    placeholderVariants: 3
   music:
   - {fileID: 8300000, guid: 2d92c068a7700b10893793eb221ec862, type: 3}
   - {fileID: 8300000, guid: 89e1921c01a53204fb641f5321435347, type: 3}

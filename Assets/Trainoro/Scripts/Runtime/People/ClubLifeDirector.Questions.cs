@@ -208,8 +208,7 @@ namespace Trainoro
                 var walk = WalkModeController.Instance;
                 if (walk != null && walk.Active && walk.Manager != null)
                     walk.Manager.Gesture(CharacterKit.ShowFor(def.look), CharacterKit.ShowSeconds);
-                if (_coached.Count > 200) _coached.Clear();
-                _coached[part] = $"{def.title}: {Mathf.RoundToInt(before * 100f)} % → {Mathf.RoundToInt(now * 100f)} % (by you)";
+                Coached(part, id, $"{def.title}: {Mathf.RoundToInt(before * 100f)} % → {Mathf.RoundToInt(now * 100f)} % (by you)");
             }
             else
             {

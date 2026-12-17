@@ -37,6 +37,16 @@ namespace Trainoro
 
         /// <summary>The last coaching outcome per person this visit ("Straight legs: fixed"), for the person card.</summary>
         readonly Dictionary<TechniqueParticipant, string> _coached = new Dictionary<TechniqueParticipant, string>();
+        /// <summary>The fault each coached player worked on (the training card's icon).</summary>
+        readonly Dictionary<TechniqueParticipant, FaultId> _coachedFault = new Dictionary<TechniqueParticipant, FaultId>();
+
+        /// <summary>Records a lesson's result for the training card (coach, your answer, or your demonstration).</summary>
+        void Coached(TechniqueParticipant part, FaultId fault, string text)
+        {
+            if (_coached.Count > 200) { _coached.Clear(); _coachedFault.Clear(); }
+            _coached[part] = text;
+            _coachedFault[part] = fault;
+        }
 
         // ---------------------------------------------------------------- Speech labels
 
@@ -265,9 +275,8 @@ namespace Trainoro
             Say(c.coach, fixedIt ? $"That's it, {c.target.DisplayName}!" : "Better. Keep working on it.", 4f);
             if (fixedIt) c.coach.Gesture(CharacterKit.Approve, CharacterKit.ApproveSeconds); // TECH-007: thumbs up
             c.target.ShowMood(SpriteFor(Mood.Happy), 4f);
-            if (_coached.Count > 200) _coached.Clear();
-            _coached[c.targetPart] = $"{def.title}: {Mathf.RoundToInt(c.strengthBefore * 100f)} % → {Mathf.RoundToInt(now * 100f)} %"
-                                 + (now <= 0f ? " (fixed)" : "");
+            Coached(c.targetPart, c.fault, $"{def.title}: {Mathf.RoundToInt(c.strengthBefore * 100f)} % → {Mathf.RoundToInt(now * 100f)} %"
+                                 + (now <= 0f ? " (fixed)" : ""));
             c.step = CoachStep.Done;
             c.until = Time.time + 2f;
         }
@@ -413,6 +422,19 @@ namespace Trainoro
         }
 
         // ---------------------------------------------------------------- Person card
+
+        /// <summary>
+        /// The fault the training card shows an icon for: the one a lesson is on, or the one worked on in this visit. A
+        /// fault nobody has found yet isn't shown (it would give the CHECK answer away).
+        /// </summary>
+        public bool TrainingFault(Person p, out FaultId fault)
+        {
+            fault = default;
+            if (p?.Technique == null) return false;
+            foreach (var t in _tables.Values)
+                if (t.coaching != null && t.coaching.target == p) { fault = t.coaching.fault; return true; }
+            return _coachedFault.TryGetValue(p.Technique, out fault);
+        }
 
         /// <summary>TECH-003: the training line of the person card: the block, how their strokes went, and the coaching.</summary>
         public string TrainingCard(Person p)

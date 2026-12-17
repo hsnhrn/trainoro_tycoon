@@ -20,6 +20,8 @@ namespace Trainoro
         CrowdMurmur, CrowdApplause, CrowdCheer,
         /// <summary>AUD-006: the bat's contact by stroke (push, loop, smash, block, chop); the ball into the net; an edge ball.</summary>
         HitPush, HitLoop, HitSmash, HitBlock, HitChop, BallNet, BallEdge,
+        /// <summary>AUD-007: your own game: the stroke's result, the point, the timing ring's tick, members clapping.</summary>
+        PlayPerfect, PlayGood, PlayMiss, PlayPointYou, PlayPointThem, PlayRingTick, WatchClap,
     }
 
     /// <summary>

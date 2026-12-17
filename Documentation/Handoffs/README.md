@@ -47,8 +47,9 @@ Status values: `Ready` · `In progress (Codex)` · `Done (Codex), awaiting Claud
 | [ANIM-006](ANIM-006_CoachingGestures.md) | 11 coaching gestures: point high / mid / low, show knees / waist / blade / ready / toss, adjust the racket, approve, player listening (TECH-007) | Integrated 2026-12-16 (AdjustRacket not wired yet) |
 | [ART-016](ART-016_StrokeIcons.md) | Icons for the manager's 6 stroke buttons and 4 serve buttons (TECH-006 play HUD) | Integrated 2026-12-16 |
 | [ANIM-007](ANIM-007_OfferRacket.md) | The player holds the racket out still for the coach's AdjustRacket, wrist turning in step (TECH-008) | Integrated 2026-12-16 |
-| [ART-017](ART-017_FaultIcons.md) | 12 fault icons for the CHECK question options and the training card | Integrated 2026-12-16 (CHECK options; training card later) |
+| [ART-017](ART-017_FaultIcons.md) | 12 fault icons for the CHECK question options and the training card | Integrated 2026-12-16 (CHECK options), training card 2026-12-17 |
 | [AUD-006](AUD-006_StrokeSounds.md) | Stroke sounds: push, loop, smash, block, chop contacts, ball into the net, edge ball (23 files) | Integrated 2026-12-16 |
+| [AUD-007](AUD-007_PlayFeedbackSounds.md) | Feedback sounds for your own game: perfect / good / miss, your point / their point, ring tick, small applause (12 files) | Integrated 2026-12-17 |
 
 ## Template
 ```markdown

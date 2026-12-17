@@ -62,7 +62,8 @@ namespace Trainoro.Tests
                 var e = bank.Get(id);
                 Assert.IsNotNull(e, id.ToString());
                 Assert.That(e.volume, Is.InRange(0.05f, 1f), id.ToString());
-                bool ui = id.ToString().StartsWith("Ui") || id == Sfx.AmbHall;
+                // AUD-007: the feedback of your own game is centred too, like the UI.
+                bool ui = id.ToString().StartsWith("Ui") || id == Sfx.AmbHall || id.ToString().StartsWith("Play") || id == Sfx.WatchClap;
                 Assert.AreEqual(!ui, e.world, id.ToString());
             }
             // The AUD-001 UI files peak ~6 dB (×0.5) below the ball files; with that, a click is quieter than a near hit.

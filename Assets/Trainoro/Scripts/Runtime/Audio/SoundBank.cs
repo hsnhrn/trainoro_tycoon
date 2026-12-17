@@ -67,6 +67,13 @@ namespace Trainoro
                 case Sfx.HitChop: return "hit_chop_";
                 case Sfx.BallNet: return "ball_net_";
                 case Sfx.BallEdge: return "ball_edge_";
+                case Sfx.PlayPerfect: return "play_perfect_"; // AUD-007
+                case Sfx.PlayGood: return "play_good_";
+                case Sfx.PlayMiss: return "play_miss_";
+                case Sfx.PlayPointYou: return "play_point_you";
+                case Sfx.PlayPointThem: return "play_point_them";
+                case Sfx.PlayRingTick: return "play_ring_tick";
+                case Sfx.WatchClap: return "watch_clap_";
             }
             return null;
         }
@@ -183,6 +190,14 @@ namespace Trainoro
                 E(Sfx.HitChop, 0.55f, true, 25f, 1.4f, 6, 0.03f, 3),
                 E(Sfx.BallNet, 0.45f, true, 25f, 1.4f, 2, 0.1f, 3),
                 E(Sfx.BallEdge, 0.45f, true, 25f, 1.4f, 2, 0.1f, 2),
+                // AUD-007: UI-style (centred); the files carry their levels relative to ui_confirm, so the UI mix.
+                E(Sfx.PlayPerfect, 0.7f, false, 0f, 0f, 1, 0.1f, 2),
+                E(Sfx.PlayGood, 0.7f, false, 0f, 0f, 1, 0.1f, 2),
+                E(Sfx.PlayMiss, 0.7f, false, 0f, 0f, 1, 0.1f, 2),
+                E(Sfx.PlayPointYou, 0.7f, false, 0f, 0f, 1, 0.3f, 1),
+                E(Sfx.PlayPointThem, 0.7f, false, 0f, 0f, 1, 0.3f, 1),
+                E(Sfx.PlayRingTick, 0.7f, false, 0f, 0f, 1, 0.1f, 1),
+                E(Sfx.WatchClap, 0.7f, false, 0f, 0f, 1, 1f, 3),
             };
             foreach (var e in list) if (!e.world) { e.volumeJitter = 0f; e.pitchJitter = e.id == Sfx.UiClick ? 0.03f : 0f; }
             list.Find(e => e.id == Sfx.AmbHall).enabled = false; // DR-029: calm music instead of a room tone

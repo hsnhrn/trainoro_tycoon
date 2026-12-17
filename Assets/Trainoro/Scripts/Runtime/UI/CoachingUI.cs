@@ -27,7 +27,7 @@ namespace Trainoro
         readonly TMP_Text[] _optionText = new TMP_Text[4];
         readonly Image[] _optionIcon = new Image[4];
         GameObject _hint; Image _hintIcon; TMP_Text _hintText;
-        readonly System.Collections.Generic.Dictionary<FaultId, Sprite> _faultIcons = new System.Collections.Generic.Dictionary<FaultId, Sprite>();
+        static readonly System.Collections.Generic.Dictionary<FaultId, Sprite> _faultIcons = new System.Collections.Generic.Dictionary<FaultId, Sprite>();
         Button _continue;
         Mcq _mcq;
         int _picked = -1;
@@ -145,7 +145,7 @@ namespace Trainoro
         }
 
         /// <summary>ART-017: the fault's icon (loaded once), or null if missing (text only).</summary>
-        Sprite FaultIcon(FaultId id)
+        internal static Sprite FaultIcon(FaultId id)
         {
             if (_faultIcons.TryGetValue(id, out var s)) return s;
             var tex = Resources.Load<Texture2D>(TechniqueFaults.IconPath(id));

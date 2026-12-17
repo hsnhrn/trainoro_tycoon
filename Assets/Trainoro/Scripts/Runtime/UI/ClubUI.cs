@@ -35,6 +35,7 @@ namespace Trainoro
         GameObject _card;
         Image _cardFace;
         TMP_Text _cardTitle, _cardReason, _cardEffect, _cardFixLabel, _cardTraining;
+        GameObject _cardTrainingRow; Image _cardFaultIcon; // ART-017
         Button _cardFix;
         Person _cardPerson;
         MoodFix _cardFixKind;
@@ -416,7 +417,18 @@ namespace Trainoro
             _cardReason = Txt("Reason", col, 21, TextAnchor.UpperLeft, FontStyle.Bold, Color.white);
             _cardEffect = Txt("Effect", col, 15, TextAnchor.UpperLeft, FontStyle.Italic, Muted);
             // TECH-003: what they are training, how their strokes go, and what the coach is working on.
-            _cardTraining = Txt("Training", col, 18, TextAnchor.UpperLeft, FontStyle.Normal, Color.white);
+            // ART-017: the fault worked on, as its icon beside the training lines.
+            var trow = NewRect("TrainingRow", col);
+            var th = trow.gameObject.AddComponent<HorizontalLayoutGroup>();
+            th.spacing = 10; th.childAlignment = TextAnchor.UpperLeft;
+            th.childControlWidth = th.childControlHeight = true;
+            th.childForceExpandWidth = th.childForceExpandHeight = false;
+            _cardTrainingRow = trow.gameObject;
+            _cardFaultIcon = Img("FaultIcon", trow, Color.white);
+            _cardFaultIcon.preserveAspect = true;
+            Size(_cardFaultIcon.gameObject, 52, 52);
+            _cardTraining = Txt("Training", trow, 18, TextAnchor.UpperLeft, FontStyle.Normal, Color.white);
+            _cardTraining.gameObject.AddComponent<LayoutElement>().flexibleWidth = 1;
 
             _cardFix = Btn("Fix", rt, "Fix", 17, ButtonBlue, OnCardFix, out _cardFixLabel);
             var le = _cardFix.gameObject.AddComponent<LayoutElement>();
@@ -464,8 +476,12 @@ namespace Trainoro
             bool asks = life != null && life.HasQuestion(p);
             if (_cardAsk.activeSelf != asks) _cardAsk.SetActive(asks);
             string training = life != null ? life.TrainingCard(p) : null;
-            _cardTraining.gameObject.SetActive(!string.IsNullOrEmpty(training));
-            if (training != null) _cardTraining.text = training;
+            bool trainingOn = !string.IsNullOrEmpty(training);
+            if (_cardTrainingRow.activeSelf != trainingOn) _cardTrainingRow.SetActive(trainingOn);
+            if (trainingOn) _cardTraining.text = training;
+            var icon = trainingOn && life.TrainingFault(p, out var fault) ? CoachingUI.FaultIcon(fault) : null;
+            if (_cardFaultIcon.sprite != icon) _cardFaultIcon.sprite = icon;
+            if (_cardFaultIcon.gameObject.activeSelf != (icon != null)) _cardFaultIcon.gameObject.SetActive(icon != null);
             _cardFixKind = r.fix;
             _cardFix.gameObject.SetActive(r.fix != MoodFix.None);
             _cardFixLabel.text = FixLabel(r.fix);

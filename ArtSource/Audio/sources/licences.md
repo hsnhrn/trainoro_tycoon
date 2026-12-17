@@ -189,3 +189,34 @@ selected AUD-001 exports and the hall ambience with the new clips.
 | `review/AUD-006_all.wav` | 23 AUD-006 exports | CC0-1.0 | Sample-exact concatenation in handoff order with 0.5 s gaps |
 | `review/AUD-006_rally_demo.wav` | AUD-006 exports and AUD-001 ball_bat, ball_table and amb_hall_loop exports | CC0-1.0 | 20 s single-table preview over hall ambience |
 | `review/AUD-006_checks.json` | original project work | CC0-1.0 | PCM, loudness, level comparisons, spectral measurements and placement timings |
+
+## AUD-007 provenance and licences
+
+All 12 exports are original procedural synthesis dedicated under CC0-1.0.
+The clap clips reuse the AUD-005 synthetic handclap model without sampling its
+exports. AUD-001 supplies the UI and bat references, AUD-005 supplies the
+applause level references, and the game demo mixes the AUD-007 cues with existing
+AUD-001 and AUD-006 WAVs. All are project-original and CC0-1.0.
+
+Rebuild with `python3 ArtSource/Audio/scripts/build_play_feedback_sounds.py`.
+Requires NumPy, SciPy (through the AUD-005 synthesis module) and `/usr/bin/ffmpeg`.
+The review JSON lists the exact reference files and demo event sources.
+
+| File (relative to ArtSource/Audio) | Source | Licence | Processing |
+|---|---|---|---|
+| `export/play_perfect_01.wav` | original synthesis | CC0-1.0 | G5 to D6 struck mallet modes |
+| `export/play_perfect_02.wav` | original synthesis | CC0-1.0 | F5 to C6 struck mallet modes |
+| `export/play_good_01.wav` | original synthesis | CC0-1.0 | Soft E4 mallet tone |
+| `export/play_good_02.wav` | original synthesis | CC0-1.0 | Soft G4 mallet tone |
+| `export/play_miss_01.wav` | original synthesis | CC0-1.0 | Damped C4 to A3 mallet tones |
+| `export/play_miss_02.wav` | original synthesis | CC0-1.0 | Damped D4 to B3 mallet tones |
+| `export/play_point_you.wav` | original synthesis | CC0-1.0 | Ascending E5, G5, C6 mallet phrase |
+| `export/play_point_them.wav` | original synthesis | CC0-1.0 | Descending F4 to C4 mallet phrase |
+| `export/play_ring_tick.wav` | original synthesis | CC0-1.0 | Two damped fixed-frequency wood modes and shaped noise |
+| `export/watch_clap_01.wav` | original synthesis using AUD-005 handclap model | CC0-1.0 | Three clappers with staggered entry and release |
+| `export/watch_clap_02.wav` | original synthesis using AUD-005 handclap model | CC0-1.0 | Four clappers with independent hand shapes and pacing |
+| `export/watch_clap_03.wav` | original synthesis using AUD-005 handclap model | CC0-1.0 | Six clappers in a longer dry burst |
+| `scripts/build_play_feedback_sounds.py` | original project work with `audio_common.py` and AUD-005's `build_room_sounds.py` | CC0-1.0 | Seeded synthesis, review mixes and PCM, pitch and level checks |
+| `review/AUD-007_all.wav` | 12 AUD-007 exports | CC0-1.0 | Sample-exact concatenation in handoff order with 0.5 s gaps |
+| `review/AUD-007_game_demo.wav` | AUD-007 exports, AUD-001 `amb_hall_loop` and `ball_bat`, `ball_table`, `ball_floor` exports, AUD-006 `hit_push`, `hit_loop`, `hit_block`, `ball_net` exports | CC0-1.0 | 20 s mock game with three points |
+| `review/AUD-007_checks.json` | original project work, measured from the listed WAVs | CC0-1.0 | PCM, duration, level, spectrum, pitch, event timings and SHA-256 |

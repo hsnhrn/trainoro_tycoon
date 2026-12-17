@@ -35,6 +35,7 @@ namespace Trainoro
         bool _mpDemo;
         int _mpDemoShots, _mpDemoGood;
         float _mpStopAt = -1f;
+        bool _mpTicked; // AUD-007: the ring's tick played for this ball
 
         static readonly List<SessionBlock> GameOnly = new List<SessionBlock> { new SessionBlock { kind = BlockKind.Game, share = 1f } };
 
@@ -479,9 +480,15 @@ namespace Trainoro
                 _mpServeReady = false;
                 _mpServing = true;
                 _mpPressAt = null;
+                _mpTicked = false;
                 _mpRingFrom = Time.time;
                 _mpRingAt = Time.time + Mathf.Max(0.1f, RallyModel.ServeHitAt - t.phaseT) - ManagerRally.RingLead;
             }
+            // AUD-007: a soft tick when the ring closes (the perfect moment), and the watchers' clap after your jingle.
+            if ((_mpIncoming || _mpServing) && !_mpTicked && _mpRingAt > _mpRingFrom && Time.time >= _mpRingAt)
+            { _mpTicked = true; ClubAudio.Ui(Sfx.PlayRingTick); }
+            if (_mpClapAt > 0f && Time.time >= _mpClapAt) { _mpClapAt = -1f; ClubAudio.Ui(Sfx.WatchClap); }
+            if (_mpThemSfxAt > 0f && Time.time >= _mpThemSfxAt) { _mpThemSfxAt = -1f; ClubAudio.Ui(Sfx.PlayPointThem); }
             float want = _mpIncoming || _mpServing ? ManagerRally.SlowMotion : 1f;
             if (!Mathf.Approximately(Time.timeScale, want)) Time.timeScale = want;
         }
@@ -516,6 +523,7 @@ namespace Trainoro
             _mpIncoming = true;
             _mpIncomingShot = t.shot;
             _mpChoice = null; _mpPressAt = null;
+            _mpTicked = false;
             _mpRingFrom = Time.time;
             _mpRingAt = Time.time + Mathf.Max(0.1f, 1f - t.rallyT) * rallyHalfSeconds - ManagerRally.RingLead;
         }
@@ -530,6 +538,7 @@ namespace Trainoro
                 _mpServing = false; _mpPressAt = null;
                 if (o != ShotOutcome.In) { t.shot.outcome = o; Feedback("Fault serve. " + why, false); }
                 else Feedback(timing == HitTiming.Perfect ? "Perfect serve!" : "Good serve.", true);
+                ClubAudio.Ui(o != ShotOutcome.In ? Sfx.PlayMiss : timing == HitTiming.Perfect ? Sfx.PlayPerfect : Sfx.PlayGood); // AUD-007
                 return;
             }
             if (t.shot.outcome == ShotOutcome.In) MpIncoming(t);
@@ -554,6 +563,7 @@ namespace Trainoro
             string stroke = (TechniqueCatalog.IsBackhand(s.kind) ? "Backhand " : "Forehand ") + ManagerRally.Label(c).ToLowerInvariant();
             if (outcome == ShotOutcome.In) Feedback((timing == HitTiming.Perfect ? "Perfect! " : "Good. ") + stroke + ".", true);
             else Feedback(why, false);
+            ClubAudio.Ui(outcome != ShotOutcome.In ? Sfx.PlayMiss : timing == HitTiming.Perfect ? Sfx.PlayPerfect : Sfx.PlayGood); // AUD-007
             _mpIncoming = false; _mpChoice = null; _mpPressAt = null;
             if (_mpDemo) MpDemoShot(outcome == ShotOutcome.In);
             return s;
@@ -577,8 +587,7 @@ namespace Trainoro
                 hall?.AddManagerBoost(Tech.rightAnswerHappiness);
                 p.ShowMood(SpriteFor(Mood.Happy), 4f);
                 Say(p, "Ah, now I see it!", 4f);
-                if (_coached.Count > 200) _coached.Clear();
-                _coached[part] = $"{def.title}: {Mathf.RoundToInt(before * 100f)} % → {Mathf.RoundToInt(now * 100f)} % (shown by you)";
+                Coached(part, _mpDemoFault, $"{def.title}: {Mathf.RoundToInt(before * 100f)} % → {Mathf.RoundToInt(now * 100f)} % (shown by you)");
                 Feedback($"You showed {p.DisplayName} how: {def.title.ToLowerInvariant()} {Mathf.RoundToInt(before * 100f)} % → {Mathf.RoundToInt(now * 100f)} %.", true);
             }
             else if (here)
@@ -594,12 +603,34 @@ namespace Trainoro
         void MpPoint(in Shot s)
         {
             _mpIncoming = false; _mpServing = false; _mpPressAt = null;
-            if (s.byA == _mpIsA) MpThem++;
+            if (s.byA == _mpIsA) { MpThem++; _mpThemSfxAt = Time.time + 0.35f; } // after your miss sound, not on top of it
             else
             {
                 MpYou++;
                 Feedback($"{MpOpponent} missed: your point.", true);
+                ClubAudio.Ui(Sfx.PlayPointYou); // AUD-007
+                if (MpYou % 3 == 0 || TechRng.NextFloat() < 0.2f) WatchersClap();
             }
+        }
+
+        const float WatchRange = 7f;
+        float _mpClapAt = -1f, _mpThemSfxAt = -1f;
+
+        /// <summary>AUD-007: members standing near your table clap your point (seen and heard, after the jingle).</summary>
+        void WatchersClap()
+        {
+            if (_mpTable == null) return;
+            var centre = _mpTable.centre;
+            int n = 0;
+            foreach (var p in _pool)
+            {
+                if (p.Current != Person.State.Waiting || p.PlayerDriven || p == _mpPair.a || p == _mpPair.b) continue;
+                var d = p.transform.position - centre; d.y = 0f;
+                if (d.sqrMagnitude > WatchRange * WatchRange) continue;
+                p.Gesture(CharacterKit.Clap, 1.6f);
+                n++;
+            }
+            if (n > 0) _mpClapAt = Time.time + 0.45f;
         }
     }
 }
