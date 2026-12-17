@@ -305,34 +305,7 @@ namespace Trainoro
             f.Local(contact, out float x, out float y, out float z);
             z = Mathf.Max(0.05f, z);
             float spin = s.spin == BallSpin.Topspin ? 25f : s.spin == BallSpin.Backspin ? -25f : 0f;
-            BallPhysics b;
-            const float net = BallPhysics.TableLength / 2f;
-            switch (s.outcome)
-            {
-                case ShotOutcome.Net:
-                case ShotOutcome.ServeFault:
-                {
-                    // Reaches the net plane 3–6 cm over the surface: below the cord, so it drops back.
-                    const float T = 0.32f;
-                    float aim = 0.03f + TechRng.NextFloat() * 0.03f;
-                    b = new BallPhysics
-                    {
-                        x = x, y = y, z = z, vx = (Mathf.Clamp(s.landX / 100f - 0.7625f, -0.6f, 0.6f) - x) / (T * 2f),
-                        vy = (net - y) / T, vz = (aim - z + 0.5f * BallPhysics.Gravity * T * T) / T, wx = -spin,
-                    };
-                    break;
-                }
-                case ShotOutcome.Wide:
-                {
-                    b = BallPhysics.Aimed(x, y, z, 2.1f, Mathf.Max(z, 0.35f), topspin: spin * 0.04f);
-                    float side = s.landX < 76f ? -1f : 1f;
-                    b.vx = (side * 1.15f - x) / 0.55f;
-                    break;
-                }
-                default: // Long
-                    b = BallPhysics.Aimed(x, y, z, 3.15f + TechRng.NextFloat() * 0.3f, Mathf.Max(z + 0.1f, 0.42f), topspin: spin * 0.04f);
-                    break;
-            }
+            var b = BallPhysics.MissLaunch(s.outcome, x, y, z, spin, s.landX, TechRng.NextFloat());
             t.phys = b;
             t.physFrame = f;
             t.phase = RallyPhase.Error; t.phaseT = 0f;

@@ -137,6 +137,64 @@ namespace Trainoro
             return s.y - y;
         }
 
+        /// <summary>
+        /// The launch of a ball that goes wrong, in the hitter's table frame (x across from the centre line, y along from
+        /// the hitter's end line, z up): into the net, long past the end, or wide off the side. <paramref name="landX"/> is
+        /// the planned landing across the table in cm (0–152.5), <paramref name="r01"/> a random number 0–1.
+        /// KI-106: a long or wide ball never bounces on the receiver's half: what is scored as a miss looks like one.
+        /// </summary>
+        public static BallPhysics MissLaunch(ShotOutcome outcome, float x, float y, float z, float spin, float landX, float r01)
+        {
+            const float net = TableLength / 2f;
+            switch (outcome)
+            {
+                case ShotOutcome.Net:
+                case ShotOutcome.ServeFault:
+                {
+                    // Reaches the net plane 3–6 cm over the surface: below the cord, so it drops back.
+                    const float T = 0.32f;
+                    float aim = 0.03f + r01 * 0.03f;
+                    float toX = Math.Max(-0.6f, Math.Min(0.6f, landX / 100f - TableWidth / 2f));
+                    return new BallPhysics
+                    {
+                        x = x, y = y, z = z, vx = (toX - x) / (T * 2f),
+                        vy = (net - y) / T, vz = (aim - z + 0.5f * Gravity * T * T) / T, wx = -spin,
+                    };
+                }
+                case ShotOutcome.Wide:
+                {
+                    var b = Aimed(x, y, z, 2.1f, Math.Max(z, 0.35f), topspin: spin * 0.04f);
+                    float side = landX < TableWidth * 50f ? -1f : 1f;
+                    // Sideways speed for its real flight time, so it is past the side line (+ 15–35 cm) when it comes down.
+                    float t = Landing(Copy(b, true), 1).t;
+                    b.vx = (side * (TableWidth / 2f + 0.15f + r01 * 0.2f) - x) / Math.Max(0.15f, t);
+                    for (int i = 0; i < 8 && BouncesOnFarHalf(b); i++) b.vx += side * 0.4f;
+                    return b;
+                }
+                default: // Long
+                {
+                    var b = Aimed(x, y, z, 3.15f + r01 * 0.3f, Math.Max(z + 0.1f, 0.42f), topspin: spin * 0.04f);
+                    for (int i = 0; i < 8 && BouncesOnFarHalf(b); i++) b.vy *= 1.12f;
+                    return b;
+                }
+            }
+        }
+
+        static BallPhysics Copy(BallPhysics b, bool unbounded) => new BallPhysics
+        { x = b.x, y = b.y, z = b.z, vx = b.vx, vy = b.vy, vz = b.vz, wx = b.wx, wy = b.wy, wz = b.wz, unbounded = unbounded };
+
+        /// <summary>KI-106: the ball's first bounce is on the receiver's half (a good ball), net cord balls included.</summary>
+        public static bool BouncesOnFarHalf(BallPhysics b)
+        {
+            var c = Copy(b, false);
+            while (c.elapsed < 4f && c.z > -1f)
+            {
+                c.Step(MaxStep);
+                if (c.bouncedThisStep) return c.y > TableLength / 2f;
+            }
+            return false;
+        }
+
         /// <summary>Runs a copy until it has bounced <paramref name="count"/> times (or 4 s): where it was then.</summary>
         public static (float x, float y, float t, bool net) Landing(BallPhysics b, int count)
         {
