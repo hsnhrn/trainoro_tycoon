@@ -40,6 +40,8 @@ namespace Trainoro
         NavMeshAgent _agent;
         Transform _visual, _bat;
         SpriteRenderer _bubble;
+        /// <summary>The mood icon's size (m) from <see cref="MoodFullAt"/> m away; closer it shrinks (KI-104).</summary>
+        const float MoodSize = 0.45f, MoodFullAt = 12f;
         Action<Person> _onArrived;
         float _bubbleUntil, _swingUntil, _bobPhase, _baseSpeed = 1.3f;
         Quaternion _faceRotation;
@@ -211,7 +213,7 @@ namespace Trainoro
             var bubbleGo = new GameObject("Mood");
             bubbleGo.transform.SetParent(root.transform, false);
             bubbleGo.transform.localPosition = new Vector3(0, 2.15f, 0);
-            bubbleGo.transform.localScale = Vector3.one * 0.45f;
+            bubbleGo.transform.localScale = Vector3.one * MoodSize;
             var bubble = bubbleGo.AddComponent<SpriteRenderer>();
             bubble.enabled = false;
 
@@ -1649,8 +1651,14 @@ namespace Trainoro
             if (_hint != null || FaultHintOn) UpdateFaultHint(); // TECH-005b: after the fault pose and the grip
             if (_act != null && _errandPhase == ErrandPhase.Doing) UpdateActivity();
             if (!_bubble.enabled) return;
+            var d = ClubLifeDirector.Instance;
+            if (d != null && d.ManagerPlaying && d.MpAtTable(this)) { _bubble.enabled = false; return; } // KI-104
             var cam = Camera.main;
-            if (cam != null) _bubble.transform.rotation = cam.transform.rotation; // billboard
+            if (cam == null) return;
+            _bubble.transform.rotation = cam.transform.rotation; // billboard
+            // KI-104: the same size on screen close up (walk mode) as from the tycoon camera, 12 m and more away.
+            float dist = Vector3.Distance(cam.transform.position, _bubble.transform.position);
+            _bubble.transform.localScale = Vector3.one * (MoodSize * Mathf.Clamp(dist / MoodFullAt, 0.3f, 1f));
         }
     }
 }

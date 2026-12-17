@@ -53,6 +53,10 @@ namespace Trainoro
         public bool MpChooseServe => _mpTable != null && _mpStopAt < 0f && !_mpServeReady && !_mpServing && _mpTable.phase == RallyPhase.None && _mpTable.aServed == _mpIsA;
         /// <summary>The toss is up: hit it on time.</summary>
         public bool MpServing => _mpServing && !_mpPressAt.HasValue;
+        /// <summary>KI-104: your serve is on, from picking it until the bat meets the ball (the HIT button stays up).</summary>
+        public bool MpServeTurn => _mpServeReady || _mpServing;
+        /// <summary>KI-104: players at your table show no mood icon while you play (seen close, it covered the game).</summary>
+        public bool MpAtTable(Person p) => _mpPair != null && p != null && (p == _mpPair.a || p == _mpPair.b || p == _mpManager);
         /// <summary>The timing ring: 1 when the ball was hit, 0 when the press is perfect (below 0: late).</summary>
         public float MpRing01 => (_mpIncoming || _mpServing) && _mpRingAt > _mpRingFrom ? (_mpRingAt - Time.time) / (_mpRingAt - _mpRingFrom) : -1f;
         /// <summary>Where your bat meets the ball (world), for the ring.</summary>

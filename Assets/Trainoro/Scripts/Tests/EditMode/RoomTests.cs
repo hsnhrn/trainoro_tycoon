@@ -1482,6 +1482,48 @@ namespace Trainoro.Tests
                 }
         }
 
+        /// <summary>
+        /// KI-105: a ready-made room comes out as in its shop picture (every planned item on its planned spot, facing the
+        /// planned way), whichever wall its door ends up on. On the phone the tournament hall came out unsorted: its door
+        /// took the floor of planned items, which were then dropped anywhere.
+        /// </summary>
+        [Test]
+        public void ReadyMadeRooms_KeepTheirPlannedLayout_WhereverTheDoorGoes()
+        {
+            var empty = Settings.FindTemplate("empty.4x4");
+            foreach (var t in Settings.Templates)
+            {
+                if (!t.items.Any(it => it.x >= 0)) continue;
+                foreach (int rot in new[] { 0, 1 })
+                    foreach (bool viaRoom in new[] { false, true })
+                    {
+                        var (f, sim) = OpenPlot();
+                        int w = t.WidthFor(rot), d = t.DepthFor(rot), x, y;
+                        if (!viaRoom) { x = 20 - w; y = System.Math.Min(8, 20 - d); } // a hall door on the east wall
+                        else
+                        {
+                            // Away from the hall, reached through two small rooms north of it: the door goes on its north wall.
+                            x = 16 - w; y = 0;
+                            Assert.IsTrue(RoomTemplates.TryBuild(f, f.Rooms, empty, 16, d, 0, sim.Ledger, _data.Find, out _, out _, out string w1), w1);
+                            Assert.IsTrue(RoomTemplates.TryBuild(f, f.Rooms, empty, 12, d, 0, sim.Ledger, _data.Find, out _, out _, out string w2), w2);
+                        }
+                        Assert.IsTrue(RoomTemplates.TryBuild(f, f.Rooms, t, x, y, rot, sim.Ledger, _data.Find, out var room, out bool wayIn, out string why),
+                            $"{t.id} r{rot} via {viaRoom}: {why}");
+                        Assert.IsTrue(wayIn, $"{t.id} r{rot} via {viaRoom}: a door");
+                        var seen = new HashSet<string>();
+                        foreach (var it in t.items)
+                        {
+                            var def = Settings.FindItem(it.id);
+                            if (def == null || !RoomTemplates.Hint(it, def, t, rot, out int hx, out int hy, out int hr)) continue;
+                            Assert.IsTrue(room.Furniture.Items.Any(i => i.Definition.id == it.id && i.Rect.x == hx && i.Rect.y == hy && i.Rotation == hr),
+                                $"{t.id} r{rot} via {viaRoom}: {it.id} not on its planned spot {hx},{hy} r{hr}; items "
+                                + string.Join(" ", room.Furniture.Items.Select(o => $"{o.Definition.id}@{o.Rect.x},{o.Rect.y} r{o.Rotation}"))
+                                + "; door zones " + string.Join(" ", f.Rooms.ClearZones(room).Select(z => $"{z.x},{z.y},{z.w}x{z.h}")));
+                        }
+                    }
+            }
+        }
+
         /// <summary>A hall door under a high vent (the first hall's east wall): the door stays open floor to head, the vent
         /// stays a hole, wall only between and around them (it used to leave a full-height strip in the doorway).</summary>
         [Test]

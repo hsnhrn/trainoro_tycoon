@@ -161,7 +161,14 @@ namespace Trainoro.Simulation
             { reason = "The walls joined other rooms: pick a free spot"; return false; }
             if (t.purpose != RoomType.Room && !f.TrySetRoomPlate(room.Id, t.purpose, null, out reason)) return false;
             if (t.floor > 0 && !f.TrySetRoomFinish(room.Id, t.floor, room.Wall, ledger, out reason)) return false;
-            wayIn = PlaceDoor(f, zone, room, ledger, out var clear);
+            // KI-105: where the planned items go (as in the shop picture), so the door doesn't take their floor.
+            var planned = new List<GridRect>();
+            foreach (var it in t.items)
+            {
+                var pd = f.RoomRules.FindItem(it.id);
+                if (pd != null && Hint(it, pd, t, plan.Rotation, out int px, out int py, out int pr)) planned.Add(pd.RectAt(px, py, pr));
+            }
+            wayIn = PlaceDoor(f, zone, room, ledger, planned, out var clear);
             foreach (var it in t.items)
             {
                 var def = f.RoomRules.FindItem(it.id);
@@ -177,7 +184,7 @@ namespace Trainoro.Simulation
         }
 
         /// <summary>A hall door on a side that touches the hall, else a door to a room people already reach; middle of a side first.</summary>
-        static bool PlaceDoor(FacilityState f, RoomLayout zone, Room room, Ledger ledger, out GridRect clear)
+        static bool PlaceDoor(FacilityState f, RoomLayout zone, Room room, Ledger ledger, List<GridRect> planned, out GridRect clear)
         {
             var g = room.Rect;
             clear = default;
@@ -197,7 +204,14 @@ namespace Trainoro.Simulation
                     spots.Add((g.x, g.y + j, true, score, g.x - 1, g.y + j));
                     spots.Add((g.XMax, g.y + j, true, score, g.XMax, g.y + j));
                 }
-                spots.Sort((a, b) => a.score.CompareTo(b.score));
+                // KI-105: a door whose clear floor would cover a planned item comes last (else the room gets unsorted).
+                int Clash((int x, int y, bool v, int score, int ox, int oy) s)
+                {
+                    var c = ClearRect(g, s.x, s.y, s.v, len);
+                    foreach (var r in planned) if (Overlap(r, c)) return 1;
+                    return 0;
+                }
+                spots.Sort((a, b) => { int k = Clash(a).CompareTo(Clash(b)); return k != 0 ? k : a.score.CompareTo(b.score); });
                 foreach (var s in spots)
                 {
                     if (kind == OpeningKind.HallDoor && !FacesHall(zone, s.ox, s.oy, s.v, len)) continue;
@@ -215,14 +229,33 @@ namespace Trainoro.Simulation
                         if (door.Paid > 0) ledger.Add(door.Paid, $"Door moved ({f.DisplayName})", FinanceCategory.Construction);
                         continue;
                     }
-                    // Furniture keeps off the floor inside the door (room cells: 0.5 m).
-                    int depth = 2 * RoomLayout.DoorClearDepth, W = 2 * g.w, D = 2 * g.h, l = 2 * len;
-                    clear = s.v ? new GridRect(s.x == g.x ? 0 : W - depth, 2 * (s.y - g.y), depth, l)
-                                : new GridRect(2 * (s.x - g.x), s.y == g.y ? 0 : D - depth, l, depth);
+                    clear = ClearRect(g, s.x, s.y, s.v, len);
                     return true;
                 }
             }
             return false;
+        }
+
+        /// <summary>The floor inside a door (room cells: 0.5 m) that furniture keeps off.</summary>
+        static GridRect ClearRect(GridRect g, int sx, int sy, bool vertical, int len)
+        {
+            int depth = 2 * RoomLayout.DoorClearDepth, W = 2 * g.w, D = 2 * g.h, l = 2 * len;
+            return vertical ? new GridRect(sx == g.x ? 0 : W - depth, 2 * (sy - g.y), depth, l)
+                            : new GridRect(2 * (sx - g.x), sy == g.y ? 0 : D - depth, l, depth);
+        }
+
+        /// <summary>An item's planned spot and turn in the built room (the template's hint, turned with the room).</summary>
+        internal static bool Hint(TemplateItem it, EquipmentDefinition def, RoomTemplate t, int rotation, out int x, out int y, out int rot)
+        {
+            x = it.x; y = it.y; rot = it.rotation;
+            if (it.x < 0 || it.y < 0) return false;
+            if (rotation == 1)
+            {
+                // Turn the room 90°: (u, v) → (v, W0 − u), where W0 is the unturned width in cells; the item turns with it.
+                var fp = def.FootprintFor(it.rotation);
+                x = it.y; y = t.width * 2 - it.x - fp.x; rot = (it.rotation + 1) % 4;
+            }
+            return true;
         }
 
         static bool Overlap(GridRect a, GridRect b) => !b.IsEmpty && a.x < b.XMax && b.x < a.XMax && a.y < b.YMax && b.y < a.YMax;
@@ -327,15 +360,7 @@ namespace Trainoro.Simulation
         {
             x = y = rot = 0;
             int W = room.Furniture.Width, D = room.Furniture.Depth;
-            bool hint = useHint && it.x >= 0 && it.y >= 0;
-            int hx = it.x, hy = it.y, hr = it.rotation;
-            if (hint && rotation == 1)
-            {
-                // Turn the room 90°: (u, v) → (v, W0 − u), where W0 is the unturned width in cells; the item turns with it.
-                int w0 = t.width * 2;
-                var fp = def.FootprintFor(it.rotation);
-                hx = it.y; hy = w0 - it.x - fp.x; hr = (it.rotation + 1) % 4;
-            }
+            bool hint = Hint(it, def, t, rotation, out int hx, out int hy, out int hr) && useHint;
             bool Free(int xx, int yy, int r) => !Overlap(def.RectAt(xx, yy, r), clear) && zone.WhyNot(room, def, xx, yy, r) == null
                                                  && (def.onWall || Walkable(room, clear, def.RectAt(xx, yy, r)));
             if (hint && Free(hx, hy, hr)) { x = hx; y = hy; rot = hr; return true; }
@@ -346,7 +371,8 @@ namespace Trainoro.Simulation
                 for (int yy = 0; yy + fp.y <= D; yy++)
                     for (int xx = 0; xx + fp.x <= W; xx++)
                     {
-                        int score = hint ? Math.Abs(xx - hx) + Math.Abs(yy - hy)
+                        // KI-105: near its planned spot and facing the planned way (turning it costs as much as 3 m).
+                        int score = hint ? Math.Abs(xx - hx) + Math.Abs(yy - hy) + (r != hr ? 6 : 0)
                                          : Math.Min(Math.Min(xx, W - xx - fp.x), Math.Min(yy, D - yy - fp.y)) * 100 + yy + xx; // against a wall first
                         if (score >= best || !Free(xx, yy, r)) continue;
                         best = score; x = xx; y = yy; rot = r;

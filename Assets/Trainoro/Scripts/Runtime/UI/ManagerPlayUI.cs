@@ -16,6 +16,8 @@ namespace Trainoro
         static ManagerPlayUI _instance;
 
         GameObject _root, _strokes, _serves, _hit;
+        Image _hitBg;
+        static readonly Color HitColor = Positive * 0.75f + Color.black * 0.25f, HitIdle = new Color(0.25f, 0.3f, 0.36f, 1f);
         TMP_Text _score, _read, _feedback, _demo;
         readonly Image[] _strokeBg = new Image[6];
         RectTransform _area, _ring, _target;
@@ -85,6 +87,7 @@ namespace Trainoro
                 () => ClubLifeDirector.Instance?.MpPress(null), out _, null);
             Place((RectTransform)hit.transform, new Vector2(1f, 0f), new Vector2(1f, 0f), new Vector2(-40f, 120f), new Vector2(360f, 130f));
             _hit = hit.gameObject;
+            _hitBg = hit.GetComponent<Image>();
 
             var stop = Btn("Stop", root, PointerInput.TouchMode ? "STOP PLAYING" : "STOP PLAYING (P)", 22, ButtonDark,
                 () => WalkModeController.Instance?.TogglePlay(), out _, Sfx.UiBack);
@@ -175,8 +178,9 @@ namespace Trainoro
             if (!on) { _ring.gameObject.SetActive(false); _target.gameObject.SetActive(false); return; }
 
             _score.text = $"You  {d.MpYou} : {d.MpThem}  {d.MpOpponent}";
-            bool choosing = d.MpChoosing, serveChoice = d.MpChooseServe, serving = d.MpServing;
-            _read.text = choosing ? d.MpRead : serveChoice ? "Your serve: pick one" : serving ? "Hit the toss as the ring closes" : "";
+            bool choosing = d.MpChoosing, serveChoice = d.MpChooseServe, serving = d.MpServing, serveTurn = d.MpServeTurn;
+            _read.text = choosing ? d.MpRead : serveChoice ? "Your serve: pick one" : serving ? "Hit the toss as the ring closes"
+                : serveTurn ? "Get ready: the toss goes up…" : "";
             _feedback.text = d.MpFeedback ?? "";
             _feedback.color = d.MpFeedbackGood ? Positive : Negative;
             string demo = d.MpDemoText;
@@ -184,8 +188,11 @@ namespace Trainoro
             _demo.gameObject.SetActive(demo != null);
 
             if (_serves.activeSelf != serveChoice) _serves.SetActive(serveChoice);
-            if (_hit.activeSelf != serving) _hit.SetActive(serving);
-            bool strokes = !serveChoice && !serving;
+            // KI-104: HIT stays up for your whole serve (dimmed until the toss, and once pressed); the strokes come after.
+            bool hitShown = serveTurn && !serveChoice;
+            if (_hit.activeSelf != hitShown) _hit.SetActive(hitShown);
+            if (hitShown) _hitBg.color = serving ? HitColor : HitIdle;
+            bool strokes = !serveChoice && !serveTurn;
             if (_strokes.activeSelf != strokes) _strokes.SetActive(strokes);
             for (int i = 0; i < _strokeBg.Length; i++) _strokeBg[i].color = choosing ? StrokeColor : StrokeIdle;
 
