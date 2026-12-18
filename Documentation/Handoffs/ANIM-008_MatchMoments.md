@@ -161,3 +161,5 @@ Same rules, rig, builder, outputs and checks as above. Rebuild only these two cl
   - The 16 mm leg-bone translations are probably dropped by Unity Humanoid. If so, the hips sit slightly lower in the game. That is harmless.
 
 **Integration (2026-12-18, TECH-013 phase 1):** all 8 clips imported as `Match_*` animator states (correct lengths). Used now: FistPump, Frustrated, BounceBall (game ball in the left fist, table bounces at 0.40 / 1.00 s), WinCelebrate, LossStand. Waiting for phase 2: PickUpBall, TowelWipe, Handshake, and the towel / towel box FBX (not copied into `Assets/` yet). Unity reported "animation import warnings" for Handshake, WinCelebrate and LossStand (as for OfferRacket); the clips play.
+
+**Integration, phase 2 (2026-12-18):** PickUpBall, TowelWipe and Handshake are now used, and Towel.fbx / TowelBox.fbx are in `Assets/Trainoro/Resources/Equipment/` (materials set in code). The towel box model holds its upright rotation on its root, so the game puts it in a holder.

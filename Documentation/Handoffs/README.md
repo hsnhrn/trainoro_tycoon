@@ -52,7 +52,7 @@ Status values: `Ready` · `In progress (Codex)` · `Done (Codex), awaiting Claud
 | [AUD-007](AUD-007_PlayFeedbackSounds.md) | Feedback sounds for your own game: perfect / good / miss, your point / their point, ring tick, small applause (12 files) | Integrated 2026-12-17 |
 | [ART-019](ART-019_UIKit.md) | Production UI kit (UI-003): 14 tintable 9-slice frames, 58 line icons, OFL font (3 weights), HUD style mock | Integrated |
 | [AUD-008](AUD-008_MatchSounds.md) | Match sounds for your own game: game point, game won / lost, match won / lost, small cheer (7 files) | Integrated 2026-12-17 |
-| [ANIM-008](ANIM-008_MatchMoments.md) | Match moments: fist pump, frustration, ball pickup, pre-serve bounce, towel wipe + towel box, handshake, match won / lost (TECH-012) | Integrated 2026-12-18 (5 clips in use; pickup, towel, handshake in TECH-013 phase 2) |
+| [ANIM-008](ANIM-008_MatchMoments.md) | Match moments: fist pump, frustration, ball pickup, pre-serve bounce, towel wipe + towel box, handshake, match won / lost (TECH-012) | Integrated 2026-12-18 (all clips + props in use) |
 
 ## Template
 ```markdown

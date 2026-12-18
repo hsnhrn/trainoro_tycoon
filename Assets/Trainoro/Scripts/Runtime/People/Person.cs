@@ -141,7 +141,7 @@ namespace Trainoro
         /// <summary>CAM-003: the manager already talked to this person this visit (one counted chat each).</summary>
         public bool Chatted { get; set; }
         /// <summary>Metres per second the figure is walking right now (path or player).</summary>
-        float WalkingSpeed => _stepping ? StepSpeed * _speedFactor : PlayerDriven ? _drivenVelocity.magnitude : _agent.velocity.magnitude;
+        float WalkingSpeed => _awayPhase != 0 ? AwaySpeed : _stepping ? StepSpeed * _speedFactor : PlayerDriven ? _drivenVelocity.magnitude : _agent.velocity.magnitude;
         /// <summary>This figure wears the coach look (track jacket); the director prefers it for coaches.</summary>
         public bool IsCoachBody => _character != null && _character.coach;
         /// <summary>Coach type this body is dressed for (meaningful only when <see cref="IsCoachBody"/>).</summary>
@@ -1192,6 +1192,91 @@ namespace Trainoro
             return true;
         }
 
+        // ---------------------------------------------------------------- TECH-013b: a walk away from the table and back
+
+        readonly List<Vector3> _awayPath = new List<Vector3>(4);
+        int _awayPhase, _awayIndex, _awayState; // phase: 0 none, 1 going, 2 doing the clip, 3 coming back
+        float _awaySeconds, _awayUntil;
+        Vector3 _awayHome, _awayLook, _awayHomeLook;
+        const float AwaySpeed = 1.25f;
+
+        /// <summary>TECH-013b: walking to (or back from) a match moment away from the playing spot, or doing it.</summary>
+        public bool IsAway => _awayPhase != 0;
+        /// <summary>Seconds since the clip at the far end started (-1: not there yet, or not away).</summary>
+        public float AwayClipTime => _awayPhase == 2 ? _awaySeconds - (_awayUntil - Time.time) : _awayPhase == 3 ? 99f : -1f;
+
+        /// <summary>
+        /// TECH-013b: while playing (the manager included), walks straight along <paramref name="path"/> (off the NavMesh,
+        /// at a walking pace), turns to <paramref name="lookAt"/>, plays <paramref name="state"/> for
+        /// <paramref name="seconds"/>, walks the path back to where it started and faces <paramref name="homeLook"/>.
+        /// </summary>
+        public void GoAway(IList<Vector3> path, Vector3 lookAt, int state, float seconds, Vector3 homeLook)
+        {
+            if (path == null || path.Count == 0 || Current == State.Pooled) return;
+            _awayPath.Clear();
+            for (int i = 0; i < path.Count; i++) _awayPath.Add(path[i]);
+            _awayHome = transform.position;
+            _awayLook = lookAt; _awayHomeLook = homeLook;
+            _awayState = state; _awaySeconds = seconds;
+            _awayIndex = 0; _awayPhase = 1;
+            _returning = false;
+            if (_agent.enabled) { if (_agent.isOnNavMesh) { _agent.ResetPath(); _agent.isStopped = true; } _agent.enabled = false; }
+        }
+
+        /// <summary>TECH-013b: stops a walk away where the figure stands (back on the NavMesh; a player walks home from there).</summary>
+        public void CancelAway()
+        {
+            if (_awayPhase == 0) return;
+            _awayPhase = 0;
+            Gesture(0, 0f);
+            _agent.enabled = true;
+            _agent.Warp(transform.position);
+            if (_agent.isOnNavMesh) _agent.isStopped = true;
+        }
+
+        bool AwayUpdate()
+        {
+            if (_awayPhase == 2)
+            {
+                if (Time.time < _awayUntil) return false;
+                _awayPhase = 3;
+                _awayIndex = _awayPath.Count - 2; // back through the way points, then home
+                return false;
+            }
+            var target = _awayPhase == 1 ? _awayPath[_awayIndex] : _awayIndex >= 0 ? _awayPath[_awayIndex] : _awayHome;
+            var to = target - transform.position;
+            to.y = 0f;
+            float step = AwaySpeed * Time.deltaTime;
+            if (to.magnitude > step + 0.005f)
+            {
+                if (step <= 0f) return false;
+                transform.position += to.normalized * step;
+                _faceRotation = Quaternion.LookRotation(to, Vector3.up);
+                _face = true;
+                return true;
+            }
+            transform.position = new Vector3(target.x, transform.position.y, target.z);
+            if (_awayPhase == 1)
+            {
+                if (++_awayIndex < _awayPath.Count) return true;
+                var look = _awayLook - transform.position; look.y = 0f;
+                if (look.sqrMagnitude > 0.001f) _faceRotation = Quaternion.LookRotation(look, Vector3.up);
+                _awayPhase = 2;
+                _awayUntil = Time.time + _awaySeconds;
+                Gesture(_awayState, _awaySeconds);
+                return false;
+            }
+            if (--_awayIndex >= -1) return true;
+            var home = _awayHomeLook - transform.position; home.y = 0f;
+            if (home.sqrMagnitude > 0.001f) _faceRotation = Quaternion.LookRotation(home, Vector3.up);
+            _face = true;
+            _awayPhase = 0;
+            _agent.enabled = true;
+            _agent.Warp(transform.position);
+            if (_agent.isOnNavMesh) _agent.isStopped = true;
+            return false;
+        }
+
         /// <summary>CAM-004: the manager (or a worker) stops talking / working (walked off, or done).</summary>
         public void StopActing() => _talkUntil = 0f;
 
@@ -1245,6 +1330,7 @@ namespace Trainoro
             _face = false;
             _queued = 0; _varied = false; _play = CharacterKit.Play;
             _returning = false;
+            CancelAway(); // TECH-013b
             if (_agent.enabled && _agent.isOnNavMesh) { _agent.ResetPath(); _agent.isStopped = true; }
             _drivenVelocity = Vector3.zero;
             Current = State.Waiting;
@@ -1283,6 +1369,7 @@ namespace Trainoro
             bool moving = PlayerDriven ? onMesh && _drivenVelocity.sqrMagnitude > 0.04f
                 : onMesh && !_agent.isStopped && _agent.velocity.sqrMagnitude > 0.04f;
             if (_stepping) moving = StepUpdate();
+            if (_awayPhase != 0) { moving = AwayUpdate(); onMesh = false; } // TECH-013b
             if (_agent.enabled)
             {
                 int pri = Current == State.Playing ? PlayingPriority : _basePriority;
@@ -1350,7 +1437,7 @@ namespace Trainoro
                 want = _errand.sit ? CharacterKit.ChangeShoes : CharacterKit.Locker; // changing room (ANIM-001)
             else if (Current == State.Sitting) want = Time.time < _reactUntil && HasState(_react) ? _react : CharacterKit.Sit; // MATCH-001 clap / cheer
             else if (!moving && Gesturing()) want = _gesture; // TECH-007
-            else if (Current == State.Playing && !_returning) want = _bat.gameObject.activeSelf ? _play : CharacterKit.Talk;
+            else if (Current == State.Playing && !_returning && !(moving && _awayPhase != 0)) want = _bat.gameObject.activeSelf ? _play : CharacterKit.Talk;
             else if (moving) want = CharacterKit.Walk;
             else if (Time.time < _talkUntil && _talkKneel && HasState(CharacterKit.Fix)) want = CharacterKit.Fix; // MAINT-004 kneeling repair
             else if (Time.time < _talkUntil && _talkWork && HasState(CharacterKit.Locker)) want = CharacterKit.Locker; // CAM-004 / MAINT-001 repair

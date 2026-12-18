@@ -71,7 +71,7 @@ namespace Trainoro
         public string MpRead => _mpIncoming ? ManagerRally.Read(_mpIncomingShot, TechCat) : null;
         /// <summary>Your serve: pick one (the game waits).</summary>
         public bool MpChooseServe => _mpTable != null && _mpStopAt < 0f && !_mpServeReady && !_mpServing && _mpTable.phase == RallyPhase.None && _mpTable.aServed == _mpIsA
-            && _mpPair.arrivedA && _mpPair.arrivedB && !MpPaused && !MpReacting; // TECH-011: not while your invited partner walks over
+            && _mpPair.arrivedA && _mpPair.arrivedB && !MpPaused && !MpReacting && !MomentsBusy; // TECH-011: not while your invited partner walks over
         /// <summary>The toss is up: hit it on time.</summary>
         public bool MpServing => _mpServing && !_mpPressAt.HasValue;
         /// <summary>KI-104: your serve is on, from picking it until the bat meets the ball (the HIT button stays up).</summary>
@@ -423,6 +423,7 @@ namespace Trainoro
             var manager = _mpManager;
             var replaced = _mpReplaced;
             ResetMoments(); // TECH-013
+            ClearTowels();
             _mpTable = null; _mpPair = null; _mpManager = null; _mpReplaced = null;
             _mpIncoming = _mpServeReady = _mpServing = false; _mpDemo = false; _mpStopAt = -1f;
             _mpMatch = null; _mpBreakUntil = _mpBannerUntil = _mpMatchSfxAt = -1f; _mpBanner = null; // TECH-012
@@ -528,12 +529,13 @@ namespace Trainoro
             }
             if (_mpReactAt > 0f && Time.time >= _mpReactAt) React(); // TECH-013
             AnimateBounce();
+            UpdateMoments(t); // TECH-013b
             float want = _mpIncoming || _mpServing ? ManagerRally.SlowMotion : 1f;
             if (!Mathf.Approximately(Time.timeScale, want)) Time.timeScale = want;
         }
 
         /// <summary>The game waits at "None" until you have picked your serve (their serve goes ahead).</summary>
-        bool MpReadyToServe(bool aServes) => _mpStopAt < 0f && !MpPaused && !MpReacting && (aServes != _mpIsA || _mpServeReady) && Bounced(aServes);
+        bool MpReadyToServe(bool aServes) => _mpStopAt < 0f && !MpPaused && !MpReacting && !MomentsBusy && (aServes != _mpIsA || _mpServeReady) && Bounced(aServes);
 
         /// <summary>TECH-013: the players are still reacting to the last point.</summary>
         bool MpReacting => _mpReactAt > 0f || Time.time < _mpCalmUntil;
@@ -600,6 +602,7 @@ namespace Trainoro
             {
                 winner?.Gesture(CharacterKit.WinCelebrate, CharacterKit.MatchEndSeconds, CharacterKit.Listen, 60f);
                 loser?.Gesture(CharacterKit.LossStand, CharacterKit.MatchEndSeconds, CharacterKit.Listen, 60f);
+                _mpCalmUntil = Time.time + CharacterKit.MatchEndSeconds + 0.2f; // then the handshake
                 return;
             }
             winner?.Gesture(CharacterKit.FistPump, CharacterKit.FistPumpSeconds);
@@ -612,6 +615,7 @@ namespace Trainoro
         {
             _mpReactAt = _mpCalmUntil = _mpBounceFrom = -1f;
             _mpBounced = false;
+            ResetAwayMoments(false); // TECH-013b
             _mpManager?.Gesture(0, 0f);
             var them = _mpPair == null ? null : _mpIsA ? _mpPair.b : _mpPair.a;
             them?.Gesture(0, 0f);
@@ -733,12 +737,15 @@ namespace Trainoro
                 Feedback($"{MpOpponent} missed: your point.", true);
                 ClubAudio.Ui(Sfx.PlayPointYou); // AUD-007
             }
-            if (_mpMatch == null) { if (you && (MpYou % 3 == 0 || TechRng.NextFloat() < 0.2f)) WatchersClap(); return; }
-            MatchPoint(you);
+            if (_mpMatch == null) { QueueMoments(false, false); if (you && (MpYou % 3 == 0 || TechRng.NextFloat() < 0.2f)) WatchersClap(); return; }
+            var r = MatchPoint(you);
+            int played = _mpMatch.You + _mpMatch.Them;
+            QueueMoments(r == TableMatch.Result.GameWon || r == TableMatch.Result.GameLost || (r == TableMatch.Result.Point && played > 0 && played % 6 == 0),
+                _mpMatch.Over); // TECH-013b
         }
 
         /// <summary>TECH-012: the point counts in the match: game / match point, a game or the match ends.</summary>
-        void MatchPoint(bool you)
+        TableMatch.Result MatchPoint(bool you)
         {
             var m = _mpMatch;
             var r = m.Point(you);
@@ -785,6 +792,7 @@ namespace Trainoro
                         break;
                     }
             }
+            return r;
         }
 
         static string LastGame(TableMatch m)
@@ -811,6 +819,7 @@ namespace Trainoro
         public void MpRematch()
         {
             if (!MpMatchOver || _mpTable == null) return;
+            if (MomentsBusy) { Feedback("Shake hands first.", true); return; } // TECH-013b
             _mpMatch = new TableMatch(!_mpMatch.FirstServerYou);
             MpYou = MpThem = 0;
             _mpBanner = null; _mpBreakUntil = -1f;
