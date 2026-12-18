@@ -44,6 +44,8 @@ namespace Trainoro.Simulation
         public int nextId = 1;
         public int nextRefreshDay;
         public int goalIndex;
+        /// <summary>TECH-014: the manager's own match record (0 in older saves).</summary>
+        public int managerWins, managerLosses;
         public List<CoachSaveData> coaches = new List<CoachSaveData>();
         public List<CoachSaveData> coachCandidates = new List<CoachSaveData>();
         public List<PlayerSaveData> players = new List<PlayerSaveData>();

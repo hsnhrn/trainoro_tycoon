@@ -816,6 +816,7 @@ namespace Trainoro
             AnimateRallies(speed);
             UpdateCoaching(); // TECH-003
             UpdateQuestions(); // TECH-005
+            UpdateChallenges(); // TECH-014
             UpdateManagerPlay(); // TECH-006
             ApplyDayEvents();
             UpdateMoods(f);

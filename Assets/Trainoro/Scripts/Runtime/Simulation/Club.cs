@@ -122,6 +122,10 @@ namespace Trainoro.Simulation
         public int NextRefreshDay { get; private set; }
         /// <summary>Index of the current tutorial goal (= number of goals completed).</summary>
         public int GoalIndex { get; internal set; }
+        /// <summary>TECH-014: matches the manager played in walk mode (saved).</summary>
+        public int ManagerWins { get; private set; }
+        public int ManagerLosses { get; private set; }
+        public void RecordManagerMatch(bool won) { if (won) ManagerWins++; else ManagerLosses++; }
         /// <summary>Sponsor offers and contracts (SPON-001).</summary>
         public SponsorBook Sponsors { get; }
 
@@ -646,6 +650,8 @@ namespace Trainoro.Simulation
                 nextId = _nextId,
                 nextRefreshDay = NextRefreshDay,
                 goalIndex = GoalIndex,
+                managerWins = ManagerWins,
+                managerLosses = ManagerLosses,
             };
             foreach (var kv in _coachLossUntil) { d.lendPenaltyHalls.Add(kv.Key); d.lendPenaltyUntil.Add(kv.Value); }
             foreach (var c in _coaches) d.coaches.Add(Save(c));
@@ -664,6 +670,7 @@ namespace Trainoro.Simulation
             Reputation = Mathf.Clamp(d.reputation, 0f, 100f);
             Rng.Restore(d.rngState);
             GoalIndex = Math.Max(0, d.goalIndex);
+            ManagerWins = Math.Max(0, d.managerWins); ManagerLosses = Math.Max(0, d.managerLosses); // TECH-014 (0 in older saves)
             int maxId = 0;
             void Track(int id) { if (id > maxId) maxId = id; }
             if (d.coaches != null) foreach (var c in d.coaches) if (c != null) { _coaches.Add(Load(c)); Track(c.id); }

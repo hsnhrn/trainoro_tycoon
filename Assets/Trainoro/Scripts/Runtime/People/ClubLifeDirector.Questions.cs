@@ -251,6 +251,7 @@ namespace Trainoro
         {
             _wantMarks.Clear();
             if (_asker != null) _wantMarks.Add(_asker);
+            if (_challenger != null && _challenger != _asker && !ManagerPlaying && _mpInvite == null) _wantMarks.Add(_challenger); // TECH-014
             var walk = WalkModeController.Instance;
             var manager = walk != null && walk.Active ? walk.Manager : null;
             if (manager != null)
@@ -280,9 +281,10 @@ namespace Trainoro
                 if (m.text.gameObject.activeSelf != on) m.text.gameObject.SetActive(on);
                 if (!on) continue;
                 var p = _wantMarks[i];
-                bool question = p == _asker;
-                m.text.text = question ? "?" : "!";
-                m.text.color = question ? new Color(1f, 0.85f, 0.3f) : new Color(1f, 0.45f, 0.2f);
+                bool question = p == _asker, game = !question && p == _challenger;
+                m.text.text = question ? "?" : game ? "Game?" : "!";
+                m.text.fontSize = game ? 3f : 5f;
+                m.text.color = question ? new Color(1f, 0.85f, 0.3f) : game ? new Color(0.45f, 0.9f, 0.5f) : new Color(1f, 0.45f, 0.2f);
                 // A little bob so it catches the eye.
                 m.text.transform.position = p.transform.position + Vector3.up * (2.55f + 0.05f * Mathf.Sin(Time.time * 4f));
                 if (cam != null) m.text.transform.rotation = cam.transform.rotation;
@@ -291,7 +293,7 @@ namespace Trainoro
 
         void MarkIfNear(Person p, Vector3 at)
         {
-            if (p != _asker && Faulty(p) && (p.transform.position - at).sqrMagnitude < FaultMarkerRange * FaultMarkerRange) _wantMarks.Add(p);
+            if (p != _asker && p != _challenger && Faulty(p) && (p.transform.position - at).sqrMagnitude < FaultMarkerRange * FaultMarkerRange) _wantMarks.Add(p);
         }
 
         Marker NewMarker()

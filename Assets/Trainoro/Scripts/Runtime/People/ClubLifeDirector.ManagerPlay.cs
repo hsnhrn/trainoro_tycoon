@@ -313,7 +313,9 @@ namespace Trainoro
             m.Owner = inv; // out of their pair: the partner goes home (KI-052 rule), they stay where they are
             SendHome(old);
             _mpInvite = inv; _mpInvitee = m; _mpInviter = manager; _mpInviteSince = Time.time;
-            Say(m, "A game with you? Sure!", 3f);
+            bool asked = m == _challenger;
+            ChallengeAccepted(m); // TECH-014
+            Say(m, asked ? "Great, let's play!" : "A game with you? Sure!", 3f);
             UpdateInvite();
             return null;
         }
@@ -323,6 +325,7 @@ namespace Trainoro
         {
             var inv = _mpInvite; var m = _mpInvitee;
             _mpInvite = null; _mpInvitee = null; _mpInviter = null;
+            _mpChallenger = null; // TECH-014
             if (inv == null) return;
             ReleaseSeats(inv); ReleaseStanding(inv);
             if (inv.table != null && inv.table.pair == inv) inv.table.pair = null;
@@ -424,6 +427,7 @@ namespace Trainoro
             var replaced = _mpReplaced;
             ResetMoments(); // TECH-013
             ClearTowels();
+            _mpChallenger = null; // TECH-014
             _mpTable = null; _mpPair = null; _mpManager = null; _mpReplaced = null;
             _mpIncoming = _mpServeReady = _mpServing = false; _mpDemo = false; _mpStopAt = -1f;
             _mpMatch = null; _mpBreakUntil = _mpBannerUntil = _mpMatchSfxAt = -1f; _mpBanner = null; // TECH-012
@@ -780,7 +784,8 @@ namespace Trainoro
                     {
                         bool won = r == TableMatch.Result.MatchWon;
                         Banner(won ? $"You won the match {m.GamesYou}-{m.GamesThem}!" : $"{MpOpponent} won the match {m.GamesThem}-{m.GamesYou}", won, 0f);
-                        Feedback($"Games: {m.History}.  REMATCH or STOP PLAYING.", won);
+                        string record = MatchRecorded(won, them); // TECH-014
+                        Feedback($"Games: {m.History}.  {(record != null ? record + "  " : "")}REMATCH or STOP PLAYING.", won);
                         MatchSfx(won ? Sfx.MatchWon : Sfx.MatchLost, after);
                         _mpCheer = won;
                         _hall?.State?.AddManagerBoost(Tech.matchHappiness); // a full match with the boss: the hall talks about it

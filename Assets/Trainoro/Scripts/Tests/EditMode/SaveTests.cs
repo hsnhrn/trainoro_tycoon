@@ -82,6 +82,29 @@ namespace Trainoro.Tests
         }
 
         [Test]
+        public void Json_RoundTrip_KeepsManagerMatchRecord()
+        {
+            var original = PlayedClub(out _);
+            original.Club.RecordManagerMatch(true);
+            original.Club.RecordManagerMatch(true);
+            original.Club.RecordManagerMatch(false);
+            string json = SaveService.ToJson(original.CreateSaveData());
+
+            Assert.IsTrue(SaveService.TryFromJson(json, out var data, out string error), error);
+            var loaded = NewClub(out _);
+            loaded.Restore(data);
+            Assert.AreEqual(2, loaded.Club.ManagerWins);
+            Assert.AreEqual(1, loaded.Club.ManagerLosses);
+
+            // Older saves have no record: it starts at 0-0.
+            Assert.IsTrue(SaveService.TryFromJson(json.Replace("\"managerWins\"", "\"oldW\"").Replace("\"managerLosses\"", "\"oldL\""), out var old, out error), error);
+            var fresh = NewClub(out _);
+            fresh.Restore(old);
+            Assert.AreEqual(0, fresh.Club.ManagerWins);
+            Assert.AreEqual(0, fresh.Club.ManagerLosses);
+        }
+
+        [Test]
         public void File_RoundTrip_WritesAtomically_AndKeepsBackup()
         {
             var service = new SaveService(_dir);

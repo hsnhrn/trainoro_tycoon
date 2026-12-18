@@ -56,6 +56,13 @@ namespace Trainoro
         public float rightAnswerHappiness = 1f, wrongAnswerHappiness = -0.5f;
         [Tooltip("TECH-012: a finished match against you lifts the hall's happiness (manager boost) by this much, won or lost.")]
         public float matchHappiness = 1f;
+        [Header("Members ask you for a game (TECH-014, walk mode)")]
+        [Tooltip("Seconds in walk mode before the first member asks, then between asks.")]
+        public float challengeFirstSeconds = 40f, challengeEverySeconds = 150f;
+        [Tooltip("Seconds they wait for your answer before giving up.")]
+        public float challengeWaitSeconds = 90f;
+        [Tooltip("Manager boost when you say yes / when you leave them waiting / extra when they beat you.")]
+        public float challengeAcceptHappiness = 0.5f, challengeIgnoredHappiness = -0.3f, challengeBeatYouHappiness = 0.5f;
         [Tooltip("A wrong correction makes the fault this much stronger.")]
         public float wrongCorrection = 0.1f;
     }

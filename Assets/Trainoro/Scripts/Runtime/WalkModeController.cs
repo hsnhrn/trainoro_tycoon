@@ -445,6 +445,12 @@ namespace Trainoro
             }
             p.TurnToFace(_manager.transform.position);
             if (director.HasQuestion(p)) { director.AnswerQuestion(p); return null; } // TECH-005: their question first
+            if (director.HasChallenge(p)) // TECH-014: they asked you for a game: yes
+            {
+                string said = director.AcceptChallenge(_manager, p);
+                if (said != null) Message?.Invoke(said);
+                return said;
+            }
             bool before = p.Chatted;
             float boost = director.Chat(p);
             var s = Rules(director);
