@@ -1210,6 +1210,12 @@ namespace Trainoro
             _gestureNextSeconds = nextSeconds;
         }
 
+        /// <summary>TECH-013: a gesture (or its follow-up) is still playing.</summary>
+        public bool InGesture => _gesture != 0 && (Time.time < _gestureUntil || _gestureNext != 0);
+
+        /// <summary>TECH-013: the centre of the left fist (where a held ball sits).</summary>
+        public Vector3 LeftFist => IsCharacter && FistGrip(false, out var c, out _) ? c : transform.position + Vector3.up;
+
         bool Gesturing()
         {
             if (_gesture == 0) return false;

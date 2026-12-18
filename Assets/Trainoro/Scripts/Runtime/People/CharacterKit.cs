@@ -122,6 +122,16 @@ namespace Trainoro
             ShowReady = Animator.StringToHash("Coach_ShowReady"), ShowToss = Animator.StringToHash("Coach_ShowToss"),
             AdjustRacket = Animator.StringToHash("Coach_AdjustRacket"), Approve = Animator.StringToHash("Coach_Approve"),
             Listen = Animator.StringToHash("Player_Listen"), OfferRacket = Animator.StringToHash("Player_OfferRacket");
+        /// <summary>ANIM-008 / TECH-013: match moments (between points, before a serve, at the end of a match).</summary>
+        public static readonly int FistPump = Animator.StringToHash("Match_FistPump"), Frustrated = Animator.StringToHash("Match_Frustrated"),
+            PickUpBall = Animator.StringToHash("Match_PickUpBall"), BounceBall = Animator.StringToHash("Match_BounceBall"),
+            TowelWipe = Animator.StringToHash("Match_TowelWipe"), Handshake = Animator.StringToHash("Match_Handshake"),
+            WinCelebrate = Animator.StringToHash("Match_WinCelebrate"), LossStand = Animator.StringToHash("Match_LossStand");
+        /// <summary>ANIM-008 clip lengths (s) and the pre-serve bounce: the ball leaves the left hand at 0.25 / 0.85 s, meets
+        /// the table at 0.40 / 1.00 s, is caught at 0.55 / 1.15 s, at <see cref="BouncePoint"/> (player space, on the table top).</summary>
+        public const float FistPumpSeconds = 1.2f, FrustratedSeconds = 1.4f, BounceSeconds = 1.6f, MatchEndSeconds = 2.0f;
+        public static readonly Vector3 BouncePoint = new Vector3(-0.15f, 0f, 0.55f);
+
         /// <summary>Clip lengths (s), from ANIM-006.</summary>
         public const float PointSeconds = 2.4f, ShowSeconds = 3.2f, ApproveSeconds = 1.6f, ListenSeconds = 4f;
 

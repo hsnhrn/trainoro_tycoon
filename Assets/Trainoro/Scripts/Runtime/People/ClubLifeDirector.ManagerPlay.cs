@@ -50,6 +50,9 @@ namespace Trainoro
         Sfx _mpMatchSfx;
         bool _mpCheer;
         string _mpBanner;
+        // TECH-013 (ANIM-008): match moments: both players react after a point, they bounce the ball before serving.
+        float _mpReactAt = -1f, _mpCalmUntil = -1f, _mpBounceFrom = -1f;
+        bool _mpReactYou, _mpBounced, _mpBounceHit1, _mpBounceHit2;
         /// <summary>The match being played (null: a demonstration, no match).</summary>
         public TableMatch MpMatch => _mpMatch;
         /// <summary>Between games or after the match: nobody serves.</summary>
@@ -68,7 +71,7 @@ namespace Trainoro
         public string MpRead => _mpIncoming ? ManagerRally.Read(_mpIncomingShot, TechCat) : null;
         /// <summary>Your serve: pick one (the game waits).</summary>
         public bool MpChooseServe => _mpTable != null && _mpStopAt < 0f && !_mpServeReady && !_mpServing && _mpTable.phase == RallyPhase.None && _mpTable.aServed == _mpIsA
-            && _mpPair.arrivedA && _mpPair.arrivedB && !MpPaused; // TECH-011: not while your invited partner walks over
+            && _mpPair.arrivedA && _mpPair.arrivedB && !MpPaused && !MpReacting; // TECH-011: not while your invited partner walks over
         /// <summary>The toss is up: hit it on time.</summary>
         public bool MpServing => _mpServing && !_mpPressAt.HasValue;
         /// <summary>KI-104: your serve is on, from picking it until the bat meets the ball (the HIT button stays up).</summary>
@@ -390,6 +393,7 @@ namespace Trainoro
             MpYou = MpThem = 0;
             _mpMatch = new TableMatch(false); // TECH-012: they serve first
             _mpBreakUntil = _mpBannerUntil = _mpMatchSfxAt = -1f; _mpBanner = null; _mpCheer = false;
+            _mpReactAt = _mpCalmUntil = _mpBounceFrom = -1f; _mpBounced = false; // TECH-013
             _mpIncoming = _mpServeReady = _mpServing = false;
             _mpChoice = null; _mpPressAt = null; _mpStopAt = -1f;
             _mpDemo = false;
@@ -418,6 +422,7 @@ namespace Trainoro
             var pair = _mpPair;
             var manager = _mpManager;
             var replaced = _mpReplaced;
+            ResetMoments(); // TECH-013
             _mpTable = null; _mpPair = null; _mpManager = null; _mpReplaced = null;
             _mpIncoming = _mpServeReady = _mpServing = false; _mpDemo = false; _mpStopAt = -1f;
             _mpMatch = null; _mpBreakUntil = _mpBannerUntil = _mpMatchSfxAt = -1f; _mpBanner = null; // TECH-012
@@ -521,12 +526,96 @@ namespace Trainoro
                 Banner($"Game {_mpMatch.Game + 1}" + (_mpMatch.Deciding ? ": the decider" : ""), true, 2.5f);
                 t.aServed = _mpMatch.YouServe == _mpIsA;
             }
+            if (_mpReactAt > 0f && Time.time >= _mpReactAt) React(); // TECH-013
+            AnimateBounce();
             float want = _mpIncoming || _mpServing ? ManagerRally.SlowMotion : 1f;
             if (!Mathf.Approximately(Time.timeScale, want)) Time.timeScale = want;
         }
 
         /// <summary>The game waits at "None" until you have picked your serve (their serve goes ahead).</summary>
-        bool MpReadyToServe(bool aServes) => _mpStopAt < 0f && !MpPaused && (aServes != _mpIsA || _mpServeReady);
+        bool MpReadyToServe(bool aServes) => _mpStopAt < 0f && !MpPaused && !MpReacting && (aServes != _mpIsA || _mpServeReady) && Bounced(aServes);
+
+        /// <summary>TECH-013: the players are still reacting to the last point.</summary>
+        bool MpReacting => _mpReactAt > 0f || Time.time < _mpCalmUntil;
+
+        /// <summary>TECH-013: before their serve, your opponent bounces the ball on the table twice (ANIM-008). Your own
+        /// serve goes straight on, so the HIT ring keeps its timing.</summary>
+        bool Bounced(bool aServes)
+        {
+            if (aServes == _mpIsA || _mpBounced) return true;
+            var server = aServes ? _mpPair.a : _mpPair.b;
+            if (_mpBounceFrom < 0f)
+            {
+                if (server == null || !server.CanPlay(CharacterKit.BounceBall)) { _mpBounced = true; return true; }
+                server.Gesture(CharacterKit.BounceBall, CharacterKit.BounceSeconds);
+                _mpBounceFrom = Time.time;
+                _mpBounceHit1 = _mpBounceHit2 = false;
+                return false;
+            }
+            if (Time.time - _mpBounceFrom < CharacterKit.BounceSeconds) return false;
+            _mpBounceFrom = -1f;
+            _mpBounced = true;
+            return true;
+        }
+
+        /// <summary>TECH-013: the ball goes from the server's left hand to the table and back, in step with the clip.</summary>
+        void AnimateBounce()
+        {
+            var t = _mpTable;
+            if (_mpBounceFrom < 0f || t == null || t.ball == null) return;
+            var server = t.aServed ? _mpPair.a : _mpPair.b;
+            if (server == null) return;
+            float tau = Time.time - _mpBounceFrom;
+            var hand = server.LeftFist;
+            var table = server.transform.TransformPoint(CharacterKit.BouncePoint);
+            table.y = server.transform.position.y + 0.76f + 0.02f; // the ball's centre on the table top
+            Vector3 pos = hand;
+            for (int i = 0; i < 2; i++)
+            {
+                float release = 0.25f + 0.6f * i, u = tau - release;
+                if (u < 0f || u > 0.30f) continue;
+                if (u < 0.15f) { float k = u / 0.15f; pos = Vector3.Lerp(hand, table, k * k); } // falls
+                else
+                {
+                    float k = (u - 0.15f) / 0.15f; pos = Vector3.Lerp(table, hand, 1f - (1f - k) * (1f - k)); // comes back up
+                    if (i == 0 && !_mpBounceHit1) { _mpBounceHit1 = true; ClubAudio.Play(Sfx.BallTable, table); }
+                    if (i == 1 && !_mpBounceHit2) { _mpBounceHit2 = true; ClubAudio.Play(Sfx.BallTable, table); }
+                }
+            }
+            if (!t.ball.activeSelf) t.ball.SetActive(true);
+            t.ball.transform.position = pos;
+        }
+
+        /// <summary>TECH-013: after a point the winner pumps a fist and the loser drops their head; when the match ends,
+        /// the winner celebrates and the loser stands, hands on hips.</summary>
+        void React()
+        {
+            _mpReactAt = -1f;
+            if (_mpPair == null || _mpManager == null) return;
+            var them = _mpIsA ? _mpPair.b : _mpPair.a;
+            var winner = _mpReactYou ? _mpManager : them;
+            var loser = _mpReactYou ? them : _mpManager;
+            bool end = _mpMatch != null && _mpMatch.Over;
+            if (end)
+            {
+                winner?.Gesture(CharacterKit.WinCelebrate, CharacterKit.MatchEndSeconds, CharacterKit.Listen, 60f);
+                loser?.Gesture(CharacterKit.LossStand, CharacterKit.MatchEndSeconds, CharacterKit.Listen, 60f);
+                return;
+            }
+            winner?.Gesture(CharacterKit.FistPump, CharacterKit.FistPumpSeconds);
+            loser?.Gesture(CharacterKit.Frustrated, CharacterKit.FrustratedSeconds);
+            _mpCalmUntil = Time.time + CharacterKit.FrustratedSeconds;
+        }
+
+        /// <summary>TECH-013: stops the match moments (a new match, or you stop playing).</summary>
+        void ResetMoments()
+        {
+            _mpReactAt = _mpCalmUntil = _mpBounceFrom = -1f;
+            _mpBounced = false;
+            _mpManager?.Gesture(0, 0f);
+            var them = _mpPair == null ? null : _mpIsA ? _mpPair.b : _mpPair.a;
+            them?.Gesture(0, 0f);
+        }
 
         /// <summary>Serve button: that serve is played next.</summary>
         public void MpPickServe(int i)
@@ -636,6 +725,7 @@ namespace Trainoro
         {
             _mpIncoming = false; _mpServing = false; _mpPressAt = null;
             bool you = s.byA != _mpIsA;
+            _mpReactYou = you; _mpReactAt = Time.time + 0.7f; _mpBounced = false; // TECH-013: once the ball has gone
             if (!you) { MpThem++; _mpThemSfxAt = Time.time + 0.35f; } // after your miss sound, not on top of it
             else
             {
@@ -724,6 +814,8 @@ namespace Trainoro
             _mpMatch = new TableMatch(!_mpMatch.FirstServerYou);
             MpYou = MpThem = 0;
             _mpBanner = null; _mpBreakUntil = -1f;
+            ResetMoments(); // TECH-013: out of the celebration, back to ready
+            _mpManager?.BeginReady(); (_mpIsA ? _mpPair.b : _mpPair.a)?.BeginReady();
             _mpTable.aServed = _mpMatch.YouServe == _mpIsA;
             Banner("Rematch: game 1", true, 2.5f);
             Feedback(_mpMatch.YouServe ? "Your serve first." : $"{MpOpponent} serves first.", true);
