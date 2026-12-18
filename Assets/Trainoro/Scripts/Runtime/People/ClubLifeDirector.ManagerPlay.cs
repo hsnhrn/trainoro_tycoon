@@ -745,7 +745,7 @@ namespace Trainoro
             var r = MatchPoint(you);
             int played = _mpMatch.You + _mpMatch.Them;
             QueueMoments(r == TableMatch.Result.GameWon || r == TableMatch.Result.GameLost || (r == TableMatch.Result.Point && played > 0 && played % 6 == 0),
-                _mpMatch.Over); // TECH-013b
+                _mpMatch.Over, EndsChangeNow(r)); // TECH-013b + match polish: change ends
         }
 
         /// <summary>TECH-012: the point counts in the match: game / match point, a game or the match ends.</summary>

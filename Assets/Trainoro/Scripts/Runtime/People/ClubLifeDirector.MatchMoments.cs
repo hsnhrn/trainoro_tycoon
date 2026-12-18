@@ -15,6 +15,8 @@ namespace Trainoro
     public partial class ClubLifeDirector
     {
         bool _mpPickPending, _mpTowelPending, _mpShakePending, _mpShaking;
+        /// <summary>Match polish: change ends after this point (after each game, and at 5 in the deciding game).</summary>
+        bool _mpEndsPending, _mpDeciderSwapped, _mpChangingEnds;
         Person _mpPicker;
         float _mpThrowFrom = -1f;
         Vector3 _mpThrowStart;
@@ -34,14 +36,26 @@ namespace Trainoro
         bool MpAway => (_mpManager != null && _mpManager.IsAway) || (MpOther != null && MpOther.IsAway);
 
         /// <summary>Someone is fetching the ball, at the towel, shaking hands, or the ball is in the air to the server.</summary>
-        bool MomentsBusy => _mpPickPending || _mpTowelPending || _mpShakePending || _mpThrowFrom > 0f || MpAway;
+        bool MomentsBusy => _mpPickPending || _mpTowelPending || _mpEndsPending || _mpShakePending || _mpThrowFrom > 0f || MpAway;
 
         /// <summary>Called with each point (after <see cref="MatchPoint"/>): what happens before the next serve.</summary>
-        void QueueMoments(bool towel, bool matchOver)
+        void QueueMoments(bool towel, bool matchOver, bool changeEnds = false)
         {
             _mpPickPending = !matchOver;
             if (towel && _mpMatch != null) _mpTowelPending = true;
+            if (changeEnds && _mpMatch != null && !matchOver) _mpEndsPending = true;
             if (matchOver) _mpShakePending = true;
+        }
+
+        /// <summary>The rule: ends change after each game, and in the deciding game when someone first reaches 5.</summary>
+        bool EndsChangeNow(TableMatch.Result r)
+        {
+            var m = _mpMatch;
+            if (m == null || m.Over) return false;
+            if (r == TableMatch.Result.GameWon || r == TableMatch.Result.GameLost) return true;
+            if (r == TableMatch.Result.Point && m.Deciding && !_mpDeciderSwapped && Mathf.Max(m.You, m.Them) == 5)
+            { _mpDeciderSwapped = true; return true; }
+            return false;
         }
 
         void UpdateMoments(TableSlot t)
@@ -49,10 +63,18 @@ namespace Trainoro
             CarryProps(t);
             if (_mpReactAt > 0f || Time.time < _mpCalmUntil || MpAway || _mpThrowFrom > 0f) return;
             if (_mpShaking) { _mpShaking = false; RestAfterMatch(); }
+            if (_mpChangingEnds) // both are at their new end: the camera looks down the table again
+            {
+                _mpChangingEnds = false;
+                var walk = WalkModeController.Instance;
+                if (walk != null) walk.TurnCameraTowards(t.centre);
+                _mpManager?.BeginReady(); MpOther?.BeginReady();
+            }
             if (_mpPicker != null) { var p = _mpPicker; _mpPicker = null; ThrowToServer(t, p); if (_mpThrowFrom > 0f) return; }
             if (t.phase != RallyPhase.None && !_mpShakePending) return; // the missed ball is still rolling
             if (_mpPickPending) { _mpPickPending = false; if (StartPickup(t)) return; }
             if (_mpTowelPending) { _mpTowelPending = false; if (StartTowel(t)) return; }
+            if (_mpEndsPending) { _mpEndsPending = false; if (StartChangeEnds(t)) return; }
             if (_mpShakePending) { _mpShakePending = false; StartHandshake(t); }
         }
 
@@ -201,6 +223,51 @@ namespace Trainoro
             _mpTowelA = _mpTowelB = null;
         }
 
+        // ---------------------------------------------------------------- Changing ends
+
+        /// <summary>Both walk round the table (each on its own side if there is room) to the other end; the sides swap at once,
+        /// so the serve and the next point wait until both are there.</summary>
+        bool StartChangeEnds(TableSlot t)
+        {
+            var a = _mpPair.a; var b = _mpPair.b;
+            if (a == null || b == null) return false;
+            var axis = t.spotA - t.centre; axis.y = 0f;
+            if (axis.sqrMagnitude < 0.01f) return false;
+            axis.Normalize();
+            var side = Vector3.Cross(Vector3.up, axis);
+            var pa = t.spotA; var pb = t.spotB;
+            // Way points: out to the corner, along the side, to the other end. A on one side, B on the other; if only one
+            // side has room, both use it, B a little further out so they pass.
+            bool Route(Vector3 from, Vector3 to, Vector3 outDir, float off, List<Vector3> path)
+            {
+                path.Clear();
+                var c1 = from + outDir * off; var c2 = to + outDir * off;
+                c1.y = c2.y = from.y;
+                if (!Walkable(c1) || !Walkable(c2) || !Walkable(to)) return false;
+                path.Add(c1); path.Add(c2); path.Add(to);
+                return true;
+            }
+            var pathA = new List<Vector3>(3); var pathB = new List<Vector3>(3);
+            bool ok = Route(pa, pb, side, 1.3f, pathA) && Route(pb, pa, -side, 1.3f, pathB)
+                || Route(pa, pb, -side, 1.3f, pathA) && Route(pb, pa, side, 1.3f, pathB)
+                || Route(pa, pb, side, 1.3f, pathA) && Route(pb, pa, side, 1.9f, pathB)
+                || Route(pa, pb, -side, 1.3f, pathA) && Route(pb, pa, -side, 1.9f, pathB);
+            if (!ok) return false; // no room round the table: they stay at their ends
+            a.GoAway(pathA, t.centre, 0, 0f, t.centre, oneWay: true);
+            b.GoAway(pathB, t.centre, 0, 0f, t.centre, oneWay: true);
+            // The sides swap now: you play from the other end.
+            _mpPair.a = b; _mpPair.b = a;
+            _mpIsA = !_mpIsA;
+            if (t.planner != null) { var pA = t.planner.A; t.planner.A = t.planner.B; t.planner.B = pA; }
+            t.plannedA = _mpPair.a; t.plannedB = _mpPair.b;
+            t.aServed = _mpMatch.YouServe == _mpIsA;
+            Banner("Change ends", true, 2.5f);
+            _mpChangingEnds = true;
+            var w = WalkModeController.Instance; // the camera starts turning as you walk round
+            if (w != null) w.TurnCameraAlong(t.centre - (_mpIsA ? t.spotA : t.spotB)); // from your new end down the table
+            return true;
+        }
+
         // ---------------------------------------------------------------- Handshake
 
         void StartHandshake(TableSlot t)
@@ -271,7 +338,8 @@ namespace Trainoro
         /// <summary>Stops every moment (a new match, or you stop playing); figures walk home from where they are.</summary>
         void ResetAwayMoments(bool removeTowels)
         {
-            _mpPickPending = _mpTowelPending = _mpShakePending = _mpShaking = false;
+            _mpPickPending = _mpTowelPending = _mpShakePending = _mpShaking = _mpEndsPending = false;
+            _mpDeciderSwapped = false; _mpChangingEnds = false;
             _mpPicker = null; _mpThrowFrom = -1f; _mpThrowTo = null;
             _mpManager?.CancelAway();
             MpOther?.CancelAway();

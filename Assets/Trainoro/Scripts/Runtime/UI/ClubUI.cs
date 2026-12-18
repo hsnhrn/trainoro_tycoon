@@ -283,9 +283,11 @@ namespace Trainoro
             UpdateCard();
             if (_goalDirty) { _goalDirty = false; RefreshGoal(); }
             // Hidden in build mode, while this window is open and when all goals are done.
-            bool show = _sim.CurrentGoal != null && !IsOpen && (_hud == null || _hud.build == null || !_hud.build.IsActive);
+            // Match polish: hidden too while you play a game (the opponent's words show at the top of the screen there).
+            bool playing = ClubLifeDirector.Instance != null && ClubLifeDirector.Instance.ManagerPlaying;
+            bool show = _sim.CurrentGoal != null && !IsOpen && !playing && (_hud == null || _hud.build == null || !_hud.build.IsActive);
             if (show != _goalShown) { _goalShown = show; _goal.SetActive(show); }
-            bool alert = _alertWanted && !IsOpen && (_hud == null || ((_hud.build == null || !_hud.build.IsActive) && !_hud.IsPanelOpen));
+            bool alert = _alertWanted && !IsOpen && !playing && (_hud == null || ((_hud.build == null || !_hud.build.IsActive) && !_hud.IsPanelOpen));
             if (alert != _alertShown) { _alertShown = alert; _alert.SetActive(alert); }
             if (alert) // sit just below the goal widget (its height changes with the hint text)
             {
@@ -1373,6 +1375,10 @@ namespace Trainoro
             Note($"+{(e.joinMultiplier - 1f) * 100f:0}% new members per day   ·   +{(e.visitorMultiplier - 1f) * 100f:0}% visitors   ·   " +
                  $"+{(e.priceMultiplier - 1f) * 100f:0}% fair fee and visit price   ·   coaches up to {C.MaxCandidateStars}/5 on the market   ·   better scouted players");
             Note("Fair prices rise with reputation, so members accept a higher fee: check the Training Hall panel.");
+            // Match polish: your own games against members (walk mode, PLAY).
+            int played = C.ManagerWins + C.ManagerLosses;
+            Note(played == 0 ? "Your matches: none yet. In walk mode, PLAY a member (or say yes when one asks you)."
+                : $"Your matches: {played} played, {C.ManagerWins} won, {C.ManagerLosses} lost.");
         }
 
         void PointsRow(string label, float points, float max, string hint)
