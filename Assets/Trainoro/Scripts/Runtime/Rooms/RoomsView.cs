@@ -235,7 +235,7 @@ namespace Trainoro
                     var a = _origin + new Vector2(g.x, g.y);
                     var c = _origin + new Vector2(g.XMax, g.YMax);
                     var rect = Rect.MinMaxRect(a.x, a.y, c.x, c.y);
-                    FloorStrips(room, built, b.inside, 0.004f);
+                    FloorStrips(room, built, b.inside, 0.004f, b.colliders);
                     BuildSides(room, h, built, hp, hOwner, hDoors, hWindows, b.inside, b.closed, full, stub, sideCentre, b.colliders);
                     // KI-097: furniture shows while the walls go up too (a ready-made room looked empty); wall items wait for the walls.
                     Furnish(hallRooms, room, rect, hDoors, b.inside, null, b.colliders, b.changing, b.foyer, root, hallWallItems, built);
@@ -319,7 +319,7 @@ namespace Trainoro
                 var rect = Rect.MinMaxRect(a.x, a.y, c.x, c.y);
 
                 // Floor (top at 0, over the ground / paving), strip by strip of the room's shape.
-                FloorStrips(room, built, b.inside, 0.002f);
+                FloorStrips(room, built, b.inside, 0.002f, b.colliders);
 
                 BuildSides(room, h, built, plot, owner, doors, windows, b.inside, b.closed, full, stub, sideCentre, b.colliders);
 
@@ -655,13 +655,16 @@ namespace Trainoro
         }
 
         /// <summary>A room's floor, one box per row strip of its shape (a building site while its walls go up).</summary>
-        void FloorStrips(Room room, bool built, RoomMeshes inside, float top)
+        /// Each strip also gets a collider: the NavMesh is baked from colliders, and without them it lay on the ground
+        /// 0.1 m below the floor, so people in rooms (the tournament hall's players) stood with their feet in it.
+        void FloorStrips(Room room, bool built, RoomMeshes inside, float top, Transform colliders)
         {
             var mat = built ? FloorOf(room) : (kit.buildingSite != null ? kit.buildingSite : FloorOf(room));
             foreach (var st in room.Strips())
             {
                 var a = P(st.x, st.y); var b = P(st.XMax, st.YMax);
                 inside.Box(mat, new Vector3(a.x, -0.1f, a.y), new Vector3(b.x, top, b.y));
+                if (colliders != null) Collider(colliders, new Vector3(a.x, top - 0.1f, a.y), new Vector3(b.x, top, b.y)).name = "Col_Floor";
             }
         }
 
@@ -1071,13 +1074,14 @@ namespace Trainoro
         /// <summary>KI-098: a barrier's solid part for walking: its panel (m thick) and the open stretch at each end (m).</summary>
         const float BarrierThickness = RoomWalk.BarrierThickness, BarrierEndGap = RoomWalk.BarrierEndGap; // same shape as the walk check
 
-        static void Collider(Transform parent, Vector3 min, Vector3 max)
+        static GameObject Collider(Transform parent, Vector3 min, Vector3 max)
         {
             var go = new GameObject("Col_Wall");
             go.transform.SetParent(parent, false);
             go.transform.localPosition = (min + max) / 2f;
             var size = max - min;
             go.AddComponent<BoxCollider>().size = new Vector3(Mathf.Max(size.x, 0.1f), Mathf.Max(size.y, 0.1f), Mathf.Max(size.z, 0.1f));
+            return go;
         }
 
         // ---------------------------------------------------------------- Furniture and markers
@@ -1338,7 +1342,7 @@ namespace Trainoro
                     StaffSpot("StaffWork_Reception", def, c, rotation, StaffDeskAt, CharacterKit.StaffDesk);
                     break;
                 case RoomRole.CafeCounter when room.Purpose == RoomType.Cafe:
-                    StaffSpot("StaffWork_Cafe", def, c, rotation, StaffCounterAt, CharacterKit.StaffCafe);
+                    StaffSpot("StaffWork_Cafe", def, c, rotation, StaffCounterAt, CharacterKit.StaffCafe).prop = HeldProp.ServeCup;
                     break;
                 case RoomRole.TreatmentBed when room.Purpose == RoomType.Physio:
                     StaffSpot("StaffWork_Physio", def, c, rotation, StaffBedAt, CharacterKit.StaffPhysio);
@@ -1429,7 +1433,7 @@ namespace Trainoro
             StaffBedAt = new Vector3(-0.19f, 0f, -0.153f);
 
         /// <summary>CHAR-008 / SYS-002: a hall-staff work place ("StaffWork_&lt;Job&gt;"): the root's exact place and the work loop.</summary>
-        void StaffSpot(string name, EquipmentDefinition def, Vector3 c, int rotation, Vector3 modelPos, int state)
+        ActivitySpot StaffSpot(string name, EquipmentDefinition def, Vector3 c, int rotation, Vector3 modelPos, int state)
         {
             var rot = Quaternion.Euler(0f, rotation * 90f, 0f);
             var model = def.prefab != null && def.prefab.transform.childCount > 0 ? def.prefab.transform.GetChild(0).localPosition : Vector3.zero;
@@ -1440,6 +1444,7 @@ namespace Trainoro
             var a = Act(Visit(name, root, rot * Vector3.forward, root), def, c, rotation, modelPos, 0f);
             _itemMachine = machine;
             a.state = state;
+            return a;
         }
 
         /// <summary>The machine split off the room item being furnished (ART-014), for its visit marker.</summary>

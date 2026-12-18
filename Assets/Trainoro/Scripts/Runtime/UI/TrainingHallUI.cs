@@ -153,6 +153,7 @@ namespace Trainoro
 
         void Update()
         {
+            HideForGame();
             _day.text = $"Day {_sim.Day}";
             SetFill(_dayFill, _clock.DayProgress);
 
@@ -233,8 +234,36 @@ namespace Trainoro
         }
 
         /// <summary>The top-bar hall button: one hall → hall panel; several → pick the hall to show.</summary>
+        /// <summary>
+        /// Your match is on (phone test: EDIT HALL called it off): SHOP, EDIT HALL, REGION, CLUB and the hall switcher wait
+        /// until you STOP. True (with a toast) when blocked.
+        /// </summary>
+        public static bool BlockedByYourGame()
+        {
+            var d = ClubLifeDirector.Instance;
+            if (d == null || !d.ManagerPlaying) return false;
+            var hud = FindFirstObjectByType<TrainingHallUI>();
+            if (hud != null) hud.Toast("You're playing: press STOP to leave the game first.");
+            return true;
+        }
+
+        GameObject _regionButton, _clubButton, _hallButton;
+        bool _hiddenForGame;
+
+        /// <summary>Hides the top-bar buttons that would leave the hall view while your game is on.</summary>
+        void HideForGame()
+        {
+            var d = ClubLifeDirector.Instance;
+            bool playing = d != null && d.ManagerPlaying;
+            if (playing == _hiddenForGame) return;
+            _hiddenForGame = playing;
+            foreach (var b in new[] { _regionButton, _clubButton, _hallButton }) if (b != null) b.SetActive(!playing);
+            if (playing && _hallMenu != null) _hallMenu.SetActive(false);
+        }
+
         void OnHallButton()
         {
+            if (BlockedByYourGame()) return;
             if (build != null && build.IsActive) build.SetActive(false);
             if (club != null) club.Close();
             if (_sim.Facilities.Count > 1 && !_hallMenu.activeSelf)
@@ -583,6 +612,7 @@ namespace Trainoro
             }, out var regionLabel);
             IconOn(regionBtn, regionLabel, "region", 22);
             Size(regionBtn.gameObject, 130, 40);
+            _regionButton = regionBtn.gameObject;
 
             var clubBtn = Btn("OpenClub", bar, "CLUB", 20, ButtonBlue, () =>
             {
@@ -591,12 +621,14 @@ namespace Trainoro
             }, out var clubLabel);
             IconOn(clubBtn, clubLabel, "club", 22);
             Size(clubBtn.gameObject, 112, 40);
+            _clubButton = clubBtn.gameObject;
 
             // LOC-001: the shown hall's name; with several halls it opens the hall list.
             var hallBtn = Btn("OpenHall", bar, "Training Hall", 20, ButtonBlue, OnHallButton, out _hallBtnLabel);
             SingleLine(_hallBtnLabel);
             IconOn(hallBtn, _hallBtnLabel, "hall", 24);
             Size(hallBtn.gameObject, 220, 40);
+            _hallButton = hallBtn.gameObject;
 
             var menu = NewRect("HallMenu", root);
             Place(menu, new Vector2(1, 1), new Vector2(1, 1), new Vector2(-24, -68), new Vector2(420, 0));
@@ -735,12 +767,12 @@ namespace Trainoro
                 var d = ClubLifeDirector.Instance;
                 var man = _walk.Manager;
                 var who = d == null || man == null ? null : d.MpInvitePending ? d.MpInvitee : d.PlayInviteeNear(man.transform.position);
-                int key = d == null ? 0 : d.MpInvitePending ? (d.MpInviteHasTable ? 3 : 2) : who != null ? 1 : 0;
+                int key = d == null ? 0 : d.MpInvitePending ? (d.MpInviteHasTable ? 3 : d.MpInviteHasNext ? 4 : 2) : who != null ? 1 : 0;
                 if (key != _playLabelKey || who != _playLabelWho || touch != _playLabelTouch) // rebuilt only when it changes
                 {
                     _playLabelKey = key; _playLabelWho = who; _playLabelTouch = touch;
                     string p = touch ? "PLAY" : "PLAY (P)";
-                    _playLabel.text = key >= 2 ? d.MpInviteStatus + "  ·  CANCEL" : key == 1 ? $"{p} with {who.DisplayName}" : $"{p} here";
+                    _playLabel.text = key >= 2 ? d.MpInviteButton + "  ·  CANCEL" : key == 1 ? $"{p} with {who.DisplayName}" : $"{p} here";
                 }
             }
             if (playing && _walkHint != null && _walkHint.text.Length > 0) _walkHint.text = ""; // the keys hint would cover the stroke buttons
@@ -768,8 +800,10 @@ namespace Trainoro
             {
                 var life = ClubLifeDirector.Instance;
                 bool asks = life != null && life.HasQuestion(target);
+                bool game = !asks && life != null && life.HasChallenge(target); // TECH-014: TALK says yes to their game
                 string name = string.IsNullOrEmpty(target.DisplayName) ? "" : $"  ·  {target.DisplayName}";
-                string label = (asks ? (touch ? "ANSWER" : "ANSWER (E)") : (touch ? "TALK" : "TALK (E)")) + name;
+                string label = (asks ? (touch ? "ANSWER" : "ANSWER (E)") : game ? (touch ? "YES, LET'S PLAY" : "YES, LET'S PLAY (E)")
+                    : (touch ? "TALK" : "TALK (E)")) + name;
                 if (_talkLabel.text != label) _talkLabel.text = label;
             }
             _talkShown = target;

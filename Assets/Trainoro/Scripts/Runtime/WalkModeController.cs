@@ -126,7 +126,8 @@ namespace Trainoro
         // ---------------------------------------------------------------- Switching
 
         /// <summary>Switches walk mode on or off; returns a reason when it can't start (null = done).</summary>
-        public string Toggle() => Active ? Exit() : Enter();
+        /// <summary>Leaving walk mode waits until you STOP your game (it used to call the match off).</summary>
+        public string Toggle() => Active ? (Playing ? "You're playing: press STOP to leave the game first." : Exit()) : Enter();
 
         public string Enter()
         {

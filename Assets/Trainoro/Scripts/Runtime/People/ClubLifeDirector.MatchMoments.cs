@@ -327,7 +327,8 @@ namespace Trainoro
             foreach (var s in new[] { _mpTowelA, _mpTowelB })
             {
                 if (s == null || s.held == null) continue;
-                float c = s.who != null ? s.who.AwayClipTime : -1f;
+                // Only in the towel wipe (the ball pick-up runs the same away clock: the towel showed then too, phone test).
+                float c = s.who != null && s.who.AwayState == CharacterKit.TowelWipe ? s.who.AwayClipTime : -1f;
                 bool inHand = c >= TowelTake && c < TowelPut;
                 if (s.held.activeSelf != inHand) s.held.SetActive(inHand);
                 if (s.folded != null && s.folded.activeSelf == inHand) s.folded.SetActive(!inHand);

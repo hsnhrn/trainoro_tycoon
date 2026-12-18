@@ -21,6 +21,17 @@ namespace Trainoro
         Person _mpChallenger;
 
         const float ChallengeWaveRange = 7f, ChallengeFindRange = 30f;
+        /// <summary>PLAY says yes to the one who asked from this close, whichever way you face (phone test: TALK needed
+        /// you to face them from 2 m and its label didn't say it starts a game).</summary>
+        const float ChallengeReach = 4f;
+
+        /// <summary>The member who asked you for a game, if they are near enough for PLAY to say yes.</summary>
+        Person ChallengerNear(Vector3 from)
+        {
+            if (_challenger == null || _mpInvite != null || ManagerPlaying) return null;
+            var d = _challenger.transform.position - from; d.y = 0f;
+            return d.sqrMagnitude <= ChallengeReach * ChallengeReach ? _challenger : null;
+        }
 
         /// <summary>This person asked you for a game and waits for your answer.</summary>
         public bool HasChallenge(Person p) => p != null && p == _challenger;
@@ -87,7 +98,7 @@ namespace Trainoro
             _challenger = pick; _challengerPair = pickPair; _challengeWalkUp = false;
             _challengeSince = Time.unscaledTime; _challengeWaved = false;
             _nextChallengeAt = Time.unscaledTime + Tech.challengeEverySeconds;
-            Toast($"{pick.DisplayName} would like a game with you: walk over and TALK to them.");
+            Toast($"{pick.DisplayName} would like a game with you (\"Game?\"): walk over and press PLAY.");
         }
 
         /// <summary>Nobody waiting on a bench: a member comes in and walks up to you to ask.</summary>
@@ -113,7 +124,7 @@ namespace Trainoro
                 var walk = WalkModeController.Instance;
                 if (walk != null && walk.Manager != null) q.StandFacing(walk.Manager.transform.position);
             });
-            Toast($"{m.DisplayName} is coming over: they'd like a game with you. TALK to them to say yes.");
+            Toast($"{m.DisplayName} is coming over for a game with you: press PLAY to say yes.");
         }
 
         void ClearChallenge()

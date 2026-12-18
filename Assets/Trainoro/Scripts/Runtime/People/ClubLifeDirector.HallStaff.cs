@@ -62,7 +62,7 @@ namespace Trainoro
             {
                 job = job,
                 approach = root.TransformPoint(new Vector3(lp.x, 0f, lp.z)),
-                activity = new Person.Activity { state = act.state, pos = root.TransformPoint(act.rootPos), rot = root.rotation * act.rootRot },
+                activity = new Person.Activity { state = act.state, pos = root.TransformPoint(act.rootPos), rot = root.rotation * act.rootRot, prop = act.prop },
             });
         }
 
@@ -183,7 +183,7 @@ namespace Trainoro
         void Clean(HallStaffFigure h)
         {
             if (h.person.OnErrand || h.person.Stepping || Time.time < h.nextJob) return;
-            if (!RandomHallPoint(out var at)) return;
+            if (!FloorPoint(out var at)) return;
             float yaw = Random.Range(0f, 360f);
             var rot = Quaternion.Euler(0f, yaw, 0f);
             var fig = h;
@@ -194,6 +194,89 @@ namespace Trainoro
                 release = () => { fig.nextJob = Time.time + Random.Range(0.5f, 2f); },
             });
             h.person.WalkTo(at, null);
+        }
+
+        /// <summary>A walkable point on the hall floor itself, not in a room built inside the hall (the office…).</summary>
+        bool FloorPoint(out Vector3 at)
+        {
+            var rooms = _hall != null && _hall.State != null ? _hall.State.HallRooms : null;
+            for (int i = 0; i < 6; i++)
+            {
+                if (!RandomHallPoint(out at)) return false;
+                bool inside = false;
+                if (rooms != null && _roomsView != null)
+                    foreach (var r in rooms.Rooms) if (InRoom(r, at)) { inside = true; break; }
+                if (!inside) return true;
+            }
+            at = default;
+            return false;
+        }
+
+        // ---------------------------------------------------------------- Talking to them (walk mode)
+
+        HallStaffFigure FigureOf(Person p)
+        {
+            if (p == null) return null;
+            foreach (var h in _hallStaffShown) if (h.person == p) return h;
+            return null;
+        }
+
+        IEnumerable<Person> HallStaffPeople()
+        {
+            foreach (var h in _hallStaffShown) if (h.person != null) yield return h.person;
+        }
+
+        /// <summary>The manager talks to one of the hall staff: what they're doing and what it does for the hall.</summary>
+        string TalkToHallStaff(HallStaffFigure h, Vector3 manager)
+        {
+            var f = _hall != null ? _hall.State : null;
+            if (f == null || _sim == null) return null;
+            StaffMember m = null;
+            foreach (var s in _sim.Club.Staff.All) if (s.Id == h.id) { m = s; break; }
+            if (m == null) return null;
+            if (h.person.CurrentActivity == null)
+            {
+                h.person.TurnToFace(manager);
+                h.person.TalkTowards(manager, 2.5f);
+            }
+            var rules = _sim.Club.StaffSettings;
+            int stars = _sim.Club.Staff.Stars(f.Id, m.Job);
+            int visits = f.Members + f.LastDayVisitors;
+            float value = m.Job == StaffJob.Reception ? rules.ReceptionVisitorBonus(stars)
+                        : m.Job == StaffJob.Cafe ? rules.CafeGuestBonus(stars)
+                        : m.Job == StaffJob.Physio ? rules.PhysioGainBonus(stars)
+                        : rules.CleanCover(stars, visits);
+            int count = m.Job == StaffJob.Reception ? f.LastDayVisitors : m.Job == StaffJob.Cafe ? f.LastDayCafeGuests : visits;
+            var room = StaffSettings.RoomFor(m.Job);
+            return HallStaffLine(m.Name, rules.Job(m.Job).title, m.Job, h.spot != null || m.Job == StaffJob.Cleaner,
+                                 room.HasValue ? StaffSettings.RoomName(room.Value) : null, value, count);
+        }
+
+        /// <summary>
+        /// What one of the hall staff says (public for tests). <paramref name="value"/>: the hall's bonus from that job
+        /// (0–1; for cleaners the share of visits they keep up with); <paramref name="count"/>: yesterday's visitors /
+        /// café guests, or the day's visits for cleaners.
+        /// </summary>
+        public static string HallStaffLine(string name, string title, StaffJob job, bool atWork, string room, float value, int count)
+        {
+            string who = $"{name} ({title.ToLowerInvariant()}): ";
+            if (!atWork) return who + $"\"I've nowhere to work. I need a working {room ?? "room"} here.\"";
+            int pct = Mathf.RoundToInt(value * 100f);
+            switch (job)
+            {
+                case StaffJob.Reception:
+                    return who + "\"" + (count > 0 ? $"{count} {(count == 1 ? "visitor" : "visitors")} came in yesterday. " : "")
+                        + $"With us at the desk about {pct}% more come, and more of them join.\"";
+                case StaffJob.Cafe:
+                    return who + "\"" + (count > 0 ? $"{count} café {(count == 1 ? "guest" : "guests")} yesterday. " : "")
+                        + $"Serving at the counter brings in about {pct}% more.\"";
+                case StaffJob.Physio:
+                    return who + $"\"The squad trains {pct}% faster with treatment, and they're fresher for league matches.\"";
+                default:
+                    return who + (pct >= 100
+                        ? $"\"We keep up with all {count} visits a day: the hall stays clean.\""
+                        : $"\"We keep up with {pct}% of the {count} visits a day. Another cleaner would help.\"");
+            }
         }
 
         void Stroll(HallStaffFigure h)

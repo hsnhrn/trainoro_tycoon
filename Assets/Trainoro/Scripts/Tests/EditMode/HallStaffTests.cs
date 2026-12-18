@@ -133,5 +133,18 @@ namespace Trainoro.Tests
             Assert.AreEqual(0, fresh.Club.Staff.All.Count);
             Assert.Greater(fresh.Club.Staff.Candidates.Count, 0);
         }
+
+        [Test]
+        public void TalkLines_SayWhatTheJobDoes()
+        {
+            string reception = ClubLifeDirector.HallStaffLine("Clara", "Receptionist", StaffJob.Reception, true, "reception", 0.08f, 12);
+            StringAssert.StartsWith("Clara (receptionist): ", reception);
+            StringAssert.Contains("12 visitors", reception);
+            StringAssert.Contains("8%", reception);
+            StringAssert.DoesNotContain("0 visitors", ClubLifeDirector.HallStaffLine("Clara", "Receptionist", StaffJob.Reception, true, "reception", 0.08f, 0));
+            StringAssert.Contains("Another cleaner", ClubLifeDirector.HallStaffLine("Noah", "Cleaner", StaffJob.Cleaner, true, null, 0.25f, 95));
+            StringAssert.Contains("all 95 visits", ClubLifeDirector.HallStaffLine("Noah", "Cleaner", StaffJob.Cleaner, true, null, 1f, 95));
+            StringAssert.Contains("working physio room", ClubLifeDirector.HallStaffLine("Ravi", "Physio", StaffJob.Physio, false, "physio room", 0f, 0));
+        }
     }
 }

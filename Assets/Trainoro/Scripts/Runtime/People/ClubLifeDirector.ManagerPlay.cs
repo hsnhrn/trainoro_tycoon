@@ -127,11 +127,11 @@ namespace Trainoro
         /// <summary>A table the manager could play at nearby (for the PLAY button): a game to join, or (TECH-011) a free
         /// table to invite a member to.</summary>
         public bool CanPlayNear(Vector3 from, float range) => !ManagerPlaying && TechCat != null
-            && (_mpInvite != null || NearestWaiting(from, InviteReach) != null
+            && (_mpInvite != null || ChallengerNear(from) != null || NearestWaiting(from, InviteReach) != null
                 || NearestPlayableTable(from, range) != null || NearestFreeTable(from, range) != null);
 
         /// <summary>The waiting member PLAY would invite from here (null: PLAY joins a game or uses a free table).</summary>
-        public Person PlayInviteeNear(Vector3 from) => _mpInvite != null ? null : NearestWaiting(from, InviteReach);
+        public Person PlayInviteeNear(Vector3 from) => _mpInvite != null ? null : ChallengerNear(from) ?? NearestWaiting(from, InviteReach);
 
         /// <summary>
         /// PLAY: takes the nearer player's place at the nearest table (or <paramref name="replace"/>'s). Null when it
@@ -143,6 +143,12 @@ namespace Trainoro
             if (manager == null || !manager.PlayerDriven || !manager.HasStrokes) return "You can't play here.";
             if (replace == null && _mpInvite == null)
             {
+                var asked = ChallengerNear(from); // TECH-014: they asked you: PLAY says yes
+                if (asked != null)
+                {
+                    string said = AcceptChallenge(manager, asked);
+                    return _mpInvite != null || ManagerPlaying ? null : said ?? "They can't play just now.";
+                }
                 var w = NearestWaiting(from, InviteReach); // TECH-011b: standing next to a waiting member
                 if (w != null) return InviteWaiting(manager, w);
             }
@@ -258,6 +264,11 @@ namespace Trainoro
         float _mpInviteSince;
         const float InviteReach = 2.2f, InviteMeet = 3.5f, InviteGiveUp = 240f;
 
+        /// <summary>Short text for the PLAY button while the invite waits (the full status goes in the message).</summary>
+        public string MpInviteButton => _mpInvite == null ? null
+            : _mpInvite.table != null ? "GO TO THE TABLE" : _mpNextTable != null ? "WAIT AT NEXT TABLE" : "WAITING FOR A TABLE";
+        public bool MpInviteHasNext => _mpInvite != null && _mpInvite.table == null && _mpNextTable != null;
+
         /// <summary>You invited a waiting member and the game hasn't started yet.</summary>
         public bool MpInvitePending => _mpInvite != null;
         /// <summary>The invite has a table: meet them there.</summary>
@@ -265,6 +276,7 @@ namespace Trainoro
         public Person MpInvitee => _mpInvitee;
         /// <summary>"Noah waits with you for the next free table" / "Meet Noah at the free table".</summary>
         public string MpInviteStatus => _mpInvite == null ? null
+            : _mpInvite.table == null && _mpNextTable != null ? $"Wait with {_mpInvitee.DisplayName} by the NEXT table: your turn when it's free"
             : _mpInvite.table == null ? $"{_mpInvitee.DisplayName} waits with you for the next free table"
             : $"Meet {_mpInvitee.DisplayName} at the free table";
 
@@ -326,6 +338,7 @@ namespace Trainoro
             var inv = _mpInvite; var m = _mpInvitee;
             _mpInvite = null; _mpInvitee = null; _mpInviter = null;
             _mpChallenger = null; // TECH-014
+            ClearNextTable();
             if (inv == null) return;
             ReleaseSeats(inv); ReleaseStanding(inv);
             if (inv.table != null && inv.table.pair == inv) inv.table.pair = null;
@@ -349,8 +362,10 @@ namespace Trainoro
             var t = inv.table;
             if (t == null)
             {
-                t = NearestFreeTable(man.transform.position, 1000f);
-                if (t == null) return; // FreeTable() gives nobody else a table meanwhile
+                // The marked table first when it comes free (another free one is fine too).
+                t = _mpNextTable != null && FreeForYou(_mpNextTable) ? _mpNextTable : NearestFreeTable(man.transform.position, 1000f);
+                if (t == null) { WaitAtNextTable(inv, m, man.transform.position); return; } // FreeTable() gives nobody else a table meanwhile
+                ClearNextTable();
                 ReleaseSeats(inv); ReleaseStanding(inv);
                 inv.table = t; t.pair = inv;
                 inv.robotDrill = false; inv.arrivedA = inv.arrivedB = false; inv.playUntil = -1f;
@@ -379,6 +394,92 @@ namespace Trainoro
             if (_mpIsA) inv.arrivedA = true; else inv.arrivedB = true;
             _pairs.Add(inv);
             if (PlayInvited(t, inv, m, man, true) == null) walk.PlayStarted();
+        }
+
+        // ---------------------------------------------------------------- Waiting at the next free table (phone test)
+
+        /// <summary>All tables busy: the table whose game ends first, where the one you invited and you wait (marked NEXT).</summary>
+        TableSlot _mpNextTable;
+        TMPro.TextMeshPro _nextMark;
+
+        void WaitAtNextTable(Pair inv, Person m, Vector3 manager)
+        {
+            if (_mpNextTable != null && !StillNext(_mpNextTable, inv)) ClearNextTable();
+            if (_mpNextTable == null)
+            {
+                var next = SoonestFreeTable(manager);
+                if (next == null) return;
+                _mpNextTable = next;
+                ReleaseSeats(inv); ReleaseStanding(inv);
+                var spot = WaitSpotBy(next, m.transform.position);
+                var centre = next.centre;
+                m.StandUp();
+                m.WalkTo(spot, q => q.StandFacing(centre));
+                Say(m, "That table is free next: let's wait there.", 3f);
+            }
+            ShowNextMark(_mpNextTable);
+        }
+
+        /// <summary>Still a table you could have once its players are done.</summary>
+        bool StillNext(TableSlot t, Pair inv) =>
+            t.reachable && !t.outOfOrder && !t.robot && t != _matchSlot && t.pair != null && t.pair != inv && !MatchTableBusy(t.item);
+
+        /// <summary>The busy table that should be free first (time left of its game, then how far it is from you).</summary>
+        TableSlot SoonestFreeTable(Vector3 from)
+        {
+            TableSlot best = null;
+            float bestScore = float.MaxValue;
+            foreach (var t in _tables.Values)
+            {
+                if (!StillNext(t, _mpInvite) || t.pair.squad) continue; // the squad's table is theirs
+                float left = t.pair.playUntil > 0f ? Mathf.Max(0f, t.pair.playUntil - Time.time) : 60f; // not started yet: a while
+                var d = t.centre - from; d.y = 0f;
+                float score = left + 0.3f * d.magnitude;
+                if (score < bestScore) { bestScore = score; best = t; }
+            }
+            return best;
+        }
+
+        /// <summary>Beside the table (off its long side, out of the rally), on the side nearer <paramref name="near"/>.</summary>
+        Vector3 WaitSpotBy(TableSlot t, Vector3 near)
+        {
+            var axis = t.spotB - t.spotA; axis.y = 0f;
+            if (axis.sqrMagnitude < 1e-4f) return t.coachSpot;
+            var side = Vector3.Cross(Vector3.up, axis.normalized);
+            if (Vector3.Dot(near - t.centre, side) < 0f) side = -side;
+            foreach (var s in new[] { side, -side })
+                if (UnityEngine.AI.NavMesh.SamplePosition(t.centre + s * 1.5f, out var hit, 0.5f, UnityEngine.AI.NavMesh.AllAreas)) return hit.position;
+            return t.coachSpot;
+        }
+
+        void ShowNextMark(TableSlot t)
+        {
+            if (_nextMark == null)
+            {
+                var go = new GameObject("NextTableMark");
+                go.transform.SetParent(_peopleRoot, false);
+                _nextMark = go.AddComponent<TMPro.TextMeshPro>();
+                _nextMark.rectTransform.sizeDelta = new Vector2(1.2f, 0.6f);
+                _nextMark.alignment = TMPro.TextAlignmentOptions.Bottom;
+                _nextMark.fontSize = 4f;
+                _nextMark.fontStyle = TMPro.FontStyles.Bold;
+                _nextMark.outlineWidth = 0.25f;
+                _nextMark.outlineColor = new Color32(20, 24, 32, 255);
+                _nextMark.color = new Color(0.45f, 0.9f, 0.5f);
+                _nextMark.text = "NEXT";
+                var mr = go.GetComponent<MeshRenderer>();
+                if (mr != null) mr.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
+            }
+            if (!_nextMark.gameObject.activeSelf) _nextMark.gameObject.SetActive(true);
+            _nextMark.transform.position = t.centre + Vector3.up * (1.9f + 0.05f * Mathf.Sin(Time.time * 4f));
+            var cam = Camera.main;
+            if (cam != null) _nextMark.transform.rotation = cam.transform.rotation;
+        }
+
+        void ClearNextTable()
+        {
+            _mpNextTable = null;
+            if (_nextMark != null && _nextMark.gameObject.activeSelf) _nextMark.gameObject.SetActive(false);
         }
 
         /// <summary>Your game at the table: a match only, your choice and timing decide, they serve first.</summary>
@@ -726,6 +827,18 @@ namespace Trainoro
             }
             _mpDemo = false;
             _mpStopAt = Time.time + 1.5f; // let the ball land, then hand the bat back
+        }
+
+        /// <summary>Someone walked into your game: no point to anyone, the same server serves again (your picked serve
+        /// stays picked), and the slow motion, ring and buttons go away.</summary>
+        void MpLet()
+        {
+            bool yourServe = _mpServing || _mpServeReady;
+            _mpIncoming = false; _mpServing = false; _mpPressAt = null; _mpChoice = null;
+            _mpServeReady = yourServe && _mpPart != null && _mpPart.serves.Count > 0;
+            _mpBounced = false; _mpBounceFrom = -1f; // their serve starts again with the bounces
+            Time.timeScale = 1f;
+            Feedback("Let: someone walked through. The point is played again.", false);
         }
 
         /// <summary>A ball went wrong: the point goes to the other side.</summary>

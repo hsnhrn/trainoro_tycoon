@@ -120,7 +120,16 @@ namespace Trainoro
 
         void MarkDirty() { _dirty = true; _goalDirty = true; }
         void MarkGoalDirty() => _goalDirty = true;
-        void OnMoney(int balance, int delta, string reason) => MarkDirty();
+        /// <summary>
+        /// Money changes all the time (income ticks): the money line updates at once, the page (affordable buttons) at most
+        /// every few seconds. Rebuilding it on every tick destroyed the buttons between a tap's press and release, so
+        /// Hire / Let go / Move often did nothing (phone test).
+        /// </summary>
+        void OnMoney(int balance, int delta, string reason) { _moneyDirty = true; _goalDirty = true; }
+
+        bool _moneyDirty;
+        float _nextMoneyRebuild, _pointerHeldUntil;
+        const float MoneyRebuildSeconds = 3f;
         void OnDay(int day)
         {
             MarkDirty();
@@ -298,7 +307,21 @@ namespace Trainoro
             if (!IsOpen) return;
             var kb = Keyboard.current;
             if (kb != null && kb.escapeKey.wasPressedThisFrame) { Close(); return; }
-            if (_dirty) { _dirty = false; Rebuild(); }
+            // Never rebuild under a finger / mouse button (or the frame it lifts: the click is handled then).
+            var ptr = PointerInput.Current;
+            if (ptr.active && (ptr.isDown || ptr.releasedThisFrame)) _pointerHeldUntil = Time.unscaledTime + 0.3f;
+            if (Time.unscaledTime < _pointerHeldUntil) return;
+            if (_moneyDirty && !_dirty)
+            {
+                SetSubtitle();
+                if (Time.unscaledTime >= _nextMoneyRebuild) _dirty = true;
+            }
+            if (_dirty)
+            {
+                _dirty = false; _moneyDirty = false;
+                _nextMoneyRebuild = Time.unscaledTime + MoneyRebuildSeconds;
+                Rebuild();
+            }
         }
 
         // ------------------------------------------------------------------ Open / close
@@ -318,7 +341,7 @@ namespace Trainoro
 
         public void Open(Tab tab)
         {
-            if (_window == null) return;
+            if (_window == null || TrainingHallUI.BlockedByYourGame()) return;
             HideCard();
             if (_hud != null && _hud.build != null && _hud.build.IsActive) _hud.build.SetActive(false);
             if (_hud != null) _hud.HidePanel();
@@ -684,27 +707,49 @@ namespace Trainoro
             Size(rename.gameObject, 130, 44);
             Separator(rt);
 
-            _content = NewRect("Content", rt);
-            var le = _content.gameObject.AddComponent<LayoutElement>();
-            le.flexibleHeight = 1;
+            // SYS-002: the page scrolls when it is longer than the window (before, rows were squeezed and overlapped).
+            var viewport = NewRect("Viewport", rt);
+            viewport.gameObject.AddComponent<Image>().color = new Color(0, 0, 0, 0.001f);
+            viewport.gameObject.AddComponent<RectMask2D>();
+            viewport.gameObject.AddComponent<LayoutElement>().flexibleHeight = 1;
+            _content = NewRect("Content", viewport);
+            _content.anchorMin = new Vector2(0, 1); _content.anchorMax = new Vector2(1, 1); _content.pivot = new Vector2(0.5f, 1);
+            _content.offsetMin = _content.offsetMax = Vector2.zero;
             var cv = _content.gameObject.AddComponent<VerticalLayoutGroup>();
             cv.spacing = 6;
             cv.childControlWidth = cv.childControlHeight = true;
             cv.childForceExpandWidth = true; cv.childForceExpandHeight = false;
+            _content.gameObject.AddComponent<ContentSizeFitter>().verticalFit = ContentSizeFitter.FitMode.PreferredSize;
+            _scroll = viewport.gameObject.AddComponent<ScrollRect>();
+            _scroll.content = _content;
+            _scroll.viewport = viewport;
+            _scroll.horizontal = false;
+            _scroll.movementType = ScrollRect.MovementType.Clamped;
+            _scroll.scrollSensitivity = 30f;
+        }
+
+        ScrollRect _scroll;
+        Tab _scrolledTab = (Tab)(-1);
+
+        void SetSubtitle()
+        {
+            int money = _sim.Ledger.Money;
+            string text = $"<color=#FFFFFF><b>{C.Name}</b></color>   ·   Reputation <color=#{Hex(Gold)}>{C.Reputation:0}</color> ({Club.ReputationTitle(C.Reputation)})   ·   " +
+                          $"Wages ${C.DailyWages:N0}/day   ·   <color=#{Hex(money < 0 ? Negative : Gold)}>${money:N0}</color>";
+            if (_subtitle.text != text) _subtitle.text = text;
         }
 
         void Rebuild()
         {
             for (int i = 0; i < _tabImages.Length; i++) _tabImages[i].color = (int)_tab == i ? Accent : ButtonDark;
+            if (_scroll != null && _scrolledTab != _tab) { _scrolledTab = _tab; _content.anchoredPosition = Vector2.zero; } // another tab: from the top
             for (int i = _content.childCount - 1; i >= 0; i--)
             {
                 var child = _content.GetChild(i).gameObject;
                 child.SetActive(false);
                 Destroy(child);
             }
-            int money = _sim.Ledger.Money;
-            _subtitle.text = $"<color=#FFFFFF><b>{C.Name}</b></color>   ·   Reputation <color=#{Hex(Gold)}>{C.Reputation:0}</color> ({Club.ReputationTitle(C.Reputation)})   ·   " +
-                             $"Wages ${C.DailyWages:N0}/day   ·   <color=#{Hex(money < 0 ? Negative : Gold)}>${money:N0}</color>";
+            SetSubtitle();
             switch (_tab)
             {
                 case Tab.Staff: BuildStaff(); break;
@@ -730,7 +775,7 @@ namespace Trainoro
             bool halls = _sim.Facilities.Count > 1; // LOC-001: where each coach works, morale, lending
             foreach (var c in C.Coaches)
             {
-                var row = NewRow();
+                var row = NewRow(TwoLineRow); // where / morale / effect, a wage change and "Performance coach" take two lines
                 Cell(row, c.Name, halls ? 180 : 210, 18, FontStyle.Bold, Color.white);
                 Cell(row, C.Role(c.Role).title, halls ? 150 : 170, 17, FontStyle.Normal, Muted);
                 Stars(row, c.Stars);
@@ -758,7 +803,7 @@ namespace Trainoro
             if (C.CoachCandidates.Count == 0) Note("Everyone has been hired. New candidates arrive next week.");
             foreach (var c in C.CoachCandidates)
             {
-                var row = NewRow();
+                var row = NewRow(TwoLineRow); // the role's description takes two lines
                 Cell(row, c.Name, 210, 18, FontStyle.Bold, Color.white);
                 Cell(row, C.Role(c.Role).title, 170, 17, FontStyle.Normal, Muted);
                 Stars(row, c.Stars);
@@ -1505,6 +1550,9 @@ namespace Trainoro
         }
 
         void Gap(float h) => NewRect("Space", _content).gameObject.AddComponent<LayoutElement>().preferredHeight = h;
+
+        /// <summary>Rows whose cells wrap to two lines (coaches): one-line rows let them spill over the rows around.</summary>
+        const float TwoLineRow = 50f;
 
         HorizontalLayoutGroup NewRow(float height = RowHeight)
         {

@@ -1204,6 +1204,8 @@ namespace Trainoro
         bool _awayOneWay;
         public bool IsAway => _awayPhase != 0;
         /// <summary>Seconds since the clip at the far end started (-1: not there yet, or not away).</summary>
+        /// <summary>The clip of the current away moment (0: none), e.g. to tell the towel wipe from the ball pick-up.</summary>
+        public int AwayState => _awayPhase != 0 ? _awayState : 0;
         public float AwayClipTime => _awayPhase == 2 ? _awaySeconds - (_awayUntil - Time.time) : _awayPhase == 3 ? 99f : -1f;
 
         /// <summary>
@@ -1633,6 +1635,7 @@ namespace Trainoro
                 _cupGrip = Vector3.zero;
             }
             else if (a.prop == HeldProp.Dumbbells) { _propR = Prop("Dumbbell"); _propL = Prop("Dumbbell"); }
+            else if (a.prop == HeldProp.ServeCup) _propR = Prop("Cup"); // CHAR-008: café staff serve a cup
             else if (a.prop == HeldProp.Mop) // CHAR-008 / SYS-002 cleaner: a holder, so the model keeps its import rotation
             {
                 var model = Prop("Mop");
@@ -1706,8 +1709,27 @@ namespace Trainoro
                 return;
             }
             if (_act.prop == HeldProp.Mop) { PlaceMop(_propR); return; }
+            if (_act.prop == HeldProp.ServeCup) { PlaceServedCup(_propR, ph); return; }
             PlaceDumbbell(_propR, true);
             if (_propL != null) PlaceDumbbell(_propL, false);
+        }
+
+        /// <summary>
+        /// CHAR-008: café staff (TT_Staff_CafeServe) take a cup from the counter, set it down nearer the customer, and the
+        /// customer takes it. Not playing yet (blending in): it waits on the counter.
+        /// </summary>
+        void PlaceServedCup(Transform cup, float ph)
+        {
+            bool taken = ph >= RoomActivities.ServeTaken;
+            if (cup.gameObject.activeSelf == taken) cup.gameObject.SetActive(!taken);
+            if (taken) return;
+            var flat = transform.forward; flat.y = 0f;
+            var upright = Quaternion.LookRotation(flat.sqrMagnitude > 1e-4f ? flat : Vector3.forward, Vector3.up);
+            var g = Vector3.zero;
+            bool inHand = ph >= RoomActivities.ServePickUp && ph < RoomActivities.ServeSetDown && FistGrip(true, out g, out _);
+            if (inHand) { cup.SetPositionAndRotation(g, upright); return; }
+            var rest = transform.TransformPoint(ph >= RoomActivities.ServeSetDown ? RoomActivities.ServeCupTo : RoomActivities.ServeCupFrom);
+            cup.SetPositionAndRotation(rest, upright);
         }
 
         /// <summary>CHAR-008: the mop's pivot (its upper grip) to the pad's centre, metres; +Y runs up the shaft, the pad's long side is X.</summary>

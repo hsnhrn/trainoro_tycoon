@@ -24,7 +24,7 @@ namespace Trainoro
     }
 
     /// <summary>ANIM-003 / ART-014: what a person holds while using a room item.</summary>
-    public enum HeldProp { None, Cup, Dumbbells, Mop }
+    public enum HeldProp { None, Cup, Dumbbells, Mop, ServeCup }
 
     /// <summary>
     /// ANIM-003: on a room visit marker (Annex/RoomSpots): the person's exact place and facing for the activity clip
@@ -84,6 +84,15 @@ namespace Trainoro
             float Ramp(float at) => 1f - Mathf.SmoothStep(0f, 1f, Mathf.Abs(ph - at) / ReachRamp);
             return Mathf.Max(Ramp(CupFrom), Ramp(CupTo));
         }
+
+        /// <summary>
+        /// CHAR-008 TT_Staff_CafeServe (4 s, checks.json cup_staging): the cup's centre on the counter before the pick-up and
+        /// after the set-down, relative to the server's root (base + half the cup's 0.093 m), and when it's in the hand.
+        /// </summary>
+        public static readonly Vector3 ServeCupFrom = new Vector3(0.19f, 1.0965f, 0.259f), ServeCupTo = new Vector3(0.05f, 1.0965f, 0.394f);
+        public const float ServePickUp = 1.88f / 4f, ServeSetDown = 2.68f / 4f;
+        /// <summary>The customer takes the cup: it is gone from here to the end of the loop (a new one is made each loop).</summary>
+        public const float ServeTaken = 0.9f;
 
         public static bool For(string itemId, out Use u)
         {

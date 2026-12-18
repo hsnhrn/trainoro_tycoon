@@ -416,25 +416,49 @@ namespace Trainoro
         {
             foreach (var p in _pool) yield return p;
             if (_crew != null) foreach (var p in _crew.People) yield return p;
+            foreach (var p in HallStaffPeople()) yield return p; // SYS-002
         }
 
         /// <summary>MAINT-002: this figure is one of the maintenance staff.</summary>
-        public bool IsStaff(Person p) => _crew != null && _crew.IsWorker(p);
+        public bool IsStaff(Person p) => _crew != null && _crew.IsWorker(p) || FigureOf(p) != null; // + SYS-002 hall staff
 
         /// <summary>MAINT-002: the manager talks to a maintenance worker: what they say (their job, the workload).</summary>
-        public string TalkToStaff(Person p, Vector3 manager) =>
-            _crew != null && _hall != null ? _crew.TalkTo(p, manager, _hall.State) : null;
+        public string TalkToStaff(Person p, Vector3 manager)
+        {
+            var h = FigureOf(p); // SYS-002: hall staff
+            if (h != null) return TalkToHallStaff(h, manager);
+            return _crew != null && _hall != null ? _crew.TalkTo(p, manager, _hall.State) : null;
+        }
 
         /// <summary>MAINT-001: somewhere walkable in the hall to wander to.</summary>
         internal bool RandomHallPoint(out Vector3 point)
         {
             point = default;
             if (_hall == null) return false;
-            for (int i = 0; i < 6; i++)
+            for (int i = 0; i < 12; i++)
             {
                 var local = _hall.gridOrigin + new Vector3(Random.Range(1f, _hall.gridSize.x * HallLayout.CellSize - 1f), 0f,
                                                            Random.Range(1f, _hall.gridSize.y * HallLayout.CellSize - 1f));
-                if (NavMesh.SamplePosition(_hall.transform.TransformPoint(local), out var hit, 1f, NavMesh.AllAreas)) { point = hit.position; return true; }
+                if (NavMesh.SamplePosition(_hall.transform.TransformPoint(local), out var hit, 1f, NavMesh.AllAreas) && !OnPlayLine(hit.position))
+                { point = hit.position; return true; }
+            }
+            return false;
+        }
+
+        /// <summary>Within a metre of the line between a table's two playing spots (where someone standing stops the game).</summary>
+        bool OnPlayLine(Vector3 at)
+        {
+            foreach (var t in _tables.Values)
+            {
+                var from = new Vector2(t.spotA.x, t.spotA.z);
+                var line = new Vector2(t.spotB.x, t.spotB.z) - from;
+                float length = line.magnitude;
+                if (length < 0.01f) continue;
+                line /= length;
+                var d = new Vector2(at.x, at.z) - from;
+                float along = Vector2.Dot(d, line);
+                if (along < -1f || along > length + 1f) continue;
+                if (Mathf.Abs(d.x * line.y - d.y * line.x) < 1f) return true;
             }
             return false;
         }
@@ -1851,6 +1875,7 @@ namespace Trainoro
             bool outOfPlace = t.pair.a.OutOfPlace || t.pair.b.OutOfPlace;
             if (outOfPlace && (t.phase == RallyPhase.Rally || t.phase == RallyPhase.Serve))
             {
+                if (t == _mpTable) MpLet();
                 t.phase = RallyPhase.Missed; t.phaseT = 0f;
                 t.missFrom = t.ball.transform.position;
             }
@@ -1969,8 +1994,11 @@ namespace Trainoro
         }
 
         /// <summary>The ball hit someone in its way: it drops off them, the game stops, and the players are not pleased.</summary>
+        const float BlockPatience = 4f;
+
         void Block(TableSlot t, Vector3 at, Vector3 travel)
         {
+            if (t == _mpTable) MpLet(); // your game: the point is played again
             t.phase = RallyPhase.Blocked; t.phaseT = 0f; t.clearFor = 0f;
             t.missFrom = at;
             var back = new Vector3(-travel.x, 0f, -travel.z).normalized;
@@ -1991,7 +2019,9 @@ namespace Trainoro
             t.ball.transform.position = pos;
             if (before < 0.6f && t.phaseT >= 0.6f && IsHeard(t.itemId)) ClubAudio.Play(Sfx.BallFloor, pos);
             if (t.phaseT < RallyModel.MissSeconds) return;
-            t.clearFor = WayBlocked(t) || t.pair.a.OutOfPlace || t.pair.b.OutOfPlace ? 0f : t.clearFor + Time.deltaTime;
+            // Someone who just stands in the way is played round after a while: the game never hangs on them.
+            bool waitedLong = t.phaseT > RallyModel.MissSeconds + BlockPatience;
+            t.clearFor = (WayBlocked(t) && !waitedLong) || t.pair.a.OutOfPlace || t.pair.b.OutOfPlace ? 0f : t.clearFor + Time.deltaTime;
             if (t.clearFor < 0.6f) return;
             if (t.pair.robotDrill || !t.pair.a.HasStrokes || !t.pair.b.HasStrokes) t.phase = RallyPhase.None; // the feed / rally starts again
             else StartServe(t, t.aServed);

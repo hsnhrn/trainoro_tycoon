@@ -154,9 +154,14 @@ namespace Trainoro
             if (_watched != null) _watched.Changed -= Refresh;
         }
 
+        bool _hiddenForGame;
+
         void Update()
         {
             if (_bar == null) return;
+            var life = ClubLifeDirector.Instance;
+            bool game = life != null && life.ManagerPlaying;
+            if (game != _hiddenForGame) { _hiddenForGame = game; Refresh(); }
             var kb = Keyboard.current;
             if (_history.Facility != null)
             {
@@ -242,6 +247,7 @@ namespace Trainoro
         /// <summary>Opens the shop (leaves edit mode / cancels placing) or closes it.</summary>
         public void SetShopOpen(bool open)
         {
+            if (open && TrainingHallUI.BlockedByYourGame()) return;
             if (open)
             {
                 if (_session != Session.Shop)
@@ -296,6 +302,7 @@ namespace Trainoro
         /// <summary>EDIT HALL: move / rotate / sell / repaint what is already placed. No shop in this mode.</summary>
         public void StartEdit()
         {
+            if (TrainingHallUI.BlockedByYourGame()) return;
             _shopOpen = false;
             LeaveRooms();
             _session = Session.Edit;
@@ -447,8 +454,9 @@ namespace Trainoro
             bool active = _build.IsActive;
             if (!active && !rooms) { _shopOpen = false; _session = Session.None; }
             bool editing = _session == Session.Edit || rooms;
-            _shopButton.SetActive(!_shopOpen); // DR-045: also in EDIT HALL (both views): buying is always here
-            _editButton.SetActive(!_shopOpen && !editing && _session != Session.Shop); // placing from the shop: only Cancel/Done + SHOP
+            bool game = _hiddenForGame; // your match is on: no SHOP / EDIT HALL until you STOP
+            _shopButton.SetActive(!_shopOpen && !game); // DR-045: also in EDIT HALL (both views): buying is always here
+            _editButton.SetActive(!_shopOpen && !editing && _session != Session.Shop && !game); // placing from the shop: only Cancel/Done + SHOP
             _doneButton.SetActive(editing);
             _roomsButton.SetActive(editing && _roomsUi != null && _roomsUi.Available);
             _roomsLabel.text = rooms ? "EQUIPMENT" : "ROOMS";
