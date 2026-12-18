@@ -56,6 +56,9 @@ namespace Trainoro.Simulation
         /// <summary>DR-035 (v10): the sponsor market's companies and which club each one sponsors.</summary>
         public List<CompanySaveData> sponsorCompanies = new List<CompanySaveData>();
         /// <summary>LOC-001 (v9): halls whose members miss a lent-out coach, and until which day.</summary>
+        /// <summary>SYS-002: hall staff and the staff market (empty in older saves).</summary>
+        public List<StaffSaveData> staff = new List<StaffSaveData>();
+        public List<StaffSaveData> staffCandidates = new List<StaffSaveData>();
         public List<string> lendPenaltyHalls = new List<string>();
         public List<int> lendPenaltyUntil = new List<int>();
     }

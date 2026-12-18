@@ -773,6 +773,102 @@ namespace Trainoro
                     else { ClubAudio.Ui(Sfx.UiError); Toast(r); }
                 });
             }
+            BuildHallStaff(); // SYS-002
+        }
+
+        // ------------------------------------------------------------------ Hall staff (SYS-002)
+
+        static readonly StaffJob[] StaffJobs = { StaffJob.Reception, StaffJob.Cleaner, StaffJob.Cafe, StaffJob.Physio };
+
+        /// <summary>Receptionists, cleaners, café staff and physios of the hall on screen, and the staff market.</summary>
+        void BuildHallStaff()
+        {
+            var hall = (_hud != null ? _hud.ShownHall : null) ?? _sim.MainFacility;
+            if (hall == null) return;
+            var st = C.Staff;
+            int wages = 0;
+            foreach (var s in st.All) if (s.HallId == hall.Id) wages += s.Wage;
+            Gap(10);
+            Heading($"HALL STAFF IN {hall.DisplayName.ToUpperInvariant()}  ·  ${wages:N0}/day");
+            Note("Each job needs its room here (cleaners work anywhere). More stars do more.");
+            foreach (var job in StaffJobs)
+            {
+                var rules = C.StaffJobRules(job);
+                var row = NewRow();
+                Cell(row, rules.title, 190, 18, FontStyle.Bold, Accent);
+                Cell(row, $"{st.Count(hall.Id, job)}/{rules.maxPerHall}", 60, 17, FontStyle.Normal, Color.white);
+                Cell(row, StaffEffect(hall, job), 600, 15, FontStyle.Normal, Muted);
+                Flex(row);
+                foreach (var s in st.All)
+                {
+                    if (s.HallId != hall.Id || s.Job != job) continue;
+                    var r = NewRow();
+                    Cell(r, "   " + s.Name, 210, 17, FontStyle.Normal, Color.white);
+                    Stars(r, s.Stars);
+                    Cell(r, $"${s.Wage}/day", 100, 16, FontStyle.Normal, Color.white);
+                    Flex(r);
+                    int pay = C.StaffSeverance(s), id = s.Id;
+                    SmallButton(r, $"Let go  ${pay:N0}", 170, ButtonDark, _sim.Ledger.CanAfford(pay), () =>
+                    {
+                        if (_sim.TryDismissStaff(id, out string reason)) Toast($"{s.Name} has left");
+                        else Toast(reason);
+                    });
+                }
+            }
+
+            Gap(10);
+            int days = Math.Max(0, C.NextRefreshDay - _sim.Day);
+            Heading($"AVAILABLE STAFF  (new candidates in {days} day{(days == 1 ? "" : "s")} · they start in {hall.DisplayName})");
+            if (st.Candidates.Count == 0) Note("Everyone has been hired. New candidates arrive next week.");
+            foreach (var c in st.Candidates)
+            {
+                var row = NewRow();
+                Cell(row, c.Name, 210, 18, FontStyle.Bold, Color.white);
+                Cell(row, C.StaffJobRules(c.Job).title, 150, 17, FontStyle.Normal, Muted);
+                Stars(row, c.Stars);
+                Cell(row, $"${c.Wage}/day", 100, 17, FontStyle.Normal, Color.white);
+                bool can = C.CanHireStaff(c, hall, _sim.Ledger, out string reason);
+                var room = StaffSettings.RoomFor(c.Job);
+                if (!can && room.HasValue && (hall.Rooms == null || !hall.HasWorkingRoom(room.Value))) reason = $"Needs a {StaffSettings.RoomName(room.Value)} here";
+                Cell(row, can ? StaffShort(c.Job) : reason, 320, 15, FontStyle.Normal, can ? Muted : Warning);
+                Flex(row);
+                int id = c.Id;
+                SmallButton(row, $"Hire  ${C.StaffSigningFee(c):N0}", 170, ButtonBlue, can, () =>
+                {
+                    if (_sim.TryHireStaff(id, hall, out string r)) { ClubAudio.Ui(Sfx.UiCash); Toast($"Hired {c.Name}"); }
+                    else { ClubAudio.Ui(Sfx.UiError); Toast(r); }
+                });
+            }
+        }
+
+        /// <summary>One line on what the job does (fits a row).</summary>
+        static string StaffShort(StaffJob job) =>
+            job == StaffJob.Reception ? "More visitors and new members" : job == StaffJob.Cleaner ? "A clean hall: happier members"
+            : job == StaffJob.Cafe ? "More café guests and income" : "Faster training, bigger match bonus";
+
+        /// <summary>What a job's staff do in this hall right now ("+12 % visitors · +9 % new members").</summary>
+        string StaffEffect(FacilityState hall, StaffJob job)
+        {
+            var s = C.StaffSettings;
+            int stars = C.Staff.Stars(hall.Id, job);
+            var room = StaffSettings.RoomFor(job);
+            bool roomOk = !room.HasValue || (hall.Rooms != null && hall.HasWorkingRoom(room.Value));
+            if (!roomOk) return $"<color=#{Hex(Warning)}>Needs a working {StaffSettings.RoomName(room.Value)} here</color>";
+            if (stars == 0) return "Nobody yet: " + StaffShort(job).ToLowerInvariant();
+            switch (job)
+            {
+                case StaffJob.Reception:
+                    return $"+{s.ReceptionVisitorBonus(stars) * 100f:0} % visitors  ·  +{s.ReceptionJoinBonus(stars) * 100f:0} % new members";
+                case StaffJob.Cleaner:
+                    {
+                        var b = hall.EvaluateHappiness();
+                        return $"Keeps up with {b.cleanCover * 100f:0} % of the visits  ·  +{b.cleanBonus:0.0} member happiness";
+                    }
+                case StaffJob.Cafe:
+                    return $"+{s.CafeGuestBonus(stars) * 100f:0} % café guests";
+                default:
+                    return $"+{s.PhysioGainBonus(stars) * 100f:0} % squad training  ·  +{s.PhysioMatchBonus(stars) * 100f:0} % physio match bonus";
+            }
         }
 
         /// <summary>LOC-001: "Willow Hall (lent) · morale 62" plus the coach's effect.</summary>

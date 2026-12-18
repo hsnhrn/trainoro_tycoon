@@ -756,3 +756,22 @@ _2026-11-30_ · **Context:** the capsule people (DR-014) are replaced by the MPF
 - **Save:** no version bump. Faults and recent drills are new fields on `PlayerSaveData` with a `faultsRolled` flag; an old save rolls faults once on load (instead of the planned v10 → v11 migration).
 - **Numbers changed from the plan:** good-receive chance 70 / 85 / 95 % (plan: 55 / 75 / 90). At the planned values the advanced players misread too many serves to look like advanced players. A lesson may start until 4 s before the visit ends and keeps the visit open while it runs (members visit ~60 s).
 - **Trade-offs:** until ANIM-005 is integrated (TECH-004), most new strokes play the nearest existing clip, so the variety shows in ball placement, length, spin arcs and errors more than in the body. Members' faults are rolled per visit, so the same member can show a different habit next time.
+
+## DR-066
+**Hall staff (SYS-002): four jobs, named people with stars, all effects are bonuses** · 2026-12-18 · user choice + Claude
+- **User:**
+  - all four jobs (receptionist, cleaner, café staff, physio);
+  - each hire is a named person with 1–5 stars and a matching wage, picked from candidates on CLUB → Staff.
+- **Per hall:** staff work in one hall (the hall on screen when hired). Each job needs its room working in that hall; cleaners work anywhere. Limits per hall: reception 2, cleaners 4, café 2, physio 2. Candidates: 2 per job, new with the coaches every 7 days. The best stars on offer follow the coach rule (reputation).
+- **Effects** (stars summed per job in the hall, each capped):
+  - **receptionist:** visitors +4 % per star (max +30 %) and new members +3 % per star (max +25 %), at a working reception;
+  - **café staff:** café guests +8 % per star (max +60 %);
+  - **physio:** squad training +3 % per star (max +20 %) and the physio room's league-match bonus +15 % per star (max +75 %);
+  - **cleaner:** each star keeps 12 visits a day clean; the members' target gets +6 × the share of the day's visits (members + visitors) covered.
+- **Cleaning is a bonus, not a penalty (Claude).** Making an uncleaned hall cost happiness would have lowered every existing hall the moment the feature arrived, which breaks the promise "with none hired, nothing changes". A busy hall needs more or better cleaners for the full bonus.
+- **Money:**
+  - wages are $10–20 base + $5–10 per star a day, paid daily as "Hall staff wages";
+  - signing fee 3 days' wage, severance 2 days';
+  - staff leave with a sold or closed hall.
+- **Save:** no version bump. There are new `staff` / `staffCandidates` lists on the club. An older save gets a market at once, drawn from its own random stream so the club's sequence is untouched.
+- **Visible staff in the hall** need CHAR-008 (Codex: bodies, work loops, mop + bucket).

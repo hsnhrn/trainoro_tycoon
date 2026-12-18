@@ -1,0 +1,104 @@
+Traceback (most recent call last):
+  File "/media/hsn548/F2BAA4BCBAA47F2B/AI_Tools/Blender/blender-5.2.3-linux-x64/5.2/scripts/modules/addon_utils.py", line 544, in enable
+    mod.register()
+    ~~~~~~~~~~~~^^
+  File "/media/hsn548/F2BAA4BCBAA47F2B/AI_Tools/Blender/blender-5.2.3-linux-x64/portable/extensions/user_default/mpfb/__init__.py", line 198, in register
+    from .services import LogService  # This will also cascade import the other services
+    ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/media/hsn548/F2BAA4BCBAA47F2B/AI_Tools/Blender/blender-5.2.3-linux-x64/portable/extensions/user_default/mpfb/services/__init__.py", line 5, in <module>
+    from .logservice import LogService
+  File "/media/hsn548/F2BAA4BCBAA47F2B/AI_Tools/Blender/blender-5.2.3-linux-x64/portable/extensions/user_default/mpfb/services/logservice.py", line 382, in <module>
+    _LOGSERVICE = _LogService()
+  File "/media/hsn548/F2BAA4BCBAA47F2B/AI_Tools/Blender/blender-5.2.3-linux-x64/portable/extensions/user_default/mpfb/services/logservice.py", line 236, in __init__
+    with open(_COMBINED, "w", encoding="utf-8") as log_file:
+         ~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+OSError: [Errno 30] Read-only file system: '/media/hsn548/F2BAA4BCBAA47F2B/AI_Tools/Blender/blender-5.2.3-linux-x64/portable/mpfb/logs/combined.txt'
+00:00.772  blend            | Read blend: "/media/hsn548/c1672abb-e148-4b5c-9e64-f24aa94a8aa6/hsn/UnityProjects/TrainoroUnity/ArtSource/Animations/Own/CoachAnims.blend"
+BlenderMCP addon registered
+Exception in module register(): /media/hsn548/F2BAA4BCBAA47F2B/AI_Tools/Blender/blender-5.2.3-linux-x64/portable/extensions/user_default/mpfb/__init__.py
+Reloading external rigs...
+Reloading external metarigs...
+FBX version: 7400
+FBX version: 7400
+FBX version: 7400
+FBX version: 7400
+FBX version: 7400
+FBX version: 7400
+FBX version: 7400
+FBX version: 7400
+FBX version: 7400
+TT_Staff_Mop {'loop_seam_deg': 7.040398687009016e-06, 'start_max_deg': 166.38228016818243, 'max_foot_slide_m': 5.404310568044601e-05, 'max_exact_point_error_m': 0.0067101041146385805}
+TT_Staff_DeskWork {'loop_seam_deg': 6.8301891700127425e-06, 'start_max_deg': 6.682691232443041e-05, 'max_foot_slide_m': 1.86199571791632e-05, 'max_exact_point_error_m': 0.016959488516622965}
+TT_Staff_CafeServe {'loop_seam_deg': 5.928042884884224e-05, 'start_max_deg': 6.574610667478888e-05, 'max_foot_slide_m': 7.111563529234161e-05, 'max_exact_point_error_m': 0.011220871564305063}
+TT_Staff_PhysioTreat {'loop_seam_deg': 6.8301891700127425e-06, 'start_max_deg': 6.682691232443041e-05, 'max_foot_slide_m': 8.552883603582732e-05, 'max_exact_point_error_m': 0.01799499973010935}
+failed_limits ['TT_Staff_Mop: neutral opening']
+00:04.341  render           | Saved: '/tmp/trainoro-sheet-3zqxzkoo/0_0.png'
+00:05.283  render           | Saved: '/tmp/trainoro-sheet-3zqxzkoo/0_1.png'
+00:06.218  render           | Saved: '/tmp/trainoro-sheet-3zqxzkoo/0_2.png'
+00:07.138  render           | Saved: '/tmp/trainoro-sheet-3zqxzkoo/0_3.png'
+00:08.056  render           | Saved: '/tmp/trainoro-sheet-3zqxzkoo/0_4.png'
+00:08.977  render           | Saved: '/tmp/trainoro-sheet-3zqxzkoo/0_5.png'
+00:09.895  render           | Saved: '/tmp/trainoro-sheet-3zqxzkoo/0_6.png'
+00:10.795  render           | Saved: '/tmp/trainoro-sheet-3zqxzkoo/1_0.png'
+00:11.711  render           | Saved: '/tmp/trainoro-sheet-3zqxzkoo/1_1.png'
+00:12.616  render           | Saved: '/tmp/trainoro-sheet-3zqxzkoo/1_2.png'
+00:13.528  render           | Saved: '/tmp/trainoro-sheet-3zqxzkoo/1_3.png'
+00:14.449  render           | Saved: '/tmp/trainoro-sheet-3zqxzkoo/1_4.png'
+00:15.347  render           | Saved: '/tmp/trainoro-sheet-3zqxzkoo/1_5.png'
+00:16.246  render           | Saved: '/tmp/trainoro-sheet-3zqxzkoo/1_6.png'
+00:17.953  render           | Saved: '/tmp/trainoro-sheet-yg55epwm/0_0.png'
+00:18.946  render           | Saved: '/tmp/trainoro-sheet-yg55epwm/0_1.png'
+00:19.954  render           | Saved: '/tmp/trainoro-sheet-yg55epwm/0_2.png'
+00:20.927  render           | Saved: '/tmp/trainoro-sheet-yg55epwm/0_3.png'
+00:21.893  render           | Saved: '/tmp/trainoro-sheet-yg55epwm/0_4.png'
+00:22.873  render           | Saved: '/tmp/trainoro-sheet-yg55epwm/0_5.png'
+00:23.845  render           | Saved: '/tmp/trainoro-sheet-yg55epwm/0_6.png'
+00:24.810  render           | Saved: '/tmp/trainoro-sheet-yg55epwm/0_7.png'
+00:25.761  render           | Saved: '/tmp/trainoro-sheet-yg55epwm/1_0.png'
+00:26.707  render           | Saved: '/tmp/trainoro-sheet-yg55epwm/1_1.png'
+00:27.657  render           | Saved: '/tmp/trainoro-sheet-yg55epwm/1_2.png'
+00:28.604  render           | Saved: '/tmp/trainoro-sheet-yg55epwm/1_3.png'
+00:29.545  render           | Saved: '/tmp/trainoro-sheet-yg55epwm/1_4.png'
+00:30.492  render           | Saved: '/tmp/trainoro-sheet-yg55epwm/1_5.png'
+00:31.438  render           | Saved: '/tmp/trainoro-sheet-yg55epwm/1_6.png'
+00:32.396  render           | Saved: '/tmp/trainoro-sheet-yg55epwm/1_7.png'
+00:34.234  render           | Saved: '/tmp/trainoro-sheet-5rg9kxc4/0_0.png'
+00:35.270  render           | Saved: '/tmp/trainoro-sheet-5rg9kxc4/0_1.png'
+00:36.318  render           | Saved: '/tmp/trainoro-sheet-5rg9kxc4/0_2.png'
+00:37.474  render           | Saved: '/tmp/trainoro-sheet-5rg9kxc4/0_3.png'
+00:38.500  render           | Saved: '/tmp/trainoro-sheet-5rg9kxc4/0_4.png'
+00:39.521  render           | Saved: '/tmp/trainoro-sheet-5rg9kxc4/0_5.png'
+00:40.553  render           | Saved: '/tmp/trainoro-sheet-5rg9kxc4/0_6.png'
+00:41.601  render           | Saved: '/tmp/trainoro-sheet-5rg9kxc4/0_7.png'
+00:42.574  render           | Saved: '/tmp/trainoro-sheet-5rg9kxc4/1_0.png'
+00:43.549  render           | Saved: '/tmp/trainoro-sheet-5rg9kxc4/1_1.png'
+00:44.536  render           | Saved: '/tmp/trainoro-sheet-5rg9kxc4/1_2.png'
+00:45.628  render           | Saved: '/tmp/trainoro-sheet-5rg9kxc4/1_3.png'
+00:46.697  render           | Saved: '/tmp/trainoro-sheet-5rg9kxc4/1_4.png'
+00:47.691  render           | Saved: '/tmp/trainoro-sheet-5rg9kxc4/1_5.png'
+00:48.706  render           | Saved: '/tmp/trainoro-sheet-5rg9kxc4/1_6.png'
+00:49.680  render           | Saved: '/tmp/trainoro-sheet-5rg9kxc4/1_7.png'
+00:51.390  render           | Saved: '/tmp/trainoro-sheet-8_amxb__/0_0.png'
+00:52.331  render           | Saved: '/tmp/trainoro-sheet-8_amxb__/0_1.png'
+00:53.274  render           | Saved: '/tmp/trainoro-sheet-8_amxb__/0_2.png'
+00:54.215  render           | Saved: '/tmp/trainoro-sheet-8_amxb__/0_3.png'
+00:55.157  render           | Saved: '/tmp/trainoro-sheet-8_amxb__/0_4.png'
+00:56.095  render           | Saved: '/tmp/trainoro-sheet-8_amxb__/0_5.png'
+00:57.038  render           | Saved: '/tmp/trainoro-sheet-8_amxb__/0_6.png'
+00:57.975  render           | Saved: '/tmp/trainoro-sheet-8_amxb__/0_7.png'
+00:58.906  render           | Saved: '/tmp/trainoro-sheet-8_amxb__/1_0.png'
+00:59.830  render           | Saved: '/tmp/trainoro-sheet-8_amxb__/1_1.png'
+01:00.753  render           | Saved: '/tmp/trainoro-sheet-8_amxb__/1_2.png'
+01:01.675  render           | Saved: '/tmp/trainoro-sheet-8_amxb__/1_3.png'
+01:02.632  render           | Saved: '/tmp/trainoro-sheet-8_amxb__/1_4.png'
+01:03.559  render           | Saved: '/tmp/trainoro-sheet-8_amxb__/1_5.png'
+01:04.489  render           | Saved: '/tmp/trainoro-sheet-8_amxb__/1_6.png'
+01:05.419  render           | Saved: '/tmp/trainoro-sheet-8_amxb__/1_7.png'
+FBX version: 7400
+FBX version: 7400
+FBX version: 7400
+FBX version: 7400
+FBX version: 7400
+FBX version: 7400
+FBX version: 7400
+FBX version: 7400

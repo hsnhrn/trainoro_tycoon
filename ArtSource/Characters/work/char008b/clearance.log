@@ -1,0 +1,23 @@
+Traceback (most recent call last):
+  File "/media/hsn548/F2BAA4BCBAA47F2B/AI_Tools/Blender/blender-5.2.3-linux-x64/5.2/scripts/modules/addon_utils.py", line 544, in enable
+    mod.register()
+    ~~~~~~~~~~~~^^
+  File "/media/hsn548/F2BAA4BCBAA47F2B/AI_Tools/Blender/blender-5.2.3-linux-x64/portable/extensions/user_default/mpfb/__init__.py", line 198, in register
+    from .services import LogService  # This will also cascade import the other services
+    ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/media/hsn548/F2BAA4BCBAA47F2B/AI_Tools/Blender/blender-5.2.3-linux-x64/portable/extensions/user_default/mpfb/services/__init__.py", line 5, in <module>
+    from .logservice import LogService
+  File "/media/hsn548/F2BAA4BCBAA47F2B/AI_Tools/Blender/blender-5.2.3-linux-x64/portable/extensions/user_default/mpfb/services/logservice.py", line 382, in <module>
+    _LOGSERVICE = _LogService()
+  File "/media/hsn548/F2BAA4BCBAA47F2B/AI_Tools/Blender/blender-5.2.3-linux-x64/portable/extensions/user_default/mpfb/services/logservice.py", line 236, in __init__
+    with open(_COMBINED, "w", encoding="utf-8") as log_file:
+         ~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+OSError: [Errno 30] Read-only file system: '/media/hsn548/F2BAA4BCBAA47F2B/AI_Tools/Blender/blender-5.2.3-linux-x64/portable/mpfb/logs/combined.txt'
+00:00.585  blend            | Read blend: "/media/hsn548/c1672abb-e148-4b5c-9e64-f24aa94a8aa6/hsn/UnityProjects/TrainoroUnity/ArtSource/Animations/Own/CoachAnims.blend"
+BlenderMCP addon registered
+Exception in module register(): /media/hsn548/F2BAA4BCBAA47F2B/AI_Tools/Blender/blender-5.2.3-linux-x64/portable/extensions/user_default/mpfb/__init__.py
+Reloading external rigs...
+Reloading external metarigs...
+FBX version: 7400
+FBX version: 7400
+CLEARANCE 0.007596897892653942 145 [(0.0, 240, 0.00944), (0.58, 235, 0.01188), (1.16, 295, 0.01182), (1.26, 215, 0.00983), (1.36, 180, 0.01069), (1.46, 175, 0.01092), (1.56, 205, 0.01054), (1.66, 200, 0.00905), (1.76, 210, 0.00877), (1.86, 205, 0.0113), (1.96, 200, 0.00799), (2.06, 195, 0.00968), (2.16, 175, 0.01048), (2.26, 185, 0.01093), (2.36, 220, 0.01095)]

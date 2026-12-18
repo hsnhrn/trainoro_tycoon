@@ -1,0 +1,56 @@
+{
+  "name": "Staff_Cleaner",
+  "macro": {
+    "gender": 1,
+    "age": 0.65,
+    "muscle": 0.6,
+    "weight": 0.6,
+    "height": 0.5,
+    "proportions": 0.6,
+    "race": {
+      "african": 0.08,
+      "asian": 0.09,
+      "caucasian": 0.83
+    }
+  },
+  "skin": "old_caucasian_male",
+  "hair": "short03",
+  "clothes": "male_casualsuit04",
+  "shoes": "shoes05",
+  "eyes": "low-poly",
+  "eyebrows": "eyebrow012",
+  "shirt_vertex_range": [
+    0,
+    810
+  ],
+  "budgets": {
+    "skin": 4900,
+    "hair": 1150,
+    "clothes": 2400,
+    "shoes": 850
+  },
+  "outfit": {
+    "type": "work",
+    "top": "work_shirt",
+    "bottom": "work_trousers",
+    "bottom_color": [
+      82,
+      86,
+      89
+    ],
+    "job": "Cleaner",
+    "tied_hair": false
+  },
+  "eye_depth_m": 0.001,
+  "scalp_root_rgb": [
+    32,
+    29,
+    27
+  ],
+  "seat_upper_cuffs": true,
+  "grey_hair": true,
+  "hair_width": 1.01,
+  "brow_depth_m": -0.00145,
+  "hair_clearance_m": 0.005,
+  "hair_max_offset_m": 0.012
+}

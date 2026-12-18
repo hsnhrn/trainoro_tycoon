@@ -1,0 +1,31 @@
+Traceback (most recent call last):
+  File "/media/hsn548/F2BAA4BCBAA47F2B/AI_Tools/Blender/blender-5.2.3-linux-x64/5.2/scripts/modules/addon_utils.py", line 544, in enable
+    mod.register()
+    ~~~~~~~~~~~~^^
+  File "/media/hsn548/F2BAA4BCBAA47F2B/AI_Tools/Blender/blender-5.2.3-linux-x64/portable/extensions/user_default/mpfb/__init__.py", line 198, in register
+    from .services import LogService  # This will also cascade import the other services
+    ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/media/hsn548/F2BAA4BCBAA47F2B/AI_Tools/Blender/blender-5.2.3-linux-x64/portable/extensions/user_default/mpfb/services/__init__.py", line 5, in <module>
+    from .logservice import LogService
+  File "/media/hsn548/F2BAA4BCBAA47F2B/AI_Tools/Blender/blender-5.2.3-linux-x64/portable/extensions/user_default/mpfb/services/logservice.py", line 382, in <module>
+    _LOGSERVICE = _LogService()
+  File "/media/hsn548/F2BAA4BCBAA47F2B/AI_Tools/Blender/blender-5.2.3-linux-x64/portable/extensions/user_default/mpfb/services/logservice.py", line 236, in __init__
+    with open(_COMBINED, "w", encoding="utf-8") as log_file:
+         ~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+OSError: [Errno 30] Read-only file system: '/media/hsn548/F2BAA4BCBAA47F2B/AI_Tools/Blender/blender-5.2.3-linux-x64/portable/mpfb/logs/combined.txt'
+/media/hsn548/c1672abb-e148-4b5c-9e64-f24aa94a8aa6/hsn/UnityProjects/TrainoroUnity/ArtSource/Equipment/scripts/build_mop_kit.py:85: DeprecationWarning: 'Material.use_nodes' is expected to be removed in Blender 6.0
+  mat.use_nodes = True
+00:00.534  image.write      | ERROR OpenImageIO write failed: Could not open file "/home/hsn548/.cache/thumbnails/large/blender_4_ce035b629fbd93a02fd52887514ac82b.png.png"
+00:00.575  image.write      | ERROR OpenImageIO write failed: Could not open file "/home/hsn548/.cache/thumbnails/large/blender_4_7cdb82467cfd32a9a28902b11929e62e.png.png"
+BlenderMCP addon registered
+Exception in module register(): /media/hsn548/F2BAA4BCBAA47F2B/AI_Tools/Blender/blender-5.2.3-linux-x64/portable/extensions/user_default/mpfb/__init__.py
+Reloading external rigs...
+Reloading external metarigs...
+Info: Saved as "Mop.blend"
+
+FBX export starting... '/media/hsn548/c1672abb-e148-4b5c-9e64-f24aa94a8aa6/hsn/UnityProjects/TrainoroUnity/ArtSource/Equipment/export/Mop.fbx'
+export finished in 0.0040 sec.
+Info: Saved as "MopBucket.blend"
+
+FBX export starting... '/media/hsn548/c1672abb-e148-4b5c-9e64-f24aa94a8aa6/hsn/UnityProjects/TrainoroUnity/ArtSource/Equipment/export/MopBucket.fbx'
+export finished in 0.0040 sec.

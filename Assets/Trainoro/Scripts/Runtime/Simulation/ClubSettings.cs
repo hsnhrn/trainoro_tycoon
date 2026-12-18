@@ -129,6 +129,9 @@ namespace Trainoro.Simulation
         [Tooltip("Best coach stars available = 1 + reputation / this.")]
         public float reputationPerCoachStar = 20f;
 
+        [Header("Hall staff (SYS-002)")]
+        public StaffSettings staff = new StaffSettings();
+
         [Header("Sponsors (SPON-001)")]
         public SponsorSettings sponsors = new SponsorSettings();
 

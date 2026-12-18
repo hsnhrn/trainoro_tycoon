@@ -1,0 +1,34 @@
+Traceback (most recent call last):
+  File "/media/hsn548/F2BAA4BCBAA47F2B/AI_Tools/Blender/blender-5.2.3-linux-x64/5.2/scripts/modules/addon_utils.py", line 544, in enable
+    mod.register()
+    ~~~~~~~~~~~~^^
+  File "/media/hsn548/F2BAA4BCBAA47F2B/AI_Tools/Blender/blender-5.2.3-linux-x64/portable/extensions/user_default/mpfb/__init__.py", line 198, in register
+    from .services import LogService  # This will also cascade import the other services
+    ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/media/hsn548/F2BAA4BCBAA47F2B/AI_Tools/Blender/blender-5.2.3-linux-x64/portable/extensions/user_default/mpfb/services/__init__.py", line 5, in <module>
+    from .logservice import LogService
+  File "/media/hsn548/F2BAA4BCBAA47F2B/AI_Tools/Blender/blender-5.2.3-linux-x64/portable/extensions/user_default/mpfb/services/logservice.py", line 382, in <module>
+    _LOGSERVICE = _LogService()
+  File "/media/hsn548/F2BAA4BCBAA47F2B/AI_Tools/Blender/blender-5.2.3-linux-x64/portable/extensions/user_default/mpfb/services/logservice.py", line 236, in __init__
+    with open(_COMBINED, "w", encoding="utf-8") as log_file:
+         ~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+OSError: [Errno 30] Read-only file system: '/media/hsn548/F2BAA4BCBAA47F2B/AI_Tools/Blender/blender-5.2.3-linux-x64/portable/mpfb/logs/combined.txt'
+00:00.703  blend            | Read blend: "/media/hsn548/c1672abb-e148-4b5c-9e64-f24aa94a8aa6/hsn/UnityProjects/TrainoroUnity/ArtSource/Animations/Own/CoachAnims.blend"
+00:03.153  render           | Saved: '/media/hsn548/c1672abb-e148-4b5c-9e64-f24aa94a8aa6/hsn/UnityProjects/TrainoroUnity/ArtSource/Characters/work/char008/hallstaff-0mg5ewsz/Staff_Cleaner_front.png'
+00:04.744  render           | Saved: '/media/hsn548/c1672abb-e148-4b5c-9e64-f24aa94a8aa6/hsn/UnityProjects/TrainoroUnity/ArtSource/Characters/work/char008/hallstaff-0mg5ewsz/Staff_Cleaner_side.png'
+00:06.381  render           | Saved: '/media/hsn548/c1672abb-e148-4b5c-9e64-f24aa94a8aa6/hsn/UnityProjects/TrainoroUnity/ArtSource/Characters/work/char008/hallstaff-0mg5ewsz/Staff_Cleaner_back.png'
+00:08.010  render           | Saved: '/media/hsn548/c1672abb-e148-4b5c-9e64-f24aa94a8aa6/hsn/UnityProjects/TrainoroUnity/ArtSource/Characters/work/char008/hallstaff-0mg5ewsz/Staff_Cleaner_three_quarter.png'
+00:10.250  render           | Saved: '/media/hsn548/c1672abb-e148-4b5c-9e64-f24aa94a8aa6/hsn/UnityProjects/TrainoroUnity/ArtSource/Characters/work/char008/hallstaff-0mg5ewsz/Staff_Cleaner_walk_contact.png'
+00:11.902  render           | Saved: '/media/hsn548/c1672abb-e148-4b5c-9e64-f24aa94a8aa6/hsn/UnityProjects/TrainoroUnity/ArtSource/Characters/work/char008/hallstaff-0mg5ewsz/Staff_Cleaner_walk_passing.png'
+00:13.570  render           | Saved: '/media/hsn548/c1672abb-e148-4b5c-9e64-f24aa94a8aa6/hsn/UnityProjects/TrainoroUnity/ArtSource/Characters/work/char008/hallstaff-0mg5ewsz/Staff_Cleaner_TT_Staff_Mop_0.60.png'
+00:15.231  render           | Saved: '/media/hsn548/c1672abb-e148-4b5c-9e64-f24aa94a8aa6/hsn/UnityProjects/TrainoroUnity/ArtSource/Characters/work/char008/hallstaff-0mg5ewsz/Staff_Cleaner_TT_Staff_Mop_1.80.png'
+BlenderMCP addon registered
+Exception in module register(): /media/hsn548/F2BAA4BCBAA47F2B/AI_Tools/Blender/blender-5.2.3-linux-x64/portable/extensions/user_default/mpfb/__init__.py
+Reloading external rigs...
+Reloading external metarigs...
+FBX version: 7400
+FBX version: 7400
+FBX version: 7400
+FBX version: 7400
+FBX version: 7400
+FBX version: 7400

@@ -1,0 +1,56 @@
+Traceback (most recent call last):
+  File "/media/hsn548/F2BAA4BCBAA47F2B/AI_Tools/Blender/blender-5.2.3-linux-x64/5.2/scripts/modules/addon_utils.py", line 544, in enable
+    mod.register()
+    ~~~~~~~~~~~~^^
+  File "/media/hsn548/F2BAA4BCBAA47F2B/AI_Tools/Blender/blender-5.2.3-linux-x64/portable/extensions/user_default/mpfb/__init__.py", line 198, in register
+    from .services import LogService  # This will also cascade import the other services
+    ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/media/hsn548/F2BAA4BCBAA47F2B/AI_Tools/Blender/blender-5.2.3-linux-x64/portable/extensions/user_default/mpfb/services/__init__.py", line 5, in <module>
+    from .logservice import LogService
+  File "/media/hsn548/F2BAA4BCBAA47F2B/AI_Tools/Blender/blender-5.2.3-linux-x64/portable/extensions/user_default/mpfb/services/logservice.py", line 382, in <module>
+    _LOGSERVICE = _LogService()
+  File "/media/hsn548/F2BAA4BCBAA47F2B/AI_Tools/Blender/blender-5.2.3-linux-x64/portable/extensions/user_default/mpfb/services/logservice.py", line 236, in __init__
+    with open(_COMBINED, "w", encoding="utf-8") as log_file:
+         ~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+OSError: [Errno 30] Read-only file system: '/media/hsn548/F2BAA4BCBAA47F2B/AI_Tools/Blender/blender-5.2.3-linux-x64/portable/mpfb/logs/combined.txt'
+00:00.847  blend            | Read blend: "/media/hsn548/c1672abb-e148-4b5c-9e64-f24aa94a8aa6/hsn/UnityProjects/TrainoroUnity/ArtSource/Animations/Own/CoachAnims.blend"
+BlenderMCP addon registered
+Exception in module register(): /media/hsn548/F2BAA4BCBAA47F2B/AI_Tools/Blender/blender-5.2.3-linux-x64/portable/extensions/user_default/mpfb/__init__.py
+Reloading external rigs...
+Reloading external metarigs...
+FBX version: 7400
+FBX version: 7400
+FBX version: 7400
+FBX version: 7400
+FBX version: 7400
+FBX version: 7400
+FBX version: 7400
+FBX version: 7400
+FBX version: 7400
+TT_Staff_Mop {'start_max_deg': 164.96804441270373, 'max_knee_flex_deg': 28.75482319818688, 'min_pelvis_ratio': 1.0291965616650707, 'max_spine_tilt_deg': 17.060989508896867, 'max_exact_point_error_m': 0.019936554821390073}
+TT_Staff_DeskWork {'start_max_deg': 14.775138545217095, 'max_knee_flex_deg': 21.803138623217944, 'min_pelvis_ratio': 1.0395031797424596, 'max_spine_tilt_deg': 22.93313024214673, 'max_exact_point_error_m': 0.016959607784725036}
+TT_Staff_CafeServe {'start_max_deg': 14.775138545217095, 'max_knee_flex_deg': 17.01338650547646, 'min_pelvis_ratio': 1.0455453198039997, 'max_spine_tilt_deg': 12.968537379937509, 'max_exact_point_error_m': 0.01122034524712187}
+TT_Staff_PhysioTreat {'start_max_deg': 14.775138545217095, 'max_knee_flex_deg': 24.29607058536068, 'min_pelvis_ratio': 1.033730460542087, 'max_spine_tilt_deg': 44.45032811840397, 'max_exact_point_error_m': 0.017994702142687356}
+failed_limits []
+00:04.674  render           | Saved: '/tmp/trainoro-sheet-j59zvuy7/0_0.png'
+00:05.520  render           | Saved: '/tmp/trainoro-sheet-j59zvuy7/0_1.png'
+00:06.387  render           | Saved: '/tmp/trainoro-sheet-j59zvuy7/0_2.png'
+00:07.239  render           | Saved: '/tmp/trainoro-sheet-j59zvuy7/0_3.png'
+00:08.090  render           | Saved: '/tmp/trainoro-sheet-j59zvuy7/0_4.png'
+00:08.923  render           | Saved: '/tmp/trainoro-sheet-j59zvuy7/0_5.png'
+00:09.759  render           | Saved: '/tmp/trainoro-sheet-j59zvuy7/0_6.png'
+00:10.575  render           | Saved: '/tmp/trainoro-sheet-j59zvuy7/1_0.png'
+00:11.396  render           | Saved: '/tmp/trainoro-sheet-j59zvuy7/1_1.png'
+00:12.226  render           | Saved: '/tmp/trainoro-sheet-j59zvuy7/1_2.png'
+00:13.047  render           | Saved: '/tmp/trainoro-sheet-j59zvuy7/1_3.png'
+00:13.877  render           | Saved: '/tmp/trainoro-sheet-j59zvuy7/1_4.png'
+00:14.694  render           | Saved: '/tmp/trainoro-sheet-j59zvuy7/1_5.png'
+00:15.538  render           | Saved: '/tmp/trainoro-sheet-j59zvuy7/1_6.png'
+00:16.414  render           | Saved: '/tmp/trainoro-sheet-j59zvuy7/2_0.png'
+00:17.258  render           | Saved: '/tmp/trainoro-sheet-j59zvuy7/2_1.png'
+00:18.098  render           | Saved: '/tmp/trainoro-sheet-j59zvuy7/2_2.png'
+00:18.947  render           | Saved: '/tmp/trainoro-sheet-j59zvuy7/2_3.png'
+00:19.793  render           | Saved: '/tmp/trainoro-sheet-j59zvuy7/2_4.png'
+00:20.629  render           | Saved: '/tmp/trainoro-sheet-j59zvuy7/2_5.png'
+00:21.465  render           | Saved: '/tmp/trainoro-sheet-j59zvuy7/2_6.png'
+FBX version: 7400

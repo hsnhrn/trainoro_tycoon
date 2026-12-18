@@ -39,6 +39,9 @@ namespace Trainoro
             public Material member, visitor, squad, coach;
             [Tooltip("CHAR-007: maintenance staff body (work clothes), only used for the maintenance crew.")]
             public bool staffBody;
+            [Tooltip("CHAR-008 / SYS-002: a hall-staff body (receptionist, cleaner, café, physio), only used for that job.")]
+            public bool hallStaff;
+            public StaffJob hallJob;
             [Tooltip("A woman's body (names that fit).")]
             public bool female;
             [Tooltip("CHAR-007: the body's staff-orange material (any body; the crew falls back to member bodies).")]
@@ -642,6 +645,7 @@ namespace Trainoro
             WatchRooms(view);
             foreach (var p in _pool) if (p.Current != Person.State.Pooled) { p.Owner = null; p.Despawn(); }
             _crew?.Reset(); // MAINT-001
+            ResetHallStaff(); // SYS-002
             ResetMatchDay(); // MATCH-001
             _pairs.Clear();
             _walkers.Clear();
@@ -704,6 +708,7 @@ namespace Trainoro
                 if (c.kits != null) foreach (var k in c.kits) if (k != null) body.kits.Add(k);
                 if (memberShirt != null) body.kitShirts.Add(memberShirt);
                 if (visitorShirt != null) body.kitShirts.Add(visitorShirt);
+                if (c.hallStaff) { kit.HallStaffBodies(c.hallJob).Add(body); continue; } // CHAR-008 / SYS-002
                 (c.staffBody ? kit.staff : c.coachBody ? kit.coaches : kit.members).Add(body);
             }
             return kit.Valid ? kit : null;
@@ -794,6 +799,7 @@ namespace Trainoro
             LifeSpeed = speed;
             foreach (var p in _pool) if (p.Current != Person.State.Pooled) p.SetSpeedFactor(speed);
             _crew?.Update(_hall.State, speed); // MAINT-001
+            UpdateHallStaff();                 // SYS-002
             UpdateOutOfOrder();                // MAINT-004
 
             if (_layoutDirty || Time.time >= _nextRefresh) { RefreshSlots(); _nextRefresh = Time.time + 2f; }
@@ -1177,12 +1183,14 @@ namespace Trainoro
         void BuildVisitSpots()
         {
             _visitSpots.Clear();
+            ClearStaffSpots(); // SYS-002
             var root = _hall.transform.Find(VisitSpotsPath);
             if (root == null) return;
             Physics.SyncTransforms(); // the rooms' wall / furniture colliders may be new this frame (line-of-sight test)
             foreach (Transform t in root)
             {
                 if (IsMatchMarker(t.name)) continue; // MATCH-001: match-day places (MatchDay.cs)
+                if (IsStaffMarker(t.name)) { AddStaffSpot(root, t); continue; } // SYS-002: hall staff places (HallStaff.cs)
                 var facing = t.forward; facing.y = 0f;
                 if (facing.sqrMagnitude < 0.001f) continue;
                 facing.Normalize();

@@ -1334,7 +1334,14 @@ namespace Trainoro
                             c + along * (halfW + gap) + front * 0.2f, c - along * (halfW + gap) + front * 0.2f,
                             c + front * (halfD + gap), c - front * (halfD + gap)), def, c, rotation);
                     break;
+                case RoomRole.ReceptionDesk when room.Purpose == RoomType.Reception:
+                    StaffSpot("StaffWork_Reception", def, c, rotation, StaffDeskAt, CharacterKit.StaffDesk);
+                    break;
+                case RoomRole.CafeCounter when room.Purpose == RoomType.Cafe:
+                    StaffSpot("StaffWork_Cafe", def, c, rotation, StaffCounterAt, CharacterKit.StaffCafe);
+                    break;
                 case RoomRole.TreatmentBed when room.Purpose == RoomType.Physio:
+                    StaffSpot("StaffWork_Physio", def, c, rotation, StaffBedAt, CharacterKit.StaffPhysio);
                     ActFor(Visit("Physio_Seat", c + front * 0.15f, front, c + front * (halfD + gap),
                         c + along * (halfW + gap) + front * 0.15f, c - along * (halfW + gap) + front * 0.15f), def, c, rotation);
                     break;
@@ -1412,6 +1419,27 @@ namespace Trainoro
                 a.position = _visits.TransformPoint(approaches[i]);
             }
             return marker;
+        }
+
+        /// <summary>
+        /// CHAR-008 / SYS-002: where hall staff stand to work, in the furniture model's space, facing its +Z (from Codex's
+        /// checks.json furniture placements: root 0.19 / 0.185 / 0.165 m from the work surface's near edge).
+        /// </summary>
+        static readonly Vector3 StaffDeskAt = new Vector3(0f, 0f, -0.582f), StaffCounterAt = new Vector3(0f, 0f, -0.174f),
+            StaffBedAt = new Vector3(-0.19f, 0f, -0.153f);
+
+        /// <summary>CHAR-008 / SYS-002: a hall-staff work place ("StaffWork_&lt;Job&gt;"): the root's exact place and the work loop.</summary>
+        void StaffSpot(string name, EquipmentDefinition def, Vector3 c, int rotation, Vector3 modelPos, int state)
+        {
+            var rot = Quaternion.Euler(0f, rotation * 90f, 0f);
+            var model = def.prefab != null && def.prefab.transform.childCount > 0 ? def.prefab.transform.GetChild(0).localPosition : Vector3.zero;
+            var root = c + rot * (model + modelPos);
+            root.y = c.y;
+            var machine = _itemMachine;
+            _itemMachine = null; // the customers' marker keeps the machine
+            var a = Act(Visit(name, root, rot * Vector3.forward, root), def, c, rotation, modelPos, 0f);
+            _itemMachine = machine;
+            a.state = state;
         }
 
         /// <summary>The machine split off the room item being furnished (ART-014), for its visit marker.</summary>

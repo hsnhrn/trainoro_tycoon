@@ -24,7 +24,7 @@ namespace Trainoro
     }
 
     /// <summary>ANIM-003 / ART-014: what a person holds while using a room item.</summary>
-    public enum HeldProp { None, Cup, Dumbbells }
+    public enum HeldProp { None, Cup, Dumbbells, Mop }
 
     /// <summary>
     /// ANIM-003: on a room visit marker (Annex/RoomSpots): the person's exact place and facing for the activity clip

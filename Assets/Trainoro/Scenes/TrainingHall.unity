@@ -2026,6 +2026,8 @@ MonoBehaviour:
     squad: {fileID: 2100000, guid: b88c1d814824d6060a804e59cf9d9fc7, type: 2}
     coach: {fileID: 2100000, guid: 9a484d839cf46dc27b75b18eba3c53c9, type: 2}
     staffBody: 0
+    hallStaff: 0
+    hallJob: 0
     female: 1
     staff: {fileID: 2100000, guid: 1f4cab007d350ec508b2da11dd35213f, type: 2}
     kits:
@@ -2047,6 +2049,8 @@ MonoBehaviour:
     squad: {fileID: 2100000, guid: cbbec263df62e6fb4914cfd0d5cdf450, type: 2}
     coach: {fileID: 2100000, guid: af0e56d1afa6c876a92eb7e566ec0db8, type: 2}
     staffBody: 0
+    hallStaff: 0
+    hallJob: 0
     female: 0
     staff: {fileID: 2100000, guid: 74a50677e75b376599e03eac23757f0b, type: 2}
     kits:
@@ -2068,6 +2072,8 @@ MonoBehaviour:
     squad: {fileID: 2100000, guid: 4fe2b6dfd04c0979ea8737eeaad2b686, type: 2}
     coach: {fileID: 2100000, guid: eefa9e58dd69dcfbc96ea3bf3fe8d37e, type: 2}
     staffBody: 0
+    hallStaff: 0
+    hallJob: 0
     female: 0
     staff: {fileID: 2100000, guid: 6b60c951537eb66a1a73566ca8788cab, type: 2}
     kits:
@@ -2089,6 +2095,8 @@ MonoBehaviour:
     squad: {fileID: 2100000, guid: 3eaa4fb96d79e0a4e902abc83536c2a5, type: 2}
     coach: {fileID: 2100000, guid: eab8d6c49d83355739f22ed6fe28213d, type: 2}
     staffBody: 0
+    hallStaff: 0
+    hallJob: 0
     female: 1
     staff: {fileID: 2100000, guid: 890c4075f9fc240a8bdc4d3b4235f51b, type: 2}
     kits:
@@ -2110,6 +2118,8 @@ MonoBehaviour:
     squad: {fileID: 2100000, guid: e6d2ecdd1baec6144ab105e2f0741d84, type: 2}
     coach: {fileID: 2100000, guid: f9611c2f1a7df399592e0b1b862b3186, type: 2}
     staffBody: 0
+    hallStaff: 0
+    hallJob: 0
     female: 1
     staff: {fileID: 2100000, guid: 2f5aa324f0bc0786b830b33d0965ad66, type: 2}
     kits:
@@ -2131,6 +2141,8 @@ MonoBehaviour:
     squad: {fileID: 2100000, guid: 8f1bf089e0e983b10ac0ef97718843e8, type: 2}
     coach: {fileID: 2100000, guid: 84973d3a533649e44a21ff8ff23f4e24, type: 2}
     staffBody: 0
+    hallStaff: 0
+    hallJob: 0
     female: 0
     staff: {fileID: 2100000, guid: de8c0cfa5c202531e9b8621cd719cf38, type: 2}
     kits:
@@ -2152,6 +2164,8 @@ MonoBehaviour:
     squad: {fileID: 2100000, guid: 041fc6b0a058b194b8870cd914612694, type: 2}
     coach: {fileID: 2100000, guid: e493eba7a4b406da2ac90e3b4ee7a08b, type: 2}
     staffBody: 0
+    hallStaff: 0
+    hallJob: 0
     female: 1
     staff: {fileID: 2100000, guid: f8ba0665dbdc4be74babd5acedeadb90, type: 2}
     kits:
@@ -2173,6 +2187,8 @@ MonoBehaviour:
     squad: {fileID: 2100000, guid: 7d8bf5a51a88025ce9bc6ef82d630691, type: 2}
     coach: {fileID: 2100000, guid: 0abe4706ef6dfe9708b49c4c70ebaecd, type: 2}
     staffBody: 1
+    hallStaff: 0
+    hallJob: 0
     female: 0
     staff: {fileID: 2100000, guid: 0b691b734b2f777829ea30c10f0f3df7, type: 2}
     kits:
@@ -2194,6 +2210,8 @@ MonoBehaviour:
     squad: {fileID: 2100000, guid: 37e9a4d97cfc029a282da50bbaadcfe1, type: 2}
     coach: {fileID: 2100000, guid: ad4b258964d6185cb92b1c8b114d790d, type: 2}
     staffBody: 1
+    hallStaff: 0
+    hallJob: 0
     female: 1
     staff: {fileID: 2100000, guid: 0efd5df867f11255199d652ae93905ca, type: 2}
     kits:
@@ -2207,6 +2225,98 @@ MonoBehaviour:
     - {fileID: 2100000, guid: 7c60bfe0e061dd9f593a6474d4b0b508, type: 2}
     - {fileID: 2100000, guid: 1a5fbe5c7b116af1eacf43d3841877ef, type: 2}
     - {fileID: 2100000, guid: edd205f19f5879d4a97e97180ab63af1, type: 2}
+  - prefab: {fileID: 7074237416578034344, guid: 22fb55c10d1777b878fb62c3d3db5004, type: 3}
+    coachBody: 0
+    coachRole: 1
+    member: {fileID: 2100000, guid: 7000273b2e77df32f8eff86f17af399b, type: 2}
+    visitor: {fileID: 2100000, guid: efb4a0ee248cac0f388bea6777cc151a, type: 2}
+    squad: {fileID: 2100000, guid: d153b0085b6c174148ee98cc93923e5f, type: 2}
+    coach: {fileID: 2100000, guid: 55be93494e0bbd55392dcbe2c2f731d0, type: 2}
+    staffBody: 0
+    hallStaff: 1
+    hallJob: 0
+    female: 1
+    staff: {fileID: 2100000, guid: 1ca1ec363f1371d738acfadad60ae1ec, type: 2}
+    kits:
+    - {fileID: 2100000, guid: 487230eaee5720f8bb7a0fbf34ac5801, type: 2}
+    - {fileID: 2100000, guid: 91e4053550e5c92e09d0843250154e63, type: 2}
+    - {fileID: 2100000, guid: 38c111a929a2b07c5880e24002ca75f6, type: 2}
+    - {fileID: 2100000, guid: 997c7f53c8ad65b22b8dc164ac8bba5c, type: 2}
+    - {fileID: 2100000, guid: 5bba9c684480cdb928d1db31ee4ca771, type: 2}
+    - {fileID: 2100000, guid: b6a97e701272c1e71a33446c523fc263, type: 2}
+    - {fileID: 2100000, guid: f58cc224090036ff98a901f85696b07d, type: 2}
+    - {fileID: 2100000, guid: 46a4d10931717f6e98a775f052a8ccf1, type: 2}
+    - {fileID: 2100000, guid: 557da532d083a380e8b91dddc1d8d13d, type: 2}
+    - {fileID: 2100000, guid: 7c7ff4911f9b451c2b79247ea4c7bd9f, type: 2}
+  - prefab: {fileID: 2070042921457012379, guid: b387bfb8ac406df06a078550a0bdf3cd, type: 3}
+    coachBody: 0
+    coachRole: 1
+    member: {fileID: 2100000, guid: 457c1c1c8c892f933ac5cc8984e46c12, type: 2}
+    visitor: {fileID: 2100000, guid: 6be9729f94630a1fab79a4caeca2b93f, type: 2}
+    squad: {fileID: 2100000, guid: f9de33e51202e93699abf6bc1914c227, type: 2}
+    coach: {fileID: 2100000, guid: fcae756fac48737939ecd6d0c544c89f, type: 2}
+    staffBody: 0
+    hallStaff: 1
+    hallJob: 1
+    female: 0
+    staff: {fileID: 2100000, guid: 8eaa22566c6670f628b475a0908a236e, type: 2}
+    kits:
+    - {fileID: 2100000, guid: e15c8055fd0e144f8b011fbdef73b1af, type: 2}
+    - {fileID: 2100000, guid: f001eede5337463eea585f93855cac28, type: 2}
+    - {fileID: 2100000, guid: d5e5a717d153fd205b6b0f0816a2e2c7, type: 2}
+    - {fileID: 2100000, guid: a5c414f3b6873c9e481371d4a8db9ca4, type: 2}
+    - {fileID: 2100000, guid: c5259955082abb1a3a73bb4701305b4d, type: 2}
+    - {fileID: 2100000, guid: 212ab8e99310fcf6893ac4fb6a8ad9ad, type: 2}
+    - {fileID: 2100000, guid: d5f900d9eb327c2bea7005c1c2b4e023, type: 2}
+    - {fileID: 2100000, guid: 06427740159e937e2ab95b183fb8ca3e, type: 2}
+    - {fileID: 2100000, guid: 2757266525d0a9fd6bc7dfdf17883a63, type: 2}
+    - {fileID: 2100000, guid: 03e6f6581fa2305cdb61791826aa0603, type: 2}
+  - prefab: {fileID: 1756981229478120557, guid: 40b100ab5d5979ae4990806d8c90c454, type: 3}
+    coachBody: 0
+    coachRole: 1
+    member: {fileID: 2100000, guid: 88edf16d3e639e066bc8ce4f68649eaf, type: 2}
+    visitor: {fileID: 2100000, guid: e2c9ecab9f7e6d213a69b1e135ae154d, type: 2}
+    squad: {fileID: 2100000, guid: 76deee51b7a70dfcb979c940988a35cd, type: 2}
+    coach: {fileID: 2100000, guid: 2ac540f41da3c2bf1afaa86a0117bde3, type: 2}
+    staffBody: 0
+    hallStaff: 1
+    hallJob: 2
+    female: 0
+    staff: {fileID: 2100000, guid: 9d03186834260a4999448f67aaf134ca, type: 2}
+    kits:
+    - {fileID: 2100000, guid: 046ddcde8d57ee1f5b2f0fca4f83cecd, type: 2}
+    - {fileID: 2100000, guid: 4cdd2660e58f6da0f8d17f6917bb1b7b, type: 2}
+    - {fileID: 2100000, guid: 92dddd53d70d67ea7b4c540824a0d2d4, type: 2}
+    - {fileID: 2100000, guid: 129f568eb577655bb83e0992b87af3c3, type: 2}
+    - {fileID: 2100000, guid: eddf524cdf33bd223866042491e30ae4, type: 2}
+    - {fileID: 2100000, guid: 3c33a70b47b8a4859ad020882d1ccf90, type: 2}
+    - {fileID: 2100000, guid: cd56afd869c28db2f9e108958076c77d, type: 2}
+    - {fileID: 2100000, guid: a1f270d496aa400dc9d89231f95bb450, type: 2}
+    - {fileID: 2100000, guid: 0a19f8c70dbc0b7b985d14f51c5e09b8, type: 2}
+    - {fileID: 2100000, guid: d662ee10f832699b59fb574e309f1dbd, type: 2}
+  - prefab: {fileID: 3061127897919995817, guid: 7e9bff4fbe000c25da89cc66b2b21e26, type: 3}
+    coachBody: 0
+    coachRole: 1
+    member: {fileID: 2100000, guid: 115649f4b092247c9966318fd2f79190, type: 2}
+    visitor: {fileID: 2100000, guid: f2902e19870f79245a942ee42b2c4fca, type: 2}
+    squad: {fileID: 2100000, guid: ca129c51530e04d0cad5099ecbdf7aaa, type: 2}
+    coach: {fileID: 2100000, guid: 856dff42a2818acbbb4c23a21c684237, type: 2}
+    staffBody: 0
+    hallStaff: 1
+    hallJob: 3
+    female: 1
+    staff: {fileID: 2100000, guid: 8326a096ead6b5db69ee287351c897dd, type: 2}
+    kits:
+    - {fileID: 2100000, guid: 4f12a41cda40ede5aaadad42d1d36bc5, type: 2}
+    - {fileID: 2100000, guid: 38619859be288bf1f92b7a186059bad5, type: 2}
+    - {fileID: 2100000, guid: 5dd9865f33687c4b2915d8a32e7bd729, type: 2}
+    - {fileID: 2100000, guid: 09b796d39ac02d5e6a3fb92db48caf6d, type: 2}
+    - {fileID: 2100000, guid: 7468307687993e1e4af40f1e3c9b9237, type: 2}
+    - {fileID: 2100000, guid: 704dc593d9a546331a495b2f7b1924ce, type: 2}
+    - {fileID: 2100000, guid: 1965b0016c1bb5e31b7e7c7ac849e328, type: 2}
+    - {fileID: 2100000, guid: 3f33532890b52d46ebb0215ec55a9a4c, type: 2}
+    - {fileID: 2100000, guid: 8e337573a3c8a7177a143757afeb163c, type: 2}
+    - {fileID: 2100000, guid: 0afeca17edf16106cb9feba4f54cc10e, type: 2}
   characterController: {fileID: 9100000, guid: d30b43804c4293ec796a00acff08e275, type: 2}
   useCharacters: 1
   moods:

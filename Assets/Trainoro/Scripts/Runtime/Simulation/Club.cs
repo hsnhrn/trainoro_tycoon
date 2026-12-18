@@ -57,12 +57,18 @@ namespace Trainoro.Simulation
         public float joinMultiplier, visitorMultiplier, priceMultiplier;
         /// <summary>Points added to the member happiness target by club coaches.</summary>
         public float coachingBonus;
+        /// <summary>SYS-002: hall staff in this hall: reception (visitors / joins, with a working reception), café guests
+        /// (with a working café), and the visits a day the cleaners keep clean with the points a clean hall gives.</summary>
+        public float staffVisitorBonus, staffJoinBonus, staffCafeBonus, cleanCapacity, cleanHappiness;
 
         public static ClubEffects Neutral => new ClubEffects { joinMultiplier = 1f, visitorMultiplier = 1f, priceMultiplier = 1f };
 
         public bool SameAs(ClubEffects o) =>
             Mathf.Approximately(joinMultiplier, o.joinMultiplier) && Mathf.Approximately(visitorMultiplier, o.visitorMultiplier) &&
-            Mathf.Approximately(priceMultiplier, o.priceMultiplier) && Mathf.Approximately(coachingBonus, o.coachingBonus);
+            Mathf.Approximately(priceMultiplier, o.priceMultiplier) && Mathf.Approximately(coachingBonus, o.coachingBonus)
+            && Mathf.Approximately(staffVisitorBonus, o.staffVisitorBonus) && Mathf.Approximately(staffJoinBonus, o.staffJoinBonus)
+            && Mathf.Approximately(staffCafeBonus, o.staffCafeBonus) && Mathf.Approximately(cleanCapacity, o.cleanCapacity)
+            && Mathf.Approximately(cleanHappiness, o.cleanHappiness);
     }
 
     /// <summary>Points behind the reputation target, for the UI and tests.</summary>
@@ -114,6 +120,12 @@ namespace Trainoro.Simulation
             VenueHomeBonus = has ? Math.Max(0f, homeBonus) : 0f;
         }
         public ReputationBreakdown LastReputation { get; private set; }
+        /// <summary>SYS-002: receptionists, cleaners, café staff and physios, and the candidates on the market.</summary>
+        public HallStaff Staff { get; } = new HallStaff();
+        StaffSettings StaffRules => Settings.staff ?? (Settings.staff = new StaffSettings());
+        /// <summary>SYS-002: squad training gain × (1 + this) from physios in a working physio room (set by ClubSimulation).</summary>
+        public float PhysioGainBonus { get; private set; }
+        internal void SetPhysioGain(float bonus) => PhysioGainBonus = Math.Max(0f, bonus);
         public IReadOnlyList<Coach> Coaches => _coaches;
         public IReadOnlyList<ClubPlayer> Players => _players;
         public IReadOnlyList<Coach> CoachCandidates => _coachCandidates;
@@ -215,6 +227,7 @@ namespace Trainoro.Simulation
         /// <summary>A hall was sold or closed: its coaches go back to the first hall.</summary>
         internal void HallRemoved(string hallId, string mainId)
         {
+            Staff.RemoveHall(hallId); // SYS-002: a hall's staff leave with it
             foreach (var c in _coaches)
             {
                 if (c.HomeHallId == hallId) c.HomeHallId = null;
@@ -346,6 +359,13 @@ namespace Trainoro.Simulation
         {
             var e = EffectsFor(hall.Members);
             e.coachingBonus = CoachingBonus(hall.Id, hall.Members) - LendPenalty(hall.Id, day); // may go below 0
+            var st = StaffRules; // SYS-002: the hall's own staff
+            int rec = Staff.Stars(hall.Id, StaffJob.Reception), cafe = Staff.Stars(hall.Id, StaffJob.Cafe), clean = Staff.Stars(hall.Id, StaffJob.Cleaner);
+            e.staffVisitorBonus = st.ReceptionVisitorBonus(rec);
+            e.staffJoinBonus = st.ReceptionJoinBonus(rec);
+            e.staffCafeBonus = st.CafeGuestBonus(cafe);
+            e.cleanCapacity = clean * Math.Max(0f, st.visitsCleanedPerStar);
+            e.cleanHappiness = clean > 0 ? Math.Max(0f, st.cleanHallHappiness) : 0f;
             return e;
         }
 
@@ -436,7 +456,7 @@ namespace Trainoro.Simulation
                 int w = 0;
                 foreach (var c in _coaches) w += c.Wage;
                 foreach (var p in _players) w += p.Wage;
-                return w;
+                return w + Staff.DailyWages; // SYS-002
             }
         }
 
@@ -475,6 +495,53 @@ namespace Trainoro.Simulation
             if (!ledger.TrySpend(pay, $"Severance for {c.Name}", FinanceCategory.Signings)) { reason = $"Severance ${pay:N0}: need ${pay - ledger.Money:N0} more"; return false; }
             _coaches.Remove(c);
             AssignTraining();
+            reason = null;
+            Changed?.Invoke();
+            return true;
+        }
+
+        // ---------------------------------------------------------------- Hall staff (SYS-002)
+
+        public int StaffSigningFee(StaffMember s) => s.Wage * Math.Max(0, StaffRules.signingDays);
+        public int StaffSeverance(StaffMember s) => s.Wage * Math.Max(0, StaffRules.severanceDays);
+        public StaffJobSettings StaffJobRules(StaffJob job) => StaffRules.Job(job);
+        public StaffSettings StaffSettings => StaffRules;
+
+        /// <summary>Whether <paramref name="candidate"/> can start in <paramref name="hall"/> now (its job's room, a free
+        /// place, the signing fee).</summary>
+        public bool CanHireStaff(StaffMember candidate, FacilityState hall, Ledger ledger, out string reason)
+        {
+            if (candidate == null || Staff.FindCandidate(candidate.Id) == null) { reason = "No longer available"; return false; }
+            if (hall == null) { reason = "No hall"; return false; }
+            var job = StaffRules.Job(candidate.Job);
+            var room = StaffSettings.RoomFor(candidate.Job);
+            if (room.HasValue && (hall.Rooms == null || !hall.HasWorkingRoom(room.Value)))
+            { reason = $"Needs a working {StaffSettings.RoomName(room.Value)} in {hall.DisplayName}"; return false; }
+            if (Staff.Count(hall.Id, candidate.Job) >= Math.Max(0, job.maxPerHall)) { reason = $"{hall.DisplayName} has {job.maxPerHall} already"; return false; }
+            int fee = StaffSigningFee(candidate);
+            if (ledger == null || !ledger.CanAfford(fee)) { reason = $"Need ${fee - (ledger?.Money ?? 0):N0} more"; return false; }
+            reason = null;
+            return true;
+        }
+
+        public bool TryHireStaff(int candidateId, FacilityState hall, int day, Ledger ledger, out string reason)
+        {
+            var c = Staff.FindCandidate(candidateId);
+            if (!CanHireStaff(c, hall, ledger, out reason)) return false;
+            if (!ledger.TrySpend(StaffSigningFee(c), $"Hired {StaffRules.Job(c.Job).title.ToLowerInvariant()} {c.Name}", FinanceCategory.Signings)) { reason = "Not enough money"; return false; }
+            Staff.Hire(candidateId, hall.Id, day, c);
+            Changed?.Invoke();
+            return true;
+        }
+
+        /// <summary>Lets a staff member go for the severance pay. Refused if the club can't pay it.</summary>
+        public bool TryDismissStaff(int staffId, Ledger ledger, out string reason)
+        {
+            var s = Staff.Find(staffId);
+            if (s == null) { reason = "Unknown staff member"; return false; }
+            int pay = StaffSeverance(s);
+            if (!ledger.TrySpend(pay, $"Severance for {s.Name}", FinanceCategory.Signings)) { reason = $"Severance ${pay:N0}: need ${pay - ledger.Money:N0} more"; return false; }
+            Staff.Remove(s);
             reason = null;
             Changed?.Invoke();
             return true;
@@ -552,7 +619,8 @@ namespace Trainoro.Simulation
             float gap = Mathf.Clamp01((p.Potential - p.Skill) / Mathf.Max(1f, s.potentialSlowdown));
             float age = p.Age <= 17 ? 1.3f : p.Age <= 23 ? 1f : p.Age <= 28 ? 0.8f : 0.6f;
             var t = s.technique;
-            return s.baseSkillGain * Mathf.Max(0f, hallQuality) * TrainingFactor(p) * gap * age * p.Faults.GainFactor(t.gainLossPerFault, t.gainFloor);
+            return s.baseSkillGain * Mathf.Max(0f, hallQuality) * TrainingFactor(p) * gap * age * p.Faults.GainFactor(t.gainLossPerFault, t.gainFloor)
+                * (1f + PhysioGainBonus); // SYS-002
         }
 
         // ---------------------------------------------------------------- Candidates
@@ -568,6 +636,7 @@ namespace Trainoro.Simulation
             for (int i = 0; i < s.clubCoachCandidates; i++) _coachCandidates.Add(NewCoach(CoachRole.Club));
             for (int i = 0; i < s.performanceCoachCandidates; i++) _coachCandidates.Add(NewCoach(CoachRole.Performance));
             for (int i = 0; i < s.playerCandidates; i++) _playerCandidates.Add(NewPlayer());
+            Staff.Refresh(StaffRules, Rng, MaxCandidateStars, () => _nextId++); // SYS-002
             NextRefreshDay = day + Math.Max(1, s.candidateRefreshDays);
             Changed?.Invoke();
         }
@@ -606,6 +675,8 @@ namespace Trainoro.Simulation
             foreach (var p in _players) playerWages += p.Wage;
             if (coachWages != 0) ledger.Add(-coachWages, "Coach wages", FinanceCategory.Wages);
             if (playerWages != 0) ledger.Add(-playerWages, "Player wages", FinanceCategory.Wages);
+            int staffWages = Staff.DailyWages; // SYS-002
+            if (staffWages != 0) ledger.Add(-staffWages, "Hall staff wages", FinanceCategory.Wages);
 
             AssignTraining();
             float quality = hall != null ? hall.TrainingQuality : 1f;
@@ -659,6 +730,7 @@ namespace Trainoro.Simulation
             foreach (var p in _players) d.players.Add(Save(p));
             foreach (var p in _playerCandidates) d.playerCandidates.Add(Save(p));
             Sponsors.Save(d.sponsors, d.sponsorOffers, d.sponsorCompanies);
+            Staff.Save(d.staff, d.staffCandidates); // SYS-002
             return d;
         }
 
@@ -678,10 +750,13 @@ namespace Trainoro.Simulation
             if (d.players != null) foreach (var p in d.players) if (p != null) { _players.Add(Load(p)); Track(p.id); }
             if (d.playerCandidates != null) foreach (var p in d.playerCandidates) if (p != null) { _playerCandidates.Add(Load(p)); Track(p.id); }
             Sponsors.Restore(d.sponsors, d.sponsorOffers, d.sponsorCompanies, Track); // pre-v10 contracts become market companies
+            Staff.Restore(d.staff, d.staffCandidates, Track); // SYS-002 (empty in older saves)
             _coachLossUntil.Clear();
             if (d.lendPenaltyHalls != null && d.lendPenaltyUntil != null)
                 for (int i = 0; i < Math.Min(d.lendPenaltyHalls.Count, d.lendPenaltyUntil.Count); i++) _coachLossUntil[d.lendPenaltyHalls[i]] = d.lendPenaltyUntil[i];
             _nextId = Math.Max(d.nextId, maxId + 1);
+            if (Staff.Candidates.Count == 0 && (d.staffCandidates == null || d.staffCandidates.Count == 0))
+                Staff.Refresh(StaffRules, new SimRandom(d.rngState ^ 0x5A17u), MaxCandidateStars, () => _nextId++); // a save from before SYS-002: a market now, the club's own random sequence untouched
             NextRefreshDay = d.nextRefreshDay;
             int renew = day + Math.Max(1, Settings.contractDays); // pre-v6 saves: first renegotiation one contract from now
             foreach (var c in _coaches) if (c.ContractEndDay <= 0) c.ContractEndDay = renew;

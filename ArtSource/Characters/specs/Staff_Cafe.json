@@ -1,0 +1,58 @@
+{
+  "name": "Staff_Cafe",
+  "macro": {
+    "gender": 1,
+    "age": 0.32,
+    "muscle": 0.6,
+    "weight": 0.6,
+    "height": 0.5,
+    "proportions": 0.6,
+    "race": {
+      "african": 0.8,
+      "asian": 0.13,
+      "caucasian": 0.07
+    }
+  },
+  "skin": "young_african_male",
+  "hair": "short02",
+  "clothes": "male_casualsuit04",
+  "shoes": "shoes05",
+  "eyes": "low-poly",
+  "eyebrows": "eyebrow001",
+  "shirt_vertex_range": [
+    0,
+    810
+  ],
+  "budgets": {
+    "skin": 4900,
+    "hair": 1150,
+    "clothes": 2400,
+    "shoes": 850
+  },
+  "outfit": {
+    "type": "work",
+    "top": "work_shirt",
+    "bottom": "work_trousers",
+    "bottom_color": [
+      35,
+      38,
+      43
+    ],
+    "job": "Cafe",
+    "tied_hair": false
+  },
+  "eye_depth_m": 0.001,
+  "scalp_root_rgb": [
+    32,
+    29,
+    27
+  ],
+  "seat_upper_cuffs": true,
+  "hair_width": 1.025,
+  "brow_depth_m": -0.00145,
+  "hair_diffuse_multiplier": [
+    0.34,
+    0.31,
+    0.29
+  ]
+}

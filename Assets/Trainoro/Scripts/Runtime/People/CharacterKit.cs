@@ -66,6 +66,15 @@ namespace Trainoro
         /// <summary>CHAR-007: maintenance staff bodies (work clothes): only the crew uses them, never the pool.</summary>
         public readonly List<CharacterBody> staff = new List<CharacterBody>();
 
+        /// <summary>CHAR-008 / SYS-002: the hall-staff bodies, per job (in their job colours).</summary>
+        readonly Dictionary<Trainoro.Simulation.StaffJob, List<CharacterBody>> _hallStaff = new Dictionary<Trainoro.Simulation.StaffJob, List<CharacterBody>>();
+
+        public List<CharacterBody> HallStaffBodies(Trainoro.Simulation.StaffJob job)
+        {
+            if (!_hallStaff.TryGetValue(job, out var list)) _hallStaff[job] = list = new List<CharacterBody>();
+            return list;
+        }
+
         public bool Valid => controller != null && (members.Count > 0 || coaches.Count > 0);
 
         /// <summary>Every 5th pool slot gets a coach body (6 of 32): enough for the coaches shown at once (≤ 8 staff incl. squad).</summary>
@@ -111,6 +120,8 @@ namespace Trainoro
         /// <summary>ANIM-003 room activities (optional states).</summary>
         public static readonly int GymBike = Animator.StringToHash("GymBike"), GymTreadmill = Animator.StringToHash("GymTreadmill"),
             GymRow = Animator.StringToHash("GymRow"), GymBench = Animator.StringToHash("GymBench"), GymDumbbell = Animator.StringToHash("GymDumbbell"),
+            StaffMop = Animator.StringToHash("Staff_Mop"), StaffDesk = Animator.StringToHash("Staff_DeskWork"), // CHAR-008
+            StaffCafe = Animator.StringToHash("Staff_CafeServe"), StaffPhysio = Animator.StringToHash("Staff_PhysioTreat"),
             CafeDrink = Animator.StringToHash("CafeDrink"), DeskType = Animator.StringToHash("DeskType"), PhysioLie = Animator.StringToHash("PhysioLie");
         /// <summary>MATCH-001: seated spectator reactions (clap loops; cheer once, back to sitting).</summary>
         public static readonly int Clap = Animator.StringToHash("Clap"), Cheer = Animator.StringToHash("Cheer");

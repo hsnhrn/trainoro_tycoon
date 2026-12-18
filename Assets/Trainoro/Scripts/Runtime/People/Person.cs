@@ -1633,6 +1633,16 @@ namespace Trainoro
                 _cupGrip = Vector3.zero;
             }
             else if (a.prop == HeldProp.Dumbbells) { _propR = Prop("Dumbbell"); _propL = Prop("Dumbbell"); }
+            else if (a.prop == HeldProp.Mop) // CHAR-008 / SYS-002 cleaner: a holder, so the model keeps its import rotation
+            {
+                var model = Prop("Mop");
+                if (model != null)
+                {
+                    _propR = new GameObject("MopHolder").transform;
+                    _propR.SetParent(transform, false);
+                    model.SetParent(_propR, false);
+                }
+            }
             Current = State.Waiting;
             return true;
         }
@@ -1695,8 +1705,36 @@ namespace Trainoro
                 }
                 return;
             }
+            if (_act.prop == HeldProp.Mop) { PlaceMop(_propR); return; }
             PlaceDumbbell(_propR, true);
             if (_propL != null) PlaceDumbbell(_propL, false);
+        }
+
+        /// <summary>CHAR-008: the mop's pivot (its upper grip) to the pad's centre, metres; +Y runs up the shaft, the pad's long side is X.</summary>
+        const float MopGripToPad = 0.96f;
+        /// <summary>CHAR-008 clip: the pad is about this far in front of the right grip (0.79 − 0.32 m).</summary>
+        const float MopPadAhead = 0.47f;
+
+        /// <summary>
+        /// CHAR-008 / SYS-002: the pad sits on the floor ahead of the hands (towards the left fist), the shaft runs from it
+        /// through the right fist and slides in the hands as needed, so it fits every body even where the retargeted arms
+        /// differ from the clip's rig. The pad's long side lies across the cleaner's front.
+        /// </summary>
+        void PlaceMop(Transform mop)
+        {
+            if (!FistGrip(true, out var top, out _)) return;
+            var toward = FistGrip(false, out var low, out _) ? low - top : transform.forward;
+            toward.y = 0f;
+            if (toward.sqrMagnitude < 1e-4f) toward = transform.forward;
+            toward.Normalize();
+            var pad = top + toward * MopPadAhead;
+            pad.y = transform.position.y + 0.03f;
+            var up = top - pad;
+            if (up.sqrMagnitude < 1e-4f) return;
+            up.Normalize();
+            var face = Vector3.ProjectOnPlane(transform.forward, up);
+            if (face.sqrMagnitude < 1e-4f) face = Vector3.ProjectOnPlane(transform.right, up);
+            mop.SetPositionAndRotation(pad + up * MopGripToPad, Quaternion.LookRotation(face.normalized, up));
         }
 
         void PlaceDumbbell(Transform prop, bool right)

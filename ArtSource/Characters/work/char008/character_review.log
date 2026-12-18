@@ -1,0 +1,31 @@
+Traceback (most recent call last):
+  File "/media/hsn548/F2BAA4BCBAA47F2B/AI_Tools/Blender/blender-5.2.3-linux-x64/5.2/scripts/modules/addon_utils.py", line 544, in enable
+    mod.register()
+    ~~~~~~~~~~~~^^
+  File "/media/hsn548/F2BAA4BCBAA47F2B/AI_Tools/Blender/blender-5.2.3-linux-x64/portable/extensions/user_default/mpfb/__init__.py", line 198, in register
+    from .services import LogService  # This will also cascade import the other services
+    ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/media/hsn548/F2BAA4BCBAA47F2B/AI_Tools/Blender/blender-5.2.3-linux-x64/portable/extensions/user_default/mpfb/services/__init__.py", line 5, in <module>
+    from .logservice import LogService
+  File "/media/hsn548/F2BAA4BCBAA47F2B/AI_Tools/Blender/blender-5.2.3-linux-x64/portable/extensions/user_default/mpfb/services/logservice.py", line 382, in <module>
+    _LOGSERVICE = _LogService()
+  File "/media/hsn548/F2BAA4BCBAA47F2B/AI_Tools/Blender/blender-5.2.3-linux-x64/portable/extensions/user_default/mpfb/services/logservice.py", line 236, in __init__
+    with open(_COMBINED, "w", encoding="utf-8") as log_file:
+         ~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+OSError: [Errno 30] Read-only file system: '/media/hsn548/F2BAA4BCBAA47F2B/AI_Tools/Blender/blender-5.2.3-linux-x64/portable/mpfb/logs/combined.txt'
+00:00.674  blend            | Read blend: "/media/hsn548/c1672abb-e148-4b5c-9e64-f24aa94a8aa6/hsn/UnityProjects/TrainoroUnity/ArtSource/Animations/Own/CoachAnims.blend"
+00:04.345  render           | Saved: '/media/hsn548/c1672abb-e148-4b5c-9e64-f24aa94a8aa6/hsn/UnityProjects/TrainoroUnity/ArtSource/Characters/work/char008/hallstaff-l4ye6p0b/Staff_Reception_front.png'
+00:05.924  render           | Saved: '/media/hsn548/c1672abb-e148-4b5c-9e64-f24aa94a8aa6/hsn/UnityProjects/TrainoroUnity/ArtSource/Characters/work/char008/hallstaff-l4ye6p0b/Staff_Reception_side.png'
+00:07.610  render           | Saved: '/media/hsn548/c1672abb-e148-4b5c-9e64-f24aa94a8aa6/hsn/UnityProjects/TrainoroUnity/ArtSource/Characters/work/char008/hallstaff-l4ye6p0b/Staff_Reception_back.png'
+00:09.221  render           | Saved: '/media/hsn548/c1672abb-e148-4b5c-9e64-f24aa94a8aa6/hsn/UnityProjects/TrainoroUnity/ArtSource/Characters/work/char008/hallstaff-l4ye6p0b/Staff_Reception_three_quarter.png'
+00:11.413  render           | Saved: '/media/hsn548/c1672abb-e148-4b5c-9e64-f24aa94a8aa6/hsn/UnityProjects/TrainoroUnity/ArtSource/Characters/work/char008/hallstaff-l4ye6p0b/Staff_Reception_walk_contact.png'
+00:13.060  render           | Saved: '/media/hsn548/c1672abb-e148-4b5c-9e64-f24aa94a8aa6/hsn/UnityProjects/TrainoroUnity/ArtSource/Characters/work/char008/hallstaff-l4ye6p0b/Staff_Reception_walk_passing.png'
+00:14.693  render           | Saved: '/media/hsn548/c1672abb-e148-4b5c-9e64-f24aa94a8aa6/hsn/UnityProjects/TrainoroUnity/ArtSource/Characters/work/char008/hallstaff-l4ye6p0b/Staff_Reception_TT_Staff_DeskWork_0.96.png'
+00:16.350  render           | Saved: '/media/hsn548/c1672abb-e148-4b5c-9e64-f24aa94a8aa6/hsn/UnityProjects/TrainoroUnity/ArtSource/Characters/work/char008/hallstaff-l4ye6p0b/Staff_Reception_TT_Staff_DeskWork_2.44.png'
+00:18.261  render           | Saved: '/media/hsn548/c1672abb-e148-4b5c-9e64-f24aa94a8aa6/hsn/UnityProjects/TrainoroUnity/ArtSource/Characters/work/char008/hallstaff-l4ye6p0b/Staff_Cleaner_front.png'
+00:19.854  render           | Saved: '/media/hsn548/c1672abb-e148-4b5c-9e64-f24aa94a8aa6/hsn/UnityProjects/TrainoroUnity/ArtSource/Characters/work/char008/hallstaff-l4ye6p0b/Staff_Cleaner_side.png'
+00:21.487  render           | Saved: '/media/hsn548/c1672abb-e148-4b5c-9e64-f24aa94a8aa6/hsn/UnityProjects/TrainoroUnity/ArtSource/Characters/work/char008/hallstaff-l4ye6p0b/Staff_Cleaner_back.png'
+00:23.087  render           | Saved: '/media/hsn548/c1672abb-e148-4b5c-9e64-f24aa94a8aa6/hsn/UnityProjects/TrainoroUnity/ArtSource/Characters/work/char008/hallstaff-l4ye6p0b/Staff_Cleaner_three_quarter.png'
+00:25.305  render           | Saved: '/media/hsn548/c1672abb-e148-4b5c-9e64-f24aa94a8aa6/hsn/UnityProjects/TrainoroUnity/ArtSource/Characters/work/char008/hallstaff-l4ye6p0b/Staff_Cleaner_walk_contact.png'
+00:26.950  render           | Saved: '/media/hsn548/c1672abb-e148-4b5c-9e64-f24aa94a8aa6/hsn/UnityProjects/TrainoroUnity/ArtSource/Characters/work/char008/hallstaff-l4ye6p0b/Staff_Cleaner_walk_passing.png'
+00:28.587  render           | Saved: '/media/hsn548/c1672abb-e148-4b5c-9e64-f24aa94a8aa6/hsn/UnityProjects/TrainoroUnity/ArtSource/Characters/work/char008/hallstaff-l4ye6p0b/Staff_Cleaner_TT_Staff_Mop_0.60.png'

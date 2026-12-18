@@ -1,0 +1,46 @@
+Traceback (most recent call last):
+  File "/media/hsn548/F2BAA4BCBAA47F2B/AI_Tools/Blender/blender-5.2.3-linux-x64/5.2/scripts/modules/addon_utils.py", line 544, in enable
+    mod.register()
+    ~~~~~~~~~~~~^^
+  File "/media/hsn548/F2BAA4BCBAA47F2B/AI_Tools/Blender/blender-5.2.3-linux-x64/portable/extensions/user_default/mpfb/__init__.py", line 198, in register
+    from .services import LogService  # This will also cascade import the other services
+    ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/media/hsn548/F2BAA4BCBAA47F2B/AI_Tools/Blender/blender-5.2.3-linux-x64/portable/extensions/user_default/mpfb/services/__init__.py", line 5, in <module>
+    from .logservice import LogService
+  File "/media/hsn548/F2BAA4BCBAA47F2B/AI_Tools/Blender/blender-5.2.3-linux-x64/portable/extensions/user_default/mpfb/services/logservice.py", line 382, in <module>
+    _LOGSERVICE = _LogService()
+  File "/media/hsn548/F2BAA4BCBAA47F2B/AI_Tools/Blender/blender-5.2.3-linux-x64/portable/extensions/user_default/mpfb/services/logservice.py", line 236, in __init__
+    with open(_COMBINED, "w", encoding="utf-8") as log_file:
+         ~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+OSError: [Errno 30] Read-only file system: '/media/hsn548/F2BAA4BCBAA47F2B/AI_Tools/Blender/blender-5.2.3-linux-x64/portable/mpfb/logs/combined.txt'
+00:00.775  blend            | Read blend: "/media/hsn548/c1672abb-e148-4b5c-9e64-f24aa94a8aa6/hsn/UnityProjects/TrainoroUnity/ArtSource/Animations/Own/CoachAnims.blend"
+BlenderMCP addon registered
+Exception in module register(): /media/hsn548/F2BAA4BCBAA47F2B/AI_Tools/Blender/blender-5.2.3-linux-x64/portable/extensions/user_default/mpfb/__init__.py
+Reloading external rigs...
+Reloading external metarigs...
+FBX version: 7400
+FBX version: 7400
+FBX version: 7400
+FBX version: 7400
+FBX version: 7400
+
+FBX export starting... '/media/hsn548/c1672abb-e148-4b5c-9e64-f24aa94a8aa6/hsn/UnityProjects/TrainoroUnity/ArtSource/Animations/Own/export/Member_A@TT_Staff_Mop.fbx'
+export finished in 0.1106 sec.
+
+FBX export starting... '/media/hsn548/c1672abb-e148-4b5c-9e64-f24aa94a8aa6/hsn/UnityProjects/TrainoroUnity/ArtSource/Animations/Own/export/Member_A@TT_Staff_DeskWork.fbx'
+export finished in 0.1825 sec.
+
+FBX export starting... '/media/hsn548/c1672abb-e148-4b5c-9e64-f24aa94a8aa6/hsn/UnityProjects/TrainoroUnity/ArtSource/Animations/Own/export/Member_A@TT_Staff_CafeServe.fbx'
+export finished in 0.1450 sec.
+
+FBX export starting... '/media/hsn548/c1672abb-e148-4b5c-9e64-f24aa94a8aa6/hsn/UnityProjects/TrainoroUnity/ArtSource/Animations/Own/export/Member_A@TT_Staff_PhysioTreat.fbx'
+export finished in 0.1581 sec.
+FBX version: 7400
+FBX version: 7400
+FBX version: 7400
+FBX version: 7400
+TT_Staff_Mop {'loop_seam_deg': 7.040398687009016e-06, 'start_max_deg': 166.38228016818243, 'max_foot_slide_m': 5.404310568044601e-05, 'max_exact_point_error_m': 0.0067101041146385805}
+TT_Staff_DeskWork {'loop_seam_deg': 6.8301891700127425e-06, 'start_max_deg': 6.682691232443041e-05, 'max_foot_slide_m': 1.86199571791632e-05, 'max_exact_point_error_m': 0.016959488516622965}
+TT_Staff_CafeServe {'loop_seam_deg': 5.928042884884224e-05, 'start_max_deg': 6.574610667478888e-05, 'max_foot_slide_m': 7.111563529234161e-05, 'max_exact_point_error_m': 0.011220871564305063}
+TT_Staff_PhysioTreat {'loop_seam_deg': 6.8301891700127425e-06, 'start_max_deg': 6.682691232443041e-05, 'max_foot_slide_m': 8.552883603582732e-05, 'max_exact_point_error_m': 0.01799499973010935}
+failed_limits ['TT_Staff_Mop: neutral opening']

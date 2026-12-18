@@ -1,0 +1,60 @@
+{
+  "name": "Staff_Physio",
+  "macro": {
+    "gender": 0,
+    "age": 0.49,
+    "muscle": 0.55,
+    "weight": 0.5,
+    "height": 0.5,
+    "proportions": 0.6,
+    "race": {
+      "african": 0.78,
+      "asian": 0.08,
+      "caucasian": 0.14
+    }
+  },
+  "skin": "young_african_female",
+  "hair": "bob02",
+  "clothes": "female_casualsuit01",
+  "shoes": "shoes05",
+  "eyes": "low-poly",
+  "eyebrows": "eyebrow004",
+  "shirt_vertex_range": [
+    0,
+    1311
+  ],
+  "budgets": {
+    "skin": 4750,
+    "hair": 1300,
+    "clothes": 2400,
+    "shoes": 850
+  },
+  "outfit": {
+    "type": "work",
+    "top": "polo",
+    "bottom": "work_trousers",
+    "bottom_color": [
+      41,
+      53,
+      75
+    ],
+    "tied_hair": true,
+    "neck_ease_m": 0.008,
+    "job": "Physio"
+  },
+  "brow_depth_m": -0.00245,
+  "eye_depth_m": 0.0015,
+  "hair_clearance_m": 0.005,
+  "hair_max_offset_m": 0.009,
+  "hair_diffuse_multiplier": [
+    0.105,
+    0.09,
+    0.083
+  ],
+  "scalp_root_rgb": [
+    48,
+    41,
+    34
+  ],
+  "seat_upper_cuffs": true
+}

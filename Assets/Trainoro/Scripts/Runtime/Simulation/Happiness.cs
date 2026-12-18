@@ -107,6 +107,8 @@ namespace Trainoro.Simulation
     public struct HappinessBreakdown
     {
         public float space, separators, comfort, memberValue, visitorValue;
+        /// <summary>SYS-002: share of the day's visits the cleaners keep up with, and the points it gives.</summary>
+        public float cleanCover, cleanBonus;
         public float memberTarget, visitorTarget;
         /// <summary>Points club coaches add to the member target (M4).</summary>
         public float coaching;
@@ -344,6 +346,14 @@ namespace Trainoro.Simulation
             float share = b.showersNeeded <= 0 ? (b.showers > 0 ? 1f : 0f) : Mathf.Clamp01(b.showers / (float)b.showersNeeded);
             b.showerBonus = share * Mathf.Max(0f, r.showerHappiness);
             b.memberTarget = Mathf.Clamp(b.memberTarget + b.cafeBonus + b.showerBonus, 0f, 100f);
+        }
+
+        /// <summary>SYS-002: cleaners keep the hall clean: points × the share of the day's visits they keep up with.</summary>
+        public static void ApplyCleaning(ref HappinessBreakdown b, float cleanCapacity, float cleanHappiness, int visits)
+        {
+            b.cleanCover = cleanHappiness <= 0f ? 0f : visits <= 0 ? 1f : Mathf.Clamp01(cleanCapacity / visits);
+            b.cleanBonus = b.cleanCover * Mathf.Max(0f, cleanHappiness);
+            b.memberTarget = Mathf.Clamp(b.memberTarget + b.cleanBonus, 0f, 100f);
         }
 
         /// <summary>ROOM-007: lounge sofas and water coolers add points each, up to their caps; a TV in a working café adds its points.</summary>

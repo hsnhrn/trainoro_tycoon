@@ -130,6 +130,9 @@ namespace Trainoro.Simulation
 
         public bool TryHireCoach(int candidateId, out string reason) => Club.TryHire(candidateId, HallLevel, Day, Ledger, out reason);
         public bool TryDismissCoach(int coachId, out string reason) => Club.TryDismiss(coachId, Ledger, out reason);
+        /// <summary>SYS-002: hires a staff candidate into <paramref name="hall"/> / lets a staff member go.</summary>
+        public bool TryHireStaff(int candidateId, FacilityState hall, out string reason) => Club.TryHireStaff(candidateId, hall, Day, Ledger, out reason);
+        public bool TryDismissStaff(int staffId, out string reason) => Club.TryDismissStaff(staffId, Ledger, out reason);
         public bool TrySignPlayer(int candidateId, out string reason) => Club.TrySign(candidateId, Day, Ledger, out reason);
         public bool TryReleasePlayer(int playerId) => Club.TryRelease(playerId);
         public bool TrySignSponsor(int offerId, out string reason) => Club.TrySignSponsor(offerId, Day, Ledger, out reason);
@@ -158,14 +161,19 @@ namespace Trainoro.Simulation
                 f.SetEffects(e);
             }
             // ROOM-006: club-wide effects of rooms in any hall (best physio, any office).
-            float physio = 0f, computers = 1f; RoomSettings office = null;
+            float physio = 0f, computers = 1f, physioGain = 0f; RoomSettings office = null;
+            var staffRules = Club.StaffSettings;
             foreach (var f in _facilities)
             {
-                physio = Math.Max(physio, f.PhysioBonus);
+                // SYS-002: physios in a hall with a working physio room raise its match bonus and the squad's training.
+                int physioStars = f.Rooms != null && f.HasWorkingRoom(RoomType.Physio) ? Club.Staff.Stars(f.Id, StaffJob.Physio) : 0;
+                physio = Math.Max(physio, f.PhysioBonus * (1f + staffRules.PhysioMatchBonus(physioStars)));
+                physioGain = Math.Max(physioGain, staffRules.PhysioGainBonus(physioStars));
                 if (f.Rooms == null || !f.HasWorkingRoom(RoomType.Office)) continue;
                 if (office == null) office = f.RoomRules;
                 computers = Math.Max(computers, f.OfficeComputerFactor); // ROOM-007: the best-equipped office
             }
+            Club.SetPhysioGain(physioGain);
             Club.SetRoomEffects(physio, office != null, (office?.officeMoraleRecover ?? 0f) * computers, office?.officeAwayFactor ?? 1f);
             // ROOM-001 step 6: the club plays at home in its best tournament hall (most seats).
             FacilityState venue = null;

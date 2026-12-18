@@ -1,0 +1,36 @@
+Traceback (most recent call last):
+  File "/media/hsn548/F2BAA4BCBAA47F2B/AI_Tools/Blender/blender-5.2.3-linux-x64/5.2/scripts/modules/addon_utils.py", line 544, in enable
+    mod.register()
+    ~~~~~~~~~~~~^^
+  File "/media/hsn548/F2BAA4BCBAA47F2B/AI_Tools/Blender/blender-5.2.3-linux-x64/portable/extensions/user_default/mpfb/__init__.py", line 198, in register
+    from .services import LogService  # This will also cascade import the other services
+    ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/media/hsn548/F2BAA4BCBAA47F2B/AI_Tools/Blender/blender-5.2.3-linux-x64/portable/extensions/user_default/mpfb/services/__init__.py", line 5, in <module>
+    from .logservice import LogService
+  File "/media/hsn548/F2BAA4BCBAA47F2B/AI_Tools/Blender/blender-5.2.3-linux-x64/portable/extensions/user_default/mpfb/services/logservice.py", line 382, in <module>
+    _LOGSERVICE = _LogService()
+  File "/media/hsn548/F2BAA4BCBAA47F2B/AI_Tools/Blender/blender-5.2.3-linux-x64/portable/extensions/user_default/mpfb/services/logservice.py", line 236, in __init__
+    with open(_COMBINED, "w", encoding="utf-8") as log_file:
+         ~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+OSError: [Errno 30] Read-only file system: '/media/hsn548/F2BAA4BCBAA47F2B/AI_Tools/Blender/blender-5.2.3-linux-x64/portable/mpfb/logs/combined.txt'
+00:08.467  image.write      | ERROR OpenImageIO write failed: Could not open file "/home/hsn548/.cache/thumbnails/large/blender_4_53fa494b79ae227d16a056a1d99bec16.png.png"
+BlenderMCP addon registered
+Exception in module register(): /media/hsn548/F2BAA4BCBAA47F2B/AI_Tools/Blender/blender-5.2.3-linux-x64/portable/extensions/user_default/mpfb/__init__.py
+Reloading external rigs...
+Reloading external metarigs...
+WARNING: Could not register preferences class. Maybe it was registered by an earlier version of MPFB?
+[INFO ] services.locationservice ...............: Not adding link to MakeHuman user data, since neither explicit path nor auto-discovery is set in preferences.
+[INFO ] mpfb.init ..............................: Build info 20261010
+[INFO ] mpfb.init ..............................: Online access preference is not enabled. Not checking if MakeHuman is online.
+[INFO ] mpfb.init ..............................: MPFB initialization has finished.
+[WARN ] material.mhmaterial ....................: Patching input material line to cater for non-normalized key ('bumpTexture', 'bumpmapTexture')
+Info: 350 vertex weights limited
+Info: Baking map saved to internal image, save it externally or pack it
+Info: Baking map saved to internal image, save it externally or pack it
+Info: Baking map saved to internal image, save it externally or pack it
+Info: Saved as "Staff_Cleaner.blend"
+
+FBX export starting... '/media/hsn548/c1672abb-e148-4b5c-9e64-f24aa94a8aa6/hsn/UnityProjects/TrainoroUnity/ArtSource/Characters/export/Staff_Cleaner/Staff_Cleaner.fbx'
+(bpy.data.armatures['Human.rig.001'], 'POSE')
+export finished in 0.0630 sec.
+{"name": "Staff_Cleaner", "tris": {"skin": 4374, "eyes": 172, "eyebrows": 192, "hair": 1149, "clothes": 2399, "shoes": 849, "accessories": 0}, "total": 9135, "materials": 1, "bones": 53, "max_weights": 4, "height_m": 1.756223201751709, "mask_pixels": 50980, "files": ["/media/hsn548/c1672abb-e148-4b5c-9e64-f24aa94a8aa6/hsn/UnityProjects/TrainoroUnity/ArtSource/Characters/Staff_Cleaner.blend", "/media/hsn548/c1672abb-e148-4b5c-9e64-f24aa94a8aa6/hsn/UnityProjects/TrainoroUnity/ArtSource/Characters/export/Staff_Cleaner/Staff_Cleaner.fbx", "/media/hsn548/c1672abb-e148-4b5c-9e64-f24aa94a8aa6/hsn/UnityProjects/TrainoroUnity/ArtSource/Characters/export/Staff_Cleaner/Staff_Cleaner_Atlas.png", "/media/hsn548/c1672abb-e148-4b5c-9e64-f24aa94a8aa6/hsn/UnityProjects/TrainoroUnity/ArtSource/Characters/export/Staff_Cleaner/Staff_Cleaner_ClothMask.png", "/media/hsn548/c1672abb-e148-4b5c-9e64-f24aa94a8aa6/hsn/UnityProjects/TrainoroUnity/ArtSource/Characters/review/Staff_Cleaner_mask_check.png"], "fixes": {"body_faces_before": 4540, "body_faces_removed": 169, "opening_seam_triangles_added": 3, "body_faces_after": 4374, "transition_vertices_bound": 74, "coverage_margin_m": 0.012, "transition_binding": "exact garment vertex and matching weights, 8 mm inset; 0.1 mm inset opening seam", "scalp_source_pixels_painted": 120834, "root_rgb": [32, 29, 27], "texture": "/media/hsn548/c1672abb-e148-4b5c-9e64-f24aa94a8aa6/hsn/UnityProjects/TrainoroUnity/ArtSource/Characters/textures/workwear/Staff_Cleaner_ScalpSkin.png", "lining_faces_removed": 0, "covered_lower_body_faces_removed": 359, "pouch_triangles": 0, "pose_clearance": {"shared_transform_seam_vertices": 62, "extra_hidden_skin_faces_removed": 23}, "additional_enclosed_transition_faces_removed": 10, "redundant_cuff_faces_removed": 0}, "weight_sum_max_error": 1.601874828338623e-07, "qa_pass": true, "qa_errors": [], "qa_warnings": ["Staff_Cleaner_Mesh: ~11.19% UV overlap (ok only if mirrored/stacked on purpose; bakes break)", "Staff_Cleaner_Mesh: duplicate verts=46 loose verts=0", "hidden back-to-back faces: Staff_Cleaner_Mesh (6 pairs) - delete to save tris"]}

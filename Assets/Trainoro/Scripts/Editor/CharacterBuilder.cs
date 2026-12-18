@@ -22,16 +22,43 @@ namespace Trainoro.EditorTools
         const string ControllerPath = "Assets/Trainoro/Art/Animations/People.controller";
 
         /// <summary>Bodies used in the hall (CHAR-002). "Coach…" bodies are reserved for coaches. Member_A (crop top) is retired.</summary>
-        public static readonly string[] Bodies = { "Member_A_v2", "Member_B", "Member_C", "Member_D", "Member_E", "Coach_A", "Coach_B", "Staff_A", "Staff_B" };
+        public static readonly string[] Bodies = { "Member_A_v2", "Member_B", "Member_C", "Member_D", "Member_E", "Coach_A", "Coach_B", "Staff_A", "Staff_B",
+            "Staff_Reception", "Staff_Cleaner", "Staff_Cafe", "Staff_Physio" }; // CHAR-008 / SYS-002 hall staff
 
         public static bool IsCoachBody(string name) => name.StartsWith("Coach");
 
         /// <summary>CHAR-007: maintenance staff in work clothes, used only for the maintenance crew.</summary>
-        public static bool IsStaffBody(string name) => name.StartsWith("Staff");
+        public static bool IsStaffBody(string name) => name.StartsWith("Staff") && HallJobOf(name) == null;
+
+        /// <summary>CHAR-008 / SYS-002: the hall-staff job a body is dressed for (null = not a hall-staff body).</summary>
+        public static Trainoro.Simulation.StaffJob? HallJobOf(string name)
+        {
+            switch (name)
+            {
+                case "Staff_Reception": return Trainoro.Simulation.StaffJob.Reception;
+                case "Staff_Cleaner": return Trainoro.Simulation.StaffJob.Cleaner;
+                case "Staff_Cafe": return Trainoro.Simulation.StaffJob.Cafe;
+                case "Staff_Physio": return Trainoro.Simulation.StaffJob.Physio;
+            }
+            return null;
+        }
+
+        /// <summary>CHAR-008: the job colour of a hall-staff body's work top (its "Staff" material), sRGB.</summary>
+        static Color JobColour(Trainoro.Simulation.StaffJob job)
+        {
+            switch (job)
+            {
+                case Trainoro.Simulation.StaffJob.Reception: return new Color32(20, 150, 160, 255);
+                case Trainoro.Simulation.StaffJob.Cleaner: return new Color32(70, 160, 60, 255);
+                case Trainoro.Simulation.StaffJob.Cafe: return new Color32(150, 40, 60, 255);
+                default: return new Color32(110, 170, 230, 255);
+            }
+        }
 
         /// <summary>Women's bodies (CHAR-002 / CHAR-003 / CHAR-007), for names that fit.</summary>
         public static bool IsFemaleBody(string name) =>
-            name == "Member_A_v2" || name == "Member_D" || name == "Member_E" || name == "Coach_B" || name == "Staff_B";
+            name == "Member_A_v2" || name == "Member_D" || name == "Member_E" || name == "Coach_B" || name == "Staff_B"
+            || name == "Staff_Reception" || name == "Staff_Physio";
 
         /// <summary>CHAR-003: Coach_A wears the tracksuit (performance coach), Coach_B the polo (club coach).</summary>
         public static Trainoro.Simulation.CoachRole CoachRoleOf(string name) =>
@@ -50,15 +77,33 @@ namespace Trainoro.EditorTools
         public static void Build()
         {
             ImportExports();
-            foreach (var name in Bodies)
+            foreach (var name in Bodies) BuildBody(name);
+            FinishBuild();
+        }
+
+        /// <summary>CHAR-008 / SYS-002: builds only the four hall-staff bodies (the others are left as they are).</summary>
+        [MenuItem("Trainoro/Build Hall Staff Bodies")]
+        public static void BuildHallStaff()
+        {
+            ImportExports();
+            foreach (var name in Bodies) if (HallJobOf(name) != null) BuildBody(name);
+            FinishBuild();
+        }
+
+        static void BuildBody(string name)
+        {
             {
-                if (!File.Exists($"{CharacterFolder}/{name}/{name}.fbx")) { Debug.LogWarning($"[Trainoro] {name}.fbx missing, skipped"); continue; }
+                if (!File.Exists($"{CharacterFolder}/{name}/{name}.fbx")) { Debug.LogWarning($"[Trainoro] {name}.fbx missing, skipped"); return; }
                 PrepareAtlas($"{CharacterFolder}/{name}/{name}_Atlas.png");
                 if (HasOutfits(name)) PadOutfits(name);
                 BuildBaseMaterial(name);
                 if (HasOutfits(name)) BuildOutfitMaterials(name); else BuildRoleMaterials(name);
                 BuildPrefab(name);
             }
+        }
+
+        static void FinishBuild()
+        {
             ImportOwnClips();
             BuildController();
             AssetDatabase.SaveAssets();
@@ -266,7 +311,8 @@ namespace Trainoro.EditorTools
                 mat.shaderKeywords = new string[0];
                 EditorUtility.SetDirty(mat);
             }
-            foreach (var (role, colour, _) in Roles) Make($"{dir}/{character}_{role}.mat", colour);
+            var job = HallJobOf(character); // CHAR-008: a hall-staff body's work top is in its job colour
+            foreach (var (role, colour, _) in Roles) Make($"{dir}/{character}_{role}.mat", role == "Staff" && job.HasValue ? JobColour(job.Value) : colour);
             foreach (var (kit, colour, _) in Kits) Make($"{dir}/{character}_Kit_{kit}.mat", colour);
 
             // The old baked role atlases are no longer used.
@@ -560,7 +606,8 @@ namespace Trainoro.EditorTools
             "TT_Player_Listen", "TT_Player_OfferRacket", // ANIM-007
             // ANIM-008 / TECH-013: match moments
             "TT_Match_FistPump", "TT_Match_Frustrated", "TT_Match_PickUpBall", "TT_Match_BounceBall", "TT_Match_TowelWipe",
-            "TT_Match_Handshake", "TT_Match_WinCelebrate", "TT_Match_LossStand" };
+            "TT_Match_Handshake", "TT_Match_WinCelebrate", "TT_Match_LossStand",
+            "TT_Staff_Mop", "TT_Staff_DeskWork", "TT_Staff_CafeServe", "TT_Staff_PhysioTreat" }; // CHAR-008 / SYS-002 hall staff
 
         /// <summary>ANIM-003 review: these start and end with the hands in the lap; only their middle loops (seconds).</summary>
         internal static readonly Dictionary<string, (float from, float to)> LoopPart = new Dictionary<string, (float, float)>
@@ -585,6 +632,9 @@ namespace Trainoro.EditorTools
             ("Match_FistPump", "TT_Match_FistPump"), ("Match_Frustrated", "TT_Match_Frustrated"), ("Match_PickUpBall", "TT_Match_PickUpBall"),
             ("Match_BounceBall", "TT_Match_BounceBall"), ("Match_TowelWipe", "TT_Match_TowelWipe"), ("Match_Handshake", "TT_Match_Handshake"),
             ("Match_WinCelebrate", "TT_Match_WinCelebrate"), ("Match_LossStand", "TT_Match_LossStand"),
+            // CHAR-008 / SYS-002: hall staff at work
+            ("Staff_Mop", "TT_Staff_Mop"), ("Staff_DeskWork", "TT_Staff_DeskWork"), ("Staff_CafeServe", "TT_Staff_CafeServe"),
+            ("Staff_PhysioTreat", "TT_Staff_PhysioTreat"),
         };
 
         [MenuItem("Trainoro/Update People Animations (keeps bodies and scene)")]

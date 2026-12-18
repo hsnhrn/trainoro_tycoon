@@ -424,6 +424,7 @@ namespace Trainoro.Simulation
                 Happiness.ApplyRoomBonuses(ref b, Members, HasWorkingRoom(RoomType.Cafe), Showers, RoomRules); // ROOM-006
             }
             Happiness.ApplyItemBonuses(ref b, WorkingItems(RoomRole.LoungeSeat), WorkingItems(RoomRole.WaterCooler), CafeTv, RoomRules, VenueTrophies); // ROOM-007, ROOM-001 step 6
+            Happiness.ApplyCleaning(ref b, Effects.cleanCapacity, Effects.cleanHappiness, Members + LastDayVisitors); // SYS-002
             Happiness.ApplyManagerBoost(ref b, ManagerBoost, Rules); // CAM-003 / CAM-004
             Happiness.ApplyInterruptions(ref b, Interruptions, Rules); // ANIM-004
             return b;
@@ -1036,7 +1037,8 @@ namespace Trainoro.Simulation
             int bySeats = (int)Math.Floor(CafeSeats * Math.Max(0f, r.cafeGuestsPerSeat) + 1e-4);
             float share = Math.Max(0f, r.cafeGuestShare) * (CafeTv ? 1f + Math.Max(0f, r.tvCafeBoost) : 1f); // ROOM-007: a TV keeps people
             int byPeople = (int)Math.Floor((Math.Max(0, members) + Math.Max(0, visitors)) * share + 1e-4);
-            return Math.Min(bySeats, byPeople);
+            int guests = Math.Min(bySeats, byPeople);
+            return Effects.staffCafeBonus > 0f ? (int)Math.Floor(guests * (1f + Effects.staffCafeBonus) + 1e-4) : guests; // SYS-002: café staff
         }
 
         /// <summary>Daily cost of the working cafés' seats.</summary>
@@ -1198,6 +1200,10 @@ namespace Trainoro.Simulation
 
         /// <summary>Visitors × this: few come while there is no finished reception.</summary>
         public float ReceptionFactor => Rooms == null || HasWorkingRoom(RoomType.Reception) ? 1f : RoomRules.noReceptionVisitorFactor;
+        /// <summary>SYS-002: receptionists at a working reception bring more visitors and new members.</summary>
+        bool StaffedReception => Rooms != null && HasWorkingRoom(RoomType.Reception);
+        public float ReceptionStaffVisitorFactor => StaffedReception ? 1f + Effects.staffVisitorBonus : 1f;
+        public float ReceptionStaffJoinFactor => StaffedReception ? 1f + Effects.staffJoinBonus : 1f;
 
         /// <summary>Visitors a day the reception can receive (unlimited without a plot).</summary>
         public int ReceptionVisitorCap => Rooms == null ? int.MaxValue
@@ -1462,13 +1468,13 @@ namespace Trainoro.Simulation
             int joined;
             if (priceJoin >= 1f)
             {
-                joined = Happiness.Joins(limit - Members, Definition.memberJoinRate * Effects.joinMultiplier, MemberHappiness, rules);
+                joined = Happiness.Joins(limit - Members, Definition.memberJoinRate * Effects.joinMultiplier * ReceptionStaffJoinFactor, MemberHappiness, rules);
                 _priceJoinCarry = 0f;
             }
             else
             {
                 // HAP-004: overpriced: few newcomers, counted with a carry (no "at least one a day" refilling the hall).
-                _priceJoinCarry += Happiness.JoinsExpected(limit - Members, Definition.memberJoinRate * Effects.joinMultiplier * priceJoin, MemberHappiness, rules);
+                _priceJoinCarry += Happiness.JoinsExpected(limit - Members, Definition.memberJoinRate * Effects.joinMultiplier * ReceptionStaffJoinFactor * priceJoin, MemberHappiness, rules);
                 joined = Math.Max(0, Math.Min(limit - Members, (int)Math.Floor(_priceJoinCarry)));
                 _priceJoinCarry -= joined;
             }
@@ -1476,7 +1482,7 @@ namespace Trainoro.Simulation
 
             // LOC-001: drop-ins come from the locality's interested people who aren't members yet (a full locality sends none).
             int visitorRoom = PotentialMembers == int.MaxValue ? cap - Members : Math.Min(cap - Members, Math.Max(0, PotentialMembers - Members));
-            int visitors = Happiness.Visitors(visitorRoom, Current.visitorDemand * Effects.visitorMultiplier * rules.visitorFill * ReceptionFactor * ItemVisitorFactor, VisitorHappiness, VisitPrice, FairVisitPrice);
+            int visitors = Happiness.Visitors(visitorRoom, Current.visitorDemand * Effects.visitorMultiplier * rules.visitorFill * ReceptionFactor * ReceptionStaffVisitorFactor * ItemVisitorFactor, VisitorHappiness, VisitPrice, FairVisitPrice);
             visitors = Math.Min(visitors, Happiness.VisitorCap(Members, rules)); // HAP-004: drop-ins come where people play
             visitors = Math.Min(visitors, ReceptionVisitorCap);
             int converted = Happiness.Conversions(visitors, VisitorHappiness, limit - Members, rules);

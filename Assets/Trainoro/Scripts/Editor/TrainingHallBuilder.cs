@@ -596,6 +596,8 @@ namespace Trainoro.EditorTools
                     squad = AssetDatabase.LoadAssetAtPath<Material>(dir + "Squad.mat"),
                     coach = AssetDatabase.LoadAssetAtPath<Material>(dir + "Coach.mat"),
                     staffBody = CharacterBuilder.IsStaffBody(name),
+                    hallStaff = CharacterBuilder.HallJobOf(name).HasValue, // CHAR-008 / SYS-002
+                    hallJob = CharacterBuilder.HallJobOf(name) ?? StaffJob.Reception,
                     female = CharacterBuilder.IsFemaleBody(name),
                     staff = AssetDatabase.LoadAssetAtPath<Material>(dir + "Staff.mat"),
                     kits = System.Array.FindAll(System.Array.ConvertAll(CharacterBuilder.Kits,
