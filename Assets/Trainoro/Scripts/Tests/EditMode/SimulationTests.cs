@@ -92,11 +92,11 @@ namespace Trainoro.Tests
         {
             _def.levels[0].visitorDemand = 0f; // members only
             var sim = NewClub(out var hall, 1000, 1, 3);
-            sim.AdvanceDay(); // 5 members × $10 − $20 upkeep = +$30
+            sim.AdvanceDay(); // 3 regulars × $10 + 2 newcomers (SYS-001: a casual $7, a regular $10) − $20 upkeep = +$27
             Assert.AreEqual(2, sim.Day);
-            Assert.AreEqual(50, hall.LastDayIncome);
+            Assert.AreEqual(47, hall.LastDayIncome);
             Assert.AreEqual(20, hall.LastDayUpkeep);
-            Assert.AreEqual(1030, sim.Ledger.Money);
+            Assert.AreEqual(1027, sim.Ledger.Money);
         }
 
         [Test]

@@ -101,6 +101,9 @@ namespace Trainoro.Simulation
         public float interruptionDecayPerDay = 0.2f;
         [Tooltip("Real seconds the manager must stay at a playing table for one coaching session.")]
         public float managerCoachSeconds = 10f;
+
+        [Header("SYS-001 Membership types")]
+        public MembershipSettings membership = new MembershipSettings();
     }
 
     /// <summary>Factor scores behind the happiness targets, for the UI and tests.</summary>

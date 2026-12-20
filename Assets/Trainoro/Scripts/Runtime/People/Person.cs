@@ -25,6 +25,10 @@ namespace Trainoro
 
         // ---- Mood (HAP-005): set by the director
         public MoodRole Role { get; set; }
+        /// <summary>SYS-001: a member's type (drawn from the hall's mix when they arrive; regular otherwise).</summary>
+        public Trainoro.Simulation.MembershipType Membership { get; set; } = Trainoro.Simulation.MembershipType.Regular;
+        /// <summary>SYS-001: a club member with a type (not staff or match players, who also use the member role).</summary>
+        public bool HasMembership { get; set; }
         public string DisplayName { get; set; }
         public MoodReason Reason { get; set; }
         public Trainoro.Simulation.ClubPlayer Player { get; set; }
@@ -320,6 +324,8 @@ namespace Trainoro
             _bubble.enabled = false;
             Current = State.Waiting;
             Role = visitor ? MoodRole.Visitor : MoodRole.Member;
+            Membership = Trainoro.Simulation.MembershipType.Regular;
+            HasMembership = false;
             DisplayName = null; Player = null; Coach = null; Quitting = Joining = false; Owner = null;
             Reason = default;
             NextReasonTime = NextBubbleTime = 0f;

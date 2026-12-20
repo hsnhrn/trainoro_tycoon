@@ -66,6 +66,9 @@ namespace Trainoro
         public int brokenTables, brokenItems;
         /// <summary>ANIM-004: someone just walked into this person's game and the ball hit them.</summary>
         public bool interrupted;
+        /// <summary>SYS-001: the member's type (-1: not a member) and what members of that type wish for.</summary>
+        public int membership;
+        public MembershipWish wish;
     }
 
     /// <summary>The single reason a person shows, plus what fixes it.</summary>
@@ -194,6 +197,17 @@ namespace Trainoro
                 consider(Mood.Unhappy, c.brokenTables == 1 ? "A table is broken, so we wait" : "Tables are broken, so we wait", MoodFix.HallPanel, HappinessCause.Broken, false);
             else if (c.brokenItems > 0)
                 consider(Mood.Neutral, "Things are broken around here", MoodFix.HallPanel, HappinessCause.Broken, false);
+            // SYS-001: what this type of member cares about most (casual: price, café; competitive: coach, tables, court time).
+            if (!visitor && c.wish.IsSet && c.spot != MoodSpot.Leaving)
+            {
+                var wm = c.wish.mood >= 2 ? Mood.Unhappy : c.wish.mood == 1 ? Mood.Neutral : Mood.Happy;
+                var wfix = c.wish.needsCoach ? MoodFix.Club : c.wish.needsCafe ? MoodFix.EditHall : c.wish.cause != HappinessCause.None ? MoodFix.HallPanel : MoodFix.None;
+                string kind = c.membership == (int)MembershipType.Casual ? "Casual" : "Competitive";
+                consider(wm, c.wish.text, wfix, c.wish.cause, true,
+                         c.wish.needsCoach ? $"{kind} members want a club coach: without one their happiness drops" :
+                         c.wish.needsCafe ? $"{kind} members like a café after their game" : null,
+                         wm == Mood.Happy ? 1.5f : 2.5f);
+            }
             if (c.joining)
                 consider(Mood.Happy, "I'm joining the club!", MoodFix.None, HappinessCause.None, true, "Happy visitors sign up as members", 5f); // a moment: beats every other green
 

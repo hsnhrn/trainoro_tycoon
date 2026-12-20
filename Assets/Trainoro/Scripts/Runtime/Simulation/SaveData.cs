@@ -198,6 +198,11 @@ namespace Trainoro.Simulation
         public int balls = -1;
         public int nets = -1;
         public bool manualRestock;
+        /// <summary>SYS-001: casual and competitive members (-1: older save, all regular) and their happiness (-1: the member happiness).</summary>
+        public int casualMembers = -1;
+        public int competitiveMembers = -1;
+        public float casualHappiness = -1f;
+        public float competitiveHappiness = -1f;
         /// <summary>−1 = follows the optimal member count (default; pre-v7 saves).</summary>
         public int admissionLimit = -1;
         public int lastDayMaintenance;

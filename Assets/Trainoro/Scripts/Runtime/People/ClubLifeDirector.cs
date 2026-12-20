@@ -1049,6 +1049,7 @@ namespace Trainoro
             a.Spawn(_entrance, visitors, visitors ? visitorShirt : memberShirt);
             b.Spawn(_entrance, visitors, visitors ? visitorShirt : memberShirt);
             a.Owner = b.Owner = pair;
+            if (!visitors) { a.Membership = f.PickMembership(Random.value); b.Membership = f.PickMembership(Random.value); a.HasMembership = b.HasMembership = true; } // SYS-001
 
             Name(a); Name(b);
             TryChangingStop(a, arriving: true); TryChangingStop(b, arriving: true); // before the first walk
@@ -2195,6 +2196,11 @@ namespace Trainoro
                 quitting = p.Quitting, joining = p.Joining, quitAdvice = _quitAdvice,
                 renewInDays = -1,
             };
+            if (p.Role == MoodRole.Member && p.HasMembership) // SYS-001: the member's own type and its wish
+            {
+                c.membership = (int)p.Membership;
+                c.wish = Membership.Wish(_breakdown, p.Membership, f.Definition.happiness ?? new HappinessSettings());
+            }
 
             // Where are they?
             if (walker != null)
@@ -2294,6 +2300,7 @@ namespace Trainoro
                 if (pair != null)
                 {
                     pair.a.Joining = true;
+                    pair.a.Membership = MembershipType.Casual; pair.a.HasMembership = true; // SYS-001: sign-ups start casual
                     pair.a.SetShirt(memberShirt);
                     pair.a.NextReasonTime = pair.a.NextBubbleTime = 0f;
                 }

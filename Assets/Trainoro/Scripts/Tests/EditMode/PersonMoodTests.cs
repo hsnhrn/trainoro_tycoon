@@ -24,6 +24,21 @@ namespace Trainoro.Tests
 
         static MoodReason Eval(MoodContext c, HappinessBreakdown? b = null) => PersonMoodModel.Evaluate(c, b ?? Good(), HS, MS);
 
+        // ---------------------------------------------------------------- SYS-001 membership types
+
+        [Test]
+        public void CompetitiveMember_AtTable_NoCoach_SaysSo_AndPointsToClub()
+        {
+            var b = Good();
+            var c = Player(MoodSpot.Table);
+            c.membership = (int)MembershipType.Competitive;
+            c.wish = Membership.Wish(b, MembershipType.Competitive, HS);
+            var r = Eval(c, b);
+            Assert.AreEqual(Mood.Unhappy, r.mood);
+            StringAssert.Contains("No club coach", r.text);
+            Assert.AreEqual(MoodFix.Club, r.fix);
+        }
+
         // ---------------------------------------------------------------- Waiting
 
         [Test]

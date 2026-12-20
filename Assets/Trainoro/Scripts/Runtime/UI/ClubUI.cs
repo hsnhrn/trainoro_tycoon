@@ -497,7 +497,8 @@ namespace Trainoro
             var p = _cardPerson;
             var r = life != null ? life.ReasonFor(p) : p.Reason;
             _cardFace.sprite = life != null ? life.SpriteFor(r.mood) : null;
-            _cardTitle.text = $"{RoleName(p.Role)}  ·  {p.DisplayName ?? "Guest"}";
+            string role = p.Role == MoodRole.Member && p.HasMembership ? $"{Membership.Name(p.Membership)} member" : RoleName(p.Role); // SYS-001
+            _cardTitle.text = $"{role}  ·  {p.DisplayName ?? "Guest"}";
             _cardReason.text = r.text ?? "…";
             _cardReason.color = r.mood == Mood.Unhappy ? Negative : r.mood == Mood.Neutral ? Warning : Positive;
             _cardEffect.text = EffectText(r);

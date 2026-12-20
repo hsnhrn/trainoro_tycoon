@@ -164,8 +164,10 @@ namespace Trainoro.Tests
             // happiness 70: 2 members join (10 × 0.25 × 0.67 → 2); 8 free × 0.6 demand × 0.5 fill (HAP-004) × 0.875 = 2.1 → 2 visitors
             Assert.AreEqual(2, hall.Members);
             Assert.AreEqual(2, hall.LastDayVisitors);
-            Assert.AreEqual(2 * 10 + 2 * 15, hall.LastDayIncome);
-            Assert.AreEqual(50 - 20, sim.Ledger.Money);
+            // SYS-001: the 2 newcomers split into a casual ($7) and a regular ($10).
+            Assert.AreEqual(1, hall.MembersOf(MembershipType.Casual));
+            Assert.AreEqual(7 + 10 + 2 * 15, hall.LastDayIncome);
+            Assert.AreEqual(47 - 20, sim.Ledger.Money);
         }
 
         [Test]

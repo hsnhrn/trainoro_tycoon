@@ -110,6 +110,7 @@ namespace Trainoro
             m.Spawn(_insideDoor, false, memberShirt);
             Name(m);
             m.Role = MoodRole.Member;
+            if (_hall != null && _hall.State != null) { m.Membership = _hall.State.PickMembership(Random.value); m.HasMembership = true; } // SYS-001
             var own = new Pair { a = m, since = Time.time };
             m.Owner = own;
             _challenger = m; _challengerPair = own; _challengeWalkUp = true;

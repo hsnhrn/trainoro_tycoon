@@ -59,7 +59,7 @@ namespace Trainoro
 
         TMP_Text _brand, _money, _net, _day, _rep, _title, _subtitle, _desc, _statLabels, _statValues, _nextTitle, _nextBody, _upgradeLabel, _toast;
         TMP_Text _memberHappyValue, _visitorHappyValue, _factorLabels, _factorValues, _memberFeeValue, _visitPriceValue;
-        TMP_Text _maintLabel, _maintValue, _admitValue, _suppliesValue, _autoLabel;
+        TMP_Text _typesValue, _maintLabel, _maintValue, _admitValue, _suppliesValue, _autoLabel;
         Image _autoImage;
         RectTransform _dayFill, _buildFill, _memberHappyFill, _visitorHappyFill;
         Image _memberHappyImage, _visitorHappyImage;
@@ -428,7 +428,8 @@ namespace Trainoro
         void RefreshHappiness()
         {
             var b = F.EvaluateHappiness();
-            SetHappiness(_memberHappyFill, _memberHappyImage, _memberHappyValue, F.MemberHappiness, b.memberTarget);
+            SetHappiness(_memberHappyFill, _memberHappyImage, _memberHappyValue, F.AverageMemberHappiness, F.AverageMemberTarget(b));
+            _typesValue.text = TypesLine(F);
             SetHappiness(_visitorHappyFill, _visitorHappyImage, _visitorHappyValue, F.VisitorHappiness, b.visitorTarget);
 
             string spaceTip = b.mediumTables + b.smallTables == 0
@@ -1034,6 +1035,9 @@ namespace Trainoro
             var hh2 = Txt("HappinessTitle", rt, 17, TextAnchor.MiddleLeft, FontStyle.Bold, Accent);
             hh2.text = "HAPPINESS";
             HappinessRow(rt, "Members", out _memberHappyFill, out _memberHappyImage, out _memberHappyValue);
+            // SYS-001: the three membership types: count, happiness and fee.
+            _typesValue = Txt("MemberTypes", rt, 16, TextAnchor.MiddleLeft, FontStyle.Normal, Color.white);
+            _typesValue.textWrappingMode = TextWrappingModes.NoWrap;
             HappinessRow(rt, "Visitors", out _visitorHappyFill, out _visitorHappyImage, out _visitorHappyValue);
             var factors = NewRect("Factors", rt);
             var fh = factors.gameObject.AddComponent<HorizontalLayoutGroup>();
@@ -1076,6 +1080,22 @@ namespace Trainoro
             var colors = _upgradeBtn.colors;
             colors.disabledColor = new Color(0.45f, 0.45f, 0.5f, 0.6f);
             _upgradeBtn.colors = colors;
+        }
+
+        /// <summary>SYS-001: "Casual 12 · 64% · $7   Regular …" coloured by each type's happiness.</summary>
+        static string TypesLine(FacilityState f)
+        {
+            var sb = new System.Text.StringBuilder(160);
+            for (int t = 0; t < Membership.Types; t++)
+            {
+                var type = (MembershipType)t;
+                float h = f.HappinessOf(type);
+                var col = h >= 70f ? Positive : h >= 50f ? Warning : Negative;
+                if (t > 0) sb.Append("  ");
+                sb.Append($"{(type == MembershipType.Competitive ? "Compet." : Membership.Name(type))} <b>{f.MembersOf(type)}</b> <color=#{Hex(col)}>{h:0}%</color>");
+            }
+            sb.Append($"\n<size=15><color=#{Hex(Muted)}>Fees: casual ${f.FeeOf(MembershipType.Casual)} · regular ${f.FeeOf(MembershipType.Regular)} · competitive ${f.FeeOf(MembershipType.Competitive)}</color></size>");
+            return sb.ToString();
         }
 
         static void HappinessRow(Transform parent, string label, out RectTransform fill, out Image fillImage, out TMP_Text value)

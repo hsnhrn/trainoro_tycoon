@@ -797,3 +797,20 @@ _2026-11-30_ · **Context:** the capsule people (DR-014) are replaced by the MPF
   - a net costs $15.
 - **Auto-buy** is on by default, per hall and saved. It buys a box when fewer than 24 balls are left, and nets for tables that need one, as long as the money is there. A typical 6-table hall spends about $10 a day (*estimated*).
 - **Save:** no version bump. New item fields `age` / `net`, new hall fields `balls` / `nets` / `manualRestock`. An older save starts with every item new (age 0), the starting stock and auto-buy on, so nothing breaks the moment the feature arrives.
+
+## DR-068
+**Membership types and per-type satisfaction (SYS-001)** · 2026-12-20 · user choice + Claude
+- **User:** one base fee with fixed ratios; types with their own happiness, and people in the hall show their type and its wish.
+- **Types and fees:** casual pays 70 % of the member fee, regular 100 %, competitive 150 % (rounded). Member income = Σ type count × type fee.
+- **What each type cares about** (offsets on the hall's member target, `Membership.Target`):
+  - casual: price +50 %, café / showers / lounge / cleaning +50 %, shrugs off 40 % of worn-table, broken and court-time penalties, values coaching half;
+  - competitive: price −50 %, comfort −50 %, those penalties +50 %, coaching ×2, −8 with no club coach;
+  - regular: the hall's target unchanged. Regulars use `MemberHappiness`, so a hall of regulars behaves exactly as before.
+- **Daily:** each type drifts to its own target and leaves by its own happiness. Price churn is weighted (casual ×1.5, competitive ×0.5). Joins split 45 / 40 / 15 % × each type's appeal (its happiness). Visitors who sign up start casual.
+- **Upgrades:** happy (≥ 70) casual members become regulars at 2 % a day; happy regulars turn competitive at 1 % a day, only with a club coach.
+- **Removals** (tables sold, admission lowered) trim every type evenly.
+- **People:** members in the hall draw a type from the hall's mix (staff and match players have none). The card says "Casual member · Name"; a casual or competitive member's own wish (price, café; coach, worn tables, table time) competes with their other reasons; walk-mode chat adds "Casual member: …".
+- **Hall panel:** the Members bar shows the type-weighted happiness; under it each type's count and happiness, then the three fees.
+- **Save:** casual / competitive counts and happiness; older saves are all regular (income unchanged on load).
+- Tuning lives in `HappinessSettings.membership` (`MembershipSettings`).
+

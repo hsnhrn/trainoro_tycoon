@@ -11,7 +11,7 @@ namespace Trainoro.Simulation
     /// </summary>
     public enum HallTenure { Owned = 0, Rented = 1 }
 
-    public sealed class FacilityState
+    public sealed partial class FacilityState
     {
         /// <summary>Stable save id. Never change it once players have saves.</summary>
         public string Id { get; }
@@ -19,7 +19,12 @@ namespace Trainoro.Simulation
         public HallLayout Layout { get; }
 
         public int Level { get; private set; }
-        public int Members { get; private set; }
+        /// <summary>All members (SYS-001: the sum of the three types). Setting it trims types evenly or adds regulars.</summary>
+        public int Members
+        {
+            get => _mix[0] + _mix[1] + _mix[2];
+            private set => SetMemberTotal(value);
+        }
         public int UpgradeDaysLeft { get; private set; }
         public int LastDayIncome { get; private set; }
         public int LastDayUpkeep { get; private set; }
@@ -203,7 +208,7 @@ namespace Trainoro.Simulation
             }
         }
         /// <summary>Estimate for one day at today's members and yesterday's visitors (upkeep and maintenance staff included, club wages not).</summary>
-        public int NetPerDay => Members * MemberFee + LastDayVisitors * VisitPrice + CafeGuests(Members, LastDayVisitors) * RoomRules.cafeSpendPerGuest + ShopIncome(Members, LastDayVisitors) + ScoreboardSponsor - TotalUpkeepPerDay - EstimatedMaintenance;
+        public int NetPerDay => MemberIncomePerDay + LastDayVisitors * VisitPrice + CafeGuests(Members, LastDayVisitors) * RoomRules.cafeSpendPerGuest + ShopIncome(Members, LastDayVisitors) + ScoreboardSponsor - TotalUpkeepPerDay - EstimatedMaintenance;
 
         // ---------------------------------------------------------------- Wear & maintenance (ECO-001)
 
@@ -692,6 +697,7 @@ namespace Trainoro.Simulation
             // (admission limit follows optimal by default)
             VisitPrice = FairVisitPrice;
             MemberHappiness = VisitorHappiness = Rules.startHappiness;
+            _typeHappiness[0] = _typeHappiness[2] = Rules.startHappiness; // SYS-001
         }
 
         // ---------------------------------------------------------------- Prices
@@ -1596,14 +1602,15 @@ namespace Trainoro.Simulation
 
             int cap = Capacity;
             int limit = JoinLimit; // LOC-001: a saturated locality stops joins before the admission limit
-            int left = Happiness.Leaves(Members, MemberHappiness, rules);
-            Members -= left;
+            DriftTypes(b); // SYS-001
+            int left = TypeLeaves(); // SYS-001: each type leaves by its own happiness
             // HAP-004: even happy members compare prices; a fee well above fair loses a few every day.
-            _priceChurnCarry += Members * Happiness.PriceChurnShare(MemberFee, FairMemberFee, rules);
+            float churnShare = Happiness.PriceChurnShare(MemberFee, FairMemberFee, rules);
+            _priceChurnCarry += WeightedPriceChurn(churnShare);
             int priceLeft = Math.Min(Members, (int)Math.Floor(_priceChurnCarry));
             _priceChurnCarry -= priceLeft;
-            if (Happiness.PriceChurnShare(MemberFee, FairMemberFee, rules) <= 0f) _priceChurnCarry = 0f;
-            Members -= priceLeft;
+            if (churnShare <= 0f) _priceChurnCarry = 0f;
+            RemovePriceChurn(priceLeft);
             left += priceLeft;
             if (Members > MaxAdmission) { left += Members - MaxAdmission; Members = MaxAdmission; } // structural maximum only
 
@@ -1622,7 +1629,7 @@ namespace Trainoro.Simulation
                 joined = Math.Max(0, Math.Min(limit - Members, (int)Math.Floor(_priceJoinCarry)));
                 _priceJoinCarry -= joined;
             }
-            Members += joined;
+            AddJoins(joined); // SYS-001: split over the types by share and appeal
 
             // LOC-001: drop-ins come from the locality's interested people who aren't members yet (a full locality sends none).
             int visitorRoom = PotentialMembers == int.MaxValue ? cap - Members : Math.Min(cap - Members, Math.Max(0, PotentialMembers - Members));
@@ -1630,8 +1637,9 @@ namespace Trainoro.Simulation
             visitors = Math.Min(visitors, Happiness.VisitorCap(Members, rules)); // HAP-004: drop-ins come where people play
             visitors = Math.Min(visitors, ReceptionVisitorCap);
             int converted = Happiness.Conversions(visitors, VisitorHappiness, limit - Members, rules);
-            int memberIncome = Members * MemberFee;   // new sign-ups pay from tomorrow; today they paid a visit
-            Members += converted;
+            int memberIncome = MemberIncomePerDay;   // new sign-ups pay from tomorrow; today they paid a visit
+            _mix[(int)MembershipType.Casual] += converted; // SYS-001: a visitor who signs up starts casual
+            LastDayUpgrades = Upgrade(b); // SYS-001
             int visitIncome = visitors * VisitPrice;
             int cafeGuests = CafeGuests(Members, visitors); // ROOM-006
             int cafeIncome = cafeGuests * Math.Max(0, RoomRules.cafeSpendPerGuest);
@@ -1670,6 +1678,10 @@ namespace Trainoro.Simulation
                 id = Id,
                 level = Level,
                 members = Members,
+                casualMembers = _mix[0],
+                competitiveMembers = _mix[2],
+                casualHappiness = _typeHappiness[0],
+                competitiveHappiness = _typeHappiness[2],
                 upgradeDaysLeft = UpgradeDaysLeft,
                 lastDayIncome = LastDayIncome,
                 lastDayUpkeep = LastDayUpkeep,
@@ -1756,6 +1768,7 @@ namespace Trainoro.Simulation
             MemberFee = data.memberFee >= 0 ? Clamp(data.memberFee, 0, MaxPrice) : FairMemberFee;
             VisitPrice = data.visitPrice >= 0 ? Clamp(data.visitPrice, 0, MaxPrice) : FairVisitPrice;
             MemberHappiness = data.memberHappiness >= 0f ? Math.Min(100f, data.memberHappiness) : Rules.startHappiness;
+            RestoreMix(data); // SYS-001: older saves: everyone regular
             VisitorHappiness = data.visitorHappiness >= 0f ? Math.Min(100f, data.visitorHappiness) : Rules.startHappiness;
             Interruptions = Math.Max(0f, data.interruptions);
             LastDayVisitors = Math.Max(0, data.lastDayVisitors);

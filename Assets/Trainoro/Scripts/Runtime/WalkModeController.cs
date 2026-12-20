@@ -464,6 +464,7 @@ namespace Trainoro
             float boost = director.Chat(p);
             var s = Rules(director);
             string msg = ChatMessage(p.DisplayName, p.Role, before, boost, s.managerBoostMax, s.managerChatHappiness);
+            if (p.Role == MoodRole.Member && p.HasMembership) msg += MemberLine(p.Membership, director.ReasonFor(p).text); // SYS-001
             Message?.Invoke(msg);
             return msg;
         }
@@ -477,6 +478,11 @@ namespace Trainoro
             if (boost < 0f) return $"You chatted with {who}.";
             return $"You chatted with {who}: +{perChat:0.#} happiness. {BoostText(boost, max)}";
         }
+
+        /// <summary>SYS-001: " Casual member: "A café would be nice after a game"" after the chat toast.</summary>
+        public static string MemberLine(Trainoro.Simulation.MembershipType type, string said) =>
+            string.IsNullOrEmpty(said) ? $" ({Trainoro.Simulation.Membership.Name(type)} member)"
+                                       : $" {Trainoro.Simulation.Membership.Name(type)} member: \"{said}\"";
 
         /// <summary>"Manager boost +2.5 of 4 (fades if you stop coming round)."</summary>
         public static string BoostText(float boost, float max) =>
