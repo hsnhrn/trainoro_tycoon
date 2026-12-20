@@ -56,6 +56,10 @@ namespace Trainoro
         public float capacityFactor = 1f;
         [Tooltip("Table quality: raises the fair membership fee and training quality.")]
         public float quality = 1f;
+        [Tooltip("SYS-003: how well it stands up to use: wear per day ÷ this, and it lasts this × longer (cheap 0.8, pro 1.4).")]
+        public float durability = 1f;
+        [Tooltip("SYS-003: days it lasts at durability 1 before it is worn out (0: the hall's default for its kind).")]
+        public float lifeDays;
 
         [Header("Comfort")]
         [Min(0), Tooltip("Furniture: comfort points for member happiness (bench 1, ball basket 1, ...).")]

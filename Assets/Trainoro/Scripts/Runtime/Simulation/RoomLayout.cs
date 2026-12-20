@@ -1908,6 +1908,7 @@ namespace Trainoro.Simulation
                 else if (room.Furniture.Find(it.id) is PlacedItem placed)
                 {
                     placed.Condition = it.condition >= 0f ? Math.Min(100f, it.condition) : 100f; // MAINT-002 (older saves: new)
+                    placed.Age = Math.Max(0f, it.age); placed.Net = it.net >= 0f ? Math.Min(100f, it.net) : 100f; // SYS-003
                     if (it.addons != null) // BUILD-010: court add-ons on a table in a room
                         foreach (var addonId in it.addons)
                         {
@@ -1988,7 +1989,7 @@ namespace Trainoro.Simulation
                 s.seedX = seed.x; s.seedY = seed.y;
                 foreach (var i in r.Furniture.Items)
                 {
-                    var item = new PlacedItemSaveData { id = i.Id, equipmentId = i.Definition.id, x = i.X, y = i.Y, rotation = i.Rotation, colorIndex = i.ColorIndex, condition = i.Condition };
+                    var item = new PlacedItemSaveData { id = i.Id, equipmentId = i.Definition.id, x = i.X, y = i.Y, rotation = i.Rotation, colorIndex = i.ColorIndex, condition = i.Condition, age = i.Age, net = i.Net };
                     if (i.Addons.Count > 0) { item.addons = new List<string>(); foreach (var a in i.Addons) item.addons.Add(a.id); } // BUILD-010
                     s.items.Add(item);
                 }

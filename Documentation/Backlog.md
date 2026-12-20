@@ -78,7 +78,7 @@ _Last updated: 2026-11-27 · P0 = MVP-critical · P1 = MVP-nice / vertical slice
 | AUD-001 | SFX (ball, ambience, UI) | M6 | P1 | done 2026-12-02 (+ AUD-002 music) |
 | SYS-001 | Per-member satisfaction & membership types (club-wide happiness done in M3a) | M7 | P2 | todo |
 | SYS-002 | Hall staff (DR-066): receptionist, cleaner, café staff, physio as named people with stars, hired per hall on CLUB → Staff; effects on visitors / joins, café guests, a clean hall, squad training + match bonus. Parts 1–3 done: rules, save, Staff tab, and the staff seen working in the hall (CHAR-008). Polish done: TALK to hall staff, café cup, cleaners stay out of rooms, CLUB window scrolls. Not yet: tapping hall staff in the tycoon view (no card for maintenance staff either) | M7 | P1 | done |
-| SYS-003 | Equipment durability | M7 | P2 | todo |
+| SYS-003 | Equipment durability (DR-067): durability per item, ageing (repairs reach less, worn out → replace), balls and nets used up with auto-buy; worn looks by Codex (ART-020) | M7 | P2 | done 2026-12-20 (ART-020 integrated) |
 | SYS-004 | Competitions, leagues, tournament sim (spec `Feature_Competitions.md`) | M7 | P1 | **phase A + tournaments done 2026-12-03** (DR-035) |
 | SPON-002 | Results-driven sponsor market, 4 categories, rival transfers, sponsors on walls / separators / shirts (DR-035) | M7 | P1 | done 2026-12-03 (shirt print via CHAR-006 the same day) |
 | SYS-005 | Sponsors | M7 | P2 | done → SPON-001 |

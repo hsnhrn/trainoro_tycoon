@@ -194,6 +194,10 @@ namespace Trainoro.Simulation
         public int maintenance = -1;
         /// <summary>MAINT-001: maintenance staff hired (0 in older saves).</summary>
         public int maintenanceStaff;
+        /// <summary>SYS-003: balls and spare nets in stock (-1: older save, the starting stock), and auto-restock.</summary>
+        public int balls = -1;
+        public int nets = -1;
+        public bool manualRestock;
         /// <summary>−1 = follows the optimal member count (default; pre-v7 saves).</summary>
         public int admissionLimit = -1;
         public int lastDayMaintenance;
@@ -229,6 +233,10 @@ namespace Trainoro.Simulation
         public int colorIndex;
         /// <summary>-1 = pre-v6 save (full condition).</summary>
         public float condition = -1f;
+        /// <summary>SYS-003: days old (older saves: 0, new).</summary>
+        public float age;
+        /// <summary>SYS-003: tables: net left, 0–100 (-1: older save, a new net).</summary>
+        public float net = -1f;
         /// <summary>BUILD-004: equipment ids of the court add-ons on a table (null / missing = none).</summary>
         public List<string> addons;
     }

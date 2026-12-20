@@ -502,11 +502,21 @@ namespace Trainoro
             return _hall.State.RegisterManagerChat();
         }
 
+        /// <summary>SYS-003: buys a new one of a worn-out item in its place (walk mode); the message to show.</summary>
+        public string ReplaceItem(PlacedItem item)
+        {
+            if (_hall == null || _hall.State == null || item == null || _sim == null) return null;
+            int cost = _hall.State.ReplaceCost(item);
+            if (!_hall.State.TryReplace(item, _sim.Ledger, out string reason)) return reason;
+            ClubAudio.Ui(Sfx.UiClick);
+            return $"New {item.Definition.displayName.ToLowerInvariant()} in place (−${cost:N0}).";
+        }
+
         /// <summary>
         /// CAM-004: the nearest item the manager may repair within <paramref name="range"/> metres of its edge (null: none);
         /// <paramref name="at"/> is its centre on the floor.
         /// </summary>
-        public PlacedItem NearestRepairable(Vector3 from, float range, out Vector3 at, bool forStaff = false)
+        public PlacedItem NearestRepairable(Vector3 from, float range, out Vector3 at, bool forStaff = false, bool wornOut = false)
         {
             at = default;
             if (_hall == null || _hall.State == null) return null;
@@ -515,7 +525,10 @@ namespace Trainoro
             foreach (var item in _hall.State.AllItems()) // MAINT-002: room furniture and machines too
             {
                 // MAINT-001: staff can be called to anything worn the manager could fix, even after the manager's daily allowance.
-                bool ok = forStaff
+                // SYS-003: a worn-out item can't be repaired to working order: it is offered for replacing instead.
+                bool ok = wornOut ? _hall.State.WornOut(item)
+                    : _hall.State.WornOut(item) ? false
+                    : forStaff
                     ? _hall.State.MaintenanceStaff > 0 && item.Condition < _hall.State.Definition.maintenance.managerFixBelow && !_hall.State.IsCalled(item)
                     : _hall.State.ManagerCanRepair(item);
                 if (!ok) continue;
@@ -1498,7 +1511,7 @@ namespace Trainoro
             foreach (var t in _tables.Values)
             {
                 var item = t.item;
-                bool off = item != null && _crew.OutOfOrder(item);
+                bool off = item != null && (_crew.OutOfOrder(item) || (item.Definition.isTable && !_hall.State.TablePlayable(item))); // SYS-003: no net / no balls
                 if (off == t.outOfOrder) continue;
                 t.outOfOrder = off;
                 if (!off || t.pair == null || t.pair.leaving) continue;

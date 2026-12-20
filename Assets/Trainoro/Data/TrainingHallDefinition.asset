@@ -126,6 +126,19 @@ MonoBehaviour:
     machineWearPerDay: 0.4
     faultChancePerDay: 0.05
     faultCondition: {x: 15, y: 45}
+    tableLifeDays: 300
+    machineLifeDays: 250
+    otherLifeDays: 400
+    ageingStartsAt: 0.5
+    endOfLifeMax: 40
+    ballsPerTablePerDay: 2
+    netLifeDays: 40
+    ballBox: 72
+    ballBoxPrice: 60
+    netPrice: 15
+    restockBelowBalls: 24
+    startBalls: 72
+    startNets: 2
     maxStaff: 5
     staffWagePerDay: 45
     staffRepairPerDay: 12

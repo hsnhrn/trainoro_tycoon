@@ -775,3 +775,25 @@ _2026-11-30_ · **Context:** the capsule people (DR-014) are replaced by the MPF
   - staff leave with a sold or closed hall.
 - **Save:** no version bump. There are new `staff` / `staffCandidates` lists on the club. An older save gets a market at once, drawn from its own random stream so the club's sequence is untouched.
 - **Visible staff in the hall** need CHAR-008 (Codex: bodies, work loops, mop + bucket).
+
+## DR-067
+**Equipment durability (SYS-003): durability per item, ageing, replacing, balls and nets used up** · 2026-12-20 · user choice + Claude
+- **User:** all three options: quality + ageing, consumables (balls + nets), visible wear (Codex, ART-020).
+- **Durability:** each item has `durability` (wear per day ÷ it, life × it). Tables: mini 0.8, club 1.0, training 1.2, competition 1.5; everything else 1.
+- **Ageing:**
+  - each item has a life in days: tables 300, machines 250, other furniture 400, times its durability (game day ≈ 15 s);
+  - for the first half of its life nothing changes;
+  - after that, the most a repair can reach falls linearly to 40 % at the end of its life;
+  - below 50 % it is **worn out**: broken for good until it is replaced.
+- **Replace** (EDIT HALL → select the item, or REPLACE (F) in walk mode on a worn-out item): a new one in the same place, condition 100, age 0. It costs the price less the sell refund, so it is never dearer than selling and buying again. Booked as Maintenance, so it stays out of EDIT HALL undo.
+- **Balls:**
+  - a full table uses 2 a day (an idle table its idle share, mini tables half);
+  - a hall starts with 72 balls and 2 spare nets;
+  - a box of 72 costs $60;
+  - with no balls left, nobody plays in that hall.
+- **Nets:**
+  - a net lasts 40 days at full use (÷ durability), then a spare from stock is fitted;
+  - without a spare that table gives no places and counts as broken;
+  - a net costs $15.
+- **Auto-buy** is on by default, per hall and saved. It buys a box when fewer than 24 balls are left, and nets for tables that need one, as long as the money is there. A typical 6-table hall spends about $10 a day (*estimated*).
+- **Save:** no version bump. New item fields `age` / `net`, new hall fields `balls` / `nets` / `manualRestock`. An older save starts with every item new (age 0), the starting stock and auto-buy on, so nothing breaks the moment the feature arrives.

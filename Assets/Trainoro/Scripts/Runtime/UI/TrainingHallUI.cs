@@ -59,7 +59,8 @@ namespace Trainoro
 
         TMP_Text _brand, _money, _net, _day, _rep, _title, _subtitle, _desc, _statLabels, _statValues, _nextTitle, _nextBody, _upgradeLabel, _toast;
         TMP_Text _memberHappyValue, _visitorHappyValue, _factorLabels, _factorValues, _memberFeeValue, _visitPriceValue;
-        TMP_Text _maintLabel, _maintValue, _admitValue;
+        TMP_Text _maintLabel, _maintValue, _admitValue, _suppliesValue, _autoLabel;
+        Image _autoImage;
         RectTransform _dayFill, _buildFill, _memberHappyFill, _visitorHappyFill;
         Image _memberHappyImage, _visitorHappyImage;
         GameObject _panel, _buildBar, _hallMenu;
@@ -464,10 +465,20 @@ namespace Trainoro
             string worn = b.conditionPenalty > 0.05f ? $" <color=#{Hex(Negative)}>−{b.conditionPenalty:0}</color>" : "";
             int broken = b.brokenTables + b.brokenItems; // MAINT-006
             if (broken > 0) worn += $" <color=#{Hex(Negative)}>{broken} broken −{b.brokenPenalty:0}</color>";
+            int oldOnes = F.WornOutItems; // SYS-003: too old to repair
+            if (oldOnes > 0) worn += $" <color=#{Hex(Negative)}>{oldOnes} worn out</color>";
             string keep = F.DailyWearPoints <= 0.01f ? ""
                 : F.MaintenanceStaff == 0 ? $" <color=#{Hex(Warning)}>wearing</color>"
                 : F.StaffRepairPerDay + 0.01f < F.DailyWearPoints ? $" <color=#{Hex(Warning)}>too few</color>" : "";
             _maintValue.text = $"${F.EstimatedMaintenance:N0}/day  <size=15><color=#{Hex(Muted)}>tables {b.condition:0}%</color>{worn}{keep}</size>";
+
+            // SYS-003: balls and spare nets.
+            var m = F.Definition.maintenance ?? new MaintenanceSettings();
+            string ballColor = F.OutOfBalls ? Hex(Negative) : F.Balls < m.restockBelowBalls ? Hex(Warning) : "FFFFFF";
+            string noNet = F.TablesWithoutNet > 0 ? $" <color=#{Hex(Negative)}>{F.TablesWithoutNet} no net</color>" : "";
+            _suppliesValue.text = $"<color=#{ballColor}>{F.Balls}</color> balls · {F.Nets} nets  <size=15><color=#{Hex(Muted)}>~{F.BallsPerDay:0.#}/day</color>{noNet}</size>";
+            _autoLabel.text = F.AutoRestock ? "AUTO-BUY ON" : "AUTO-BUY OFF";
+            _autoImage.color = F.AutoRestock ? Accent : ButtonDark;
 
             string repTip = F.Effects.priceMultiplier > 1.005f ? $" (rep +{(F.Effects.priceMultiplier - 1f) * 100f:0}%)" : "";
             _memberFeeValue.text = $"${F.MemberFee} / day  <size=16><color=#{Hex(Muted)}>fair ${b.fairMemberFee}{repTip}</color></size>";
@@ -784,6 +795,8 @@ namespace Trainoro
             bool fixOn = fix != null || busy == WalkModeController.Job.Fixing;
             if (_fixButton != null && _fixButton.activeSelf != fixOn) _fixButton.SetActive(fixOn);
             if (busy == WalkModeController.Job.Fixing) _fixLabel.text = $"REPAIRING…  {_walk.JobProgress * 100f:0}%";
+            else if (fix != null && F != null && F.WornOut(fix)) // SYS-003: too old to repair
+                _fixLabel.text = $"{(touch ? "REPLACE" : "REPLACE (F)")}  ·  {fix.Definition.displayName} ${F.ReplaceCost(fix):N0}";
             else if (fix != null) _fixLabel.text = $"{(touch ? "FIX" : "FIX (F)")}  ·  {fix.Definition.displayName} {fix.Condition:0}%";
             var call = on && busy == WalkModeController.Job.None ? _walk.CallTarget : null;
             if (_callButton != null && _callButton.activeSelf != (call != null)) _callButton.SetActive(call != null);
@@ -1042,6 +1055,7 @@ namespace Trainoro
             PriceRow(rt, "VisitPrice", "Visit price", false, out _visitPriceValue);
             AdmissionRow(rt);
             MaintenanceRow(rt);
+            SuppliesRow(rt);
             Separator(rt);
 
             _nextTitle = Txt("NextTitle", rt, 19, TextAnchor.UpperLeft, FontStyle.Bold, Color.white);
@@ -1114,6 +1128,37 @@ namespace Trainoro
             _maintValue = Txt("Value", row.transform, 16, TextAnchor.MiddleLeft, FontStyle.Bold, Color.white);
             _maintValue.textWrappingMode = TextWrappingModes.NoWrap;
             Size(_maintValue.gameObject, 200, 36);
+        }
+
+        void SuppliesRow(Transform parent)
+        {
+            // SYS-003: balls and nets are used up; buy them here, or let auto-restock do it.
+            var row = Row("Supplies", parent, 8);
+            var l = Txt("Label", row.transform, 17, TextAnchor.MiddleLeft, FontStyle.Normal, Muted);
+            l.text = "Supplies";
+            Size(l.gameObject, 110, 32);
+            _suppliesValue = Txt("Value", row.transform, 16, TextAnchor.MiddleLeft, FontStyle.Bold, Color.white);
+            _suppliesValue.textWrappingMode = TextWrappingModes.NoWrap;
+            Size(_suppliesValue.gameObject, 314, 32);
+            var buttons = Row("SupplyButtons", parent, 8);
+            var pad = Txt("Pad", buttons.transform, 12, TextAnchor.MiddleLeft, FontStyle.Normal, Muted);
+            Size(pad.gameObject, 110, 34);
+            var balls = Btn("Balls", buttons.transform, "+ BALLS", 16, ButtonDark, () => BuySupplies(false), out _);
+            Size(balls.gameObject, 100, 34);
+            var net = Btn("Net", buttons.transform, "+ NET", 16, ButtonDark, () => BuySupplies(true), out _);
+            Size(net.gameObject, 84, 34);
+            var auto = Btn("Auto", buttons.transform, "AUTO", 16, Accent, () => { if (F != null) F.SetAutoRestock(!F.AutoRestock); }, out _autoLabel);
+            _autoImage = auto.GetComponent<Image>();
+            Size(auto.gameObject, 122, 34);
+        }
+
+        void BuySupplies(bool nets)
+        {
+            if (F == null || _sim == null) return;
+            var m = F.Definition.maintenance ?? new MaintenanceSettings();
+            if (F.TryBuySupplies(nets, _sim.Ledger, out string reason))
+                Toast(nets ? $"Bought a net (−${m.netPrice})." : $"Bought {m.ballBox} balls (−${m.ballBoxPrice}).");
+            else Toast(reason);
         }
 
         void PriceRow(Transform parent, string name, string label, bool member, out TMP_Text value)

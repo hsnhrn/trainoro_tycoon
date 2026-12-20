@@ -26,6 +26,8 @@ MonoBehaviour:
   minHallLevel: 1
   capacityFactor: 1
   quality: 1.25
+  durability: 1
+  lifeDays: 0
   comfort: 0
   waitingPlaces: 0
   addonSlot: 0

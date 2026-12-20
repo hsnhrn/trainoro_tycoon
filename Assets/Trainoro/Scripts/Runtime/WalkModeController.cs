@@ -257,7 +257,10 @@ namespace Trainoro
             var director = ClubLifeDirector.Instance;
             TalkTarget = director != null && _manager != null
                 ? director.NearestTalkable(_manager.transform.position, _manager.transform.forward, talkRange) : null;
-            FixTarget = director != null && _manager != null ? director.NearestRepairable(_manager.transform.position, fixRange, out _) : null;
+            FixTarget = director != null && _manager != null
+                ? director.NearestRepairable(_manager.transform.position, fixRange, out _)
+                  ?? director.NearestRepairable(_manager.transform.position, fixRange, out _, false, true) // SYS-003: worn out: REPLACE
+                : null;
             CallTarget = director != null && _manager != null ? director.NearestRepairable(_manager.transform.position, fixRange, out _, true) : null;
             CoachTable = director != null && _manager != null ? director.NearestPlayingTable(_manager.transform.position, coachRange, out _) : -1;
             CheckTarget = director != null && _manager != null ? director.NearestFaultyPlayer(_manager.transform.position, coachRange) : null;
@@ -318,7 +321,12 @@ namespace Trainoro
             var director = ClubLifeDirector.Instance;
             if (!Active || director == null || _manager == null || Busy != Job.None) return;
             var item = director.NearestRepairable(_manager.transform.position, fixRange, out var at);
-            if (item == null) return;
+            if (item == null)
+            {
+                var old = director.NearestRepairable(_manager.transform.position, fixRange, out _, false, true); // SYS-003
+                if (old != null) { var said = director.ReplaceItem(old); if (said != null) Message?.Invoke(said); }
+                return;
+            }
             _jobItem = item;
             _jobAt = at;
             StartJob(Job.Fixing, Upkeep(director).managerFixSeconds, at, true, MaintenanceCrew.KneelFor(item.Definition));

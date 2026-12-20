@@ -55,7 +55,7 @@ namespace Trainoro.Simulation
             foreach (var r in copy.rooms)
             {
                 r.daysLeft = 0;
-                foreach (var i in r.items) i.condition = 0f;
+                foreach (var i in r.items) { i.condition = 0f; i.age = 0f; i.net = 0f; } // wear and age aren't building
             }
             foreach (var w in copy.walls) w.daysLeft = 0;
             return JsonUtility.ToJson(copy);

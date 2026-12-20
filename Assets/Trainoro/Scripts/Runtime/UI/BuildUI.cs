@@ -56,7 +56,8 @@ namespace Trainoro
         RoomsUI _roomsUi;
         Session _session;
         bool _refreshing;
-        GameObject _rotateBtn, _placeBtn, _cancelBtn, _doneLineBtn, _sellBtn, _barSwatchRow;
+        GameObject _rotateBtn, _placeBtn, _cancelBtn, _doneLineBtn, _sellBtn, _replaceBtn, _barSwatchRow;
+        TMP_Text _replaceLabel;
         Image _placeImage;
         TMP_Text _barText, _sellLabel, _cancelLabel;
         Image _cancelImage;
@@ -579,6 +580,15 @@ namespace Trainoro
             string cancelText = done ? "Done" : "Cancel";
             if (_cancelLabel.text != cancelText) { _cancelLabel.text = cancelText; _cancelImage.color = done ? Accent : ButtonDark; }
             SetActive(_sellBtn, idleSel);
+            // SYS-003: an ageing or badly worn item can be replaced by a new one in the same place.
+            bool replace = idleSel && _build.Facility != null && (_build.Facility.Ageing(_build.Selected) || _build.Selected.Condition < PlacedItem.BrokenBelow);
+            SetActive(_replaceBtn, replace);
+            if (replace)
+            {
+                var f = _build.Facility; var it = _build.Selected;
+                string text = $"{(f.WornOut(it) ? "Worn out: replace" : "Replace")}\n−${f.ReplaceCost(it):N0} · {it.Condition:0}/{f.MaxConditionOf(it):0}%";
+                if (_replaceLabel.text != text) _replaceLabel.text = text;
+            }
             SetActive(_barSwatchRow, idleSel && _build.Selected.Definition.IsColorable);
             if (idleSel)
             {
@@ -772,6 +782,8 @@ namespace Trainoro
             _cancelImage = _cancelBtn.GetComponent<Image>();
             _doneLineBtn = BarButton(rt, "DoneLine", "Done", Accent, () => _build.Cancel(), 150, out _);
             _sellBtn = BarButton(rt, "Sell", "Sell", SellRed, () => _build.SellSelected(), 190, out _sellLabel);
+            _replaceBtn = BarButton(rt, "Replace", "Replace", ButtonDark, () => _build.ReplaceSelected(), 230, out _replaceLabel);
+            _replaceLabel.fontSize = 18;
         }
 
         static GameObject BarButton(Transform parent, string name, string label, Color color, System.Action onClick, float width, out TMP_Text text, Sfx? sound = Sfx.UiClick)

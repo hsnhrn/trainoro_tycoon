@@ -158,7 +158,7 @@ namespace Trainoro.Simulation
             get
             {
                 int cap = 0;
-                foreach (var i in TrainingTables()) if (!i.Broken) cap += CapacityOf(i); // MAINT-006: nobody plays on a broken table
+                foreach (var i in TrainingTables()) if (TablePlayable(i)) cap += CapacityOf(i); // MAINT-006 / SYS-003: broken, no net or no balls: nobody plays
                 return cap;
             }
         }
@@ -230,6 +230,9 @@ namespace Trainoro.Simulation
             get { float w = 100f; foreach (var i in Layout.Items) if (i.Condition < w) w = i.Condition; return w; }
         }
 
+        /// <summary>SYS-003: share of full-use wear at today's use (an idle table still ages).</summary>
+        float UseShare => Upkeep.idleWearShare + (1f - Upkeep.idleWearShare) * Usage;
+
         float Usage => Capacity > 0 ? Math.Min(1f, (Members + LastDayVisitors) / (float)Capacity) : 0f;
 
         /// <summary>Condition points an item loses per day at the current use.</summary>
@@ -240,9 +243,9 @@ namespace Trainoro.Simulation
             {
                 var role = item.Definition.roomRole; // MAINT-002: furniture and machines wear too
                 if (MaintenanceSettings.NeverWears(role)) return 0f;
-                return (MaintenanceSettings.IsMachine(role) ? m.machineWearPerDay : m.otherWearPerDay) * StorageWearFactor;
+                return (MaintenanceSettings.IsMachine(role) ? m.machineWearPerDay : m.otherWearPerDay) * StorageWearFactor / Durability(item);
             }
-            return m.tableWearAtFullUse * (m.idleWearShare + (1f - m.idleWearShare) * Usage) * StorageWearFactor;
+            return m.tableWearAtFullUse * UseShare * StorageWearFactor / Durability(item);
         }
 
         // Add-ons wear and are repaired with their table (BUILD-004).
@@ -338,7 +341,7 @@ namespace Trainoro.Simulation
         public int BrokenItems { get { int n = 0; foreach (var i in AllItems()) if (!i.Definition.isTable && i.Broken) n++; return n; } }
 
         /// <summary>MAINT-006: tables below <see cref="PlacedItem.BrokenBelow"/>: out of play until repaired.</summary>
-        public int BrokenTables { get { int n = 0; foreach (var i in TrainingTables()) if (i.Broken) n++; return n; } }
+        public int BrokenTables { get { int n = 0; foreach (var i in TrainingTables()) if (i.Broken || i.Net <= 0f) n++; return n; } } // SYS-003: no net counts too
 
         /// <summary>Hires (+) or lets go (−) maintenance staff, between 0 and <see cref="MaxMaintenanceStaff"/>.</summary>
         public void SetMaintenanceStaff(int count)
@@ -362,7 +365,7 @@ namespace Trainoro.Simulation
             return false;
         }
 
-        static bool Worn(PlacedItem i) => i.Condition < 99.999f;
+        bool Worn(PlacedItem i) => i.Condition < MaxConditionOf(i) - 0.001f;
 
         /// <summary>MAINT-001: asks the staff to repair this item first. False with no staff or nothing to repair.</summary>
         public bool CallStaff(PlacedItem item)
@@ -396,17 +399,157 @@ namespace Trainoro.Simulation
         /// <summary>Wear every item, then the staff repair in <see cref="RepairOrder"/>; returns their wages.</summary>
         int WearAndRepair()
         {
-            foreach (var i in AllItems()) i.Condition = Math.Max(0f, i.Condition - DailyWear(i));
+            foreach (var i in AllItems())
+            {
+                if (MaintenanceSettings.NeverWears(i.Definition.roomRole) && !i.Definition.isTable) continue;
+                i.Age += 1f; // SYS-003: older, and a little less repairable
+                i.Condition = Math.Max(0f, Math.Min(MaxConditionOf(i), i.Condition - DailyWear(i)));
+            }
             float budget = StaffRepairPerDay;
             foreach (var i in RepairOrder())
             {
                 if (budget <= 0f) break;
-                float points = Math.Min(budget, 100f - i.Condition);
-                i.Condition = Math.Min(100f, i.Condition + points);
+                float points = Math.Max(0f, Math.Min(budget, MaxConditionOf(i) - i.Condition));
+                i.Condition += points;
                 budget -= points;
             }
             _called.RemoveAll(c => !Holds(c) || !Worn(c));
             return EstimatedMaintenance;
+        }
+
+
+        // ---------------------------------------------------------------- Durability, ageing, supplies (SYS-003)
+
+        static float Durability(PlacedItem i) => Math.Max(0.1f, i.Definition.durability > 0f ? i.Definition.durability : 1f);
+
+        /// <summary>SYS-003: days the item lasts before it is worn out: its own life (or the default for its kind) × durability.</summary>
+        public float LifeDaysOf(PlacedItem i)
+        {
+            var m = Upkeep;
+            float life = i.Definition.lifeDays > 0f ? i.Definition.lifeDays
+                : i.Definition.isTable ? m.tableLifeDays
+                : MaintenanceSettings.IsMachine(i.Definition.roomRole) ? m.machineLifeDays : m.otherLifeDays;
+            return Math.Max(1f, life * Durability(i));
+        }
+
+        /// <summary>SYS-003: the most a repair can bring it back to: 100 until <see cref="MaintenanceSettings.ageingStartsAt"/>
+        /// of its life, then down to <see cref="MaintenanceSettings.endOfLifeMax"/> at the end of its life (and no lower).</summary>
+        public float MaxConditionOf(PlacedItem i)
+        {
+            if (i == null) return 100f;
+            if (MaintenanceSettings.NeverWears(i.Definition.roomRole) && !i.Definition.isTable) return 100f;
+            var m = Upkeep;
+            float life = LifeDaysOf(i), start = life * Math.Max(0f, Math.Min(0.99f, m.ageingStartsAt));
+            if (i.Age <= start) return 100f;
+            float k = Math.Min(1f, (i.Age - start) / (life - start));
+            return 100f - k * (100f - Math.Max(0f, Math.Min(100f, m.endOfLifeMax)));
+        }
+
+        /// <summary>SYS-003: too old to be repaired to working order: only a replacement helps.</summary>
+        public bool WornOut(PlacedItem i) => i != null && MaxConditionOf(i) < PlacedItem.BrokenBelow;
+
+        /// <summary>SYS-003: getting old (can't be repaired to 100 % any more).</summary>
+        public bool Ageing(PlacedItem i) => i != null && MaxConditionOf(i) < 99.5f;
+
+        /// <summary>SYS-003: what a replacement costs: a new one (same colour) less what the old one sells for, so it
+        /// is never dearer than selling it and buying again.</summary>
+        public int ReplaceCost(PlacedItem i) =>
+            i == null ? 0 : Math.Max(0, i.Definition.PriceFor(i.ColorIndex) - i.Definition.SellValueFor(i.ColorIndex));
+
+        /// <summary>SYS-003: a new one of the same in the same place: new condition, age 0, a new net.</summary>
+        public bool TryReplace(PlacedItem item, Ledger ledger, out string reason)
+        {
+            reason = null;
+            if (item == null || !Holds(item)) { reason = "Nothing to replace here."; return false; }
+            int cost = ReplaceCost(item);
+            if (ledger == null || !ledger.TrySpend(cost, $"{DisplayName}: new {item.Definition.displayName.ToLowerInvariant()}", FinanceCategory.Maintenance)) // not building: kept out of EDIT HALL undo
+            { reason = $"A new {item.Definition.displayName.ToLowerInvariant()} costs ${cost:N0}."; return false; }
+            item.Condition = 100f; item.Age = 0f; item.Net = 100f;
+            _called.Remove(item);
+            Changed?.Invoke();
+            return true;
+        }
+
+        /// <summary>SYS-003: items too old to repair (replace them).</summary>
+        public int WornOutItems { get { int n = 0; foreach (var i in AllItems()) if (WornOut(i)) n++; return n; } }
+
+        /// <summary>SYS-003: balls in stock in this hall.</summary>
+        public int Balls { get; private set; }
+
+        /// <summary>SYS-003: spare nets in stock.</summary>
+        public int Nets { get; private set; }
+
+        /// <summary>SYS-003: buy a box of balls / a net by itself when running low (on by default).</summary>
+        public bool AutoRestock { get; private set; } = true;
+
+        float _ballCarry;
+
+        /// <summary>SYS-003: balls the tables use up per day at today's use (about).</summary>
+        public float BallsPerDay
+        {
+            get { float n = 0f; foreach (var i in TrainingTables()) if (!i.Broken && i.Net > 0f) n += Upkeep.ballsPerTablePerDay * i.Definition.capacityFactor * UseShare; return n; }
+        }
+
+        /// <summary>SYS-003: tables whose net is worn through, with no spare to fit.</summary>
+        public int TablesWithoutNet { get { int n = 0; foreach (var i in TrainingTables()) if (i.Net <= 0f) n++; return n; } }
+
+        /// <summary>SYS-003: nobody plays without balls (a hall with tables and an empty ball box).</summary>
+        public bool OutOfBalls => Balls <= 0 && Tables > 0;
+
+        /// <summary>MAINT-006 / SYS-003: a table people can play on: working, with a net, and balls in the hall.</summary>
+        public bool TablePlayable(PlacedItem i) => i != null && !i.Broken && i.Net > 0f && Balls > 0;
+
+        public void SetAutoRestock(bool on)
+        {
+            if (AutoRestock == on) return;
+            AutoRestock = on;
+            Changed?.Invoke();
+        }
+
+        /// <summary>SYS-003: buys a box of balls (<paramref name="nets"/> false) or a spare net.</summary>
+        public bool TryBuySupplies(bool nets, Ledger ledger, out string reason)
+        {
+            var m = Upkeep;
+            int cost = nets ? m.netPrice : m.ballBoxPrice;
+            reason = null;
+            if (ledger == null || !ledger.TrySpend(cost, nets ? $"{DisplayName}: table net" : $"{DisplayName}: box of {m.ballBox} balls", FinanceCategory.Maintenance))
+            { reason = nets ? $"A net costs ${cost:N0}." : $"A box of balls costs ${cost:N0}."; return false; }
+            if (nets) Nets++; else Balls += Math.Max(1, m.ballBox);
+            if (nets) FitSpareNets();
+            Changed?.Invoke();
+            return true;
+        }
+
+        /// <summary>SYS-003: tables with a worn-through net get a spare from stock.</summary>
+        void FitSpareNets()
+        {
+            foreach (var i in TrainingTables())
+            {
+                if (i.Net > 0f || Nets <= 0) continue;
+                Nets--; i.Net = 100f;
+            }
+        }
+
+        /// <summary>SYS-003: the day's balls and net wear; auto-restock buys what runs out (if the money is there).</summary>
+        void UseSupplies(Ledger ledger)
+        {
+            var m = Upkeep;
+            _ballCarry += BallsPerDay;
+            int used = (int)Math.Floor(_ballCarry);
+            _ballCarry -= used;
+            Balls = Math.Max(0, Balls - used);
+            float netWear = 100f / Math.Max(1f, m.netLifeDays) * UseShare;
+            foreach (var i in TrainingTables())
+                if (!i.Broken && i.Net > 0f) i.Net = Math.Max(0f, i.Net - netWear / Durability(i));
+            if (AutoRestock && ledger != null)
+            {
+                for (int k = 0; k < 4 && Balls < m.restockBelowBalls; k++) // a few boxes at most in one day
+                    if (!TryBuySupplies(false, ledger, out _)) break;
+                int needed = 0;
+                foreach (var i in TrainingTables()) if (i.Net <= 0f) needed++;
+                for (int k = Nets; k < needed; k++) if (!TryBuySupplies(true, ledger, out _)) break;
+            }
+            FitSpareNets();
         }
 
         /// <summary>Current factor scores and happiness targets (computed on demand).</summary>
@@ -474,14 +617,14 @@ namespace Trainoro.Simulation
 
         /// <summary>CAM-004: worn enough for the manager to repair, and today's repair allowance isn't used up.</summary>
         public bool ManagerCanRepair(PlacedItem item) =>
-            item != null && item.Condition < Upkeep.managerFixBelow && ManagerRepairToday < Upkeep.managerFixMaxPerDay;
+            item != null && item.Condition < Math.Min(Upkeep.managerFixBelow, MaxConditionOf(item) - 0.5f) && ManagerRepairToday < Upkeep.managerFixMaxPerDay;
 
         /// <summary>CAM-004: free repair by the manager (capped per day). Returns the points restored.</summary>
         public float ManagerRepair(PlacedItem item)
         {
             if (!ManagerCanRepair(item) || !Holds(item)) return 0f;
             var m = Upkeep;
-            float points = Math.Min(Math.Min(m.managerFixPoints, 100f - item.Condition), m.managerFixMaxPerDay - ManagerRepairToday);
+            float points = Math.Min(Math.Min(m.managerFixPoints, MaxConditionOf(item) - item.Condition), m.managerFixMaxPerDay - ManagerRepairToday);
             if (points <= 0f) return 0f;
             item.Condition += points;
             ManagerRepairToday += points;
@@ -543,6 +686,7 @@ namespace Trainoro.Simulation
             Definition = definition;
             Layout = layout ?? throw new ArgumentNullException(nameof(layout));
             Level = Clamp(startLevel, 1, definition.MaxLevel);
+            Balls = Math.Max(0, Upkeep.startBalls); Nets = Math.Max(0, Upkeep.startNets); // SYS-003
             Members = Clamp(startMembers, 0, Capacity);
             MemberFee = FairMemberFee;
             // (admission limit follows optimal by default)
@@ -1511,6 +1655,7 @@ namespace Trainoro.Simulation
             if (roomUpkeep != 0) ledger.Add(-roomUpkeep, $"{DisplayName} rooms upkeep", FinanceCategory.Upkeep);
             if (Tenure == HallTenure.Rented && RentPerDay > 0) ledger.Add(-RentPerDay, $"{DisplayName} rent", FinanceCategory.Rent);
             LastDayMaintenance = WearAndRepair();
+            UseSupplies(ledger); // SYS-003
             RollBreakdown(day); // MAINT-003: after the repairs, so it waits for someone to fix it
             if (LastDayMaintenance != 0) ledger.Add(-LastDayMaintenance, $"{DisplayName} maintenance staff", FinanceCategory.Maintenance);
             Changed?.Invoke();
@@ -1533,6 +1678,9 @@ namespace Trainoro.Simulation
                 lastDayLeft = LastDayLeft,
                 lastDayMaintenance = LastDayMaintenance,
                 maintenanceStaff = MaintenanceStaff,
+                balls = Balls,
+                nets = Nets,
+                manualRestock = !AutoRestock,
                 admissionLimit = _admissionLimit,
                 memberFee = MemberFee,
                 visitPrice = VisitPrice,
@@ -1554,7 +1702,7 @@ namespace Trainoro.Simulation
             foreach (var p in _sidePlots) data.sidePlots.Add(new SidePlotSaveData { side = (int)p.Plot.side, rooms = p.ToSaveData() });
             foreach (var i in Layout.Items)
             {
-                var s = new PlacedItemSaveData { id = i.Id, equipmentId = i.Definition.id, x = i.X, y = i.Y, rotation = i.Rotation, colorIndex = i.ColorIndex, condition = i.Condition };
+                var s = new PlacedItemSaveData { id = i.Id, equipmentId = i.Definition.id, x = i.X, y = i.Y, rotation = i.Rotation, colorIndex = i.ColorIndex, condition = i.Condition, age = i.Age, net = i.Net };
                 if (i.Addons.Count > 0) { s.addons = new List<string>(); foreach (var a in i.Addons) s.addons.Add(a.id); }
                 data.items.Add(s);
             }
@@ -1586,6 +1734,7 @@ namespace Trainoro.Simulation
                         else if (Layout.Find(s.id) is PlacedItem restored)
                         {
                             restored.Condition = s.condition >= 0f ? Math.Min(100f, s.condition) : 100f; // pre-v6: new
+                            restored.Age = Math.Max(0f, s.age); restored.Net = s.net >= 0f ? Math.Min(100f, s.net) : 100f; // SYS-003
                             if (s.addons != null)
                                 foreach (var addonId in s.addons)
                                 {
@@ -1599,6 +1748,9 @@ namespace Trainoro.Simulation
             }
 
             _admissionLimit = data.admissionLimit < 0 ? -1 : data.admissionLimit;
+            Balls = data.balls >= 0 ? data.balls : Math.Max(0, Upkeep.startBalls); // SYS-003: older saves: the starting stock
+            Nets = data.nets >= 0 ? data.nets : Math.Max(0, Upkeep.startNets);
+            AutoRestock = !data.manualRestock;
             Members = Clamp(data.members, 0, AdmissionLimit);
             // Pre-v4 saves have no prices / happiness (-1): start at fair prices and the default happiness.
             MemberFee = data.memberFee >= 0 ? Clamp(data.memberFee, 0, MaxPrice) : FairMemberFee;
@@ -1670,6 +1822,7 @@ namespace Trainoro.Simulation
                     if (def == null || !Layout.TryRestore(d.id, def, d.x, d.y, d.rotation, d.colorIndex, out _)) continue;
                     var restored = Layout.Find(d.id);
                     restored.Condition = d.condition >= 0f ? Math.Min(100f, d.condition) : 100f;
+                    restored.Age = Math.Max(0f, d.age); restored.Net = d.net >= 0f ? Math.Min(100f, d.net) : 100f;
                     if (d.addons != null)
                         foreach (var addonId in d.addons)
                         {

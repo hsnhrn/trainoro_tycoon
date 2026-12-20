@@ -349,14 +349,16 @@ namespace Trainoro
             UpdateWear(item);
         }
 
-        /// <summary>ART-003: fades the item's materials when its condition drops below 60 / 30 %.</summary>
+        /// <summary>ART-003 / ART-020: worn materials below 60 / 30 % condition; a table's net frays and goes (SYS-003).</summary>
         void UpdateWear(PlacedItem item)
         {
             if (!_itemViews.TryGetValue(item.Id, out var go)) return;
             int stage = WearLook.Stage(item.Condition);
-            if (_wearStage.TryGetValue(item.Id, out int shown) && shown == stage) return;
-            _wearStage[item.Id] = stage;
-            WearLook.Apply(go, stage);
+            int net = item.Definition.isTable ? WearLook.NetStage(item.Net) : 0; // SYS-003: a frayed or missing net
+            int key = stage + 3 * net;
+            if (_wearStage.TryGetValue(item.Id, out int shown) && shown == key) return;
+            _wearStage[item.Id] = key;
+            WearLook.Apply(go, stage, net);
         }
 
         // ---------------------------------------------------------------- Play zones (build mode)

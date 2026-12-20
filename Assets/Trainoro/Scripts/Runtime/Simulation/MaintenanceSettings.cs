@@ -34,6 +34,35 @@ namespace Trainoro.Simulation
         [Tooltip("Condition a breakdown leaves the item at (random between the two).")]
         public Vector2 faultCondition = new Vector2(15f, 45f);
 
+        [Header("Durability and ageing (SYS-003)")]
+        [Tooltip("Days a table lasts at its own durability before it is worn out (0 on an item: this default).")]
+        public float tableLifeDays = 300f;
+        [Tooltip("Days a machine (screen, shower, gym machine…) lasts.")]
+        public float machineLifeDays = 250f;
+        [Tooltip("Days other furniture (benches, lockers, separators…) lasts.")]
+        public float otherLifeDays = 400f;
+        [Tooltip("Share of its life after which an item starts to age: repairs no longer bring it back to 100 %.")]
+        [Range(0f, 1f)] public float ageingStartsAt = 0.5f;
+        [Tooltip("Most condition an item at the end of its life can be repaired to (below 50: worn out, replace it).")]
+        public float endOfLifeMax = 40f;
+
+        [Header("Supplies: balls and nets (SYS-003)")]
+        [Tooltip("Balls one table uses up per day in a full hall (an idle table: the idle share).")]
+        public float ballsPerTablePerDay = 2f;
+        [Tooltip("Days a net lasts on a table in a full hall.")]
+        public float netLifeDays = 40f;
+        [Tooltip("Balls in one box (bought together).")]
+        public int ballBox = 72;
+        [Tooltip("Price of one box of balls.")]
+        public int ballBoxPrice = 60;
+        [Tooltip("Price of one net.")]
+        public int netPrice = 15;
+        [Tooltip("Auto-restock buys a box when fewer balls than this are left, and a net when none is left.")]
+        public int restockBelowBalls = 24;
+        [Tooltip("Balls and spare nets a new hall (or an older save) starts with.")]
+        public int startBalls = 72;
+        public int startNets = 2;
+
         [Header("Maintenance staff (MAINT-001)")]
         [Tooltip("Most maintenance staff one hall can hire.")]
         public int maxStaff = 5;

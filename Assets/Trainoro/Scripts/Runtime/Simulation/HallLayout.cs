@@ -26,6 +26,12 @@ namespace Trainoro.Simulation
         /// <summary>Wear state 0–100 (100 = new). Tables wear with use; maintenance repairs it (ECO-001).</summary>
         public float Condition { get; internal set; } = 100f;
 
+        /// <summary>SYS-003: days since it was bought (or replaced); old items can't be repaired to 100 %.</summary>
+        public float Age { get; internal set; }
+
+        /// <summary>SYS-003: tables: what is left of the net, 0–100; at 0 a spare is fitted, without one nobody plays.</summary>
+        public float Net { get; internal set; } = 100f;
+
         /// <summary>MAINT-002 / MAINT-006: below this condition equipment is broken and nobody uses it until it is repaired
         /// (user, 2026-12-10: "if equipment is broken less than 50% then players don't use it").</summary>
         public const float BrokenBelow = 50f;

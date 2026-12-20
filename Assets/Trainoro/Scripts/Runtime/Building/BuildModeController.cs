@@ -83,7 +83,7 @@ namespace Trainoro
 
         ClubSimulation _sim;
         TrainingHallView _hall;
-        FacilityState Facility => _hall != null ? _hall.State : null;
+        public FacilityState Facility => _hall != null ? _hall.State : null;
 
         readonly List<Ghost> _ghosts = new List<Ghost>();
         readonly RaycastHit[] _hits = new RaycastHit[32];
@@ -346,6 +346,16 @@ namespace Trainoro
             if (Facility.TrySell(Selected.Id, _sim.Ledger, out int refund))
                 Notice?.Invoke($"Sold {name} for ${refund:N0}");
             Selected = null;
+            StateChanged?.Invoke();
+        }
+
+        /// <summary>SYS-003: a new one of the selected item in its place (new condition, age 0).</summary>
+        public void ReplaceSelected()
+        {
+            if (Selected == null || Facility == null) return;
+            int cost = Facility.ReplaceCost(Selected);
+            string name = Selected.Definition.displayName;
+            Notice?.Invoke(Facility.TryReplace(Selected, _sim.Ledger, out string reason) ? $"New {name.ToLowerInvariant()} in place (−${cost:N0})" : reason);
             StateChanged?.Invoke();
         }
 
