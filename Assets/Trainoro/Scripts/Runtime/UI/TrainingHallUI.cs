@@ -45,6 +45,7 @@ namespace Trainoro
             if (club != null) club.Close();
             _panel.SetActive(true);
             Refresh();
+            _nextFit = 0f; FitPanel();
         }
 
         ClubSimulation _sim;
@@ -59,7 +60,7 @@ namespace Trainoro
 
         TMP_Text _brand, _money, _net, _day, _rep, _title, _subtitle, _desc, _statLabels, _statValues, _nextTitle, _nextBody, _upgradeLabel, _toast;
         TMP_Text _memberHappyValue, _visitorHappyValue, _factorLabels, _factorValues, _memberFeeValue, _visitPriceValue;
-        TMP_Text _typesValue, _maintLabel, _maintValue, _admitValue, _suppliesValue, _autoLabel;
+        TMP_Text _typesValue, _ratingValue, _joinHint, _maintLabel, _maintValue, _admitValue, _suppliesValue, _autoLabel;
         Image _autoImage;
         RectTransform _dayFill, _buildFill, _memberHappyFill, _visitorHappyFill;
         Image _memberHappyImage, _visitorHappyImage;
@@ -155,6 +156,7 @@ namespace Trainoro
         void Update()
         {
             HideForGame();
+            FitPanel(); // KI-114
             _day.text = $"Day {_sim.Day}";
             SetFill(_dayFill, _clock.DayProgress);
 
@@ -430,6 +432,7 @@ namespace Trainoro
             var b = F.EvaluateHappiness();
             SetHappiness(_memberHappyFill, _memberHappyImage, _memberHappyValue, F.AverageMemberHappiness, F.AverageMemberTarget(b));
             _typesValue.text = TypesLine(F);
+            RefreshRating();
             SetHappiness(_visitorHappyFill, _visitorHappyImage, _visitorHappyValue, F.VisitorHappiness, b.visitorTarget);
 
             string spaceTip = b.mediumTables + b.smallTables == 0
@@ -1021,6 +1024,26 @@ namespace Trainoro
             _desc.gameObject.SetActive(false); // space for the maintenance row on short phone screens (ECO-001)
             Separator(rt);
 
+            // KI-114: the body scrolls when the panel is taller than the screen; the title and X always stay on screen.
+            var viewport = NewRect("Viewport", rt);
+            viewport.gameObject.AddComponent<Image>().color = new Color(0, 0, 0, 0.001f);
+            viewport.gameObject.AddComponent<RectMask2D>();
+            _viewLE = viewport.gameObject.AddComponent<LayoutElement>();
+            _body = NewRect("Content", viewport);
+            _body.anchorMin = new Vector2(0, 1); _body.anchorMax = new Vector2(1, 1); _body.pivot = new Vector2(0.5f, 1);
+            _body.offsetMin = _body.offsetMax = Vector2.zero;
+            var bv = _body.gameObject.AddComponent<VerticalLayoutGroup>();
+            bv.spacing = 8;
+            bv.childControlWidth = bv.childControlHeight = true;
+            bv.childForceExpandWidth = true; bv.childForceExpandHeight = false;
+            _body.gameObject.AddComponent<ContentSizeFitter>().verticalFit = ContentSizeFitter.FitMode.PreferredSize;
+            var scroll = viewport.gameObject.AddComponent<ScrollRect>();
+            scroll.content = _body; scroll.viewport = viewport;
+            scroll.horizontal = false;
+            scroll.movementType = ScrollRect.MovementType.Clamped;
+            scroll.scrollSensitivity = 30f;
+            rt = _body; // everything below goes into the scrolling body
+
             // Stats (two columns)
             var stats = NewRect("Stats", rt);
             var sh = stats.gameObject.AddComponent<HorizontalLayoutGroup>();
@@ -1038,6 +1061,11 @@ namespace Trainoro
             // SYS-001: the three membership types: count, happiness and fee.
             _typesValue = Txt("MemberTypes", rt, 16, TextAnchor.MiddleLeft, FontStyle.Normal, Color.white);
             _typesValue.textWrappingMode = TextWrappingModes.NoWrap;
+            // HAP-007: club rating, the members it draws, and what would bring more.
+            _ratingValue = Txt("ClubRating", rt, 17, TextAnchor.MiddleLeft, FontStyle.Bold, Color.white);
+            _ratingValue.textWrappingMode = TextWrappingModes.NoWrap;
+            _joinHint = Txt("JoinHint", rt, 16, TextAnchor.UpperLeft, FontStyle.Normal, Warning);
+            _joinHint.textWrappingMode = TextWrappingModes.Normal;
             HappinessRow(rt, "Visitors", out _visitorHappyFill, out _visitorHappyImage, out _visitorHappyValue);
             var factors = NewRect("Factors", rt);
             var fh = factors.gameObject.AddComponent<HorizontalLayoutGroup>();
@@ -1081,6 +1109,45 @@ namespace Trainoro
             colors.disabledColor = new Color(0.45f, 0.45f, 0.5f, 0.6f);
             _upgradeBtn.colors = colors;
         }
+
+        /// <summary>HAP-007: "Club rating 68 % · draws up to 49 of 72" and the hint for more members.</summary>
+        void RefreshRating()
+        {
+            float rating = F.Rating;
+            int rated = F.RatedMemberLimit;
+            var col = rating >= 0.85f ? Positive : rating >= 0.6f ? Warning : Negative;
+            _ratingValue.text = $"Club rating <color=#{Hex(col)}>{rating * 100f:0}%</color>  <size=15><color=#{Hex(Muted)}>draws up to {rated} of {F.AdmissionLimit}</color></size>";
+            string hint = F.JoinHint();
+            if (hint == null && rating < 0.995f)
+            {
+                var hints = F.RatingHints();
+                if (hints.Count > 0) hint = $"For a higher rating: {hints[0].text} (+{hints[0].points:0}%)";
+            }
+            bool on = !string.IsNullOrEmpty(hint);
+            if (_joinHint.gameObject.activeSelf != on) _joinHint.gameObject.SetActive(on);
+            if (on) _joinHint.text = hint;
+        }
+
+        RectTransform _body;
+        LayoutElement _viewLE;
+        float _nextFit;
+
+        /// <summary>KI-114: the body is as tall as its content, but never pushes the panel's top (title, X) off the screen.</summary>
+        void FitPanel()
+        {
+            if (_viewLE == null || _body == null || !_panel.activeSelf || Time.unscaledTime < _nextFit) return;
+            _nextFit = Time.unscaledTime + 0.25f;
+            var parent = _panel.transform.parent as RectTransform;
+            var prt = (RectTransform)_panel.transform;
+            if (parent == null) return;
+            float head = LayoutUtility.GetPreferredHeight(prt) - _viewLE.preferredHeight; // title, subtitle, padding
+            float avail = parent.rect.height - prt.anchoredPosition.y - PanelTopMargin - head;
+            float want = Mathf.Min(LayoutUtility.GetPreferredHeight(_body), Mathf.Max(120f, avail));
+            if (Mathf.Abs(want - _viewLE.preferredHeight) > 0.5f) _viewLE.preferredHeight = want;
+        }
+
+        /// <summary>Room left above the panel for the top bar.</summary>
+        const float PanelTopMargin = 76f;
 
         /// <summary>SYS-001: "Casual 12 · 64% · $7   Regular …" coloured by each type's happiness.</summary>
         static string TypesLine(FacilityState f)

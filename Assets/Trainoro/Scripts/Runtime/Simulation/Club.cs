@@ -60,6 +60,8 @@ namespace Trainoro.Simulation
         /// <summary>SYS-002: hall staff in this hall: reception (visitors / joins, with a working reception), café guests
         /// (with a working café), and the visits a day the cleaners keep clean with the points a clean hall gives.</summary>
         public float staffVisitorBonus, staffJoinBonus, staffCafeBonus, cleanCapacity, cleanHappiness;
+        /// <summary>HAP-007: share 0–1 of the coaching a full house (the admission limit) would get from the hall's club coaches.</summary>
+        public float coachCover;
 
         public static ClubEffects Neutral => new ClubEffects { joinMultiplier = 1f, visitorMultiplier = 1f, priceMultiplier = 1f };
 
@@ -68,7 +70,7 @@ namespace Trainoro.Simulation
             Mathf.Approximately(priceMultiplier, o.priceMultiplier) && Mathf.Approximately(coachingBonus, o.coachingBonus)
             && Mathf.Approximately(staffVisitorBonus, o.staffVisitorBonus) && Mathf.Approximately(staffJoinBonus, o.staffJoinBonus)
             && Mathf.Approximately(staffCafeBonus, o.staffCafeBonus) && Mathf.Approximately(cleanCapacity, o.cleanCapacity)
-            && Mathf.Approximately(cleanHappiness, o.cleanHappiness);
+            && Mathf.Approximately(cleanHappiness, o.cleanHappiness) && Mathf.Approximately(coachCover, o.coachCover);
     }
 
     /// <summary>Points behind the reputation target, for the UI and tests.</summary>
@@ -366,6 +368,8 @@ namespace Trainoro.Simulation
             e.staffCafeBonus = st.CafeGuestBonus(cafe);
             e.cleanCapacity = clean * Math.Max(0f, st.visitsCleanedPerStar);
             e.cleanHappiness = clean > 0 ? Math.Max(0f, st.cleanHallHappiness) : 0f;
+            float max = Settings.maxCoachingBonus;
+            e.coachCover = max > 0f ? Mathf.Clamp01(CoachingBonus(hall.Id, Math.Max(1, hall.AdmissionLimit)) / max) : 0f; // HAP-007
             return e;
         }
 

@@ -638,6 +638,14 @@ namespace Trainoro
         void RefreshAlert()
         {
             var hall = _sim.MainFacility;
+            if (hall != null && hall.LastDayRatingLeft > 0 && hall.LastDayRatingLeft >= hall.LastDayLeft - hall.LastDayRatingLeft)
+            {
+                // HAP-007: they left because the club lacks facilities, not because they are unhappy.
+                _alertWanted = true;
+                _alertText.text = $"<b>{hall.LastDayLeft} member{(hall.LastDayLeft == 1 ? "" : "s")} left yesterday.</b> {hall.RatingAdvice()}";
+                _alertAction = () => { if (_hud != null) _hud.ShowPanel(); };
+                return;
+            }
             if (hall != null && hall.MembersAtRisk)
             {
                 _alertWanted = true;
@@ -650,7 +658,16 @@ namespace Trainoro
             Sponsor soonest = null;
             foreach (var s in C.Sponsors.Active) if (s.Warned && (soonest == null || s.LeaveDay < soonest.LeaveDay)) soonest = s;
             _alertWanted = soonest != null;
-            if (soonest == null) return;
+            if (soonest == null)
+            {
+                // HAP-007: nobody joined yesterday and the hall has room: say what would bring members in.
+                string hint = hall != null && hall.LastDayJoined == 0 && hall.Members < hall.AdmissionLimit ? hall.JoinHint() : null;
+                if (hint == null) return;
+                _alertWanted = true;
+                _alertText.text = $"<b>No new members.</b> {hint}";
+                _alertAction = () => { if (_hud != null) _hud.ShowPanel(); };
+                return;
+            }
             int days = Math.Max(0, soonest.LeaveDay - _sim.Day);
             _alertText.text = $"<b>{soonest.Name} may leave in {days} day{(days == 1 ? "" : "s")}:</b> {soonest.Reason}. Win matches to keep them.";
             _alertAction = () => Open(Tab.Sponsors);

@@ -1601,9 +1601,11 @@ namespace Trainoro.Simulation
             Interruptions = Happiness.DecayInterruptions(Interruptions, rules);
 
             int cap = Capacity;
-            int limit = JoinLimit; // LOC-001: a saturated locality stops joins before the admission limit
+            int rated = ClubRating.MemberLimit(AdmissionLimit, RatingFrom(b), RatingRules); // HAP-007
+            int limit = Math.Min(JoinLimit, rated); // LOC-001: a saturated locality stops joins before the admission limit
             DriftTypes(b); // SYS-001
             int left = TypeLeaves(); // SYS-001: each type leaves by its own happiness
+            left += RatingLeaves(rated); // HAP-007: a club short of facilities can't keep more than its rating draws
             // HAP-004: even happy members compare prices; a fee well above fair loses a few every day.
             float churnShare = Happiness.PriceChurnShare(MemberFee, FairMemberFee, rules);
             _priceChurnCarry += WeightedPriceChurn(churnShare);

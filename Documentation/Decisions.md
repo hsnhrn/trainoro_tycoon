@@ -814,3 +814,12 @@ _2026-11-30_ · **Context:** the capsule people (DR-014) are replaced by the MPF
 - **Save:** casual / competitive counts and happiness; older saves are all regular (income unchanged on load).
 - Tuning lives in `HappinessSettings.membership` (`MembershipSettings`).
 
+## DR-069
+**Club rating limits how many members join (HAP-007)** · 2026-12-20 · user request + Claude
+- **User:** a club with everything it needs (tables, furniture, staff…) rates 100 % and fills to its admission limit; missing facilities keep members fewer; always hint what would bring members.
+- **Rating 0–100 %**, measured for a full house (the admission limit), weighted points: table space 15, club coaches 15 (coverage of a full house), separators 10, benches & ball baskets 10, equipment condition 10 (80 % up full, 50 % nothing, halved with a broken table), cleaners 10, lounge (sofa, water cooler) 5; with rooms also changing room / lockers 10, showers 5, café 5, reception staff 5 (half for an empty reception). Halls without rooms: the rest scales to 100 %.
+- **Members drawn** = admission × (20 % + 80 % × rating), at least 1. Joins and sign-ups stop there; members above it leave 10 % of the excess a day (at least 1), counted as `LastDayRatingLeft`.
+- **Hints:** hall panel line "Club rating N % · draws up to X of Y" and the reason members aren't coming (rating with the biggest missing part, a full area, unhappy members with the main cause, or a high fee). Alert bar: "No new members. …" on a day nobody joined, and members leaving for the rating name the rating, not happiness.
+- Tuning in `HappinessSettings.rating` (`ClubRatingSettings`, `enabled` off in the older tests' hall).
+- Effect on the user's save (measured in Play Mode on a copy): the main hall rates 40 % (no cleaners, no benches / ball baskets, coaches for part of 96), so it draws 50 of 96 and its 94 members drift down (94 → 74 in 5 days).
+

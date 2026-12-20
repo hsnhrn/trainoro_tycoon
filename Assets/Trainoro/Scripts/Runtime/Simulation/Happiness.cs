@@ -104,6 +104,9 @@ namespace Trainoro.Simulation
 
         [Header("SYS-001 Membership types")]
         public MembershipSettings membership = new MembershipSettings();
+
+        [Header("HAP-007 Club rating")]
+        public ClubRatingSettings rating = new ClubRatingSettings();
     }
 
     /// <summary>Factor scores behind the happiness targets, for the UI and tests.</summary>
