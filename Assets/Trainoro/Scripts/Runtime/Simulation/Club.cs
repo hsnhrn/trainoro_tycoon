@@ -140,6 +140,20 @@ namespace Trainoro.Simulation
         public int ManagerWins { get; private set; }
         public int ManagerLosses { get; private set; }
         public void RecordManagerMatch(bool won) { if (won) ManagerWins++; else ManagerLosses++; }
+
+        /// <summary>CHAR-009: the manager's walk-mode look (body, outfit, kit colour).</summary>
+        public ManagerLook Look { get; private set; } = ManagerLook.Default;
+
+        /// <summary>CHAR-009: changes the manager's look; raises <see cref="LookChanged"/> (not <see cref="Changed"/>: no club panel needs it).</summary>
+        public void SetLook(ManagerLook look)
+        {
+            look ??= ManagerLook.Default;
+            if (look.Equals(Look)) return;
+            Look = look;
+            LookChanged?.Invoke();
+        }
+
+        public event Action LookChanged;
         /// <summary>Sponsor offers and contracts (SPON-001).</summary>
         public SponsorBook Sponsors { get; }
 
@@ -727,6 +741,7 @@ namespace Trainoro.Simulation
                 goalIndex = GoalIndex,
                 managerWins = ManagerWins,
                 managerLosses = ManagerLosses,
+                managerBody = Look.Body, managerOutfit = Look.Outfit, managerKit = Look.Kit, // CHAR-009
             };
             foreach (var kv in _coachLossUntil) { d.lendPenaltyHalls.Add(kv.Key); d.lendPenaltyUntil.Add(kv.Value); }
             foreach (var c in _coaches) d.coaches.Add(Save(c));
@@ -747,6 +762,7 @@ namespace Trainoro.Simulation
             Rng.Restore(d.rngState);
             GoalIndex = Math.Max(0, d.goalIndex);
             ManagerWins = Math.Max(0, d.managerWins); ManagerLosses = Math.Max(0, d.managerLosses); // TECH-014 (0 in older saves)
+            Look = new ManagerLook(d.managerBody, d.managerOutfit, d.managerKit); // CHAR-009 (default in older saves)
             int maxId = 0;
             void Track(int id) { if (id > maxId) maxId = id; }
             if (d.coaches != null) foreach (var c in d.coaches) if (c != null) { _coaches.Add(Load(c)); Track(c.id); }

@@ -823,3 +823,10 @@ _2026-11-30_ · **Context:** the capsule people (DR-014) are replaced by the MPF
 - Tuning in `HappinessSettings.rating` (`ClubRatingSettings`, `enabled` off in the older tests' hall).
 - Effect on the user's save (measured in Play Mode on a copy): the main hall rates 40 % (no cleaners, no benches / ball baskets, coaches for part of 96), so it draws 50 of 96 and its 94 members drift down (94 → 74 in 5 days).
 
+## DR-070
+**Choose your own walk-mode figure and clothes (CHAR-009)** · 2026-12-21 · user request + Claude
+- **User:** choose your own third-person character and its outfit.
+- **Choice:** any of the existing bodies (5 member bodies, then the 2 coach bodies), street clothes or one of the 3 sport designs, and one of the 10 kit colours. Coach bodies wear their own coach clothes (no outfit or colour choice). No new art: it reuses the CHAR-005 outfits and DR-026 kit materials.
+- **Where:** walk mode, LOOK button (or L). The manager turns to face the camera and the figure is the preview; every change applies at once. A new body rebuilds the figure where it stands (bodies have different skeletons); clothes change in place. Not while you play at a table or a job runs.
+- **Saved** with the club (`ClubSaveData.managerBody / managerOutfit / managerKit`, by prefab name). Older saves and a body that no longer exists get the first member body in street clothes, as before; no save version bump (missing fields read as defaults).
+

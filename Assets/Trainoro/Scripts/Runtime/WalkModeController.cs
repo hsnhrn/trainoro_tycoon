@@ -73,6 +73,9 @@ namespace Trainoro
         /// <summary>TECH-006: a game near enough to join with PLAY (P).</summary>
         public bool CanPlay { get; private set; }
         /// <summary>TECH-006: the manager is playing at a table (walking and the other actions wait).</summary>
+        /// <summary>A question (TECH-005) or the wardrobe (CHAR-009) is open: the manager stands still.</summary>
+        static bool UiOpen => CoachingUI.IsOpen || WardrobeUI.IsOpen;
+
         public bool Playing => Active && ClubLifeDirector.Instance != null && ClubLifeDirector.Instance.ManagerPlaying;
         public enum Job { None, Fixing, Coaching }
         /// <summary>CAM-004: what the manager is busy with (walking off stops it).</summary>
@@ -98,6 +101,7 @@ namespace Trainoro
 
         OrbitCameraController _orbit;
         Person _manager;
+        string _managerBody; // CHAR-009: the look body the figure was built with
         float _yaw, _pitch, _distance;
         Vector3 _pivot;
         bool _looking;
@@ -146,12 +150,15 @@ namespace Trainoro
                 hit.position = path.corners[path.corners.Length - 1];
             else if (path.status == NavMeshPathStatus.PathInvalid && NavMesh.SamplePosition(director.HallDoorPoint, out var door, 2f, NavMesh.AllAreas))
                 hit = door;
-            if (_manager == null) _manager = director.CreateManager(director.transform);
+            // CHAR-009: a figure built for another look (a different save was loaded) is made again.
+            if (_manager != null && _managerBody != director.CurrentLook.Body) { Destroy(_manager.gameObject); _manager = null; }
+            if (_manager == null) { _manager = director.CreateManager(director.transform); _managerBody = director.CurrentLook.Body; }
             if (_manager == null) return "Nobody can walk here yet";
             _yaw = _orbit != null ? _orbit.yaw : transform.eulerAngles.y;
             _pitch = startPitch;
             _distance = distance;
             _manager.BeginDriven(hit.position, _yaw);
+            director.DressManager(_manager); // CHAR-009: the clothes you chose
             _pivot = ThirdPersonMath.Pivot(hit.position, _yaw, pivotHeight, shoulder);
             if (_orbit != null) _orbit.enabled = false;
             Active = true;
@@ -183,6 +190,46 @@ namespace Trainoro
             }
             Changed?.Invoke(false);
             return null;
+        }
+
+        // ---------------------------------------------------------------- CHAR-009: your own look
+
+        /// <summary>The wardrobe can open: walking, not at a table, no job running.</summary>
+        public bool CanChangeLook => Active && !Playing && Busy == Job.None;
+
+        /// <summary>
+        /// Saves <paramref name="look"/> and shows it on the manager: new clothes in place, a new body rebuilds the
+        /// figure where it stands (bodies have different skeletons).
+        /// </summary>
+        public void ApplyLook(Simulation.ManagerLook look)
+        {
+            var d = ClubLifeDirector.Instance;
+            if (d == null || look == null) return;
+            bool rebuild = d.SetManagerLook(look);
+            if (_manager == null) return;
+            if (rebuild)
+            {
+                var at = _manager.transform.position;
+                float heading = _manager.transform.eulerAngles.y;
+                bool driven = Active && _manager.PlayerDriven;
+                Destroy(_manager.gameObject);
+                _manager = null;
+                if (!driven) return; // made again on the next walk
+                _manager = d.CreateManager(d.transform);
+                _managerBody = d.CurrentLook.Body;
+                if (_manager == null) { Exit(); return; }
+                _manager.BeginDriven(at, heading);
+            }
+            d.DressManager(_manager);
+        }
+
+        /// <summary>Turns the manager to face the camera (the wardrobe shows you from the front).</summary>
+        public void FaceCamera()
+        {
+            if (_manager == null || Camera.main == null) return;
+            var to = Camera.main.transform.position - _manager.transform.position;
+            to.y = 0f;
+            if (to.sqrMagnitude > 1e-4f) _manager.transform.rotation = Quaternion.LookRotation(to);
         }
 
         /// <summary>Building, rooms, the shop or a hall change own the screen: no walking then.</summary>
@@ -220,7 +267,7 @@ namespace Trainoro
             else HandleMouse();
             HandleKeyboard(ref move, ref run);
             if (ScriptedInput.HasValue) move = ScriptedInput.Value;
-            if (CoachingUI.IsOpen) { move = Vector2.zero; run = false; } // TECH-005: answering stands still
+            if (UiOpen) { move = Vector2.zero; run = false; } // TECH-005: answering stands still
             bool playing = Playing;
             if (playing) { move = Vector2.zero; run = false; } // TECH-006: at the table
 
@@ -233,8 +280,9 @@ namespace Trainoro
 
             ScanTalkTarget();
             UpdateJob();
-            if (kb != null && !UIKit.IsTyping() && kb.pKey.wasPressedThisFrame && !CoachingUI.IsOpen) TogglePlay();
-            if (kb != null && !UIKit.IsTyping() && !CoachingUI.IsOpen && !playing)
+            if (kb != null && !UIKit.IsTyping() && kb.pKey.wasPressedThisFrame && !UiOpen) TogglePlay();
+            if (kb != null && !UIKit.IsTyping() && kb.lKey.wasPressedThisFrame && !CoachingUI.IsOpen && !playing) WardrobeUI.Toggle(); // CHAR-009
+            if (kb != null && !UIKit.IsTyping() && !UiOpen && !playing)
             {
                 if (kb.xKey.wasPressedThisFrame) Check();
                 if (kb.eKey.wasPressedThisFrame) Talk();
@@ -274,7 +322,7 @@ namespace Trainoro
             if (!Active || director == null || _manager == null) return;
             if (director.ManagerPlaying) { director.StopManagerPlay(); Message?.Invoke("You handed the bat back."); return; }
             if (director.MpInvitePending) { director.CancelInvite(); Message?.Invoke("You called the game off."); return; } // TECH-011b
-            if (Busy != Job.None || CoachingUI.IsOpen) return;
+            if (Busy != Job.None || UiOpen) return;
             var why = director.StartManagerPlay(_manager, _manager.transform.position, coachRange);
             if (why != null) { Message?.Invoke(why); return; }
             if (director.MpInvitePending) { Message?.Invoke(director.MpInviteStatus + "."); return; } // TECH-011b: not yet at a table
@@ -308,7 +356,7 @@ namespace Trainoro
         {
             var director = ClubLifeDirector.Instance;
             var p = CheckTarget;
-            if (!Active || director == null || p == null || _manager == null || Busy != Job.None || CoachingUI.IsOpen) return;
+            if (!Active || director == null || p == null || _manager == null || Busy != Job.None || UiOpen) return;
             _manager.TalkTowards(p.transform.position, talkSeconds);
             director.CheckPlayer(p);
         }

@@ -70,6 +70,7 @@ _Last updated: 2026-11-27 · P0 = MVP-critical · P1 = MVP-nice / vertical slice
 | AUD-003 | **Repair sounds** (Codex): ratchet, knocks, toolbox down / up; replaces the placeholder `Sfx.Tool` | M7 | P2 | **integrated 2026-12-10** (Play Mode on a save copy, EditMode 350/350) |
 | ART-011 | **Repair props** (Codex): toolbox, spanner, warning cone; replace the code-built placeholders | M7 | P2 | **integrated 2026-12-10** (Play Mode on a save copy, EditMode 350/350) |
 | CHAR-007 | **Maintenance staff bodies** (Codex): Staff_A / Staff_B in work clothes (orange-tinted top, knee pads, boots, pouch) | M7 | P2 | **integrated 2026-12-10** (Play Mode on a save copy, EditMode 350/350) |
+| CHAR-009 | Choose your own walk-mode figure (body, street / sport outfit, kit colour); LOOK button / L, saved with the club (DR-070) | M7 | P2 | done 2026-12-21 (editor; not checked on the phone) |
 | UI-004 | **Buy in SHOP, change in EDIT HALL** (user, 2026-12-09: "edit hall only edits the hall… buying any equipment it should come from shop… add a shop link"): every room item in SHOP → Room furniture, placed into rooms or onto the hall floor; ROOMS → Furniture only moves / turns / sells, with "Buy furniture for this room"; SHOP button in EDIT HALL; back to where you were after buying | M7 | P1 | **done 2026-12-09** (DR-045; EditMode 292/292, Play Mode on a save copy by script); user tries it |
 | ART-001 | Modular hall kit (Blender) | M6 | P1 | done 2026-11-30 (Codex) |
 | ART-002 | Realistic table + net + barrier (Blender) | M6 | P1 | done 2026-11-29 |
@@ -98,6 +99,7 @@ _Last updated: 2026-11-27 · P0 = MVP-critical · P1 = MVP-nice / vertical slice
 | TECH-008 | Coach steps up and turns the player's blade (Coach_AdjustRacket) in blade-fault lessons | M7 | P2 | done 2026-12-16 (hand 5.3 cm off the blade: ANIM-007 to make it exact) |
 | ANIM-007 | Codex: player offers the racket, holding the blade still, in step with AdjustRacket | M7 | P3 | done 2026-12-16 (integrated + coach hand IK onto the real blade: wrist 6–8 cm from the blade centre) |
 | ART-017 | Codex: fault icons (12) on the CHECK question options and the training card | M7 | P2 | done 2026-12-16 (on the CHECK options; training card needs a TMP sprite asset: later) |
+| ART-021 | Codex: 4 original luxury cars (saloon, coupé, SUV, roadster); Claude mixes them into parked / moving cars by club rating and site | M7 | P3 | handoff ready 2026-12-21 |
 | AUD-006 | Codex: stroke sounds (push, loop, smash, block, chop, net, edge); then Claude plays them per stroke | M7 | P2 | done 2026-12-16 (integrated; not checked by ear) |
 | TECH-009 | Exact hints on the CHECK questions (what you saw, the body area; the fault's picture on the fixes) | M7 | P2 | done 2026-12-16 |
 | TECH-010 | Rally ball flies straight from bat to bat (no zigzag at the bounce, smooth speed) | M7 | P1 | done 2026-12-16 |

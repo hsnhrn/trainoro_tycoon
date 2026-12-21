@@ -81,6 +81,7 @@ namespace Trainoro
         WalkModeController _walk;
         readonly System.Collections.Generic.List<GameObject> _orbitButtons = new System.Collections.Generic.List<GameObject>();
         Image _walkIcon, _runImage, _stickBase, _stickKnob;
+        GameObject _lookButton; // CHAR-009
         GameObject _runButton, _talkButton, _fixButton, _coachButton, _callButton, _checkButton;
         GameObject _playButton; TMP_Text _playLabel; // TECH-006
         int _playLabelKey = -1; Person _playLabelWho; bool _playLabelTouch; // TECH-011b
@@ -668,7 +669,7 @@ namespace Trainoro
             var col = NewRect("Zoom", root);
             // CAM-001: zoom, turn 45° either way, back to the hall's view. Between SHOP / UNDO (top right) and
             // EDIT HALL / ROOMS (bottom right).
-            // CAM-002: the walk-mode switch on top (6 slots); while walking only it and RUN (touch) show.
+            // CAM-002: the walk-mode switch on top (6 slots); while walking only it, RUN (touch) and LOOK (CHAR-009) show.
             Place(col, new Vector2(1, 0.5f), new Vector2(1, 0.5f), new Vector2(-24, -15), new Vector2(76, 6 * 70 + 5 * 10));
             var v = col.gameObject.AddComponent<VerticalLayoutGroup>();
             v.spacing = 10;
@@ -693,6 +694,12 @@ namespace Trainoro
             _runImage = run.GetComponent<Image>();
             _runButton = run.gameObject;
             _runButton.SetActive(false);
+            // CHAR-009: your own figure and clothes (walk mode only).
+            var look = Btn("Look", col, "LOOK", 20, ButtonDark, WardrobeUI.Toggle, out _);
+            Skin(look.GetComponent<Image>(), "circle");
+            Size(look.gameObject, 76, 70);
+            _lookButton = look.gameObject;
+            _lookButton.SetActive(false);
         }
 
         // ------------------------------------------------------------------ Walk mode (CAM-002)
@@ -714,7 +721,7 @@ namespace Trainoro
             {
                 _walkHint.text = !on ? "" : PointerInput.TouchMode
                     ? "Left thumb: walk  ·  drag: look round  ·  RUN  ·  top button: back to the club view"
-                    : "WASD walk  ·  Shift run  ·  right mouse: look  ·  E talk  ·  X check  ·  P play  ·  F fix  ·  G call staff  ·  C coach  ·  V club view";
+                    : "WASD walk  ·  Shift run  ·  right mouse: look  ·  E talk  ·  L your look  ·  X check  ·  P play  ·  F fix  ·  G call staff  ·  C coach  ·  V club view";
                 _walkHintUntil = on ? Time.unscaledTime + 7f : 0f;
             }
         }
@@ -774,6 +781,8 @@ namespace Trainoro
             var busy = on ? _walk.Busy : WalkModeController.Job.None;
             // TECH-006: while you play, the play HUD has the buttons (STOP included).
             bool playing = on && _walk.Playing;
+            bool lookOn = on && _walk.CanChangeLook && !CoachingUI.IsOpen; // CHAR-009
+            if (_lookButton != null && _lookButton.activeSelf != lookOn) _lookButton.SetActive(lookOn);
             bool playOn = on && !playing && busy == WalkModeController.Job.None && !CoachingUI.IsOpen && _walk.CanPlay;
             if (_playButton != null && _playButton.activeSelf != playOn) _playButton.SetActive(playOn);
             if (playOn)
@@ -792,6 +801,7 @@ namespace Trainoro
             }
             if (playing && _walkHint != null && _walkHint.text.Length > 0) _walkHint.text = ""; // the keys hint would cover the stroke buttons
             if (playing) on = false;
+            if (WardrobeUI.IsOpen) on = false; // CHAR-009: no job buttons while choosing clothes
             var target = on && busy == WalkModeController.Job.None ? _walk.TalkTarget : null;
             if (_talkButton != null && _talkButton.activeSelf != (target != null)) _talkButton.SetActive(target != null);
             // CAM-004: while busy only that job's button shows, with its progress.

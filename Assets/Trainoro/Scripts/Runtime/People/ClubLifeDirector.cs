@@ -280,14 +280,16 @@ namespace Trainoro
         /// </summary>
         public Person CreateManager(Transform parent)
         {
+            // CHAR-009: the body the player chose (ManagerLook), else the first member body as before.
+            var body = ManagerBody(ManagerLook.BodyIndex(CurrentLook.Body, ManagerBodyNames));
             int index = 0;
-            if (_kit != null)
+            if (_kit != null && body == null)
                 for (int i = 0; i < 40; i++)
                 {
                     var b = _kit.BodyFor(i);
                     if (b != null && !b.coach) { index = i; break; }
                 }
-            var p = Person.Create(parent, skinMaterial, memberShirt, batMaterial, index, _kit, batModel);
+            var p = Person.Create(parent, skinMaterial, memberShirt, batMaterial, index, _kit, batModel, body);
             p.name = "Manager";
             var agent = p.GetComponent<NavMeshAgent>();
             if (agent != null) agent.avoidancePriority = 10; // people step round the manager

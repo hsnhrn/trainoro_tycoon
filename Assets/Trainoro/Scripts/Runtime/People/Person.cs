@@ -281,6 +281,15 @@ namespace Trainoro
             for (int i = 0; i < _outfits.Length; i++) _outfits[i].enabled = i == on;
         }
 
+        /// <summary>CHAR-009: the manager's chosen clothes: <paramref name="design"/> 1–3, kit colour index, role shirt.</summary>
+        public void Dress(Outfit outfit, int design, int kitIndex, Material shirt)
+        {
+            _design = Mathf.Clamp(design, 1, CharacterBody.Designs);
+            _kitIndex = Mathf.Max(0, kitIndex);
+            SetShirt(shirt);
+            Wear(outfit);
+        }
+
         static void Part(PrimitiveType type, string name, Transform parent, Vector3 pos, Vector3 scale, Material mat)
         {
             var go = GameObject.CreatePrimitive(type);
