@@ -59,6 +59,9 @@ namespace Trainoro
 
         public bool IsOpen => _window != null && _window.activeSelf;
 
+        /// <summary>Rebuilds the open tab next frame (CHAR-010: kit colours named in its notes).</summary>
+        public void Refresh() => _dirty = true;
+
         /// <summary>Injected by <see cref="GameBootstrap"/> before Start.</summary>
         public void Bind(ClubSimulation simulation, TrainingHallUI hud)
         {
@@ -306,6 +309,7 @@ namespace Trainoro
             }
             if (!IsOpen) return;
             var kb = Keyboard.current;
+            if (KitDesignerUI.IsOpen || KitDesignerUI.ClosedFrame == Time.frameCount) return; // CHAR-010: its Esc is its own
             if (kb != null && kb.escapeKey.wasPressedThisFrame) { Close(); return; }
             // Never rebuild under a finger / mouse button (or the frame it lifts: the click is handled then).
             var ptr = PointerInput.Current;
@@ -794,7 +798,8 @@ namespace Trainoro
             int level = _sim.HallLevel;
             Heading($"YOUR COACHES  ({C.Coaches.Count}/{C.CoachSlots(level)} slots — more with hall upgrades)");
             if (C.Coaches.Count == 0) Note("No coaches yet. A club coach makes members happier; a performance coach trains your squad.");
-            else Note("In the hall: coaches wear red. Club coaches visit member tables; performance coaches stand beside the squad's table.");
+            else Note($"In the hall: coaches wear {KitPalette.Name(C.Kits[KitRole.Coach].Main).ToLower()}. Club coaches visit member tables; performance coaches stand beside the squad's table.");
+            KitsButton(KitRole.Coach); // CHAR-010
             bool halls = _sim.Facilities.Count > 1; // LOC-001: where each coach works, morale, lending
             foreach (var c in C.Coaches)
             {
@@ -996,7 +1001,8 @@ namespace Trainoro
             float quality = _sim.MainFacility?.TrainingQuality ?? 1f;
             Heading($"SQUAD  ({C.Players.Count}/{C.Settings.maxPlayers})   ·   hall training quality ×{quality:0.00}");
             if (C.Players.Count == 0) Note("No squad players yet. Skilled players raise the club's reputation, which brings more members and higher fair prices.");
-            else Note("In the hall: squad players wear blue and train in pairs (a lone player trains with the performance coach).");
+            else Note($"In the hall: squad players wear {KitPalette.Name(C.Kits[KitRole.Squad].Main).ToLower()} and train in pairs (a lone player trains with the performance coach).");
+            KitsButton(KitRole.Squad); // CHAR-010
             foreach (var p in C.Players)
             {
                 var row = NewRow();
@@ -1570,6 +1576,14 @@ namespace Trainoro
         {
             var t = Txt("Note", _content, 15, TextAnchor.UpperLeft, FontStyle.Italic, Muted);
             t.text = text;
+        }
+
+        /// <summary>CHAR-010: opens the kit designer on <paramref name="role"/>.</summary>
+        void KitsButton(KitRole role)
+        {
+            var row = NewRow(44f);
+            SmallButton(row, "DESIGN KITS", 200, Accent, true, () => KitDesignerUI.Open(role));
+            Cell(row, "Squad, coach and staff clothes: colours and cut", 420, 15, FontStyle.Normal, Muted);
         }
 
         void Gap(float h) => NewRect("Space", _content).gameObject.AddComponent<LayoutElement>().preferredHeight = h;

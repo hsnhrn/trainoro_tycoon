@@ -154,6 +154,9 @@ namespace Trainoro.Simulation
         }
 
         public event Action LookChanged;
+
+        /// <summary>CHAR-010: the club's kits (squad, coaches, staff); cosmetic.</summary>
+        public ClubKits Kits { get; } = new ClubKits();
         /// <summary>Sponsor offers and contracts (SPON-001).</summary>
         public SponsorBook Sponsors { get; }
 
@@ -750,6 +753,7 @@ namespace Trainoro.Simulation
             foreach (var p in _playerCandidates) d.playerCandidates.Add(Save(p));
             Sponsors.Save(d.sponsors, d.sponsorOffers, d.sponsorCompanies);
             Staff.Save(d.staff, d.staffCandidates); // SYS-002
+            Kits.Save(d.kits); // CHAR-010
             return d;
         }
 
@@ -771,6 +775,7 @@ namespace Trainoro.Simulation
             if (d.playerCandidates != null) foreach (var p in d.playerCandidates) if (p != null) { _playerCandidates.Add(Load(p)); Track(p.id); }
             Sponsors.Restore(d.sponsors, d.sponsorOffers, d.sponsorCompanies, Track); // pre-v10 contracts become market companies
             Staff.Restore(d.staff, d.staffCandidates, Track); // SYS-002 (empty in older saves)
+            Kits.Restore(d.kits); // CHAR-010 (defaults in older saves)
             _coachLossUntil.Clear();
             if (d.lendPenaltyHalls != null && d.lendPenaltyUntil != null)
                 for (int i = 0; i < Math.Min(d.lendPenaltyHalls.Count, d.lendPenaltyUntil.Count); i++) _coachLossUntil[d.lendPenaltyHalls[i]] = d.lendPenaltyUntil[i];

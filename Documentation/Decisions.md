@@ -830,3 +830,12 @@ _2026-11-30_ · **Context:** the capsule people (DR-014) are replaced by the MPF
 - **Where:** walk mode, LOOK button (or L). The manager turns to face the camera and the figure is the preview; every change applies at once. A new body rebuilds the figure where it stands (bodies have different skeletons); clothes change in place. Not while you play at a table or a job runs.
 - **Saved** with the club (`ClubSaveData.managerBody / managerOutfit / managerKit`, by prefab name). Older saves and a body that no longer exists get the first member body in street clothes, as before; no save version bump (missing fields read as defaults).
 
+## DR-071
+**Club kit designer: squad, coach and staff clothes (CHAR-010)** · 2026-12-21 · user request + Claude
+- **User:** change or design staff and squad outfits; colours + patterns; free and cosmetic; Codex wherever possible.
+- **Roles:** squad, coaches, reception, cleaners, café staff, physio, maintenance. Squad: cut (sport design 1–3), main + second colour, pattern (after ART-022). Coaches: main + second. Staff jobs: main only (their work tops have one colour area).
+- **Palette** of 16 colours (`KitPalette`); its first entries are the old fixed colours, so a club that never opens the designer looks exactly as before (also older saves: no `kits` → defaults).
+- **How it shows:** the director copies each body's squad / coach / staff material once at start and tints the copies from `Club.Kits` (`_ClothColor`, `_ClothColor2`). Copies replace the originals one for one: no extra materials per person, no extra draw calls. The squad cut goes on squad players in the hall at once.
+- **Designer:** CLUB → Squad or Staff → DESIGN KITS. A preview figure (own camera into a 420×660 render texture, enabled only while open, 400 m under the hall with an 8 m far clip) wears the kit; drag to turn; figure stepper per role.
+- **Patterns** are Codex's ART-022 masks (8 patterns baked per member body, 2 RGBA textures each) in `Resources/KitPatterns`, loaded only when a squad pattern is chosen (plain kits load nothing). The shader lerps the main cloth from main to second colour by the chosen channel (`_PatternSelect`), sampled only when a pattern is set.
+

@@ -21,6 +21,8 @@ Shader "Trainoro/Character"
         _PrintRect("Sponsor print rect (u0 v0 u1 v1)", Vector) = (0, 0, 0, 0)
         _PrintRot("Sponsor print quarter turns CCW", Float) = 0
         _PrintColor("Sponsor print colour", Color) = (1, 1, 1, 1)
+        [NoScaleOffset] _PatternMap("Kit pattern masks (ART-022, linear RGBA)", 2D) = "black" {}
+        _PatternSelect("Kit pattern channel (one 1, rest 0; all 0 = plain)", Vector) = (0, 0, 0, 0)
     }
 
     SubShader
@@ -34,6 +36,7 @@ Shader "Trainoro/Character"
         TEXTURE2D(_BaseMap);   SAMPLER(sampler_BaseMap);
         TEXTURE2D(_ClothMask); SAMPLER(sampler_ClothMask);
         TEXTURE2D(_SponsorLogoTex); SAMPLER(sampler_SponsorLogoTex);
+        TEXTURE2D(_PatternMap); SAMPLER(sampler_PatternMap); // CHAR-010 / ART-022
         float4 _SponsorLogoUV; // global
 
         CBUFFER_START(UnityPerMaterial)
@@ -45,6 +48,7 @@ Shader "Trainoro/Character"
             float4 _PrintRect;
             float _PrintRot;
             half4 _PrintColor;
+            half4 _PatternSelect;
         CBUFFER_END
         ENDHLSL
 
@@ -131,10 +135,13 @@ Shader "Trainoro/Character"
                 // Uniform condition (material + global), so the sample inside keeps valid derivatives.
                 half ink = 0.0h;
                 if (_PrintRect.z > _PrintRect.x && _SponsorLogoUV.z > 0.0) ink = SponsorPrint(i.uv);
+                // CHAR-010: a kit pattern shows the second colour on the main cloth (uniform condition: plain kits skip the sample).
+                half pattern = 0.0h;
+                if (dot(_PatternSelect, 1.0h) > 0.5h) pattern = dot(SAMPLE_TEXTURE2D(_PatternMap, sampler_PatternMap, i.uv), _PatternSelect);
                 if (m.r + m.g > 0.004h)
                 {
                     half3 srgb = LinearToSRGB(c.rgb);
-                    srgb = lerp(srgb, TintFabric(srgb, _ClothColor.rgb), m.r);
+                    srgb = lerp(srgb, TintFabric(srgb, lerp(_ClothColor.rgb, _ClothColor2.rgb, pattern)), m.r);
                     srgb = lerp(srgb, TintFabric(srgb, _ClothColor2.rgb), m.g);
                     c.rgb = SRGBToLinear(srgb);
                 }

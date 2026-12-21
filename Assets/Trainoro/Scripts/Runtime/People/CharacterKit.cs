@@ -61,6 +61,9 @@ namespace Trainoro
     public sealed class CharacterKit
     {
         public RuntimeAnimatorController controller;
+        /// <summary>CHAR-010: the squad's role shirt and the club's squad cut (sport design 1–3).</summary>
+        public Material squadShirt;
+        public int squadDesign = 1;
         public readonly List<CharacterBody> members = new List<CharacterBody>();
         public readonly List<CharacterBody> coaches = new List<CharacterBody>();
         /// <summary>CHAR-007: maintenance staff bodies (work clothes): only the crew uses them, never the pool.</summary>

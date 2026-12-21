@@ -617,6 +617,7 @@ namespace Trainoro
 
             SubscribeLayout(_hall.State.Layout);
             _sim.Restored += MarkDirty;
+            WatchKits(); // CHAR-010
         }
 
         HallLayout _layout;
@@ -734,13 +735,14 @@ namespace Trainoro
             if (_squadShirt != null) Destroy(_squadShirt);
             if (_coachShirt != null) Destroy(_coachShirt);
             if (_boardMaterial != null) Destroy(_boardMaterial); // MATCH-001 scoreboard
+            ReleaseKits(); // CHAR-010
         }
 
         /// <summary>Character kit when the art is assigned (null → capsules). Each role keeps one shared material.</summary>
         CharacterKit BuildCharacterKit()
         {
             if (!useCharacters || characterController == null || characters == null) return null;
-            var kit = new CharacterKit { controller = characterController };
+            var kit = new CharacterKit { controller = characterController, squadShirt = _squadShirt };
             foreach (var c in characters)
             {
                 if (c == null || c.prefab == null) continue;
@@ -748,9 +750,9 @@ namespace Trainoro
                 void Map(Material shirt, Material mat) { if (shirt != null && mat != null) body.materialFor[shirt] = mat; }
                 Map(memberShirt, c.member);
                 Map(visitorShirt, c.visitor);
-                Map(_squadShirt, c.squad);
-                Map(_coachShirt, c.coach);
-                Map(StaffShirt, c.staff); // MAINT-001 / CHAR-007
+                Map(_squadShirt, OwnKit(c.squad, KitRole.Squad, c.prefab.name)); // CHAR-010: runtime copies the club's kits tint
+                Map(_coachShirt, OwnKit(c.coach, KitRole.Coach));
+                Map(StaffShirt, OwnKit(c.staff, c.hallStaff ? ClubKits.RoleOf(c.hallJob) : KitRole.Maintenance)); // MAINT-001 / CHAR-007
                 if (c.kits != null) foreach (var k in c.kits) if (k != null) body.kits.Add(k);
                 if (memberShirt != null) body.kitShirts.Add(memberShirt);
                 if (visitorShirt != null) body.kitShirts.Add(visitorShirt);

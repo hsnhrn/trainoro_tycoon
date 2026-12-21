@@ -1,0 +1,2067 @@
+{
+  "texture": {
+    "size": [
+      1024,
+      1024
+    ],
+    "encoding": "linear RGBA8",
+    "channels": {
+      "_Patterns.png": [
+        "Stripes",
+        "Hoops",
+        "Sash",
+        "Halves"
+      ],
+      "_Patterns2.png": [
+        "Chevron",
+        "Side panels",
+        "Yoke",
+        "Pinstripes"
+      ]
+    }
+  },
+  "notes": [
+    "Coverage is average linear mask weight over all shirt UV texels, excluding dilation. Main-only coverage also excludes existing trims.",
+    "Dilation is up to four texels past the shirt island, clipped to the original outfit mask R > 0.5 and G == 0.",
+    "Pinstripes use 9 mm ink width for atlas readability."
+  ],
+  "bodies": {
+    "Member_A_v2": {
+      "coverage_pct": {
+        "Stripes": 49.777,
+        "Hoops": 40.787,
+        "Sash": 33.269,
+        "Halves": 42.686,
+        "Chevron": 21.928,
+        "Side panels": 9.93,
+        "Yoke": 30.362,
+        "Pinstripes": 19.78
+      },
+      "coverage_pct_main_only": {
+        "Stripes": 58.978,
+        "Hoops": 48.326,
+        "Sash": 39.418,
+        "Halves": 50.576,
+        "Chevron": 25.981,
+        "Side panels": 11.765,
+        "Yoke": 35.974,
+        "Pinstripes": 23.436
+      },
+      "designs": {
+        "Sport1": {
+          "shirt_uv_texels": 49839,
+          "main_shirt_uv_texels": 49839,
+          "coverage_pct": {
+            "Stripes": 57.224,
+            "Hoops": 46.842,
+            "Sash": 37.671,
+            "Halves": 50.569,
+            "Chevron": 29.07,
+            "Side panels": 10.872,
+            "Yoke": 41.955,
+            "Pinstripes": 23.603
+          },
+          "coverage_pct_main_only": {
+            "Stripes": 57.224,
+            "Hoops": 46.842,
+            "Sash": 37.671,
+            "Halves": 50.569,
+            "Chevron": 29.07,
+            "Side panels": 10.872,
+            "Yoke": 41.955,
+            "Pinstripes": 23.603
+          },
+          "antialiased_texels": {
+            "Stripes": 2141,
+            "Hoops": 1601,
+            "Sash": 800,
+            "Halves": 356,
+            "Chevron": 746,
+            "Side panels": 548,
+            "Yoke": 327,
+            "Pinstripes": 6806
+          },
+          "nonzero_padding_texels": 7517,
+          "shader_main_texels_on_shorts": 0,
+          "overlapping_shirt_subsamples": 0,
+          "overlapping_shirt_subsamples_in_main_area": 0
+        },
+        "Sport2": {
+          "shirt_uv_texels": 50229,
+          "main_shirt_uv_texels": 37759,
+          "coverage_pct": {
+            "Stripes": 45.46,
+            "Hoops": 38.394,
+            "Sash": 32.93,
+            "Halves": 38.145,
+            "Chevron": 22.67,
+            "Side panels": 9.951,
+            "Yoke": 19.863,
+            "Pinstripes": 17.849
+          },
+          "coverage_pct_main_only": {
+            "Stripes": 60.474,
+            "Hoops": 51.074,
+            "Sash": 43.805,
+            "Halves": 50.743,
+            "Chevron": 30.157,
+            "Side panels": 13.237,
+            "Yoke": 26.423,
+            "Pinstripes": 23.744
+          },
+          "antialiased_texels": {
+            "Stripes": 1596,
+            "Hoops": 1159,
+            "Sash": 628,
+            "Halves": 296,
+            "Chevron": 638,
+            "Side panels": 477,
+            "Yoke": 226,
+            "Pinstripes": 4927
+          },
+          "nonzero_padding_texels": 3897,
+          "shader_main_texels_on_shorts": 0,
+          "overlapping_shirt_subsamples": 9840,
+          "overlapping_shirt_subsamples_in_main_area": 0
+        },
+        "Sport3": {
+          "shirt_uv_texels": 49839,
+          "main_shirt_uv_texels": 38923,
+          "coverage_pct": {
+            "Stripes": 46.681,
+            "Hoops": 37.144,
+            "Sash": 29.208,
+            "Halves": 39.378,
+            "Chevron": 14.039,
+            "Side panels": 8.966,
+            "Yoke": 29.349,
+            "Pinstripes": 17.904
+          },
+          "coverage_pct_main_only": {
+            "Stripes": 59.773,
+            "Hoops": 47.561,
+            "Sash": 37.399,
+            "Halves": 50.422,
+            "Chevron": 17.976,
+            "Side panels": 11.48,
+            "Yoke": 37.58,
+            "Pinstripes": 22.925
+          },
+          "antialiased_texels": {
+            "Stripes": 1784,
+            "Hoops": 1117,
+            "Sash": 640,
+            "Halves": 328,
+            "Chevron": 477,
+            "Side panels": 434,
+            "Yoke": 203,
+            "Pinstripes": 5299
+          },
+          "nonzero_padding_texels": 4324,
+          "shader_main_texels_on_shorts": 0,
+          "overlapping_shirt_subsamples": 0,
+          "overlapping_shirt_subsamples_in_main_area": 0
+        }
+      },
+      "anatomy_m": {
+        "shoulder_z": 1.2582731246948242,
+        "side_panel_y": -0.04122534021735191
+      },
+      "file_bytes": {
+        "Member_A_v2_Patterns.png": 34517,
+        "Member_A_v2_Patterns2.png": 40863
+      },
+      "source_mesh_qa": {
+        "Sport1": {
+          "ok": true,
+          "pass": true,
+          "errors": [],
+          "warnings": [
+            "Member_A_v2_Body: ~19.66% UV overlap (ok only if mirrored/stacked on purpose; bakes break)",
+            "Member_A_v2_Body: duplicate verts=31 loose verts=0",
+            "hidden back-to-back faces: Member_A_v2_Body (2 pairs) - delete to save tris",
+            "hidden back-to-back faces: Member_A_v2_Body<->Member_A_v2_Outfit_Sport1 (1 pairs) - delete to save tris"
+          ],
+          "ground_z": 0.0,
+          "zfighting": [],
+          "floating": [],
+          "back_to_back": [
+            {
+              "where": "Member_A_v2_Body",
+              "tri_pairs": 2
+            },
+            {
+              "where": "Member_A_v2_Body<->Member_A_v2_Outfit_Sport1",
+              "tri_pairs": 1
+            }
+          ],
+          "enclosed": [],
+          "objects": {
+            "Member_A_v2_Body": {
+              "verts": 4452,
+              "faces": 7335,
+              "tris": 7335,
+              "ngons": 0,
+              "boundary_edges": 1521,
+              "nonmanifold_edges": 0,
+              "wire_edges": 0,
+              "loose_verts": 0,
+              "degenerate_faces": 0,
+              "zero_length_edges": 0,
+              "inconsistent_normals_edges": 0,
+              "duplicate_verts": 31,
+              "islands": 62,
+              "inside_out_islands": 0,
+              "scale": [
+                1.0,
+                1.0,
+                1.0
+              ],
+              "materials": 1,
+              "unweighted_verts": 0,
+              "verts_over_4_influences": 0,
+              "uv_maps": 1,
+              "uv_oob_pct": 0.0,
+              "uv_zero_area_faces": 0,
+              "uv_overlap_pct": 19.66,
+              "uv_coverage_pct": 24.8
+            },
+            "Member_A_v2_Outfit_Sport1": {
+              "verts": 909,
+              "faces": 1599,
+              "tris": 1599,
+              "ngons": 0,
+              "boundary_edges": 231,
+              "nonmanifold_edges": 0,
+              "wire_edges": 0,
+              "loose_verts": 0,
+              "degenerate_faces": 0,
+              "zero_length_edges": 0,
+              "inconsistent_normals_edges": 0,
+              "duplicate_verts": 0,
+              "islands": 3,
+              "inside_out_islands": 0,
+              "scale": [
+                1.0,
+                1.0,
+                1.0
+              ],
+              "materials": 1,
+              "unweighted_verts": 0,
+              "verts_over_4_influences": 0,
+              "uv_maps": 1,
+              "uv_oob_pct": 0.0,
+              "uv_zero_area_faces": 0,
+              "uv_overlap_pct": 0.19,
+              "uv_coverage_pct": 6.3
+            }
+          }
+        },
+        "Sport2": {
+          "ok": true,
+          "pass": true,
+          "errors": [],
+          "warnings": [
+            "Member_A_v2_Body: ~19.66% UV overlap (ok only if mirrored/stacked on purpose; bakes break)",
+            "Member_A_v2_Body: duplicate verts=31 loose verts=0",
+            "hidden back-to-back faces: Member_A_v2_Body (2 pairs) - delete to save tris",
+            "hidden back-to-back faces: Member_A_v2_Body<->Member_A_v2_Outfit_Sport2 (1 pairs) - delete to save tris"
+          ],
+          "ground_z": 0.0,
+          "zfighting": [],
+          "floating": [],
+          "back_to_back": [
+            {
+              "where": "Member_A_v2_Body",
+              "tri_pairs": 2
+            },
+            {
+              "where": "Member_A_v2_Body<->Member_A_v2_Outfit_Sport2",
+              "tri_pairs": 1
+            }
+          ],
+          "enclosed": [],
+          "objects": {
+            "Member_A_v2_Body": {
+              "verts": 4452,
+              "faces": 7335,
+              "tris": 7335,
+              "ngons": 0,
+              "boundary_edges": 1521,
+              "nonmanifold_edges": 0,
+              "wire_edges": 0,
+              "loose_verts": 0,
+              "degenerate_faces": 0,
+              "zero_length_edges": 0,
+              "inconsistent_normals_edges": 0,
+              "duplicate_verts": 31,
+              "islands": 62,
+              "inside_out_islands": 0,
+              "scale": [
+                1.0,
+                1.0,
+                1.0
+              ],
+              "materials": 1,
+              "unweighted_verts": 0,
+              "verts_over_4_influences": 0,
+              "uv_maps": 1,
+              "uv_oob_pct": 0.0,
+              "uv_zero_area_faces": 0,
+              "uv_overlap_pct": 19.66,
+              "uv_coverage_pct": 24.8
+            },
+            "Member_A_v2_Outfit_Sport2": {
+              "verts": 917,
+              "faces": 1607,
+              "tris": 1607,
+              "ngons": 0,
+              "boundary_edges": 239,
+              "nonmanifold_edges": 0,
+              "wire_edges": 0,
+              "loose_verts": 0,
+              "degenerate_faces": 0,
+              "zero_length_edges": 0,
+              "inconsistent_normals_edges": 0,
+              "duplicate_verts": 0,
+              "islands": 3,
+              "inside_out_islands": 0,
+              "scale": [
+                1.0,
+                1.0,
+                1.0
+              ],
+              "materials": 1,
+              "unweighted_verts": 0,
+              "verts_over_4_influences": 0,
+              "uv_maps": 1,
+              "uv_oob_pct": 0.0,
+              "uv_zero_area_faces": 0,
+              "uv_overlap_pct": 0.76,
+              "uv_coverage_pct": 6.4
+            }
+          }
+        },
+        "Sport3": {
+          "ok": true,
+          "pass": true,
+          "errors": [],
+          "warnings": [
+            "Member_A_v2_Body: ~19.66% UV overlap (ok only if mirrored/stacked on purpose; bakes break)",
+            "Member_A_v2_Body: duplicate verts=31 loose verts=0",
+            "hidden back-to-back faces: Member_A_v2_Body (2 pairs) - delete to save tris",
+            "hidden back-to-back faces: Member_A_v2_Body<->Member_A_v2_Outfit_Sport3 (1 pairs) - delete to save tris"
+          ],
+          "ground_z": 0.0,
+          "zfighting": [],
+          "floating": [],
+          "back_to_back": [
+            {
+              "where": "Member_A_v2_Body",
+              "tri_pairs": 2
+            },
+            {
+              "where": "Member_A_v2_Body<->Member_A_v2_Outfit_Sport3",
+              "tri_pairs": 1
+            }
+          ],
+          "enclosed": [],
+          "objects": {
+            "Member_A_v2_Body": {
+              "verts": 4452,
+              "faces": 7335,
+              "tris": 7335,
+              "ngons": 0,
+              "boundary_edges": 1521,
+              "nonmanifold_edges": 0,
+              "wire_edges": 0,
+              "loose_verts": 0,
+              "degenerate_faces": 0,
+              "zero_length_edges": 0,
+              "inconsistent_normals_edges": 0,
+              "duplicate_verts": 31,
+              "islands": 62,
+              "inside_out_islands": 0,
+              "scale": [
+                1.0,
+                1.0,
+                1.0
+              ],
+              "materials": 1,
+              "unweighted_verts": 0,
+              "verts_over_4_influences": 0,
+              "uv_maps": 1,
+              "uv_oob_pct": 0.0,
+              "uv_zero_area_faces": 0,
+              "uv_overlap_pct": 19.66,
+              "uv_coverage_pct": 24.8
+            },
+            "Member_A_v2_Outfit_Sport3": {
+              "verts": 909,
+              "faces": 1599,
+              "tris": 1599,
+              "ngons": 0,
+              "boundary_edges": 231,
+              "nonmanifold_edges": 0,
+              "wire_edges": 0,
+              "loose_verts": 0,
+              "degenerate_faces": 0,
+              "zero_length_edges": 0,
+              "inconsistent_normals_edges": 0,
+              "duplicate_verts": 0,
+              "islands": 3,
+              "inside_out_islands": 0,
+              "scale": [
+                1.0,
+                1.0,
+                1.0
+              ],
+              "materials": 1,
+              "unweighted_verts": 0,
+              "verts_over_4_influences": 0,
+              "uv_maps": 1,
+              "uv_oob_pct": 0.0,
+              "uv_zero_area_faces": 0,
+              "uv_overlap_pct": 0.19,
+              "uv_coverage_pct": 6.3
+            }
+          }
+        }
+      },
+      "nonzero_texels_outside_allowed_area": 0
+    },
+    "Member_B": {
+      "coverage_pct": {
+        "Stripes": 40.77,
+        "Hoops": 41.972,
+        "Sash": 26.273,
+        "Halves": 41.217,
+        "Chevron": 15.091,
+        "Side panels": 7.675,
+        "Yoke": 26.41,
+        "Pinstripes": 20.133
+      },
+      "coverage_pct_main_only": {
+        "Stripes": 49.46,
+        "Hoops": 50.919,
+        "Sash": 31.873,
+        "Halves": 50.003,
+        "Chevron": 18.307,
+        "Side panels": 9.311,
+        "Yoke": 32.039,
+        "Pinstripes": 24.425
+      },
+      "designs": {
+        "Sport1": {
+          "shirt_uv_texels": 31423,
+          "main_shirt_uv_texels": 31423,
+          "coverage_pct": {
+            "Stripes": 48.153,
+            "Hoops": 48.967,
+            "Sash": 29.946,
+            "Halves": 49.971,
+            "Chevron": 21.691,
+            "Side panels": 10.771,
+            "Yoke": 37.178,
+            "Pinstripes": 24.225
+          },
+          "coverage_pct_main_only": {
+            "Stripes": 48.153,
+            "Hoops": 48.967,
+            "Sash": 29.946,
+            "Halves": 49.971,
+            "Chevron": 21.691,
+            "Side panels": 10.771,
+            "Yoke": 37.178,
+            "Pinstripes": 24.225
+          },
+          "antialiased_texels": {
+            "Stripes": 1533,
+            "Hoops": 1999,
+            "Sash": 627,
+            "Halves": 187,
+            "Chevron": 725,
+            "Side panels": 367,
+            "Yoke": 284,
+            "Pinstripes": 4536
+          },
+          "nonzero_padding_texels": 6130,
+          "shader_main_texels_on_shorts": 0,
+          "overlapping_shirt_subsamples": 0,
+          "overlapping_shirt_subsamples_in_main_area": 0
+        },
+        "Sport2": {
+          "shirt_uv_texels": 31823,
+          "main_shirt_uv_texels": 22541,
+          "coverage_pct": {
+            "Stripes": 36.808,
+            "Hoops": 35.203,
+            "Sash": 25.574,
+            "Halves": 35.424,
+            "Chevron": 14.992,
+            "Side panels": 3.262,
+            "Yoke": 19.214,
+            "Pinstripes": 17.277
+          },
+          "coverage_pct_main_only": {
+            "Stripes": 51.964,
+            "Hoops": 49.7,
+            "Sash": 36.105,
+            "Halves": 50.011,
+            "Chevron": 21.166,
+            "Side panels": 4.605,
+            "Yoke": 27.126,
+            "Pinstripes": 24.391
+          },
+          "antialiased_texels": {
+            "Stripes": 1116,
+            "Hoops": 1499,
+            "Sash": 526,
+            "Halves": 164,
+            "Chevron": 538,
+            "Side panels": 200,
+            "Yoke": 215,
+            "Pinstripes": 3101
+          },
+          "nonzero_padding_texels": 1934,
+          "shader_main_texels_on_shorts": 0,
+          "overlapping_shirt_subsamples": 9840,
+          "overlapping_shirt_subsamples_in_main_area": 0
+        },
+        "Sport3": {
+          "shirt_uv_texels": 31423,
+          "main_shirt_uv_texels": 24071,
+          "coverage_pct": {
+            "Stripes": 37.398,
+            "Hoops": 41.833,
+            "Sash": 23.308,
+            "Halves": 38.33,
+            "Chevron": 8.59,
+            "Side panels": 9.047,
+            "Yoke": 22.929,
+            "Pinstripes": 18.935
+          },
+          "coverage_pct_main_only": {
+            "Stripes": 48.821,
+            "Hoops": 54.61,
+            "Sash": 30.427,
+            "Halves": 50.037,
+            "Chevron": 11.214,
+            "Side panels": 11.811,
+            "Yoke": 29.932,
+            "Pinstripes": 24.718
+          },
+          "antialiased_texels": {
+            "Stripes": 1111,
+            "Hoops": 1655,
+            "Sash": 478,
+            "Halves": 173,
+            "Chevron": 401,
+            "Side panels": 237,
+            "Yoke": 168,
+            "Pinstripes": 3141
+          },
+          "nonzero_padding_texels": 2876,
+          "shader_main_texels_on_shorts": 0,
+          "overlapping_shirt_subsamples": 0,
+          "overlapping_shirt_subsamples_in_main_area": 0
+        }
+      },
+      "anatomy_m": {
+        "shoulder_z": 1.4665744304656982,
+        "side_panel_y": -0.022376026958227158
+      },
+      "file_bytes": {
+        "Member_B_Patterns.png": 26654,
+        "Member_B_Patterns2.png": 35372
+      },
+      "source_mesh_qa": {
+        "Sport1": {
+          "ok": true,
+          "pass": true,
+          "errors": [],
+          "warnings": [
+            "Member_B_Body: ~14.87% UV overlap (ok only if mirrored/stacked on purpose; bakes break)",
+            "Member_B_Body: duplicate verts=51 loose verts=0",
+            "hidden back-to-back faces: Member_B_Body (3 pairs) - delete to save tris"
+          ],
+          "ground_z": 0.0,
+          "zfighting": [],
+          "floating": [],
+          "back_to_back": [
+            {
+              "where": "Member_B_Body",
+              "tri_pairs": 3
+            }
+          ],
+          "enclosed": [],
+          "objects": {
+            "Member_B_Body": {
+              "verts": 3905,
+              "faces": 7270,
+              "tris": 7270,
+              "ngons": 0,
+              "boundary_edges": 526,
+              "nonmanifold_edges": 0,
+              "wire_edges": 0,
+              "loose_verts": 0,
+              "degenerate_faces": 0,
+              "zero_length_edges": 0,
+              "inconsistent_normals_edges": 0,
+              "duplicate_verts": 51,
+              "islands": 14,
+              "inside_out_islands": 0,
+              "scale": [
+                1.0,
+                1.0,
+                1.0
+              ],
+              "materials": 1,
+              "unweighted_verts": 0,
+              "verts_over_4_influences": 0,
+              "uv_maps": 1,
+              "uv_oob_pct": 0.0,
+              "uv_zero_area_faces": 0,
+              "uv_overlap_pct": 14.87,
+              "uv_coverage_pct": 23.2
+            },
+            "Member_B_Outfit_Sport1": {
+              "verts": 875,
+              "faces": 1599,
+              "tris": 1599,
+              "ngons": 0,
+              "boundary_edges": 157,
+              "nonmanifold_edges": 0,
+              "wire_edges": 0,
+              "loose_verts": 0,
+              "degenerate_faces": 0,
+              "zero_length_edges": 0,
+              "inconsistent_normals_edges": 0,
+              "duplicate_verts": 0,
+              "islands": 2,
+              "inside_out_islands": 0,
+              "scale": [
+                1.0,
+                1.0,
+                1.0
+              ],
+              "materials": 1,
+              "unweighted_verts": 0,
+              "verts_over_4_influences": 0,
+              "uv_maps": 1,
+              "uv_oob_pct": 0.0,
+              "uv_zero_area_faces": 0,
+              "uv_overlap_pct": 0.31,
+              "uv_coverage_pct": 3.9
+            }
+          }
+        },
+        "Sport2": {
+          "ok": true,
+          "pass": true,
+          "errors": [],
+          "warnings": [
+            "Member_B_Body: ~14.87% UV overlap (ok only if mirrored/stacked on purpose; bakes break)",
+            "Member_B_Body: duplicate verts=51 loose verts=0",
+            "hidden back-to-back faces: Member_B_Body (3 pairs) - delete to save tris"
+          ],
+          "ground_z": 0.0,
+          "zfighting": [],
+          "floating": [],
+          "back_to_back": [
+            {
+              "where": "Member_B_Body",
+              "tri_pairs": 3
+            }
+          ],
+          "enclosed": [],
+          "objects": {
+            "Member_B_Body": {
+              "verts": 3905,
+              "faces": 7270,
+              "tris": 7270,
+              "ngons": 0,
+              "boundary_edges": 526,
+              "nonmanifold_edges": 0,
+              "wire_edges": 0,
+              "loose_verts": 0,
+              "degenerate_faces": 0,
+              "zero_length_edges": 0,
+              "inconsistent_normals_edges": 0,
+              "duplicate_verts": 51,
+              "islands": 14,
+              "inside_out_islands": 0,
+              "scale": [
+                1.0,
+                1.0,
+                1.0
+              ],
+              "materials": 1,
+              "unweighted_verts": 0,
+              "verts_over_4_influences": 0,
+              "uv_maps": 1,
+              "uv_oob_pct": 0.0,
+              "uv_zero_area_faces": 0,
+              "uv_overlap_pct": 14.87,
+              "uv_coverage_pct": 23.2
+            },
+            "Member_B_Outfit_Sport2": {
+              "verts": 883,
+              "faces": 1607,
+              "tris": 1607,
+              "ngons": 0,
+              "boundary_edges": 165,
+              "nonmanifold_edges": 0,
+              "wire_edges": 0,
+              "loose_verts": 0,
+              "degenerate_faces": 0,
+              "zero_length_edges": 0,
+              "inconsistent_normals_edges": 0,
+              "duplicate_verts": 0,
+              "islands": 2,
+              "inside_out_islands": 0,
+              "scale": [
+                1.0,
+                1.0,
+                1.0
+              ],
+              "materials": 1,
+              "unweighted_verts": 0,
+              "verts_over_4_influences": 0,
+              "uv_maps": 1,
+              "uv_oob_pct": 0.0,
+              "uv_zero_area_faces": 0,
+              "uv_overlap_pct": 1.24,
+              "uv_coverage_pct": 3.9
+            }
+          }
+        },
+        "Sport3": {
+          "ok": true,
+          "pass": true,
+          "errors": [],
+          "warnings": [
+            "Member_B_Body: ~14.87% UV overlap (ok only if mirrored/stacked on purpose; bakes break)",
+            "Member_B_Body: duplicate verts=51 loose verts=0",
+            "hidden back-to-back faces: Member_B_Body (3 pairs) - delete to save tris"
+          ],
+          "ground_z": 0.0,
+          "zfighting": [],
+          "floating": [],
+          "back_to_back": [
+            {
+              "where": "Member_B_Body",
+              "tri_pairs": 3
+            }
+          ],
+          "enclosed": [],
+          "objects": {
+            "Member_B_Body": {
+              "verts": 3905,
+              "faces": 7270,
+              "tris": 7270,
+              "ngons": 0,
+              "boundary_edges": 526,
+              "nonmanifold_edges": 0,
+              "wire_edges": 0,
+              "loose_verts": 0,
+              "degenerate_faces": 0,
+              "zero_length_edges": 0,
+              "inconsistent_normals_edges": 0,
+              "duplicate_verts": 51,
+              "islands": 14,
+              "inside_out_islands": 0,
+              "scale": [
+                1.0,
+                1.0,
+                1.0
+              ],
+              "materials": 1,
+              "unweighted_verts": 0,
+              "verts_over_4_influences": 0,
+              "uv_maps": 1,
+              "uv_oob_pct": 0.0,
+              "uv_zero_area_faces": 0,
+              "uv_overlap_pct": 14.87,
+              "uv_coverage_pct": 23.2
+            },
+            "Member_B_Outfit_Sport3": {
+              "verts": 875,
+              "faces": 1599,
+              "tris": 1599,
+              "ngons": 0,
+              "boundary_edges": 157,
+              "nonmanifold_edges": 0,
+              "wire_edges": 0,
+              "loose_verts": 0,
+              "degenerate_faces": 0,
+              "zero_length_edges": 0,
+              "inconsistent_normals_edges": 0,
+              "duplicate_verts": 0,
+              "islands": 2,
+              "inside_out_islands": 0,
+              "scale": [
+                1.0,
+                1.0,
+                1.0
+              ],
+              "materials": 1,
+              "unweighted_verts": 0,
+              "verts_over_4_influences": 0,
+              "uv_maps": 1,
+              "uv_oob_pct": 0.0,
+              "uv_zero_area_faces": 0,
+              "uv_overlap_pct": 0.31,
+              "uv_coverage_pct": 3.9
+            }
+          }
+        }
+      },
+      "nonzero_texels_outside_allowed_area": 0
+    },
+    "Member_C": {
+      "coverage_pct": {
+        "Stripes": 38.535,
+        "Hoops": 43.297,
+        "Sash": 24.41,
+        "Halves": 40.43,
+        "Chevron": 15.086,
+        "Side panels": 5.644,
+        "Yoke": 26.082,
+        "Pinstripes": 17.968
+      },
+      "coverage_pct_main_only": {
+        "Stripes": 47.881,
+        "Hoops": 53.798,
+        "Sash": 30.33,
+        "Halves": 50.236,
+        "Chevron": 18.745,
+        "Side panels": 7.013,
+        "Yoke": 32.407,
+        "Pinstripes": 22.325
+      },
+      "designs": {
+        "Sport1": {
+          "shirt_uv_texels": 32783,
+          "main_shirt_uv_texels": 32783,
+          "coverage_pct": {
+            "Stripes": 46.297,
+            "Hoops": 51.444,
+            "Sash": 28.042,
+            "Halves": 50.464,
+            "Chevron": 22.636,
+            "Side panels": 9.208,
+            "Yoke": 37.984,
+            "Pinstripes": 22.029
+          },
+          "coverage_pct_main_only": {
+            "Stripes": 46.297,
+            "Hoops": 51.444,
+            "Sash": 28.042,
+            "Halves": 50.464,
+            "Chevron": 22.636,
+            "Side panels": 9.208,
+            "Yoke": 37.984,
+            "Pinstripes": 22.029
+          },
+          "antialiased_texels": {
+            "Stripes": 1647,
+            "Hoops": 1988,
+            "Sash": 651,
+            "Halves": 204,
+            "Chevron": 787,
+            "Side panels": 377,
+            "Yoke": 380,
+            "Pinstripes": 5183
+          },
+          "nonzero_padding_texels": 6091,
+          "shader_main_texels_on_shorts": 0,
+          "overlapping_shirt_subsamples": 0,
+          "overlapping_shirt_subsamples_in_main_area": 0
+        },
+        "Sport2": {
+          "shirt_uv_texels": 33183,
+          "main_shirt_uv_texels": 22420,
+          "coverage_pct": {
+            "Stripes": 34.811,
+            "Hoops": 35.792,
+            "Sash": 23.409,
+            "Halves": 33.781,
+            "Chevron": 14.985,
+            "Side panels": 0.12,
+            "Yoke": 19.09,
+            "Pinstripes": 15.486
+          },
+          "coverage_pct_main_only": {
+            "Stripes": 51.522,
+            "Hoops": 52.974,
+            "Sash": 34.647,
+            "Halves": 49.998,
+            "Chevron": 22.179,
+            "Side panels": 0.178,
+            "Yoke": 28.254,
+            "Pinstripes": 22.92
+          },
+          "antialiased_texels": {
+            "Stripes": 1213,
+            "Hoops": 1431,
+            "Sash": 529,
+            "Halves": 178,
+            "Chevron": 568,
+            "Side panels": 21,
+            "Yoke": 240,
+            "Pinstripes": 3640
+          },
+          "nonzero_padding_texels": 2082,
+          "shader_main_texels_on_shorts": 0,
+          "overlapping_shirt_subsamples": 9840,
+          "overlapping_shirt_subsamples_in_main_area": 0
+        },
+        "Sport3": {
+          "shirt_uv_texels": 32783,
+          "main_shirt_uv_texels": 24271,
+          "coverage_pct": {
+            "Stripes": 34.542,
+            "Hoops": 42.747,
+            "Sash": 21.791,
+            "Halves": 37.128,
+            "Chevron": 7.639,
+            "Side panels": 7.671,
+            "Yoke": 21.256,
+            "Pinstripes": 16.418
+          },
+          "coverage_pct_main_only": {
+            "Stripes": 46.657,
+            "Hoops": 57.739,
+            "Sash": 29.434,
+            "Halves": 50.149,
+            "Chevron": 10.318,
+            "Side panels": 10.361,
+            "Yoke": 28.71,
+            "Pinstripes": 22.176
+          },
+          "antialiased_texels": {
+            "Stripes": 1180,
+            "Hoops": 1585,
+            "Sash": 494,
+            "Halves": 191,
+            "Chevron": 397,
+            "Side panels": 252,
+            "Yoke": 160,
+            "Pinstripes": 3576
+          },
+          "nonzero_padding_texels": 2938,
+          "shader_main_texels_on_shorts": 0,
+          "overlapping_shirt_subsamples": 0,
+          "overlapping_shirt_subsamples_in_main_area": 0
+        }
+      },
+      "anatomy_m": {
+        "shoulder_z": 1.387801170349121,
+        "side_panel_y": -0.011771253310143948
+      },
+      "file_bytes": {
+        "Member_C_Patterns.png": 29906,
+        "Member_C_Patterns2.png": 40580
+      },
+      "source_mesh_qa": {
+        "Sport1": {
+          "ok": true,
+          "pass": true,
+          "errors": [],
+          "warnings": [
+            "Member_C_Body: ~16.65% UV overlap (ok only if mirrored/stacked on purpose; bakes break)",
+            "Member_C_Body: duplicate verts=14 loose verts=0",
+            "hidden back-to-back faces: Member_C_Body (1 pairs) - delete to save tris"
+          ],
+          "ground_z": 0.0,
+          "zfighting": [],
+          "floating": [],
+          "back_to_back": [
+            {
+              "where": "Member_C_Body",
+              "tri_pairs": 1
+            }
+          ],
+          "enclosed": [],
+          "objects": {
+            "Member_C_Body": {
+              "verts": 4589,
+              "faces": 7191,
+              "tris": 7191,
+              "ngons": 0,
+              "boundary_edges": 1597,
+              "nonmanifold_edges": 0,
+              "wire_edges": 0,
+              "loose_verts": 0,
+              "degenerate_faces": 0,
+              "zero_length_edges": 0,
+              "inconsistent_normals_edges": 0,
+              "duplicate_verts": 14,
+              "islands": 209,
+              "inside_out_islands": 0,
+              "scale": [
+                1.0,
+                1.0,
+                1.0
+              ],
+              "materials": 1,
+              "unweighted_verts": 0,
+              "verts_over_4_influences": 0,
+              "uv_maps": 1,
+              "uv_oob_pct": 0.0,
+              "uv_zero_area_faces": 0,
+              "uv_overlap_pct": 16.65,
+              "uv_coverage_pct": 21.8
+            },
+            "Member_C_Outfit_Sport1": {
+              "verts": 881,
+              "faces": 1599,
+              "tris": 1599,
+              "ngons": 0,
+              "boundary_edges": 169,
+              "nonmanifold_edges": 0,
+              "wire_edges": 0,
+              "loose_verts": 0,
+              "degenerate_faces": 0,
+              "zero_length_edges": 0,
+              "inconsistent_normals_edges": 0,
+              "duplicate_verts": 0,
+              "islands": 2,
+              "inside_out_islands": 0,
+              "scale": [
+                1.0,
+                1.0,
+                1.0
+              ],
+              "materials": 1,
+              "unweighted_verts": 0,
+              "verts_over_4_influences": 0,
+              "uv_maps": 1,
+              "uv_oob_pct": 0.0,
+              "uv_zero_area_faces": 0,
+              "uv_overlap_pct": 0.0,
+              "uv_coverage_pct": 5.2
+            }
+          }
+        },
+        "Sport2": {
+          "ok": true,
+          "pass": true,
+          "errors": [],
+          "warnings": [
+            "Member_C_Body: ~16.65% UV overlap (ok only if mirrored/stacked on purpose; bakes break)",
+            "Member_C_Body: duplicate verts=14 loose verts=0",
+            "hidden back-to-back faces: Member_C_Body (1 pairs) - delete to save tris"
+          ],
+          "ground_z": 0.0,
+          "zfighting": [],
+          "floating": [],
+          "back_to_back": [
+            {
+              "where": "Member_C_Body",
+              "tri_pairs": 1
+            }
+          ],
+          "enclosed": [],
+          "objects": {
+            "Member_C_Body": {
+              "verts": 4589,
+              "faces": 7191,
+              "tris": 7191,
+              "ngons": 0,
+              "boundary_edges": 1597,
+              "nonmanifold_edges": 0,
+              "wire_edges": 0,
+              "loose_verts": 0,
+              "degenerate_faces": 0,
+              "zero_length_edges": 0,
+              "inconsistent_normals_edges": 0,
+              "duplicate_verts": 14,
+              "islands": 209,
+              "inside_out_islands": 0,
+              "scale": [
+                1.0,
+                1.0,
+                1.0
+              ],
+              "materials": 1,
+              "unweighted_verts": 0,
+              "verts_over_4_influences": 0,
+              "uv_maps": 1,
+              "uv_oob_pct": 0.0,
+              "uv_zero_area_faces": 0,
+              "uv_overlap_pct": 16.65,
+              "uv_coverage_pct": 21.8
+            },
+            "Member_C_Outfit_Sport2": {
+              "verts": 889,
+              "faces": 1607,
+              "tris": 1607,
+              "ngons": 0,
+              "boundary_edges": 177,
+              "nonmanifold_edges": 0,
+              "wire_edges": 0,
+              "loose_verts": 0,
+              "degenerate_faces": 0,
+              "zero_length_edges": 0,
+              "inconsistent_normals_edges": 0,
+              "duplicate_verts": 0,
+              "islands": 2,
+              "inside_out_islands": 0,
+              "scale": [
+                1.0,
+                1.0,
+                1.0
+              ],
+              "materials": 1,
+              "unweighted_verts": 0,
+              "verts_over_4_influences": 0,
+              "uv_maps": 1,
+              "uv_oob_pct": 0.0,
+              "uv_zero_area_faces": 0,
+              "uv_overlap_pct": 0.7,
+              "uv_coverage_pct": 5.2
+            }
+          }
+        },
+        "Sport3": {
+          "ok": true,
+          "pass": true,
+          "errors": [],
+          "warnings": [
+            "Member_C_Body: ~16.65% UV overlap (ok only if mirrored/stacked on purpose; bakes break)",
+            "Member_C_Body: duplicate verts=14 loose verts=0",
+            "hidden back-to-back faces: Member_C_Body (1 pairs) - delete to save tris"
+          ],
+          "ground_z": 0.0,
+          "zfighting": [],
+          "floating": [],
+          "back_to_back": [
+            {
+              "where": "Member_C_Body",
+              "tri_pairs": 1
+            }
+          ],
+          "enclosed": [],
+          "objects": {
+            "Member_C_Body": {
+              "verts": 4589,
+              "faces": 7191,
+              "tris": 7191,
+              "ngons": 0,
+              "boundary_edges": 1597,
+              "nonmanifold_edges": 0,
+              "wire_edges": 0,
+              "loose_verts": 0,
+              "degenerate_faces": 0,
+              "zero_length_edges": 0,
+              "inconsistent_normals_edges": 0,
+              "duplicate_verts": 14,
+              "islands": 209,
+              "inside_out_islands": 0,
+              "scale": [
+                1.0,
+                1.0,
+                1.0
+              ],
+              "materials": 1,
+              "unweighted_verts": 0,
+              "verts_over_4_influences": 0,
+              "uv_maps": 1,
+              "uv_oob_pct": 0.0,
+              "uv_zero_area_faces": 0,
+              "uv_overlap_pct": 16.65,
+              "uv_coverage_pct": 21.8
+            },
+            "Member_C_Outfit_Sport3": {
+              "verts": 881,
+              "faces": 1599,
+              "tris": 1599,
+              "ngons": 0,
+              "boundary_edges": 169,
+              "nonmanifold_edges": 0,
+              "wire_edges": 0,
+              "loose_verts": 0,
+              "degenerate_faces": 0,
+              "zero_length_edges": 0,
+              "inconsistent_normals_edges": 0,
+              "duplicate_verts": 0,
+              "islands": 2,
+              "inside_out_islands": 0,
+              "scale": [
+                1.0,
+                1.0,
+                1.0
+              ],
+              "materials": 1,
+              "unweighted_verts": 0,
+              "verts_over_4_influences": 0,
+              "uv_maps": 1,
+              "uv_oob_pct": 0.0,
+              "uv_zero_area_faces": 0,
+              "uv_overlap_pct": 0.0,
+              "uv_coverage_pct": 5.2
+            }
+          }
+        }
+      },
+      "nonzero_texels_outside_allowed_area": 0
+    },
+    "Member_D": {
+      "coverage_pct": {
+        "Stripes": 50.192,
+        "Hoops": 43.676,
+        "Sash": 34.574,
+        "Halves": 42.645,
+        "Chevron": 20.764,
+        "Side panels": 10.376,
+        "Yoke": 32.226,
+        "Pinstripes": 19.1
+      },
+      "coverage_pct_main_only": {
+        "Stripes": 59.247,
+        "Hoops": 51.555,
+        "Sash": 40.811,
+        "Halves": 50.338,
+        "Chevron": 24.51,
+        "Side panels": 12.248,
+        "Yoke": 38.04,
+        "Pinstripes": 22.546
+      },
+      "designs": {
+        "Sport1": {
+          "shirt_uv_texels": 49675,
+          "main_shirt_uv_texels": 49675,
+          "coverage_pct": {
+            "Stripes": 56.623,
+            "Hoops": 50.568,
+            "Sash": 39.02,
+            "Halves": 50.304,
+            "Chevron": 27.235,
+            "Side panels": 11.152,
+            "Yoke": 44.068,
+            "Pinstripes": 22.578
+          },
+          "coverage_pct_main_only": {
+            "Stripes": 56.623,
+            "Hoops": 50.568,
+            "Sash": 39.02,
+            "Halves": 50.304,
+            "Chevron": 27.235,
+            "Side panels": 11.152,
+            "Yoke": 44.068,
+            "Pinstripes": 22.578
+          },
+          "antialiased_texels": {
+            "Stripes": 2042,
+            "Hoops": 1530,
+            "Sash": 794,
+            "Halves": 372,
+            "Chevron": 769,
+            "Side panels": 534,
+            "Yoke": 284,
+            "Pinstripes": 6197
+          },
+          "nonzero_padding_texels": 7577,
+          "shader_main_texels_on_shorts": 0,
+          "overlapping_shirt_subsamples": 0,
+          "overlapping_shirt_subsamples_in_main_area": 0
+        },
+        "Sport2": {
+          "shirt_uv_texels": 50037,
+          "main_shirt_uv_texels": 37202,
+          "coverage_pct": {
+            "Stripes": 45.174,
+            "Hoops": 40.472,
+            "Sash": 34.103,
+            "Halves": 37.451,
+            "Chevron": 21.376,
+            "Side panels": 10.855,
+            "Yoke": 19.995,
+            "Pinstripes": 16.421
+          },
+          "coverage_pct_main_only": {
+            "Stripes": 60.759,
+            "Hoops": 54.436,
+            "Sash": 45.869,
+            "Halves": 50.372,
+            "Chevron": 28.751,
+            "Side panels": 14.601,
+            "Yoke": 26.893,
+            "Pinstripes": 22.087
+          },
+          "antialiased_texels": {
+            "Stripes": 1513,
+            "Hoops": 1082,
+            "Sash": 608,
+            "Halves": 331,
+            "Chevron": 659,
+            "Side panels": 501,
+            "Yoke": 189,
+            "Pinstripes": 4378
+          },
+          "nonzero_padding_texels": 4340,
+          "shader_main_texels_on_shorts": 0,
+          "overlapping_shirt_subsamples": 9840,
+          "overlapping_shirt_subsamples_in_main_area": 0
+        },
+        "Sport3": {
+          "shirt_uv_texels": 49675,
+          "main_shirt_uv_texels": 39678,
+          "coverage_pct": {
+            "Stripes": 48.816,
+            "Hoops": 40.01,
+            "Sash": 30.602,
+            "Halves": 40.217,
+            "Chevron": 13.678,
+            "Side panels": 9.117,
+            "Yoke": 32.706,
+            "Pinstripes": 18.32
+          },
+          "coverage_pct_main_only": {
+            "Stripes": 61.115,
+            "Hoops": 50.09,
+            "Sash": 38.312,
+            "Halves": 50.35,
+            "Chevron": 17.124,
+            "Side panels": 11.414,
+            "Yoke": 40.946,
+            "Pinstripes": 22.935
+          },
+          "antialiased_texels": {
+            "Stripes": 1735,
+            "Hoops": 1115,
+            "Sash": 646,
+            "Halves": 335,
+            "Chevron": 519,
+            "Side panels": 434,
+            "Yoke": 189,
+            "Pinstripes": 5012
+          },
+          "nonzero_padding_texels": 5004,
+          "shader_main_texels_on_shorts": 0,
+          "overlapping_shirt_subsamples": 0,
+          "overlapping_shirt_subsamples_in_main_area": 0
+        }
+      },
+      "anatomy_m": {
+        "shoulder_z": 1.198136806488037,
+        "side_panel_y": -0.018620286136865616
+      },
+      "file_bytes": {
+        "Member_D_Patterns.png": 34133,
+        "Member_D_Patterns2.png": 38113
+      },
+      "source_mesh_qa": {
+        "Sport1": {
+          "ok": true,
+          "pass": true,
+          "errors": [],
+          "warnings": [
+            "Member_D_Body: ~27.08% UV overlap (ok only if mirrored/stacked on purpose; bakes break)",
+            "Member_D_Body: duplicate verts=34 loose verts=0",
+            "hidden back-to-back faces: Member_D_Body (11 pairs) - delete to save tris"
+          ],
+          "ground_z": 0.0,
+          "zfighting": [],
+          "floating": [],
+          "back_to_back": [
+            {
+              "where": "Member_D_Body",
+              "tri_pairs": 11
+            }
+          ],
+          "enclosed": [],
+          "objects": {
+            "Member_D_Body": {
+              "verts": 4281,
+              "faces": 7212,
+              "tris": 7212,
+              "ngons": 0,
+              "boundary_edges": 1336,
+              "nonmanifold_edges": 0,
+              "wire_edges": 0,
+              "loose_verts": 0,
+              "degenerate_faces": 0,
+              "zero_length_edges": 0,
+              "inconsistent_normals_edges": 0,
+              "duplicate_verts": 34,
+              "islands": 40,
+              "inside_out_islands": 0,
+              "scale": [
+                1.0,
+                1.0,
+                1.0
+              ],
+              "materials": 1,
+              "unweighted_verts": 0,
+              "verts_over_4_influences": 0,
+              "uv_maps": 1,
+              "uv_oob_pct": 0.0,
+              "uv_zero_area_faces": 0,
+              "uv_overlap_pct": 27.08,
+              "uv_coverage_pct": 24.3
+            },
+            "Member_D_Outfit_Sport1": {
+              "verts": 898,
+              "faces": 1595,
+              "tris": 1595,
+              "ngons": 0,
+              "boundary_edges": 215,
+              "nonmanifold_edges": 0,
+              "wire_edges": 0,
+              "loose_verts": 0,
+              "degenerate_faces": 0,
+              "zero_length_edges": 0,
+              "inconsistent_normals_edges": 0,
+              "duplicate_verts": 0,
+              "islands": 3,
+              "inside_out_islands": 0,
+              "scale": [
+                1.0,
+                1.0,
+                1.0
+              ],
+              "materials": 1,
+              "unweighted_verts": 0,
+              "verts_over_4_influences": 0,
+              "uv_maps": 1,
+              "uv_oob_pct": 0.0,
+              "uv_zero_area_faces": 0,
+              "uv_overlap_pct": 0.2,
+              "uv_coverage_pct": 6.0
+            }
+          }
+        },
+        "Sport2": {
+          "ok": true,
+          "pass": true,
+          "errors": [],
+          "warnings": [
+            "Member_D_Body: ~27.08% UV overlap (ok only if mirrored/stacked on purpose; bakes break)",
+            "Member_D_Body: duplicate verts=34 loose verts=0",
+            "hidden back-to-back faces: Member_D_Body (11 pairs) - delete to save tris"
+          ],
+          "ground_z": 0.0,
+          "zfighting": [],
+          "floating": [],
+          "back_to_back": [
+            {
+              "where": "Member_D_Body",
+              "tri_pairs": 11
+            }
+          ],
+          "enclosed": [],
+          "objects": {
+            "Member_D_Body": {
+              "verts": 4281,
+              "faces": 7212,
+              "tris": 7212,
+              "ngons": 0,
+              "boundary_edges": 1336,
+              "nonmanifold_edges": 0,
+              "wire_edges": 0,
+              "loose_verts": 0,
+              "degenerate_faces": 0,
+              "zero_length_edges": 0,
+              "inconsistent_normals_edges": 0,
+              "duplicate_verts": 34,
+              "islands": 40,
+              "inside_out_islands": 0,
+              "scale": [
+                1.0,
+                1.0,
+                1.0
+              ],
+              "materials": 1,
+              "unweighted_verts": 0,
+              "verts_over_4_influences": 0,
+              "uv_maps": 1,
+              "uv_oob_pct": 0.0,
+              "uv_zero_area_faces": 0,
+              "uv_overlap_pct": 27.08,
+              "uv_coverage_pct": 24.3
+            },
+            "Member_D_Outfit_Sport2": {
+              "verts": 906,
+              "faces": 1603,
+              "tris": 1603,
+              "ngons": 0,
+              "boundary_edges": 223,
+              "nonmanifold_edges": 0,
+              "wire_edges": 0,
+              "loose_verts": 0,
+              "degenerate_faces": 0,
+              "zero_length_edges": 0,
+              "inconsistent_normals_edges": 0,
+              "duplicate_verts": 0,
+              "islands": 3,
+              "inside_out_islands": 0,
+              "scale": [
+                1.0,
+                1.0,
+                1.0
+              ],
+              "materials": 1,
+              "unweighted_verts": 0,
+              "verts_over_4_influences": 0,
+              "uv_maps": 1,
+              "uv_oob_pct": 0.0,
+              "uv_zero_area_faces": 0,
+              "uv_overlap_pct": 0.81,
+              "uv_coverage_pct": 6.0
+            }
+          }
+        },
+        "Sport3": {
+          "ok": true,
+          "pass": true,
+          "errors": [],
+          "warnings": [
+            "Member_D_Body: ~27.08% UV overlap (ok only if mirrored/stacked on purpose; bakes break)",
+            "Member_D_Body: duplicate verts=34 loose verts=0",
+            "hidden back-to-back faces: Member_D_Body (11 pairs) - delete to save tris"
+          ],
+          "ground_z": 0.0,
+          "zfighting": [],
+          "floating": [],
+          "back_to_back": [
+            {
+              "where": "Member_D_Body",
+              "tri_pairs": 11
+            }
+          ],
+          "enclosed": [],
+          "objects": {
+            "Member_D_Body": {
+              "verts": 4281,
+              "faces": 7212,
+              "tris": 7212,
+              "ngons": 0,
+              "boundary_edges": 1336,
+              "nonmanifold_edges": 0,
+              "wire_edges": 0,
+              "loose_verts": 0,
+              "degenerate_faces": 0,
+              "zero_length_edges": 0,
+              "inconsistent_normals_edges": 0,
+              "duplicate_verts": 34,
+              "islands": 40,
+              "inside_out_islands": 0,
+              "scale": [
+                1.0,
+                1.0,
+                1.0
+              ],
+              "materials": 1,
+              "unweighted_verts": 0,
+              "verts_over_4_influences": 0,
+              "uv_maps": 1,
+              "uv_oob_pct": 0.0,
+              "uv_zero_area_faces": 0,
+              "uv_overlap_pct": 27.08,
+              "uv_coverage_pct": 24.3
+            },
+            "Member_D_Outfit_Sport3": {
+              "verts": 898,
+              "faces": 1595,
+              "tris": 1595,
+              "ngons": 0,
+              "boundary_edges": 215,
+              "nonmanifold_edges": 0,
+              "wire_edges": 0,
+              "loose_verts": 0,
+              "degenerate_faces": 0,
+              "zero_length_edges": 0,
+              "inconsistent_normals_edges": 0,
+              "duplicate_verts": 0,
+              "islands": 3,
+              "inside_out_islands": 0,
+              "scale": [
+                1.0,
+                1.0,
+                1.0
+              ],
+              "materials": 1,
+              "unweighted_verts": 0,
+              "verts_over_4_influences": 0,
+              "uv_maps": 1,
+              "uv_oob_pct": 0.0,
+              "uv_zero_area_faces": 0,
+              "uv_overlap_pct": 0.2,
+              "uv_coverage_pct": 6.0
+            }
+          }
+        }
+      },
+      "nonzero_texels_outside_allowed_area": 0
+    },
+    "Member_E": {
+      "coverage_pct": {
+        "Stripes": 48.893,
+        "Hoops": 41.12,
+        "Sash": 32.579,
+        "Halves": 42.556,
+        "Chevron": 20.727,
+        "Side panels": 10.939,
+        "Yoke": 29.71,
+        "Pinstripes": 20.673
+      },
+      "coverage_pct_main_only": {
+        "Stripes": 58.09,
+        "Hoops": 48.855,
+        "Sash": 38.707,
+        "Halves": 50.562,
+        "Chevron": 24.626,
+        "Side panels": 12.997,
+        "Yoke": 35.299,
+        "Pinstripes": 24.562
+      },
+      "designs": {
+        "Sport1": {
+          "shirt_uv_texels": 49649,
+          "main_shirt_uv_texels": 49649,
+          "coverage_pct": {
+            "Stripes": 56.588,
+            "Hoops": 46.959,
+            "Sash": 36.822,
+            "Halves": 50.678,
+            "Chevron": 27.659,
+            "Side panels": 11.707,
+            "Yoke": 41.279,
+            "Pinstripes": 24.244
+          },
+          "coverage_pct_main_only": {
+            "Stripes": 56.588,
+            "Hoops": 46.959,
+            "Sash": 36.822,
+            "Halves": 50.678,
+            "Chevron": 27.659,
+            "Side panels": 11.707,
+            "Yoke": 41.279,
+            "Pinstripes": 24.244
+          },
+          "antialiased_texels": {
+            "Stripes": 2212,
+            "Hoops": 1541,
+            "Sash": 809,
+            "Halves": 324,
+            "Chevron": 752,
+            "Side panels": 521,
+            "Yoke": 338,
+            "Pinstripes": 6983
+          },
+          "nonzero_padding_texels": 7606,
+          "shader_main_texels_on_shorts": 0,
+          "overlapping_shirt_subsamples": 0,
+          "overlapping_shirt_subsamples_in_main_area": 0
+        },
+        "Sport2": {
+          "shirt_uv_texels": 50026,
+          "main_shirt_uv_texels": 37657,
+          "coverage_pct": {
+            "Stripes": 45.137,
+            "Hoops": 38.301,
+            "Sash": 32.353,
+            "Halves": 37.897,
+            "Chevron": 21.885,
+            "Side panels": 11.013,
+            "Yoke": 20.212,
+            "Pinstripes": 18.767
+          },
+          "coverage_pct_main_only": {
+            "Stripes": 59.963,
+            "Hoops": 50.882,
+            "Sash": 42.979,
+            "Halves": 50.345,
+            "Chevron": 29.073,
+            "Side panels": 14.631,
+            "Yoke": 26.851,
+            "Pinstripes": 24.931
+          },
+          "antialiased_texels": {
+            "Stripes": 1627,
+            "Hoops": 1111,
+            "Sash": 659,
+            "Halves": 277,
+            "Chevron": 616,
+            "Side panels": 447,
+            "Yoke": 242,
+            "Pinstripes": 5148
+          },
+          "nonzero_padding_texels": 3508,
+          "shader_main_texels_on_shorts": 0,
+          "overlapping_shirt_subsamples": 9840,
+          "overlapping_shirt_subsamples_in_main_area": 0
+        },
+        "Sport3": {
+          "shirt_uv_texels": 49649,
+          "main_shirt_uv_texels": 38376,
+          "coverage_pct": {
+            "Stripes": 44.981,
+            "Hoops": 38.121,
+            "Sash": 28.564,
+            "Halves": 39.13,
+            "Chevron": 12.63,
+            "Side panels": 10.096,
+            "Yoke": 27.713,
+            "Pinstripes": 19.023
+          },
+          "coverage_pct_main_only": {
+            "Stripes": 58.195,
+            "Hoops": 49.319,
+            "Sash": 36.954,
+            "Halves": 50.624,
+            "Chevron": 16.339,
+            "Side panels": 13.062,
+            "Yoke": 35.853,
+            "Pinstripes": 24.61
+          },
+          "antialiased_texels": {
+            "Stripes": 1778,
+            "Hoops": 1051,
+            "Sash": 648,
+            "Halves": 293,
+            "Chevron": 445,
+            "Side panels": 411,
+            "Yoke": 215,
+            "Pinstripes": 5318
+          },
+          "nonzero_padding_texels": 3861,
+          "shader_main_texels_on_shorts": 0,
+          "overlapping_shirt_subsamples": 0,
+          "overlapping_shirt_subsamples_in_main_area": 0
+        }
+      },
+      "anatomy_m": {
+        "shoulder_z": 1.3117035627365112,
+        "side_panel_y": -0.07377540320158005
+      },
+      "file_bytes": {
+        "Member_E_Patterns.png": 32901,
+        "Member_E_Patterns2.png": 39829
+      },
+      "source_mesh_qa": {
+        "Sport1": {
+          "ok": true,
+          "pass": true,
+          "errors": [],
+          "warnings": [
+            "Member_E_Body: ~69.46% UV overlap (ok only if mirrored/stacked on purpose; bakes break)",
+            "Member_E_Body: duplicate verts=19 loose verts=0",
+            "hidden back-to-back faces: Member_E_Body (8 pairs) - delete to save tris"
+          ],
+          "ground_z": 0.0,
+          "zfighting": [],
+          "floating": [],
+          "back_to_back": [
+            {
+              "where": "Member_E_Body",
+              "tri_pairs": 8
+            }
+          ],
+          "enclosed": [],
+          "objects": {
+            "Member_E_Body": {
+              "verts": 4873,
+              "faces": 7367,
+              "tris": 7367,
+              "ngons": 0,
+              "boundary_edges": 1697,
+              "nonmanifold_edges": 0,
+              "wire_edges": 0,
+              "loose_verts": 0,
+              "degenerate_faces": 0,
+              "zero_length_edges": 0,
+              "inconsistent_normals_edges": 0,
+              "duplicate_verts": 19,
+              "islands": 346,
+              "inside_out_islands": 0,
+              "scale": [
+                1.0,
+                1.0,
+                1.0
+              ],
+              "materials": 1,
+              "unweighted_verts": 0,
+              "verts_over_4_influences": 0,
+              "uv_maps": 1,
+              "uv_oob_pct": 0.0,
+              "uv_zero_area_faces": 0,
+              "uv_overlap_pct": 69.46,
+              "uv_coverage_pct": 25.8
+            },
+            "Member_E_Outfit_Sport1": {
+              "verts": 869,
+              "faces": 1599,
+              "tris": 1599,
+              "ngons": 0,
+              "boundary_edges": 145,
+              "nonmanifold_edges": 0,
+              "wire_edges": 0,
+              "loose_verts": 0,
+              "degenerate_faces": 0,
+              "zero_length_edges": 0,
+              "inconsistent_normals_edges": 0,
+              "duplicate_verts": 0,
+              "islands": 2,
+              "inside_out_islands": 0,
+              "scale": [
+                1.0,
+                1.0,
+                1.0
+              ],
+              "materials": 1,
+              "unweighted_verts": 0,
+              "verts_over_4_influences": 0,
+              "uv_maps": 1,
+              "uv_oob_pct": 0.0,
+              "uv_zero_area_faces": 0,
+              "uv_overlap_pct": 0.0,
+              "uv_coverage_pct": 6.8
+            }
+          }
+        },
+        "Sport2": {
+          "ok": true,
+          "pass": true,
+          "errors": [],
+          "warnings": [
+            "Member_E_Body: ~69.46% UV overlap (ok only if mirrored/stacked on purpose; bakes break)",
+            "Member_E_Body: duplicate verts=19 loose verts=0",
+            "hidden back-to-back faces: Member_E_Body (8 pairs) - delete to save tris",
+            "hidden back-to-back faces: Member_E_Outfit_Sport2 (3 pairs) - delete to save tris"
+          ],
+          "ground_z": 0.0,
+          "zfighting": [],
+          "floating": [],
+          "back_to_back": [
+            {
+              "where": "Member_E_Body",
+              "tri_pairs": 8
+            },
+            {
+              "where": "Member_E_Outfit_Sport2",
+              "tri_pairs": 3
+            }
+          ],
+          "enclosed": [],
+          "objects": {
+            "Member_E_Body": {
+              "verts": 4873,
+              "faces": 7367,
+              "tris": 7367,
+              "ngons": 0,
+              "boundary_edges": 1697,
+              "nonmanifold_edges": 0,
+              "wire_edges": 0,
+              "loose_verts": 0,
+              "degenerate_faces": 0,
+              "zero_length_edges": 0,
+              "inconsistent_normals_edges": 0,
+              "duplicate_verts": 19,
+              "islands": 346,
+              "inside_out_islands": 0,
+              "scale": [
+                1.0,
+                1.0,
+                1.0
+              ],
+              "materials": 1,
+              "unweighted_verts": 0,
+              "verts_over_4_influences": 0,
+              "uv_maps": 1,
+              "uv_oob_pct": 0.0,
+              "uv_zero_area_faces": 0,
+              "uv_overlap_pct": 69.46,
+              "uv_coverage_pct": 25.8
+            },
+            "Member_E_Outfit_Sport2": {
+              "verts": 877,
+              "faces": 1607,
+              "tris": 1607,
+              "ngons": 0,
+              "boundary_edges": 153,
+              "nonmanifold_edges": 0,
+              "wire_edges": 0,
+              "loose_verts": 0,
+              "degenerate_faces": 0,
+              "zero_length_edges": 0,
+              "inconsistent_normals_edges": 0,
+              "duplicate_verts": 0,
+              "islands": 2,
+              "inside_out_islands": 0,
+              "scale": [
+                1.0,
+                1.0,
+                1.0
+              ],
+              "materials": 1,
+              "unweighted_verts": 0,
+              "verts_over_4_influences": 0,
+              "uv_maps": 1,
+              "uv_oob_pct": 0.0,
+              "uv_zero_area_faces": 0,
+              "uv_overlap_pct": 0.54,
+              "uv_coverage_pct": 6.8
+            }
+          }
+        },
+        "Sport3": {
+          "ok": true,
+          "pass": true,
+          "errors": [],
+          "warnings": [
+            "Member_E_Body: ~69.46% UV overlap (ok only if mirrored/stacked on purpose; bakes break)",
+            "Member_E_Body: duplicate verts=19 loose verts=0",
+            "hidden back-to-back faces: Member_E_Body (8 pairs) - delete to save tris"
+          ],
+          "ground_z": 0.0,
+          "zfighting": [],
+          "floating": [],
+          "back_to_back": [
+            {
+              "where": "Member_E_Body",
+              "tri_pairs": 8
+            }
+          ],
+          "enclosed": [],
+          "objects": {
+            "Member_E_Body": {
+              "verts": 4873,
+              "faces": 7367,
+              "tris": 7367,
+              "ngons": 0,
+              "boundary_edges": 1697,
+              "nonmanifold_edges": 0,
+              "wire_edges": 0,
+              "loose_verts": 0,
+              "degenerate_faces": 0,
+              "zero_length_edges": 0,
+              "inconsistent_normals_edges": 0,
+              "duplicate_verts": 19,
+              "islands": 346,
+              "inside_out_islands": 0,
+              "scale": [
+                1.0,
+                1.0,
+                1.0
+              ],
+              "materials": 1,
+              "unweighted_verts": 0,
+              "verts_over_4_influences": 0,
+              "uv_maps": 1,
+              "uv_oob_pct": 0.0,
+              "uv_zero_area_faces": 0,
+              "uv_overlap_pct": 69.46,
+              "uv_coverage_pct": 25.8
+            },
+            "Member_E_Outfit_Sport3": {
+              "verts": 869,
+              "faces": 1599,
+              "tris": 1599,
+              "ngons": 0,
+              "boundary_edges": 145,
+              "nonmanifold_edges": 0,
+              "wire_edges": 0,
+              "loose_verts": 0,
+              "degenerate_faces": 0,
+              "zero_length_edges": 0,
+              "inconsistent_normals_edges": 0,
+              "duplicate_verts": 0,
+              "islands": 2,
+              "inside_out_islands": 0,
+              "scale": [
+                1.0,
+                1.0,
+                1.0
+              ],
+              "materials": 1,
+              "unweighted_verts": 0,
+              "verts_over_4_influences": 0,
+              "uv_maps": 1,
+              "uv_oob_pct": 0.0,
+              "uv_zero_area_faces": 0,
+              "uv_overlap_pct": 0.0,
+              "uv_coverage_pct": 6.8
+            }
+          }
+        }
+      },
+      "nonzero_texels_outside_allowed_area": 0
+    }
+  },
+  "blender_processes": [
+    {
+      "body": "Member_A_v2",
+      "stage": "extract",
+      "pid": 6,
+      "exit_code": 0,
+      "elapsed_seconds": 1.57
+    },
+    {
+      "body": "Member_A_v2",
+      "stage": "render",
+      "pid": 22,
+      "exit_code": 0,
+      "elapsed_seconds": 11.9
+    },
+    {
+      "body": "Member_B",
+      "stage": "extract",
+      "pid": 42,
+      "exit_code": 0,
+      "elapsed_seconds": 1.47
+    },
+    {
+      "body": "Member_B",
+      "stage": "render",
+      "pid": 58,
+      "exit_code": 0,
+      "elapsed_seconds": 12.94
+    },
+    {
+      "body": "Member_C",
+      "stage": "extract",
+      "pid": 78,
+      "exit_code": 0,
+      "elapsed_seconds": 1.52
+    },
+    {
+      "body": "Member_C",
+      "stage": "render",
+      "pid": 94,
+      "exit_code": 0,
+      "elapsed_seconds": 1.77
+    },
+    {
+      "body": "Member_D",
+      "stage": "extract",
+      "pid": 112,
+      "exit_code": 0,
+      "elapsed_seconds": 1.47
+    },
+    {
+      "body": "Member_D",
+      "stage": "render",
+      "pid": 128,
+      "exit_code": 0,
+      "elapsed_seconds": 1.67
+    },
+    {
+      "body": "Member_E",
+      "stage": "extract",
+      "pid": 146,
+      "exit_code": 0,
+      "elapsed_seconds": 6.33
+    },
+    {
+      "body": "Member_E",
+      "stage": "render",
+      "pid": 162,
+      "exit_code": 0,
+      "elapsed_seconds": 1.72
+    }
+  ]
+}

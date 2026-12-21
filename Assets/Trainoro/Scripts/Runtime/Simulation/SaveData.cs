@@ -49,6 +49,8 @@ namespace Trainoro.Simulation
         /// <summary>CHAR-009: the manager's look (body prefab name, outfit 0 street / 1–3 sport, kit colour); empty in older saves.</summary>
         public string managerBody;
         public int managerOutfit, managerKit;
+        /// <summary>CHAR-010: club kits per role (empty in older saves: default colours).</summary>
+        public List<KitSaveData> kits = new List<KitSaveData>();
         public List<CoachSaveData> coaches = new List<CoachSaveData>();
         public List<CoachSaveData> coachCandidates = new List<CoachSaveData>();
         public List<PlayerSaveData> players = new List<PlayerSaveData>();

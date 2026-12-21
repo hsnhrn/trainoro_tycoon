@@ -281,6 +281,18 @@ namespace Trainoro
             for (int i = 0; i < _outfits.Length; i++) _outfits[i].enabled = i == on;
         }
 
+        Material _shirt;
+
+        /// <summary>CHAR-010: wears the squad kit (its role shirt).</summary>
+        public bool InSquadKit => _kit != null && _shirt != null && _shirt == _kit.squadShirt;
+
+        /// <summary>CHAR-010: a new squad cut while on court: the sport design changes in place.</summary>
+        public void SetDesign(int design)
+        {
+            _design = Mathf.Clamp(design, 1, CharacterBody.Designs);
+            if (_wearing == Outfit.Sport) Wear(Outfit.Sport);
+        }
+
         /// <summary>CHAR-009: the manager's chosen clothes: <paramref name="design"/> 1–3, kit colour index, role shirt.</summary>
         public void Dress(Outfit outfit, int design, int kitIndex, Material shirt)
         {
@@ -312,6 +324,7 @@ namespace Trainoro
             if (_reachL != null) _reachL.weight = 0f;
             _kitIndex = UnityEngine.Random.Range(0, 1 << 16); // own kit colour for this visit (DR-026)
             _design = _character != null ? _character.DesignFor(shirt, UnityEngine.Random.value) : 1;
+            if (_kit != null && shirt != null && shirt == _kit.squadShirt) _design = _kit.squadDesign; // CHAR-010: the club's squad cut
             IsVisitor = visitor;
             SetShirt(shirt);
             Wear(Outfit.Sport); // the director dresses arrivals in street clothes when they will change (DR-027)
@@ -346,6 +359,7 @@ namespace Trainoro
         /// <summary>Changes shirt in place (a visitor who signs up becomes a member).</summary>
         public void SetShirt(Material shirt)
         {
+            _shirt = shirt;
             if (_body == null) return;
             var m = _character != null ? _character.Resolve(shirt, _kitIndex) : shirt; // a visitor who joins keeps their kit
             if (m == null) return;
