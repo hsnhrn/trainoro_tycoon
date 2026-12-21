@@ -129,6 +129,9 @@ namespace Trainoro
 
         class TableSlot
         {
+            /// <summary>KI-117: a missed ball stops at the first separator / wall it rolls into (last floor point on the NavMesh, where it stopped).</summary>
+            public Vector3 courtLast, courtStop;
+            public bool courtLastValid, courtStopped;
             public RallyPhase phase;
             public float phaseT;
             public Vector3 hitFrom, missFrom; // the last hit; the ball as it was tossed or missed
@@ -2030,6 +2033,7 @@ namespace Trainoro
             float before = t.phaseT;
             t.phaseT += Time.deltaTime;
             var pos = RallyModel.Missed(t.missFrom, t.blockedWay, t.centre.y, t.phaseT * 0.5f); // a dead ball: slow
+            pos = KeepInCourt(t, pos, before);
             t.ball.transform.position = pos;
             if (before < 0.6f && t.phaseT >= 0.6f && IsHeard(t.itemId)) ClubAudio.Play(Sfx.BallFloor, pos);
             if (t.phaseT < RallyModel.MissSeconds) return;
@@ -2093,12 +2097,42 @@ namespace Trainoro
             if (t.planner != null && t.plannedFor == t.pair && t.shot.outcome != ShotOutcome.In) StartError(t, t.shot, hit); // TECH-002
         }
 
+        /// <summary>Height up to which a court separator stops a ball (they are about 0.7 m tall).</summary>
+        const float SeparatorTop = 0.75f;
+
+        /// <summary>
+        /// KI-117: a missed ball low enough to hit a separator stops where it would cross one (separators and walls cut
+        /// the NavMesh, so a NavMesh ray along the floor finds them). <paramref name="before"/> ≤ 0 starts a new ball.
+        /// </summary>
+        Vector3 KeepInCourt(TableSlot t, Vector3 pos, float before)
+        {
+            if (before <= 0f) { t.courtStopped = false; t.courtLastValid = false; }
+            if (t.courtStopped) return t.courtStop;
+            float floor = t.centre.y;
+            if (pos.y > floor + SeparatorTop) return pos;
+            var flat = new Vector3(pos.x, floor, pos.z);
+            if (t.courtLastValid && NavMesh.Raycast(t.courtLast, flat, out var hit, NavMesh.AllAreas))
+            {
+                var back = t.courtLast - hit.position; back.y = 0f;
+                var stop = hit.position + (back.sqrMagnitude > 1e-4f ? back.normalized * 0.06f : Vector3.zero);
+                stop.y = floor + 0.035f; // ball radius: lying on the floor at the separator
+                t.courtStop = stop; t.courtStopped = true;
+                return stop;
+            }
+            // Remember only points well inside the walking map: a ray that starts on an edge (round the table) counts as a hit.
+            if (NavMesh.SamplePosition(flat, out var on, 0.12f, NavMesh.AllAreas)
+                && NavMesh.FindClosestEdge(on.position, out var edge, NavMesh.AllAreas) && edge.distance > 0.08f)
+            { t.courtLast = on.position; t.courtLastValid = true; }
+            return pos;
+        }
+
         void AnimateMiss(TableSlot t)
         {
             float before = t.phaseT;
             t.phaseT += Time.deltaTime;
             var way = t.towardsB ? t.spotB - t.spotA : t.spotA - t.spotB;
             var pos = RallyModel.Missed(t.missFrom, way, t.centre.y, t.phaseT);
+            pos = KeepInCourt(t, pos, before);
             t.ball.transform.position = pos;
             if (before < 0.45f && t.phaseT >= 0.45f)
             {

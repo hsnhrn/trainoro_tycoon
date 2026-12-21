@@ -329,6 +329,7 @@ namespace Trainoro
             }
             if (t.phys.z <= floorZ + 1e-3f && t.phys.vz == 0f) { t.phys.vx *= 1f - 2f * dt; t.phys.vy *= 1f - 2f * dt; }
             var pos = t.physFrame.World(t.phys);
+            pos = KeepInCourt(t, pos, before); // KI-117
             t.ball.transform.position = pos;
             if (IsHeard(t.itemId) && t.phys.hitNetThisStep) ClubAudio.Play(Sfx.BallNet, pos); // AUD-006
             if (IsHeard(t.itemId) && t.phys.bouncedThisStep) ClubAudio.Play(StrokeSounds.Bounce(t.phys.x, t.phys.y), pos);

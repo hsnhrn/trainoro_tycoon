@@ -101,7 +101,9 @@ namespace Trainoro
             var stand = ball + r * 0.10f - f * 0.45f; // the clip's hand meets the floor here (player space -0.10, 0, 0.45)
             stand.y = from.y;
             if (!Walkable(stand)) return false;
-            _mpPath.Clear(); _mpPath.Add(stand);
+            // KI-117: walk round separators and furniture (the walking map), never through them; a ball nobody can reach
+            // stays where it is (the server takes another).
+            if (!PathTo(from, stand, _mpPath)) return false;
             who.GoAway(_mpPath, stand + f, CharacterKit.PickUpBall, PickSeconds, t.centre);
             _mpPicker = who;
             return true;
@@ -351,6 +353,24 @@ namespace Trainoro
                 if (s.folded != null) s.folded.SetActive(true);
             }
             if (removeTowels) ClearTowels();
+        }
+
+        static NavMeshPath _pickPath; // made on first use (Unity refuses it in a field initializer)
+
+        /// <summary>KI-117: the corners of a complete NavMesh path (start excluded), no longer than 2.5× the straight line.</summary>
+        static bool PathTo(Vector3 from, Vector3 to, List<Vector3> corners)
+        {
+            corners.Clear();
+            if (!NavMesh.SamplePosition(from, out var start, 0.6f, NavMesh.AllAreas)) return false;
+            if (_pickPath == null) _pickPath = new NavMeshPath();
+            if (!NavMesh.CalculatePath(start.position, to, NavMesh.AllAreas, _pickPath) || _pickPath.status != NavMeshPathStatus.PathComplete) return false;
+            var c = _pickPath.corners;
+            float length = 0f;
+            for (int i = 1; i < c.Length; i++) length += Vector3.Distance(c[i - 1], c[i]);
+            if (length > 2.5f * Vector3.Distance(start.position, to) + 0.5f) return false; // a long way round: leave it
+            for (int i = 1; i < c.Length; i++) { var q = c[i]; q.y = from.y; corners.Add(q); }
+            if (corners.Count == 0) corners.Add(to);
+            return true;
         }
 
         static bool Walkable(Vector3 p) => NavMesh.SamplePosition(p, out var hit, 0.3f, NavMesh.AllAreas)

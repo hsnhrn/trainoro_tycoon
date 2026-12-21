@@ -328,9 +328,13 @@ namespace Trainoro
 
         public void Toggle()
         {
-            if (IsOpen) Close();
-            else Open(_tab);
+            // KI-116: CLUB opens the club tabs, never REGION (which has its own button).
+            if (IsOpen && _tab != Tab.Region) Close();
+            else Open(_clubTab);
         }
+
+        /// <summary>The last club tab shown (not REGION): where the CLUB button opens.</summary>
+        Tab _clubTab = (Tab)0;
 
         /// <summary>Opens on <paramref name="tab"/>, or closes when it's already showing it (REGION button).</summary>
         public void Toggle(Tab tab)
@@ -346,6 +350,7 @@ namespace Trainoro
             if (_hud != null && _hud.build != null && _hud.build.IsActive) _hud.build.SetActive(false);
             if (_hud != null) _hud.HidePanel();
             _tab = tab;
+            if (tab != Tab.Region) _clubTab = tab;
             _window.SetActive(true);
             _dirty = true;
         }
@@ -708,7 +713,7 @@ namespace Trainoro
             for (int i = 0; i < TabNames.Length; i++)
             {
                 var t = (Tab)i;
-                var b = Btn($"Tab_{TabNames[i]}", header.transform, TabNames[i], 18, ButtonDark, () => { _tab = t; _clubPage = -1; _localityPage = null; _confirmLeave = null; _movingCoach = -1; _dirty = true; }, out var tabLabel);
+                var b = Btn($"Tab_{TabNames[i]}", header.transform, TabNames[i], 18, ButtonDark, () => { _tab = t; if (t != Tab.Region) _clubTab = t; _clubPage = -1; _localityPage = null; _confirmLeave = null; _movingCoach = -1; _dirty = true; }, out var tabLabel);
                 Skin(b.GetComponent<Image>(), "pill"); // UI-003: rounded tabs
                 // 9 tabs (SYS-004 / DR-035 / LOC-001): each as wide as its label (UI-003: "Reputation" was shrunk in a 100-px tab).
                 Size(b.gameObject, Mathf.Clamp(tabLabel.GetPreferredValues(TabNames[i]).x + 30f, 78f, 130f), 48);

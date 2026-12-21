@@ -568,6 +568,30 @@ namespace Trainoro
         const float PushedOff = 0.12f, BackHome = 0.08f, GiveUpReturn = 4f;
         /// <summary>Avoidance priority while playing: the most important, so passers-by go round, not through.</summary>
         const int PlayingPriority = 0;
+
+        // KI-118: someone walking who hasn't moved for a while (pressed against a player who stands still at a table, or
+        // two people facing off in a narrow gap) stops avoiding people for a moment and slips past.
+        const float StuckSeconds = 2f, GhostSeconds = 2f;
+        float _stuckFor, _ghostUntil;
+        bool _ghost;
+
+        void Unstick(float now)
+        {
+            if (_ghost && now >= _ghostUntil)
+            {
+                _ghost = false;
+                _agent.obstacleAvoidanceType = ObstacleAvoidanceType.LowQualityObstacleAvoidance;
+            }
+            bool trying = !_agent.isStopped && !_agent.pathPending && _agent.hasPath
+                          && _agent.remainingDistance > _agent.stoppingDistance + 0.4f;
+            if (!trying || _agent.velocity.sqrMagnitude > 0.01f) { _stuckFor = 0f; return; }
+            _stuckFor += Time.deltaTime;
+            if (_stuckFor < StuckSeconds || _ghost) return;
+            _stuckFor = 0f;
+            _ghost = true;
+            _ghostUntil = now + GhostSeconds;
+            _agent.obstacleAvoidanceType = ObstacleAvoidanceType.NoObstacleAvoidance;
+        }
         Vector3 _playHome;
         bool _returning;
         float _returnSince;
@@ -1388,6 +1412,7 @@ namespace Trainoro
                 if (_agent.avoidancePriority != pri) _agent.avoidancePriority = pri;
             }
             if (Current == State.Playing && onMesh && !PlayerDriven) KeepPlace();
+            else if (onMesh && !PlayerDriven && !_stepping) Unstick(t); // KI-118
             if (IsCharacter) Animate(onMesh, moving);
             else if (Current != State.Sitting)
             {

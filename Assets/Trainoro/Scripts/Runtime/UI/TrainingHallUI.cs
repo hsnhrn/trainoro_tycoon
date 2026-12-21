@@ -1042,6 +1042,10 @@ namespace Trainoro
             scroll.horizontal = false;
             scroll.movementType = ScrollRect.MovementType.Clamped;
             scroll.scrollSensitivity = 30f;
+            // KI-115: a visible scroll bar (only when there is more to see), so new players know the panel scrolls.
+            _body.offsetMax = new Vector2(-ScrollBarWidth - 6f, 0f);
+            scroll.verticalScrollbar = VerticalScrollbar(viewport);
+            scroll.verticalScrollbarVisibility = ScrollRect.ScrollbarVisibility.AutoHide;
             rt = _body; // everything below goes into the scrolling body
 
             // Stats (two columns)
@@ -1144,6 +1148,27 @@ namespace Trainoro
             float avail = parent.rect.height - prt.anchoredPosition.y - PanelTopMargin - head;
             float want = Mathf.Min(LayoutUtility.GetPreferredHeight(_body), Mathf.Max(120f, avail));
             if (Mathf.Abs(want - _viewLE.preferredHeight) > 0.5f) _viewLE.preferredHeight = want;
+        }
+
+        const float ScrollBarWidth = 10f;
+
+        /// <summary>KI-115: a thin track on the right edge with an accent handle (drag it, or swipe the panel).</summary>
+        static Scrollbar VerticalScrollbar(RectTransform viewport)
+        {
+            var track = Img("ScrollBar", viewport, new Color(1f, 1f, 1f, 0.10f));
+            var trt = track.rectTransform;
+            trt.anchorMin = new Vector2(1, 0); trt.anchorMax = new Vector2(1, 1); trt.pivot = new Vector2(1, 0.5f);
+            trt.sizeDelta = new Vector2(ScrollBarWidth, 0f); trt.anchoredPosition = Vector2.zero;
+            var area = NewRect("SlidingArea", trt);
+            area.anchorMin = Vector2.zero; area.anchorMax = Vector2.one; area.offsetMin = area.offsetMax = Vector2.zero;
+            var handle = Img("Handle", area, Accent);
+            var hrt = handle.rectTransform;
+            hrt.anchorMin = Vector2.zero; hrt.anchorMax = Vector2.one; hrt.offsetMin = hrt.offsetMax = Vector2.zero;
+            var bar = track.gameObject.AddComponent<Scrollbar>();
+            bar.handleRect = hrt;
+            bar.targetGraphic = handle;
+            bar.direction = Scrollbar.Direction.BottomToTop;
+            return bar;
         }
 
         /// <summary>Room left above the panel for the top bar.</summary>
