@@ -833,7 +833,7 @@ _2026-11-30_ · **Context:** the capsule people (DR-014) are replaced by the MPF
 ## DR-071
 **Club kit designer: squad, coach and staff clothes (CHAR-010)** · 2026-12-21 · user request + Claude
 - **User:** change or design staff and squad outfits; colours + patterns; free and cosmetic; Codex wherever possible.
-- **Roles:** squad, coaches, reception, cleaners, café staff, physio, maintenance. Squad: cut (sport design 1–3), main + second colour, pattern (after ART-022). Coaches: main + second. Staff jobs: main only (their work tops have one colour area).
+- **Roles:** squad, coaches, reception, cleaners, café staff, physio, maintenance. Squad: cut (sport design 1–3), main + second colour, pattern (after ART-022). Coaches: main + second (trims from ART-023 in the mask's G channel). Staff jobs: main only (their work tops have one colour area).
 - **Palette** of 16 colours (`KitPalette`); its first entries are the old fixed colours, so a club that never opens the designer looks exactly as before (also older saves: no `kits` → defaults).
 - **How it shows:** the director copies each body's squad / coach / staff material once at start and tints the copies from `Club.Kits` (`_ClothColor`, `_ClothColor2`). Copies replace the originals one for one: no extra materials per person, no extra draw calls. The squad cut goes on squad players in the hall at once.
 - **Designer:** CLUB → Squad or Staff → DESIGN KITS. A preview figure (own camera into a 420×660 render texture, enabled only while open, 400 m under the hall with an 8 m far clip) wears the kit; drag to turn; figure stepper per role.

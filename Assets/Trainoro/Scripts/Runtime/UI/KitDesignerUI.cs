@@ -26,6 +26,8 @@ namespace Trainoro
         /// <summary>ART-022 pattern masks are in the build: the pattern row shows.</summary>
         public static bool PatternsReady => _patternsReady ??= ClubLifeDirector.PatternMasksAvailable;
         static bool? _patternsReady;
+        /// <summary>ART-023: coach clothes have trim areas (their mask's G channel), so the second colour shows. Off until integrated.</summary>
+        public static bool CoachTrimsReady = true; // integrated 2026-12-21
 
         GameObject _root;
         TMP_Text _roleText, _cutText, _patternText, _figureText, _mainName, _secondName;
@@ -253,7 +255,8 @@ namespace Trainoro
             _cutRow.SetActive(HasCut(_role));
             _cutText.text = $"Sport kit {k.Design}";
             _patternRow.SetActive(HasCut(_role) && PatternsReady);
-            _secondBlock.SetActive(_role == KitRole.Squad || _role == KitRole.Coach); // staff work tops have one colour area
+            // Squad kits and (ART-023) coach clothes have a trim area (mask G); staff work tops have one colour area.
+            _secondBlock.SetActive(_role == KitRole.Squad || (_role == KitRole.Coach && CoachTrimsReady));
             _patternText.text = ClubKits.PatternNames[k.Pattern];
             _mainName.text = $"Main colour  ·  <color=#FFFFFF>{KitPalette.Name(k.Main)}</color>";
             _secondName.text = $"Second colour (trims)  ·  <color=#FFFFFF>{KitPalette.Name(k.Second)}</color>";

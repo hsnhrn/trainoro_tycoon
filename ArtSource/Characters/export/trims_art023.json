@@ -1,0 +1,86 @@
+{
+  "texture": {
+    "size": [
+      1024,
+      1024
+    ],
+    "encoding": "linear 8-bit greyscale"
+  },
+  "notes": [
+    "Coverage is the sum of linear trim weights divided by the original cloth mask area.",
+    "Five-by-five UV subsampling preserves antialiasing. Dilation copies the nearest island texel up to four pixels into unused UV space inside the supplied cloth mask.",
+    "Upper-body trims only, as approved. The existing cloth masks cover the jacket and polo. The neutral trouser stripes displayed in the review are baked into the original atlases.",
+    "Stacked cloth samples with conflicting trim votes are cleared to avoid painting unrelated faces."
+  ],
+  "bodies": {
+    "Coach_A": {
+      "coverage_pct_of_cloth_mask": 12.433,
+      "coverage_pct_on_cloth_islands": 12.738,
+      "cloth_texels": 65212,
+      "trim_texels": 8522,
+      "antialiased_texels": 823,
+      "dilated_trim_texels": 631,
+      "trim_texels_outside_cloth": 0,
+      "trim_texels_on_non_garment_uvs": 0,
+      "conflicting_stacked_cloth_subsamples": 0,
+      "file_bytes": 4079,
+      "source_mesh": {
+        "triangles": 8087,
+        "materials": 1,
+        "vertices_over_four_weights": 0
+      },
+      "source_qa_pass": true,
+      "source_qa_warnings": [
+        "Coach_A_Mesh: ~11.5% UV overlap (ok only if mirrored/stacked on purpose; bakes break)",
+        "Coach_A_Mesh: duplicate verts=93 loose verts=0",
+        "hidden back-to-back faces: Coach_A_Mesh (5 pairs) - delete to save tris",
+        "2 parts fully enclosed, not touching (eyes/internals?): ['Coach_A_Mesh', 'Coach_A_Mesh']"
+      ]
+    },
+    "Coach_B": {
+      "coverage_pct_of_cloth_mask": 8.818,
+      "coverage_pct_on_cloth_islands": 8.659,
+      "cloth_texels": 79320,
+      "trim_texels": 7318,
+      "antialiased_texels": 654,
+      "dilated_trim_texels": 225,
+      "trim_texels_outside_cloth": 0,
+      "trim_texels_on_non_garment_uvs": 0,
+      "conflicting_stacked_cloth_subsamples": 475,
+      "file_bytes": 2896,
+      "source_mesh": {
+        "triangles": 9015,
+        "materials": 1,
+        "vertices_over_four_weights": 0
+      },
+      "source_qa_pass": true,
+      "source_qa_warnings": [
+        "Coach_B_Mesh: ~13.77% UV overlap (ok only if mirrored/stacked on purpose; bakes break)",
+        "Coach_B_Mesh: duplicate verts=39 loose verts=0",
+        "hidden back-to-back faces: Coach_B_Mesh (3 pairs) - delete to save tris"
+      ]
+    }
+  },
+  "blender_processes": [
+    {
+      "body": "Coach_A",
+      "stage": "extract",
+      "exit_code": 0
+    },
+    {
+      "body": "Coach_A",
+      "stage": "render",
+      "exit_code": 0
+    },
+    {
+      "body": "Coach_B",
+      "stage": "extract",
+      "exit_code": 0
+    },
+    {
+      "body": "Coach_B",
+      "stage": "render",
+      "exit_code": 0
+    }
+  ]
+}

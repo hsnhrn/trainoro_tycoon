@@ -130,7 +130,7 @@ namespace Trainoro.EditorTools
                     (!File.Exists($"{dst}/{file}") || File.GetLastWriteTimeUtc($"{dst}/{file}") < File.GetLastWriteTimeUtc($"{src}/{file}"));
                 // The outfits atlas and mask are padded together (PadOutfits), so a new mask (CHAR-006 B channel) brings a fresh atlas.
                 bool outfitPair = Newer($"{name}_Outfits.png") || Newer($"{name}_OutfitsMask.png");
-                foreach (var file in new[] { $"{name}.fbx", $"{name}_Atlas.png", $"{name}_ClothMask.png", $"{name}_Outfits.png", $"{name}_OutfitsMask.png", $"{name}_PrintRects.json" })
+                foreach (var file in new[] { $"{name}.fbx", $"{name}_Atlas.png", $"{name}_ClothMask.png", $"{name}_Outfits.png", $"{name}_OutfitsMask.png", $"{name}_PrintRects.json", $"{name}_TrimMask.png" })
                 {
                     string s = $"{src}/{file}", d = $"{dst}/{file}";
                     if (!File.Exists(s)) continue;
@@ -275,12 +275,20 @@ namespace Trainoro.EditorTools
             float[] mask = LoadMask($"{dir}/{character}_ClothMask.png", w, h);
             if (mask == null) { Debug.LogWarning($"[Trainoro] {character}: no cloth mask, kit colours skipped"); return; }
             GrowMaskIntoPadding(mask, $"{ExportFolder}/{character}/{character}_Atlas.png", w, h);
+            // ART-023: trims (coach clothes) take the second colour: G = trim, taken out of R so the two never mix.
+            float[] trim = LoadMask($"{dir}/{character}_TrimMask.png", w, h);
+            if (trim != null) GrowMaskIntoPadding(trim, $"{ExportFolder}/{character}/{character}_Atlas.png", w, h);
 
-            // Grown mask, R = main colour area (G = second colour, for CHAR-005 designs; empty for now).
+            // Grown mask, R = main colour area, G = second colour (ART-023 trims; empty without a trim mask).
             string maskPng = $"{dir}/{character}_ClothMaskGrown.png";
             var mt = new Texture2D(w, h, TextureFormat.RGBA32, false);
             var mp = new Color32[w * h];
-            for (int i = 0; i < mp.Length; i++) mp[i] = new Color32((byte)Mathf.RoundToInt(Mathf.Clamp01(mask[i]) * 255f), 0, 0, 255);
+            for (int i = 0; i < mp.Length; i++)
+            {
+                float g = trim != null ? Mathf.Clamp01(trim[i]) : 0f;
+                float r = Mathf.Clamp01(mask[i]) * (1f - g);
+                mp[i] = new Color32((byte)Mathf.RoundToInt(r * 255f), (byte)Mathf.RoundToInt(g * 255f), 0, 255);
+            }
             mt.SetPixels32(mp);
             mt.Apply();
             File.WriteAllBytes(maskPng, mt.EncodeToPNG());
