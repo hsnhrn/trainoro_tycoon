@@ -131,6 +131,10 @@ namespace Trainoro
         {
             /// <summary>KI-117: a missed ball stops at the first separator / wall it rolls into (last floor point on the NavMesh, where it stopped).</summary>
             public Vector3 courtLast, courtStop;
+            /// <summary>KI-118: carves the gap between the table ends and the players' spots out of the walking map.</summary>
+            public NavMeshObstacle lane;
+            /// <summary>KI-118: two blocks beside each player's spot (4 in all): the spot is a pocket entered from behind.</summary>
+            public NavMeshObstacle[] laneSides;
             public bool courtLastValid, courtStopped;
             public RallyPhase phase;
             public float phaseT;
@@ -870,6 +874,74 @@ namespace Trainoro
 
         // ---------------------------------------------------------------- Tables & seats
 
+        /// <summary>Width of the blocked lane behind each table end (the carve adds the agent radius each side).</summary>
+        const float LaneWidth = 1.2f;
+        /// <summary>Clear floor left in front of a player's spot (carve edge to spot).</summary>
+        const float LaneSpotMargin = 0.15f;
+
+        /// <summary>
+        /// KI-118: people walking past cut through the gap between a table end and the player behind it, and got stuck
+        /// against the player. A carving obstacle over the table and both gaps (stopping just short of the spots) makes
+        /// them walk round behind the players instead.
+        /// </summary>
+        void UpdateLane(TableSlot slot)
+        {
+            var axis = slot.spotA - slot.spotB; axis.y = 0f;
+            float half = axis.magnitude * 0.5f - LaneSpotMargin - 0.25f; // 0.25: the carve grows by the agent radius
+            if (half < 0.3f)
+            {
+                if (slot.lane != null) slot.lane.enabled = false;
+                if (slot.laneSides != null) foreach (var o in slot.laneSides) if (o != null) o.enabled = false;
+                return;
+            }
+            if (slot.lane == null)
+            {
+                var go = new GameObject($"PlayLane_{slot.itemId}");
+                go.transform.SetParent(transform, false);
+                slot.lane = go.AddComponent<NavMeshObstacle>();
+                slot.lane.shape = NavMeshObstacleShape.Box;
+                slot.lane.carving = true;
+                slot.lane.carveOnlyStationary = true;
+            }
+            slot.lane.enabled = true;
+            slot.lane.transform.SetPositionAndRotation(slot.centre + Vector3.up * 0.5f, Quaternion.LookRotation(axis.normalized, Vector3.up));
+            slot.lane.center = Vector3.zero;
+            slot.lane.size = new Vector3(LaneWidth, 1f, half * 2f);
+
+            // Beside each spot: blocks from the lane's end to 0.5 m behind the player, leaving a 0.2 m pocket for the
+            // player's own position (the carve grows 0.25 m each way). Walkers have to go round behind the player.
+            if (slot.laneSides == null) slot.laneSides = new NavMeshObstacle[4];
+            float spotDist = axis.magnitude * 0.5f;
+            float from = half - 0.1f, to = spotDist + SpotPocketBehind;
+            for (int k = 0; k < 4; k++)
+            {
+                var o = slot.laneSides[k];
+                if (o == null)
+                {
+                    var go = new GameObject($"PlayLaneSide_{slot.itemId}_{k}");
+                    go.transform.SetParent(transform, false);
+                    o = slot.laneSides[k] = go.AddComponent<NavMeshObstacle>();
+                    o.shape = NavMeshObstacleShape.Box;
+                    o.carving = true;
+                    o.carveOnlyStationary = true;
+                }
+                var dir = (k < 2 ? axis : -axis).normalized;
+                var side = Vector3.Cross(Vector3.up, dir) * ((k & 1) == 0 ? 1f : -1f);
+                float lat = SpotPocketHalf + 0.25f + SideBlockWidth * 0.5f;
+                o.enabled = true;
+                o.transform.SetPositionAndRotation(slot.centre + dir * ((from + to) * 0.5f) + side * lat + Vector3.up * 0.5f,
+                                                   Quaternion.LookRotation(dir, Vector3.up));
+                o.center = Vector3.zero;
+                o.size = new Vector3(SideBlockWidth, 1f, Mathf.Max(0.1f, to - from));
+            }
+        }
+
+        /// <summary>Half the width of the free pocket a player stands in (after the carve's own growth).</summary>
+        const float SpotPocketHalf = 0.1f;
+        /// <summary>How far behind the player's spot the side blocks reach.</summary>
+        const float SpotPocketBehind = 0.5f;
+        const float SideBlockWidth = 0.5f;
+
         void RefreshSlots()
         {
             _layoutDirty = false;
@@ -897,6 +969,7 @@ namespace Trainoro
                 slot.coverage = Happiness.Coverage(room != null ? room.Furniture : _hall.State.Layout, item, _hall.State.Definition.happiness ?? new HappinessSettings());
                 // A table with no play space left (a wall or room built across it) earns nothing: nobody plays there.
                 slot.reachable = !(item.Definition.HasPlayZone && item.Space == SpaceTier.None) && Reachable(spotA) && Reachable(spotB);
+                UpdateLane(slot);
                 bool hadRobot = slot.robot;
                 UpdateRobot(slot, item);
                 if (moved && slot.pair != null) SendHome(slot.pair); // table moved under them: game over
@@ -909,6 +982,8 @@ namespace Trainoro
                 var slot = _tables[id];
                 if (slot.pair != null) SendHome(slot.pair);
                 if (slot.ball != null) Destroy(slot.ball);
+                if (slot.lane != null) Destroy(slot.lane.gameObject);
+                if (slot.laneSides != null) foreach (var o in slot.laneSides) if (o != null) Destroy(o.gameObject);
                 foreach (var w in _walkers) if (w.at == slot) { w.at = null; w.until = 0f; }
                 _tables.Remove(id);
             }
