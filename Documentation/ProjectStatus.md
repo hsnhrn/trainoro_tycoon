@@ -8,6 +8,7 @@ _Last updated: 2026-12-24 (PLAYER-002 ageing, retirement and morale; ART-021 lux
 - **UI-003 phone check** (user side): see the new skin on the phone; report any text too small, clipped or overflowing.
 
 ## Done
+- 2026-12-24 **KI-123 / KI-122 follow-up** (user): the waiting chairs next to the annex-gym door no longer "block" it (keep-free area is the door's width, not whole metres); the physio room works again and the physio treats a patient on the bed (Play Mode, save copy). Café counter still needs the user to free 0.5 m behind or in front of it.
 - 2026-12-24 **KI-122 staff in the walls** (user): desk / counter / bed staff stand on whichever side has free floor, or the room says there's no room for them; the physio only treats a patient on the bed. EditMode 512/512; Play Mode on a save copy (restored).
 - 2026-12-24 **KI-121 doors between plots** (user; DR-074): a door from a room on one plot into a room on the next plot now joins those rooms, and the next plot's wall opens for it. The user's physio room works through the annex gym. The hire list's overlapping physio text is shortened. EditMode 511/511; Play Mode on a save copy (restored).
 - 2026-12-24 **KI-120 physio hire refused** (user): the physio room was unreachable (its door opens into the gym, a weight bench stands in front of it). Wall items no longer block doors; blocked doors name their blocker; the Staff tab shows the room's real problem instead of "needs a physio room". EditMode 510/510; Play Mode on a save copy (restored).
@@ -1027,6 +1028,7 @@ _Last updated: 2026-12-24 (PLAYER-002 ageing, retirement and morale; ART-021 lux
 ## Change log
 | Date | Summary |
 |---|---|
+| 2026-12-24 | KI-123: plot-door keep-free area uses the door's own width (half-metre cells); physio treats a real patient checked; EditMode 513/513 |
 | 2026-12-24 | KI-122: staff work places inside the room (front if the back is blocked, note if neither); physio waits for a patient; EditMode 512/512 |
 | 2026-12-24 | KI-121 / DR-074: doors between plots count as room doors and cut both walls; short physio hire reason; EditMode 511/511 |
 | 2026-12-24 | KI-120: blocked room doors name the blocker; wall items don't block; Staff tab shows the real room problem; EditMode 510/510 |

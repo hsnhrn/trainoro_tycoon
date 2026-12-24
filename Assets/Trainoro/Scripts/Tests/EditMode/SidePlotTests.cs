@@ -145,6 +145,30 @@ namespace Trainoro.Tests
         }
 
         [Test]
+        public void DoorBetweenPlots_OffTheMetreGrid_OnlyTheDoorWidthIsKeptFree() // KI-122 follow-up
+        {
+            var f = Hall(PlotSide.South);
+            var sim = Sim(f);
+            // As in the first hall: the south plot also stands 0.35 m off along the door (y −6.35, not −6).
+            f.SetPlotOrigin(PlotSide.West, -16.35f, -6f);
+            f.SetPlotOrigin(PlotSide.South, 0f, -6.35f);
+            var south = f.PlotOn(PlotSide.South);
+            RoomWithHallDoor(f, south, sim.Ledger);
+            var a = WalledRoom(f, f.Rooms, sim, 12, 0);
+            var c = WalledRoom(f, south, sim, 0, 2);
+            Assert.IsTrue(f.TryPlaceOpening(south, OpeningKind.Door, 4, 3, true, sim.Ledger, out _, out string why), why);
+            // The door: hall y −4…−2, i.e. 0.35…2.35 m up c's west wall.
+            Assert.IsTrue(f.TryPlaceOpening(f.Rooms, OpeningKind.StreetDoor, 16, 2, true, sim.Ledger, out var door, out why), why);
+            Assert.IsTrue(f.Rooms.Status(a).Reached, string.Join("; ", f.Rooms.Status(a).Problems));
+
+            // A machine beside the door (from 2.5 m up the wall) leaves the doorway free: still a way in.
+            Assert.IsTrue(f.TrySetRoomPlate(c.Id, RoomType.Gym, null, out why), why);
+            Assert.IsTrue(f.TryPlaceRoomItem(c.Id, _data.GymBike, 0, 5, 0, sim.Ledger, out _, out why), why);
+            Assert.IsFalse(f.Rooms.IsBlocked(door), f.Rooms.BlockerOf(door));
+            Assert.IsTrue(f.Rooms.Status(a).Reached, string.Join("; ", f.Rooms.Status(a).Problems));
+        }
+
+        [Test]
         public void SidePlot_HallDoorFront_IsAlongThatHallWall_AndKeptFree()
         {
             var f = Hall(PlotSide.East, PlotSide.South, PlotSide.North);

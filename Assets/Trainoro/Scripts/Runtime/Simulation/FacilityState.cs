@@ -1111,12 +1111,15 @@ namespace Trainoro.Simulation
                 if (r == null || (rb != null && r != rb)) return null;
                 rb = r;
             }
-            int a0 = (int)Math.Floor(s0 + 0.3f - bAlong), a1 = (int)Math.Ceiling(s1 - 0.3f - bAlong);
             int d = RoomLayout.DoorClearDepth;
             int c0 = dir > 0 ? bc : bc - d + 1;
             var g = rb.Rect;
-            var zone = v ? new GridRect((c0 - g.x) * 2, (a0 - g.y) * 2, d * 2, (a1 - a0) * 2)
-                         : new GridRect((a0 - g.x) * 2, (c0 - g.y) * 2, (a1 - a0) * 2, d * 2);
+            // The door's own width in b's half-metre cells: plots needn't sit on one metre grid (0.35 m apart), and whole
+            // metres here would reach up to a metre past the door's ends (waiting chairs beside it "blocked" it).
+            float along0 = (v ? g.y : g.x) + bAlong;
+            int h0 = (int)Math.Floor((s0 + 0.1f - along0) * 2f), h1 = (int)Math.Ceiling((s1 - 0.1f - along0) * 2f);
+            var zone = v ? new GridRect((c0 - g.x) * 2, h0, d * 2, h1 - h0)
+                         : new GridRect(h0, (c0 - g.y) * 2, h1 - h0, d * 2);
             return new PlotLink { a = a, b = b, door = o, roomA = ra, roomB = rb, zoneB = zone };
         }
 
