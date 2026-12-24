@@ -970,9 +970,15 @@ namespace Trainoro.Simulation
         /// <summary>Gives the hall its plot (the factory does this before a save is restored).</summary>
         public void AttachRooms(RoomLayout rooms)
         {
-            if (Rooms != null) { Rooms.Changed -= OnRoomsChanged; Rooms.HallSideFree = null; }
+            if (Rooms != null) { Rooms.Changed -= OnRoomsChanged; Rooms.HallSideFree = null; Rooms.HallSideBlocker = null; }
             Rooms = rooms;
-            if (Rooms != null) { Rooms.Changed += OnRoomsChanged; Rooms.HallSideFree = o => HallFloorFree(HallFrontOf(Rooms, o), true); HookHallStamp(Rooms); }
+            if (Rooms != null)
+            {
+                Rooms.Changed += OnRoomsChanged;
+                Rooms.HallSideFree = o => HallFloorFree(HallFrontOf(Rooms, o), true);
+                Rooms.HallSideBlocker = o => HallFloorBlocker(HallFrontOf(Rooms, o)); // KI-120
+                HookHallStamp(Rooms);
+            }
             UpdateHallDoorBlocks();
             Changed?.Invoke();
         }
@@ -982,10 +988,11 @@ namespace Trainoro.Simulation
         {
             if (plot == null || plot.Plot.inHall || plot.Plot.side == PlotSide.West) return;
             var old = _sidePlots.Find(p => p.Plot.side == plot.Plot.side);
-            if (old != null) { old.Changed -= OnRoomsChanged; old.HallSideFree = null; _sidePlots.Remove(old); }
+            if (old != null) { old.Changed -= OnRoomsChanged; old.HallSideFree = null; old.HallSideBlocker = null; _sidePlots.Remove(old); }
             _sidePlots.Add(plot);
             plot.Changed += OnRoomsChanged;
             plot.HallSideFree = o => HallFloorFree(HallFrontOf(plot, o), true);
+            plot.HallSideBlocker = o => HallFloorBlocker(HallFrontOf(plot, o)); // KI-120
             HookHallStamp(plot);
             UpdateHallDoorBlocks();
             Changed?.Invoke();
@@ -994,12 +1001,13 @@ namespace Trainoro.Simulation
         /// <summary>ROOM-003: gives the hall its floor for rooms (a layout made with <see cref="RoomPlot.HallFloor"/>).</summary>
         public void AttachHallRooms(RoomLayout rooms)
         {
-            if (HallRooms != null) { HallRooms.Changed -= OnRoomsChanged; HallRooms.HallSideFree = null; HallRooms.FloorFree = null; }
+            if (HallRooms != null) { HallRooms.Changed -= OnRoomsChanged; HallRooms.HallSideFree = null; HallRooms.HallSideBlocker = null; HallRooms.FloorFree = null; }
             HallRooms = rooms;
             if (HallRooms != null)
             {
                 HallRooms.Changed += OnRoomsChanged;
                 HallRooms.HallSideFree = o => HallFloorFree(HallFrontOf(HallRooms, o), true, 0, o);
+                HallRooms.HallSideBlocker = o => HallFloorBlocker(HallFrontOf(HallRooms, o), o); // KI-120
                 HallRooms.FloorFree = (cells, id) => HallFloorFree(cells, false, id);
                 HookHallStamp(HallRooms);
             }
@@ -1123,12 +1131,54 @@ namespace Trainoro.Simulation
             for (int y = cells.y; y < cells.YMax; y++)
                 for (int x = cells.x; x < cells.XMax; x++)
                     if (!r.Contains(x / 2, y / 2)) return false;
+            return ItemInFront(r, cells) == null;
+        }
+
+        /// <summary>
+        /// Standing furniture of a hall room on these hall cells (null: none). Wall-mounted items and door mats don't
+        /// count, as for any door (KI-120: a wall TV used to block a plot door opening into an in-hall gym).
+        /// </summary>
+        static PlacedItem ItemInFront(Room r, GridRect cells)
+        {
             foreach (var it in r.Furniture.Items)
             {
+                if (it.Definition.onWall || it.Definition.roomRole == RoomRole.DoorMat) continue;
                 var ir = it.Rect;
-                if (new GridRect(ir.x + r.Rect.x * 2, ir.y + r.Rect.y * 2, ir.w, ir.h).Overlaps(cells)) return false;
+                if (new GridRect(ir.x + r.Rect.x * 2, ir.y + r.Rect.y * 2, ir.w, ir.h).Overlaps(cells)) return it;
             }
-            return true;
+            return null;
+        }
+
+        /// <summary>
+        /// KI-120: what stops a door front on the hall floor, in words ("the weight bench in the Gym"); null when free.
+        /// Follows <see cref="HallFloorFree"/> with <c>doorFront</c> on.
+        /// </summary>
+        string HallFloorBlocker(GridRect cells, RoomOpening door = null)
+        {
+            if (cells.IsEmpty) return null;
+            if (Layout.OverlapsFixedBlock(cells)) return "a fixed part of the hall";
+            foreach (var i in Layout.Items)
+                if (cells.Overlaps(i.Rect) || cells.Overlaps(i.MinZone)) return $"the {i.Definition.displayName.ToLowerInvariant()} in the hall";
+            if (HallRooms == null) return null;
+            Room into = null;
+            foreach (var r in HallRooms.Rooms)
+                foreach (var c in HallCells(r))
+                {
+                    if (!c.Overlaps(cells)) continue;
+                    string title = HallRooms.Title(r);
+                    if (door != null) return $"the {title} built in front of it";
+                    var item = ItemInFront(r, cells);
+                    if (item != null) return $"the {item.Definition.displayName.ToLowerInvariant()} in the {title}";
+                    if (!PassesThrough(r, cells)) return $"the {title}'s wall";
+                    into = r;
+                }
+            if (into != null && !HallRoomOpen(into)) return $"the {HallRooms.Title(into)}: it has no open door onto the hall";
+            foreach (var w in HallRooms.Walls)
+            {
+                if (door != null && w.Vertical == door.Vertical && (w.Vertical ? w.X == door.X : w.Y == door.Y)) continue;
+                if (RoomLayout.LineCells(w.X, w.Y, w.Vertical).Overlaps(cells)) return "a wall built on the hall floor";
+            }
+            return null;
         }
 
         /// <summary>A hall room that is built and has an unblocked door onto the hall floor.</summary>

@@ -364,6 +364,8 @@ namespace Trainoro.Simulation
         /// <summary>ROOM-003: is the hall floor in front of this (planned) hall door free of hall equipment? (Set by
         /// <see cref="FacilityState"/>; null = always.)</summary>
         public Func<RoomOpening, bool> HallSideFree;
+        /// <summary>KI-120: what blocks a door's hall side, in words (set by the hall, like <see cref="HallSideFree"/>).</summary>
+        public Func<RoomOpening, string> HallSideBlocker;
 
         /// <summary>ROOM-004: changes when the hall floor changes (equipment, hall rooms): doors onto it may become blocked or free.</summary>
         public Func<int> HallStamp;
@@ -1056,6 +1058,24 @@ namespace Trainoro.Simulation
             return LeadsToHall(o) && HallSideFree != null && !HallSideFree(o);
         }
 
+        /// <summary>KI-120: what blocks this door, in words ("the treatment bed inside the door", "the weight bench in the Gym"); null if free.</summary>
+        public string BlockerOf(RoomOpening o)
+        {
+            if (o == null || !o.IsDoor) return null;
+            RoomsOf(o, out var a, out var b);
+            foreach (var room in new[] { a, b })
+            {
+                if (room == null) continue;
+                var zone = ClearZone(room, o);
+                foreach (var item in room.Furniture.Items)
+                    if (!item.Definition.onWall && item.Definition.roomRole != RoomRole.DoorMat && item.Rect.Overlaps(zone))
+                        return $"the {item.Definition.displayName.ToLowerInvariant()} inside the door ({Title(room)})";
+            }
+            if (LeadsToHall(o) && HallSideFree != null && !HallSideFree(o))
+                return HallSideBlocker?.Invoke(o) ?? "something in front of it in the hall";
+            return null;
+        }
+
         public static string Describe(OpeningError e)
         {
             switch (e)
@@ -1319,17 +1339,19 @@ namespace Trainoro.Simulation
             {
                 var s = new RoomStatus { Reached = reached.Contains(r.Id) };
                 bool blocked = false;
+                string blocker = null; // KI-120: name what is in the way
                 foreach (var o in _openings)
                 {
                     if (!o.IsDoor) continue;
                     RoomsOf(o, out var a, out var b);
                     if (a != r && b != r) continue;
-                    if (IsBlocked(o)) { blocked = true; continue; }
+                    if (IsBlocked(o)) { blocked = true; if (blocker == null) blocker = BlockerOf(o); continue; }
                     if (a == r && LeadsOutside(o)) s.StreetDoor = true;
                 }
                 var def = Settings.Find(r.Purpose);
                 if (!r.IsBuilt) s.Problems.Add($"Under construction: {r.DaysLeft} day{(r.DaysLeft == 1 ? "" : "s")} left");
-                if (!s.Reached) s.Problems.Add(blocked ? "No way in: a door is blocked (furniture inside it, or something in front of it in the hall)"
+                if (!s.Reached) s.Problems.Add(blocked ? (blocker != null ? $"No way in: its door is blocked by {blocker} (keep 1 m free in front of it)"
+                                                                   : "No way in: a door is blocked (furniture inside it, or something in front of it in the hall)")
                                              : Plot.inHall ? "No way in: give it a door onto the hall floor, or a door to a room that has one"
                                                            : "No way in: give it a door in the hall's wall, or a door to a room that leads to the hall");
                 if (!r.HasPurpose && !r.HasTable) s.Problems.Add("No name plate yet: say what it is for"); // BUILD-010: tables make it a training room

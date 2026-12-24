@@ -1754,6 +1754,35 @@ namespace Trainoro.Tests
         }
 
         [Test]
+        public void PlotHallDoor_IntoAHallRoom_WallItemsDontBlock_AndTheBlockerIsNamed() // KI-120
+        {
+            var f = HallWithFloor();
+            var sim = Sim(f);
+            var hallDoor = f.Rooms.Openings.Single(o => o.Kind == OpeningKind.HallDoor); // hall y 6…8 m, front x 0…2 m
+            var room = Box(f, sim.Ledger, 0, 5, 4, 4, true);
+            Assert.IsTrue(f.TryPlaceOpening(OpeningKind.HallDoor, 4, 6, true, sim.Ledger, out _, out string why, true), why);
+            Finish(sim, f.HallRooms.Find(room.Id));
+            room = f.HallRooms.Find(room.Id);
+            Assert.IsFalse(f.Rooms.IsBlocked(hallDoor));
+            Assert.IsTrue(f.TrySetRoomPlate(room.Id, RoomType.Gym, null, out why), why);
+
+            // A wall TV on the hall wall right where the plot door comes in: it hangs above the way in.
+            Assert.IsTrue(f.TryPlaceRoomItem(room.Id, _data.Tv, 0, 2, 1, sim.Ledger, out _, out why), why);
+            Assert.IsFalse(f.Rooms.IsBlocked(hallDoor), "wall-mounted items don't block a door");
+
+            // A standing machine there does, and the plot room's problem says what it is.
+            Assert.IsTrue(f.TryPlaceRoomItem(room.Id, _data.GymBike, 1, 2, 0, sim.Ledger, out _, out why), why);
+            Assert.IsTrue(f.Rooms.IsBlocked(hallDoor));
+            string blocker = f.Rooms.BlockerOf(hallDoor);
+            StringAssert.Contains("in the Gym", blocker);
+            StringAssert.Contains(_data.GymBike.displayName.ToLowerInvariant(), blocker);
+            var reception = Of(f, RoomType.Reception);
+            Assert.IsFalse(f.Rooms.Status(reception).Works);
+            Assert.IsTrue(f.Rooms.Status(reception).Problems.Any(p => p.StartsWith("No way in") && p.Contains("in the Gym")),
+                          string.Join("; ", f.Rooms.Status(reception).Problems));
+        }
+
+        [Test]
         public void HallRooms_SurviveSaveAndLoad()
         {
             var f = HallWithFloor();

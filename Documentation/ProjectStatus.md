@@ -8,6 +8,7 @@ _Last updated: 2026-12-24 (PLAYER-002 ageing, retirement and morale; ART-021 lux
 - **UI-003 phone check** (user side): see the new skin on the phone; report any text too small, clipped or overflowing.
 
 ## Done
+- 2026-12-24 **KI-120 physio hire refused** (user): the physio room was unreachable (its door opens into the gym, a weight bench stands in front of it). Wall items no longer block doors; blocked doors name their blocker; the Staff tab shows the room's real problem instead of "needs a physio room". EditMode 510/510; Play Mode on a save copy (restored).
 - 2026-12-24 **Maintenance staff moved** (user): the −/+ maintenance row left the hall panel and is now in CLUB → Staff → Hall staff (count/max, wages, table condition, "too few" warnings); hints point there. EditMode 509/509; Play Mode on a save copy (restored): + took the hall from 2 to 3, wages updated (`Captures/maint_in_club_staff.png`). Not checked on the phone.
 - 2026-12-24 **PLAYER-002 ageing and morale** (user; DR-073):
   - squad players age 1 year per 365 days, decline from 31 and retire between 33 and 38 with a farewell;
@@ -1024,6 +1025,7 @@ _Last updated: 2026-12-24 (PLAYER-002 ageing, retirement and morale; ART-021 lux
 ## Change log
 | Date | Summary |
 |---|---|
+| 2026-12-24 | KI-120: blocked room doors name the blocker; wall items don't block; Staff tab shows the real room problem; EditMode 510/510 |
 | 2026-12-16 | TECH-008: coach steps up and turns the player's blade (Coach_AdjustRacket) in blade-fault lessons; ANIM-007 handoff; EditMode 431/431 + Play Mode on a save copy |
 | 2026-12-16 | ANIM-007 offer-racket clip reviewed and integrated; coach hand IK onto the real blade; EditMode 432/432 + Play Mode on a save copy |
 | 2026-12-16 | ART-017 fault icons on the CHECK question + AUD-006 stroke / net / edge sounds integrated; `_loop` import fix; EditMode 437/437 + Play Mode on a save copy |

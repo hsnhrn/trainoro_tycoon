@@ -930,7 +930,7 @@ namespace Trainoro
                 Cell(row, $"${c.Wage}/day", 100, 17, FontStyle.Normal, Color.white);
                 bool can = C.CanHireStaff(c, hall, _sim.Ledger, out string reason);
                 var room = StaffSettings.RoomFor(c.Job);
-                if (!can && room.HasValue && (hall.Rooms == null || !hall.HasWorkingRoom(room.Value))) reason = $"Needs a {StaffSettings.RoomName(room.Value)} here";
+                if (!can && room.HasValue && (hall.Rooms == null || !hall.HasWorkingRoom(room.Value))) reason = RoomMissing(hall, room.Value);
                 Cell(row, can ? StaffShort(c.Job) : reason, 320, 15, FontStyle.Normal, can ? Muted : Warning);
                 Flex(row);
                 int id = c.Id;
@@ -966,6 +966,20 @@ namespace Trainoro
             SmallButton(row, "+", 60, ButtonBlue, hall.MaintenanceStaff < hall.MaxMaintenanceStaff, () => { hall.SetMaintenanceStaff(hall.MaintenanceStaff + 1); _dirty = true; });
         }
 
+        /// <summary>KI-120: "Needs a physio room here", or, when there is one that doesn't work, what is wrong with it.</summary>
+        static string RoomMissing(FacilityState hall, RoomType purpose)
+        {
+            string name = StaffSettings.RoomName(purpose);
+            foreach (var lay in hall.RoomLayouts)
+                foreach (var r in lay.Rooms)
+                {
+                    if (r.Purpose != purpose) continue;
+                    var st = lay.Status(r);
+                    if (!st.Works && st.Problems.Count > 0) return $"The {name} doesn't work: {st.Problems[0]}";
+                }
+            return $"Needs a working {name} here";
+        }
+
         /// <summary>One line on what the job does (fits a row).</summary>
         static string StaffShort(StaffJob job) =>
             job == StaffJob.Reception ? "More visitors and new members" : job == StaffJob.Cleaner ? "A clean hall: happier members"
@@ -978,7 +992,7 @@ namespace Trainoro
             int stars = C.Staff.Stars(hall.Id, job);
             var room = StaffSettings.RoomFor(job);
             bool roomOk = !room.HasValue || (hall.Rooms != null && hall.HasWorkingRoom(room.Value));
-            if (!roomOk) return $"<color=#{Hex(Warning)}>Needs a working {StaffSettings.RoomName(room.Value)} here</color>";
+            if (!roomOk) return $"<color=#{Hex(Warning)}>{RoomMissing(hall, room.Value)}</color>";
             if (stars == 0) return "Nobody yet: " + StaffShort(job).ToLowerInvariant();
             switch (job)
             {
