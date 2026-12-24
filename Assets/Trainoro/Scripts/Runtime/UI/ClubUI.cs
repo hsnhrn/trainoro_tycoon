@@ -899,6 +899,11 @@ namespace Trainoro
                 Cell(row, $"{st.Count(hall.Id, job)}/{rules.maxPerHall}", 60, 17, FontStyle.Normal, Color.white);
                 Cell(row, StaffEffect(hall, job), 600, 15, FontStyle.Normal, Muted);
                 Flex(row);
+                if (st.Count(hall.Id, job) > 0) // STAFF-003: what they'd like (their room, a chair, an office table, a staff room)
+                {
+                    var wish = StaffWishes.First(hall, job);
+                    if (wish != null && (job != StaffJob.Cleaner || !wish.StartsWith("I've"))) Note("   Wish: \"" + wish + "\"");
+                }
                 foreach (var s in st.All)
                 {
                     if (s.HallId != hall.Id || s.Job != job) continue;
@@ -995,19 +1000,22 @@ namespace Trainoro
             bool roomOk = !room.HasValue || (hall.Rooms != null && hall.HasWorkingRoom(room.Value));
             if (!roomOk) return $"<color=#{Hex(Warning)}>{RoomMissing(hall, room.Value)}</color>";
             if (stars == 0) return "Nobody yet: " + StaffShort(job).ToLowerInvariant();
+            bool rest = hall.HasWorkingRoom(RoomType.StaffRoom); // STAFF-003
+            float k = s.RoomBoost(rest);
+            string tail = rest ? $"  ·  (+{s.staffRoomBoost * 100f:0} % staff room)" : "";
             switch (job)
             {
                 case StaffJob.Reception:
-                    return $"+{s.ReceptionVisitorBonus(stars) * 100f:0} % visitors  ·  +{s.ReceptionJoinBonus(stars) * 100f:0} % new members";
+                    return $"+{s.ReceptionVisitorBonus(stars) * k * 100f:0} % visitors  ·  +{s.ReceptionJoinBonus(stars) * k * 100f:0} % new members" + tail;
                 case StaffJob.Cleaner:
                     {
                         var b = hall.EvaluateHappiness();
-                        return $"Keeps up with {b.cleanCover * 100f:0} % of the visits  ·  +{b.cleanBonus:0.0} member happiness";
+                        return $"Keeps up with {b.cleanCover * 100f:0} % of the visits  ·  +{b.cleanBonus:0.0} member happiness" + tail;
                     }
                 case StaffJob.Cafe:
-                    return $"+{s.CafeGuestBonus(stars) * 100f:0} % café guests";
+                    return $"+{s.CafeGuestBonus(stars) * k * 100f:0} % café guests" + tail;
                 default:
-                    return $"+{s.PhysioGainBonus(stars) * 100f:0} % squad training  ·  +{s.PhysioMatchBonus(stars) * 100f:0} % physio match bonus";
+                    return $"+{s.PhysioGainBonus(stars) * k * 100f:0} % squad training  ·  +{s.PhysioMatchBonus(stars) * k * 100f:0} % physio match bonus" + tail;
             }
         }
 

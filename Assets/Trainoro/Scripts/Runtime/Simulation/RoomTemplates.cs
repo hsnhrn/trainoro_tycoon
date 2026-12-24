@@ -55,6 +55,8 @@ namespace Trainoro.Simulation
                 { I("room.physiobed", 2) } },
             new RoomTemplate { id = "office", displayName = "Office", purpose = RoomType.Office, width = 4, depth = 3, floor = 4, items = new List<TemplateItem>
                 { I("room.officedesk"), I("room.computer"), I("room.filing") } },
+            new RoomTemplate { id = "staffroom", displayName = "Staff room", purpose = RoomType.StaffRoom, width = 4, depth = 3, floor = 4, items = new List<TemplateItem>
+                { I("room.staffchair", 2), I("room.sofa"), I("room.water") } }, // STAFF-003
             new RoomTemplate { id = "storage", displayName = "Storage", purpose = RoomType.Storage, width = 3, depth = 3, floor = 0, items = new List<TemplateItem>
                 { I("room.shelf", 2) } },
             new RoomTemplate { id = "empty.4x4", displayName = "Empty room 4 × 4 m", width = 4, depth = 4 },

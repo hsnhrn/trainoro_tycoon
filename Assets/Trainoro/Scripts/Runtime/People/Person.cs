@@ -1690,6 +1690,7 @@ namespace Trainoro
             }
             else if (a.prop == HeldProp.Dumbbells) { _propR = Prop("Dumbbell"); _propL = Prop("Dumbbell"); }
             else if (a.prop == HeldProp.ServeCup) _propR = Prop("Cup"); // CHAR-008: café staff serve a cup
+            else if (a.prop == HeldProp.Newspaper) _propR = Prop("Newspaper"); // STAFF-003: staff read between customers
             else if (a.prop == HeldProp.Mop) // CHAR-008 / SYS-002 cleaner: a holder, so the model keeps its import rotation
             {
                 var model = Prop("Mop");
@@ -1764,6 +1765,7 @@ namespace Trainoro
             }
             if (_act.prop == HeldProp.Mop) { PlaceMop(_propR); return; }
             if (_act.prop == HeldProp.ServeCup) { PlaceServedCup(_propR, ph); return; }
+            if (_act.prop == HeldProp.Newspaper) { PlaceNewspaper(_propR); return; }
             PlaceDumbbell(_propR, true);
             if (_propL != null) PlaceDumbbell(_propL, false);
         }
@@ -1812,6 +1814,26 @@ namespace Trainoro
             if (face.sqrMagnitude < 1e-4f) face = Vector3.ProjectOnPlane(transform.right, up);
             mop.SetPositionAndRotation(pad + up * MopGripToPad, Quaternion.LookRotation(face.normalized, up));
         }
+
+        /// <summary>
+        /// STAFF-003 (TT_Staff_SitRead): the open paper hangs between both fists, its pages (model +Z, the Blender −Y front)
+        /// facing the reader, its fold (model +Y) up, so it follows the page turn.
+        /// </summary>
+        void PlaceNewspaper(Transform paper)
+        {
+            if (!FistGrip(true, out var r, out _) || !FistGrip(false, out var l, out _)) return;
+            var across = r - l;
+            if (across.sqrMagnitude < 1e-4f) across = transform.right;
+            var toReader = Vector3.Cross(across.normalized, Vector3.up); // the right fist is on the reader's right: towards them
+            if (Vector3.Dot(toReader, transform.forward) > 0f) toReader = -toReader;
+            var mid = (r + l) * 0.5f - Vector3.up * NewspaperHang - toReader * NewspaperOut; // held from behind
+            paper.SetPositionAndRotation(mid, Quaternion.LookRotation(toReader, Vector3.up));
+        }
+
+        /// <summary>STAFF-003 newspaper: its top edge (held) to its pivot at the bottom, metres (ART-024 model 0.40 m tall).</summary>
+        const float NewspaperHang = 0.30f;
+        /// <summary>STAFF-003: the paper just beyond the fists (away from the reader), so the hands hold it from behind.</summary>
+        const float NewspaperOut = 0.05f;
 
         void PlaceDumbbell(Transform prop, bool right)
         {

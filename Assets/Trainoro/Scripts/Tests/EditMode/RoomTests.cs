@@ -1114,9 +1114,9 @@ namespace Trainoro.Tests
             var sim = Sim(f);
             var reception = Of(f, RoomType.Reception);
             PlaceIn(f, f.Rooms, reception, _data.Computer, sim);
-            Assert.AreEqual(0, f.WorkingItems(RoomRole.Computer), "a computer only works in an office");
+            Assert.AreEqual(0, f.WorkingItems(RoomRole.Computer), "a computer only helps the coaches in an office");
             string notes = string.Join("; ", f.Rooms.Status(reception).Notes);
-            StringAssert.Contains("Computer does nothing here: it works in an office", notes);
+            StringAssert.DoesNotContain("Computer does nothing", notes, "STAFF-003: the receptionist works at it between visitors");
             Assert.IsTrue(f.Rooms.Status(reception).Works, "a misplaced item doesn't stop the room working");
 
             var room = ReachableHallRoom(f, sim);
@@ -1965,5 +1965,79 @@ namespace Trainoro.Tests
             Assert.IsNull(f.Layout.Find(bench.Id));
             Assert.AreEqual(1, f.HallRooms.Find(room.Id).Furniture.Items.Count);
         }
-    }
+    
+        // ---- STAFF-003: staff room, staff chair, office tables, staff wishes ----
+
+        [Test]
+        public void StaffRoom_WorksWithAStaffChair_AndBoostsStaffTenPercent()
+        {
+            var f = HallWithFloor();
+            var sim = Sim(f);
+            var c = sim.Club.Staff.Candidates.First(m => m.Job == StaffJob.Cleaner);
+            Assert.IsTrue(sim.Club.TryHireStaff(c.Id, f, sim.Day, sim.Ledger, out string why), why);
+            float clean = sim.Club.EffectsFor(f, sim.Day).cleanCapacity;
+            Assert.Greater(clean, 0f);
+            Assert.IsFalse(f.HasWorkingRoom(RoomType.StaffRoom));
+
+            var room = ReachableHallRoom(f, sim);
+            Label(f, room, RoomType.StaffRoom, _data.StaffChair, sim);
+            Assert.IsTrue(f.HasWorkingRoom(RoomType.StaffRoom));
+            Assert.AreEqual(1, f.HallRooms.Capacity(RoomType.StaffRoom), "one rest place per staff chair");
+            Assert.AreEqual(clean * 1.1f, sim.Club.EffectsFor(f, sim.Day).cleanCapacity, 1e-4f, "+10 % staff work");
+            Assert.AreEqual(1f, sim.Club.StaffSettings.RoomBoost(false));
+            Assert.AreEqual(1.1f, sim.Club.StaffSettings.RoomBoost(true), 1e-5f);
+            Assert.IsEmpty(f.HallRooms.Status(room).Notes, "nothing in a staff room 'does nothing'");
+        }
+
+        [Test]
+        public void StaffOnlySeat_IsTheStaffWorkRooms()
+        {
+            foreach (var t in new[] { RoomType.Reception, RoomType.Cafe, RoomType.Physio, RoomType.Office, RoomType.StaffRoom })
+                Assert.IsTrue(RoomSettings.StaffOnlySeat(t), t.ToString());
+            foreach (var t in new[] { RoomType.Gym, RoomType.Corridor, RoomType.Changing, RoomType.TournamentHall, RoomType.Room })
+                Assert.IsFalse(RoomSettings.StaffOnlySeat(t), t.ToString());
+        }
+
+        [Test]
+        public void OfficeTable_IsAnOfficeDesk_AndTheScreenTableAComputer()
+        {
+            var f = HallWithFloor();
+            var sim = Sim(f);
+            var room = ReachableHallRoom(f, sim);
+            Assert.IsTrue(f.TrySetRoomPlate(room.Id, RoomType.Office, null, out string why), why);
+            Assert.IsFalse(f.HallRooms.Status(room).Works);
+            var at = FreeSpot(f.HallRooms, room, _data.PaperTable);
+            Assert.IsTrue(f.TryPlaceRoomItem(room.Id, _data.PaperTable, at.x, at.y, at.rot, sim.Ledger, out _, out why), why);
+            Assert.IsTrue(f.HallRooms.Status(room).Works, "a paperwork table is an office desk: " + string.Join("; ", f.HallRooms.Status(room).Problems));
+            Assert.IsTrue(room.Has(RoomRole.OfficeDesk));
+            Assert.IsFalse(room.Has(RoomRole.Computer));
+            var spot = FreeSpot(f.HallRooms, room, _data.ScreenTable);
+            Assert.IsTrue(f.TryPlaceRoomItem(room.Id, _data.ScreenTable, spot.x, spot.y, spot.rot, sim.Ledger, out _, out why), why);
+            Assert.IsTrue(room.Has(RoomRole.Computer), "the screen table has a computer");
+            Assert.IsTrue(RoomSettings.CountsAs(_data.ScreenTable, RoomRole.WorkDesk));
+            Assert.IsFalse(RoomSettings.CountsAs(_data.PaperTable, RoomRole.Computer));
+        }
+
+        [Test]
+        public void StaffWishes_MostImportantFirst()
+        {
+            var f = HallWithFloor();
+            var sim = Sim(f);
+            StringAssert.StartsWith("I've nowhere to work", StaffWishes.First(f, StaffJob.Physio));
+            Assert.AreEqual(new[] { "A staff room would give us somewhere to rest (staff work 10 % better)." }, StaffWishes.For(f, StaffJob.Cleaner).ToArray(),
+                            "cleaners only miss a staff room");
+
+            var room = ReachableHallRoom(f, sim);
+            Label(f, room, RoomType.Physio, _data.TreatmentBed, sim);
+            var w = StaffWishes.For(f, StaffJob.Physio);
+            Assert.AreEqual(3, w.Count, string.Join(" | ", w));
+            StringAssert.Contains("staff chair", w[0]);
+            StringAssert.Contains("treatment notes", w[1]);
+            StringAssert.Contains("staff room", w[2]);
+
+            var spot = FreeSpot(f.HallRooms, room, _data.StaffChair);
+            Assert.IsTrue(f.TryPlaceRoomItem(room.Id, _data.StaffChair, spot.x, spot.y, spot.rot, sim.Ledger, out _, out string why), why);
+            StringAssert.Contains("treatment notes", StaffWishes.First(f, StaffJob.Physio), "the chair is there: next wish");
+        }
+}
 }

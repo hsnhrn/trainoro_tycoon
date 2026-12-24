@@ -402,10 +402,11 @@ namespace Trainoro.Simulation
             e.coachingBonus = CoachingBonus(hall.Id, hall.Members) - LendPenalty(hall.Id, day); // may go below 0
             var st = StaffRules; // SYS-002: the hall's own staff
             int rec = Staff.Stars(hall.Id, StaffJob.Reception), cafe = Staff.Stars(hall.Id, StaffJob.Cafe), clean = Staff.Stars(hall.Id, StaffJob.Cleaner);
-            e.staffVisitorBonus = st.ReceptionVisitorBonus(rec);
-            e.staffJoinBonus = st.ReceptionJoinBonus(rec);
-            e.staffCafeBonus = st.CafeGuestBonus(cafe);
-            e.cleanCapacity = clean * Math.Max(0f, st.visitsCleanedPerStar);
+            float boost = st.RoomBoost(hall.HasWorkingRoom(RoomType.StaffRoom)); // STAFF-003
+            e.staffVisitorBonus = st.ReceptionVisitorBonus(rec) * boost;
+            e.staffJoinBonus = st.ReceptionJoinBonus(rec) * boost;
+            e.staffCafeBonus = st.CafeGuestBonus(cafe) * boost;
+            e.cleanCapacity = clean * Math.Max(0f, st.visitsCleanedPerStar) * boost;
             e.cleanHappiness = clean > 0 ? Math.Max(0f, st.cleanHallHappiness) : 0f;
             float max = Settings.maxCoachingBonus;
             e.coachCover = max > 0f ? Mathf.Clamp01(CoachingBonus(hall.Id, Math.Max(1, hall.AdmissionLimit)) / max) : 0f; // HAP-007

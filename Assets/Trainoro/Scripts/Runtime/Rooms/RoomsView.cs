@@ -1374,9 +1374,31 @@ namespace Trainoro
                         c + along * (halfW + gap) + front * 0.15f, c - along * (halfW + gap) + front * 0.15f), def, c, rotation);
                     break;
                 case RoomRole.Computer when room.Purpose == RoomType.Office: // ROOM-007: like a desk
+                case RoomRole.WorkDesk when room.Purpose == RoomType.Office: // STAFF-003 office tables: also desks
                 case RoomRole.OfficeDesk when room.Purpose == RoomType.Office:
                     ActFor(Visit("Office_Seat", c + front * 0.25f, -front, c + front * (halfD + gap)), def, c, rotation); // typing at a computer
                     break;
+                // STAFF-003: in a staff work room a computer / office table is the staff's (between customers) …
+                case RoomRole.Computer when RoomSettings.StaffOnlySeat(room.Purpose):
+                case RoomRole.WorkDesk when RoomSettings.StaffOnlySeat(room.Purpose):
+                {
+                    var at = ModelPoint(def, c, rotation, def.id == "room.computer" ? new Vector3(0f, 0f, 0.95f) : RoomActivities.DeskChair);
+                    float side = Vector3.Dot(at - c, front); // the chair, from the centre: walked up to from in front, else a side
+                    ActFor(Visit($"StaffIdle_Desk_{room.Purpose}", at, -front, c + front * (halfD + gap),
+                        c + along * (halfW + gap) + front * side, c - along * (halfW + gap) + front * side), def, c, rotation);
+                    break;
+                }
+                // … and so is a staff chair; anywhere else anyone may sit on it.
+                case RoomRole.StaffChair:
+                {
+                    var seat = ModelPoint(def, c, rotation, RoomActivities.StaffChairSeat);
+                    // Sat down on from in front, else from a side (KI-124: a chair boxed in by a wall and furniture is not used, with no note yet).
+                    var near = new[] { c + front * (halfD + gap), c + along * (halfW + gap), c - along * (halfW + gap) };
+                    if (RoomSettings.StaffOnlySeat(room.Purpose))
+                        ActFor(Visit($"StaffIdle_Seat_{room.Purpose}", seat, front, near), def, c, rotation);
+                    else Visit("Lounge_Seat", seat, front, near);
+                    break;
+                }
                 case RoomRole.Shower when room.Purpose == RoomType.Showers || room.Purpose == RoomType.Changing:
                     Visit("Shower", c, -front, c).gameObject.AddComponent<ActivitySpot>().loop = Sfx.Shower; // AUD-005
                     break;
@@ -1474,6 +1496,15 @@ namespace Trainoro
             a.rootRot = rot;
             a.state = state;
             return a;
+        }
+
+        /// <summary>A point in the item's model space (prefab centre <paramref name="c"/>, turned by <paramref name="rotation"/>), on the floor.</summary>
+        static Vector3 ModelPoint(EquipmentDefinition def, Vector3 c, int rotation, Vector3 modelPos)
+        {
+            var model = def.prefab != null && def.prefab.transform.childCount > 0 ? def.prefab.transform.GetChild(0).localPosition : Vector3.zero;
+            var p = c + Quaternion.Euler(0f, rotation * 90f, 0f) * (model + modelPos);
+            p.y = c.y;
+            return p;
         }
 
         /// <summary>The machine split off the room item being furnished (ART-014), for its visit marker.</summary>

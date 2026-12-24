@@ -1,0 +1,47 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 2efd9db96d0243dfea815a9a6c1c1f9e, type: 3}
+  m_Name: Equipment_room.worktable.paper
+  m_EditorClassIdentifier: Trainoro.Runtime::Trainoro.EquipmentDefinition
+  id: room.worktable.paper
+  displayName: "Office table \u2013 paperwork"
+  description: A table with a notebook, files, folders and a lamp. Staff do their
+    paperwork here between customers; in an office it counts as a desk.
+  category: 4
+  price: 450
+  sellRefund: 0.5
+  footprint: {x: 3, y: 3}
+  zoneOptimal: {x: 0, y: 0}
+  zoneMedium: {x: 0, y: 0}
+  zoneSmall: {x: 0, y: 0}
+  minHallLevel: 1
+  capacityFactor: 1
+  quality: 1
+  durability: 1
+  lifeDays: 0
+  comfort: 0
+  waitingPlaces: 0
+  addonSlot: 0
+  trainingBonus: 0
+  roomRole: 33
+  roomUnits: 1
+  onWall: 0
+  heightRange: {x: 0, y: 1.16}
+  seatForward: 0
+  seatAlongOffset: 0
+  seatLength: 0
+  icon: {fileID: 139771337200872469, guid: 7a89a09a938fdd6f386e96e54072cbee, type: 3}
+  prefab: {fileID: 6677221611185270548, guid: b7a0d0148a8f51a0cb1df1bedf209dbd, type: 3}
+  colorOptions: []
+  colorNames: []
+  colorPriceFactors: []
+  colorIcons: []

@@ -188,6 +188,27 @@ namespace Trainoro.EditorTools
                 new PBox(0f, 1.3f, 0.75f, 0.6f, 0.04f, 0.3f, "Wood"), new PBox(0f, 0.4f, 0.65f, 0.45f, 0.04f, 0.15f, "Metal"),
                 new PBox(0f, 0.75f, 0.65f, 0.45f, 0.04f, 0.15f, "Metal"),
             }),
+            // STAFF-003 / ART-024
+            ("StaffChair", "room.staffchair", "Staff chair", RoomRole.StaffChair, 1, 120, false,
+             "Somewhere for the staff to sit between customers (reception, café, physio room, office, staff room); anyone may sit on it elsewhere. A staff room needs one.", new[]
+            {
+                new PBox(0f, 0.44f, 0.27f, 0.44f, 0.06f, 0.42f, "Fabric"), new PBox(0f, 0.69f, 0.03f, 0.42f, 0.3f, 0.05f, "Fabric"),
+                new PBox(-0.19f, 0.2f, 0.25f, 0.03f, 0.4f, 0.38f, "Metal"), new PBox(0.19f, 0.2f, 0.25f, 0.03f, 0.4f, 0.38f, "Metal"),
+            }),
+            ("OfficeTableScreen", "room.worktable.screen", "Office table – screen", RoomRole.WorkDesk, 1, 650, false,
+             "A table with a screen, keyboard and folders. Staff work at it between customers; in an office it counts as a desk and a computer.", new[]
+            {
+                new PBox(0f, 0.74f, 0.35f, 1.4f, 0.04f, 0.7f, "Wood"), new PBox(-0.65f, 0.36f, 0.35f, 0.05f, 0.72f, 0.65f, "Metal"),
+                new PBox(0.65f, 0.36f, 0.35f, 0.05f, 0.72f, 0.65f, "Metal"), new PBox(-0.12f, 1.01f, 0.16f, 0.56f, 0.33f, 0.05f, "Screen"),
+                new PBox(0.47f, 0.9f, 0.2f, 0.25f, 0.3f, 0.23f, "Accent"), new PBox(0f, 0.25f, 1.0f, 0.48f, 0.5f, 0.48f, "Dark"),
+            }),
+            ("OfficeTablePaper", "room.worktable.paper", "Office table – paperwork", RoomRole.WorkDesk, 1, 450, false,
+             "A table with a notebook, files, folders and a lamp. Staff do their paperwork here between customers; in an office it counts as a desk.", new[]
+            {
+                new PBox(0f, 0.74f, 0.35f, 1.4f, 0.04f, 0.7f, "Wood"), new PBox(-0.65f, 0.36f, 0.35f, 0.05f, 0.72f, 0.65f, "Metal"),
+                new PBox(0.65f, 0.36f, 0.35f, 0.05f, 0.72f, 0.65f, "Metal"), new PBox(-0.18f, 0.77f, 0.45f, 0.44f, 0.02f, 0.3f, "Light"),
+                new PBox(0.44f, 0.9f, 0.14f, 0.16f, 0.31f, 0.26f, "Accent"), new PBox(0f, 0.25f, 1.0f, 0.48f, 0.5f, 0.48f, "Dark"),
+            }),
         };
 
         const string TournamentSource = "ArtSource/TournamentHall/export";
@@ -280,9 +301,17 @@ namespace Trainoro.EditorTools
                     def.waitingPlaces = it.units; def.seatForward = 0.1f; def.seatLength = 1.6f; def.seatAlongOffset = 0f;
                     EditorUtility.SetDirty(def);
                 }
+                else if (it.role == RoomRole.StaffChair)
+                {
+                    // STAFF-003: on the hall floor anyone waiting may sit on it (seat 0.265 m from the back of a 0.48 m chair).
+                    def.waitingPlaces = 1; def.seatForward = 0.025f; def.seatLength = 0.45f; def.seatAlongOffset = 0f;
+                    EditorUtility.SetDirty(def);
+                }
                 furniture.Add(def);
             }
             BuildHeldProps(); // ART-014
+            ImportModels(ClubItemSource, ClubItemFolder, new[] { "Newspaper" });
+            BuildHeldProp(ClubItemFolder, "Newspaper"); // STAFF-003: staff read it on a staff chair
             // ROOM-001 step 6: tournament hall (ART-012)
             ImportModels(TournamentSource, TournamentFolder, System.Linq.Enumerable.Select(TournamentItems, c => c.model));
             ImportTournamentTable();
@@ -323,6 +352,22 @@ namespace Trainoro.EditorTools
                 }
                 finally { Object.DestroyImmediate(root); }
             }
+        }
+
+        /// <summary>STAFF-003: one more held prop from an imported model folder (Resources/RoomProps/&lt;key&gt;, loaded by Person).</summary>
+        static void BuildHeldProp(string folder, string key)
+        {
+            EnsureFolder("Assets/Trainoro/Resources/RoomProps");
+            var model = AssetDatabase.LoadAssetAtPath<GameObject>($"{folder}/{key}.fbx");
+            if (model == null) { Debug.LogWarning($"[Trainoro] Held prop {key} missing."); return; }
+            var root = new GameObject(key);
+            try
+            {
+                PlaceRoomFurniture(model, root.transform, Quaternion.identity, key);
+                foreach (var r in root.GetComponentsInChildren<MeshRenderer>(true)) r.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
+                PrefabUtility.SaveAsPrefabAsset(root, $"Assets/Trainoro/Resources/RoomProps/{key}.prefab");
+            }
+            finally { Object.DestroyImmediate(root); }
         }
 
         /// <summary>One room item: the model (or its boxes), footprint from its size, prefab, kit prop and equipment.</summary>

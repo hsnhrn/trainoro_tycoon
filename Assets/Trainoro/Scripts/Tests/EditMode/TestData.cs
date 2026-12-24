@@ -85,7 +85,11 @@ namespace Trainoro.Tests
             CourtBarrier = RoomItem("room.barrier", 120, new Vector2Int(1, 1), RoomRole.CourtBarrier, 0);
             Scorer = RoomItem("room.scorer", 400, new Vector2Int(1, 1), RoomRole.ScorerTable, 0);
             Trophies = RoomItem("room.trophies", 600, new Vector2Int(2, 1), RoomRole.TrophyCabinet, 0);
-            Hall.rooms.furniture = new List<EquipmentDefinition> { Locker, ChangingBench, Desk, WaitingChairs, Plant,
+            // STAFF-003: staff chair, office tables (1.4 × 1.25 m with their chair).
+            StaffChair = RoomItem("room.staffchair", 120, new Vector2Int(1, 1), RoomRole.StaffChair, 1);
+            ScreenTable = RoomItem(RoomSettings.ScreenTableId, 650, new Vector2Int(3, 3), RoomRole.WorkDesk, 1);
+            PaperTable = RoomItem("room.worktable.paper", 450, new Vector2Int(3, 3), RoomRole.WorkDesk, 1);
+            Hall.rooms.furniture = new List<EquipmentDefinition> { StaffChair, ScreenTable, PaperTable, Locker, ChangingBench, Desk, WaitingChairs, Plant,
                                                                     CafeCounter, CafeTable, GymBike, TreatmentBed, OfficeDesk, Shelf, Shower,
                                                                     Vending, Sofa, Tv, Computer, InfoScreen, ProShop, Cooler, Scoreboard, Umpire,
                                                                     CompTable, Stand, CourtBarrier, Scorer, Trophies };
@@ -110,6 +114,9 @@ namespace Trainoro.Tests
         public EquipmentDefinition Sofa { get; }
         public EquipmentDefinition Tv { get; }
         public EquipmentDefinition Computer { get; }
+        public EquipmentDefinition StaffChair { get; }
+        public EquipmentDefinition ScreenTable { get; }
+        public EquipmentDefinition PaperTable { get; }
         public EquipmentDefinition InfoScreen { get; }
         public EquipmentDefinition ProShop { get; }
         public EquipmentDefinition Cooler { get; }

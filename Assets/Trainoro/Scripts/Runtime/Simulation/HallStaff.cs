@@ -82,6 +82,11 @@ namespace Trainoro.Simulation
         [Tooltip("The physio room's league-match bonus × (1 + this per star)…")]
         public float physioMatchPerStar = 0.15f;
         public float physioMatchMax = 0.75f;
+        [Tooltip("STAFF-003: every staff effect of a hall × (1 + this) while the hall has a working staff room.")]
+        public float staffRoomBoost = 0.10f;
+
+        /// <summary>STAFF-003: the multiplier on a hall's staff effects (with / without a working staff room).</summary>
+        public float RoomBoost(bool staffRoom) => staffRoom ? 1f + Mathf.Max(0f, staffRoomBoost) : 1f;
 
         public StaffJobSettings Job(StaffJob j) =>
             j == StaffJob.Reception ? reception : j == StaffJob.Cleaner ? cleaner : j == StaffJob.Cafe ? cafe : physio;

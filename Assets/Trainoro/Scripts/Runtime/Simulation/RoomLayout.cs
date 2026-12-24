@@ -201,13 +201,13 @@ namespace Trainoro.Simulation
         public int Units(RoomRole role)
         {
             int n = 0;
-            foreach (var i in Furniture.Items) if (i.Definition.roomRole == role) n += Math.Max(1, i.Definition.roomUnits);
+            foreach (var i in Furniture.Items) if (RoomSettings.CountsAs(i.Definition, role)) n += Math.Max(1, i.Definition.roomUnits); // STAFF-003: office tables
             return n;
         }
 
         public bool Has(RoomRole role)
         {
-            foreach (var i in Furniture.Items) if (i.Definition.roomRole == role) return true;
+            foreach (var i in Furniture.Items) if (RoomSettings.CountsAs(i.Definition, role)) return true;
             return false;
         }
 
@@ -504,7 +504,7 @@ namespace Trainoro.Simulation
             foreach (var r in _rooms)
             {
                 if (!r.HasPurpose || !RoomSettings.ItemWorksIn(role, r.Purpose) || !Status(r).Works) continue;
-                foreach (var i in r.Furniture.Items) if (i.Definition.roomRole == role && !i.Broken) n++; // MAINT-002
+                foreach (var i in r.Furniture.Items) if (RoomSettings.CountsAs(i.Definition, role) && !i.Broken) n++; // MAINT-002; STAFF-003 screen table
             }
             return n;
         }
@@ -1474,6 +1474,8 @@ namespace Trainoro.Simulation
                 if (i.Definition.isTable || i.Definition.waitingPlaces > 0) continue; // BUILD-010: tables train, seats seat, anywhere
                 if (!RoomSettings.ItemWorks(role, out var purposes, out bool hallFloor)) continue;
                 if (!r.HasPurpose || RoomSettings.ItemWorksIn(role, r.Purpose)) continue; // unnamed: the plate problem says it
+                // STAFF-003: the staff room's sofa / TV are for the staff; staff use a computer in their own rooms.
+                if (r.Purpose == RoomType.StaffRoom || (role == RoomRole.Computer && RoomSettings.StaffOnlySeat(r.Purpose))) continue;
                 if (seen == null) seen = new List<RoomRole>();
                 if (seen.Contains(role)) continue;
                 seen.Add(role);
@@ -1571,6 +1573,8 @@ namespace Trainoro.Simulation
                 case RoomRole.TeamBench: return withArticle ? "a team bench" : "Team bench";
                 case RoomRole.WinnersPodium: return withArticle ? "a winners' podium" : "Winners' podium";
                 case RoomRole.CompetitionTable: return withArticle ? "a competition table" : "Competition table";
+                case RoomRole.StaffChair: return withArticle ? "a staff chair" : "Staff chair";
+                case RoomRole.WorkDesk: return withArticle ? "an office table" : "Office table";
                 default: return role.ToString();
             }
         }

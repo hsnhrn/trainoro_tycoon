@@ -17,7 +17,9 @@ namespace Trainoro
                            VendingMachine = 17, LoungeSeat = 18, TvScreen = 19, Computer = 20, InfoScreen = 21, ProShop = 22,
                            WaterCooler = 23, Scoreboard = 24, UmpireChair = 25,
                            // ROOM-001 step 6: tournament hall furniture (ART-012)
-                           SpectatorStand = 26, CourtBarrier = 27, ScorerTable = 28, TeamBench = 29, WinnersPodium = 30, CompetitionTable = 31 }
+                           SpectatorStand = 26, CourtBarrier = 27, ScorerTable = 28, TeamBench = 29, WinnersPodium = 30, CompetitionTable = 31,
+                           // STAFF-003: a chair staff sit on in their rooms (anyone elsewhere); an office table with equipment
+                           StaffChair = 32, WorkDesk = 33 }
 
     /// <summary>BUILD-004: the slot a court add-on takes on a table (one of each per table).</summary>
     public enum AddonSlot { None = 0, Robot = 1, Basket = 2 }

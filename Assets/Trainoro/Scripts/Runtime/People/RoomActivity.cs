@@ -24,7 +24,7 @@ namespace Trainoro
     }
 
     /// <summary>ANIM-003 / ART-014: what a person holds while using a room item.</summary>
-    public enum HeldProp { None, Cup, Dumbbells, Mop, ServeCup }
+    public enum HeldProp { None, Cup, Dumbbells, Mop, ServeCup, Newspaper }
 
     /// <summary>
     /// ANIM-003: on a room visit marker (Annex/RoomSpots): the person's exact place and facing for the activity clip
@@ -94,6 +94,9 @@ namespace Trainoro
         /// <summary>The customer takes the cup: it is gone from here to the end of the loop (a new one is made each loop).</summary>
         public const float ServeTaken = 0.9f;
 
+        /// <summary>STAFF-003 (ART-024): the office tables' chair and the staff chair's seat, in the model's space.</summary>
+        public static readonly Vector3 DeskChair = new Vector3(0f, 0f, 1.0f), StaffChairSeat = new Vector3(0f, 0f, 0.265f);
+
         public static bool For(string itemId, out Use u)
         {
             u = default;
@@ -105,6 +108,11 @@ namespace Trainoro
                 case "room.weightbench": u = new Use { pos = new Vector3(0f, 0f, 0.763f), state = CharacterKit.GymBench, cycle = Sfx.GymWeight, cycleAt = 0.5f }; return true;
                 case "room.dumbbells": u = new Use { pos = new Vector3(0f, 0f, 0.97f), yaw = -180f, state = CharacterKit.GymDumbbell, prop = HeldProp.Dumbbells, cycle = Sfx.GymWeight, cycleAt = 0.95f }; return true;
                 case "room.computer": u = new Use { pos = new Vector3(0f, 0f, 0.95f), yaw = -180f, state = CharacterKit.DeskType }; return true;
+                // STAFF-003 office tables: on their chair (1.0 m in front of the back edge), facing the table.
+                case "room.worktable.screen": u = new Use { pos = new Vector3(0f, 0f, 1.0f), yaw = -180f, state = CharacterKit.DeskType }; return true;
+                case "room.worktable.paper": u = new Use { pos = new Vector3(0f, 0f, 1.0f), yaw = -180f, state = CharacterKit.StaffDesk }; return true;
+                // STAFF-003 staff chair: on the seat (0.265 m in front of the back), reading the paper.
+                case "room.staffchair": u = new Use { pos = new Vector3(0f, 0f, 0.265f), state = CharacterKit.StaffSitRead, prop = HeldProp.Newspaper }; return true;
                 case "room.physiobed": u = new Use { pos = new Vector3(0.05f, 0f, 0.35f), yaw = -90f, state = CharacterKit.PhysioLie }; return true;
             }
             return false;

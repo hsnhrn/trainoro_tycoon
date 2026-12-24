@@ -785,6 +785,12 @@ namespace Trainoro
                     var b = f.EvaluateHappiness();
                     return $"{room.Units(RoomRole.Shower)} showers here · all: {b.showers} · {b.showersNeeded} wanted at the busiest time → members +{b.showerBonus:0.#} happiness";
                 }
+                case RoomType.StaffRoom: // STAFF-003
+                {
+                    int staff = 0;
+                    foreach (var m in _sim.Club.Staff.All) if (m.HallId == f.Id) staff++;
+                    return $"{room.Units(RoomRole.StaffChair)} rest places · {staff} hall staff take their breaks here: they work {_sim.Club.StaffSettings.staffRoomBoost * 100f:0} % better";
+                }
                 // ROOM-001 step 6
                 case RoomType.TournamentHall:
                 {

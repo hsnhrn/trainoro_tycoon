@@ -119,6 +119,42 @@ MonoBehaviour:
     interruptionPenaltyMax: 15
     interruptionDecayPerDay: 0.2
     managerCoachSeconds: 10
+    membership:
+      casualFee: 0.7
+      regularFee: 1
+      competitiveFee: 1.5
+      casualJoinShare: 0.45
+      regularJoinShare: 0.4
+      competitiveJoinShare: 0.15
+      casualPrice: 0.5
+      casualComfort: 0.5
+      casualRelaxed: 0.4
+      casualCoaching: 0.5
+      competitivePrice: -0.5
+      competitiveComfort: -0.5
+      competitiveStrict: 0.5
+      competitiveCoaching: 1
+      competitiveNoCoach: 8
+      casualPriceChurn: 1.5
+      competitivePriceChurn: 0.5
+      upgradeHappiness: 70
+      casualUpgradeRate: 0.02
+      regularUpgradeRate: 0.01
+    rating:
+      enabled: 1
+      baseShare: 0.2
+      excessLeaveRate: 0.1
+      space: 15
+      separators: 10
+      comfort: 10
+      condition: 10
+      coaches: 15
+      cleaners: 10
+      lounge: 5
+      changing: 10
+      showers: 5
+      cafe: 5
+      reception: 5
   maintenance:
     tableWearAtFullUse: 1
     idleWearShare: 0.25
@@ -355,6 +391,25 @@ MonoBehaviour:
       shell: 0
       requiredRole: 16
       capacityRole: 16
+    - type: 11
+      displayName: Staff room
+      description: "Needs a staff chair. The hall staff take their breaks here: reception,
+        caf\xE9, physio and cleaners all work 10 % better. A sofa, TV or water cooler
+        make it nicer."
+      minSide: 3
+      minArea: 9
+      maxCount: 1
+      minHallLevel: 1
+      basePrice: 500
+      pricePerM2: 40
+      upkeepPerM2: 0.2
+      m2PerBuildDay: 25
+      m2PerUnit: 0
+      unitName: rest places
+      height: 3.2
+      shell: 0
+      requiredRole: 32
+      capacityRole: 32
     refund: 0.5
     moveCost: 0.25
     changingPeakShare: 0.25
@@ -433,6 +488,9 @@ MonoBehaviour:
     - {fileID: 11400000, guid: 6b2e1fa626870a18ba5dcc130bc92319, type: 2}
     - {fileID: 11400000, guid: 3fecf46c7f6704048a6ecdcecdc49acb, type: 2}
     - {fileID: 11400000, guid: a58388f617cdf5e559dc5abd6cfd6f54, type: 2}
+    - {fileID: 11400000, guid: 46ea7bfbbbdd80ee088e46626ec06eb7, type: 2}
+    - {fileID: 11400000, guid: 8d26dcf8503bc73d4a29ad8647edda13, type: 2}
+    - {fileID: 11400000, guid: d7d90b93fea453e24b862e2f0adaaec0, type: 2}
     - {fileID: 11400000, guid: ab80d95b92fa235bf98af88c2fac825e, type: 2}
     - {fileID: 11400000, guid: 138b9e9792a260948b12c8458ba9344e, type: 2}
     - {fileID: 11400000, guid: a68d6d85bf2d9d13d82c4ecd8d6e1b68, type: 2}

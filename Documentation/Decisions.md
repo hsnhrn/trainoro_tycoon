@@ -823,6 +823,15 @@ _2026-11-30_ · **Context:** the capsule people (DR-014) are replaced by the MPF
 - Tuning in `HappinessSettings.rating` (`ClubRatingSettings`, `enabled` off in the older tests' hall).
 - Effect on the user's save (measured in Play Mode on a copy): the main hall rates 40 % (no cleaners, no benches / ball baskets, coaches for part of 96), so it draws 50 of 96 and its 94 members drift down (94 → 74 in 5 days).
 
+## DR-075
+**Staff room, staff-only seats and staff idle work (STAFF-003)** · 2026-12-24 · user request + Claude
+- **User:** staff do other work when nobody needs them, say what furniture they need, rest in a staff room; staff chairs placeable anywhere (staff only in staff rooms, anyone elsewhere); office tables with equipment.
+- **Staff room:** new name plate (min 3 × 3 m, one per hall, needs a staff chair; rest places = staff chairs). While one works, all hall staff effects (reception visitors / joins, café, cleaning, physio match + gain bonus) ×1.1 (`StaffSettings.staffRoomBoost`); staff take one 40–60 s break every 4–6 game minutes there, one per job, cut short when customers come and nobody else covers.
+- **Staff-only seats:** staff chair, computer and office tables are for staff in Reception, Café, Physio, Office and Staff room (`RoomSettings.StaffOnlySeat`); elsewhere a staff chair is a lounge seat for anyone, and on the hall floor a waiting seat.
+- **Office tables:** both count as an office desk (an office works with one); the screen table also counts as a computer. Anywhere else they're decoration (no "does nothing" note).
+- **Idle work:** busy = patient on the bed / café seat taken / visitor waiting in the reception; otherwise every 20–40 s a weighted pick: tidy the work place (physio bed, reception desk), desk work, read on a staff chair, or stand by.
+- **Wishes:** ordered no room → no standing space → staff chair → office table → staff room; hints only, no effect.
+
 ## DR-074
 **Doors between plots count as room doors (KI-121)** · 2026-12-24 · user request + Claude
 - **User:** a door from a room on one plot into a room on the plot next door should be a real door.

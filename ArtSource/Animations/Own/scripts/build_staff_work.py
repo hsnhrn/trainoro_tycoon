@@ -23,21 +23,24 @@ from build_mop_kit import MOP_GRIP, MOP_TILT
 
 REVIEW = coach.OUT/"review/CHAR-008"
 CHECKS = REVIEW/"checks.json"
-KEYS = ("Mop", "DeskWork", "CafeServe", "PhysioTreat")
-JOBS = dict(zip(KEYS,("Cleaner","Reception","Cafe","Physio")))
-DURATION = dict(zip(KEYS,(2.4,4.,4.,4.)))
+# STAFF-003 / ANIM-009: TidyBed (smoothing a treatment bed, 0.62 m) and TidyDesk (wiping a 0.75 m desk / café table).
+KEYS = ("Mop", "DeskWork", "CafeServe", "PhysioTreat", "TidyBed", "TidyDesk")
+JOBS = dict(zip(KEYS,("Cleaner","Reception","Cafe","Physio","Physio","Cafe")))
+DURATION = dict(zip(KEYS,(2.4,4.,4.,4.,4.,4.)))
 LISTEN = "TT_Player_Listen"
 LEFT_GRIP = .096
 MOP_SWEEP_DEPTH = .788
 MOP_SHAFT_TILT = math.radians(30.2)
-KNEE_LIMIT = dict(Mop=35, DeskWork=25, CafeServe=25, PhysioTreat=25)
-PELVIS_LIMIT = dict(Mop=.88, DeskWork=.93, CafeServe=.93, PhysioTreat=.93)
-SPINE_LIMIT = dict(Mop=25, DeskWork=30, CafeServe=30, PhysioTreat=45)
+KNEE_LIMIT = dict(Mop=35, DeskWork=25, CafeServe=25, PhysioTreat=25, TidyBed=25, TidyDesk=25)
+PELVIS_LIMIT = dict(Mop=.88, DeskWork=.93, CafeServe=.93, PhysioTreat=.93, TidyBed=.93, TidyDesk=.93)
+SPINE_LIMIT = dict(Mop=25, DeskWork=30, CafeServe=30, PhysioTreat=45, TidyBed=45, TidyDesk=35)
 CUP_PALM_DELTA = Vector((-.039,0,.053))
 FURNITURE = {
     "DeskWork": ("Annex/export/ReceptionDesk.fbx","Wood",.75, (0,-.63,0), .190),
     "CafeServe": ("RoomFurniture/export/CafeCounter.fbx","White",1.05, (0,-.33,0), .185),
     "PhysioTreat": ("RoomFurniture/export/TreatmentBed.fbx","LoungeFabric",.62, (-.19,-.25,0), .165),
+    "TidyBed": ("RoomFurniture/export/TreatmentBed.fbx","LoungeFabric",.62, (-.19,-.25,0), .165),
+    "TidyDesk": ("Annex/export/ReceptionDesk.fbx","Wood",.75, (0,-.63,0), .190),
 }
 SHOTS = {
     "Mop": ((0,"centre"),(.28,"right"),(.60,"right edge"),(.92,"return"),
@@ -48,6 +51,10 @@ SHOTS = {
                   (2.24,"carry"),(2.68,"set down"),(3.00,"release"),(4.0,"seam")),
     "PhysioTreat": ((0,"idle"),(.76,"reach"),(1.08,"press"),(1.44,"knead"),
                     (1.96,"far press"),(2.48,"return"),(3.00,"release"),(4.0,"seam")),
+    "TidyBed": ((0,"idle"),(.80,"reach"),(1.30,"smooth left"),(1.95,"smooth right"),
+                (2.60,"smooth left"),(3.20,"release"),(4.0,"seam")),
+    "TidyDesk": ((0,"idle"),(.80,"reach"),(1.30,"wipe left"),(1.95,"wipe right"),
+                 (2.60,"wipe left"),(3.20,"release"),(4.0,"seam")),
 }
 
 
@@ -150,6 +157,11 @@ def work_points(key,t,top,depth):
             "l":local(-.113+.087*s,top+.011+.007*knead,.35+.045*s+depth),
             "r":local(.113+.087*s,top+.011-.007*knead,.40+.045*s+depth),
         }
+    if key.startswith("Tidy"):
+        # Right palm sweeps side to side (1.3 s a stroke pair), the left rests flat beside it.
+        s = math.sin((t-.95)*2*math.pi/1.3)
+        return {"r":local(.11+.12*s,top+.011,.38+.03*math.cos((t-.95)*4*math.pi/1.3)+depth),
+                "l":local(-.20,top+.011,.33+depth)}
     x = .055 + .125*math.sin((t-.64)*math.pi*3)
     return {"r":local(x,top+.011,.40+depth)}
 
@@ -324,6 +336,15 @@ class Motion:
                         pinky=(32,62,86),thumb=(18,34,48))
             self.hand("r",target,self.palm_down("r").slerp(hold,transition),w,
                       curl=grip,curl_weight=grasp,lift=.13*envelope(t,.15,.36,.48,.65)+.10*envelope(t,2.72,2.88,3.16,3.62))
+        elif key.startswith("Tidy"):
+            a = envelope(t,.15,.90,3.05,3.85)
+            bed = key=="TidyBed"
+            sway = math.sin((t-.95)*2*math.pi/1.3)*a
+            self.turn_body((38.5 if bed else 22)*a,(.010*sway,(.093 if bed else .03)*a),-10*a,yaw=3*sway,knee=16-2.5*a)
+            for side,target in points.items():
+                self.shoulder_reach(side,(.093 if bed else .04)*a,.027*a)
+                self.hand(side,target,self.palm_down(side, .12 if side=="l" else -.12),a,
+                          lift=.065*math.sin(math.pi*a),curl=coach.OPEN)
         else:
             a = envelope(t,.15,.90,3.05,3.85)
             lean = .012*math.sin((t-.95)*2*math.pi/1.94)*a
@@ -445,6 +466,9 @@ def verify(furniture,listen,before):
                 if key=="PhysioTreat" and .90<=t<=3.05:
                     for side,target in work_points(key,t,top,depth).items():
                         record("treatment palm "+side,Vector((target.x,target.y,top)),hands[side])
+                if key.startswith("Tidy") and .90<=t<=3.05:
+                    for side,target in work_points(key,t,top,depth).items():
+                        record("tidy palm "+side,Vector((target.x,target.y,top)),hands[side])
                 if key=="CafeServe" and .65<=t<=1.34:
                     target=work_points(key,t,top,depth)["r"]
                     record("wipe palm",Vector((target.x,target.y,top)),hands["r"])
@@ -556,8 +580,11 @@ def render_all(furniture,listen,keys):
         if key=="CafeServe":
             views["front"] = ((-2.0,-4.8,2.62),(-.10,-.50,.86),2.38)
             views["side"] = ((-4.9,-.05,2.22),(0,-.40,.86),2.24)
-        if key=="PhysioTreat":
+        if key in ("PhysioTreat","TidyBed"):
             views["front"] = ((2.42,-4.8,2.52),(-.17,-.41,.76),2.33)
+        if key=="TidyDesk":
+            views["front"] = ((-1.9,-4.4,3.8),(.04,-.40,.73),2.58)
+            views["side"] = ((-4.8,-.14,2.1),(.04,-.27,.79),2.25)
 
         views[job_name] = views["side"] if key=="DeskWork" else views["front"]
 

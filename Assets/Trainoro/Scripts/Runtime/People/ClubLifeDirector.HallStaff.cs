@@ -38,7 +38,23 @@ namespace Trainoro
             public GameObject bucket;
             /// <summary>KI-122: playing the work loop (a physio only treats while a patient lies on the bed).</summary>
             public bool working;
+            /// <summary>STAFF-003: the staff chair / office table they are using between customers (null: none).</summary>
+            public StaffIdleSpot idle;
+            public float nextIdle, nextBreak, nextWish;
+            public bool onBreak;
         }
+
+        /// <summary>STAFF-003: a staff chair ("Seat") or office table / computer ("Desk") in a room, for the staff only.</summary>
+        sealed class StaffIdleSpot
+        {
+            public string kind;
+            public RoomType purpose;
+            public Vector3 approach;
+            public Person.Activity activity;
+            public HallStaffFigure taken;
+        }
+
+        readonly List<StaffIdleSpot> _staffIdle = new List<StaffIdleSpot>();
 
         readonly List<StaffWorkSpot> _staffSpots = new List<StaffWorkSpot>();
         readonly List<HallStaffFigure> _hallStaffShown = new List<HallStaffFigure>();
@@ -46,12 +62,13 @@ namespace Trainoro
         float _nextStaffPlan;
         GameObject _bucketPrefab;
 
-        static bool IsStaffMarker(string name) => name.StartsWith("StaffWork_");
+        static bool IsStaffMarker(string name) => name.StartsWith("StaffWork_") || name.StartsWith("StaffIdle_");
 
         /// <summary>The room markers are being rebuilt: the staff go back to their (new) places.</summary>
         void ClearStaffSpots()
         {
             _staffSpots.Clear();
+            _staffIdle.Clear();
             _staffSpotsVersion++;
         }
 
@@ -61,6 +78,16 @@ namespace Trainoro
             var act = t.GetComponent<ActivitySpot>();
             if (act == null) return;
             var parts = t.name.Split('_');
+            if (parts[0] == "StaffIdle") // STAFF-003: "StaffIdle_<Seat|Desk>_<RoomType>_n"
+            {
+                if (parts.Length < 3 || !System.Enum.TryParse(parts[2], out RoomType purpose) || !FirstReachableApproach(t, out var near)) return;
+                _staffIdle.Add(new StaffIdleSpot
+                {
+                    kind = parts[1], purpose = purpose, approach = near,
+                    activity = new Person.Activity { state = act.state, pos = root.TransformPoint(act.rootPos), rot = root.rotation * act.rootRot, prop = act.prop },
+                });
+                return;
+            }
             if (parts.Length < 2 || !System.Enum.TryParse(parts[1], out StaffJob job)) return;
             var lp = t.localPosition;
             _staffSpots.Add(new StaffWorkSpot
@@ -77,6 +104,7 @@ namespace Trainoro
             foreach (var h in _hallStaffShown) RemoveStaffFigure(h);
             _hallStaffShown.Clear();
             foreach (var s in _staffSpots) s.taken = null;
+            foreach (var s in _staffIdle) s.taken = null;
         }
 
         void UpdateHallStaff()
@@ -119,13 +147,142 @@ namespace Trainoro
                 {
                     h.version = _staffSpotsVersion;
                     if (h.spot != null) { h.spot = null; h.person.CancelErrand(); }
+                    h.idle = null; h.onBreak = false;
                 }
-                if (h.job == StaffJob.Cleaner) Clean(h);
-                else Attend(h);
-                if (h.job == StaffJob.Physio && h.spot != null && h.person.Current != Person.State.Walking
-                    && PatientOn(h.spot) != h.working)
-                    AtSpot(h, h.spot, !h.working); // a patient lay down / got up: treat / wait beside the bed
+                Wish(h);
+                if (h.job == StaffJob.Cleaner)
+                {
+                    if (!h.onBreak && !Break(h)) Clean(h);
+                    continue;
+                }
+                if (h.onBreak)
+                {
+                    // STAFF-003: customers came and nobody else of the job is at work: back from the break.
+                    if (h.spot != null && Busy(h.job, h.spot) && !Covered(h)) AtSpot(h, h.spot, true);
+                    continue;
+                }
+                Attend(h);
+                if (h.spot == null || h.person.Current == Person.State.Walking) continue;
+                if (Busy(h.job, h.spot))
+                {
+                    if (!h.working) AtSpot(h, h.spot, true); // KI-122 / STAFF-003: a patient / guest / visitor: to work
+                    continue;
+                }
+                if (Break(h)) continue;
+                if (h.working || Time.time >= h.nextIdle) IdleTask(h); // nobody to serve: something else to do
             }
+        }
+
+        /// <summary>STAFF-003: someone to serve: a patient on the bed, a café guest, a visitor waiting in the reception.</summary>
+        bool Busy(StaffJob job, StaffWorkSpot spot)
+        {
+            switch (job)
+            {
+                case StaffJob.Physio: return PatientOn(spot);
+                case StaffJob.Cafe:
+                    foreach (var v in _visitSpots) if (v.kind == "Cafe" && v.taken != null) return true;
+                    return false;
+                case StaffJob.Reception:
+                    foreach (var v in _foyerSpots) if (v.taken != null) return true;
+                    return false;
+                default: return false;
+            }
+        }
+
+        /// <summary>Another of the same job is at their work place (not on a break).</summary>
+        bool Covered(HallStaffFigure h)
+        {
+            foreach (var o in _hallStaffShown) if (o != h && o.job == h.job && o.spot != null && !o.onBreak) return true;
+            return false;
+        }
+
+        /// <summary>STAFF-003: the tidy loop at their own work place (the bed, the desk); 0 = none (the café counter: its
+        /// serving loop already wipes it).</summary>
+        static int TidyState(StaffJob job) =>
+            job == StaffJob.Physio ? CharacterKit.StaffTidyBed : job == StaffJob.Reception ? CharacterKit.StaffTidyDesk : 0;
+
+        /// <summary>
+        /// STAFF-003: nobody to serve. Tidy the bed / desk, work at an office table or computer in the room, sit and read the
+        /// paper on a staff chair, or wait by the work place; a new choice every 20–40 s.
+        /// </summary>
+        void IdleTask(HallStaffFigure h)
+        {
+            h.nextIdle = Time.time + Random.Range(20f, 40f);
+            var room = StaffSettings.RoomFor(h.job);
+            StaffIdleSpot seat = null, desk = null;
+            if (room.HasValue)
+                foreach (var s in _staffIdle)
+                {
+                    if (s.taken != null || s.purpose != room.Value) continue;
+                    if (s.kind == "Seat" && seat == null) seat = s;
+                    else if (s.kind == "Desk" && desk == null) desk = s;
+                }
+            int tidy = TidyState(h.job);
+            float wTidy = tidy != 0 ? 3f : 0f, wDesk = desk != null ? 3f : 0f, wSeat = seat != null ? 3f : 0f, wStand = 1f;
+            float r = Random.value * (wTidy + wDesk + wSeat + wStand);
+            if ((r -= wTidy) < 0f)
+                DoAt(h, h.spot.approach, new Person.Activity { state = tidy, pos = h.spot.activity.pos, rot = h.spot.activity.rot }, null, float.PositiveInfinity);
+            else if ((r -= wDesk) < 0f) DoAt(h, desk.approach, desk.activity, desk, float.PositiveInfinity);
+            else if ((r -= wSeat) < 0f) DoAt(h, seat.approach, seat.activity, seat, float.PositiveInfinity);
+            else AtSpot(h, h.spot, false);
+        }
+
+        /// <summary>STAFF-003: walk to <paramref name="approach"/> and do <paramref name="act"/> there, keeping their work place.</summary>
+        void DoAt(HallStaffFigure h, Vector3 approach, Person.Activity act, StaffIdleSpot idle, float seconds, System.Action done = null)
+        {
+            var keep = h.spot;
+            h.person.CancelErrand(); // frees what they were using (an AtSpot errand also drops the work place: kept below)
+            h.spot = keep;
+            if (keep != null) keep.taken = h;
+            if (idle != null) idle.taken = h;
+            h.idle = idle;
+            h.working = false;
+            var fig = h;
+            h.person.PlanErrand(new Person.Errand
+            {
+                approach = approach, spot = approach, facing = act.rot * Vector3.forward, changing = false,
+                seconds = seconds, activity = act,
+                release = () =>
+                {
+                    if (idle != null && idle.taken == fig) idle.taken = null;
+                    if (fig.idle == idle) fig.idle = null;
+                    done?.Invoke();
+                },
+            });
+            h.person.WalkTo(approach, null);
+        }
+
+        /// <summary>
+        /// STAFF-003: with a working staff room in the hall, every 4–6 minutes one of each job who has nobody to serve sits
+        /// down there for 40–60 s (its effect, +10 % staff work, is in the simulation).
+        /// </summary>
+        bool Break(HallStaffFigure h)
+        {
+            if (h.nextBreak <= 0f) h.nextBreak = Time.time + Random.Range(240f, 360f);
+            if (Time.time < h.nextBreak || h.person.Current == Person.State.Walking) return false;
+            foreach (var o in _hallStaffShown) if (o != h && o.job == h.job && o.onBreak) return false;
+            StaffIdleSpot seat = null;
+            foreach (var s in _staffIdle) if (s.kind == "Seat" && s.purpose == RoomType.StaffRoom && s.taken == null) { seat = s; break; }
+            if (seat == null) { h.nextBreak = Time.time + 30f; return false; }
+            h.nextBreak = Time.time + Random.Range(240f, 360f);
+            var fig = h;
+            var keep = h.spot;
+            DoAt(h, seat.approach, seat.activity, seat, Random.Range(40f, 60f), () => { fig.onBreak = false; fig.nextIdle = 0f; });
+            h.onBreak = true;
+            // A cleaner keeps no work place; the others keep theirs for when they come back.
+            if (keep == null) h.spot = null;
+            return true;
+        }
+
+        /// <summary>STAFF-003: now and then an idle staff member says what their room is missing.</summary>
+        void Wish(HallStaffFigure h)
+        {
+            if (h.nextWish <= 0f) { h.nextWish = Time.time + Random.Range(120f, 300f); return; }
+            if (Time.time < h.nextWish || h.working || h.person.Current == Person.State.Walking) return;
+            h.nextWish = Time.time + Random.Range(300f, 600f);
+            var f = _hall != null ? _hall.State : null;
+            var wish = f != null ? StaffWishes.First(f, h.job) : null;
+            if (wish != null) Say(h.person, wish, 5f);
         }
 
         bool Shown(int id)
@@ -169,7 +326,7 @@ namespace Trainoro
                 Stroll(h); // no working room of theirs (or every place is taken)
                 return;
             }
-            AtSpot(h, free, h.job != StaffJob.Physio || PatientOn(free));
+            AtSpot(h, free, Busy(h.job, free));
         }
 
         /// <summary>To their work place and work there (<paramref name="work"/>), or just stand by it (a physio with nobody on the bed).</summary>
@@ -280,8 +437,12 @@ namespace Trainoro
                         : rules.CleanCover(stars, visits);
             int count = m.Job == StaffJob.Reception ? f.LastDayVisitors : m.Job == StaffJob.Cafe ? f.LastDayCafeGuests : visits;
             var room = StaffSettings.RoomFor(m.Job);
-            return HallStaffLine(m.Name, rules.Job(m.Job).title, m.Job, h.spot != null || m.Job == StaffJob.Cleaner,
-                                 room.HasValue ? StaffSettings.RoomName(room.Value) : null, value, count);
+            var line = HallStaffLine(m.Name, rules.Job(m.Job).title, m.Job, h.spot != null || m.Job == StaffJob.Cleaner,
+                                     room.HasValue ? StaffSettings.RoomName(room.Value) : null, value, count);
+            // STAFF-003: what they'd like (their room's own problem is already the line above).
+            var wish = StaffWishes.First(f, m.Job);
+            if (wish != null && !wish.StartsWith("I've")) line += $" \"{wish}\"";
+            return line;
         }
 
         /// <summary>

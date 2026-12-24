@@ -401,6 +401,97 @@ def umpire(b):
     b.block(METAL,0,.767,1.341,.594,.018,.024,.003)
 
 
+# STAFF-003 / ART-024: the staff chair, two office tables with their equipment, and the newspaper staff read.
+def office_chair(b, d):
+    """Swivel chair facing the back (the table) with its seat centre at depth d, seat top 0.45 m."""
+    b.cushion(RUBBER,0,d,.45,.448,.420,.071,.066,mark='chair_seat')
+    b.bar(METAL,(0,d,.080),(0,d,.405),.037)
+    for i in range(5):
+        a=math.tau*i/5
+        x,dd=.213*math.sin(a),d-.213*math.cos(a)
+        b.bar(METAL,(x*.09,d+(dd-d)*.09,.104),(x,dd,.054),.019)
+        b.block(RUBBER,x,dd,.028,.040,.036,.056,.005)
+    for x in (-.139,.139):
+        b.bar(METAL,(x,d+.144,.405),(x,d+.212,.709),.019)
+    b.block(RUBBER,0,d+.217,.681,.438,.066,.302,.026)
+    b.landmarks['chair_facing_blender_xyz']=[0,1,0]
+
+
+def staff_chair(b):
+    # Four steel legs, a padded seat and back: the backrest is at the back (depth 0), the sitter faces the front.
+    for x in (-.19,.19):
+        for d in (.06,.44):
+            b.bar(METAL,(x,d,0),(x,d,.405),.013)
+        b.bar(METAL,(x*.9,.03,.40),(x*.9,.012,.86),.012) # inside the backrest's width, clear of its rounded sides
+    for d in (.06,.44):
+        b.bar(METAL,(-.19,d,.12),(.19,d,.12),.009)
+    b.block(METAL,0,.25,.385,.40,.40,.018,.004)
+    b.cushion(FABRIC,0,.265,.465,.44,.42,.055,.03,mark='seat')
+    b.cushion(FABRIC,0,.032,.84,.42,.045,.30,.018)
+
+
+def table_frame(b):
+    b.cushion(WOOD,0,.35,.75,1.4,.7,.04,.022,mark='desktop')
+    for x in (-.66,.66):
+        for d in (.05,.65):
+            b.block(METAL,x,d,.355,.05,.05,.71,.004)
+        b.block(METAL,x,.35,.08,.045,.62,.035)
+    b.block(METAL,0,.07,.62,1.27,.025,.18)
+
+
+def office_table_screen(b):
+    table_frame(b)
+    # Monitor on a stand, keyboard with keys, mouse.
+    b.block(RUBBER,-.12,.16,.757,.24,.16,.014,.006)
+    b.block(METAL,-.12,.13,.86,.045,.035,.21,.005)
+    b.block(RUBBER,-.12,.155,1.01,.56,.05,.33,.010)
+    b.block(SCREEN,-.12,.181,1.012,.525,.010,.292,.004,mark='screen')
+    b.block(RUBBER,-.12,.46,.762,.40,.14,.024,.007)
+    for row in range(4):
+        for i in range(13):
+            b.block(METAL,-.297+i*.0295,.414+row*.028,.776,.022,.020,.008)
+    b.cushion(RUBBER,.17,.47,.784,.06,.10,.034,.028)
+    # Folder stand with three coloured folders, a pen cup.
+    b.block(METAL,.47,.2,.758,.30,.24,.016,.004)
+    for x in (.33,.61):
+        b.block(METAL,x,.2,.86,.012,.24,.20,.003)
+    for i,mat in enumerate((RED,BLUE,RED)):
+        b.block(mat,.40+i*.07,.2,.905,.05,.23,.30,.006)
+    b.profile(METAL,.47,.47,[(.75,.035),(.85,.038),(.86,.026),(.87,.012)],10)
+
+
+def office_table_paper(b):
+    table_frame(b)
+    # Open notebook (cover and two page blocks), a pen.
+    b.block(RUBBER,-.18,.45,.756,.44,.30,.010,.003)
+    for x in (-.285,-.075):
+        b.block(WHITE,x,.45,.766,.198,.28,.012,.002)
+    b.bar(BLUE,(-.03,.40,.776),(.04,.52,.776),.005,6)
+    # A stack of files, two lever-arch folders standing, a paper tray, a desk lamp.
+    for i in range(5):
+        b.block(WHITE if i%2 else METAL,.18,.32,.757+i*.016,.24,.31,.014,.002)
+    for i,mat in enumerate((RED,BLUE)):
+        b.block(mat,.40+i*.085,.14,.905,.075,.26,.31,.008)
+        b.block(WHITE,.40+i*.085,.008,.96,.032,.004,.12,.001)
+    b.block(RUBBER,-.45,.17,.775,.30,.24,.05,.006)
+    b.block(WHITE,-.45,.17,.785,.24,.2,.02,.001)
+    b.profile(METAL,.58,.48,[(.75,.065),(.77,.065),(.77,.016),(.79,.014)],10)
+    b.bar(METAL,(.58,.48,.79),(.53,.44,1.07),.011)
+    b.bar(METAL,(.53,.44,1.07),(.42,.45,1.14),.011)
+    b.profile(RUBBER,.40,.45,[(1.04,.075),(1.10,.06),(1.15,.03),(1.16,.012)],12)
+
+
+def newspaper(b):
+    # A broadsheet held open: two pages meeting at the spine (depth 0), opening towards the reader (+depth).
+    for side in (-1,1):
+        # Each page turns about the spine (x 0, depth 0), so the two meet there.
+        tr=Matrix.Translation(xyz((0,.002,0))) @ Matrix.Rotation(side*-.28,4,'Z') @ Matrix.Translation(xyz((side*.143,0,.20)))
+        b.box(WHITE,(0,0,0),(.29,.004,.40),tr)
+        for k,(w,h,z) in enumerate(((.24,.03,.15),(.11,.10,.03),(.24,.012,-.06),(.24,.012,-.10),(.24,.012,-.14))):
+            x0=-.01 if k==1 else 0
+            b.box(RUBBER,(x0,.0027,z),(w,.0012,h),tr)
+
+
 MODELS = {
     'VendingDrinks': (lambda b: vending(b, True),(.90,.80,1.85)),
     'VendingSnacks': (lambda b: vending(b, False),(.90,.80,1.85)),
@@ -416,9 +507,15 @@ MODELS = {
     'WaterCooler': (cooler,(.33,.33,1.4)),
     'Scoreboard': (scoreboard,(1.6,.45,2.2)),
     'UmpireChair': (umpire,(.70,.90,1.7)),
+    'StaffChair': (staff_chair,(.44,.48,.86)),
+    'OfficeTableScreen': (lambda b: (office_table_screen(b), office_chair(b,1.0)),(1.4,1.25,1.18)),
+    'OfficeTablePaper': (lambda b: (office_table_paper(b), office_chair(b,1.0)),(1.4,1.25,1.16)),
+    'Newspaper': (newspaper,(.56,.10,.40)),
 }
+# STAFF-003: office tables carry coloured folders (6 materials).
+MANY_MATERIALS = {'OfficeTableScreen','OfficeTablePaper'}
 WALLS = {'WallTv','InfoScreen'}
-SMALL = WALLS | {'FilingCabinet','WaterCooler'}
+SMALL = WALLS | {'FilingCabinet','WaterCooler','StaffChair','Newspaper'}
 
 
 def materials():
@@ -477,6 +574,11 @@ def positions_ok(name, data):
         return (close(x,-.45) and .42<=z<=.45 and
                 data['flywheel']['centre_x_depth_top'][0]>.75 and
                 all(abs(data[f'footplate_{i}']['centre_x_depth_top'][0]-.5)<.05 for i in (1,2)))
+    if name in MANY_MATERIALS:
+        _,d,z=data['chair_seat']['centre_x_depth_top']
+        return close(d,1.0) and close(z,.45) and close(data['desktop']['centre_x_depth_top'][2],.75)
+    if name=='StaffChair':
+        return abs(data['seat']['centre_x_depth_top'][2]-.465)<.001
     if name=='DumbbellRack':
         return data['standing_position_x_depth_height'][1]>.5
     return True
@@ -493,7 +595,12 @@ def main():
     for folder in ('review','export'):
         (ROOT/folder).mkdir(exist_ok=True)
     report={}
+    only=None
+    if '--only' in sys.argv:
+        only=set(sys.argv[sys.argv.index('--only')+1].split(','))
     for i,(name,(make,goal)) in enumerate(MODELS.items()):
+        if only is not None and name not in only:
+            continue
         builder=Item(name)
         make(builder)
         root=builder.finish()
@@ -510,7 +617,7 @@ def main():
         material_names=sorted({o.data.materials[0].name for o in parts})
         limits_ok=(all(abs(d-g)<=.05001 for d,g in zip(dims,goal)) and
                    abs(hi[1])<.001 and abs(lo[0]+hi[0])<.001 and lo[2]>=0 and
-                   (name in WALLS or close(lo[2],0)) and tris<=budget and len(material_names)<=4)
+                   (name in WALLS or close(lo[2],0)) and tris<=budget and len(material_names)<=(6 if name in MANY_MATERIALS else 4))
         boundary=sum(o['boundary_edges'] for o in result['objects'].values())
         nonmanifold=sum(o['nonmanifold_edges'] for o in result['objects'].values())
         report[name]=dict(dimensions_m=dims,target_dimensions_m=goal,bounds_xyz=[lo,hi],
@@ -530,7 +637,10 @@ def main():
     passed=total<=22000 and all(r['within_limits'] and r['positions_pass'] and r['qa_pass']
                and not r['boundary_edges'] and not r['nonmanifold_edges'] for r in report.values())
     print('TOTAL',total,'PASS',passed,flush=True)
-    if not qa_only:
+    if not qa_only and only is not None:
+        (ROOT/'review/qa_staff003.json').write_text(json.dumps(dict(total_triangles=total,pass_all=passed,models=report),indent=2)+'\n')
+        bpy.ops.wm.save_as_mainfile(filepath=str(ROOT/'review/StaffItems.blend'))
+    elif not qa_only:
         (ROOT/'review/qa.json').write_text(json.dumps(dict(total_triangles=total,pass_all=passed,profile='game',
             uv_check=True,texture_count=0,models=report),indent=2)+'\n')
         bpy.ops.object.select_all(action='DESELECT')

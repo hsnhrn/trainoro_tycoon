@@ -8,7 +8,7 @@ namespace Trainoro.Simulation
     /// ROOM-001/002: what is built on a hall's plot. <see cref="Room"/> and <see cref="Corridor"/> are the shells the player
     /// builds; the others are purposes a room gets on its name plate (Corridor is both). Saved by name; append only.
     /// </summary>
-    public enum RoomType { Corridor = 0, Reception = 1, Changing = 2, Gym = 3, Cafe = 4, Physio = 5, Office = 6, Storage = 7, TournamentHall = 8, Room = 9, Showers = 10 }
+    public enum RoomType { Corridor = 0, Reception = 1, Changing = 2, Gym = 3, Cafe = 4, Physio = 5, Office = 6, Storage = 7, TournamentHall = 8, Room = 9, Showers = 10, StaffRoom = 11 }
 
     /// <summary>ROOM-002: kinds of opening in a room wall.</summary>
     public enum OpeningKind { Door = 0, StreetDoor = 1, Window = 2, HallDoor = 3 }
@@ -249,6 +249,26 @@ namespace Trainoro.Simulation
             }
         }
 
+        /// <summary>STAFF-003: rooms whose staff chairs and office tables are for the staff only (their work rooms and the staff room).</summary>
+        public static bool StaffOnlySeat(RoomType purpose) =>
+            purpose == RoomType.Reception || purpose == RoomType.Cafe || purpose == RoomType.Physio
+            || purpose == RoomType.Office || purpose == RoomType.StaffRoom;
+
+        /// <summary>STAFF-003: the screen office table (a computer on an office table).</summary>
+        public const string ScreenTableId = "room.worktable.screen";
+
+        /// <summary>
+        /// STAFF-003: does this item count as <paramref name="role"/>? Its own role, and an office table also counts as an
+        /// office desk (in an office) and the screen one as a computer.
+        /// </summary>
+        public static bool CountsAs(EquipmentDefinition d, RoomRole role)
+        {
+            if (d == null) return false;
+            if (d.roomRole == role) return true;
+            if (d.roomRole != RoomRole.WorkDesk) return false;
+            return role == RoomRole.OfficeDesk || (role == RoomRole.Computer && d.id == ScreenTableId);
+        }
+
         /// <summary>ROOM-007: does a club item work in this room (by its purpose)? True for items without a rule.</summary>
         public static bool ItemWorksIn(RoomRole role, RoomType purpose)
         {
@@ -366,6 +386,9 @@ namespace Trainoro.Simulation
                               requiredRole = RoomRole.CompetitionTable, capacityRole = RoomRole.SpectatorStand, unitName = "seats" },
             new RoomTypeDef { type = RoomType.Showers, displayName = "Shower room", description = "Needs shower stalls (they also count in a changing room). Members like a shower after playing: happier when there are enough.",
                               requiredRole = RoomRole.Shower, capacityRole = RoomRole.Shower, unitName = "showers" },
+            // STAFF-003
+            new RoomTypeDef { type = RoomType.StaffRoom, displayName = "Staff room", description = "Needs a staff chair. The hall staff take their breaks here: reception, café, physio and cleaners all work 10 % better. A sofa, TV or water cooler make it nicer.",
+                              minSide = 3, minArea = 9, maxCount = 1, requiredRole = RoomRole.StaffChair, capacityRole = RoomRole.StaffChair, unitName = "rest places" },
         };
     }
 }
