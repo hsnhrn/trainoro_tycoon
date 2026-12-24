@@ -49,6 +49,20 @@ namespace Trainoro.Simulation
         public PlayerFaults Faults { get; internal set; } = new PlayerFaults();
         /// <summary>TECH-002: drills done lately, newest last (saved), so the next sessions vary.</summary>
         public List<string> RecentDrills { get; } = new List<string>();
+
+        // PLAYER-002 (DR-073)
+        /// <summary>0–100. Low morale slows training and play, very low morale makes the player leave.</summary>
+        public float Morale { get; internal set; } = 60f;
+        /// <summary>Day of the year (0 … daysPerYear − 1) the player gets a year older.</summary>
+        public int BirthDay { get; internal set; }
+        /// <summary>Day the unhappy player leaves (−1: not leaving).</summary>
+        public int QuitDay { get; internal set; } = -1;
+        /// <summary>Day the player retires (−1: not retiring).</summary>
+        public int RetireDay { get; internal set; } = -1;
+        public int LastTalkDay { get; internal set; } = -9999;
+        /// <summary>League matches benched in a row; the last league match day played (−1 none).</summary>
+        public int BenchRun { get; internal set; }
+        public int LastPlayedDay { get; internal set; } = -1;
     }
 
     /// <summary>How the club (reputation, coaches) changes a facility's numbers. All neutral by default.</summary>
@@ -170,6 +184,14 @@ namespace Trainoro.Simulation
         public event Action<Coach> CoachStays;
         /// <summary>LOC-001: an unhappy coach quit.</summary>
         public event Action<Coach> CoachQuit;
+        /// <summary>PLAYER-002: a squad player's morale fell so low that they leave on <see cref="ClubPlayer.QuitDay"/>.</summary>
+        public event Action<ClubPlayer> PlayerUnhappy;
+        public event Action<ClubPlayer> PlayerStays;
+        public event Action<ClubPlayer> PlayerLeft;
+        /// <summary>PLAYER-002: a player announced retirement (on <see cref="ClubPlayer.RetireDay"/>).</summary>
+        public event Action<ClubPlayer> PlayerRetiring;
+        /// <summary>PLAYER-002: a player retired: (player, reputation gained).</summary>
+        public event Action<ClubPlayer, float> PlayerRetired;
 
         readonly List<Coach> _coaches = new List<Coach>();
         readonly List<ClubPlayer> _players = new List<ClubPlayer>();
@@ -454,7 +476,8 @@ namespace Trainoro.Simulation
                     Renew(c.Name, c.Wage, ask, w => c.Wage = w, () => c.ContractEndDay = day + Math.Max(1, Settings.contractDays));
                 }
             foreach (var p in _players)
-                if (day >= p.ContractEndDay) Renew(p.Name, p.Wage, MarketWage(p), w => p.Wage = w, () => p.ContractEndDay = day + Math.Max(1, Settings.contractDays));
+                if (day >= p.ContractEndDay) Renew(p.Name, p.Wage,
+                    p.Morale < Career.low ? Mathf.RoundToInt(MarketWage(p) * (1f + Career.lowWageRaise)) : MarketWage(p), w => p.Wage = w, () => p.ContractEndDay = day + Math.Max(1, Settings.contractDays));
         }
 
         void Renew(string name, int oldWage, int newWage, Action<int> setWage, Action extend)
@@ -641,7 +664,132 @@ namespace Trainoro.Simulation
             float age = p.Age <= 17 ? 1.3f : p.Age <= 23 ? 1f : p.Age <= 28 ? 0.8f : 0.6f;
             var t = s.technique;
             return s.baseSkillGain * Mathf.Max(0f, hallQuality) * TrainingFactor(p) * gap * age * p.Faults.GainFactor(t.gainLossPerFault, t.gainFloor)
-                * (1f + PhysioGainBonus); // SYS-002
+                * (1f + PhysioGainBonus) // SYS-002
+                * PlayerMoraleFactor(p); // PLAYER-002
+        }
+
+        // ---------------------------------------------------------------- Player careers (PLAYER-002, DR-073)
+
+        PlayerCareerSettings Career => Settings.career ?? (Settings.career = new PlayerCareerSettings());
+
+        /// <summary>A player's birthday (day of the year), fixed by their id.</summary>
+        internal static int BirthDayOf(int id, int daysPerYear = 365) =>
+            (int)((uint)(id * 2654435761u) % (uint)Math.Max(1, daysPerYear));
+        int BirthDayOf(int id) => BirthDayOf(id, Career.daysPerYear);
+
+        /// <summary>Training speed from morale: low ×0.85, high ×1.1, else 1.</summary>
+        public float PlayerMoraleFactor(ClubPlayer p) =>
+            p.Morale < Career.low ? Career.lowFactor : p.Morale > Career.high ? Career.highFactor : 1f;
+
+        /// <summary>Skill a player brings to a league or tournament match: ±10 % with morale 30 points off the start.</summary>
+        public float MatchSkill(ClubPlayer p) =>
+            p.Skill * Mathf.Clamp(1f + (p.Morale - Career.start) * Career.matchFormPerPoint, 0.8f, 1.2f);
+
+        /// <summary>Where a player's morale is heading, and why (for the squad card).</summary>
+        public float MoraleTarget(ClubPlayer p, int day, out float coach, out float playing)
+        {
+            var k = Career;
+            coach = p.CoachId != 0 && FindCoach(p.CoachId) != null ? k.coached : k.alone;
+            playing = p.LastPlayedDay >= 0 && day - p.LastPlayedDay <= k.playedDays ? k.played
+                    : -Mathf.Min(k.benchedMax, p.BenchRun * k.benchedPerMatch);
+            return Mathf.Clamp(k.baseTarget + coach + playing, 0f, 100f);
+        }
+
+        public bool CanTalk(ClubPlayer p, int day, out int waitDays)
+        {
+            waitDays = Math.Max(0, p.LastTalkDay + Career.talkCooldownDays - day);
+            return waitDays == 0;
+        }
+
+        /// <summary>The manager talks to a squad player: +morale, once in <see cref="PlayerCareerSettings.talkCooldownDays"/> days.</summary>
+        public bool TryTalk(int playerId, int day, out string reason)
+        {
+            var p = _players.Find(x => x.Id == playerId);
+            if (p == null) { reason = "Unknown player"; return false; }
+            if (!CanTalk(p, day, out int wait)) { reason = $"{p.Name} was talked to lately (again in {wait} day{(wait == 1 ? "" : "s")})"; return false; }
+            p.LastTalkDay = day;
+            p.Morale = Mathf.Clamp(p.Morale + Career.talkBoost, 0f, 100f);
+            CheckPlayerQuit(p, day);
+            reason = null;
+            Changed?.Invoke();
+            return true;
+        }
+
+        /// <summary>After our league match: the lineup played (win / loss mood), the others sat on the bench.</summary>
+        internal void AfterLeagueMatch(List<ClubPlayer> lineup, bool won, int day)
+        {
+            var k = Career;
+            foreach (var p in _players)
+            {
+                if (lineup.Contains(p))
+                {
+                    p.LastPlayedDay = day; p.BenchRun = 0;
+                    p.Morale = Mathf.Clamp(p.Morale + (won ? k.winBump : -k.lossBump), 0f, 100f);
+                }
+                else p.BenchRun++;
+            }
+        }
+
+        /// <summary>Daily: birthdays (older, decline, maybe a retirement notice), retirements, morale drift, leaving.</summary>
+        void UpdateCareers(int day)
+        {
+            var k = Career;
+            int year = Math.Max(1, k.daysPerYear);
+            for (int i = _players.Count - 1; i >= 0; i--)
+            {
+                var p = _players[i];
+                if (day % year == ((p.BirthDay % year) + year) % year) Birthday(p, day);
+                if (p.Age > k.declineFromAge)
+                {
+                    // A slow daily slide; the potential follows at the birthday so the skill bar shows the ceiling coming down.
+                    float perDay = k.declinePerYear * (p.Age - k.declineFromAge) / year;
+                    p.Skill = Mathf.Max(0f, p.Skill - perDay);
+                }
+                if (p.RetireDay >= 0 && day >= p.RetireDay)
+                {
+                    _players.RemoveAt(i);
+                    float rep = Mathf.Clamp((p.Skill - k.farewellSkill) * k.farewellPerSkill, 0f, k.farewellMax);
+                    Reputation = Mathf.Clamp(Reputation + rep, 0f, 100f);
+                    AssignTraining();
+                    PlayerRetired?.Invoke(p, rep);
+                    continue;
+                }
+                float target = MoraleTarget(p, day, out _, out _);
+                p.Morale = Mathf.Clamp(p.Morale + (target - p.Morale) * k.drift, 0f, 100f);
+                if (CheckPlayerQuit(p, day))
+                {
+                    _players.RemoveAt(i);
+                    AssignTraining();
+                    PlayerLeft?.Invoke(p);
+                }
+            }
+        }
+
+        void Birthday(ClubPlayer p, int day)
+        {
+            var k = Career;
+            p.Age++;
+            if (p.Age > k.declineFromAge)
+            {
+                p.Potential = Math.Max(1, p.Potential - Mathf.RoundToInt(k.declinePerYear * (p.Age - k.declineFromAge)));
+                p.Skill = Mathf.Min(p.Skill, p.Potential);
+            }
+            if (p.RetireDay >= 0 || p.Age < k.retireFromAge) return;
+            float t = k.retireAlwaysAge <= k.retireFromAge ? 1f : Mathf.Clamp01((p.Age - k.retireFromAge) / (float)(k.retireAlwaysAge - k.retireFromAge));
+            float chance = Mathf.Lerp(k.retireChanceAtFrom, 1f, t);
+            var r = new SimRandom((uint)(p.Id * 40503 ^ p.Age * 9973) | 1u); // own sequence: the club's random numbers stay untouched
+            if (r.NextFloat() >= chance) return;
+            p.RetireDay = day + Math.Max(0, k.retireNoticeDays);
+            PlayerRetiring?.Invoke(p);
+        }
+
+        /// <summary>Starts / lifts the leaving warning; true when the player leaves today.</summary>
+        bool CheckPlayerQuit(ClubPlayer p, int day)
+        {
+            var k = Career;
+            if (p.QuitDay < 0 && p.Morale < k.quit) { p.QuitDay = day + Math.Max(0, k.quitDays); PlayerUnhappy?.Invoke(p); }
+            else if (p.QuitDay >= 0 && p.Morale > k.recoverAbove) { p.QuitDay = -1; PlayerStays?.Invoke(p); }
+            return p.QuitDay >= 0 && day >= p.QuitDay;
         }
 
         // ---------------------------------------------------------------- Candidates
@@ -680,6 +828,8 @@ namespace Trainoro.Simulation
             };
             p.Wage = MarketWage(skill);
             TechniqueFaults.Roll(p.Faults, p.Id, p.Skill); // TECH-003: habits they bring
+            p.Morale = Career.start; // PLAYER-002
+            p.BirthDay = BirthDayOf(p.Id);
             return p;
         }
 
@@ -690,6 +840,7 @@ namespace Trainoro.Simulation
         {
             _hall = hall;
             UpdateMorale(day);
+            UpdateCareers(day); // PLAYER-002: birthdays, decline, retirement, morale, leaving
             RenewContracts(day);
             int coachWages = 0, playerWages = 0;
             foreach (var c in _coaches) coachWages += c.Wage;
@@ -819,6 +970,8 @@ namespace Trainoro.Simulation
         {
             id = p.Id, name = p.Name, age = p.Age, skill = p.Skill, potential = p.Potential, wage = p.Wage, signedDay = p.SignedDay, lastGain = p.LastGain, contractEndDay = p.ContractEndDay,
             faults = new List<FaultState>(p.Faults.list), faultsRolled = true, recentDrills = new List<string>(p.RecentDrills),
+            careerSet = true, morale = p.Morale, birthDay = p.BirthDay, quitDay = p.QuitDay, retireDay = p.RetireDay, // PLAYER-002
+            lastTalkDay = p.LastTalkDay, benchRun = p.BenchRun, lastPlayedDay = p.LastPlayedDay,
         };
         static ClubPlayer Load(PlayerSaveData p)
         {
@@ -833,6 +986,14 @@ namespace Trainoro.Simulation
                 foreach (var f in p.faults)
                     if (Enum.IsDefined(typeof(FaultId), f.id)) c.Faults.Add(f.id, f.strength);
             if (p.recentDrills != null) c.RecentDrills.AddRange(p.recentDrills);
+            // PLAYER-002 (no version bump): older saves start every player at the start morale with a birthday from their id.
+            var k = new PlayerCareerSettings();
+            if (p.careerSet)
+            {
+                c.Morale = Mathf.Clamp(p.morale, 0f, 100f); c.BirthDay = p.birthDay; c.QuitDay = p.quitDay; c.RetireDay = p.retireDay;
+                c.LastTalkDay = p.lastTalkDay; c.BenchRun = Math.Max(0, p.benchRun); c.LastPlayedDay = p.lastPlayedDay;
+            }
+            else { c.Morale = k.start; c.BirthDay = BirthDayOf(c.Id, k.daysPerYear); }
             return c;
         }
 

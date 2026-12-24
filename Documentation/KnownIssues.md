@@ -85,7 +85,7 @@ _Last updated: 2026-12-17_
 | KI-036 | MCP screenshots during Play Mode occasionally log "PlayerLoop internal function has been called recursively" and once captured a frame without UI | Low | open (tooling) | Editor-side, from the capture tool; retake the screenshot |
 | KI-033 | Coaches and squad players are numbers only: not shown in the hall | Low | fixed 2026-11-29 | STAFF-002: squad sessions + coach figures |
 | KI-034 | Late-game economy too generous | Medium | mitigated 2026-11-29 | ECO-001 (DR-016): maintenance + market-rate contracts. A maxed hall still nets ~$900–1,100/day; tighten hall upkeep if playtests say so |
-| KI-035 | Squad players never age (wages now renegotiate every 90 days) | Low | open | PLAYER-002 |
+| KI-035 | Squad players never age (wages now renegotiate every 90 days) | Low | fixed 2026-12-24 | PLAYER-002: players age 1 year per 365 days |
 | KI-037 | Worn equipment looks new (condition only shown as numbers) | Low | fixed 2026-12-02 (WearLook: fade below 60 / 30 %) | ART-003 |
 | KI-038 | Up to 32 people in the hall now (24 members/visitors + 8 staff); phone fps only measured with ~14 | Medium | open | Measure on the SM-A376B; lower MaxStaffShown or use Low quality if needed |
 | KI-039 | Unity's save-on-quit can land after a script restores the save file (seen in testing): restore only after Play Mode has fully stopped | Low | open (test process) | Wait a few seconds after stop, then verify the restored file |

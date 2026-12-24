@@ -135,6 +135,8 @@ namespace Trainoro.Simulation
         public bool TryDismissStaff(int staffId, out string reason) => Club.TryDismissStaff(staffId, Ledger, out reason);
         public bool TrySignPlayer(int candidateId, out string reason) => Club.TrySign(candidateId, Day, Ledger, out reason);
         public bool TryReleasePlayer(int playerId) => Club.TryRelease(playerId);
+        /// <summary>PLAYER-002: talk to a squad player (+morale, once in 14 days).</summary>
+        public bool TryTalkToPlayer(int playerId, out string reason) => Club.TryTalk(playerId, Day, out reason);
         public bool TrySignSponsor(int offerId, out string reason) => Club.TrySignSponsor(offerId, Day, Ledger, out reason);
         public void DeclineSponsor(int offerId) => Club.DeclineSponsor(offerId);
         /// <summary>Lends a coach to another hall or sends them home (LOC-001 Q3: costs morale and, when lent out, the home hall's happiness).</summary>

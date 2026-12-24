@@ -49,7 +49,7 @@ _Last updated: 2026-11-27 · P0 = MVP-critical · P1 = MVP-nice / vertical slice
 | UI-001 | Finance/ledger panel | M4 | P0 | done 2026-11-29 |
 | UI-002 | Tutorial (basic): 9 ordered goals with cash rewards | M4 | P0 | done 2026-11-29 |
 | STAFF-002 | Coaches and squad players visible in the hall (placeholders: squad blue, coaches red) | M4/M6 | P2 | done 2026-11-29 |
-| PLAYER-002 | Player ageing and morale (contract renewals done in ECO-001) | post-M4 | P2 | todo |
+| PLAYER-002 | Player ageing and morale (contract renewals done in ECO-001) | post-M4 | P2 | done 2026-12-24 (DR-073) |
 | ART-003 | Worn equipment looks worn (condition < 60 %) | M6 | P3 | done 2026-12-02 (`WearLook`; placeholder fade, scuff texture later) |
 | ECO-001 | Late-game money sink: wear + paid maintenance, contract renewals at market wages (DR-016) | M4 balance | P1 | done 2026-11-29 |
 | ECO-002 | Big long-term purchases (second hall, premium facilities) as a further money sink | later | P2 | idea |

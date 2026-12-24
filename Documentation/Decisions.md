@@ -830,6 +830,15 @@ _2026-11-30_ · **Context:** the capsule people (DR-014) are replaced by the MPF
 - **Where:** walk mode, LOOK button (or L). The manager turns to face the camera and the figure is the preview; every change applies at once. A new body rebuilds the figure where it stands (bodies have different skeletons); clothes change in place. Not while you play at a table or a job runs.
 - **Saved** with the club (`ClubSaveData.managerBody / managerOutfit / managerKit`, by prefab name). Older saves and a body that no longer exists get the first member body in street clothes, as before; no save version bump (missing fields read as defaults).
 
+## DR-073
+**Squad player ageing, retirement and morale (PLAYER-002)** · 2026-12-24 · user choices + Claude
+- **User:** 1 year of age per 365 game days; very low morale → warning, then the player leaves; old players retire with a farewell.
+- **Ageing:** every player has their own birthday (from their id). From 31, skill slides daily and the potential drops at each birthday by 1.5 × years past 30 (31: −1.5, 34: −6, 36: −9). From 33 a birthday may bring a retirement notice (15 % at 33, rising to certain at 38); the player leaves 30 days later. A good player gives a farewell reputation bonus of (skill − 40) × 0.1, up to +5. Rolled from the player's own numbers, so the club's random sequence is untouched.
+- **Morale 0–100** (start 60) drifts 5 % a day toward a target: 50, +10 with a performance coach or −5 alone, +6 after playing a league match in the last 14 days, or −4 per league match benched in a row (down to −25). The lineup gains 3 on a win and loses 2 on a loss. The manager's **Talk** (squad row) gives +10, once in 14 days per player.
+- **Effects:** below 40 the player trains ×0.85 and asks 20 % more at renewal; above 65 trains ×1.1. Match strength (league, tournaments) × (1 + (morale − 60) × 0.0033), clamped ±20 %. Below 25: a warning toast, and the player leaves after 14 days unless morale rises above 32.
+- **So:** a coached regular in the lineup sits about 66 (fast training); a benched player training alone falls toward 20 and leaves unless you talk to them, play them or give them a coach.
+- **Save:** new player fields with a `careerSet` flag, no version bump. Older saves start every player at 60 with a birthday from their id. All numbers are in `ClubSettings.career`.
+
 ## DR-072
 **Luxury cars by club rating and site (ART-021)** · 2026-12-24 · Claude (handoff integration plan)
 - **Share** of luxury cars = 10 % + 40 % × club rating (0–1) + 15 % in the city or suburb, clamped 0–1 (`LuxuryCars.Share`). The weights are fields on `CarParkLife`. Decoration only.

@@ -146,5 +146,63 @@ namespace Trainoro.Simulation
 
         [Header("Training variety, faults and coaching (TECH-002…006)")]
         public TechniqueSettings technique = new TechniqueSettings();
+
+        [Header("Squad player ageing, retirement and morale (PLAYER-002)")]
+        public PlayerCareerSettings career = new PlayerCareerSettings();
+    }
+
+    /// <summary>PLAYER-002 / DR-073: squad players age, decline, retire, and have a morale that changes how they train and play.</summary>
+    [Serializable]
+    public class PlayerCareerSettings
+    {
+        [Tooltip("Game days per year of age (each player has their own birthday).")]
+        public int daysPerYear = 365;
+
+        [Header("Decline and retirement")]
+        [Tooltip("From the year after this age, skill and potential fall by declinePerYear × years past it, each year.")]
+        public int declineFromAge = 30;
+        public float declinePerYear = 1.5f;
+        [Tooltip("From this age a birthday may bring a retirement notice; certain at retireAlwaysAge.")]
+        public int retireFromAge = 33;
+        public int retireAlwaysAge = 38;
+        [Range(0f, 1f)] public float retireChanceAtFrom = 0.15f;
+        public int retireNoticeDays = 30;
+        [Tooltip("A retiring player this good gives the club reputation: (skill − farewellSkill) × farewellPerSkill, up to farewellMax.")]
+        public float farewellSkill = 40f;
+        public float farewellPerSkill = 0.1f;
+        public float farewellMax = 5f;
+
+        [Header("Morale (0–100): drifts each day toward a target")]
+        public float start = 60f;
+        [Range(0f, 1f)] public float drift = 0.05f;
+        public float baseTarget = 50f;
+        [Tooltip("Target points for training with a performance coach / alone.")]
+        public float coached = 10f;
+        public float alone = -5f;
+        [Tooltip("Target points after playing in a league match in the last playedDays days.")]
+        public float played = 6f;
+        public int playedDays = 14;
+        [Tooltip("Target points lost per league match benched in a row, up to benchedMax.")]
+        public float benchedPerMatch = 4f;
+        public float benchedMax = 25f;
+        [Tooltip("Morale change for the lineup after a league win / loss.")]
+        public float winBump = 3f;
+        public float lossBump = 2f;
+        [Tooltip("A talk with the manager: morale gained, and days before the same player can be talked to again.")]
+        public float talkBoost = 10f;
+        public int talkCooldownDays = 14;
+
+        [Header("Morale effects")]
+        public float low = 40f;
+        public float lowFactor = 0.85f;
+        public float high = 65f;
+        public float highFactor = 1.1f;
+        public float lowWageRaise = 0.2f;
+        [Tooltip("League / tournament strength × (1 + (morale − start) × this): ±10 % at 30 points from the start.")]
+        public float matchFormPerPoint = 0.0033f;
+        [Tooltip("Below this the player warns, then leaves after quitDays unless morale gets above recoverAbove.")]
+        public float quit = 25f;
+        public int quitDays = 14;
+        public float recoverAbove = 32f;
     }
 }

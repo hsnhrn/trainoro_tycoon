@@ -95,6 +95,8 @@ namespace Trainoro
             _sim.GoalCompleted += OnGoalCompleted;
             C.ContractRenewed += OnContractRenewed;
             C.CoachUnhappy += OnCoachUnhappy; C.CoachStays += OnCoachStays; C.CoachQuit += OnCoachQuit;
+            C.PlayerUnhappy += OnPlayerUnhappy; C.PlayerStays += OnPlayerStays; C.PlayerLeft += OnPlayerLeft; // PLAYER-002
+            C.PlayerRetiring += OnPlayerRetiring; C.PlayerRetired += OnPlayerRetired;
             _sim.HallsChanged += MarkDirty;
             SubscribeSponsors(true);
             SponsorBannerView.Attach(C);
@@ -115,6 +117,8 @@ namespace Trainoro
             _sim.GoalCompleted -= OnGoalCompleted;
             C.ContractRenewed -= OnContractRenewed;
             C.CoachUnhappy -= OnCoachUnhappy; C.CoachStays -= OnCoachStays; C.CoachQuit -= OnCoachQuit;
+            C.PlayerUnhappy -= OnPlayerUnhappy; C.PlayerStays -= OnPlayerStays; C.PlayerLeft -= OnPlayerLeft;
+            C.PlayerRetiring -= OnPlayerRetiring; C.PlayerRetired -= OnPlayerRetired;
             _sim.HallsChanged -= MarkDirty;
             SubscribeSponsors(false);
             if (_sim.MainFacility != null) _sim.MainFacility.Changed -= MarkGoalDirty;
@@ -184,6 +188,28 @@ namespace Trainoro
         {
             ClubAudio.Ui(Sfx.UiError);
             Toast($"{c.Name} has quit: too many moves between halls");
+            MarkDirty();
+        }
+
+        // PLAYER-002: squad player morale and careers.
+        void OnPlayerUnhappy(ClubPlayer p)
+        {
+            ClubAudio.Ui(Sfx.UiError);
+            Toast($"{p.Name} is unhappy (morale {p.Morale:0}) and leaves on day {p.QuitDay}: talk to them, play them or give them a coach");
+            MarkDirty();
+        }
+        void OnPlayerStays(ClubPlayer p) { Toast($"{p.Name} feels better and stays"); MarkDirty(); }
+        void OnPlayerLeft(ClubPlayer p)
+        {
+            ClubAudio.Ui(Sfx.UiError);
+            Toast($"{p.Name} has left the club: morale too low");
+            MarkDirty();
+        }
+        void OnPlayerRetiring(ClubPlayer p) { Toast($"{p.Name} ({p.Age}) will retire on day {p.RetireDay}"); MarkDirty(); }
+        void OnPlayerRetired(ClubPlayer p, float rep)
+        {
+            ClubAudio.Ui(Sfx.UiCash);
+            Toast(rep >= 0.05f ? $"{p.Name} retired: a club legend (+{rep:0.0} reputation)" : $"{p.Name} retired. Thank you!");
             MarkDirty();
         }
 
@@ -1006,17 +1032,24 @@ namespace Trainoro
             foreach (var p in C.Players)
             {
                 var row = NewRow();
-                Cell(row, p.Name, 200, 18, FontStyle.Bold, Color.white);
-                Cell(row, $"Age {p.Age}", 70, 16, FontStyle.Normal, Muted);
+                Cell(row, p.Name, 150, 18, FontStyle.Bold, Color.white);
+                Cell(row, $"Age {p.Age}", 65, 16, FontStyle.Normal, Muted);
                 SkillBar(row, p.Skill, p.Potential);
-                Cell(row, $"<color=#{Hex(Positive)}>+{C.DailyGain(p, quality):0.00}</color>/day", 110, 16, FontStyle.Normal, Color.white);
+                Cell(row, $"<color=#{Hex(Positive)}>+{C.DailyGain(p, quality):0.00}</color>/day", 95, 16, FontStyle.Normal, Color.white);
                 var coach = p.CoachId != 0 ? C.FindCoach(p.CoachId) : null;
-                Cell(row, coach != null ? $"Coach: {coach.Name}" : (p.Skill >= p.Potential - 0.01f ? "At potential" : "Trains alone (slow)"),
-                     150, 15, FontStyle.Normal, coach != null ? Muted : Warning);
-                Cell(row, WageText(p.Wage, C.MarketWage(p), p.ContractEndDay), 160, 16, FontStyle.Normal, Color.white);
+                Cell(row, coach != null ? coach.Name : (p.Skill >= p.Potential - 0.01f ? "At potential" : "Trains alone (slow)"),
+                     120, 15, FontStyle.Normal, coach != null ? Muted : Warning);
+                Cell(row, WageText(p.Wage, C.MarketWage(p), p.ContractEndDay), 120, 16, FontStyle.Normal, Color.white);
+                Cell(row, MoraleText(p), 110, 15, FontStyle.Normal, MoraleColour(p)); // PLAYER-002
                 Flex(row);
                 int id = p.Id;
-                SmallButton(row, "Release", 120, ButtonDark, true, () => { _sim.TryReleasePlayer(id); });
+                bool canTalk = C.CanTalk(p, _sim.Day, out int wait);
+                SmallButton(row, canTalk ? "Talk" : $"Talk {wait}d", 80, ButtonBlue, canTalk, () =>
+                {
+                    if (_sim.TryTalkToPlayer(id, out string r)) Toast($"You talk with {p.Name}: morale {p.Morale:0}");
+                    else { ClubAudio.Ui(Sfx.UiError); Toast(r); }
+                });
+                SmallButton(row, "Release", 90, ButtonDark, true, () => { _sim.TryReleasePlayer(id); });
             }
 
             Gap(10);
@@ -1041,6 +1074,20 @@ namespace Trainoro
                 });
             }
         }
+
+        /// <summary>PLAYER-002: "Mood 72 rising", or the leaving / retirement day.</summary>
+        string MoraleText(ClubPlayer p)
+        {
+            if (p.RetireDay >= 0) return $"Retires day {p.RetireDay}";
+            if (p.QuitDay >= 0) return $"Leaves day {p.QuitDay}!";
+            float target = C.MoraleTarget(p, _sim.Day, out _, out float playing);
+            string trend = target > p.Morale + 2f ? " rising" : target < p.Morale - 2f ? " falling" : "";
+            return $"Mood {p.Morale:0}{trend}" + (playing < 0f ? "\nbenched" : "");
+        }
+
+        Color MoraleColour(ClubPlayer p) =>
+            p.QuitDay >= 0 || p.Morale < C.Settings.career.low ? Negative
+            : p.RetireDay >= 0 ? Warning : p.Morale > C.Settings.career.high ? Positive : Color.white;
 
         // ------------------------------------------------------------------ Sponsors (SPON-001)
 

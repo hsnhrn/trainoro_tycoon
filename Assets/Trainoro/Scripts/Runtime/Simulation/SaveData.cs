@@ -158,6 +158,10 @@ namespace Trainoro.Simulation
         public bool faultsRolled;
         public List<FaultState> faults = new List<FaultState>();
         public List<string> recentDrills = new List<string>();
+        /// <summary>PLAYER-002 (no version bump): false in older saves, so morale and birthday get their defaults on load.</summary>
+        public bool careerSet;
+        public float morale;
+        public int birthDay, quitDay = -1, retireDay = -1, lastTalkDay = -9999, benchRun, lastPlayedDay = -1;
     }
 
     [Serializable]

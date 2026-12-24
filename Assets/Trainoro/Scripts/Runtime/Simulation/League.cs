@@ -243,7 +243,7 @@ namespace Trainoro.Simulation
         public float OurStrength(Club club)
         {
             var l = OurLineup(club);
-            float sum = 0f; foreach (var p in l) sum += p.Skill;
+            float sum = 0f; foreach (var p in l) sum += club.MatchSkill(p); // PLAYER-002: morale
             return sum / Mathf.Max(1, Settings.teamSize) + OurBonus(club);
         }
 
@@ -415,6 +415,7 @@ namespace Trainoro.Simulation
                         if (travel > 0) { ledger.Add(-travel, "League travel", FinanceCategory.League); money -= travel; }
                     }
                     GiveExperience(club, OurLineup(club), hallQuality);
+                    club.AfterLeagueMatch(OurLineup(club), won, day); // PLAYER-002: playing time and result move morale
                     MatchPlayed?.Invoke(res, money);
                 }
                 else
@@ -473,7 +474,7 @@ namespace Trainoro.Simulation
         List<float> Skills(int id, Club club, out float bonus)
         {
             var l = new List<float>();
-            if (id == Us) { foreach (var p in OurLineup(club)) l.Add(p.Skill); bonus = OurBonus(club); }
+            if (id == Us) { foreach (var p in OurLineup(club)) l.Add(club.MatchSkill(p)); bonus = OurBonus(club); } // PLAYER-002: morale
             else { var r = Rival(id); foreach (var p in Best(r, Settings.teamSize)) l.Add(p.Skill); bonus = RivalBonus(r); }
             return l;
         }
@@ -491,7 +492,7 @@ namespace Trainoro.Simulation
             var entries = new List<(string name, int clubId, float skill)>();
             var ours = OurLineup(club);
             float ourBonus = OurBonus(club);
-            for (int i = 0; i < Math.Min(Settings.tournamentEntriesPerClub, ours.Count); i++) entries.Add((ours[i].Name, Us, ours[i].Skill + ourBonus));
+            for (int i = 0; i < Math.Min(Settings.tournamentEntriesPerClub, ours.Count); i++) entries.Add((ours[i].Name, Us, club.MatchSkill(ours[i]) + ourBonus));
             foreach (var r in _rivals)
             {
                 var best = Best(r, Settings.tournamentEntriesPerClub);
