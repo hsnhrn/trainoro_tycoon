@@ -75,7 +75,10 @@ namespace Trainoro.Tests
                 for (int y = 0; y < room.Rect.h * 2; y++)
                     for (int x = 0; x < room.Rect.w * 2; x++)
                         if (rooms.CheckItem(room, def, x, y, rot, keepDoorsClear: true) == PlacementError.None) return (x, y, rot);
-            Assert.Fail($"no room for {def.id}");
+            Assert.Fail($"no room for {def.id} in {room.Rect.w}×{room.Rect.h} m: " + string.Join(", ",
+                room.Furniture.Items.Select(i => $"{i.Definition.id} {i.Rect.x},{i.Rect.y} {i.Rect.w}×{i.Rect.h} r{i.Rotation}"))
+                + " | rot 0 by row: " + string.Join("/", Enumerable.Range(0, room.Rect.h * 2).Select(y => string.Concat(Enumerable.Range(0, room.Rect.w * 2)
+                    .Select(x => (int)rooms.CheckItem(room, def, x, y, 0, keepDoorsClear: true))))));
             return default;
         }
 
@@ -876,6 +879,11 @@ namespace Trainoro.Tests
             for (int i = 0; i < count; i++)
             {
                 var spot = FreeSpot(f.HallRooms, room, needs);
+                // STAFF-004: a café counter goes in a corner, its back to the west wall, as a real one does (with its 1 m
+                // way in kept free it would leave no room for a table in the middle of a small room).
+                int top = room.Rect.h * 2 - needs.footprint.y;
+                if (i == 0 && needs.staffAisle.y > 0f && f.HallRooms.CheckItem(room, needs, 0, top, 1, keepDoorsClear: true) == PlacementError.None)
+                    spot = (0, top, 1);
                 Assert.IsTrue(f.TryPlaceRoomItem(room.Id, needs, spot.x, spot.y, spot.rot, sim.Ledger, out _, out why), why);
             }
             if (works) Assert.IsTrue(f.HallRooms.Status(room).Works, string.Join("; ", f.HallRooms.Status(room).Problems));
@@ -2038,6 +2046,102 @@ namespace Trainoro.Tests
             var spot = FreeSpot(f.HallRooms, room, _data.StaffChair);
             Assert.IsTrue(f.TryPlaceRoomItem(room.Id, _data.StaffChair, spot.x, spot.y, spot.rot, sim.Ledger, out _, out string why), why);
             StringAssert.Contains("treatment notes", StaffWishes.First(f, StaffJob.Physio), "the chair is there: next wish");
+        }
+
+        // ---- STAFF-004: café counter with its own staff aisle; staff table and staff kitchen ----
+
+        [Test]
+        public void CafeCounter_BringsItsOwnStaffAisle_EvenWithItsBackToFurniture()
+        {
+            var f = HallWithFloor();
+            var sim = Sim(f);
+            var room = ReachableHallRoom(f, sim);
+            Label(f, room, RoomType.Cafe, _data.CafeCounter, sim);
+            var counter = room.Furniture.Items.First(i => i.Definition.roomRole == RoomRole.CafeCounter);
+            Assert.AreEqual(0, RoomLayout.StaffSide(room, counter), "the barista stands in the counter's own aisle");
+            // Something right against both long sides still leaves the barista room.
+            foreach (var y in new[] { counter.Rect.y - 1, counter.Rect.YMax })
+                for (int x = counter.Rect.x; x < counter.Rect.XMax; x++)
+                    f.TryPlaceRoomItem(room.Id, _data.Plant, x, y, 0, sim.Ledger, out _, out _);
+            Assert.AreEqual(0, RoomLayout.StaffSide(room, counter));
+            Assert.IsFalse(string.Join("; ", f.HallRooms.Status(room).Notes).Contains("no room for the staff"));
+            Assert.IsFalse(StaffWishes.For(f, StaffJob.Cafe).Any(w => w.Contains("no space")));
+        }
+
+        [Test]
+        public void CafeCounter_KeepsAWayIntoItsAisle_AtOneEnd()
+        {
+            var f = HallWithFloor();
+            var sim = Sim(f);
+            var room = ReachableHallRoom(f, sim);
+            Label(f, room, RoomType.Cafe, _data.CafeCounter, sim);
+            var c = room.Furniture.Items.First(i => i.Definition.roomRole == RoomRole.CafeCounter);
+            var r = c.Rect;
+            Assert.IsTrue(RoomLayout.AisleOpen(room, r, c.Rotation, c.Id));
+            var ends = c.Rotation % 2 == 1
+                ? new[] { new GridRect(r.x, r.y - 2, r.w, 2), new GridRect(r.x, r.YMax, r.w, 2) }
+                : new[] { new GridRect(r.x - 2, r.y, 2, r.h), new GridRect(r.XMax, r.y, 2, r.h) };
+            string refused = null;
+            foreach (var e in ends) // fill both ways in with plants: the last one is refused
+                for (int y = e.y; y < e.YMax; y++)
+                    for (int x = e.x; x < e.XMax; x++)
+                        if (!f.TryPlaceRoomItem(room.Id, _data.Plant, x, y, 0, sim.Ledger, out _, out string why)
+                            && why != null && why.Contains("one end of a café counter")) refused = why;
+            Assert.IsNotNull(refused, "furniture can't close the counter's last way in");
+            Assert.IsTrue(RoomLayout.AisleOpen(room, r, c.Rotation, c.Id));
+            Assert.AreEqual(0, RoomLayout.StaffSide(room, c));
+        }
+
+        [Test]
+        public void StaffTable_IsFourRestPlaces_AndAKitchenAddsFivePercent()
+        {
+            var f = HallWithFloor();
+            var sim = Sim(f);
+            var room = ReachableHallRoom(f, sim);
+            Assert.IsTrue(f.TrySetRoomPlate(room.Id, RoomType.StaffRoom, null, out string why), why);
+            StringAssert.Contains("Needs a staff chair or a staff table", string.Join("; ", f.HallRooms.Status(room).Problems));
+            var at = FreeSpot(f.HallRooms, room, _data.StaffTable);
+            Assert.IsTrue(f.TryPlaceRoomItem(room.Id, _data.StaffTable, at.x, at.y, at.rot, sim.Ledger, out _, out why), why);
+            Assert.IsTrue(f.HallRooms.Status(room).Works, string.Join("; ", f.HallRooms.Status(room).Problems));
+            Assert.AreEqual(4, f.HallRooms.Capacity(RoomType.StaffRoom), "a staff table's 4 chairs");
+            var st = sim.Club.StaffSettings;
+            Assert.AreEqual(1.10f, st.RoomBoost(f), 1e-5f);
+            StringAssert.Contains("staff kitchen", StaffWishes.First(f, StaffJob.Cleaner));
+            var spot = FreeSpot(f.HallRooms, room, _data.Kitchen);
+            Assert.IsTrue(f.TryPlaceRoomItem(room.Id, _data.Kitchen, spot.x, spot.y, spot.rot, sim.Ledger, out _, out why), why);
+            Assert.IsTrue(StaffSettings.StaffKitchen(f));
+            Assert.AreEqual(1.15f, st.RoomBoost(f), 1e-5f);
+            Assert.IsNull(StaffWishes.First(f, StaffJob.Cleaner), "nothing left to wish for");
+            Assert.IsTrue(RoomSettings.ItemWorksIn(RoomRole.Kitchenette, RoomType.StaffRoom));
+            Assert.IsFalse(RoomSettings.ItemWorksIn(RoomRole.Kitchenette, RoomType.Gym), "a kitchen does nothing in a gym");
+        }
+
+        [Test]
+        public void OldSave_ACounterThatGrew_IsMovedToFit_NotDropped()
+        {
+            // An old café counter (1.0 m deep, no aisle) with its back to the room's north wall.
+            _data.CafeCounter.footprint = new UnityEngine.Vector2Int(4, 2);
+            _data.CafeCounter.staffAisle = UnityEngine.Vector2.zero;
+            var f = HallWithFloor();
+            var sim = Sim(f);
+            var room = ReachableHallRoom(f, sim);
+            Assert.IsTrue(f.TrySetRoomPlate(room.Id, RoomType.Cafe, null, out string why), why);
+            int top = room.Rect.h * 2 - 2;
+            Assert.IsTrue(f.TryPlaceRoomItem(room.Id, _data.CafeCounter, 2, top, 2, sim.Ledger, out _, out why), why);
+            Assert.IsTrue(SaveService.TryFromJson(SaveService.ToJson(sim.CreateSaveData()), out var data, out string error), error);
+
+            _data.CafeCounter.footprint = new UnityEngine.Vector2Int(4, 4); // the STAFF-004 counter
+            _data.CafeCounter.staffAisle = new UnityEngine.Vector2(0.25f, 1.30f);
+            var copy = HallWithFloor();
+            var copySim = new ClubSimulation(0, _data.Find, new ClubSettings(), 5u);
+            copySim.AddFacility(copy);
+            var warnings = copySim.Restore(data);
+            var loaded = copy.HallRooms.Find(room.Id);
+            var counter = loaded.Furniture.Items.SingleOrDefault(i => i.Definition.roomRole == RoomRole.CafeCounter);
+            Assert.IsNotNull(counter, string.Join("; ", warnings));
+            Assert.AreEqual(2, counter.Rotation);
+            Assert.AreEqual(top - 2, counter.Y, "two cells further in: the back stays at the wall");
+            Assert.IsTrue(warnings.Any(w => w.Contains("moved a little")), string.Join("; ", warnings));
         }
 }
 }

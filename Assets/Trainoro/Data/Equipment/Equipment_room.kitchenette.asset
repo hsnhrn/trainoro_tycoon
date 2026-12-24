@@ -1,0 +1,49 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 2efd9db96d0243dfea815a9a6c1c1f9e, type: 3}
+  m_Name: Equipment_room.kitchenette
+  m_EditorClassIdentifier: Trainoro.Runtime::Trainoro.EquipmentDefinition
+  id: room.kitchenette
+  displayName: Staff kitchen
+  description: 'Fridge, sink, hob and oven, microwave, coffee machine and kettle.
+    In a staff room the staff make a coffee on their break: staff work 15 % better
+    instead of 10 %.'
+  category: 4
+  price: 1800
+  sellRefund: 0.5
+  footprint: {x: 5, y: 3}
+  zoneOptimal: {x: 0, y: 0}
+  zoneMedium: {x: 0, y: 0}
+  zoneSmall: {x: 0, y: 0}
+  minHallLevel: 1
+  capacityFactor: 1
+  quality: 1
+  durability: 1
+  lifeDays: 0
+  comfort: 0
+  waitingPlaces: 0
+  addonSlot: 0
+  trainingBonus: 0
+  roomRole: 34
+  roomUnits: 0
+  onWall: 0
+  staffAisle: {x: 0.7, y: 1.5}
+  heightRange: {x: 0, y: 2.1}
+  seatForward: 0
+  seatAlongOffset: 0
+  seatLength: 0
+  icon: {fileID: 8812872903188532737, guid: d38c1a617f6500903b9858f957c6653d, type: 3}
+  prefab: {fileID: 243072168406289774, guid: 82997b0fdfb94355c98f3cfcaaaf684c, type: 3}
+  colorOptions: []
+  colorNames: []
+  colorPriceFactors: []
+  colorIcons: []

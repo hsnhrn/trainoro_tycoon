@@ -169,7 +169,7 @@ namespace Trainoro.Simulation
             {
                 // SYS-002: physios in a hall with a working physio room raise its match bonus and the squad's training.
                 int physioStars = f.Rooms != null && f.HasWorkingRoom(RoomType.Physio) ? Club.Staff.Stars(f.Id, StaffJob.Physio) : 0;
-                float boost = staffRules.RoomBoost(f.HasWorkingRoom(RoomType.StaffRoom)); // STAFF-003
+                float boost = staffRules.RoomBoost(f); // STAFF-003 / STAFF-004
                 physio = Math.Max(physio, f.PhysioBonus * (1f + staffRules.PhysioMatchBonus(physioStars) * boost));
                 physioGain = Math.Max(physioGain, staffRules.PhysioGainBonus(physioStars) * boost);
                 if (f.Rooms == null || !f.HasWorkingRoom(RoomType.Office)) continue;

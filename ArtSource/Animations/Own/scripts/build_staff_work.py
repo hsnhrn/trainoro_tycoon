@@ -24,23 +24,27 @@ from build_mop_kit import MOP_GRIP, MOP_TILT
 REVIEW = coach.OUT/"review/CHAR-008"
 CHECKS = REVIEW/"checks.json"
 # STAFF-003 / ANIM-009: TidyBed (smoothing a treatment bed, 0.62 m) and TidyDesk (wiping a 0.75 m desk / café table).
-KEYS = ("Mop", "DeskWork", "CafeServe", "PhysioTreat", "TidyBed", "TidyDesk")
-JOBS = dict(zip(KEYS,("Cleaner","Reception","Cafe","Physio","Physio","Cafe")))
-DURATION = dict(zip(KEYS,(2.4,4.,4.,4.,4.,4.)))
+# STAFF-004: TidyKitchen (wiping a 0.90 m staff kitchen worktop / hob).
+KEYS = ("Mop", "DeskWork", "CafeServe", "PhysioTreat", "TidyBed", "TidyDesk", "TidyKitchen")
+JOBS = dict(zip(KEYS,("Cleaner","Reception","Cafe","Physio","Physio","Cafe","Cafe")))
+DURATION = dict(zip(KEYS,(2.4,4.,4.,4.,4.,4.,4.)))
 LISTEN = "TT_Player_Listen"
 LEFT_GRIP = .096
 MOP_SWEEP_DEPTH = .788
 MOP_SHAFT_TILT = math.radians(30.2)
-KNEE_LIMIT = dict(Mop=35, DeskWork=25, CafeServe=25, PhysioTreat=25, TidyBed=25, TidyDesk=25)
-PELVIS_LIMIT = dict(Mop=.88, DeskWork=.93, CafeServe=.93, PhysioTreat=.93, TidyBed=.93, TidyDesk=.93)
-SPINE_LIMIT = dict(Mop=25, DeskWork=30, CafeServe=30, PhysioTreat=45, TidyBed=45, TidyDesk=35)
+KNEE_LIMIT = dict(Mop=35, DeskWork=25, CafeServe=25, PhysioTreat=25, TidyBed=25, TidyDesk=25, TidyKitchen=25)
+PELVIS_LIMIT = dict(Mop=.88, DeskWork=.93, CafeServe=.93, PhysioTreat=.93, TidyBed=.93, TidyDesk=.93, TidyKitchen=.93)
+SPINE_LIMIT = dict(Mop=25, DeskWork=30, CafeServe=30, PhysioTreat=45, TidyBed=45, TidyDesk=35, TidyKitchen=30)
 CUP_PALM_DELTA = Vector((-.039,0,.053))
 FURNITURE = {
     "DeskWork": ("Annex/export/ReceptionDesk.fbx","Wood",.75, (0,-.63,0), .190),
-    "CafeServe": ("RoomFurniture/export/CafeCounter.fbx","White",1.05, (0,-.33,0), .185),
+    # STAFF-004: the counter moved 1.30 m forward (staff aisle behind it); same contact shift (-0.156) as before.
+    "CafeServe": ("RoomFurniture/export/CafeCounter.fbx","White",1.05, (0,.97,0), .185),
     "PhysioTreat": ("RoomFurniture/export/TreatmentBed.fbx","LoungeFabric",.62, (-.19,-.25,0), .165),
     "TidyBed": ("RoomFurniture/export/TreatmentBed.fbx","LoungeFabric",.62, (-.19,-.25,0), .165),
     "TidyDesk": ("Annex/export/ReceptionDesk.fbx","Wood",.75, (0,-.63,0), .190),
+    # Turned round (flip): staff stand at the kitchen's front. Over the hob; same reach as TidyDesk (shift -0.048).
+    "TidyKitchen": ("ClubItems/export/StaffKitchen.fbx","Wood",.90, (-.05,-.858,0), .190, True),
 }
 SHOTS = {
     "Mop": ((0,"centre"),(.28,"right"),(.60,"right edge"),(.92,"return"),
@@ -55,6 +59,8 @@ SHOTS = {
                 (2.60,"smooth left"),(3.20,"release"),(4.0,"seam")),
     "TidyDesk": ((0,"idle"),(.80,"reach"),(1.30,"wipe left"),(1.95,"wipe right"),
                  (2.60,"wipe left"),(3.20,"release"),(4.0,"seam")),
+    "TidyKitchen": ((0,"idle"),(.80,"reach"),(1.30,"wipe left"),(1.95,"wipe right"),
+                    (2.60,"wipe left"),(3.20,"release"),(4.0,"seam")),
 }
 
 
@@ -86,9 +92,9 @@ def envelope(t,a,b,c,d):
     return smooth(t,a,b)*(1-smooth(t,c,d))
 
 
-def measure(path,material,height_hint,previous_placement,distance):
+def measure(path,material,height_hint,previous_placement,distance,flip=False):
     """Get the broad horizontal work faces on the matching FBX material."""
-    objects = import_objects(path)
+    objects = import_objects(path,flip)
     planes = {}
     leading_edge = {}
     for obj in objects:
@@ -109,16 +115,22 @@ def measure(path,material,height_hint,previous_placement,distance):
     assert abs(chosen-height_hint)<.025, (path, planes)
     edge = leading_edge[chosen]
     placement = Vector((previous_placement[0],-edge-distance,0))
-    return dict(file=path, material=material, top_m=chosen, surface_area_m2=planes[chosen],
+    return dict(file=path, material=material, flip=flip, top_m=chosen, surface_area_m2=planes[chosen],
                 placement_player_m=player(placement), root_to_edge_m=distance,
                 surface_edge_before_placement_player_z_m=-edge,
                 contact_depth_shift_m=previous_placement[1]-placement.y)
 
 
-def import_objects(path):
+def import_objects(path,flip=False):
     old = set(bpy.context.scene.objects)
     bpy.ops.import_scene.fbx(filepath=str(ART/path),use_anim=False)
-    return list(set(bpy.context.scene.objects)-old)
+    new = list(set(bpy.context.scene.objects)-old)
+    if flip: # STAFF-004: turned round about its origin, so its front faces the staff
+        for obj in new:
+            if obj.parent not in new:
+                obj.matrix_world = Matrix.Rotation(math.pi,4,"Z") @ obj.matrix_world
+        bpy.context.view_layer.update()
+    return new
 
 
 def heights():
@@ -340,7 +352,7 @@ class Motion:
             a = envelope(t,.15,.90,3.05,3.85)
             bed = key=="TidyBed"
             sway = math.sin((t-.95)*2*math.pi/1.3)*a
-            self.turn_body((38.5 if bed else 22)*a,(.010*sway,(.093 if bed else .03)*a),-10*a,yaw=3*sway,knee=16-2.5*a)
+            self.turn_body((38.5 if bed else 12 if key=="TidyKitchen" else 22)*a,(.010*sway,(.093 if bed else .03)*a),-10*a,yaw=3*sway,knee=16-2.5*a)
             for side,target in points.items():
                 self.shoulder_reach(side,(.093 if bed else .04)*a,.027*a)
                 self.hand(side,target,self.palm_down(side, .12 if side=="l" else -.12),a,
@@ -521,7 +533,7 @@ def verify(furniture,listen,before):
 
 def add_furniture(station):
     offset = match.local(station["placement_player_m"])
-    objects = import_objects(station["file"])
+    objects = import_objects(station["file"],station.get("flip",False))
     imported = set(objects)
     for obj in objects:
         if obj.parent not in imported:
@@ -582,7 +594,10 @@ def render_all(furniture,listen,keys):
             views["side"] = ((-4.9,-.05,2.22),(0,-.40,.86),2.24)
         if key in ("PhysioTreat","TidyBed"):
             views["front"] = ((2.42,-4.8,2.52),(-.17,-.41,.76),2.33)
-        if key=="TidyDesk":
+        if key=="TidyKitchen": # STAFF-004: from behind the worker (the kitchen's front), the fridge end is on the left
+            views["front"] = ((-2.3,3.4,2.5),(0,-.30,.95),2.4)
+            views["side"] = ((4.6,.6,1.9),(0,-.30,.95),2.3)
+        elif key=="TidyDesk":
             views["front"] = ((-1.9,-4.4,3.8),(.04,-.40,.73),2.58)
             views["side"] = ((-4.8,-.14,2.1),(.04,-.27,.79),2.25)
 

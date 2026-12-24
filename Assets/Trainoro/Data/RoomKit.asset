@@ -89,8 +89,8 @@ MonoBehaviour:
     solid: 0
   - key: CafeCounter
     prefab: {fileID: 3621956561601956933, guid: 9c655ca3ce2b3c4fdaf612ef96c16f55, type: 3}
-    center: {x: 0, y: 0.675, z: -0.15}
-    size: {x: 2, y: 1.35, z: 0.7}
+    center: {x: 0, y: 1, z: 0}
+    size: {x: 2, y: 2, z: 2}
     solid: 1
   - key: CafeTable
     prefab: {fileID: 2524011833907647426, guid: c95935ea87de56d93aa935804b518a16, type: 3}
@@ -206,6 +206,16 @@ MonoBehaviour:
     prefab: {fileID: 1232856817595878642, guid: b161bfd788da78d2caeaa465b92f715d, type: 3}
     center: {x: 0, y: 0.4302346, z: -0.012504458}
     size: {x: 0.44, y: 0.8604692, z: 0.47499108}
+    solid: 1
+  - key: StaffKitchen
+    prefab: {fileID: 243072168406289774, guid: 82997b0fdfb94355c98f3cfcaaaf684c, type: 3}
+    center: {x: 0, y: 1.05, z: -0.424}
+    size: {x: 2.4, y: 2.1, z: 0.652}
+    solid: 1
+  - key: StaffTable
+    prefab: {fileID: 9200317817772454269, guid: 698880598aa5b4bbeb417b76e0c6f660, type: 3}
+    center: {x: 0, y: 0.42000002, z: -0.029999971}
+    size: {x: 1.44, y: 0.84000003, z: 1.44}
     solid: 1
   - key: OfficeTableScreen
     prefab: {fileID: 6477093590715963837, guid: 4903815a6b66ea345b5f4656e32f653d, type: 3}

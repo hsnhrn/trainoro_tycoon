@@ -19,7 +19,7 @@ namespace Trainoro
                            // ROOM-001 step 6: tournament hall furniture (ART-012)
                            SpectatorStand = 26, CourtBarrier = 27, ScorerTable = 28, TeamBench = 29, WinnersPodium = 30, CompetitionTable = 31,
                            // STAFF-003: a chair staff sit on in their rooms (anyone elsewhere); an office table with equipment
-                           StaffChair = 32, WorkDesk = 33 }
+                           StaffChair = 32, WorkDesk = 33, Kitchenette = 34, StaffTable = 35 }
 
     /// <summary>BUILD-004: the slot a court add-on takes on a table (one of each per table).</summary>
     public enum AddonSlot { None = 0, Robot = 1, Basket = 2 }
@@ -83,6 +83,10 @@ namespace Trainoro
         public int roomUnits;
         [Tooltip("Room items only: hangs on a wall (notice board): people walk past it.")]
         public bool onWall;
+        [Tooltip("STAFF-004 room items only: a staff aisle inside the item's own footprint, from / to this depth in metres " +
+                 "from its back edge (café counter: 0.25–1.30 between the back bar and the counter). Zero: none. Staff " +
+                 "always have room there, and the aisle is no obstacle.")]
+        public Vector2 staffAisle;
         [Tooltip("Room items only: lowest and highest point above the floor in metres, measured from the model by the room kit " +
                  "builder (0, 0 = not measured). KI-086: a wall item may hang over a floor item that ends below it.")]
         public Vector2 heightRange;

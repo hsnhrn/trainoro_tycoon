@@ -823,6 +823,16 @@ _2026-11-30_ · **Context:** the capsule people (DR-014) are replaced by the MPF
 - Tuning in `HappinessSettings.rating` (`ClubRatingSettings`, `enabled` off in the older tests' hall).
 - Effect on the user's save (measured in Play Mode on a copy): the main hall rates 40 % (no cleaners, no benches / ball baskets, coaches for part of 96), so it draws 50 of 96 and its 94 members drift down (94 → 74 in 5 days).
 
+## DR-076
+**Café counter with its own staff aisle; staff kitchen and staff table (STAFF-004)** · 2026-12-24 · user request + Claude
+- **User:** the café counter should bring its own space so placing it just works; the staff room needs tables, chairs and a small kitchen (microwave, stove, coffee machine…), like a real one.
+- **Counter:** 2 × 2 m footprint (4 × 4 cells): back bar 0.25 m solid, aisle 0.25–1.30 m, counter 1.30–2.0 m (`EquipmentDefinition.staffAisle`, two colliders). The barista stands in the aisle, so the KI-122 "no space behind it" rule doesn't apply to it.
+- **Way in:** an aisle closed at both ends is a pocket smaller than the NavMesh's minimum region, and the barista could never walk in (seen on the user's save). Rule: a 1 m wide strip, the counter's full depth, beside at least one end must be inside the room and free of standing furniture (`RoomLayout.AisleOpen`). Placing or moving the counter there, or any item that would close its last open end, is refused (`PlacementError.NoStaffWay`); a café blocked by older furniture shows the same text as a note. Loading a save doesn't enforce it (nothing is moved for it).
+- **Old saves:** an item whose footprint grew and no longer fits is put at the nearest free spot (rings up to 3 m, any rotation) with a load warning, instead of being dropped.
+- **Staff kitchen:** works only in a staff room; with a working staff room the staff boost is 1.15 instead of 1.10 (`staffKitchenBoost` 0.05). 1.5 m footprint: 0.70 m solid, 0.80 m of its own floor in front to stand at it (an aisle with no front part, so the way-in rule doesn't apply).
+- **Staff table:** 4 chairs; counts as 4 staff chairs (rest places, the staff room's required item). Sofas in a staff room are 3 staff seats (read the paper).
+- **Break:** with a kitchen, staff first stand at it for 8–12 s (TT_Staff_TidyKitchen), then sit 30–50 s (staff table: with a cup; chair / sofa: read); without, sit 40–60 s.
+
 ## DR-075
 **Staff room, staff-only seats and staff idle work (STAFF-003)** · 2026-12-24 · user request + Claude
 - **User:** staff do other work when nobody needs them, say what furniture they need, rest in a staff room; staff chairs placeable anywhere (staff only in staff rooms, anyone elsewhere); office tables with equipment.

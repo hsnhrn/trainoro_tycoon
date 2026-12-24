@@ -3,7 +3,7 @@ using System.Collections.Generic;
 
 namespace Trainoro.Simulation
 {
-    public enum PlacementError { None, OutOfBounds, Blocked, Overlaps, InPlayZone, UnknownItem, NotOnWall, TooTallForWall }
+    public enum PlacementError { None, OutOfBounds, Blocked, Overlaps, InPlayZone, UnknownItem, NotOnWall, TooTallForWall, NoStaffWay }
 
     /// <summary>How much free space a table has. None = too cramped (cannot be placed).</summary>
     public enum SpaceTier { None = 0, Small = 1, Medium = 2, Optimal = 3 }
@@ -221,6 +221,9 @@ namespace Trainoro.Simulation
             return null;
         }
 
+        /// <summary>STAFF-004: a café counter's staff aisle needs a way in at one end.</summary>
+        public const string StaffWayText = "Keep 1 m of floor free at one end of a café counter: the staff walk in there";
+
         public static string Describe(PlacementError e)
         {
             switch (e)
@@ -232,6 +235,7 @@ namespace Trainoro.Simulation
                 case PlacementError.InPlayZone: return "Too cramped: tables need at least their small play zone free";
                 case PlacementError.NotOnWall: return "Hangs on a wall: put its back against a wall without a door or window";
                 case PlacementError.TooTallForWall: return "Too tall: only low furniture fits under a wall item";
+                case PlacementError.NoStaffWay: return StaffWayText;
                 default: return "Item not found";
             }
         }

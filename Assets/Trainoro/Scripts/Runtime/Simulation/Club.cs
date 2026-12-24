@@ -402,7 +402,7 @@ namespace Trainoro.Simulation
             e.coachingBonus = CoachingBonus(hall.Id, hall.Members) - LendPenalty(hall.Id, day); // may go below 0
             var st = StaffRules; // SYS-002: the hall's own staff
             int rec = Staff.Stars(hall.Id, StaffJob.Reception), cafe = Staff.Stars(hall.Id, StaffJob.Cafe), clean = Staff.Stars(hall.Id, StaffJob.Cleaner);
-            float boost = st.RoomBoost(hall.HasWorkingRoom(RoomType.StaffRoom)); // STAFF-003
+            float boost = st.RoomBoost(hall); // STAFF-003 / STAFF-004
             e.staffVisitorBonus = st.ReceptionVisitorBonus(rec) * boost;
             e.staffJoinBonus = st.ReceptionJoinBonus(rec) * boost;
             e.staffCafeBonus = st.CafeGuestBonus(cafe) * boost;

@@ -127,6 +127,7 @@ namespace Trainoro
             StaffCafe = Animator.StringToHash("Staff_CafeServe"), StaffPhysio = Animator.StringToHash("Staff_PhysioTreat"),
             StaffTidyBed = Animator.StringToHash("Staff_TidyBed"), StaffTidyDesk = Animator.StringToHash("Staff_TidyDesk"), // ANIM-009
             StaffSitRead = Animator.StringToHash("Staff_SitRead"),
+            StaffTidyKitchen = Animator.StringToHash("Staff_TidyKitchen"),
             CafeDrink = Animator.StringToHash("CafeDrink"), DeskType = Animator.StringToHash("DeskType"), PhysioLie = Animator.StringToHash("PhysioLie");
         /// <summary>MATCH-001: seated spectator reactions (clap loops; cheer once, back to sitting).</summary>
         public static readonly int Clap = Animator.StringToHash("Clap"), Cheer = Animator.StringToHash("Cheer");

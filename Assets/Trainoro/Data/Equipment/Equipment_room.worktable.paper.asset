@@ -35,6 +35,7 @@ MonoBehaviour:
   roomRole: 33
   roomUnits: 1
   onWall: 0
+  staffAisle: {x: 0, y: 0}
   heightRange: {x: 0, y: 1.16}
   seatForward: 0
   seatAlongOffset: 0

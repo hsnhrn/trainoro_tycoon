@@ -46,7 +46,8 @@ namespace Trainoro.Simulation
             new RoomTemplate { id = "gym", displayName = "Gym", purpose = RoomType.Gym, width = 6, depth = 5, floor = 2, items = new List<TemplateItem>
                 { I("room.treadmill"), I("room.bike"), I("room.rower"), I("room.weightbench"), I("room.dumbbells"), I("room.gymmat"), I("room.water") } },
             new RoomTemplate { id = "cafe", displayName = "Café", purpose = RoomType.Cafe, width = 6, depth = 5, floor = 1, items = new List<TemplateItem>
-                { I("room.cafecounter"), I("room.cafetable", 3), I("room.tv"), I("room.water") } },
+                // STAFF-004: the counter's back bar against the north wall (12 × 10 cells).
+                { At("room.cafecounter", 4, 6, 2), I("room.cafetable", 3), I("room.tv"), I("room.water") } },
             new RoomTemplate { id = "changing", displayName = "Changing room", purpose = RoomType.Changing, width = 5, depth = 4, floor = 1, items = new List<TemplateItem>
                 { I("room.locker", 4), I("room.bench", 2), I("room.coatrail") } },
             new RoomTemplate { id = "showers", displayName = "Shower room", purpose = RoomType.Showers, width = 4, depth = 3, floor = 1, items = new List<TemplateItem>
@@ -55,8 +56,9 @@ namespace Trainoro.Simulation
                 { I("room.physiobed", 2) } },
             new RoomTemplate { id = "office", displayName = "Office", purpose = RoomType.Office, width = 4, depth = 3, floor = 4, items = new List<TemplateItem>
                 { I("room.officedesk"), I("room.computer"), I("room.filing") } },
-            new RoomTemplate { id = "staffroom", displayName = "Staff room", purpose = RoomType.StaffRoom, width = 4, depth = 3, floor = 4, items = new List<TemplateItem>
-                { I("room.staffchair", 2), I("room.sofa"), I("room.water") } }, // STAFF-003
+            new RoomTemplate { id = "staffroom", displayName = "Staff room", purpose = RoomType.StaffRoom, width = 5, depth = 4, floor = 4, items = new List<TemplateItem>
+                // STAFF-004: 10 × 8 cells: the kitchen's back to the north wall, the table in front of it, the sofa's back to the south wall.
+                { At("room.kitchenette", 0, 5, 2), At("room.stafftable", 2, 2, 0), At("room.sofa", 6, 0, 0) } }, // STAFF-003 / STAFF-004
             new RoomTemplate { id = "storage", displayName = "Storage", purpose = RoomType.Storage, width = 3, depth = 3, floor = 0, items = new List<TemplateItem>
                 { I("room.shelf", 2) } },
             new RoomTemplate { id = "empty.4x4", displayName = "Empty room 4 × 4 m", width = 4, depth = 4 },

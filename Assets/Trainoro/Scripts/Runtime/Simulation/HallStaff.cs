@@ -85,8 +85,25 @@ namespace Trainoro.Simulation
         [Tooltip("STAFF-003: every staff effect of a hall × (1 + this) while the hall has a working staff room.")]
         public float staffRoomBoost = 0.10f;
 
-        /// <summary>STAFF-003: the multiplier on a hall's staff effects (with / without a working staff room).</summary>
-        public float RoomBoost(bool staffRoom) => staffRoom ? 1f + Mathf.Max(0f, staffRoomBoost) : 1f;
+        [Tooltip("STAFF-004: and × (1 + this) more while that staff room has a staff kitchen.")]
+        public float staffKitchenBoost = 0.05f;
+
+        /// <summary>STAFF-003: the multiplier on a hall's staff effects (with / without a working staff room, STAFF-004 its kitchen).</summary>
+        public float RoomBoost(bool staffRoom, bool kitchen = false) =>
+            staffRoom ? 1f + Mathf.Max(0f, staffRoomBoost) + (kitchen ? Mathf.Max(0f, staffKitchenBoost) : 0f) : 1f;
+
+        /// <summary>STAFF-004: the multiplier for this hall (its best working staff room).</summary>
+        public float RoomBoost(FacilityState hall) => RoomBoost(hall != null && hall.HasWorkingRoom(RoomType.StaffRoom), StaffKitchen(hall));
+
+        /// <summary>STAFF-004: a working staff room of this hall has a staff kitchen.</summary>
+        public static bool StaffKitchen(FacilityState hall)
+        {
+            if (hall == null) return false;
+            foreach (var l in hall.RoomLayouts)
+                foreach (var r in l.Rooms)
+                    if (r.HasPurpose && r.Purpose == RoomType.StaffRoom && r.Has(RoomRole.Kitchenette) && l.Status(r).Works) return true;
+            return false;
+        }
 
         public StaffJobSettings Job(StaffJob j) =>
             j == StaffJob.Reception ? reception : j == StaffJob.Cleaner ? cleaner : j == StaffJob.Cafe ? cafe : physio;

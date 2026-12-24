@@ -1153,6 +1153,7 @@ namespace Trainoro.Simulation
             if (error != PlacementError.None) return error;
             if (def.onWall && !AgainstWall(room, def, x, y, rotation)) return PlacementError.NotOnWall; // KI-082
             if (keepDoorsClear && CoversDoor(room, def, x, y, rotation)) return PlacementError.Blocked;
+            if (ClosesStaffAisle(room, def, x, y, rotation, ignoreId)) return PlacementError.NoStaffWay; // STAFF-004
             return PlacementError.None;
         }
 
@@ -1223,10 +1224,57 @@ namespace Trainoro.Simulation
         public static int StaffSide(Room room, PlacedItem item)
         {
             if (room == null || item == null) return -1;
+            if (HasAisle(item.Definition)) return AisleOpen(room, item.Rect, item.Rotation, item.Id) ? 0 : -1; // STAFF-004: its own aisle
             int rot = ((item.Rotation % 4) + 4) % 4;
             if (StaffStripFree(room, item, rot)) return 0;
             if (StaffStripFree(room, item, (rot + 2) % 4)) return 2;
             return -1;
+        }
+
+        /// <summary>A staff aisle closed in by a front part (the café counter). The staff kitchen's floor in front of it is open.</summary>
+        static bool HasAisle(EquipmentDefinition def) =>
+            def != null && def.staffAisle.y > 0f && def.footprint.y * HallLayout.CellSize - def.staffAisle.y > 0.05f;
+
+        /// <summary>
+        /// STAFF-004: a counter with its own staff aisle (the café counter) is a closed pocket unless one of its ends opens onto
+        /// free floor; the NavMesh drops a pocket that small, and the barista could never walk in. The ways in: a 1 m wide strip
+        /// beside either end, the counter's full depth, inside the room and free of standing furniture.
+        /// </summary>
+        public static bool AisleOpen(Room room, GridRect r, int rotation, int ignoreId, GridRect? extra = null)
+        {
+            int rot = ((rotation % 4) + 4) % 4;
+            bool vertical = rot == 1 || rot == 3; // back to a west / east wall: the counter runs along y
+            var a = vertical ? new GridRect(r.x, r.y - 2, r.w, 2) : new GridRect(r.x - 2, r.y, 2, r.h);
+            var b = vertical ? new GridRect(r.x, r.YMax, r.w, 2) : new GridRect(r.XMax, r.y, 2, r.h);
+            return EndFree(room, a, ignoreId, extra) || EndFree(room, b, ignoreId, extra);
+        }
+
+        static bool EndFree(Room room, GridRect strip, int ignoreId, GridRect? extra)
+        {
+            if (extra.HasValue && extra.Value.Overlaps(strip)) return false;
+            var g = room.Rect;
+            for (int y = strip.y; y < strip.YMax; y++)
+                for (int x = strip.x; x < strip.XMax; x++)
+                    if (!room.Contains(g.x + FloorHalf(x), g.y + FloorHalf(y))) return false;
+            foreach (var it in room.Furniture.Items)
+            {
+                if (it.Id == ignoreId || it.Definition.onWall || it.Definition.roomRole == RoomRole.DoorMat) continue;
+                if (it.Rect.Overlaps(strip)) return false;
+            }
+            return true;
+        }
+
+        /// <summary>STAFF-004: this item at this spot would leave a café counter's staff aisle with no way in (its own, or one
+        /// that has a way in now).</summary>
+        bool ClosesStaffAisle(Room room, EquipmentDefinition def, int x, int y, int rotation, int ignoreId)
+        {
+            if (def.onWall || def.roomRole == RoomRole.DoorMat) return false;
+            var rect = def.RectAt(x, y, rotation);
+            if (HasAisle(def) && !AisleOpen(room, rect, rotation, ignoreId)) return true;
+            foreach (var it in room.Furniture.Items)
+                if (it.Id != ignoreId && HasAisle(it.Definition) && AisleOpen(room, it.Rect, it.Rotation, ignoreId)
+                    && !AisleOpen(room, it.Rect, it.Rotation, ignoreId, rect)) return true;
+            return false;
         }
 
         /// <summary>The 0.5 m strip along the item's back edge when it faces <paramref name="rot"/> (0: back to the south).</summary>
@@ -1324,6 +1372,7 @@ namespace Trainoro.Simulation
                 case PlacementError.Overlaps: return "Overlaps other furniture";
                 case PlacementError.NotOnWall: return "Hangs on a wall: put its back against a wall without a door or window";
                 case PlacementError.TooTallForWall: return "Too tall: only low furniture fits under a wall item";
+                case PlacementError.NoStaffWay: return HallLayout.StaffWayText;
                 default: return "Can't go there";
             }
         }
@@ -1401,7 +1450,7 @@ namespace Trainoro.Simulation
                                                            : "No way in: give it a door in the hall's wall, or a door to a room that leads to the hall");
                 if (!r.HasPurpose && !r.HasTable) s.Problems.Add("No name plate yet: say what it is for"); // BUILD-010: tables make it a training room
                 else if (def != null && def.requiredRole != RoomRole.None && !r.Has(def.requiredRole))
-                    s.Problems.Add($"Needs {RoleName(def.requiredRole, true)}");
+                    s.Problems.Add($"Needs {RoleName(def.requiredRole, true)}{(def.requiredRole == RoomRole.StaffChair ? " or a staff table" : "")}"); // STAFF-004
                 if (r.Purpose == RoomType.Reception && !s.StreetDoor) s.Problems.Add("Needs a door to the street on an outside wall");
                 if (r.Purpose == RoomType.TournamentHall) TournamentProblems(r, s.Problems); // ROOM-001 step 6
                 if (r.Purpose == RoomType.TournamentHall && s.Reached) TournamentWalkNotes(r, s.Notes); // KI-098
@@ -1490,7 +1539,8 @@ namespace Trainoro.Simulation
                 if (StaffSide(r, i) >= 0 || (cramped != null && cramped.Contains(role))) continue;
                 if (cramped == null) cramped = new List<RoomRole>();
                 cramped.Add(role);
-                notes.Add($"A {RoleName(role).ToLowerInvariant()} has no room for the staff: keep 0.5 m of floor free behind or in front of it");
+                notes.Add(HasAisle(i.Definition) ? HallLayout.StaffWayText
+                    : $"A {RoleName(role).ToLowerInvariant()} has no room for the staff: keep 0.5 m of floor free behind or in front of it");
             }
         }
 
@@ -1575,6 +1625,8 @@ namespace Trainoro.Simulation
                 case RoomRole.CompetitionTable: return withArticle ? "a competition table" : "Competition table";
                 case RoomRole.StaffChair: return withArticle ? "a staff chair" : "Staff chair";
                 case RoomRole.WorkDesk: return withArticle ? "an office table" : "Office table";
+                case RoomRole.Kitchenette: return withArticle ? "a staff kitchen" : "Staff kitchen";
+                case RoomRole.StaffTable: return withArticle ? "a staff table" : "Staff table";
                 default: return role.ToString();
             }
         }
@@ -1980,12 +2032,34 @@ namespace Trainoro.Simulation
             Bump();
         }
 
+        /// <summary>
+        /// STAFF-004: an item whose footprint grew since the save (the café counter with its staff aisle) no longer fits where
+        /// it stood: put it back nearest its old place (same rotation, then any), so a saved café keeps its counter.
+        /// </summary>
+        bool Nudge(Room room, PlacedItemSaveData it, EquipmentDefinition def)
+        {
+            for (int d = 0; d <= 6; d++) // rings of cells round the old place, nearest first
+                for (int turn = 0; turn < 4; turn++)
+                {
+                    if (d == 0 && turn == 0) continue; // tried already
+                    int rot = (it.rotation + turn) % 4;
+                    for (int dy = -d; dy <= d; dy++)
+                        for (int dx = -d; dx <= d; dx++)
+                            if (Math.Max(Math.Abs(dx), Math.Abs(dy)) == d
+                                && room.Furniture.TryRestore(it.id, def, it.x + dx, it.y + dy, rot, it.colorIndex, out _)) return true;
+                }
+            return false;
+        }
+
         void RestoreItems(Room room, RoomSaveData s, List<string> warnings, string hallId)
         {
             foreach (var it in s.items)
             {
                 var def = Settings.FindItem(it.equipmentId);
-                if (def == null || !room.Furniture.TryRestore(it.id, def, it.x, it.y, it.rotation, it.colorIndex, out _))
+                if (def != null && !room.Furniture.TryRestore(it.id, def, it.x, it.y, it.rotation, it.colorIndex, out _)
+                    && Nudge(room, it, def))
+                    warnings?.Add($"{hallId}: room item '{it.equipmentId}' grew (STAFF-004) and was moved a little to fit.");
+                if (def == null || room.Furniture.Find(it.id) == null)
                     warnings?.Add($"{hallId}: room item '{it.equipmentId}' couldn't be placed back and was dropped.");
                 else if (room.Furniture.Find(it.id) is PlacedItem placed)
                 {

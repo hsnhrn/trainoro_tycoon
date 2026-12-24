@@ -222,7 +222,7 @@ namespace Trainoro.Simulation
         /// False for roles without an item effect of their own.
         /// </summary>
         static readonly RoomType[] CafeReception = { RoomType.Cafe, RoomType.Reception }, ReceptionOnly = { RoomType.Reception },
-            CafeOnly = { RoomType.Cafe }, OfficeOnly = { RoomType.Office }, NoRoom = new RoomType[0],
+            CafeOnly = { RoomType.Cafe }, OfficeOnly = { RoomType.Office }, NoRoom = new RoomType[0], StaffRoomOnly = { RoomType.StaffRoom },
             TournamentOnly = { RoomType.TournamentHall };
 
         public static bool ItemWorks(RoomRole role, out RoomType[] purposes, out bool hallFloor)
@@ -236,6 +236,7 @@ namespace Trainoro.Simulation
                 case RoomRole.ProShop: purposes = ReceptionOnly; hallFloor = true; return true;
                 case RoomRole.TvScreen: purposes = CafeOnly; return true;
                 case RoomRole.Computer: purposes = OfficeOnly; return true;
+                case RoomRole.Kitchenette: purposes = StaffRoomOnly; return true; // STAFF-004
                 case RoomRole.InfoScreen: purposes = ReceptionOnly; return true;
                 case RoomRole.Scoreboard:   // KI-099: match-day items: on the hall floor or in a tournament hall
                 case RoomRole.UmpireChair: purposes = TournamentOnly; hallFloor = true; return true;
@@ -265,6 +266,7 @@ namespace Trainoro.Simulation
         {
             if (d == null) return false;
             if (d.roomRole == role) return true;
+            if (d.roomRole == RoomRole.StaffTable) return role == RoomRole.StaffChair; // STAFF-004: its 4 chairs are rest places
             if (d.roomRole != RoomRole.WorkDesk) return false;
             return role == RoomRole.OfficeDesk || (role == RoomRole.Computer && d.id == ScreenTableId);
         }
@@ -387,7 +389,7 @@ namespace Trainoro.Simulation
             new RoomTypeDef { type = RoomType.Showers, displayName = "Shower room", description = "Needs shower stalls (they also count in a changing room). Members like a shower after playing: happier when there are enough.",
                               requiredRole = RoomRole.Shower, capacityRole = RoomRole.Shower, unitName = "showers" },
             // STAFF-003
-            new RoomTypeDef { type = RoomType.StaffRoom, displayName = "Staff room", description = "Needs a staff chair. The hall staff take their breaks here: reception, café, physio and cleaners all work 10 % better. A sofa, TV or water cooler make it nicer.",
+            new RoomTypeDef { type = RoomType.StaffRoom, displayName = "Staff room", description = "Needs a staff chair or a staff table. The hall staff take their breaks here: reception, café, physio and cleaners all work 10 % better, 15 % with a staff kitchen. Sofas are rest places too.",
                               minSide = 3, minArea = 9, maxCount = 1, requiredRole = RoomRole.StaffChair, capacityRole = RoomRole.StaffChair, unitName = "rest places" },
         };
     }

@@ -52,6 +52,8 @@ namespace Trainoro.Simulation
             }
             if (!hall.HasWorkingRoom(RoomType.StaffRoom))
                 wishes.Add("A staff room would give us somewhere to rest (staff work 10 % better).");
+            else if (!StaffSettings.StaffKitchen(hall)) // STAFF-004
+                wishes.Add("A staff kitchen in the staff room would let us make a coffee on our break (staff work 15 % better).");
             return wishes;
         }
 

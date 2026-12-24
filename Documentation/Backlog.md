@@ -52,7 +52,9 @@ _Last updated: 2026-11-27 · P0 = MVP-critical · P1 = MVP-nice / vertical slice
 | STAFF-003 | Staff idle work between customers (tidy, office table / computer, read on a staff chair), staff room (breaks, +10 % staff), staff wishes, staff chair + 2 office tables (DR-075) | M7 | P1 | done 2026-12-24 |
 | ANIM-009 | Claude (Codex unavailable): TT_Staff_SitRead (seated, reads the paper, page turn), TT_Staff_TidyBed, TT_Staff_TidyDesk | M7 | P2 | done 2026-12-24 (integrated) |
 | ART-024 | Claude: staff chair, office table with screen / folders, office table with paperwork / lamp, newspaper prop | M7 | P2 | done 2026-12-24 (integrated, icons + staff room picture rendered) |
-| STAFF-004 | KI-124 note for an unreachable seat; café worker counter wipe clip (KI-125) | M7 | P3 | open |
+| STAFF-004 | Café counter with its own staff aisle and back bar (2 × 2 m, a 1 m way in kept free), staff kitchen (+5 %), staff table + 4 chairs, sofas for staff, break = kitchen then seat (DR-076) | M7 | P1 | done 2026-12-24 |
+| ART-025 | Claude: café counter back bar + aisle (2,968 tris), staff kitchen (1,100), staff table + 4 chairs (1,452); clip TT_Staff_TidyKitchen | M7 | P2 | done 2026-12-24 (integrated, icons + room pictures rendered) |
+| STAFF-005 | KI-124 note for an unreachable seat; café worker counter wipe clip (KI-125) | M7 | P3 | open |
 | PLAYER-002 | Player ageing and morale (contract renewals done in ECO-001) | post-M4 | P2 | done 2026-12-24 (DR-073) |
 | ART-003 | Worn equipment looks worn (condition < 60 %) | M6 | P3 | done 2026-12-02 (`WearLook`; placeholder fade, scuff texture later) |
 | ECO-001 | Late-game money sink: wear + paid maintenance, contract renewals at market wages (DR-016) | M4 balance | P1 | done 2026-11-29 |

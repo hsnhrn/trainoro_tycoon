@@ -393,9 +393,9 @@ MonoBehaviour:
       capacityRole: 16
     - type: 11
       displayName: Staff room
-      description: "Needs a staff chair. The hall staff take their breaks here: reception,
-        caf\xE9, physio and cleaners all work 10 % better. A sofa, TV or water cooler
-        make it nicer."
+      description: "Needs a staff chair or a staff table. The hall staff take their
+        breaks here: reception, caf\xE9, physio and cleaners all work 10 % better,
+        15 % with a staff kitchen. Sofas are rest places too."
       minSide: 3
       minArea: 9
       maxCount: 1
@@ -489,6 +489,8 @@ MonoBehaviour:
     - {fileID: 11400000, guid: 3fecf46c7f6704048a6ecdcecdc49acb, type: 2}
     - {fileID: 11400000, guid: a58388f617cdf5e559dc5abd6cfd6f54, type: 2}
     - {fileID: 11400000, guid: 46ea7bfbbbdd80ee088e46626ec06eb7, type: 2}
+    - {fileID: 11400000, guid: 28e9bf27551f2f69d9a8fc8aefd12c8f, type: 2}
+    - {fileID: 11400000, guid: 68219a13a18b6dcedb195f9b275fa997, type: 2}
     - {fileID: 11400000, guid: 8d26dcf8503bc73d4a29ad8647edda13, type: 2}
     - {fileID: 11400000, guid: d7d90b93fea453e24b862e2f0adaaec0, type: 2}
     - {fileID: 11400000, guid: ab80d95b92fa235bf98af88c2fac825e, type: 2}

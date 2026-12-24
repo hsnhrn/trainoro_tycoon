@@ -1220,6 +1220,23 @@ namespace Trainoro
                         box = alongX ? new Vector3(len, 1.2f, BarrierThickness) : new Vector3(BarrierThickness, 1.2f, len);
                     }
                     go.AddComponent<BoxCollider>().size = box;
+                    // STAFF-004: an item with its own staff aisle (café counter) is two solid parts with the aisle open between.
+                    if (def.staffAisle.y > 0f)
+                    {
+                        var f = rot * Vector3.forward;
+                        float deep = def.footprint.y * cell, wide = Mathf.Max(0.1f, def.footprint.x * cell - 0.06f);
+                        go.transform.localPosition = c + f * (def.staffAisle.x / 2f - deep / 2f) + Vector3.up * 0.6f;
+                        bool turned = item.Rotation % 2 != 0;
+                        Vector3 Size(float d) => turned ? new Vector3(Mathf.Max(0.05f, d - 0.03f), 1.2f, wide) : new Vector3(wide, 1.2f, Mathf.Max(0.05f, d - 0.03f));
+                        if (deep - def.staffAisle.y > 0.05f) // a front part (counter); the kitchen's floor in front is open
+                        {
+                            var part2 = Instantiate(go, colliders, false);
+                            part2.name = go.name + "_Front";
+                            part2.transform.localPosition = c + f * ((def.staffAisle.y + deep) / 2f - deep / 2f) + Vector3.up * 0.6f;
+                            part2.GetComponent<BoxCollider>().size = Size(deep - def.staffAisle.y);
+                        }
+                        go.GetComponent<BoxCollider>().size = Size(def.staffAisle.x);
+                    }
                     // KI-096: its top is not floor (the NavMesh made walkable islands on big items: the manager was put on the
                     // competition table and couldn't get off).
                     var mod = go.AddComponent<NavMeshModifier>();
@@ -1365,7 +1382,9 @@ namespace Trainoro
                     StaffSpot("StaffWork_Reception", def, c, rotation, StaffDeskAt, CharacterKit.StaffDesk, RoomLayout.StaffSide(room, item));
                     break;
                 case RoomRole.CafeCounter when room.Purpose == RoomType.Cafe:
-                    var serve = StaffSpot("StaffWork_Cafe", def, c, rotation, StaffCounterAt, CharacterKit.StaffCafe, RoomLayout.StaffSide(room, item));
+                    // STAFF-004: a counter with its own aisle: the barista stands in it, 0.174 m behind the counter part.
+                    var barista = def.staffAisle.y > 0f ? new Vector3(0f, 0f, def.staffAisle.y + StaffCounterAt.z) : StaffCounterAt;
+                    var serve = StaffSpot("StaffWork_Cafe", def, c, rotation, barista, CharacterKit.StaffCafe, RoomLayout.StaffSide(room, item));
                     if (serve != null) serve.prop = HeldProp.ServeCup;
                     break;
                 case RoomRole.TreatmentBed when room.Purpose == RoomType.Physio:
@@ -1399,6 +1418,39 @@ namespace Trainoro
                     else Visit("Lounge_Seat", seat, front, near);
                     break;
                 }
+                // STAFF-004: a staff table seats 4 over a coffee (laid out like the café table); anyone outside staff rooms.
+                case RoomRole.StaffTable:
+                    foreach (var d in new[] { along, -along, front, -front })
+                    {
+                        float half = Mathf.Abs(Vector3.Dot(d, along)) > 0.5f ? halfW : halfD;
+                        var model = def.prefab != null && def.prefab.transform.childCount > 0 ? def.prefab.transform.GetChild(0).localPosition : Vector3.zero;
+                        var r = Quaternion.Euler(0f, rotation * 90f, 0f);
+                        var centre = c + r * (model + RoomActivities.CafeTableCentre);
+                        centre.y = c.y;
+                        var seatAt = centre + d * (RoomActivities.CafeTableCentre.z - RoomActivities.CafeChair.z);
+                        if (!RoomSettings.StaffOnlySeat(room.Purpose)) { Visit("Lounge_Seat", seatAt, -d, c + d * (half + gap)); continue; }
+                        var m = Visit($"StaffIdle_Seat_{room.Purpose}", seatAt, -d, c + d * (half + gap));
+                        var a = m.gameObject.AddComponent<ActivitySpot>();
+                        a.rootPos = seatAt;
+                        a.rootRot = Quaternion.LookRotation(-d, Vector3.up);
+                        a.state = CharacterKit.CafeDrink; a.prop = HeldProp.Cup;
+                    }
+                    break;
+                case RoomRole.Kitchenette when room.Purpose == RoomType.StaffRoom:
+                    var cook = ModelPoint(def, c, rotation, RoomActivities.KitchenAt); // STAFF-004: on its own floor in front
+                    ActFor(Visit($"StaffIdle_Kitchen_{room.Purpose}", cook, -front, cook + front * 0.25f,
+                        c + front * (halfD + gap) + along * RoomActivities.KitchenAt.x), def, c, rotation);
+                    break;
+                case RoomRole.LoungeSeat when room.Purpose == RoomType.StaffRoom: // STAFF-004: sofa seats are rest places
+                    foreach (var off in new[] { -0.6f, 0f, 0.6f })
+                    {
+                        var seat = c + front * def.seatForward + along * off;
+                        var m = Visit($"StaffIdle_Seat_{room.Purpose}", seat, front, c + front * (halfD + gap) + along * off);
+                        var a = m.gameObject.AddComponent<ActivitySpot>();
+                        a.rootPos = seat; a.rootRot = Quaternion.LookRotation(front, Vector3.up);
+                        a.state = CharacterKit.StaffSitRead; a.prop = HeldProp.Newspaper;
+                    }
+                    break;
                 case RoomRole.Shower when room.Purpose == RoomType.Showers || room.Purpose == RoomType.Changing:
                     Visit("Shower", c, -front, c).gameObject.AddComponent<ActivitySpot>().loop = Sfx.Shower; // AUD-005
                     break;

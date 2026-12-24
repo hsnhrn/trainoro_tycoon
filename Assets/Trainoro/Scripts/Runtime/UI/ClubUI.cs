@@ -1001,8 +1001,8 @@ namespace Trainoro
             if (!roomOk) return $"<color=#{Hex(Warning)}>{RoomMissing(hall, room.Value)}</color>";
             if (stars == 0) return "Nobody yet: " + StaffShort(job).ToLowerInvariant();
             bool rest = hall.HasWorkingRoom(RoomType.StaffRoom); // STAFF-003
-            float k = s.RoomBoost(rest);
-            string tail = rest ? $"  ·  (+{s.staffRoomBoost * 100f:0} % staff room)" : "";
+            float k = s.RoomBoost(hall);
+            string tail = rest ? $"  ·  (+{(k - 1f) * 100f:0} % staff room{(StaffSettings.StaffKitchen(hall) ? " + kitchen" : "")})" : "";
             switch (job)
             {
                 case StaffJob.Reception:

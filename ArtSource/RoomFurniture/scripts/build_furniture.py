@@ -135,36 +135,69 @@ def export_furniture(root, path):
             obj.matrix_basis = transform
 
 
+# Café counter (ART-007 front counter). STAFF-004: it now stands at the front of a 2.0 m deep footprint, with a back
+# bar and shelves at the back and a 1.05 m staff aisle between them (depth 0.25 to 1.30: walkable for people, who keep
+# 0.25 m from obstacles), so wherever it is placed the barista has room. The counter itself is unchanged, moved 1.30 m forward.
+COUNTER_SHIFT = -1.30
+
+
 def cafe_counter(b):
-    b.pad(M,0,-.335,.11,1.88,.59,.11,.025)
-    b.pad(W,0,-.332,.996,1.93,.648,.90,.023)
+    o = COUNTER_SHIFT
+    b.pad(M,0,o-.335,.11,1.88,.59,.11,.025)
+    b.pad(W,0,o-.332,.996,1.93,.648,.90,.023)
     for i in range(24):
-        b.box(W,(-.92+i*.080,-.659,.53),(.046,.015,.805))
-    b.pad(WHITE,0,-.35,1.05,2,.7,.061,.03,mark='countertop')
+        b.box(W,(-.92+i*.080,o-.659,.53),(.046,.015,.805))
+    b.pad(WHITE,0,o-.35,1.05,2,.7,.061,.03,mark='countertop')
     # Espresso group with a steam wand and a cup resting in its drip tray.
-    b.pad(M,-.60,-.33,1.078,.43,.33,.032,.025)
-    b.box(M,(-.6,-.238,1.205),(.39,.13,.28),bevel=.016)
-    b.pad(M,-.60,-.32,1.35,.42,.29,.088,.022)
-    b.cyl(M,(-.62,-.387,1.25),.037,.041,12)
-    b.tube(M,(-.6,-.4,1.246),(-.535,-.46,1.246),.009)
-    b.tube(M,(-.445,-.37,1.279),(-.426,-.38,1.146),.007)
-    b.vessel(WHITE,-.62,-.39,1.076,.069,.035)
+    b.pad(M,-.60,o-.33,1.078,.43,.33,.032,.025)
+    b.box(M,(-.6,o-.238,1.205),(.39,.13,.28),bevel=.016)
+    b.pad(M,-.60,o-.32,1.35,.42,.29,.088,.022)
+    b.cyl(M,(-.62,o-.387,1.25),.037,.041,12)
+    b.tube(M,(-.6,o-.4,1.246),(-.535,o-.46,1.246),.009)
+    b.tube(M,(-.445,o-.37,1.279),(-.426,o-.38,1.146),.007)
+    b.vessel(WHITE,-.62,o-.39,1.076,.069,.035)
     for x in (-.22,-.125,-.03):
-        b.vessel(WHITE,x,-.30,1.047,.078,.038)
+        b.vessel(WHITE,x,o-.30,1.047,.078,.038)
     # Glass vitrine. Metal uprights and rails outline the case at game scale.
-    b.pad(M,.49,-.35,1.084,.72,.36,.038,.019)
+    b.pad(M,.49,o-.35,1.084,.72,.36,.038,.019)
     for x in (.151,.829):
         for y in (-.192,-.508):
-            b.box(M,(x,y,1.205),(.017,.017,.25))
-    b.box('Glass',(.49,-.510,1.204),(.664,.008,.245))
+            b.box(M,(x,o+y,1.205),(.017,.017,.25))
+    b.box('Glass',(.49,o-.510,1.204),(.664,.008,.245))
     for x in (.154,.826):
-        b.box('Glass',(x,-.35,1.204),(.009,.296,.238))
-    b.pad('Glass',.49,-.35,1.34,.707,.35,.012,.014)
+        b.box('Glass',(x,o-.35,1.204),(.009,.296,.238))
+    b.pad('Glass',.49,o-.35,1.34,.707,.35,.012,.014)
     for y in (-.189,-.512):
-        b.box(M,(.49,y,1.33),(.697,.023,.013))
+        b.box(M,(.49,o+y,1.33),(.697,.023,.013))
     for x in (.29,.49,.69):
         for y in (-.267,-.421):
-            b.pad(W,x,y,1.139,.145,.105,.058,.043)
+            b.pad(W,x,o+y,1.139,.145,.105,.058,.043)
+    back_bar(b)
+
+
+def back_bar(b):
+    """STAFF-004: the back bar against the wall: cupboards, a worktop with a grinder, two shelves of cups and jars."""
+    b.box(M,(0,-.12,.05),(1.90,.21,.10))
+    b.box(W,(0,-.125,.48),(1.96,.24,.76))
+    for x in (-.735,-.245,.245,.735):
+        b.box(W,(x,-.249,.48),(.46,.010,.62))
+        b.box(M,(x+(.17 if x<0 else -.17),-.258,.70),(.016,.012,.10))
+    b.box(WHITE,(0,-.13,.88),(2.0,.26,.04))
+    # Grinder with a glass bean hopper, cups, a milk jug.
+    b.box(M,(-.55,-.12,1.03),(.17,.17,.26))
+    b.vessel('Glass',-.55,-.12,1.16,.12,.065,8)
+    for x in (-.25,-.15):
+        b.vessel(WHITE,x,-.12,.90,.07,.04,8)
+    b.vessel(M,.10,-.12,.90,.13,.045,8)
+    # Shelf uprights stand on the worktop at the wall; two shelves span between them.
+    for x in (-.965,.965):
+        b.box(M,(x,-.03,1.45),(.03,.03,1.10))
+    for z in (1.285,1.685):
+        b.box(W,(0,-.11,z),(1.90,.20,.03))
+    for i in range(4):
+        b.vessel(WHITE,-.60+i*.40,-.11,1.30,.075,.038,8)
+    for i in range(3):
+        b.vessel('Glass',-.50+i*.50,-.11,1.70,.16,.05,8)
 
 
 def cafe_table(b):
@@ -360,7 +393,7 @@ def shower(b):
 
 
 MODELS = {
-    'CafeCounter': (cafe_counter,(2,.7,1.35)), 'CafeTable': (cafe_table,(1.5,1.5,.75)),
+    'CafeCounter': (cafe_counter,(2,2.0,2.0)), 'CafeTable': (cafe_table,(1.5,1.5,.75)),
     'ExerciseBike': (bike,(.5,1,1.15)), 'WeightBench': (bench,(1.4,1.3,1.25)),
     'GymMat': (gym_mat,(.9,1.8,.03)), 'TreatmentBed': (treatment,(1.9,.7,.66)),
     'OfficeDesk': (office,(1.4,1.25,1.15)), 'StorageShelf': (shelf,(1,.42,2)),

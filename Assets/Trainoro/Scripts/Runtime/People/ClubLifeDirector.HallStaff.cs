@@ -42,6 +42,8 @@ namespace Trainoro
             public StaffIdleSpot idle;
             public float nextIdle, nextBreak, nextWish;
             public bool onBreak;
+            /// <summary>STAFF-004: coffee made in the staff kitchen: now sit down for the rest of the break.</summary>
+            public bool toSeat;
         }
 
         /// <summary>STAFF-003: a staff chair ("Seat") or office table / computer ("Desk") in a room, for the staff only.</summary>
@@ -150,15 +152,20 @@ namespace Trainoro
                     h.idle = null; h.onBreak = false;
                 }
                 Wish(h);
-                if (h.job == StaffJob.Cleaner)
-                {
-                    if (!h.onBreak && !Break(h)) Clean(h);
-                    continue;
-                }
                 if (h.onBreak)
                 {
                     // STAFF-003: customers came and nobody else of the job is at work: back from the break.
-                    if (h.spot != null && Busy(h.job, h.spot) && !Covered(h)) AtSpot(h, h.spot, true);
+                    if (h.spot != null && Busy(h.job, h.spot) && !Covered(h))
+                    {
+                        AtSpot(h, h.spot, true);
+                        h.onBreak = h.toSeat = false;
+                    }
+                    else if (h.toSeat && h.person.Current != Person.State.Walking) SitForBreak(h);
+                    continue;
+                }
+                if (h.job == StaffJob.Cleaner)
+                {
+                    if (!Break(h)) Clean(h);
                     continue;
                 }
                 Attend(h);
@@ -261,18 +268,41 @@ namespace Trainoro
             if (h.nextBreak <= 0f) h.nextBreak = Time.time + Random.Range(240f, 360f);
             if (Time.time < h.nextBreak || h.person.Current == Person.State.Walking) return false;
             foreach (var o in _hallStaffShown) if (o != h && o.job == h.job && o.onBreak) return false;
-            StaffIdleSpot seat = null;
-            foreach (var s in _staffIdle) if (s.kind == "Seat" && s.purpose == RoomType.StaffRoom && s.taken == null) { seat = s; break; }
-            if (seat == null) { h.nextBreak = Time.time + 30f; return false; }
+            var seat = FreeBreakSpot("Seat");
+            var kitchen = FreeBreakSpot("Kitchen");
+            if (seat == null && kitchen == null) { h.nextBreak = Time.time + 30f; return false; }
             h.nextBreak = Time.time + Random.Range(240f, 360f);
             var fig = h;
-            var keep = h.spot;
-            DoAt(h, seat.approach, seat.activity, seat, Random.Range(40f, 60f), () => { fig.onBreak = false; fig.nextIdle = 0f; });
+            var keep = h.spot; // a cleaner keeps no work place; the others keep theirs for when they come back
+            if (kitchen != null) // STAFF-004: a coffee first (wiping the hob while the kettle boils), then sit down
+                DoAt(h, kitchen.approach, kitchen.activity, kitchen, Random.Range(8f, 12f), () => fig.toSeat = true);
+            else DoAt(h, seat.approach, seat.activity, seat, Random.Range(40f, 60f), () => EndBreak(fig));
             h.onBreak = true;
-            // A cleaner keeps no work place; the others keep theirs for when they come back.
             if (keep == null) h.spot = null;
             return true;
         }
+
+        StaffIdleSpot FreeBreakSpot(string kind)
+        {
+            StaffIdleSpot pick = null; int free = 0;
+            foreach (var s in _staffIdle)
+                if (s.kind == kind && s.purpose == RoomType.StaffRoom && s.taken == null && Random.Range(0, ++free) == 0) pick = s;
+            return pick;
+        }
+
+        /// <summary>STAFF-004: after the coffee: sit at the staff table, on the sofa or a staff chair (else back to work).</summary>
+        void SitForBreak(HallStaffFigure h)
+        {
+            h.toSeat = false;
+            var seat = FreeBreakSpot("Seat");
+            var fig = h;
+            if (seat == null) { EndBreak(h); return; }
+            var keep = h.spot;
+            DoAt(h, seat.approach, seat.activity, seat, Random.Range(30f, 50f), () => EndBreak(fig));
+            if (keep == null) h.spot = null;
+        }
+
+        static void EndBreak(HallStaffFigure h) { h.onBreak = false; h.toSeat = false; h.nextIdle = 0f; }
 
         /// <summary>STAFF-003: now and then an idle staff member says what their room is missing.</summary>
         void Wish(HallStaffFigure h)

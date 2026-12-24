@@ -96,6 +96,8 @@ namespace Trainoro
 
         /// <summary>STAFF-003 (ART-024): the office tables' chair and the staff chair's seat, in the model's space.</summary>
         public static readonly Vector3 DeskChair = new Vector3(0f, 0f, 1.0f), StaffChairSeat = new Vector3(0f, 0f, 0.265f);
+        /// <summary>STAFF-004 staff kitchen: wiping the hob, 0.19 m in front of the worktop's front edge (0.62 m), facing it.</summary>
+        public static readonly Vector3 KitchenAt = new Vector3(0.05f, 0f, 0.81f);
 
         public static bool For(string itemId, out Use u)
         {
@@ -112,6 +114,7 @@ namespace Trainoro
                 case "room.worktable.screen": u = new Use { pos = new Vector3(0f, 0f, 1.0f), yaw = -180f, state = CharacterKit.DeskType }; return true;
                 case "room.worktable.paper": u = new Use { pos = new Vector3(0f, 0f, 1.0f), yaw = -180f, state = CharacterKit.StaffDesk }; return true;
                 // STAFF-003 staff chair: on the seat (0.265 m in front of the back), reading the paper.
+                case "room.kitchenette": u = new Use { pos = KitchenAt, yaw = -180f, state = CharacterKit.StaffTidyKitchen }; return true;
                 case "room.staffchair": u = new Use { pos = new Vector3(0f, 0f, 0.265f), state = CharacterKit.StaffSitRead, prop = HeldProp.Newspaper }; return true;
                 case "room.physiobed": u = new Use { pos = new Vector3(0.05f, 0f, 0.35f), yaw = -90f, state = CharacterKit.PhysioLie }; return true;
             }

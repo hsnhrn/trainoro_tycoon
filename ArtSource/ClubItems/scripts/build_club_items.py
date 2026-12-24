@@ -16,7 +16,7 @@ from mathutils import Matrix, Vector
 ROOT = Path(__file__).resolve().parents[1]
 sys.dont_write_bytecode = True
 sys.path.insert(0, str(ROOT.parent / 'RoomFurniture/scripts'))
-from build_furniture import Furniture, COLORS, export_furniture, mesh_children, qa_check, run_and_exit
+from build_furniture import Furniture, COLORS, export_furniture, mesh_children, qa_check, run_and_exit, transform
 
 METAL, WOOD, RUBBER, WHITE = 'Metal', 'Wood', 'Rubber', 'White'
 FABRIC, SCREEN, GLASS = 'LoungeFabric', 'Screen', 'Glass'
@@ -492,6 +492,81 @@ def newspaper(b):
             b.box(RUBBER,(x0,.0027,z),(w,.0012,h),tr)
 
 
+# STAFF-004: a staff kitchen (fridge, sink, hob over an oven, coffee machine, kettle, wall cupboards, microwave)
+# and a staff table with 4 chairs laid out exactly like the café table (seats 0.45 m, 0.6 m from the table centre).
+def staff_kitchen(b):
+    # Base run: x -1.2…0.6 (worktop 0.90 m), the fridge column x 0.6…1.2.
+    b.block(RUBBER,-.3,.32,.05,1.78,.56,.10)
+    b.block(WHITE,-.3,.31,.48,1.80,.58,.76)
+    for x in (-.975,-.525):
+        b.block(WOOD,x,.606,.48,.43,.012,.70)
+        b.block(METAL,x+.17,.616,.79,.10,.008,.016)
+    b.block(METAL,-.05,.607,.48,.52,.014,.68)
+    b.block(SCREEN,-.05,.617,.50,.42,.006,.30)
+    b.block(METAL,-.05,.622,.78,.40,.012,.018)
+    b.block(WOOD,.40,.606,.48,.37,.012,.70)
+    b.block(METAL,.27,.616,.79,.08,.008,.016)
+    b.block(WOOD,-.3,.31,.88,1.80,.62,.04,mark='worktop')
+    # Sink with its rim, a dark basin and a tap.
+    b.block(METAL,-.95,.30,.905,.46,.40,.01)
+    b.block(RUBBER,-.95,.30,.9115,.34,.30,.003)
+    for dx,dd,w,l in ((0,-.175,.46,.05),(0,.175,.46,.05),(-.205,0,.05,.30),(.205,0,.05,.30)):
+        b.block(METAL,-.95+dx,.30+dd,.92,w,l,.02)
+    b.bar(METAL,(-.95,.07,.90),(-.95,.07,1.16),.014)
+    b.bar(METAL,(-.95,.07,1.16),(-.95,.24,1.13),.012)
+    # Coffee machine with its spout, drip tray and a cup.
+    b.block(RUBBER,-.50,.22,1.08,.24,.32,.36)
+    b.block(METAL,-.50,.40,1.14,.05,.04,.05)
+    b.block(METAL,-.50,.41,.915,.18,.06,.03)
+    b.profile(WHITE,-.50,.41,[(.93,.026),(1.0,.036),(1.0,.030),(.94,.022)],10)
+    # Two-ring hob over the oven, a kettle.
+    b.block(RUBBER,-.05,.32,.905,.56,.50,.01)
+    for x in (-.19,.09):
+        b.profile(METAL,x,.32,[(.91,.085),(.918,.085),(.918,.065),(.912,.05)],12)
+    b.profile(RED,.42,.30,[(.90,.07),(1.04,.078),(1.09,.06),(1.12,.03),(1.13,.012)],12)
+    # Tiled splashback, wall cupboards, the microwave under them.
+    b.block(WHITE,-.3,.01,1.175,1.80,.02,.55)
+    b.block(WHITE,-.3,.18,1.775,1.80,.36,.65)
+    for x in (-.975,-.525,-.075,.375):
+        b.block(WOOD,x,.366,1.775,.43,.012,.60)
+        b.block(METAL,x+(.17 if x<0 else -.17),.376,1.55,.016,.008,.10)
+    b.block(WHITE,-.62,.19,1.30,.46,.34,.30)
+    b.block(SCREEN,-.66,.361,1.30,.30,.006,.20)
+    b.block(RUBBER,-.44,.361,1.30,.08,.006,.24)
+    # Fridge column with a cupboard on top.
+    b.block(WHITE,.90,.31,.925,.60,.62,1.85)
+    b.block(RUBBER,.90,.622,1.20,.58,.006,.012)
+    b.bar(METAL,(.66,.64,1.32),(.66,.64,1.70),.012)
+    b.bar(METAL,(.66,.64,.60),(.66,.64,1.05),.012)
+    for z in (1.40,1.62):
+        b.bar(METAL,(.66,.62,z),(.66,.64,z),.008)
+    for z in (.70,.95):
+        b.bar(METAL,(.66,.62,z),(.66,.64,z),.008)
+    b.block(WHITE,.90,.18,1.975,.60,.36,.25)
+    b.block(WOOD,.90,.366,1.975,.56,.012,.21)
+    b.landmarks['tidy_root_x_depth']=[-.05,.81]
+
+
+def dining_chair(b, x, y, angle, idx):
+    tr = transform(x, y, angle)
+    # Seat 0.26 m deep in front of the back (local +y, away from the table), back edge at local y 0.12.
+    b.pad(FABRIC,0,-.0125,.45,.38,.255,.05,.04,tr,'chair_'+str(idx))
+    for sx in (-1,1):
+        for sy in (-1,1):
+            b.tube(METAL,tr@Vector((sx*.16,sy*.10-.01,0)),tr@Vector((sx*.16,sy*.10-.01,.42)),.012,n=8)
+        b.tube(METAL,tr@Vector((sx*.16,.105,.43)),tr@Vector((sx*.16,.105,.82)),.011,n=8)
+    b.box(WOOD,(0,.105,.72),(.38,.03,.24),tr,bevel=.01)
+
+
+def staff_table(b):
+    b.pad(WOOD,0,-.72,.75,.80,.80,.04,.03,mark='tabletop')
+    for sx in (-1,1):
+        for sy in (-1,1):
+            b.box(METAL,(sx*.35,-.72+sy*.35,.355),(.04,.04,.71))
+    for idx,(x,y,angle) in enumerate([(0,-.12,0),(0,-1.32,math.pi),(-.6,-.72,math.pi/2),(.6,-.72,-math.pi/2)],1):
+        dining_chair(b,x,y,angle,idx)
+
+
 MODELS = {
     'VendingDrinks': (lambda b: vending(b, True),(.90,.80,1.85)),
     'VendingSnacks': (lambda b: vending(b, False),(.90,.80,1.85)),
@@ -511,9 +586,11 @@ MODELS = {
     'OfficeTableScreen': (lambda b: (office_table_screen(b), office_chair(b,1.0)),(1.4,1.25,1.18)),
     'OfficeTablePaper': (lambda b: (office_table_paper(b), office_chair(b,1.0)),(1.4,1.25,1.16)),
     'Newspaper': (newspaper,(.56,.10,.40)),
+    'StaffKitchen': (staff_kitchen,(2.4,.65,2.1)),
+    'StaffTable': (staff_table,(1.44,1.44,.84)),
 }
 # STAFF-003: office tables carry coloured folders (6 materials).
-MANY_MATERIALS = {'OfficeTableScreen','OfficeTablePaper'}
+MANY_MATERIALS = {'OfficeTableScreen','OfficeTablePaper','StaffKitchen'}
 WALLS = {'WallTv','InfoScreen'}
 SMALL = WALLS | {'FilingCabinet','WaterCooler','StaffChair','Newspaper'}
 
@@ -574,9 +651,14 @@ def positions_ok(name, data):
         return (close(x,-.45) and .42<=z<=.45 and
                 data['flywheel']['centre_x_depth_top'][0]>.75 and
                 all(abs(data[f'footplate_{i}']['centre_x_depth_top'][0]-.5)<.05 for i in (1,2)))
-    if name in MANY_MATERIALS:
+    if name in MANY_MATERIALS and 'chair_seat' in data:
         _,d,z=data['chair_seat']['centre_x_depth_top']
         return close(d,1.0) and close(z,.45) and close(data['desktop']['centre_x_depth_top'][2],.75)
+    if name=='StaffKitchen':
+        return close(data['worktop']['centre_x_depth_top'][2],.90)
+    if name=='StaffTable':
+        _,d,z=data['tabletop']['centre_x_depth_top']
+        return close(d,.72) and close(z,.75) and all(close(data[f'chair_{i}']['centre_x_depth_top'][2],.45) for i in range(1,5))
     if name=='StaffChair':
         return abs(data['seat']['centre_x_depth_top'][2]-.465)<.001
     if name=='DumbbellRack':
@@ -638,8 +720,9 @@ def main():
                and not r['boundary_edges'] and not r['nonmanifold_edges'] for r in report.values())
     print('TOTAL',total,'PASS',passed,flush=True)
     if not qa_only and only is not None:
-        (ROOT/'review/qa_staff003.json').write_text(json.dumps(dict(total_triangles=total,pass_all=passed,models=report),indent=2)+'\n')
-        bpy.ops.wm.save_as_mainfile(filepath=str(ROOT/'review/StaffItems.blend'))
+        tag=sys.argv[sys.argv.index('--tag')+1] if '--tag' in sys.argv else 'staff003'
+        (ROOT/f'review/qa_{tag}.json').write_text(json.dumps(dict(total_triangles=total,pass_all=passed,models=report),indent=2)+'\n')
+        bpy.ops.wm.save_as_mainfile(filepath=str(ROOT/('review/StaffItems.blend' if tag=='staff003' else f'review/StaffItems_{tag}.blend')))
     elif not qa_only:
         (ROOT/'review/qa.json').write_text(json.dumps(dict(total_triangles=total,pass_all=passed,profile='game',
             uv_check=True,texture_count=0,models=report),indent=2)+'\n')

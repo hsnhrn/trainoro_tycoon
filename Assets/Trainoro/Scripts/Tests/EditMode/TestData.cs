@@ -56,7 +56,8 @@ namespace Trainoro.Tests
             Desk = RoomItem("room.desk", 800, new Vector2Int(4, 2), RoomRole.ReceptionDesk, 0);
             WaitingChairs = RoomItem("room.chairs", 250, new Vector2Int(4, 1), RoomRole.WaitingChairs, 3);
             Plant = RoomItem("room.plant", 60, new Vector2Int(1, 1), RoomRole.Plant, 0);
-            CafeCounter = RoomItem("room.cafecounter", 900, new Vector2Int(4, 2), RoomRole.CafeCounter, 0);
+            CafeCounter = RoomItem("room.cafecounter", 900, new Vector2Int(4, 4), RoomRole.CafeCounter, 0);
+            CafeCounter.staffAisle = new Vector2(0.25f, 1.30f); // STAFF-004: back bar, staff aisle, counter
             CafeTable = RoomItem("room.cafetable", 300, new Vector2Int(3, 3), RoomRole.CafeTable, 4);
             GymBike = RoomItem("room.bike", 700, new Vector2Int(2, 2), RoomRole.GymMachine, 1);
             TreatmentBed = RoomItem("room.physiobed", 800, new Vector2Int(4, 2), RoomRole.TreatmentBed, 1);
@@ -89,7 +90,10 @@ namespace Trainoro.Tests
             StaffChair = RoomItem("room.staffchair", 120, new Vector2Int(1, 1), RoomRole.StaffChair, 1);
             ScreenTable = RoomItem(RoomSettings.ScreenTableId, 650, new Vector2Int(3, 3), RoomRole.WorkDesk, 1);
             PaperTable = RoomItem("room.worktable.paper", 450, new Vector2Int(3, 3), RoomRole.WorkDesk, 1);
-            Hall.rooms.furniture = new List<EquipmentDefinition> { StaffChair, ScreenTable, PaperTable, Locker, ChangingBench, Desk, WaitingChairs, Plant,
+            Kitchen = RoomItem("room.kitchenette", 1800, new Vector2Int(5, 3), RoomRole.Kitchenette, 0); // STAFF-004
+            Kitchen.staffAisle = new Vector2(0.70f, 1.5f); // its own floor in front, open
+            StaffTable = RoomItem("room.stafftable", 380, new Vector2Int(3, 3), RoomRole.StaffTable, 4);
+            Hall.rooms.furniture = new List<EquipmentDefinition> { StaffChair, ScreenTable, PaperTable, Kitchen, StaffTable, Locker, ChangingBench, Desk, WaitingChairs, Plant,
                                                                     CafeCounter, CafeTable, GymBike, TreatmentBed, OfficeDesk, Shelf, Shower,
                                                                     Vending, Sofa, Tv, Computer, InfoScreen, ProShop, Cooler, Scoreboard, Umpire,
                                                                     CompTable, Stand, CourtBarrier, Scorer, Trophies };
@@ -117,6 +121,8 @@ namespace Trainoro.Tests
         public EquipmentDefinition StaffChair { get; }
         public EquipmentDefinition ScreenTable { get; }
         public EquipmentDefinition PaperTable { get; }
+        public EquipmentDefinition Kitchen { get; }
+        public EquipmentDefinition StaffTable { get; }
         public EquipmentDefinition InfoScreen { get; }
         public EquipmentDefinition ProShop { get; }
         public EquipmentDefinition Cooler { get; }

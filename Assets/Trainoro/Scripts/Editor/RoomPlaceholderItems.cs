@@ -31,10 +31,12 @@ namespace Trainoro.EditorTools
         /// <summary>Model key, id, name, role, places, price, description, boxes (z = 0 is the back; +Z the front).</summary>
         static readonly (string model, string id, string name, RoomRole role, int units, int price, string description, PBox[] boxes)[] PlaceholderItems =
         {
-            ("CafeCounter", "room.cafecounter", "Café counter", RoomRole.CafeCounter, 0, 900, "A café needs one: drinks and snacks are served here.", new[]
+            // STAFF-004: back bar + 1.05 m staff aisle + counter (2.0 m deep), so the barista always has room.
+            ("CafeCounter", "room.cafecounter", "Café counter", RoomRole.CafeCounter, 0, 900, "A café needs one: drinks and snacks are served here. Its back bar and the staff aisle behind the counter come with it.", new[]
             {
-                new PBox(0f, 0.5f, 0.35f, 1.9f, 1.0f, 0.6f, "Wood"), new PBox(0f, 1.03f, 0.35f, 2.0f, 0.06f, 0.7f, "Dark"),
-                new PBox(-0.55f, 1.2f, 0.2f, 0.35f, 0.3f, 0.3f, "Metal"), new PBox(0.5f, 1.15f, 0.25f, 0.5f, 0.18f, 0.3f, "Light"),
+                new PBox(0f, 0.45f, 0.125f, 1.96f, 0.9f, 0.25f, "Wood"), new PBox(0f, 1.45f, 0.03f, 1.96f, 1.1f, 0.05f, "Metal"),
+                new PBox(0f, 0.5f, 1.65f, 1.9f, 1.0f, 0.6f, "Wood"), new PBox(0f, 1.03f, 1.65f, 2.0f, 0.06f, 0.7f, "Dark"),
+                new PBox(-0.55f, 1.2f, 1.5f, 0.35f, 0.3f, 0.3f, "Metal"), new PBox(0.5f, 1.15f, 1.55f, 0.5f, 0.18f, 0.3f, "Light"),
             }),
             ("CafeTable", "room.cafetable", "Café table + 4 chairs", RoomRole.CafeTable, 4, 300, "4 café seats: more guests a day.", new[]
             {
@@ -195,6 +197,20 @@ namespace Trainoro.EditorTools
                 new PBox(0f, 0.44f, 0.27f, 0.44f, 0.06f, 0.42f, "Fabric"), new PBox(0f, 0.69f, 0.03f, 0.42f, 0.3f, 0.05f, "Fabric"),
                 new PBox(-0.19f, 0.2f, 0.25f, 0.03f, 0.4f, 0.38f, "Metal"), new PBox(0.19f, 0.2f, 0.25f, 0.03f, 0.4f, 0.38f, "Metal"),
             }),
+            // STAFF-004: the staff room's kitchen and table.
+            ("StaffKitchen", "room.kitchenette", "Staff kitchen", RoomRole.Kitchenette, 0, 1800, false,
+             "Fridge, sink, hob and oven, microwave, coffee machine and kettle. In a staff room the staff make a coffee on their break: staff work 15 % better instead of 10 %.", new[]
+            {
+                new PBox(-0.3f, 0.45f, 0.31f, 1.8f, 0.9f, 0.62f, "Light"), new PBox(-0.3f, 1.78f, 0.18f, 1.8f, 0.65f, 0.36f, "Light"),
+                new PBox(0.9f, 0.93f, 0.31f, 0.6f, 1.85f, 0.62f, "Light"), new PBox(-0.5f, 1.08f, 0.22f, 0.24f, 0.36f, 0.32f, "Dark"),
+            }),
+            ("StaffTable", "room.stafftable", "Staff table + 4 chairs", RoomRole.StaffTable, 4, 380, false,
+             "4 rest places: the staff sit down for a coffee on their break (in reception, café, physio, office or staff room; anyone elsewhere). A staff room works with it.", new[]
+            {
+                new PBox(0f, 0.73f, 0.72f, 0.8f, 0.04f, 0.8f, "Wood"), new PBox(0f, 0.43f, 0.12f, 0.38f, 0.05f, 0.26f, "Fabric"),
+                new PBox(0f, 0.43f, 1.32f, 0.38f, 0.05f, 0.26f, "Fabric"), new PBox(-0.6f, 0.43f, 0.72f, 0.26f, 0.05f, 0.38f, "Fabric"),
+                new PBox(0.6f, 0.43f, 0.72f, 0.26f, 0.05f, 0.38f, "Fabric"),
+            }),
             ("OfficeTableScreen", "room.worktable.screen", "Office table – screen", RoomRole.WorkDesk, 1, 650, false,
              "A table with a screen, keyboard and folders. Staff work at it between customers; in an office it counts as a desk and a computer.", new[]
             {
@@ -289,12 +305,22 @@ namespace Trainoro.EditorTools
             EnsureFolder(PlaceholderMeshFolder);
             ImportRoomFurniture();
             foreach (var it in PlaceholderItems)
-                furniture.Add(BuildRoomItem(kit, toPlusZ, RoomFurnitureFolder, it.model, it.id, it.name, it.role, it.units, it.price, false, it.description, it.boxes));
+            {
+                var def = BuildRoomItem(kit, toPlusZ, RoomFurnitureFolder, it.model, it.id, it.name, it.role, it.units, it.price, false, it.description, it.boxes);
+                def.staffAisle = it.role == RoomRole.CafeCounter ? new Vector2(0.25f, 1.30f) : Vector2.zero; // STAFF-004
+                EditorUtility.SetDirty(def);
+                furniture.Add(def);
+            }
             // ROOM-007: club items (ART-010)
             ImportModels(ClubItemSource, ClubItemFolder, System.Linq.Enumerable.Select(ClubPlaceholderItems, c => c.model));
             foreach (var it in ClubPlaceholderItems)
             {
-                var def = BuildRoomItem(kit, toPlusZ, ClubItemFolder, it.model, it.id, it.name, it.role, it.units, it.price, it.onWall, it.description, it.boxes);
+                // STAFF-004: the staff kitchen brings its own 0.85 m of floor to stand at it (only its 0.70 m back part is solid).
+                bool kitchen = it.role == RoomRole.Kitchenette;
+                var def = BuildRoomItem(kit, toPlusZ, ClubItemFolder, it.model, it.id, it.name, it.role, it.units, it.price, it.onWall, it.description, it.boxes,
+                                        kitchen ? 1.5f : 0f);
+                def.staffAisle = kitchen ? new Vector2(0.70f, 1.5f) : Vector2.zero;
+                EditorUtility.SetDirty(def);
                 if (it.role == RoomRole.LoungeSeat)
                 {
                     // On the hall floor a sofa is a lounge: members waiting for a table sit on it (HAP-006).
@@ -372,7 +398,8 @@ namespace Trainoro.EditorTools
 
         /// <summary>One room item: the model (or its boxes), footprint from its size, prefab, kit prop and equipment.</summary>
         static EquipmentDefinition BuildRoomItem(RoomKit kit, Quaternion toPlusZ, string modelFolder, string modelKey, string id, string name,
-                                                 RoomRole role, int units, int price, bool onWall, string description, PBox[] boxes)
+                                                 RoomRole role, int units, int price, bool onWall, string description, PBox[] boxes,
+                                                 float minDepth = 0f)
         {
             var root = new GameObject(modelKey);
             try
@@ -382,7 +409,7 @@ namespace Trainoro.EditorTools
                 else BuildBoxes(root, modelKey, boxes);
                 var bounds = Measure(root);
                 var fp = new Vector2Int(Mathf.Max(1, Mathf.CeilToInt(bounds.size.x / HallLayout.CellSize - 0.1f)),
-                                        Mathf.Max(1, Mathf.CeilToInt(bounds.size.z / HallLayout.CellSize - 0.1f)));
+                                        Mathf.Max(1, Mathf.CeilToInt(Mathf.Max(bounds.size.z, minDepth) / HallLayout.CellSize - 0.1f)));
                 float shiftZ = bounds.min.z + fp.y * HallLayout.CellSize / 2f, shiftX = bounds.center.x;
                 if (role == RoomRole.CompetitionTable)
                 {
