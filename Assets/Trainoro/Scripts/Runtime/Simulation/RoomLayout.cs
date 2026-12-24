@@ -366,6 +366,12 @@ namespace Trainoro.Simulation
         public Func<RoomOpening, bool> HallSideFree;
         /// <summary>KI-120: what blocks a door's hall side, in words (set by the hall, like <see cref="HallSideFree"/>).</summary>
         public Func<RoomOpening, string> HallSideBlocker;
+        /// <summary>KI-121: does this outer door open into a room of the plot next door (set by the hall)?</summary>
+        public Func<RoomOpening, bool> OpensNextDoor;
+        /// <summary>KI-121: what blocks such a door inside the room next door, in words (null: free).</summary>
+        public Func<RoomOpening, string> NextDoorBlocker;
+        /// <summary>KI-121: is this room reached through the hall's plots together (doors between plots count)?</summary>
+        public Func<Room, bool> ReachedAcrossPlots;
 
         /// <summary>ROOM-004: changes when the hall floor changes (equipment, hall rooms): doors onto it may become blocked or free.</summary>
         public Func<int> HallStamp;
@@ -1037,7 +1043,7 @@ namespace Trainoro.Simulation
         {
             if (o == null || Plot.inHall || LeadsToHall(o)) return false;
             RoomsOf(o, out var a, out var b);
-            return a != null && b == null;
+            return a != null && b == null && !(OpensNextDoor?.Invoke(o) ?? false); // KI-121: into the next plot's room
         }
 
         /// <summary>
@@ -1055,6 +1061,7 @@ namespace Trainoro.Simulation
                 foreach (var item in room.Furniture.Items)
                     if (!item.Definition.onWall && item.Definition.roomRole != RoomRole.DoorMat && item.Rect.Overlaps(zone)) return true;
             }
+            if (NextDoorBlocker != null && NextDoorBlocker(o) != null) return true; // KI-121
             return LeadsToHall(o) && HallSideFree != null && !HallSideFree(o);
         }
 
@@ -1071,6 +1078,8 @@ namespace Trainoro.Simulation
                     if (!item.Definition.onWall && item.Definition.roomRole != RoomRole.DoorMat && item.Rect.Overlaps(zone))
                         return $"the {item.Definition.displayName.ToLowerInvariant()} inside the door ({Title(room)})";
             }
+            var next = NextDoorBlocker?.Invoke(o); // KI-121
+            if (next != null) return next;
             if (LeadsToHall(o) && HallSideFree != null && !HallSideFree(o))
                 return HallSideBlocker?.Invoke(o) ?? "something in front of it in the hall";
             return null;
@@ -1201,6 +1210,42 @@ namespace Trainoro.Simulation
         }
 
         static int FloorHalf(int cells) => (int)Math.Floor(cells / 2.0);
+
+        /// <summary>KI-122: furniture a member of staff works at (they stand on one side of it).</summary>
+        public static bool NeedsStaffSpace(RoomRole role) =>
+            role == RoomRole.ReceptionDesk || role == RoomRole.CafeCounter || role == RoomRole.TreatmentBed;
+
+        /// <summary>
+        /// KI-122: where the staff stand at this item: 0 = behind it (its back edge, the model's own work place), 2 = in front
+        /// (turned round to face it), −1 = neither side has a free 0.5 m strip of the room's floor (a wall, the room's
+        /// edge or other standing furniture there). Staff used to stand in the wall or on the next bed.
+        /// </summary>
+        public static int StaffSide(Room room, PlacedItem item)
+        {
+            if (room == null || item == null) return -1;
+            int rot = ((item.Rotation % 4) + 4) % 4;
+            if (StaffStripFree(room, item, rot)) return 0;
+            if (StaffStripFree(room, item, (rot + 2) % 4)) return 2;
+            return -1;
+        }
+
+        /// <summary>The 0.5 m strip along the item's back edge when it faces <paramref name="rot"/> (0: back to the south).</summary>
+        static bool StaffStripFree(Room room, PlacedItem self, int rot)
+        {
+            var r = self.Rect;
+            var strip = rot == 0 ? new GridRect(r.x, r.y - 1, r.w, 1) : rot == 2 ? new GridRect(r.x, r.YMax, r.w, 1)
+                      : rot == 1 ? new GridRect(r.x - 1, r.y, 1, r.h) : new GridRect(r.XMax, r.y, 1, r.h);
+            var g = room.Rect;
+            for (int y = strip.y; y < strip.YMax; y++)
+                for (int x = strip.x; x < strip.XMax; x++)
+                    if (!room.Contains(g.x + FloorHalf(x), g.y + FloorHalf(y))) return false;
+            foreach (var it in room.Furniture.Items)
+            {
+                if (it == self || it.Definition.onWall || it.Definition.roomRole == RoomRole.DoorMat) continue;
+                if (it.Rect.Overlaps(strip)) return false;
+            }
+            return true;
+        }
 
         /// <summary>Is this plot cell open air (no room, not the hall)?</summary>
         public bool IsOutside(int x, int y) => RoomAt(x, y) == null && !IsHall(x, y);
@@ -1337,7 +1382,7 @@ namespace Trainoro.Simulation
             }
             foreach (var r in _rooms)
             {
-                var s = new RoomStatus { Reached = reached.Contains(r.Id) };
+                var s = new RoomStatus { Reached = reached.Contains(r.Id) || (ReachedAcrossPlots?.Invoke(r) ?? false) }; // KI-121
                 bool blocked = false;
                 string blocker = null; // KI-120: name what is in the way
                 foreach (var o in _openings)
@@ -1433,6 +1478,17 @@ namespace Trainoro.Simulation
                 if (seen.Contains(role)) continue;
                 seen.Add(role);
                 notes.Add($"{RoleName(role)} does nothing here: it works {WhereItWorks(purposes, hallFloor)}");
+            }
+            // KI-122: staff need somewhere to stand at their desk / counter / bed.
+            List<RoomRole> cramped = null;
+            foreach (var i in r.Furniture.Items)
+            {
+                var role = i.Definition.roomRole;
+                if (!NeedsStaffSpace(role) || !r.HasPurpose || !RoomSettings.ItemWorksIn(role, r.Purpose)) continue;
+                if (StaffSide(r, i) >= 0 || (cramped != null && cramped.Contains(role))) continue;
+                if (cramped == null) cramped = new List<RoomRole>();
+                cramped.Add(role);
+                notes.Add($"A {RoleName(role).ToLowerInvariant()} has no room for the staff: keep 0.5 m of floor free behind or in front of it");
             }
         }
 

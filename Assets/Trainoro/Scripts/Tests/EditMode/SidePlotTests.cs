@@ -95,6 +95,55 @@ namespace Trainoro.Tests
             Assert.IsEmpty(f.RoomProblems(), "the club still has its entrance on the west plot");
         }
 
+        /// <summary>A 4 × 4 room from walls on a plot (corner x, y); built at once.</summary>
+        static Room WalledRoom(FacilityState f, RoomLayout zone, ClubSimulation sim, int x, int y)
+        {
+            foreach (var r in new[] { (x, y, x + 4, y), (x + 4, y, x + 4, y + 4), (x, y + 4, x + 4, y + 4), (x, y, x, y + 4) })
+            {
+                var plan = f.PlanWalls(zone, r.Item1, r.Item2, r.Item3, r.Item4, false);
+                if (plan.Error == WallError.Exists) continue;
+                Assert.IsTrue(f.TryApplyWalls(plan, zone, sim.Ledger, out string why), $"{zone.Plot.side} {r}: {why}");
+            }
+            var room = zone.RoomAt(x + 1, y + 1);
+            Assert.IsNotNull(room);
+            for (int i = 0; i < 60 && !room.IsBuilt; i++) sim.AdvanceDay();
+            room = zone.RoomAt(x + 1, y + 1);
+            Assert.IsTrue(room.IsBuilt);
+            return room;
+        }
+
+        [Test]
+        public void DoorBetweenPlots_JoinsTheRooms_AndFurnitureNextDoorBlocksIt() // KI-121
+        {
+            var f = Hall(PlotSide.South);
+            var sim = Sim(f);
+            // The west plot's east edge (x 16) stands 0.35 m before the south plot's west edge, as in the first hall.
+            f.SetPlotOrigin(PlotSide.West, -16.35f, -6f);
+            f.SetPlotOrigin(PlotSide.South, 0f, -6f);
+            var south = f.PlotOn(PlotSide.South);
+            var (b, _) = RoomWithHallDoor(f, south, sim.Ledger);      // south plot x 4…8, y 2…6, hall door
+            var a = WalledRoom(f, f.Rooms, sim, 12, 0);                // west plot x 12…16, y 0…4: no hall door
+            Assert.IsFalse(f.Rooms.Status(a).Reached, "no way in yet");
+
+            // A room next to b on the south plot, against the west plot (x 0…4, y 2…6), joined to b by a door.
+            var c = WalledRoom(f, south, sim, 0, 2);
+            Assert.IsTrue(f.TryPlaceOpening(south, OpeningKind.Door, 4, 3, true, sim.Ledger, out _, out string why), why);
+            Assert.IsTrue(south.Status(c).Reached, string.Join("; ", south.Status(c).Problems));
+
+            // An outer door in a's east wall, plot rows 2…4 (hall y −4…−2): it opens into c.
+            Assert.IsTrue(f.TryPlaceOpening(f.Rooms, OpeningKind.StreetDoor, 16, 2, true, sim.Ledger, out var door, out why), why);
+            Assert.IsFalse(f.Rooms.LeadsOutside(door), "it leads into the next plot's room, not the street");
+            Assert.IsTrue(f.Rooms.Status(a).Reached, string.Join("; ", f.Rooms.Status(a).Problems));
+
+            // A machine in c, inside that door: the door is blocked and a's problem names it.
+            Assert.IsTrue(f.TrySetRoomPlate(c.Id, RoomType.Gym, null, out why), why);
+            Assert.IsTrue(f.TryPlaceRoomItem(c.Id, _data.GymBike, 0, 1, 0, sim.Ledger, out _, out why), why);
+            Assert.IsTrue(f.Rooms.IsBlocked(door));
+            StringAssert.Contains(_data.GymBike.displayName.ToLowerInvariant(), f.Rooms.BlockerOf(door));
+            Assert.IsFalse(f.Rooms.Status(a).Reached);
+
+        }
+
         [Test]
         public void SidePlot_HallDoorFront_IsAlongThatHallWall_AndKeptFree()
         {

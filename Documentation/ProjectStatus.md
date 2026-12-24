@@ -8,6 +8,8 @@ _Last updated: 2026-12-24 (PLAYER-002 ageing, retirement and morale; ART-021 lux
 - **UI-003 phone check** (user side): see the new skin on the phone; report any text too small, clipped or overflowing.
 
 ## Done
+- 2026-12-24 **KI-122 staff in the walls** (user): desk / counter / bed staff stand on whichever side has free floor, or the room says there's no room for them; the physio only treats a patient on the bed. EditMode 512/512; Play Mode on a save copy (restored).
+- 2026-12-24 **KI-121 doors between plots** (user; DR-074): a door from a room on one plot into a room on the next plot now joins those rooms, and the next plot's wall opens for it. The user's physio room works through the annex gym. The hire list's overlapping physio text is shortened. EditMode 511/511; Play Mode on a save copy (restored).
 - 2026-12-24 **KI-120 physio hire refused** (user): the physio room was unreachable (its door opens into the gym, a weight bench stands in front of it). Wall items no longer block doors; blocked doors name their blocker; the Staff tab shows the room's real problem instead of "needs a physio room". EditMode 510/510; Play Mode on a save copy (restored).
 - 2026-12-24 **Maintenance staff moved** (user): the −/+ maintenance row left the hall panel and is now in CLUB → Staff → Hall staff (count/max, wages, table condition, "too few" warnings); hints point there. EditMode 509/509; Play Mode on a save copy (restored): + took the hall from 2 to 3, wages updated (`Captures/maint_in_club_staff.png`). Not checked on the phone.
 - 2026-12-24 **PLAYER-002 ageing and morale** (user; DR-073):
@@ -1025,6 +1027,8 @@ _Last updated: 2026-12-24 (PLAYER-002 ageing, retirement and morale; ART-021 lux
 ## Change log
 | Date | Summary |
 |---|---|
+| 2026-12-24 | KI-122: staff work places inside the room (front if the back is blocked, note if neither); physio waits for a patient; EditMode 512/512 |
+| 2026-12-24 | KI-121 / DR-074: doors between plots count as room doors and cut both walls; short physio hire reason; EditMode 511/511 |
 | 2026-12-24 | KI-120: blocked room doors name the blocker; wall items don't block; Staff tab shows the real room problem; EditMode 510/510 |
 | 2026-12-16 | TECH-008: coach steps up and turns the player's blade (Coach_AdjustRacket) in blade-fault lessons; ANIM-007 handoff; EditMode 431/431 + Play Mode on a save copy |
 | 2026-12-16 | ANIM-007 offer-racket clip reviewed and integrated; coach hand IK onto the real blade; EditMode 432/432 + Play Mode on a save copy |

@@ -158,6 +158,9 @@ namespace Trainoro
             _appliedLevel = -1;
             if (State == null) return;
 
+            // KI-121: where the plots stand, so a door from one plot's room into the next plot's room counts.
+            State.SetPlotOrigin(PlotSide.West, plotOrigin.x, plotOrigin.y);
+            foreach (var s in sidePlots) if (s != null && s.plot.IsValid) State.SetPlotOrigin(s.plot.side, s.origin.x, s.origin.y);
             State.Changed += OnStateChanged;
             State.Layout.ItemAdded += SpawnNew;
             State.Layout.ItemMoved += PlaceItemView;

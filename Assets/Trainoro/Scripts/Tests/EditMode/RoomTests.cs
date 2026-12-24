@@ -1783,6 +1783,26 @@ namespace Trainoro.Tests
         }
 
         [Test]
+        public void StaffStandWhereTheFloorIsFree_NeverInTheWall() // KI-122
+        {
+            var f = HallWithFloor();
+            var sim = Sim(f);
+            var room = Box(f, sim.Ledger, 8, 6, 4, 4, true);
+            Finish(sim, f.HallRooms.Find(room.Id));
+            room = f.HallRooms.Find(room.Id);
+            Assert.IsTrue(f.TrySetRoomPlate(room.Id, RoomType.Physio, null, out string why), why);
+
+            // Two beds side by side against the south wall (as in the user's physio room).
+            Assert.IsTrue(f.TryPlaceRoomItem(room.Id, _data.TreatmentBed, 0, 0, 0, sim.Ledger, out var wallBed, out why), why);
+            Assert.AreEqual(2, RoomLayout.StaffSide(room, wallBed), "its back is against the wall: the physio works from the front");
+            Assert.IsTrue(f.TryPlaceRoomItem(room.Id, _data.TreatmentBed, 0, 2, 0, sim.Ledger, out var nextBed, out why), why);
+            Assert.AreEqual(-1, RoomLayout.StaffSide(room, wallBed), "wall behind, the other bed in front: nowhere to stand");
+            Assert.AreEqual(2, RoomLayout.StaffSide(room, nextBed), "the first bed behind it: the physio works from the front");
+            Assert.IsTrue(f.HallRooms.Status(room).Notes.Any(n => n.Contains("treatment bed has no room for the staff")),
+                          string.Join("; ", f.HallRooms.Status(room).Notes));
+        }
+
+        [Test]
         public void HallRooms_SurviveSaveAndLoad()
         {
             var f = HallWithFloor();

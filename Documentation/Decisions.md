@@ -823,6 +823,13 @@ _2026-11-30_ · **Context:** the capsule people (DR-014) are replaced by the MPF
 - Tuning in `HappinessSettings.rating` (`ClubRatingSettings`, `enabled` off in the older tests' hall).
 - Effect on the user's save (measured in Play Mode on a copy): the main hall rates 40 % (no cleaners, no benches / ball baskets, coaches for part of 96), so it draws 50 of 96 and its 94 members drift down (94 → 74 in 5 days).
 
+## DR-074
+**Doors between plots count as room doors (KI-121)** · 2026-12-24 · user request + Claude
+- **User:** a door from a room on one plot into a room on the plot next door should be a real door.
+- **Rule:** an outer door of a plot room (not a hall door) whose wall stands back to back with a room of another plot (the walls at most 0.6 m apart; the first hall's west and south plots are 0.35 m apart) joins those two rooms like any door. Rooms are reached through all the hall's plots together. Such a door is no longer a street door (a reception still needs a real one). The 1 m inside it must be free on both sides; furniture next door is named in the room's problem.
+- **Where plots stand:** the hall's view gives the simulation each plot's position when it binds (`FacilityState.SetPlotOrigin`). Without positions (a hall that wasn't opened since the game started, tests) the door stays a street door.
+- **3D:** the wall next door opens for the door too, colliders included, so people walk through.
+
 ## DR-070
 **Choose your own walk-mode figure and clothes (CHAR-009)** · 2026-12-21 · user request + Claude
 - **User:** choose your own third-person character and its outfit.

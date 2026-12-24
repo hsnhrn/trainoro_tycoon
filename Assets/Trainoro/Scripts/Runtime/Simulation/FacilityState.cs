@@ -970,13 +970,14 @@ namespace Trainoro.Simulation
         /// <summary>Gives the hall its plot (the factory does this before a save is restored).</summary>
         public void AttachRooms(RoomLayout rooms)
         {
-            if (Rooms != null) { Rooms.Changed -= OnRoomsChanged; Rooms.HallSideFree = null; Rooms.HallSideBlocker = null; }
+            if (Rooms != null) { Rooms.Changed -= OnRoomsChanged; Rooms.HallSideFree = null; Rooms.HallSideBlocker = null; UnhookPlotLinks(Rooms); }
             Rooms = rooms;
             if (Rooms != null)
             {
                 Rooms.Changed += OnRoomsChanged;
                 Rooms.HallSideFree = o => HallFloorFree(HallFrontOf(Rooms, o), true);
                 Rooms.HallSideBlocker = o => HallFloorBlocker(HallFrontOf(Rooms, o)); // KI-120
+                HookPlotLinks(Rooms);
                 HookHallStamp(Rooms);
             }
             UpdateHallDoorBlocks();
@@ -988,11 +989,12 @@ namespace Trainoro.Simulation
         {
             if (plot == null || plot.Plot.inHall || plot.Plot.side == PlotSide.West) return;
             var old = _sidePlots.Find(p => p.Plot.side == plot.Plot.side);
-            if (old != null) { old.Changed -= OnRoomsChanged; old.HallSideFree = null; old.HallSideBlocker = null; _sidePlots.Remove(old); }
+            if (old != null) { old.Changed -= OnRoomsChanged; old.HallSideFree = null; old.HallSideBlocker = null; UnhookPlotLinks(old); _sidePlots.Remove(old); }
             _sidePlots.Add(plot);
             plot.Changed += OnRoomsChanged;
             plot.HallSideFree = o => HallFloorFree(HallFrontOf(plot, o), true);
             plot.HallSideBlocker = o => HallFloorBlocker(HallFrontOf(plot, o)); // KI-120
+            HookPlotLinks(plot);
             HookHallStamp(plot);
             UpdateHallDoorBlocks();
             Changed?.Invoke();
@@ -1017,6 +1019,164 @@ namespace Trainoro.Simulation
 
         int _hallStamp;
         bool _hallStampHooked;
+
+        // ---------------------------------------------------------------- KI-121: doors between plots
+
+        /// <summary>A plot's outer door that opens into a room of another plot (their walls stand back to back).</summary>
+        sealed class PlotLink
+        {
+            public RoomLayout a, b;
+            public RoomOpening door;
+            public Room roomA, roomB;
+            public GridRect zoneB; // roomB's furniture cells (0.5 m, room-local) kept free inside the door
+        }
+
+        /// <summary>The widest gap between two plots' walls that still makes one doorway (the hall's plots: 0.35 m).</summary>
+        public const float MaxPlotWallGap = 0.6f;
+        readonly Dictionary<PlotSide, (float x, float y)> _plotOrigins = new Dictionary<PlotSide, (float x, float y)>();
+        readonly List<PlotLink> _links = new List<PlotLink>();
+        readonly HashSet<Room> _reachedAcross = new HashSet<Room>();
+        int _linksKey = int.MinValue, _reachedKey = int.MinValue;
+
+        /// <summary>
+        /// KI-121: where a plot stands (hall-local metres of its cell (0, 0); set by the hall's view). With two plots placed,
+        /// an outer door of one that opens into a room of the other joins those rooms like any door.
+        /// </summary>
+        public void SetPlotOrigin(PlotSide side, float x, float y)
+        {
+            if (_plotOrigins.TryGetValue(side, out var o) && o.x == x && o.y == y) return;
+            _plotOrigins[side] = (x, y);
+            _hallStamp++;
+            _linksKey = _reachedKey = int.MinValue;
+        }
+
+        void HookPlotLinks(RoomLayout l)
+        {
+            l.OpensNextDoor = o => LinkOf(l, o) != null;
+            l.NextDoorBlocker = o => NextDoorBlocker(l, o);
+            l.ReachedAcrossPlots = ReachedAcrossPlots;
+        }
+
+        static void UnhookPlotLinks(RoomLayout l) { l.OpensNextDoor = null; l.NextDoorBlocker = null; l.ReachedAcrossPlots = null; }
+
+        int PlotsKey()
+        {
+            int k = _hallStamp;
+            foreach (var l in PlotLayouts) k = unchecked(k * 31 + l.Version);
+            return k;
+        }
+
+        List<PlotLink> Links()
+        {
+            int key = PlotsKey();
+            if (key == _linksKey) return _links;
+            _linksKey = key;
+            _links.Clear();
+            if (_plotOrigins.Count < 2) return _links;
+            foreach (var a in PlotLayouts)
+            {
+                if (!_plotOrigins.TryGetValue(a.Plot.side, out var oa)) continue;
+                foreach (var o in a.Openings)
+                {
+                    if (!o.IsDoor || a.LeadsToHall(o)) continue;
+                    a.RoomsOf(o, out var ra, out var rb);
+                    if (ra == null || rb != null) continue;
+                    foreach (var b in PlotLayouts)
+                    {
+                        if (b == a || !_plotOrigins.TryGetValue(b.Plot.side, out var ob)) continue;
+                        var link = LinkTo(a, oa, o, ra, b, ob);
+                        if (link != null) { _links.Add(link); break; }
+                    }
+                }
+            }
+            return _links;
+        }
+
+        /// <summary>Does outer door <paramref name="o"/> of room <paramref name="ra"/> open into a room of plot <paramref name="b"/>?</summary>
+        static PlotLink LinkTo(RoomLayout a, (float x, float y) oa, RoomOpening o, Room ra, RoomLayout b, (float x, float y) ob)
+        {
+            bool v = o.Vertical;
+            float line = v ? oa.x + o.X : oa.y + o.Y;              // the door's wall line, hall-local metres
+            int dir = ra.Contains(o.X, o.Y) ? -1 : 1;              // away from its room (west / south: −1)
+            float s0 = (v ? oa.y + o.Y : oa.x + o.X), s1 = s0 + o.Length;
+            float bAcross = v ? ob.x : ob.y, bAlong = v ? ob.y : ob.x;
+            int bc = (int)Math.Floor(line + dir * (MaxPlotWallGap + 0.25f) - bAcross); // b's cell just past the gap
+            float bLine = bAcross + (dir > 0 ? bc : bc + 1);       // b's wall facing the door
+            if (Math.Abs(bLine - line) > MaxPlotWallGap) return null;
+            Room rb = null;
+            foreach (var s in new[] { s0 + 0.3f, (s0 + s1) / 2f, s1 - 0.3f })
+            {
+                int bs = (int)Math.Floor(s - bAlong);
+                var r = v ? b.RoomAt(bc, bs) : b.RoomAt(bs, bc);
+                if (r == null || (rb != null && r != rb)) return null;
+                rb = r;
+            }
+            int a0 = (int)Math.Floor(s0 + 0.3f - bAlong), a1 = (int)Math.Ceiling(s1 - 0.3f - bAlong);
+            int d = RoomLayout.DoorClearDepth;
+            int c0 = dir > 0 ? bc : bc - d + 1;
+            var g = rb.Rect;
+            var zone = v ? new GridRect((c0 - g.x) * 2, (a0 - g.y) * 2, d * 2, (a1 - a0) * 2)
+                         : new GridRect((a0 - g.x) * 2, (c0 - g.y) * 2, (a1 - a0) * 2, d * 2);
+            return new PlotLink { a = a, b = b, door = o, roomA = ra, roomB = rb, zoneB = zone };
+        }
+
+        PlotLink LinkOf(RoomLayout a, RoomOpening o)
+        {
+            if (o == null || _plotOrigins.Count < 2) return null;
+            foreach (var l in Links()) if (l.a == a && l.door == o) return l;
+            return null;
+        }
+
+        /// <summary>Standing furniture in the 1 m inside the door, in the room next door ("the treatment bed inside the door (Physio)").</summary>
+        string NextDoorBlocker(RoomLayout a, RoomOpening o)
+        {
+            var l = LinkOf(a, o);
+            if (l == null) return null;
+            foreach (var it in l.roomB.Furniture.Items)
+            {
+                if (it.Definition.onWall || it.Definition.roomRole == RoomRole.DoorMat) continue;
+                if (it.Rect.Overlaps(l.zoneB)) return $"the {it.Definition.displayName.ToLowerInvariant()} inside the door ({l.b.Title(l.roomB)})";
+            }
+            return null;
+        }
+
+        /// <summary>Reached from the hall through any plot: every plot's doors plus the doors between plots.</summary>
+        bool ReachedAcrossPlots(Room r)
+        {
+            if (_plotOrigins.Count < 2) return false;
+            int key = PlotsKey();
+            if (key != _reachedKey)
+            {
+                _reachedKey = key;
+                _reachedAcross.Clear();
+                var next = new Dictionary<Room, List<Room>>();
+                void Join(Room x, Room y)
+                {
+                    if (!next.TryGetValue(x, out var lx)) next[x] = lx = new List<Room>();
+                    if (!next.TryGetValue(y, out var ly)) next[y] = ly = new List<Room>();
+                    lx.Add(y); ly.Add(x);
+                }
+                var queue = new Queue<Room>();
+                foreach (var l in PlotLayouts)
+                {
+                    foreach (var s in l.HallDoorRooms()) if (_reachedAcross.Add(s)) queue.Enqueue(s);
+                    foreach (var o in l.Openings)
+                    {
+                        if (!o.IsDoor || l.IsBlocked(o)) continue;
+                        l.RoomsOf(o, out var x, out var y);
+                        if (x != null && y != null) Join(x, y);
+                    }
+                }
+                foreach (var k in Links()) if (!k.a.IsBlocked(k.door)) Join(k.roomA, k.roomB);
+                while (queue.Count > 0)
+                {
+                    var q = queue.Dequeue();
+                    if (!next.TryGetValue(q, out var list)) continue;
+                    foreach (var n in list) if (_reachedAcross.Add(n)) queue.Enqueue(n);
+                }
+            }
+            return _reachedAcross.Contains(r);
+        }
 
         /// <summary>ROOM-004: room status depends on the hall floor (a door onto it can be blocked by equipment or a hall room).</summary>
         void HookHallStamp(RoomLayout rooms)

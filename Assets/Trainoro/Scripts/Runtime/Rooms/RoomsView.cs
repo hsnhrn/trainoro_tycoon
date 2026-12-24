@@ -149,6 +149,8 @@ namespace Trainoro
         int _edgeW, _edgeD;
         Transform _visits;
         readonly List<(PlotSide wall, float at, int length)> _plotHallDoors = new List<(PlotSide, float, int)>(); // hall-floor metres along that wall of the plots' hall doors
+        // KI-121: every plot's street doors (hall-local metres): another plot's outer wall on the same line opens for them.
+        readonly List<(RoomLayout layout, bool alongX, Vector2 centre, int length)> _streetDoors = new List<(RoomLayout, bool, Vector2, int)>();
         readonly List<(PlotSide wall, Vector3 centre, float width)> _hallDoorCentres = new List<(PlotSide, Vector3, float)>(); // KI-074: world centres, for the floor line's gaps
         HallBoundaryLines _boundaryLines;
         TrainingHallView _boundaryLinesOf;
@@ -207,6 +209,17 @@ namespace Trainoro
             // DR-048: every plot beside the hall (west / street plot first), each from its own origin.
             _plotHallDoors.Clear();
             _hallDoorCentres.Clear();
+            _streetDoors.Clear();
+            foreach (var layout in state.PlotLayouts)
+            {
+                var o = OriginOf(layout);
+                foreach (var d in layout.Doors())
+                {
+                    if (d.otherId != -1) continue;
+                    bool ax = d.side == PlotSide.South || d.side == PlotSide.North;
+                    _streetDoors.Add((layout, ax, o + (ax ? new Vector2(d.at, d.line) : new Vector2(d.line, d.at)), d.length));
+                }
+            }
             foreach (var layout in state.PlotLayouts) BuildPlot(layout, b);
             _layout = null;
             CutBoundaryLines();
@@ -873,6 +886,16 @@ namespace Trainoro
                     if (d.roomId == room.Id && d.side == side && d.line == (int)line && d.at > u0 && d.at < u1)
                         gapsOut.Add(new Gap { c = d.at, w = d.length - 2f * OpeningInset, bottom = WindowSill, top = WindowTop, window = true });
             }
+            // KI-121: a street door of the plot next door, in a wall back to back with this one, goes through this wall too.
+            foreach (var (lay, ax, c, len) in _streetDoors)
+            {
+                if (lay == _layout || ax != alongX) continue;
+                var at0 = W(0f, 0f, 0f);
+                float lineAt = alongX ? at0.z : at0.x, doorLine = alongX ? c.y : c.x;
+                if (Mathf.Abs(lineAt - doorLine) > OuterT * 2f + 0.05f) continue;
+                float u = (alongX ? c.x : c.y) - (alongX ? _origin.x : _origin.y);
+                if (u > u0 && u < u1) gapsOut.Add(new Gap { c = u, w = len - 2f * OpeningInset, top = StreetDoorTop });
+            }
             var outer = -inward;
             void Wall3(RoomMeshes m, float top, Material inner, Material face, bool glass)
             {
@@ -1221,7 +1244,7 @@ namespace Trainoro
                         foreach (var off in new[] { -0.57f, 0f, 0.57f }) Mark(foyer, "Wait_Seat", c + along * off, front);
                         break;
                     default:
-                        VisitSpots(room, def, c, front, along, fp, item.Rotation);
+                        VisitSpots(room, item, def, c, front, along, fp, item.Rotation);
                         break;
                 }
             }
@@ -1284,7 +1307,7 @@ namespace Trainoro
         /// ROOM-006: where people stop in a working café, gym, physio room, office or shower room. Marker = the spot (forward
         /// = the way they face), its child "Approach" = where they walk to first (outside the item's collider).
         /// </summary>
-        void VisitSpots(Room room, EquipmentDefinition def, Vector3 c, Vector3 front, Vector3 along, Vector2Int fp, int rotation)
+        void VisitSpots(Room room, PlacedItem item, EquipmentDefinition def, Vector3 c, Vector3 front, Vector3 along, Vector2Int fp, int rotation)
         {
             if (_visits == null) return;
             const float cell = HallLayout.CellSize, gap = 0.35f;
@@ -1339,13 +1362,14 @@ namespace Trainoro
                             c + front * (halfD + gap), c - front * (halfD + gap)), def, c, rotation);
                     break;
                 case RoomRole.ReceptionDesk when room.Purpose == RoomType.Reception:
-                    StaffSpot("StaffWork_Reception", def, c, rotation, StaffDeskAt, CharacterKit.StaffDesk);
+                    StaffSpot("StaffWork_Reception", def, c, rotation, StaffDeskAt, CharacterKit.StaffDesk, RoomLayout.StaffSide(room, item));
                     break;
                 case RoomRole.CafeCounter when room.Purpose == RoomType.Cafe:
-                    StaffSpot("StaffWork_Cafe", def, c, rotation, StaffCounterAt, CharacterKit.StaffCafe).prop = HeldProp.ServeCup;
+                    var serve = StaffSpot("StaffWork_Cafe", def, c, rotation, StaffCounterAt, CharacterKit.StaffCafe, RoomLayout.StaffSide(room, item));
+                    if (serve != null) serve.prop = HeldProp.ServeCup;
                     break;
                 case RoomRole.TreatmentBed when room.Purpose == RoomType.Physio:
-                    StaffSpot("StaffWork_Physio", def, c, rotation, StaffBedAt, CharacterKit.StaffPhysio);
+                    StaffSpot("StaffWork_Physio", def, c, rotation, StaffBedAt, CharacterKit.StaffPhysio, RoomLayout.StaffSide(room, item));
                     ActFor(Visit("Physio_Seat", c + front * 0.15f, front, c + front * (halfD + gap),
                         c + along * (halfW + gap) + front * 0.15f, c - along * (halfW + gap) + front * 0.15f), def, c, rotation);
                     break;
@@ -1433,9 +1457,12 @@ namespace Trainoro
             StaffBedAt = new Vector3(-0.19f, 0f, -0.153f);
 
         /// <summary>CHAR-008 / SYS-002: a hall-staff work place ("StaffWork_&lt;Job&gt;"): the root's exact place and the work loop.</summary>
-        ActivitySpot StaffSpot(string name, EquipmentDefinition def, Vector3 c, int rotation, Vector3 modelPos, int state)
+        /// <param name="side">KI-122 (<see cref="RoomLayout.StaffSide"/>): 0 = the model's own place behind the item, 2 = the same
+        /// place turned round to its front (its back is against a wall or furniture), −1 = no room to stand: no work place.</param>
+        ActivitySpot StaffSpot(string name, EquipmentDefinition def, Vector3 c, int rotation, Vector3 modelPos, int state, int side)
         {
-            var rot = Quaternion.Euler(0f, rotation * 90f, 0f);
+            if (side < 0) return null;
+            var rot = Quaternion.Euler(0f, rotation * 90f + (side == 2 ? 180f : 0f), 0f);
             var model = def.prefab != null && def.prefab.transform.childCount > 0 ? def.prefab.transform.GetChild(0).localPosition : Vector3.zero;
             var root = c + rot * (model + modelPos);
             root.y = c.y;
@@ -1443,6 +1470,8 @@ namespace Trainoro
             _itemMachine = null; // the customers' marker keeps the machine
             var a = Act(Visit(name, root, rot * Vector3.forward, root), def, c, rotation, modelPos, 0f);
             _itemMachine = machine;
+            a.rootPos = root; // the place and the facing, turned with the side
+            a.rootRot = rot;
             a.state = state;
             return a;
         }

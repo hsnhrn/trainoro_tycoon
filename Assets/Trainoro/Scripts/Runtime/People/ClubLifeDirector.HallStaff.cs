@@ -22,6 +22,9 @@ namespace Trainoro
             public Vector3 approach;
             public Person.Activity activity;
             public HallStaffFigure taken;
+            /// <summary>KI-122: a physio's treatment bed (the patient's place), found once.</summary>
+            public VisitSpot bed;
+            public bool bedFound;
         }
 
         sealed class HallStaffFigure
@@ -33,6 +36,8 @@ namespace Trainoro
             public int version;
             public float nextJob;
             public GameObject bucket;
+            /// <summary>KI-122: playing the work loop (a physio only treats while a patient lies on the bed).</summary>
+            public bool working;
         }
 
         readonly List<StaffWorkSpot> _staffSpots = new List<StaffWorkSpot>();
@@ -117,6 +122,9 @@ namespace Trainoro
                 }
                 if (h.job == StaffJob.Cleaner) Clean(h);
                 else Attend(h);
+                if (h.job == StaffJob.Physio && h.spot != null && h.person.Current != Person.State.Walking
+                    && PatientOn(h.spot) != h.working)
+                    AtSpot(h, h.spot, !h.working); // a patient lay down / got up: treat / wait beside the bed
             }
         }
 
@@ -161,22 +169,46 @@ namespace Trainoro
                 Stroll(h); // no working room of theirs (or every place is taken)
                 return;
             }
+            AtSpot(h, free, h.job != StaffJob.Physio || PatientOn(free));
+        }
+
+        /// <summary>To their work place and work there (<paramref name="work"/>), or just stand by it (a physio with nobody on the bed).</summary>
+        void AtSpot(HallStaffFigure h, StaffWorkSpot spot, bool work)
+        {
             var fig = h;
-            var spot = free;
-            h.spot = free;
-            free.taken = h;
-            h.person.CancelErrand();
+            h.person.CancelErrand(); // frees the old place (release below)
+            h.spot = spot;
+            spot.taken = h;
+            h.working = work;
             h.person.PlanErrand(new Person.Errand
             {
-                approach = free.approach, spot = free.approach, facing = free.activity.rot * Vector3.forward, changing = false,
-                seconds = float.PositiveInfinity, activity = free.activity,
+                approach = spot.approach, spot = spot.approach, facing = spot.activity.rot * Vector3.forward, changing = false,
+                seconds = float.PositiveInfinity, activity = work ? spot.activity : null,
                 release = () =>
                 {
                     if (spot.taken == fig) spot.taken = null;
                     if (fig.spot == spot) fig.spot = null;
                 },
             });
-            h.person.WalkTo(free.approach, null);
+            h.person.WalkTo(spot.approach, null);
+        }
+
+        /// <summary>KI-122: is a patient lying on this physio place's bed (the nearest physio visit place)?</summary>
+        bool PatientOn(StaffWorkSpot s)
+        {
+            if (!s.bedFound)
+            {
+                s.bedFound = true;
+                float best = 1.6f * 1.6f;
+                foreach (var v in _visitSpots)
+                {
+                    if (v.kind != "Physio" || v.activity == null) continue;
+                    var d = v.activity.pos - s.activity.pos; d.y = 0f;
+                    if (d.sqrMagnitude < best) { best = d.sqrMagnitude; s.bed = v; }
+                }
+            }
+            var p = s.bed != null ? s.bed.taken : null;
+            return p != null && p.CurrentActivity != null;
         }
 
         /// <summary>Cleaner: walk to a spot on the hall floor, mop it for a while, then the next one.</summary>

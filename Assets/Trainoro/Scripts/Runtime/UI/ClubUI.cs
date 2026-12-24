@@ -930,7 +930,7 @@ namespace Trainoro
                 Cell(row, $"${c.Wage}/day", 100, 17, FontStyle.Normal, Color.white);
                 bool can = C.CanHireStaff(c, hall, _sim.Ledger, out string reason);
                 var room = StaffSettings.RoomFor(c.Job);
-                if (!can && room.HasValue && (hall.Rooms == null || !hall.HasWorkingRoom(room.Value))) reason = RoomMissing(hall, room.Value);
+                if (!can && room.HasValue && (hall.Rooms == null || !hall.HasWorkingRoom(room.Value))) reason = RoomMissing(hall, room.Value, brief: true);
                 Cell(row, can ? StaffShort(c.Job) : reason, 320, 15, FontStyle.Normal, can ? Muted : Warning);
                 Flex(row);
                 int id = c.Id;
@@ -967,7 +967,7 @@ namespace Trainoro
         }
 
         /// <summary>KI-120: "Needs a physio room here", or, when there is one that doesn't work, what is wrong with it.</summary>
-        static string RoomMissing(FacilityState hall, RoomType purpose)
+        static string RoomMissing(FacilityState hall, RoomType purpose, bool brief = false)
         {
             string name = StaffSettings.RoomName(purpose);
             foreach (var lay in hall.RoomLayouts)
@@ -975,7 +975,8 @@ namespace Trainoro
                 {
                     if (r.Purpose != purpose) continue;
                     var st = lay.Status(r);
-                    if (!st.Works && st.Problems.Count > 0) return $"The {name} doesn't work: {st.Problems[0]}";
+                    if (!st.Works && st.Problems.Count > 0)
+                        return brief ? $"The {name} doesn't work (see above)" : $"The {name} doesn't work: {st.Problems[0]}";
                 }
             return $"Needs a working {name} here";
         }
