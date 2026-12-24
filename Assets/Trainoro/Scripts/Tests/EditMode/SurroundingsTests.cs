@@ -80,5 +80,27 @@ namespace Trainoro.Tests
             Assert.AreEqual(1, CarParkModel.MovingCars(QualityTier.Medium));
             Assert.AreEqual(0, CarParkModel.MovingCars(QualityTier.Low));
         }
+
+        [Test]
+        public void LuxuryShare_GrowsWithRatingAndTown()
+        {
+            Assert.AreEqual(0.10f, LuxuryCars.Share(0f, "home"), 1e-5f, "a new club still gets the odd luxury car");
+            Assert.AreEqual(0.50f, LuxuryCars.Share(1f, "home"), 1e-5f);
+            Assert.AreEqual(0.65f, LuxuryCars.Share(1f, "city"), 1e-5f, "city and suburb add their bonus");
+            Assert.AreEqual(0.45f, LuxuryCars.Share(0.5f, "suburb"), 1e-5f);
+            Assert.AreEqual(0.30f, LuxuryCars.Share(5f, "smalltown", 0f, 0.3f, 0.2f), 1e-5f, "rating is clamped to 0-1, tunable weights");
+            Assert.AreEqual(1f, LuxuryCars.Share(1f, "city", 0.9f, 0.9f, 0.9f), 1e-5f, "share is clamped to 1");
+            Assert.IsTrue(LuxuryCars.Share(0.8f, null) > LuxuryCars.Share(0.2f, null));
+        }
+
+        [Test]
+        public void LuxuryParked_RoundsAndCapsAtSwappableBays()
+        {
+            Assert.AreEqual(1, LuxuryCars.Parked(0.10f, 12, 6));
+            Assert.AreEqual(5, LuxuryCars.Parked(0.45f, 12, 6));
+            Assert.AreEqual(6, LuxuryCars.Parked(0.65f, 12, 6), "never more than the bays that can swap");
+            Assert.AreEqual(0, LuxuryCars.Parked(0.9f, 12, 0));
+            Assert.AreEqual(0, LuxuryCars.Parked(-1f, 12, 6));
+        }
     }
 }

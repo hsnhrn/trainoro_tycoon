@@ -45,6 +45,12 @@ namespace Trainoro.EditorTools
             ["CarBlue"] = () => Mat("CarBlue", new Color(0.08f, 0.2f, 0.5f), 0.7f, 0.4f),
             ["CarSilver"] = () => Mat("CarSilver", new Color(0.7f, 0.72f, 0.75f), 0.7f, 0.6f),
             ["CarGlass"] = () => Mat("CarGlass", new Color(0.06f, 0.08f, 0.1f), 0.9f),
+            // ART-021 luxury cars: bright chrome trim and four deep paints.
+            ["CarChrome"] = () => Mat("CarChrome", new Color(0.82f, 0.84f, 0.87f), 0.9f, 1f),
+            ["CarBlack"] = () => Mat("CarBlack", new Color(0.025f, 0.025f, 0.03f), 0.85f, 0.4f),
+            ["CarPearl"] = () => Mat("CarPearl", new Color(0.86f, 0.85f, 0.8f), 0.8f, 0.3f),
+            ["CarGraphite"] = () => Mat("CarGraphite", new Color(0.2f, 0.21f, 0.23f), 0.8f, 0.6f),
+            ["CarDeepGreen"] = () => Mat("CarDeepGreen", new Color(0.03f, 0.16f, 0.1f), 0.85f, 0.45f),
             ["CourtGreen"] = () => Mat("CourtGreen", new Color(0.12f, 0.42f, 0.3f), 0.35f),
             ["LampHead"] = () => Mat("LampHead", new Color(0.95f, 0.95f, 0.9f), 0.5f, 0f, false, new Color(1f, 0.95f, 0.85f) * 1.2f),
         };
@@ -504,12 +510,32 @@ namespace Trainoro.EditorTools
 
             var paints = new[] { "CarRed", "CarBlue", "CarSilver" };
             var parked = Child("Parked", park);
+            // ART-021 / DR-072: every other parked bay holds a regular and a luxury car; CarParkLife shows the luxury
+            // one in as many of them as the club rating asks for. The rest stay one merged static group.
+            var swap = Child("ParkedSwap", park);
+            var swapRegular = new List<GameObject>();
+            var swapLuxury = new List<GameObject>();
+            bool luxury = HasModel(LuxuryModels[0]);
             for (int i = 0; i < ParkedBays.Length; i++)
             {
                 var b = list[ParkedBays[i]];
-                var car = Car(parked, paints[i % paints.Length], i * 2 + i / 3);
+                var turn = b.localRotation * Quaternion.Euler(0f, (i % 3 - 1) * 2f, 0f);
+                bool swaps = luxury && i % 2 == 1;
+                var car = Car(swaps ? swap : parked, paints[i % paints.Length], i * 2 + i / 3);
                 car.localPosition = b.localPosition;
-                car.localRotation = b.localRotation * Quaternion.Euler(0f, (i % 3 - 1) * 2f, 0f);
+                car.localRotation = turn;
+                if (!swaps) continue;
+                int k = swapRegular.Count;
+                car.name = $"Bay{ParkedBays[i]}_Regular";
+                MergeSurroundings(car.gameObject, $"ParkedSwap_{k}_Regular", lightmapScale: 0f, castShadows: true);
+                var lux = LuxuryCar(swap, LuxuryPaints[(k * 3 + 1) % LuxuryPaints.Length], k);
+                lux.name = $"Bay{ParkedBays[i]}_Luxury";
+                lux.localPosition = b.localPosition;
+                lux.localRotation = turn;
+                MergeSurroundings(lux.gameObject, $"ParkedSwap_{k}_Luxury", lightmapScale: 0f, castShadows: true);
+                lux.gameObject.SetActive(false);
+                swapRegular.Add(car.gameObject);
+                swapLuxury.Add(lux.gameObject);
             }
             MergeSurroundings(parked.gameObject, "ParkedCars", lightmapScale: 0f, castShadows: true);
 
@@ -523,6 +549,22 @@ namespace Trainoro.EditorTools
             life.parkedBays = new List<int>(ParkedBays);
             life.carTemplate = template.gameObject;
             life.paints = new List<Material>(System.Array.ConvertAll(paints, p => _mats[p]));
+            life.swapRegular = swapRegular;
+            life.swapLuxury = swapLuxury;
+            life.luxuryTemplates = new List<GameObject>();
+            life.luxuryPaints = new List<Material>();
+            if (luxury)
+            {
+                for (int m = 0; m < LuxuryModels.Length; m++)
+                {
+                    var t = LuxuryCar(park, LuxuryPaints[0], m);
+                    t.name = "LuxuryTemplate_" + LuxuryModels[m];
+                    MergeSurroundings(t.gameObject, "MovingLuxuryCar_" + m, lightmapScale: 0f, castShadows: true, isStatic: false);
+                    t.gameObject.SetActive(false);
+                    life.luxuryTemplates.Add(t.gameObject);
+                }
+                life.luxuryPaints = new List<Material>(System.Array.ConvertAll(LuxuryPaints, p => _mats[p]));
+            }
             life.roadWest = new Vector3(-75f, PavedTop, -20.5f);
             life.roadEast = new Vector3(55f, PavedTop, -18.5f);
             life.gateRoad = new Vector3(AisleX, PavedTop, -19.5f);
@@ -554,6 +596,19 @@ namespace Trainoro.EditorTools
             return car;
         }
 
+        // ART-021: original luxury cars (front along +z), the paints they come in.
+        static readonly string[] LuxuryModels = { "Car_LuxurySaloon", "Car_LuxuryCoupe", "Car_LuxurySUV", "Car_Roadster" };
+        static readonly string[] LuxuryPaints = { "CarBlack", "CarPearl", "CarGraphite", "CarDeepGreen" };
+
+        /// <summary>ART-021 luxury car <paramref name="model"/> (wrapped), origin on the ground at its centre, nose along +z.</summary>
+        static Transform LuxuryCar(Transform parent, string paint, int model)
+        {
+            var car = Child("Car", parent);
+            var go = PlaceModel(LuxuryModels[((model % LuxuryModels.Length) + LuxuryModels.Length) % LuxuryModels.Length], car, Vector3.zero, 0f, null, paint);
+            if (go != null) CentreOn(go, Vector3.zero);
+            return car;
+        }
+
         // ------------------------------------------------------------------ Helpers
 
         // ART-005 (Codex): site models and tileable textures. Missing files fall back to the blockout shapes.
@@ -563,7 +618,7 @@ namespace Trainoro.EditorTools
 
         /// <summary>Material suffixes the ART-005 models use (child <c>&lt;Model&gt;_&lt;Material&gt;</c>); CarPaint takes the car's paint.</summary>
         static readonly string[] EnvMaterialKeys =
-            { "CarPaint", "CarGlass", "LampHead", "CourtGreen", "Metal", "White", "Net", "Wood", "Glass", "Roof", "Bark", "Leaves", "Rubber",
+            { "CarPaint", "CarGlass", "CarChrome", "LampHead", "CourtGreen", "Metal", "White", "Net", "Wood", "Glass", "Roof", "Bark", "Leaves", "Rubber",
               // ART-006 site models (the Land_* materials exist only while a site is built)
               "Wall", "Land_Window", "Land_RoofSlate", "Land_RoofTile", "Land_AwningB", "Land_Awning", "Land_Barn", "Land_Concrete" };
 

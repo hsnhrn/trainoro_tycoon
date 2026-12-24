@@ -213,6 +213,7 @@ namespace Trainoro.EditorTools
             LoadMaterials();
             foreach (var kv in SiteMaterials()) if (!_mats.ContainsKey(kv.Key)) _mats[kv.Key] = kv.Value();
             CreateAnnexMaterials();
+            _siteLuxuryShare = LuxuryCars.Share(0.5f, s.locality);
             SiteThemeMaterials(theme);
             LandMaterials();
             EnsureFolder(SiteSceneFolder);
@@ -730,8 +731,15 @@ namespace Trainoro.EditorTools
 
         static readonly string[] CarModels = { "Car_Hatchback", "Car_Saloon", "Car_Estate" };
         static readonly string[] CarPaints = { "CarBlue", "CarSilver", "CarRed" };
-        static void Car(Transform parent, float x, float z, float yaw, int i, float y = 0f) =>
-            PlaceModel(CarModels[i % 3], parent, new Vector3(x, GroundTop + y, z), yaw, null, CarPaints[(i / 3 + i) % 3]);
+        /// <summary>ART-021 / DR-072: luxury share of this site's street cars (fixed at build time, for a mid-rated club).</summary>
+        static float _siteLuxuryShare;
+
+        static void Car(Transform parent, float x, float z, float yaw, int i, float y = 0f)
+        {
+            bool luxury = (i * 37 + 11) % 100 < _siteLuxuryShare * 100f && HasModel(LuxuryModels[0]);
+            if (luxury) PlaceModel(LuxuryModels[i % LuxuryModels.Length], parent, new Vector3(x, GroundTop + y, z), yaw, null, LuxuryPaints[(i / 2 + i) % LuxuryPaints.Length]);
+            else PlaceModel(CarModels[i % 3], parent, new Vector3(x, GroundTop + y, z), yaw, null, CarPaints[(i / 3 + i) % 3]);
+        }
 
         static void Flat(Transform flat, string name, float x0, float x1, float z0, float z1, string mat, float lift = 0.005f) =>
             Box(name, flat, new Vector3((x0 + x1) / 2f, GroundTop + lift - 0.005f, (z0 + z1) / 2f), new Vector3(Mathf.Abs(x1 - x0), 0.01f, Mathf.Abs(z1 - z0)), mat, false);

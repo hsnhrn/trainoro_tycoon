@@ -100,7 +100,7 @@ _Last updated: 2026-11-27 · P0 = MVP-critical · P1 = MVP-nice / vertical slice
 | TECH-008 | Coach steps up and turns the player's blade (Coach_AdjustRacket) in blade-fault lessons | M7 | P2 | done 2026-12-16 (hand 5.3 cm off the blade: ANIM-007 to make it exact) |
 | ANIM-007 | Codex: player offers the racket, holding the blade still, in step with AdjustRacket | M7 | P3 | done 2026-12-16 (integrated + coach hand IK onto the real blade: wrist 6–8 cm from the blade centre) |
 | ART-017 | Codex: fault icons (12) on the CHECK question options and the training card | M7 | P2 | done 2026-12-16 (on the CHECK options; training card needs a TMP sprite asset: later) |
-| ART-021 | Codex: 4 original luxury cars (saloon, coupé, SUV, roadster); Claude mixes them into parked / moving cars by club rating and site | M7 | P3 | handoff ready 2026-12-21 |
+| ART-021 | Codex: 4 original luxury cars (saloon, coupé, SUV, roadster); Claude mixes them into parked / moving cars by club rating and site | M7 | P3 | done 2026-12-24 (built by Claude: Codex unavailable); site scenes not rebuilt |
 | ART-022 | Codex: kit pattern masks (8 patterns per member body) for the kit designer | M7 | P2 | done 2026-12-21 (integrated) |
 | ART-023 | Codex: trim masks on the coach clothes so the coach second colour shows (KI-119) | M7 | P3 | done 2026-12-21 (integrated) |
 | AUD-006 | Codex: stroke sounds (push, loop, smash, block, chop, net, edge); then Claude plays them per stroke | M7 | P2 | done 2026-12-16 (integrated; not checked by ear) |

@@ -830,6 +830,14 @@ _2026-11-30_ · **Context:** the capsule people (DR-014) are replaced by the MPF
 - **Where:** walk mode, LOOK button (or L). The manager turns to face the camera and the figure is the preview; every change applies at once. A new body rebuilds the figure where it stands (bodies have different skeletons); clothes change in place. Not while you play at a table or a job runs.
 - **Saved** with the club (`ClubSaveData.managerBody / managerOutfit / managerKit`, by prefab name). Older saves and a body that no longer exists get the first member body in street clothes, as before; no save version bump (missing fields read as defaults).
 
+## DR-072
+**Luxury cars by club rating and site (ART-021)** · 2026-12-24 · Claude (handoff integration plan)
+- **Share** of luxury cars = 10 % + 40 % × club rating (0–1) + 15 % in the city or suburb, clamped 0–1 (`LuxuryCars.Share`). The weights are fields on `CarParkLife`. Decoration only.
+- **Moving cars:** each arrival is luxury with that chance (one of 4 inactive merged templates, luxury paints black / pearl / graphite / deep green). The rating is read every 20 real seconds, never per frame.
+- **Parked cars:** 6 of the 12 parked bays hold a regular and a luxury car (each merged on its own, static-batched). `round(share × 12)`, at most 6, show the luxury one. The other 6 stay in the merged `ParkedCars` group. The car park went from 4 to 16 active renderers (*measured in the editor*), all on one shader and SRP-batcher friendly.
+- **Site scenes:** the street cars are fixed when the site is built, with the share of a mid-rated club (0.5) for that locality.
+- **New materials:** `CarChrome` (bright metal, smoothness 0.9) and 4 luxury paints.
+
 ## DR-071
 **Club kit designer: squad, coach and staff clothes (CHAR-010)** · 2026-12-21 · user request + Claude
 - **User:** change or design staff and squad outfits; colours + patterns; free and cosmetic; Codex wherever possible.
