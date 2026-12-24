@@ -25,16 +25,17 @@ REVIEW = coach.OUT/"review/CHAR-008"
 CHECKS = REVIEW/"checks.json"
 # STAFF-003 / ANIM-009: TidyBed (smoothing a treatment bed, 0.62 m) and TidyDesk (wiping a 0.75 m desk / café table).
 # STAFF-004: TidyKitchen (wiping a 0.90 m staff kitchen worktop / hob).
-KEYS = ("Mop", "DeskWork", "CafeServe", "PhysioTreat", "TidyBed", "TidyDesk", "TidyKitchen")
-JOBS = dict(zip(KEYS,("Cleaner","Reception","Cafe","Physio","Physio","Cafe","Cafe")))
-DURATION = dict(zip(KEYS,(2.4,4.,4.,4.,4.,4.,4.)))
+# STAFF-005 / KI-125: TidyCounter (the barista wipes the 1.05 m café counter between guests, from the staff aisle).
+KEYS = ("Mop", "DeskWork", "CafeServe", "PhysioTreat", "TidyBed", "TidyDesk", "TidyKitchen", "TidyCounter")
+JOBS = dict(zip(KEYS,("Cleaner","Reception","Cafe","Physio","Physio","Cafe","Cafe","Cafe")))
+DURATION = dict(zip(KEYS,(2.4,4.,4.,4.,4.,4.,4.,4.)))
 LISTEN = "TT_Player_Listen"
 LEFT_GRIP = .096
 MOP_SWEEP_DEPTH = .788
 MOP_SHAFT_TILT = math.radians(30.2)
-KNEE_LIMIT = dict(Mop=35, DeskWork=25, CafeServe=25, PhysioTreat=25, TidyBed=25, TidyDesk=25, TidyKitchen=25)
-PELVIS_LIMIT = dict(Mop=.88, DeskWork=.93, CafeServe=.93, PhysioTreat=.93, TidyBed=.93, TidyDesk=.93, TidyKitchen=.93)
-SPINE_LIMIT = dict(Mop=25, DeskWork=30, CafeServe=30, PhysioTreat=45, TidyBed=45, TidyDesk=35, TidyKitchen=30)
+KNEE_LIMIT = dict(Mop=35, DeskWork=25, CafeServe=25, PhysioTreat=25, TidyBed=25, TidyDesk=25, TidyKitchen=25, TidyCounter=25)
+PELVIS_LIMIT = dict(Mop=.88, DeskWork=.93, CafeServe=.93, PhysioTreat=.93, TidyBed=.93, TidyDesk=.93, TidyKitchen=.93, TidyCounter=.93)
+SPINE_LIMIT = dict(Mop=25, DeskWork=30, CafeServe=30, PhysioTreat=45, TidyBed=45, TidyDesk=35, TidyKitchen=30, TidyCounter=30)
 CUP_PALM_DELTA = Vector((-.039,0,.053))
 FURNITURE = {
     "DeskWork": ("Annex/export/ReceptionDesk.fbx","Wood",.75, (0,-.63,0), .190),
@@ -45,6 +46,8 @@ FURNITURE = {
     "TidyDesk": ("Annex/export/ReceptionDesk.fbx","Wood",.75, (0,-.63,0), .190),
     # Turned round (flip): staff stand at the kitchen's front. Over the hob; same reach as TidyDesk (shift -0.048).
     "TidyKitchen": ("ClubItems/export/StaffKitchen.fbx","Wood",.90, (-.05,-.858,0), .190, True),
+    # Where the barista serves (CafeServe's place and contact shift): wipes the counter top in front of them.
+    "TidyCounter": ("RoomFurniture/export/CafeCounter.fbx","White",1.05, (0,.97,0), .185),
 }
 SHOTS = {
     "Mop": ((0,"centre"),(.28,"right"),(.60,"right edge"),(.92,"return"),
@@ -60,6 +63,8 @@ SHOTS = {
     "TidyDesk": ((0,"idle"),(.80,"reach"),(1.30,"wipe left"),(1.95,"wipe right"),
                  (2.60,"wipe left"),(3.20,"release"),(4.0,"seam")),
     "TidyKitchen": ((0,"idle"),(.80,"reach"),(1.30,"wipe left"),(1.95,"wipe right"),
+                    (2.60,"wipe left"),(3.20,"release"),(4.0,"seam")),
+    "TidyCounter": ((0,"idle"),(.80,"reach"),(1.30,"wipe left"),(1.95,"wipe right"),
                     (2.60,"wipe left"),(3.20,"release"),(4.0,"seam")),
 }
 
@@ -352,7 +357,7 @@ class Motion:
             a = envelope(t,.15,.90,3.05,3.85)
             bed = key=="TidyBed"
             sway = math.sin((t-.95)*2*math.pi/1.3)*a
-            self.turn_body((38.5 if bed else 12 if key=="TidyKitchen" else 22)*a,(.010*sway,(.093 if bed else .03)*a),-10*a,yaw=3*sway,knee=16-2.5*a)
+            self.turn_body((38.5 if bed else 12 if key=="TidyKitchen" else 6 if key=="TidyCounter" else 22)*a,(.010*sway,(.093 if bed else .03)*a),-10*a,yaw=3*sway,knee=16-2.5*a)
             for side,target in points.items():
                 self.shoulder_reach(side,(.093 if bed else .04)*a,.027*a)
                 self.hand(side,target,self.palm_down(side, .12 if side=="l" else -.12),a,
@@ -589,7 +594,7 @@ def render_all(furniture,listen,keys):
         if key=="DeskWork":
             views["front"] = ((-1.9,-4.4,3.8),(.04,-.40,.73),2.58)
             views["side"] = ((-4.8,-.14,2.1),(.04,-.27,.79),2.25)
-        if key=="CafeServe":
+        if key in ("CafeServe","TidyCounter"):
             views["front"] = ((-2.0,-4.8,2.62),(-.10,-.50,.86),2.38)
             views["side"] = ((-4.9,-.05,2.22),(0,-.40,.86),2.24)
         if key in ("PhysioTreat","TidyBed"):

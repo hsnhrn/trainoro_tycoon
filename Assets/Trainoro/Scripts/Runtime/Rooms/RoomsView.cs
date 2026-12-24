@@ -1411,7 +1411,7 @@ namespace Trainoro
                 case RoomRole.StaffChair:
                 {
                     var seat = ModelPoint(def, c, rotation, RoomActivities.StaffChairSeat);
-                    // Sat down on from in front, else from a side (KI-124: a chair boxed in by a wall and furniture is not used, with no note yet).
+                    // Sat down on from in front, else from a side (KI-124: one boxed in on all three is not used; the room says so).
                     var near = new[] { c + front * (halfD + gap), c + along * (halfW + gap), c - along * (halfW + gap) };
                     if (RoomSettings.StaffOnlySeat(room.Purpose))
                         ActFor(Visit($"StaffIdle_Seat_{room.Purpose}", seat, front, near), def, c, rotation);

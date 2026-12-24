@@ -616,7 +616,7 @@ namespace Trainoro.EditorTools
             "TT_Match_FistPump", "TT_Match_Frustrated", "TT_Match_PickUpBall", "TT_Match_BounceBall", "TT_Match_TowelWipe",
             "TT_Match_Handshake", "TT_Match_WinCelebrate", "TT_Match_LossStand",
             "TT_Staff_Mop", "TT_Staff_DeskWork", "TT_Staff_CafeServe", "TT_Staff_PhysioTreat", // CHAR-008 / SYS-002 hall staff
-            "TT_Staff_TidyBed", "TT_Staff_TidyDesk", "TT_Staff_SitRead", "TT_Staff_TidyKitchen" }; // ANIM-009 / STAFF-003 / STAFF-004 staff between customers
+            "TT_Staff_TidyBed", "TT_Staff_TidyDesk", "TT_Staff_SitRead", "TT_Staff_TidyKitchen", "TT_Staff_TidyCounter" }; // ANIM-009 / STAFF-003 / STAFF-004 / STAFF-005 staff between customers
 
         /// <summary>ANIM-003 review: these start and end with the hands in the lap; only their middle loops (seconds).</summary>
         internal static readonly Dictionary<string, (float from, float to)> LoopPart = new Dictionary<string, (float, float)>
@@ -645,7 +645,7 @@ namespace Trainoro.EditorTools
             ("Staff_Mop", "TT_Staff_Mop"), ("Staff_DeskWork", "TT_Staff_DeskWork"), ("Staff_CafeServe", "TT_Staff_CafeServe"),
             ("Staff_PhysioTreat", "TT_Staff_PhysioTreat"),
             // ANIM-009 / STAFF-003: tidying a bed / desk, reading the paper on a staff chair
-            ("Staff_TidyBed", "TT_Staff_TidyBed"), ("Staff_TidyDesk", "TT_Staff_TidyDesk"), ("Staff_SitRead", "TT_Staff_SitRead"), ("Staff_TidyKitchen", "TT_Staff_TidyKitchen"),
+            ("Staff_TidyBed", "TT_Staff_TidyBed"), ("Staff_TidyDesk", "TT_Staff_TidyDesk"), ("Staff_SitRead", "TT_Staff_SitRead"), ("Staff_TidyKitchen", "TT_Staff_TidyKitchen"), ("Staff_TidyCounter", "TT_Staff_TidyCounter"),
         };
 
         [MenuItem("Trainoro/Update People Animations (keeps bodies and scene)")]

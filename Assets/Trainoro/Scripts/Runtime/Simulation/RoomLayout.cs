@@ -1232,6 +1232,18 @@ namespace Trainoro.Simulation
         }
 
         /// <summary>A staff aisle closed in by a front part (the café counter). The staff kitchen's floor in front of it is open.</summary>
+        /// <summary>KI-124: a staff chair (anywhere), or a computer / office table the staff sit at in their own room.</summary>
+        static bool SatAtFromFrontOrSide(RoomRole role, Room r) =>
+            role == RoomRole.StaffChair && r.HasPurpose
+            || (role == RoomRole.Computer || role == RoomRole.WorkDesk) && r.HasPurpose && RoomSettings.StaffOnlySeat(r.Purpose);
+
+        /// <summary>KI-124: the 0.5 m strip in front of the item or at one of its sides is free floor of the room.</summary>
+        public static bool Reachable(Room room, PlacedItem item)
+        {
+            int rot = ((item.Rotation % 4) + 4) % 4;
+            return StaffStripFree(room, item, (rot + 2) % 4) || StaffStripFree(room, item, (rot + 1) % 4) || StaffStripFree(room, item, (rot + 3) % 4);
+        }
+
         static bool HasAisle(EquipmentDefinition def) =>
             def != null && def.staffAisle.y > 0f && def.footprint.y * HallLayout.CellSize - def.staffAisle.y > 0.05f;
 
@@ -1541,6 +1553,16 @@ namespace Trainoro.Simulation
                 cramped.Add(role);
                 notes.Add(HasAisle(i.Definition) ? HallLayout.StaffWayText
                     : $"A {RoleName(role).ToLowerInvariant()} has no room for the staff: keep 0.5 m of floor free behind or in front of it");
+            }
+            // KI-124 (STAFF-005): a seat walked up to from its front or a side, boxed in on all three: nobody can use it.
+            List<RoomRole> boxed = null;
+            foreach (var i in r.Furniture.Items)
+            {
+                var role = i.Definition.roomRole;
+                if (!SatAtFromFrontOrSide(role, r) || Reachable(r, i) || (boxed != null && boxed.Contains(role))) continue;
+                if (boxed == null) boxed = new List<RoomRole>();
+                boxed.Add(role);
+                notes.Add($"A {RoleName(role).ToLowerInvariant()} can't be reached: keep 0.5 m of floor free in front of it or beside it");
             }
         }
 

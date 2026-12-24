@@ -2093,6 +2093,26 @@ namespace Trainoro.Tests
         }
 
         [Test]
+        public void StaffChair_BoxedInOnAllSides_SaysItCantBeReached()
+        {
+            var f = HallWithFloor();
+            var sim = Sim(f);
+            var room = ReachableHallRoom(f, sim);
+            Assert.IsTrue(f.TrySetRoomPlate(room.Id, RoomType.StaffRoom, null, out string why), why);
+            int top = room.Rect.h * 2 - 1;
+            // In the north-west corner, its back to the north wall: walked up to from in front or from the east.
+            Assert.IsTrue(f.TryPlaceRoomItem(room.Id, _data.StaffChair, 0, top, 2, sim.Ledger, out var chair, out why), why);
+            string Notes() => string.Join("; ", f.HallRooms.Status(room).Notes);
+            Assert.IsTrue(RoomLayout.Reachable(room, chair));
+            StringAssert.DoesNotContain("can't be reached", Notes());
+            Assert.IsTrue(f.TryPlaceRoomItem(room.Id, _data.Plant, 0, top - 1, 0, sim.Ledger, out _, out why), why); // in front
+            Assert.IsTrue(RoomLayout.Reachable(room, chair), "still from the east");
+            Assert.IsTrue(f.TryPlaceRoomItem(room.Id, _data.Plant, 1, top, 0, sim.Ledger, out _, out why), why);   // east side
+            Assert.IsFalse(RoomLayout.Reachable(room, chair));
+            StringAssert.Contains("A staff chair can't be reached", Notes());
+        }
+
+        [Test]
         public void StaffTable_IsFourRestPlaces_AndAKitchenAddsFivePercent()
         {
             var f = HallWithFloor();

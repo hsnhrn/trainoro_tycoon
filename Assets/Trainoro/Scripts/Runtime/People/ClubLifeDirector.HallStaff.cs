@@ -203,10 +203,10 @@ namespace Trainoro
             return false;
         }
 
-        /// <summary>STAFF-003: the tidy loop at their own work place (the bed, the desk); 0 = none (the café counter: its
-        /// serving loop already wipes it).</summary>
+        /// <summary>STAFF-003: the tidy loop at their own work place (the bed, the desk, STAFF-005: the café counter); 0 = none.</summary>
         static int TidyState(StaffJob job) =>
-            job == StaffJob.Physio ? CharacterKit.StaffTidyBed : job == StaffJob.Reception ? CharacterKit.StaffTidyDesk : 0;
+            job == StaffJob.Physio ? CharacterKit.StaffTidyBed : job == StaffJob.Reception ? CharacterKit.StaffTidyDesk
+            : job == StaffJob.Cafe ? CharacterKit.StaffTidyCounter : 0;
 
         /// <summary>
         /// STAFF-003: nobody to serve. Tidy the bed / desk, work at an office table or computer in the room, sit and read the
