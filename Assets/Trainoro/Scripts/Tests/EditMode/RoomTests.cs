@@ -2110,6 +2110,29 @@ namespace Trainoro.Tests
             Assert.IsTrue(f.TryPlaceRoomItem(room.Id, _data.Plant, 1, top, 0, sim.Ledger, out _, out why), why);   // east side
             Assert.IsFalse(RoomLayout.Reachable(room, chair));
             StringAssert.Contains("A staff chair can't be reached", Notes());
+            // KEEP-001: the seat's front and sides show red, the plants are named as what stands there.
+            var seat = f.HallRooms.KeepFreeZones(room).Where(z => z.What == "staff seat").ToList();
+            Assert.AreEqual(3, seat.Count, "front + both sides, all shown when none is free");
+            Assert.IsTrue(seat.All(z => z.Blocked));
+            Assert.AreEqual(2, seat.SelectMany(z => z.Blockers).Distinct().Count(), "the two plants");
+        }
+
+        [Test]
+        public void KeepFreeZones_ShowWhatIsFreeAndWhatIsBlocked()
+        {
+            var f = HallWithFloor();
+            var sim = Sim(f);
+            var room = ReachableHallRoom(f, sim);
+            Label(f, room, RoomType.Cafe, _data.CafeCounter, sim);
+            var zones = f.HallRooms.KeepFreeZones(room);
+            Assert.IsTrue(zones.Any(z => z.What == "door" && !z.Blocked), "the room's door has its 1 m free");
+            var way = zones.Where(z => z.What == "café counter way in").ToList();
+            Assert.IsTrue(way.Count >= 1 && way.All(z => !z.Blocked), "an open aisle shows only its free way(s) in");
+            var at = FreeSpot(f.HallRooms, room, _data.CafeTable);
+            Assert.IsTrue(f.TryPlaceRoomItem(room.Id, _data.CafeTable, at.x, at.y, at.rot, sim.Ledger, out _, out string why), why);
+            var seats = f.HallRooms.KeepFreeZones(room).Where(z => z.What == "café seat").ToList();
+            Assert.AreEqual(4, seats.Count, "one patch per table side");
+            Assert.AreEqual(RoomLayout.BlockedCafeSeats(room), seats.Count(z => z.Blocked), "red sides = the seats the note counts");
         }
 
         [Test]

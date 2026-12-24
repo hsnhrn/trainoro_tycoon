@@ -1224,8 +1224,9 @@ namespace Trainoro.Simulation
         public static int StaffSide(Room room, PlacedItem item)
         {
             if (room == null || item == null) return -1;
-            if (HasAisle(item.Definition)) return AisleOpen(room, item.Rect, item.Rotation, item.Id) ? 0 : -1; // STAFF-004: its own aisle
             int rot = ((item.Rotation % 4) + 4) % 4;
+            if (HasAisle(item.Definition)) // STAFF-004: its own aisle; closed in, the barista serves from the front (the room still says so)
+                return AisleOpen(room, item.Rect, item.Rotation, item.Id) ? 0 : StaffStripFree(room, item, (rot + 2) % 4) ? 2 : -1;
             if (StaffStripFree(room, item, rot)) return 0;
             if (StaffStripFree(room, item, (rot + 2) % 4)) return 2;
             return -1;
@@ -1548,7 +1549,8 @@ namespace Trainoro.Simulation
             {
                 var role = i.Definition.roomRole;
                 if (!NeedsStaffSpace(role) || !r.HasPurpose || !RoomSettings.ItemWorksIn(role, r.Purpose)) continue;
-                if (StaffSide(r, i) >= 0 || (cramped != null && cramped.Contains(role))) continue;
+                bool roomToWork = HasAisle(i.Definition) ? AisleOpen(r, i.Rect, i.Rotation, i.Id) : StaffSide(r, i) >= 0;
+                if (roomToWork || (cramped != null && cramped.Contains(role))) continue;
                 if (cramped == null) cramped = new List<RoomRole>();
                 cramped.Add(role);
                 notes.Add(HasAisle(i.Definition) ? HallLayout.StaffWayText
@@ -1608,6 +1610,96 @@ namespace Trainoro.Simulation
                     if (!grid.SpaceFree(side, item.Id)) lost++;
             }
             return lost;
+        }
+
+        /// <summary>KEEP-001: a patch of floor a room's rules want kept free, in the room's 0.5 m grid.</summary>
+        public sealed class KeepFreeZone
+        {
+            public GridRect Cells;
+            /// <summary>Blocked: furniture, a wall or the room's edge is in it (the rule fails).</summary>
+            public bool Blocked;
+            /// <summary>What needs it ("door", "café counter way in", "staff place", "café seat", "staff seat").</summary>
+            public string What;
+            /// <summary>Ids of the room's furniture standing in it.</summary>
+            public readonly List<int> Blockers = new List<int>();
+        }
+
+        /// <summary>
+        /// KEEP-001: every keep-free patch of the room, from the same rules as its notes: the 1 m inside each door, the ways
+        /// into a café counter's staff aisle (both ends red when neither is free), where staff stand at a desk / bed (KI-122),
+        /// each side of a café table (KI-081) and the front / sides of a staff seat (KI-124). Free patches come back too, so
+        /// the view can show what is fine; a patch whose rule is met another way (the other end of an open aisle) is left out.
+        /// </summary>
+        public List<KeepFreeZone> KeepFreeZones(Room room)
+        {
+            var list = new List<KeepFreeZone>();
+            if (room == null) return list;
+            foreach (var z in ClearZones(room)) list.Add(Zone(room, z, 0, "door"));
+            if (!room.HasPurpose) return list;
+            foreach (var i in room.Furniture.Items)
+            {
+                var def = i.Definition;
+                var role = def.roomRole;
+                int rot = ((i.Rotation % 4) + 4) % 4;
+                var r = i.Rect;
+                if (role == RoomRole.CafeCounter && room.Purpose == RoomType.Cafe && HasAisle(def))
+                {
+                    bool vertical = rot == 1 || rot == 3;
+                    var a = Zone(room, vertical ? new GridRect(r.x, r.y - 2, r.w, 2) : new GridRect(r.x - 2, r.y, 2, r.h), i.Id, "café counter way in");
+                    var b = Zone(room, vertical ? new GridRect(r.x, r.YMax, r.w, 2) : new GridRect(r.XMax, r.y, 2, r.h), i.Id, "café counter way in");
+                    if (!a.Blocked) list.Add(a);
+                    if (!b.Blocked) list.Add(b);
+                    if (a.Blocked && b.Blocked) { list.Add(a); list.Add(b); }
+                }
+                else if (NeedsStaffSpace(role) && RoomSettings.ItemWorksIn(role, room.Purpose))
+                {
+                    var back = Zone(room, SideStrip(r, rot, 1), i.Id, "staff place");
+                    var front = Zone(room, SideStrip(r, (rot + 2) % 4, 1), i.Id, "staff place");
+                    if (!back.Blocked) list.Add(back);
+                    else if (!front.Blocked) list.Add(front);
+                    else { list.Add(back); list.Add(front); }
+                }
+                else if (role == RoomRole.CafeTable && room.Purpose == RoomType.Cafe)
+                {
+                    for (int side = 0; side < 4; side++)
+                    {
+                        var z = Zone(room, SideStrip(r, side, SeatDepth), i.Id, "café seat");
+                        z.Blocked |= !room.Furniture.SpaceFree(z.Cells, i.Id); // as the note counts them
+                        list.Add(z);
+                    }
+                }
+                else if (SatAtFromFrontOrSide(role, room))
+                {
+                    var sides = new[] { Zone(room, SideStrip(r, (rot + 2) % 4, 1), i.Id, "staff seat"),
+                                        Zone(room, SideStrip(r, (rot + 1) % 4, 1), i.Id, "staff seat"),
+                                        Zone(room, SideStrip(r, (rot + 3) % 4, 1), i.Id, "staff seat") };
+                    bool any = false;
+                    foreach (var z in sides) if (!z.Blocked) { list.Add(z); any = true; }
+                    if (!any) list.AddRange(sides);
+                }
+            }
+            return list;
+        }
+
+        /// <summary>The strip <paramref name="depth"/> cells deep along one edge of <paramref name="r"/>: 0 south, 1 west, 2 north, 3 east.</summary>
+        static GridRect SideStrip(GridRect r, int side, int depth) =>
+            side == 0 ? new GridRect(r.x, r.y - depth, r.w, depth) : side == 2 ? new GridRect(r.x, r.YMax, r.w, depth)
+            : side == 1 ? new GridRect(r.x - depth, r.y, depth, r.h) : new GridRect(r.XMax, r.y, depth, r.h);
+
+        /// <summary>KEEP-001: one patch: blocked by a cell outside the room or by standing furniture (other than <paramref name="selfId"/>).</summary>
+        static KeepFreeZone Zone(Room room, GridRect strip, int selfId, string what)
+        {
+            var z = new KeepFreeZone { Cells = strip, What = what };
+            var g = room.Rect;
+            for (int y = strip.y; y < strip.YMax && !z.Blocked; y++)
+                for (int x = strip.x; x < strip.XMax; x++)
+                    if (!room.Contains(g.x + FloorHalf(x), g.y + FloorHalf(y))) { z.Blocked = true; break; }
+            foreach (var it in room.Furniture.Items)
+            {
+                if (it.Id == selfId || it.Definition.onWall || it.Definition.roomRole == RoomRole.DoorMat) continue;
+                if (it.Rect.Overlaps(strip)) { z.Blocked = true; z.Blockers.Add(it.Id); }
+            }
+            return z;
         }
 
         public static string RoleName(RoomRole role, bool withArticle = false)

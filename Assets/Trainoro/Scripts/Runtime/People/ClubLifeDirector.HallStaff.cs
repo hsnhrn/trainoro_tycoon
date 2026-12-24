@@ -225,10 +225,15 @@ namespace Trainoro
                     else if (s.kind == "Desk" && desk == null) desk = s;
                 }
             int tidy = TidyState(h.job);
-            float wTidy = tidy != 0 ? 3f : 0f, wDesk = desk != null ? 3f : 0f, wSeat = seat != null ? 3f : 0f, wStand = 1f;
+            // Tidying is a short job (one or two wipes), then something else: a physio no longer looks as if treating an empty bed.
+            float wTidy = tidy != 0 ? 2f : 0f, wDesk = desk != null ? 3f : 0f, wSeat = seat != null ? 3f : 0f, wStand = 2f;
             float r = Random.value * (wTidy + wDesk + wSeat + wStand);
             if ((r -= wTidy) < 0f)
-                DoAt(h, h.spot.approach, new Person.Activity { state = tidy, pos = h.spot.activity.pos, rot = h.spot.activity.rot }, null, float.PositiveInfinity);
+            {
+                float secs = Random.Range(8f, 12f);
+                h.nextIdle = Time.time + secs + 0.5f;
+                DoAt(h, h.spot.approach, new Person.Activity { state = tidy, pos = h.spot.activity.pos, rot = h.spot.activity.rot }, null, secs);
+            }
             else if ((r -= wDesk) < 0f) DoAt(h, desk.approach, desk.activity, desk, float.PositiveInfinity);
             else if ((r -= wSeat) < 0f) DoAt(h, seat.approach, seat.activity, seat, float.PositiveInfinity);
             else AtSpot(h, h.spot, false);

@@ -90,7 +90,18 @@ namespace Trainoro
         readonly List<Mesh> _meshes = new List<Mesh>();
         FacadeCutaway _facade;
 
-        void Awake() => View = GetComponent<TrainingHallView>();
+        void Awake()
+        {
+            View = GetComponent<TrainingHallView>();
+            if (GetComponent<KeepFreeOverlay>() == null) gameObject.AddComponent<KeepFreeOverlay>(); // KEEP-001
+        }
+
+        /// <summary>KEEP-001: local point (on the floor) of corner (<paramref name="cx"/>, <paramref name="cy"/>) of the room's 0.5 m furniture grid.</summary>
+        public Vector3 RoomCellPoint(Room room, float cx, float cy)
+        {
+            var o = OriginOf(room);
+            return new Vector3(o.x + room.Rect.x + cx * HallLayout.CellSize, 0f, o.y + room.Rect.y + cy * HallLayout.CellSize);
+        }
 
         void OnEnable()
         {
@@ -1384,7 +1395,13 @@ namespace Trainoro
                 case RoomRole.CafeCounter when room.Purpose == RoomType.Cafe:
                     // STAFF-004: a counter with its own aisle: the barista stands in it, 0.174 m behind the counter part.
                     var barista = def.staffAisle.y > 0f ? new Vector3(0f, 0f, def.staffAisle.y + StaffCounterAt.z) : StaffCounterAt;
-                    var serve = StaffSpot("StaffWork_Cafe", def, c, rotation, barista, CharacterKit.StaffCafe, RoomLayout.StaffSide(room, item));
+                    int counterSide = RoomLayout.StaffSide(room, item);
+                    if (counterSide == 2 && def.staffAisle.y > 0f) // aisle closed in: serve from the guests' side, just in front of it
+                    {
+                        var model = def.prefab != null && def.prefab.transform.childCount > 0 ? def.prefab.transform.GetChild(0).localPosition : Vector3.zero;
+                        barista = new Vector3(-model.x, 0f, -(halfD + 0.3f) - model.z); // turned round with side 2: halfD + 0.3 m in front
+                    }
+                    var serve = StaffSpot("StaffWork_Cafe", def, c, rotation, barista, CharacterKit.StaffCafe, counterSide);
                     if (serve != null) serve.prop = HeldProp.ServeCup;
                     break;
                 case RoomRole.TreatmentBed when room.Purpose == RoomType.Physio:

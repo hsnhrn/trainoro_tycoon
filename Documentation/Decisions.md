@@ -882,3 +882,11 @@ _2026-11-30_ · **Context:** the capsule people (DR-014) are replaced by the MPF
 - **Designer:** CLUB → Squad or Staff → DESIGN KITS. A preview figure (own camera into a 420×660 render texture, enabled only while open, 400 m under the hall with an 8 m far clip) wears the kit; drag to turn; figure stepper per role.
 - **Patterns** are Codex's ART-022 masks (8 patterns baked per member body, 2 RGBA textures each) in `Resources/KitPatterns`, loaded only when a squad pattern is chosen (plain kits load nothing). The shader lerps the main cloth from main to second colour by the chosen channel (`_PatternSelect`), sampled only when a pattern is set.
 
+## DR-077
+**Keep-free floor shown in the game (KEEP-001)** · 2026-12-25 · user request + Claude
+- **User:** the café counter was closed in on all sides although the counter was designed to keep its way in; anything blocked should be visible by eye, in play.
+- **Why it happened:** the way-in rule (DR-076) refuses new placements and moves; the user's counter and tables were there before it, and loading doesn't enforce it. The only sign was a text note in the room panel.
+- **What shows:** `RoomLayout.KeepFreeZones(room)` lists every floor patch a rule wants free, from the same rules as the notes: a door's 1 m inside (ROOM-004), the ways into a café counter's aisle (both ends when neither is free), where staff stand at a desk / bed (KI-122), each café table side (KI-081), a staff seat's front and sides (KI-124). `KeepFreeOverlay` (added by `RoomsView`) draws them on the floor: **red** = blocked, with a red frame round each piece of furniture standing in it, **always on**; **green** = free, **only while the rooms editor is open**, so a working club looks clean.
+- **Cost:** one mesh per colour (2 draw calls, no shadows), rebuilt only when the rooms rebuild; cells merged per row so overlaps show one even colour (estimated, not measured on the phone).
+- **Not covered:** a door blocked from the hall side (hall equipment), gym / shower / bench visit spots.
+
