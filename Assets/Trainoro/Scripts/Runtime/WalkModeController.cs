@@ -387,7 +387,7 @@ namespace Trainoro
             if (!Active || director == null || _manager == null || director.ShownHall == null) return;
             if (director.ShownHall.MaintenanceStaff <= 0)
             {
-                Message?.Invoke("This hall has no maintenance staff: hire some in the hall panel (Maint. staff +).");
+                Message?.Invoke("This hall has no maintenance staff: hire some in CLUB → Staff (Maintenance +).");
                 return;
             }
             var item = director.NearestRepairable(_manager.transform.position, fixRange, out _, true);
@@ -396,7 +396,7 @@ namespace Trainoro
                 Message?.Invoke(FixTarget != null ? "The staff are already on their way to this." : "Nothing worn here to call the staff to.");
                 return;
             }
-            Message?.Invoke(director.ShownHall.CallStaff(item) ? CallMessage(item.Definition.displayName) : "No maintenance staff to call: hire some in the hall panel.");
+            Message?.Invoke(director.ShownHall.CallStaff(item) ? CallMessage(item.Definition.displayName) : "No maintenance staff to call: hire some in CLUB → Staff.");
             _nextTalkScan = 0f;
         }
 

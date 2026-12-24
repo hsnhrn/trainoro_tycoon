@@ -518,7 +518,7 @@ namespace Trainoro.Simulation
                     best.advice = "Too few benches and ball baskets for the tables (SHOP)";
                     break;
                 case HappinessCause.Condition:
-                    best.advice = $"Tables are worn ({b.condition:0}%): hire maintenance staff in the hall panel, or fix them yourself in walk mode";
+                    best.advice = $"Tables are worn ({b.condition:0}%): hire maintenance staff in CLUB → Staff, or fix them yourself in walk mode";
                     break;
                 case HappinessCause.Broken:
                     best.advice = BrokenAdvice(b.brokenTables, b.brokenItems);

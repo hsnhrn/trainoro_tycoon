@@ -60,7 +60,7 @@ namespace Trainoro
 
         TMP_Text _brand, _money, _net, _day, _rep, _title, _subtitle, _desc, _statLabels, _statValues, _nextTitle, _nextBody, _upgradeLabel, _toast;
         TMP_Text _memberHappyValue, _visitorHappyValue, _factorLabels, _factorValues, _memberFeeValue, _visitPriceValue;
-        TMP_Text _typesValue, _ratingValue, _joinHint, _maintLabel, _maintValue, _admitValue, _suppliesValue, _autoLabel;
+        TMP_Text _typesValue, _ratingValue, _joinHint, _admitValue, _suppliesValue, _autoLabel;
         Image _autoImage;
         RectTransform _dayFill, _buildFill, _memberHappyFill, _visitorHappyFill;
         Image _memberHappyImage, _visitorHappyImage;
@@ -465,17 +465,7 @@ namespace Trainoro
             string crowd = F.AdmissionLimit > F.OptimalMembers ? $" <color=#{Hex(Warning)}>+{F.AdmissionLimit - F.OptimalMembers}</color>" : "";
             _admitValue.text = $"{F.AdmissionLimit}  <size=16><color=#{Hex(Muted)}>optimal {F.OptimalMembers}</color>{crowd}</size>";
 
-            // MAINT-001: maintenance staff count, wages, and whether they keep up with the wear.
-            _maintLabel.text = F.MaintenanceStaff.ToString();
-            string worn = b.conditionPenalty > 0.05f ? $" <color=#{Hex(Negative)}>−{b.conditionPenalty:0}</color>" : "";
-            int broken = b.brokenTables + b.brokenItems; // MAINT-006
-            if (broken > 0) worn += $" <color=#{Hex(Negative)}>{broken} broken −{b.brokenPenalty:0}</color>";
-            int oldOnes = F.WornOutItems; // SYS-003: too old to repair
-            if (oldOnes > 0) worn += $" <color=#{Hex(Negative)}>{oldOnes} worn out</color>";
-            string keep = F.DailyWearPoints <= 0.01f ? ""
-                : F.MaintenanceStaff == 0 ? $" <color=#{Hex(Warning)}>wearing</color>"
-                : F.StaffRepairPerDay + 0.01f < F.DailyWearPoints ? $" <color=#{Hex(Warning)}>too few</color>" : "";
-            _maintValue.text = $"${F.EstimatedMaintenance:N0}/day  <size=15><color=#{Hex(Muted)}>tables {b.condition:0}%</color>{worn}{keep}</size>";
+            // MAINT-001: maintenance staff moved to CLUB → Staff (user, 2026-12-24).
 
             // SYS-003: balls and spare nets.
             var m = F.Definition.maintenance ?? new MaintenanceSettings();
@@ -1100,7 +1090,6 @@ namespace Trainoro
             PriceRow(rt, "MemberFee", "Member fee", true, out _memberFeeValue);
             PriceRow(rt, "VisitPrice", "Visit price", false, out _visitPriceValue);
             AdmissionRow(rt);
-            MaintenanceRow(rt);
             SuppliesRow(rt);
             Separator(rt);
 
@@ -1232,24 +1221,6 @@ namespace Trainoro
             if (F == null) return;
             int step = Mathf.Max(1, Mathf.RoundToInt(F.OptimalMembers * 0.05f));
             F.SetAdmissionLimit(F.AdmissionLimit + direction * step);
-        }
-
-        void MaintenanceRow(Transform parent)
-        {
-            // MAINT-001: hire or let go maintenance staff (they walk the hall and repair worn equipment).
-            var row = Row("Maintenance", parent, 8);
-            var l = Txt("Label", row.transform, 17, TextAnchor.MiddleLeft, FontStyle.Normal, Muted);
-            l.text = "Maint. staff";
-            Size(l.gameObject, 110, 36);
-            var minus = Btn("Minus", row.transform, "−", 22, ButtonDark, () => { if (F != null) F.SetMaintenanceStaff(F.MaintenanceStaff - 1); }, out _);
-            Size(minus.gameObject, 40, 36);
-            _maintLabel = Txt("Count", row.transform, 18, TextAnchor.MiddleCenter, FontStyle.Bold, Color.white);
-            Size(_maintLabel.gameObject, 34, 36);
-            var plus = Btn("Plus", row.transform, "+", 22, ButtonDark, () => { if (F != null) F.SetMaintenanceStaff(F.MaintenanceStaff + 1); }, out _);
-            Size(plus.gameObject, 40, 36);
-            _maintValue = Txt("Value", row.transform, 16, TextAnchor.MiddleLeft, FontStyle.Bold, Color.white);
-            _maintValue.textWrappingMode = TextWrappingModes.NoWrap;
-            Size(_maintValue.gameObject, 200, 36);
         }
 
         void SuppliesRow(Transform parent)

@@ -887,9 +887,10 @@ namespace Trainoro
             var st = C.Staff;
             int wages = 0;
             foreach (var s in st.All) if (s.HallId == hall.Id) wages += s.Wage;
+            wages += hall.EstimatedMaintenance; // MAINT-001
             Gap(10);
             Heading($"HALL STAFF IN {hall.DisplayName.ToUpperInvariant()}  ·  ${wages:N0}/day");
-            Note("Each job needs its room here (cleaners work anywhere). More stars do more.");
+            Note("Each job needs its room here (cleaners and maintenance work anywhere). More stars do more.");
             foreach (var job in StaffJobs)
             {
                 var rules = C.StaffJobRules(job);
@@ -914,6 +915,7 @@ namespace Trainoro
                     });
                 }
             }
+            MaintenanceStaffRow(hall); // MAINT-001, moved here from the hall panel
 
             Gap(10);
             int days = Math.Max(0, C.NextRefreshDay - _sim.Day);
@@ -938,6 +940,30 @@ namespace Trainoro
                     else { ClubAudio.Ui(Sfx.UiError); Toast(r); }
                 });
             }
+        }
+
+        /// <summary>
+        /// MAINT-001: the hall's maintenance staff (hired by count, not from the market): −/+, their wages, the tables'
+        /// condition and whether they keep up with the wear. Moved from the hall panel (user, 2026-12-24).
+        /// </summary>
+        void MaintenanceStaffRow(FacilityState hall)
+        {
+            var b = hall.EvaluateHappiness();
+            var row = NewRow();
+            Cell(row, "Maintenance", 190, 18, FontStyle.Bold, Accent);
+            Cell(row, $"{hall.MaintenanceStaff}/{hall.MaxMaintenanceStaff}", 60, 17, FontStyle.Normal, Color.white);
+            string worn = b.conditionPenalty > 0.05f ? $"  <color=#{Hex(Negative)}>−{b.conditionPenalty:0} happiness</color>" : "";
+            int broken = b.brokenTables + b.brokenItems; // MAINT-006
+            if (broken > 0) worn += $"  <color=#{Hex(Negative)}>{broken} broken</color>";
+            int oldOnes = hall.WornOutItems; // SYS-003: too old to repair
+            if (oldOnes > 0) worn += $"  <color=#{Hex(Negative)}>{oldOnes} worn out</color>";
+            string keep = hall.DailyWearPoints <= 0.01f ? ""
+                : hall.MaintenanceStaff == 0 ? $"  <color=#{Hex(Warning)}>nobody repairs: wearing</color>"
+                : hall.StaffRepairPerDay + 0.01f < hall.DailyWearPoints ? $"  <color=#{Hex(Warning)}>too few for the wear</color>" : "";
+            Cell(row, $"${hall.EstimatedMaintenance:N0}/day  ·  tables {b.condition:0}%{worn}{keep}", 520, 15, FontStyle.Normal, Muted);
+            Flex(row);
+            SmallButton(row, "−", 60, ButtonDark, hall.MaintenanceStaff > 0, () => { hall.SetMaintenanceStaff(hall.MaintenanceStaff - 1); _dirty = true; });
+            SmallButton(row, "+", 60, ButtonBlue, hall.MaintenanceStaff < hall.MaxMaintenanceStaff, () => { hall.SetMaintenanceStaff(hall.MaintenanceStaff + 1); _dirty = true; });
         }
 
         /// <summary>One line on what the job does (fits a row).</summary>

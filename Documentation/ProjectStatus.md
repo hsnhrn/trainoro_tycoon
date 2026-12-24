@@ -8,6 +8,7 @@ _Last updated: 2026-12-24 (PLAYER-002 ageing, retirement and morale; ART-021 lux
 - **UI-003 phone check** (user side): see the new skin on the phone; report any text too small, clipped or overflowing.
 
 ## Done
+- 2026-12-24 **Maintenance staff moved** (user): the −/+ maintenance row left the hall panel and is now in CLUB → Staff → Hall staff (count/max, wages, table condition, "too few" warnings); hints point there. EditMode 509/509; Play Mode on a save copy (restored): + took the hall from 2 to 3, wages updated (`Captures/maint_in_club_staff.png`). Not checked on the phone.
 - 2026-12-24 **PLAYER-002 ageing and morale** (user; DR-073):
   - squad players age 1 year per 365 days, decline from 31 and retire between 33 and 38 with a farewell;
   - morale follows coaching, playing time and results; a new Talk button in the squad row;
