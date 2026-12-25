@@ -14,6 +14,7 @@ _Last updated: 2026-12-26_
 ## Test log
 | Date | Scope | Type | Result | Evidence / notes |
 |---|---|---|---|---|
+| 2026-12-26 | ECO-004 low money, bankruptcy | EditMode **617/617** in batch mode (9 explicit reports skipped); reports run separately: casual, careless (2), training programs | Pass | No Play Mode or phone check |
 | 2026-12-26 | ECO-003 head office by rank | EditMode **612/612** in batch mode (9 explicit reports skipped); reports run separately: casual player with three rate pairs, careless player with automatic and fixed fee | Pass | Numbers simulated. No Play Mode or phone check |
 | 2026-12-26 | KI-146 debt trap, KI-147 money per day | EditMode **611/611** in batch mode (8 explicit reports skipped) | Pass | New: supplies and severance in debt; the day's estimate against the books of one and all clubs. No Play Mode or phone check |
 | 2026-12-25 | ECO-002 slower progress | EditMode **609/609** (8 explicit reports skipped); the reports run separately: 3 kinds of player, club payback, exploits; a copy of the user's phone save run for 120 days in memory | Pass | Numbers simulated. 2026-12-26: dev build started on the phone with the user's own save, no errors, day bar about 90 % after ~55 s, FAIR PRICES button fits; no Play Mode check |

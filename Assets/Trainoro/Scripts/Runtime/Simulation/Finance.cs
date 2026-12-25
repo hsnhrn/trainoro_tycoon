@@ -58,6 +58,20 @@ namespace Trainoro.Simulation
                                            - Math.Max(0, Get(FinanceCategory.Property)) - Math.Max(0, Get(FinanceCategory.Other));
     }
 
+    /// <summary>ECO-004: what the bank tells the player.</summary>
+    public enum BankNews
+    {
+        /// <summary>Losing money, and it lasts only a few more days (days).</summary>
+        LowMoney,
+        /// <summary>The club went into debt (days until the bank sells).</summary>
+        InDebt,
+        /// <summary>Still in debt (days until the bank sells).</summary>
+        DaysLeft,
+        /// <summary>The bank sold a club (its name).</summary>
+        Sold,
+        OutOfDebt,
+    }
+
     /// <summary>KI-147: an estimate of one hall's day as it runs now (<see cref="ClubSimulation.RunningDayOf"/>).</summary>
     public struct RunningDay
     {

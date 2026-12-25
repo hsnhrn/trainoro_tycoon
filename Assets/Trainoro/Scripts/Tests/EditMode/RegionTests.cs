@@ -204,6 +204,107 @@ namespace Trainoro.Tests
             finally { if (Directory.Exists(dir)) Directory.Delete(dir, true); }
         }
 
+        // ---------------------------------------------------------------- The bank (ECO-004)
+
+        static List<BankNews> Listen(ClubSimulation sim)
+        {
+            sim.BankEnabled = true;
+            var news = new List<BankNews>();
+            sim.BankSpoke += (n, _, __) => news.Add(n);
+            return news;
+        }
+
+        static void LoseDays(ClubSimulation sim, int days)
+        {
+            for (int i = 0; i < days && !sim.GameOver; i++) { sim.Ledger.Add(-3000, "test"); sim.AdvanceDay(); }
+        }
+
+        [Test]
+        public void Bank_ThirtyDaysInDebt_WithOneClub_IsBankruptcy()
+        {
+            var sim = Real(0);
+            var news = Listen(sim);
+            sim.Ledger.Add(-500000, "test");
+            LoseDays(sim, 29);
+            Assert.IsFalse(sim.GameOver);
+            Assert.AreEqual(1, sim.BankDaysLeft);
+            Assert.AreEqual(1, news.Count(n => n == BankNews.InDebt));
+            Assert.Contains(BankNews.DaysLeft, news);
+            LoseDays(sim, 1);
+            Assert.IsTrue(sim.GameOver && sim.Bankrupt && sim.Record().bankrupt);
+        }
+
+        [Test]
+        public void Bank_SellsAnotherClubFirst_TheSmallestThatPaysTheDebt()
+        {
+            var sim = Real(3_000_000);
+            var home = sim.MainFacility;
+            foreach (var id in new[] { "willow", "campus", "silver" }) Assert.IsTrue(sim.TryBuyClub(id, out _, out string why), why);
+            var news = Listen(sim);
+            sim.Ledger.Add(-sim.Ledger.Money - 10000, "test");
+            LoseDays(sim, 30);
+            Assert.IsFalse(sim.GameOver);
+            Assert.AreEqual(1, news.Count(n => n == BankNews.Sold));
+            Assert.IsFalse(sim.MapClubById("campus").Ours, "Willow Green is too small to pay it, Silverbrook more than needed");
+            Assert.IsTrue(sim.MapClubById("willow").Ours && sim.MapClubById("silver").Ours);
+            Assert.AreSame(home, sim.MainFacility);
+            Assert.GreaterOrEqual(sim.Ledger.Money, 0);
+            Assert.AreEqual(0, sim.BankDaysLeft);
+        }
+
+        [Test]
+        public void Bank_ClubsThatDontCoverTheDebt_LeaveTheMainClubNewDays()
+        {
+            var sim = Real(100000);
+            Assert.IsTrue(sim.TryBuyClub("willow", out _, out string why), why);
+            Listen(sim);
+            sim.Ledger.Add(-1_000_000, "test");
+            LoseDays(sim, 30);
+            Assert.IsFalse(sim.GameOver);
+            Assert.AreEqual(1, sim.Facilities.Count);
+            LoseDays(sim, 29);
+            Assert.IsFalse(sim.GameOver, "30 new days");
+            LoseDays(sim, 1);
+            Assert.IsTrue(sim.Bankrupt);
+        }
+
+        [Test]
+        public void Bank_WaitsWhileTheDebtShrinks_AndTheSaveKeepsTheDays()
+        {
+            var sim = Real(0);
+            var news = Listen(sim);
+            sim.Ledger.Add(-500000, "test");
+            LoseDays(sim, 5);
+            Assert.AreEqual(5, sim.DebtDays);
+            for (int i = 0; i < 60; i++) { sim.Ledger.Add(3000, "test"); sim.AdvanceDay(); }
+            Assert.AreEqual(5, sim.DebtDays, "the club is getting out of it");
+            var copy = Real(0);
+            copy.BankEnabled = true;
+            copy.Restore(sim.CreateSaveData());
+            Assert.AreEqual(sim.BankDaysLeft, copy.BankDaysLeft);
+            sim.Ledger.Add(1_000_000, "test");
+            sim.AdvanceDay();
+            Assert.AreEqual(0, sim.DebtDays);
+            Assert.AreEqual(BankNews.OutOfDebt, news.Last());
+        }
+
+        [Test]
+        public void Bank_WarnsOnceWhenMoneyRunsLow()
+        {
+            var sim = Real(1_000_000);
+            Assert.IsTrue(sim.TryBuyClub("campus", out var campus, out string why), why);
+            for (int i = 0; i < 12; i++) sim.AdvanceDay();
+            campus.SetMemberFee(0); campus.SetVisitPrice(0); // wages and upkeep go on
+            var news = Listen(sim);
+            Assert.Less(sim.RunningNet, 0);
+            Assert.AreEqual(-1, sim.LowMoneyDays(sim.RunningNet), "plenty of money");
+            sim.Ledger.Add(-sim.Ledger.Money - 5 * sim.RunningNet, "test"); // five days' worth
+            Assert.AreEqual(5, sim.LowMoneyDays(sim.RunningNet));
+            sim.AdvanceDay();
+            sim.AdvanceDay();
+            Assert.AreEqual(1, news.Count(n => n == BankNews.LowMoney));
+        }
+
         [Test]
         public void MainClub_CanBeChosen_AndIsKeptInTheSave()
         {

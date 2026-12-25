@@ -115,6 +115,9 @@ namespace Trainoro.Simulation
         [Header("Sponsors (SPON-001)")]
         public SponsorSettings sponsors = new SponsorSettings();
 
+        [Header("Low money and bankruptcy (ECO-004)")]
+        public BankSettings bank = new BankSettings();
+
         [Header("Localities and halls (LOC-001)")]
         public RegionSettings region = new RegionSettings();
 
@@ -127,6 +130,18 @@ namespace Trainoro.Simulation
 
         [Header("Squad player ageing, retirement and morale (PLAYER-002)")]
         public PlayerCareerSettings career = new PlayerCareerSettings();
+    }
+
+    /// <summary>ECO-004 / DR-089: when the player is warned about money, and when the bank steps in.</summary>
+    [Serializable]
+    public class BankSettings
+    {
+        [Tooltip("Warn when the club loses money and what it has lasts fewer days than this.")]
+        public int lowMoneyDays = 14;
+        [Tooltip("No low-money warning before this day (a new club spends its first money on tables).")]
+        public int lowMoneyFromDay = 10;
+        [Tooltip("Days in debt before the bank sells clubs. Days on which the debt shrinks don't count.")]
+        public int debtDays = 30;
     }
 
     /// <summary>PLAYER-002 / DR-073: squad players age, decline, retire, and have a morale that changes how they train and play.</summary>

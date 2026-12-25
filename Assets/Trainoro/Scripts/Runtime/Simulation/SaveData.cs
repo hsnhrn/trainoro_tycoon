@@ -23,6 +23,8 @@ namespace Trainoro.Simulation
         /// <summary>FIN-001: each hall's own last 30 days (empty in older saves: recorded from then on).</summary>
         public List<HallRecordSaveData> hallRecords = new List<HallRecordSaveData>();
         public int nextHallNumber = 2;
+        /// <summary>ECO-004: counted days in debt and the debt on the last day (0 in older saves).</summary>
+        public int debtDays, lastDebt;
         /// <summary>REGION-001 (v11): clubs on the map that changed (owned or sold by the player); empty in older saves.</summary>
         public List<MapClubSaveData> mapClubs = new List<MapClubSaveData>();
         /// <summary>REGION-001 (v11): the first hall was sold (the scene always creates it). <see cref="facilities"/> is in the
@@ -305,5 +307,7 @@ namespace Trainoro.Simulation
         public string clubName;
         public int money, day, wins, seasons, bestDivision, members;
         public float reputation;
+        /// <summary>ECO-004: the bank sold the last club.</summary>
+        public bool bankrupt;
     }
 }

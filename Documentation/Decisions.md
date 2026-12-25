@@ -951,6 +951,13 @@ _2026-11-30_ · **Context:** the capsule people (DR-014) are replaced by the MPF
 - **Books per club:** every money movement is booked on a hall. What belongs to no single hall (squad, sponsor contracts, prizes, transfers, goal rewards) is booked on the main club, so the clubs always add up to the total. A bought team's prizes and fees are booked on its club. Selling a club closes its books.
 - Older saves: the main club keeps its charts; the books of each club start with the next day.
 
+## DR-089
+**2026-12-26 · Low-money warning and bankruptcy (user asked for it; the details are Claude's; ECO-004)**
+- **Low money:** when the club loses money and what it has lasts under 14 days (from day 10): one message, and the days left under the money per day in the top bar.
+- **Debt:** after 30 days in debt the bank sells clubs until the debt is paid: the smallest that covers it, else the most valuable. Days on which the debt shrinks don't count. Messages at the start and at 20, 10, 5, 3, 2 and 1 days.
+- **The main club goes last.** If the other clubs don't cover the debt, it gets 30 new days. When the bank sells the last club, it is GAME OVER as in DR-080; the next club starts with what is left, at least $1,000. The old save is archived.
+- No loan: the days in debt already work like one. Tunables: `BankSettings` (on `ClubSettings.bank`).
+
 ## DR-088
 **2026-12-26 · The head office charges each club a share of its own income, by rank (user asked for the fix; ECO-003)**
 - Before (DR-087), every further club cost 1 % of *all* clubs' income, so with many clubs a small one lost money and selling the Local clubs raised the profit.

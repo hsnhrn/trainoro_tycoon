@@ -80,7 +80,9 @@ namespace Trainoro.Tests
                 foreach (var p in CourtKitLayout.Expand(2, 15, 0)) hall.Layout.TryPlace(Find(p.equipmentId), p.x, p.y, p.rotation, out _, out _);
                 Sim.AddFacility(hall);
                 Sim.EnsureStarted();
-                Sim.GoalsEnabled = true; Sim.LeagueEnabled = true;
+                Sim.GoalsEnabled = true; Sim.LeagueEnabled = true; Sim.BankEnabled = true;
+                Sim.BankSpoke += (n, d, c) => Mark($"bank: {n} {d} {c}");
+                Sim.GameEnded += () => Log.AppendLine($"day {Day}: GAME OVER, bankrupt {Sim.Bankrupt}, ${L.Money:N0}");
                 var args = new object[] { hall, 5, 0 };
                 _courts = (List<Vector2Int>)typeof(ClubBlueprints).GetMethod("Courts", BindingFlags.NonPublic | BindingFlags.Static).Invoke(null, args);
                 _turn = (int)args[2];
@@ -375,7 +377,7 @@ namespace Trainoro.Tests
                 b.Run(150); float at150 = b.Sim.Club.BestSquadAverage();
                 b.Run(250); float at400 = b.Sim.Club.BestSquadAverage();
                 b.Run(1100);
-                log.AppendLine($"  {name,-24} money ${b.Sim.Ledger.Money,11:N0}  sold players ${b.Sold,11:N0}  best four: day 150 {at150:0.0}, day 400 {at400:0.0}, day 1500 {b.Sim.Club.BestSquadAverage():0.0}  division {b.Sim.League.Division}");
+                log.AppendLine($"  {name,-24} money ${b.Sim.Ledger.Money,11:N0}  sold players ${b.Sold,11:N0}  best four: day 150 {at150:0.0}, day 400 {at400:0.0}, day 1500 {b.Sim.Club.BestSquadAverage():0.0}  division {b.Sim.League.Division}{(b.Sim.Bankrupt ? $"  BANKRUPT on day {b.Day}" : "")}");
             }
             One("plain", b => { });
             One("sells players", b => b.Sells = true);

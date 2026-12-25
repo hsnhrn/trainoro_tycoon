@@ -137,7 +137,7 @@ namespace Trainoro
 
         // ---------------------------------------------------------------- Game over (REGION-001)
 
-        /// <summary>The last club was sold: its record, and a new start with the money.</summary>
+        /// <summary>The last club was sold (by the player or, ECO-004, by the bank): its record, and a new start with the money.</summary>
         public void ShowGameOver(CarryData r)
         {
             if (_over != null) return;
@@ -152,14 +152,14 @@ namespace Trainoro
             var title = SingleLine(Txt("Title", panel.transform, 60, TextAnchor.MiddleCenter, FontStyle.Bold, Negative));
             title.text = "GAME OVER";
             Size(title.gameObject, 740, 76);
-            Txt("Sub", panel.transform, 22, TextAnchor.MiddleCenter, FontStyle.Italic, Muted).text = $"{r.clubName} has no club left to run.";
+            Txt("Sub", panel.transform, 22, TextAnchor.MiddleCenter, FontStyle.Italic, Muted).text = r.bankrupt ? $"{r.clubName} is bankrupt: the bank sold your last club." : $"{r.clubName} has no club left to run.";
             Separator(panel.transform);
             var divs = _boot.Simulation.League.Settings.divisions;
             Txt("Record", panel.transform, 22, TextAnchor.MiddleCenter, FontStyle.Normal, Color.white).text =
                 $"{r.day:N0} days  ·  {r.seasons} season{(r.seasons == 1 ? "" : "s")}  ·  {r.wins:N0} league win{(r.wins == 1 ? "" : "s")}\n" +
                 $"Best division: {divs[Mathf.Clamp(r.bestDivision, 0, divs.Length - 1)].title}  ·  reputation {r.reputation:0}  ·  {r.members:N0} members";
             int start = Mathf.Max(r.money, _boot.StartingMoney);
-            Txt("Money", panel.transform, 26, TextAnchor.MiddleCenter, FontStyle.Bold, Gold).text = $"Your money is safe: ${start:N0} for your next club";
+            Txt("Money", panel.transform, 26, TextAnchor.MiddleCenter, FontStyle.Bold, Gold).text = r.money > 0 ? $"Your money is safe: ${start:N0} for your next club" : $"The debt is gone. You start your next club with ${start:N0}";
             var row = Row("Buttons", panel.transform, 20);
             row.childAlignment = TextAnchor.MiddleCenter;
             Size(Btn("NewClub", row.transform, "START A NEW CLUB", 26, Accent, () => _boot.StartAfterGameOver(), out _, Sfx.UiConfirm).gameObject, 360, 80);

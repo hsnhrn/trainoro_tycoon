@@ -119,6 +119,9 @@ Clubs ranked by running income pay 0 / 10 / 20 / 30 / 30 … % of their **own** 
 | Clubs that lose money after head office | the Local ones (estimated) | 1 | 5 | **2 (by $9 and $13 a day)** |
 The two that still lose a little barely earn anything before the head office in that month. The payback figures under ECO-002 were measured with the old rule and two clubs.
 
+## ECO-004: low money and bankruptcy (2026-12-26, DR-089)
+Warning below 14 days of money (from day 10), the bank sells after 30 counted days in debt (`BankSettings`). Simulated: the casual player and both careless players never hear from the bank. Talent camp for a new club's whole squad all the time: bankrupt on day 51 with a small debt (it used to run on to -$459k).
+
 ## Known balance issues
 - No reason to wait: income only grows; no failure risk → needs wages, reputation, satisfaction.
 - ~~Members join regardless of price/quality~~ → M3a happiness (space, separators, comfort, value). Reputation still to come (M4).
@@ -144,6 +147,7 @@ Every change: update this table, run EditMode balance simulation (M1+), note rea
 ## Change log
 | Date | Change | Reason |
 |---|---|---|
+| 2026-12-26 | Low-money warning, bankruptcy after 30 days in debt (ECO-004) | DR-089: debt had no end and no warning |
 | 2026-12-26 | Head office: a share of each club's own income, by rank (ECO-003) | DR-088: small clubs lost money in a big empire |
 | 2026-12-25 | Slower progress, 60 s day, head office, automatic fair prices (ECO-002) | DR-087: everything could be owned in ~1.6 h at 4x |
 | 2026-12-02 | Price-sensitive members + fewer drop-ins (HAP-004) | DR-034: 1.5× fair paid +50 %; drop-ins out-earned members; the user chose members as the main income |

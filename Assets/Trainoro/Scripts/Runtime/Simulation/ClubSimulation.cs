@@ -159,6 +159,8 @@ namespace Trainoro.Simulation
             RefreshEffects();
             foreach (var f in _facilities) HistoryOf(f).Record(Day, f, Club.Reputation);
             PayHeadOffice();
+            BankDay();
+            if (GameOver) return;
             Ledger.Finance.CloseDay(Day);
             CheckGoals();
             t = DayCost.Begin();
@@ -191,6 +193,85 @@ namespace Trainoro.Simulation
         /// <summary>ECO-003: how much more the head office would cost a day with <paramref name="hall"/> (a visited club) bought.</summary>
         public int HeadOfficeWith(FacilityState hall) =>
             hall == null ? 0 : Sum(Region.HeadOfficeCosts(RunningIncomes(hall))) - Sum(Region.HeadOfficeCosts(RunningIncomes()));
+
+        // ---------------------------------------------------------------- The bank (ECO-004, DR-089)
+
+        /// <summary>Money warnings and bankruptcy. Off by default (tests); the game turns them on.</summary>
+        public bool BankEnabled { get; set; }
+        /// <summary>News from the bank: what, days (left, or the money lasts), and the sold club's name.</summary>
+        public event Action<BankNews, int, string> BankSpoke;
+        /// <summary>Counted days in debt (0: not in debt). Days on which the debt shrinks don't count.</summary>
+        public int DebtDays { get; private set; }
+        /// <summary>The bank sold the last club (with <see cref="GameOver"/>).</summary>
+        public bool Bankrupt { get; private set; }
+        int _lastDebt;
+        bool _lowTold;
+
+        /// <summary>Days until the bank sells (0: not in debt, or the bank is off).</summary>
+        public int BankDaysLeft => BankEnabled && DebtDays > 0 ? Math.Max(1, Club.Settings.bank.debtDays - DebtDays) : 0;
+
+        /// <summary>Days the money still lasts at <paramref name="net"/> a day, when that is few enough to warn; otherwise -1.</summary>
+        public int LowMoneyDays(int net)
+        {
+            var b = Club.Settings.bank;
+            if (!BankEnabled || net >= 0 || Ledger.Money < 0 || Day < b.lowMoneyFromDay) return -1;
+            int days = Ledger.Money / -net;
+            return days < b.lowMoneyDays ? days : -1;
+        }
+
+        void BankDay()
+        {
+            if (!BankEnabled) return;
+            int money = Ledger.Money;
+            if (money >= 0)
+            {
+                if (DebtDays > 0) BankSpoke?.Invoke(BankNews.OutOfDebt, 0, null);
+                DebtDays = _lastDebt = 0;
+                int days = LowMoneyDays(RunningNet);
+                if (days >= 0 && !_lowTold) BankSpoke?.Invoke(BankNews.LowMoney, days, null);
+                _lowTold = days >= 0;
+                return;
+            }
+            bool counts = DebtDays == 0 || money <= _lastDebt;
+            _lastDebt = money;
+            if (!counts) return;
+            DebtDays++;
+            int left = Club.Settings.bank.debtDays - DebtDays;
+            if (left <= 0) BankSells();
+            else if (DebtDays == 1) BankSpoke?.Invoke(BankNews.InDebt, left, null);
+            else if (left == 20 || left == 10 || left == 5 || left <= 3) BankSpoke?.Invoke(BankNews.DaysLeft, left, null);
+        }
+
+        /// <summary>
+        /// The bank sells clubs until the debt is paid: the smallest that covers it, else the most valuable. The main club goes only
+        /// when it is the last one (GAME OVER); if the others didn't cover the debt, the days start again for it.
+        /// </summary>
+        void BankSells()
+        {
+            DebtDays = 0;
+            if (_facilities.Count == 1) { Bankrupt = true; BankSell(_facilities[0]); return; }
+            while (Ledger.Money < 0 && _facilities.Count > 1)
+            {
+                FacilityState pick = null;
+                int debt = -Ledger.Money, best = 0;
+                foreach (var f in _facilities)
+                {
+                    if (f == MainFacility) continue;
+                    int v = SaleValue(f);
+                    if (pick == null || (v >= debt ? best < debt || v < best : v > best)) { pick = f; best = v; }
+                }
+                string name = pick.DisplayName;
+                BankSell(pick);
+                BankSpoke?.Invoke(BankNews.Sold, 0, name);
+            }
+            _lastDebt = Math.Min(0, Ledger.Money);
+        }
+
+        void BankSell(FacilityState hall)
+        {
+            if (hall.Tenure == HallTenure.Rented) { hall.NoticeEndDay = Day; CloseHallsAtNotice(); } // older saves: closes now, its items are sold
+            else TryLeaveHall(hall.Id, out _);
+        }
 
         /// <summary>
         /// KI-147: what running one hall brings and costs a day now, booked like <see cref="Ledger"/>'s books: sponsors, squad wages and
@@ -564,6 +645,7 @@ namespace Trainoro.Simulation
             {
                 clubName = Club.Name, money = Ledger.Money, day = Day, seasons = League.Season, bestDivision = Math.Max(League.BestDivision, League.Division),
                 wins = League.TotalWins, reputation = Club.Reputation, members = members,
+                bankrupt = Bankrupt,
             };
         }
 
@@ -609,6 +691,7 @@ namespace Trainoro.Simulation
                 hasClub = true,
                 club = Club.ToSaveData(),
                 nextHallNumber = _nextHallNumber,
+                debtDays = DebtDays, lastDebt = _lastDebt,
                 homeSold = HomeClub != null && !HomeClub.Ours,
                 league = League.ToSaveData(),
                 transfers = Transfers.ToSaveData(),
@@ -653,7 +736,8 @@ namespace Trainoro.Simulation
             Day = Math.Max(1, data.day);
             Ledger.Restore(data.money);
 
-            GameOver = false;
+            GameOver = Bankrupt = _lowTold = false;
+            DebtDays = Math.Max(0, data.debtDays); _lastDebt = Math.Min(0, data.lastDebt);
             if (data.facilities != null)
             {
                 foreach (var fd in data.facilities)

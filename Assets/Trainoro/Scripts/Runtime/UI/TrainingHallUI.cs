@@ -134,6 +134,7 @@ namespace Trainoro
             if (build != null) build.StateChanged += OnBuildStateChanged;
             _sim.HallsChanged += OnHallsChanged;
             _sim.HallClosed += OnHallClosed;
+            _sim.BankSpoke += OnBankSpoke;
             Watch(F);
 
             _panel.SetActive(openOnStart && F != null);
@@ -153,7 +154,7 @@ namespace Trainoro
             if (_clock != null) _clock.SpeedChanged -= RefreshSpeedButtons;
             if (build != null) build.StateChanged -= OnBuildStateChanged;
             if (_walk != null) { _walk.Changed -= OnWalkChanged; _walk.Message -= Toast; }
-            if (_sim != null) { _sim.HallsChanged -= OnHallsChanged; _sim.HallClosed -= OnHallClosed; }
+            if (_sim != null) { _sim.HallsChanged -= OnHallsChanged; _sim.HallClosed -= OnHallClosed; _sim.BankSpoke -= OnBankSpoke; }
             Watch(null);
         }
 
@@ -251,6 +252,23 @@ namespace Trainoro
         {
             ClubAudio.Ui(Sfx.UiError);
             Toast($"{name} has closed (notice ended); its equipment was sold");
+        }
+
+        /// <summary>ECO-004: money warnings and what the bank did.</summary>
+        void OnBankSpoke(BankNews news, int days, string club)
+        {
+            string which = _sim.Facilities.Count > 1 ? "a club of yours" : "your club";
+            string inDays = days == 1 ? "tomorrow" : $"in {days} days";
+            switch (news)
+            {
+                case BankNews.LowMoney: Toast(days < 1 ? "Money is running out today. Let staff go or sell something." : $"Low money: it lasts about {days} more day{(days == 1 ? "" : "s")}. Let staff go or sell something."); break;
+                case BankNews.InDebt: Toast($"You are in debt. The bank sells {which} {inDays} unless the debt shrinks. Let staff go, or sell items or a club."); break;
+                case BankNews.DaysLeft: Toast($"Still in debt: the bank sells {which} {inDays}."); break;
+                case BankNews.Sold: Toast($"The bank sold {club} to pay your debt."); break;
+                case BankNews.OutOfDebt: Toast("You are out of debt."); break;
+            }
+            _toastUntil = Time.unscaledTime + 7f; // longer than usual: important
+            ClubAudio.Ui(news == BankNews.OutOfDebt ? Sfx.UiGoal : Sfx.UiError);
         }
 
         /// <summary>The top-bar hall button: one hall → hall panel; several → pick the hall to show.</summary>
@@ -410,6 +428,9 @@ namespace Trainoro
             var run = _sim.RunningDayOf(F); // KI-147: this hall's own wages and head office share
             int net = run.Net, clubNet = _sim.RunningNet; // top bar: the whole club
             _net.text = $"{(clubNet >= 0 ? "+" : "-")}${Mathf.Abs(clubNet):N0} / day";
+            int bank = _sim.BankDaysLeft, low = _sim.LowMoneyDays(clubNet); // ECO-004
+            if (bank > 0) _net.text += $"\n<size=14><color=#{Hex(Negative)}>bank sells in {bank} day{(bank == 1 ? "" : "s")}</color></size>";
+            else if (low >= 0) _net.text += $"\n<size=14><color=#{Hex(Warning)}>money for {low} day{(low == 1 ? "" : "s")}</color></size>";
             _net.color = clubNet >= 0 ? Positive : Negative;
 
             _title.text = F.DisplayName;
