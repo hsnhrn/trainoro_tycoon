@@ -270,13 +270,13 @@ namespace Trainoro
         /// </summary>
         bool Break(HallStaffFigure h)
         {
-            if (h.nextBreak <= 0f) h.nextBreak = Time.time + Random.Range(240f, 360f);
+            if (h.nextBreak <= 0f) h.nextBreak = Time.time + Random.Range(60f, 120f); // KI-136: the first one soon after loading
             if (Time.time < h.nextBreak || h.person.Current == Person.State.Walking) return false;
             foreach (var o in _hallStaffShown) if (o != h && o.job == h.job && o.onBreak) return false;
             var seat = FreeBreakSpot("Seat");
             var kitchen = FreeBreakSpot("Kitchen");
             if (seat == null && kitchen == null) { h.nextBreak = Time.time + 30f; return false; }
-            h.nextBreak = Time.time + Random.Range(240f, 360f);
+            h.nextBreak = Time.time + Random.Range(180f, 300f); // KI-136: then every 3–5 min
             var fig = h;
             var keep = h.spot; // a cleaner keeps no work place; the others keep theirs for when they come back
             if (kitchen != null) // STAFF-004: a coffee first (wiping the hob while the kettle boils), then sit down
