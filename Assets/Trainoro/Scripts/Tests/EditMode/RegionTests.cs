@@ -311,6 +311,33 @@ namespace Trainoro.Tests
         }
 
         [Test]
+        public void RunningDay_MatchesTheBooks_OfEveryClub() // KI-147
+        {
+            var sim = Real(3_000_000);
+            sim.AdvanceDay();
+            Assert.IsTrue(sim.TryBuyClub("campus", out var campus, out string why), why);
+            Assert.IsTrue(sim.TryBuyClub("silver", out _, out why), why);
+            for (int i = 0; i < 20; i++) sim.AdvanceDay();
+            // The estimate for tomorrow, against what tomorrow's books say (members and visitors move a little).
+            var run = sim.RunningDayOf(campus);
+            int net = sim.RunningNet, sum = 0;
+            foreach (var f in sim.Facilities) sum += sim.RunningDayOf(f).Net;
+            Assert.AreEqual(sum, net);
+            Assert.Greater(run.Wages, 0);
+            Assert.AreEqual(sim.Club.WagesIn(campus.Id, false), run.Wages, "only this club's people");
+            Assert.AreEqual(Mathf.RoundToInt(run.Income * 0.02f), run.Other, 1, "head office");
+            sim.AdvanceDay();
+            int Regular(DayFinance d) => d.Net - d.Get(FinanceCategory.Maintenance) - d.Get(FinanceCategory.Prizes) - d.Get(FinanceCategory.League);
+            var own = sim.Ledger.Finance.OfHall(campus.Id).LastDay;
+            Assert.AreEqual(Regular(own), run.Net, 0.15f * own.RunningIncome, "campus");
+            var all = sim.Ledger.Finance.LastDay;
+            Assert.AreEqual(Regular(all), net, 0.15f * all.RunningIncome, "all clubs");
+
+            var visited = sim.BuildClubHall(sim.MapClubById("uni"), "visit_test");
+            Assert.AreEqual(0, sim.RunningDayOf(visited).Wages + sim.RunningDayOf(visited).Other, "a visited club costs us nothing");
+        }
+
+        [Test]
         public void EachClubHasItsOwnBooks_AndTogetherTheyAreTheTotal()
         {
             var sim = Real(3_000_000);

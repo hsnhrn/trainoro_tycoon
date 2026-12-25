@@ -1,5 +1,5 @@
 # Testing
-_Last updated: 2026-12-25_
+_Last updated: 2026-12-26_
 
 ## Strategy
 - **EditMode (Unity Test Framework):** all simulation logic (economy, clock, facilities, members, staff, reputation), save serialization & migration, balance simulations with invariants. Run on every change via MCP `run_tests`.
@@ -14,6 +14,7 @@ _Last updated: 2026-12-25_
 ## Test log
 | Date | Scope | Type | Result | Evidence / notes |
 |---|---|---|---|---|
+| 2026-12-26 | KI-146 debt trap, KI-147 money per day | EditMode **611/611** in batch mode (8 explicit reports skipped) | Pass | New: supplies and severance in debt; the day's estimate against the books of one and all clubs. No Play Mode or phone check |
 | 2026-12-25 | ECO-002 slower progress | EditMode **609/609** (8 explicit reports skipped); the reports run separately: 3 kinds of player, club payback, exploits; a copy of the user's phone save run for 120 days in memory | Pass | Numbers simulated. 2026-12-26: dev build started on the phone with the user's own save, no errors, day bar about 90 % after ~55 s, FAIR PRICES button fits; no Play Mode check |
 | 2026-12-25 | UI-014 / FIN-001 CLUB window per club | EditMode **607/607** (6 new in `RegionTests`: books per club add up to the total, saving, older saves, selling, bought team's prizes, reputation alone); dev APK on the user's phone test club (backed up, 12 days played, then restored, md5 OK) | Pass | Crown Bay all tabs; Training Hall Squad / Finance / Trends / Reputation; Silverbrook 8 tabs; visits to Central Warehouse Pro (8 tabs) and Kingsmead Arena Stars; books kept after a restart; 0 errors. Not seen on the phone: the higher sponsor offer rows with real offers, buttons in an open transfer window from these views, buying a club with the window open |
 | 2026-12-25 | STAFF-006 coaches per hall | EditMode **601/601** (4 new in `LocationTests` for hiring, places, main club change and older saves; the 3 lending / morale tests removed); dev APK on the user's phone test club (6 halls, 15 coaches, backed up first) | Pass | Every coach under the right hall; performance coaches refused outside the main club. Found: Let go buttons cut off at the right edge, fixed in the next build |

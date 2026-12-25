@@ -207,8 +207,10 @@ namespace Trainoro.Simulation
                 return cap > 0 ? sum / cap : 1f;
             }
         }
-        /// <summary>Estimate for one day at today's members and yesterday's visitors (upkeep and maintenance staff included, club wages not).</summary>
-        public int NetPerDay => MemberIncomePerDay + LastDayVisitors * VisitPrice + CafeGuests(Members, LastDayVisitors) * RoomRules.cafeSpendPerGuest + ShopIncome(Members, LastDayVisitors) + ScoreboardSponsor + VipIncomePerDay + StudioPayPerDay - TotalUpkeepPerDay - EstimatedMaintenance;
+        /// <summary>Estimate of the hall's own income for one day at today's members and yesterday's visitors.</summary>
+        public int IncomePerDay => MemberIncomePerDay + LastDayVisitors * VisitPrice + CafeGuests(Members, LastDayVisitors) * RoomRules.cafeSpendPerGuest + ShopIncome(Members, LastDayVisitors) + ScoreboardSponsor + VipIncomePerDay + StudioPayPerDay;
+        /// <summary>The same less upkeep. Wages, head office and rent are not in it: see <see cref="ClubSimulation.RunningDayOf"/>.</summary>
+        public int NetPerDay => IncomePerDay - TotalUpkeepPerDay - EstimatedMaintenance;
 
         // ---------------------------------------------------------------- Wear & maintenance (ECO-001)
 
@@ -562,14 +564,15 @@ namespace Trainoro.Simulation
             Changed?.Invoke();
         }
 
-        /// <summary>SYS-003: buys a box of balls (<paramref name="nets"/> false) or a spare net.</summary>
+        /// <summary>SYS-003: buys a box of balls (<paramref name="nets"/> false) or a spare net. Allowed in debt (KI-146): without them nobody plays or pays.</summary>
         public bool TryBuySupplies(bool nets, Ledger ledger, out string reason)
         {
             var m = Upkeep;
             int cost = nets ? m.netPrice : m.ballBoxPrice;
             reason = null;
-            if (ledger == null || !ledger.TrySpend(cost, nets ? $"{DisplayName}: table net" : $"{DisplayName}: box of {m.ballBox} balls", FinanceCategory.Maintenance, Id))
+            if (ledger == null)
             { reason = nets ? $"A net costs ${cost:N0}." : $"A box of balls costs ${cost:N0}."; return false; }
+            ledger.Add(-cost, nets ? $"{DisplayName}: table net" : $"{DisplayName}: box of {m.ballBox} balls", FinanceCategory.Maintenance, Id);
             if (nets) Nets++; else Balls += Math.Max(1, m.ballBox);
             if (nets) FitSpareNets();
             Changed?.Invoke();
@@ -586,7 +589,7 @@ namespace Trainoro.Simulation
             }
         }
 
-        /// <summary>SYS-003: the day's balls and net wear; auto-restock buys what runs out (if the money is there).</summary>
+        /// <summary>SYS-003: the day's balls and net wear; auto-restock buys what runs out.</summary>
         void UseSupplies(Ledger ledger)
         {
             var m = Upkeep;

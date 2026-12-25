@@ -835,7 +835,7 @@ namespace Trainoro
                 Flex(row);
                 int pay = C.CoachSeverance(c);
                 int id = c.Id;
-                SmallButton(row, $"Let go  ${pay:N0}", 170, ButtonDark, _sim.Ledger.CanAfford(pay), () =>
+                SmallButton(row, $"Let go  ${pay:N0}", 170, ButtonDark, true, () =>
                 {
                     if (_sim.TryDismissCoach(id, out string reason)) Toast($"{c.Name} has left");
                     else Toast(reason);
@@ -903,7 +903,7 @@ namespace Trainoro
                     Cell(r, $"${s.Wage}/day", 100, 16, FontStyle.Normal, Color.white);
                     Flex(r);
                     int pay = C.StaffSeverance(s), id = s.Id;
-                    SmallButton(r, $"Let go  ${pay:N0}", 170, ButtonDark, _sim.Ledger.CanAfford(pay), () =>
+                    SmallButton(r, $"Let go  ${pay:N0}", 170, ButtonDark, true, () =>
                     {
                         if (_sim.TryDismissStaff(id, out string reason)) Toast($"{s.Name} has left");
                         else Toast(reason);

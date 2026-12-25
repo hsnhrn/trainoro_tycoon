@@ -132,6 +132,23 @@ namespace Trainoro.Tests
         }
 
         [Test]
+        public void InDebt_BallsAndNetsAreStillBought_AndStaffCanGo() // KI-146
+        {
+            var sim = NewClub(out var hall, money: 100000);
+            StaffMember s = null;
+            foreach (var c in sim.Club.Staff.Candidates) if (c.Job == StaffJob.Maintenance) s = c; // needs no room
+            Assert.IsTrue(sim.TryHireStaff(s.Id, hall, out string why), why);
+            sim.Ledger.Add(-200000, "test");
+            for (int i = 0; i < 120; i++) sim.AdvanceDay();
+            Assert.Less(sim.Ledger.Money, 0);
+            Assert.IsFalse(hall.OutOfBalls);
+            Assert.AreEqual(0, hall.TablesWithoutNet);
+            int money = sim.Ledger.Money;
+            Assert.IsTrue(sim.TryDismissStaff(s.Id, out why), why);
+            Assert.AreEqual(money - sim.Club.StaffSeverance(s), sim.Ledger.Money);
+        }
+
+        [Test]
         public void WornNet_GetsASpare_AndWithoutOneTheTableStops()
         {
             var sim = NewClub(out var hall, money: 100000);

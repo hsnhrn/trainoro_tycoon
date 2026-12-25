@@ -99,16 +99,13 @@ namespace Trainoro.Tests
         }
 
         [Test]
-        public void Dismiss_PaysSeverance_RefusedIfUnaffordable()
+        public void Dismiss_PaysSeverance_IntoDebtIfNeedBe()
         {
             var sim = NewClub(out _, money: 168); // signing $140 leaves $28 < severance $84
             var c = Candidate(sim, CoachRole.Club);
             Assert.IsTrue(sim.TryHireCoach(c.Id, out _));
-            Assert.IsFalse(sim.TryDismissCoach(c.Id, out string reason));
-            StringAssert.Contains("Severance", reason);
-            sim.Ledger.Add(100, "test");
-            Assert.IsTrue(sim.TryDismissCoach(c.Id, out reason), reason);
-            Assert.AreEqual(128 - 84, sim.Ledger.Money);
+            Assert.IsTrue(sim.TryDismissCoach(c.Id, out string reason), reason);
+            Assert.AreEqual(28 - 84, sim.Ledger.Money, "KI-146: a broke club can still cut its wages");
             Assert.AreEqual(0, sim.Club.Coaches.Count);
         }
 

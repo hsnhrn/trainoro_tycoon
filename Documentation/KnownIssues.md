@@ -3,6 +3,8 @@ _Last updated: 2026-12-25_
 
 | ID | Issue | Severity | Status | Notes |
 |---|---|---|---|---|
+| KI-147 | The money shown per day was wrong: the top bar left out head office, sponsors and training programs; the hall panel took every club's wages off one hall; "Earns" on the map left out wages and head office | Medium | fixed 2026-12-26 (EditMode 611/611; screens not looked at yet) | One calculation for all three: `ClubSimulation.RunningDayOf` / `RunningNet`, tested against the books. Prizes, league fees, supplies and purchases are not in it |
+| KI-146 | A club in debt couldn't recover: letting coaches or staff go and buying balls / nets were refused without cash, so the hall emptied (an ECO-002 trial run ended at -$1.9M) | High | fixed 2026-12-26 (EditMode 611/611) | Severance and supplies may now go into debt. Still no low-money warning, loan or bankruptcy |
 | KI-145 | With every VIP place taken, a slightly unhappy Crown Bay never lost a VIP member (the count started again each day) | Low | fixed 2026-12-25 (EditMode 609/609) | Found by the ECO-002 numbers; the daily count is now kept |
 | KI-144 | After loading a club whose main hall isn't its first hall, the squad had the first hall's performance coach until the next day change (seen on the phone: 5-star → 3-star) | Medium | fixed 2026-12-25 | Coaches were assigned before the hall order was read; now again after it. Test `Loading_KeepsTheMainClubsBestCoach_TrainingTheSquad` |
 | KI-143 | "Failed to create agent because there is no valid NavMesh" (harmless) when leaving a hall in which someone was seated or at work | Low | fixed 2026-12-25 | People about to vanish no longer stand up first (`Person.DropErrand`). 3 hall switches: no message |

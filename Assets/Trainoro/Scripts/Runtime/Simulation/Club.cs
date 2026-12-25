@@ -581,13 +581,13 @@ namespace Trainoro.Simulation
             return true;
         }
 
-        /// <summary>Lets a coach go for the severance pay. Refused if the club can't pay it.</summary>
+        /// <summary>Lets a coach go for the severance pay. Without the money it goes into debt (KI-146): cutting wages is the way out of it.</summary>
         public bool TryDismiss(int coachId, Ledger ledger, out string reason)
         {
             var c = _coaches.Find(x => x.Id == coachId);
             if (c == null) { reason = "Unknown coach"; return false; }
             int pay = CoachSeverance(c);
-            if (!ledger.TrySpend(pay, $"Severance for {c.Name}", FinanceCategory.Signings, HallOf(c))) { reason = $"Severance ${pay:N0}: need ${pay - ledger.Money:N0} more"; return false; }
+            ledger.Add(-pay, $"Severance for {c.Name}", FinanceCategory.Signings, HallOf(c));
             _coaches.Remove(c);
             AssignTraining();
             reason = null;
@@ -660,13 +660,13 @@ namespace Trainoro.Simulation
             SyncMaintenance(hall);
         }
 
-        /// <summary>Lets a staff member go for the severance pay. Refused if the club can't pay it.</summary>
+        /// <summary>Lets a staff member go for the severance pay, into debt if need be (KI-146).</summary>
         public bool TryDismissStaff(int staffId, Ledger ledger, out string reason)
         {
             var s = Staff.Find(staffId);
             if (s == null) { reason = "Unknown staff member"; return false; }
             int pay = StaffSeverance(s);
-            if (!ledger.TrySpend(pay, $"Severance for {s.Name}", FinanceCategory.Signings, s.HallId)) { reason = $"Severance ${pay:N0}: need ${pay - ledger.Money:N0} more"; return false; }
+            ledger.Add(-pay, $"Severance for {s.Name}", FinanceCategory.Signings, s.HallId);
             Staff.Remove(s);
             reason = null;
             Changed?.Invoke();
@@ -721,6 +721,8 @@ namespace Trainoro.Simulation
         }
 
         public int ProgramCost(ClubPlayer p) => TrainingPrograms.CostPerDay(ProgramOf(p), p.Skill);
+        /// <summary>What the whole squad's training programs cost a day.</summary>
+        public int ProgramCosts { get { int n = 0; foreach (var p in _players) n += ProgramCost(p); return n; } }
 
         /// <summary>Whether talent camp days can raise this player's potential, and why not.</summary>
         public bool CampWorks(ClubPlayer p, out string why)
@@ -1039,8 +1041,7 @@ namespace Trainoro.Simulation
             PayWages(ledger, "Coach wages");
             foreach (var p in _players) playerWages += p.Wage;
             if (playerWages != 0) ledger.Add(-playerWages, "Player wages", FinanceCategory.Wages);
-            int programs = 0;
-            foreach (var p in _players) programs += ProgramCost(p);
+            int programs = ProgramCosts;
             if (programs != 0) ledger.Add(-programs, "Training programs", FinanceCategory.Training); // REGION-001
             foreach (var w in Staff.All) Owe(w.HallId, w.Wage); // SYS-002
             PayWages(ledger, "Hall staff wages");

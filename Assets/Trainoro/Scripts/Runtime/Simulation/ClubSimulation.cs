@@ -178,6 +178,27 @@ namespace Trainoro.Simulation
             }
         }
 
+        /// <summary>
+        /// KI-147: what running one hall brings and costs a day now, booked like <see cref="Ledger"/>'s books: sponsors, squad wages and
+        /// training programs on the main club. Without what only comes now and then (prizes, league fees, supplies, purchases).
+        /// </summary>
+        public RunningDay RunningDayOf(FacilityState hall)
+        {
+            var r = new RunningDay();
+            if (hall == null) return r;
+            bool ours = _byId.TryGetValue(hall.Id, out var f) && f == hall, main = hall == MainFacility; // a visited club isn't ours
+            r.Income = hall.IncomePerDay + (main ? Club.Sponsors.DailyIncome : 0);
+            r.Upkeep = hall.TotalUpkeepPerDay + hall.EstimatedMaintenance;
+            if (!ours) return r;
+            r.Wages = Club.WagesIn(hall.Id, main);
+            r.Other = (int)Math.Round(r.Income * (double)Region.HeadOfficeShare(_facilities.Count))
+                      + (hall.Tenure == HallTenure.Rented ? hall.RentPerDay : 0) + (main ? Club.ProgramCosts : 0);
+            return r;
+        }
+
+        /// <summary>KI-147: the same for the whole club: all halls together.</summary>
+        public int RunningNet { get { int n = 0; foreach (var f in _facilities) n += RunningDayOf(f).Net; return n; } }
+
         // ---------------------------------------------------------------- Club actions (main hall rules)
 
         public int HallLevel => MainFacility?.Level ?? 1;

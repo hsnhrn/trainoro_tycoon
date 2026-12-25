@@ -407,9 +407,8 @@ namespace Trainoro
             if (_hallBtnLabel != null) _hallBtnLabel.text = _sim.Facilities.Count > 1 ? F.DisplayName + MenuArrow() : F.DisplayName;
 
             var cur = F.Current;
-            int net = F.NetPerDay - _sim.Club.DailyWages;
-            int clubNet = -_sim.Club.DailyWages; // top bar: the whole club (LOC-001: every hall, rents included)
-            foreach (var h in _sim.Facilities) clubNet += h.NetPerDay - (h.Tenure == HallTenure.Rented ? h.RentPerDay : 0);
+            var run = _sim.RunningDayOf(F); // KI-147: this hall's own wages and head office share
+            int net = run.Net, clubNet = _sim.RunningNet; // top bar: the whole club
             _net.text = $"{(clubNet >= 0 ? "+" : "-")}${Mathf.Abs(clubNet):N0} / day";
             _net.color = clubNet >= 0 ? Positive : Negative;
 
@@ -419,7 +418,7 @@ namespace Trainoro
                              (_sim.Facilities.Count > 1 && loc != null ? $"  ·  {loc.displayName}" : "") + "</size>";
             _desc.text = cur.description;
 
-            _statLabels.text = "Members · optimal\nVisitors · joined / left\nIncome (last day)\nUpkeep · maint. · wages\nNet per day";
+            _statLabels.text = "Members · optimal\nVisitors · joined / left\nIncome per day\nUpkeep · wages · other\nNet per day";
             // LOC-001: a small locality caps the members ("area full").
             string area = F.PotentialMembers < 100000 && F.Members >= F.PotentialMembers
                 ? $"  <color=#{Hex(Warning)}>area full</color>" : "";
@@ -427,8 +426,8 @@ namespace Trainoro
             _statValues.text =
                 $"{F.Members} · {F.OptimalMembers}{waiting}\n" +
                 $"{F.LastDayVisitors} · <color=#{Hex(Positive)}>+{F.LastDayJoined}</color> / <color=#{Hex(F.LastDayLeft > 0 ? Negative : Muted)}>-{F.LastDayLeft}</color>\n" +
-                $"${F.LastDayIncome:N0}\n" +
-                $"-${F.UpkeepPerDay:N0} · -${F.EstimatedMaintenance:N0} · -${_sim.Club.DailyWages:N0}\n" +
+                $"${run.Income:N0}\n" +
+                $"-${run.Upkeep:N0} · -${run.Wages:N0} · -${run.Other:N0}\n" +
                 $"<color=#{Hex(net >= 0 ? Positive : Negative)}>{(net >= 0 ? "+" : "-")}${Mathf.Abs(net):N0}</color>";
 
             RefreshHappiness();

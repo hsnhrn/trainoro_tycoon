@@ -58,6 +58,15 @@ namespace Trainoro.Simulation
                                            - Math.Max(0, Get(FinanceCategory.Property)) - Math.Max(0, Get(FinanceCategory.Other));
     }
 
+    /// <summary>KI-147: an estimate of one hall's day as it runs now (<see cref="ClubSimulation.RunningDayOf"/>).</summary>
+    public struct RunningDay
+    {
+        public int Income, Upkeep, Wages;
+        /// <summary>Head office, rent and training programs.</summary>
+        public int Other;
+        public int Net => Income - Upkeep - Wages - Other;
+    }
+
     /// <summary>
     /// Records every ledger movement into today's bucket; <see cref="CloseDay"/> files it under a day number.
     /// Keeps the last <see cref="MaxDays"/> days for the finance panel.

@@ -363,7 +363,7 @@ namespace Trainoro
         {
             Pair("Hall", $"{size.label}, level {hall.Level}, {hall.Tables} tables");
             Pair("Members", $"{hall.Members}  <color=#{Hex(Muted)}>(people here who'd join: {_sim.LocalityPotential(hall.LocalityId)})</color>");
-            int net = hall.NetPerDay - (hall.Tenure == HallTenure.Rented ? hall.RentPerDay : 0);
+            int net = _sim.RunningDayOf(hall).Net; // KI-147: wages and head office included
             Pair("Earns", $"<color=#{Hex(net >= 0 ? Positive : Negative)}>{(net >= 0 ? "+" : "−")}${Math.Abs(net):N0} a day</color>");
             Pair("Rooms", RoomList(hall));
             if (hall.Tenure == HallTenure.Rented) Pair("Rent", hall.NoticeEndDay >= 0 ? $"closes on day {hall.NoticeEndDay}" : $"${hall.RentPerDay:N0} a day");
