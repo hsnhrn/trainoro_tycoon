@@ -581,7 +581,7 @@ namespace Trainoro
             if (_cancelLabel.text != cancelText) { _cancelLabel.text = cancelText; _cancelImage.color = done ? Accent : ButtonDark; }
             SetActive(_sellBtn, idleSel);
             // SYS-003: an ageing or badly worn item can be replaced by a new one in the same place.
-            bool replace = idleSel && _build.Facility != null && (_build.Facility.Ageing(_build.Selected) || _build.Selected.Condition < PlacedItem.BrokenBelow);
+            bool replace = idleSel && _build.Facility != null; // MAINT-008: any item can be replaced by a new one in place
             SetActive(_replaceBtn, replace);
             if (replace)
             {

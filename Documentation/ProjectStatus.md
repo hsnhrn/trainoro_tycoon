@@ -8,6 +8,7 @@ _Last updated: 2026-12-25 (KEEP-001 blocked floor shown red in the game; phone c
 - **UI-003 phone check** (user side): see the new skin on the phone; report any text too small, clipped or overflowing.
 
 ## Done
+- 2026-12-25 **MAINT-008**: Replace button next to Sell for every item (room furniture in the rooms editor; hall floor items always): a new one in place, no sell-buy-place. EditMode 531/531; checked in Play Mode on the user's save.
 - 2026-12-25 **MAINT-007 / KI-137**: maintenance staff hired from the staff market like the others (stars, names, Let go); spare repair time overhauls old items, so enough staff keep them working. User's 5 workers became named 3-star staff; Play Mode projection: broken 15 → 5 in 90 game days.
 - 2026-12-25 **KI-136**: staff take their first break 1–2 min after loading (was 4–6), then every 3–5 min. EditMode 527/527; first break not yet watched in Play Mode.
 - 2026-12-25 **KI-135**: Rotate always turns furniture; with no room to turn where it stands, it is picked up turned and only put down where it fits.

@@ -434,6 +434,21 @@ namespace Trainoro
             y = Mathf.Clamp(y, 0, Mathf.Max(0, _selected.Furniture.Depth - b.y));
         }
 
+        /// <summary>MAINT-008: a new one of the same in the same place and colour (new condition, age 0), for the new
+        /// one's price less what the old one sells for: no selling, buying and placing again.</summary>
+        void ReplaceItem()
+        {
+            if (_selItem == null || _selected == null) return;
+            string name = _selItem.Definition.displayName.ToLowerInvariant();
+            int cost = _hall.State.ReplaceCost(_selItem);
+            if (_hall.State.TryReplace(_selItem, _sim.Ledger, out string why))
+            {
+                ClubAudio.Ui(Sfx.UiCash);
+                Toast($"New {name} in place (−${cost:N0})");
+            }
+            else Fail(why);
+        }
+
         void SellItem()
         {
             if (_selItem == null || _selected == null) return;

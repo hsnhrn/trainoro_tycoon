@@ -46,7 +46,8 @@ namespace Trainoro
         GameObject _canvasRoot, _list, _bar;
         RectTransform _content;
         TMP_Text _barText, _buildLabel, _hint;
-        GameObject _buildBtn, _cancelBtn, _moveBtn, _demolishBtn, _rotateBtn, _sellBtn, _removeBtn;
+        GameObject _buildBtn, _cancelBtn, _moveBtn, _demolishBtn, _rotateBtn, _sellBtn, _removeBtn, _replaceBtn;
+        TMP_Text _replaceLabel;
         Image _buildImage;
         readonly List<(Tool tool, Image bg)> _tabs = new List<(Tool, Image)>();
 
@@ -925,6 +926,14 @@ namespace Trainoro
             SetActive(_demolishBtn, sel);
             SetActive(_rotateBtn, _tool == Tool.Furniture && (_pick != null || _selItem != null) || build && _mode == Mode.Template);
             SetActive(_sellBtn, _tool == Tool.Furniture && _selItem != null && !_movingItem);
+            bool replace = _tool == Tool.Furniture && _selItem != null && !_movingItem; // MAINT-008: a new one in the same place
+            SetActive(_replaceBtn, replace);
+            if (replace)
+            {
+                var f = _hall.State;
+                string text = $"{(f.WornOut(_selItem) ? "Worn out: replace" : "Replace")}\n−${f.ReplaceCost(_selItem):N0} · {_selItem.Condition:0}/{f.MaxConditionOf(_selItem):0}%";
+                if (_replaceLabel.text != text) _replaceLabel.text = text;
+            }
             SetActive(_removeBtn, (_tool == Tool.Doors || _tool == Tool.Windows) && _pickedOpening != null);
         }
 
@@ -1005,6 +1014,8 @@ namespace Trainoro
 
             _moveBtn = BarButton(brt, "Move", "Move", ButtonBlue, StartMove, 130, out _);
             _rotateBtn = BarButton(brt, "Rotate", "Rotate", ButtonBlue, () => { if (_tool == Tool.Build && _mode == Mode.Template) TemplateRotate(); else Rotate(); }, 130, out _);
+            _replaceBtn = BarButton(brt, "Replace", "Replace", ButtonDark, ReplaceItem, 200, out _replaceLabel, null); // MAINT-008
+            _replaceLabel.fontSize = 18;
             _sellBtn = BarButton(brt, "Sell", "Sell", DemolishRed, SellItem, 120, out _, null);
             _removeBtn = BarButton(brt, "Remove", "Remove", DemolishRed, RemoveOpening, 150, out _, null);
             _demolishBtn = BarButton(brt, "Demolish", "Demolish", DemolishRed, Demolish, 160, out _, null);
