@@ -93,6 +93,8 @@ namespace Trainoro.EditorTools
                 RoomFloor("Room_Floor_Wood", new Color(0.62f, 0.45f, 0.28f), null, 1f, 0.45f),
                 RoomFloor("Room_Floor_Carpet", new Color(0.27f, 0.32f, 0.42f), null, 1f, 0.03f),
             };
+            ImportCrownTextures();
+            CrownFloors(kit); // REGION-001: marble, black and gold, LED court
             kit.wallColours = new List<Material>();
             kit.wallColourNames = new List<string>();
             foreach (var (name, colour) in WallPalette)
@@ -154,6 +156,8 @@ namespace Trainoro.EditorTools
                 hallDef.rooms.types = RoomSettings.Defaults();
                 hallDef.rooms.furniture = furniture;
                 if (hallDef.rooms.floors == null || hallDef.rooms.floors.Count == 0) hallDef.rooms.floors = RoomSettings.DefaultFloors();
+                var defaults = RoomSettings.DefaultFloors(); // floors added since the asset was saved
+                for (int i = hallDef.rooms.floors.Count; i < defaults.Count; i++) hallDef.rooms.floors.Add(defaults[i]);
                 hallDef.rooms.wallColours = kit.wallColours.Count;
                 EditorUtility.SetDirty(hallDef);
             }

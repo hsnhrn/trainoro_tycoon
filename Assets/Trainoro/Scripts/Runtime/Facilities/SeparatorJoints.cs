@@ -12,6 +12,8 @@ namespace Trainoro
     /// <item>a joint post with a base where two separators meet in line;</item>
     /// <item>a corner post plus two short filler panels where two separators meet at a right angle.</item>
     /// </list>
+    /// REGION-001 (performance): the separators themselves are drawn from one merged mesh too, one draw per material
+    /// (worn ones have their own). Their own renderers only stop drawing: picking, NavMesh and wear work as before.
     /// Visual only: walking, NavMesh and the build rules are unchanged (the 25 cm corner gaps were too narrow to walk
     /// through anyway). Rebuilt when the layout changes; the 1 m walkway gaps stay open.
     /// </summary>
@@ -53,6 +55,8 @@ namespace Trainoro
         void Rebuild()
         {
             var ends = new List<End>();
+            if (_merged == null) _merged = new MergedMesh("SeparatorsMerged", transform, false);
+            _merged.Begin();
             Material[] mats = null;
             int owner = 0;
             foreach (var item in _hall.State.Layout.Items)
@@ -61,6 +65,7 @@ namespace Trainoro
                 var view = _hall.GetItemView(item.Id);
                 if (view == null || !view.activeInHierarchy) continue; // e.g. hidden while being moved
                 if (mats == null) mats = MaterialsOf(view);
+                Collect(view);
                 var t = view.transform;
                 var dir = FlatDir(t.right);
                 var centre = OnFloor(t.position);
@@ -105,6 +110,34 @@ namespace Trainoro
                 }
             }
             Apply(mats);
+            _merged.Apply();
+        }
+
+        // ---------------------------------------------------------------- The separators as one mesh
+
+        MergedMesh _merged;
+        readonly List<MeshRenderer> _found = new List<MeshRenderer>();
+
+        /// <summary>Takes a separator's parts into the merged mesh; a new one draws itself until it has popped up.</summary>
+        void Collect(GameObject view)
+        {
+            bool popping = view.TryGetComponent<PlacePop>(out _);
+            view.GetComponentsInChildren(false, _found);
+            foreach (var r in _found) if (popping) r.forceRenderingOff = false; else _merged.Add(r);
+        }
+
+        /// <summary>KI-127: frees the meshes while another hall is shown.</summary>
+        public void Clear()
+        {
+            _merged?.Clear();
+            if (_mesh != null) _mesh.Clear();
+            _dirty = true;
+        }
+
+        void OnDestroy()
+        {
+            _merged?.Clear();
+            if (_mesh != null) Destroy(_mesh);
         }
 
         static Vector3 FlatDir(Vector3 v) => new Vector3(v.x, 0f, v.z).normalized;

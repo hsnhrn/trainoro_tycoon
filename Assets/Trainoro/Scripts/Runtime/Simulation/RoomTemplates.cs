@@ -73,6 +73,16 @@ namespace Trainoro.Simulation
                 { At("room.kitchenette", 0, 5, 2), At("room.stafftable", 5, 2, 0), At("room.sofa", 1, 0, 0) } }, // STAFF-003 / STAFF-004
             new RoomTemplate { id = "storage", displayName = "Storage", purpose = RoomType.Storage, width = 3, depth = 3, floor = 0, items = new List<TemplateItem>
                 { I("room.shelf", 2) } },
+            // REGION-001: Crown Bay only. The hall's side has the door, so the furniture keeps to the other walls.
+            new RoomTemplate { id = "crown.spa", displayName = "VIP lounge & spa", purpose = RoomType.Spa, width = 9, depth = 7, floor = 5, items = new List<TemplateItem>
+                { At("room.crown.bar", 1, 0, 0), At("room.crown.hottub", 13, 0, 0), At("room.crown.sauna", 0, 10, 2), At("room.crown.ballchair", 6, 11, 2),
+                  At("room.crown.ballchair", 9, 11, 2), At("room.crown.coffeetable", 7, 7, 0), I("room.plant", 2) } },
+            new RoomTemplate { id = "crown.studio", displayName = "TV studio", purpose = RoomType.TvStudio, width = 7, depth = 6, floor = 6, items = new List<TemplateItem>
+                { At("room.crown.studiodesk", 4, 0, 0), At("room.crown.camera", 3, 8, 2), At("room.crown.camera", 8, 8, 2) } },
+            new RoomTemplate { id = "crown.robots", displayName = "Robot lab", purpose = RoomType.RobotLab, width = 6, depth = 4, floor = 7, items = new List<TemplateItem>
+                { At("room.crown.robotdock", 1, 0, 0), At("room.crown.robotdock", 4, 0, 0), At("room.crown.robotdock", 7, 0, 0), At("room.crown.robotdock", 10, 0, 0) } },
+            new RoomTemplate { id = "crown.academy", displayName = "Star academy", purpose = RoomType.Academy, width = 6, depth = 4, floor = 6, items = new List<TemplateItem>
+                { At("room.crown.academydesk", 1, 0, 0), At("room.crown.academydesk", 6, 0, 0), I("room.trophies") } },
             new RoomTemplate { id = "empty.4x4", displayName = "Empty room 4 × 4 m", width = 4, depth = 4 },
             new RoomTemplate { id = "empty.6x5", displayName = "Empty room 6 × 5 m", width = 6, depth = 5 },
             new RoomTemplate { id = "empty.8x12", displayName = "Empty room 8 × 12 m", width = 8, depth = 12 },
@@ -124,6 +134,7 @@ namespace Trainoro.Simulation
             var def = f.RoomRules.Find(t.purpose);
             if (t.purpose != RoomType.Room && def != null)
             {
+                if (def.crownOnly && !f.IsCrown) { p.Reason = FacilityState.CrownOnly; return p; } // REGION-001
                 if (def.maxCount > 0 && f.RoomCount(t.purpose) >= def.maxCount)
                 { p.Reason = def.maxCount == 1 ? $"The club has a {def.displayName.ToLowerInvariant()} already" : $"At most {def.maxCount} of these"; return p; }
                 if (f.Level < def.minHallLevel) { p.Reason = $"Requires hall level {def.minHallLevel}"; return p; }
@@ -160,7 +171,7 @@ namespace Trainoro.Simulation
                 if (Build(f, zone, t, plan, ledger, out room, out wayIn, out reason)) return true;
                 f.RestoreLayout(before, lookup);
                 int back = money - ledger.Money;
-                if (back > 0) ledger.Add(back, $"Ready-made {t.displayName.ToLowerInvariant()} not built ({f.DisplayName})", FinanceCategory.Construction);
+                if (back > 0) ledger.Add(back, $"Ready-made {t.displayName.ToLowerInvariant()} not built ({f.DisplayName})", FinanceCategory.Construction, f.Id);
                 room = null; wayIn = false;
                 return false;
             }
@@ -242,7 +253,7 @@ namespace Trainoro.Simulation
                     {
                         // e.g. hall equipment in front of a hall door: take it back (full refund) and try the next spot.
                         zone.RemoveOpening(door.Id);
-                        if (door.Paid > 0) ledger.Add(door.Paid, $"Door moved ({f.DisplayName})", FinanceCategory.Construction);
+                        if (door.Paid > 0) ledger.Add(door.Paid, $"Door moved ({f.DisplayName})", FinanceCategory.Construction, f.Id);
                         continue;
                     }
                     clear = ClearRect(g, s.x, s.y, s.v, len);

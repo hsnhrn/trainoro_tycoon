@@ -302,7 +302,7 @@ namespace Trainoro
         {
             if (Time.unscaledTime < _nextTalkScan) return;
             _nextTalkScan = Time.unscaledTime + 0.15f;
-            var director = ClubLifeDirector.Instance;
+            var director = GameBootstrap.Visiting ? null : ClubLifeDirector.Instance; // REGION-001: visitors only look
             TalkTarget = director != null && _manager != null
                 ? director.NearestTalkable(_manager.transform.position, _manager.transform.forward, talkRange) : null;
             FixTarget = director != null && _manager != null
@@ -319,7 +319,7 @@ namespace Trainoro
         public void TogglePlay()
         {
             var director = ClubLifeDirector.Instance;
-            if (!Active || director == null || _manager == null) return;
+            if (!Active || director == null || _manager == null || GameBootstrap.Visiting) return;
             if (director.ManagerPlaying) { director.StopManagerPlay(); Message?.Invoke("You handed the bat back."); return; }
             if (director.MpInvitePending) { director.CancelInvite(); Message?.Invoke("You called the game off."); return; } // TECH-011b
             if (Busy != Job.None || UiOpen) return;

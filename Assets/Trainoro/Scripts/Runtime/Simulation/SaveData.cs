@@ -7,7 +7,7 @@ namespace Trainoro.Simulation
     [Serializable]
     public class SaveData
     {
-        public const int CurrentVersion = 10; // v10: league, rivals, sponsor market · v9: localities, several halls, coach morale · v8: sponsors · v7: admission limit · v6: equipment condition, maintenance switch, contract renewals · v2: facility layouts · v3: modular courts + colours · v4: prices, happiness, visitors · v5: club (staff, squad, reputation, goals) + finance history
+        public const int CurrentVersion = 11; // v11: the region's clubs (owned, sold), four league tables, the first hall can be sold · v10: league, rivals, sponsor market · v9: localities, several halls, coach morale · v8: sponsors · v7: admission limit · v6: equipment condition, maintenance switch, contract renewals · v2: facility layouts · v3: modular courts + colours · v4: prices, happiness, visitors · v5: club (staff, squad, reputation, goals) + finance history
 
         public int version = CurrentVersion;
         public string savedAtUtc;
@@ -20,11 +20,26 @@ namespace Trainoro.Simulation
         public List<DayFinanceSaveData> finance = new List<DayFinanceSaveData>();
         /// <summary>Last 30 days for the Trends charts (optional; empty in older saves).</summary>
         public List<DayStatsSaveData> history = new List<DayStatsSaveData>();
-        /// <summary>LOC-001 (v9): halls for sale and hall / listing counters (empty in older saves).</summary>
-        public List<ListingSaveData> listings = new List<ListingSaveData>();
-        public int nextHallNumber = 2, nextListingId = 1, nextListingDay;
+        /// <summary>FIN-001: each hall's own last 30 days (empty in older saves: recorded from then on).</summary>
+        public List<HallRecordSaveData> hallRecords = new List<HallRecordSaveData>();
+        public int nextHallNumber = 2;
+        /// <summary>REGION-001 (v11): clubs on the map that changed (owned or sold by the player); empty in older saves.</summary>
+        public List<MapClubSaveData> mapClubs = new List<MapClubSaveData>();
+        /// <summary>REGION-001 (v11): the first hall was sold (the scene always creates it). <see cref="facilities"/> is in the
+        /// club's order: the first one is the main club.</summary>
+        public bool homeSold;
         /// <summary>SYS-004 (v10): league, rival clubs, standings, results (null in older saves → starts next day).</summary>
         public LeagueSaveData league;
+        /// <summary>REGION-001 (v11).</summary>
+        public TransferSaveData transfers = new TransferSaveData();
+    }
+
+    [Serializable]
+    public class HallRecordSaveData
+    {
+        public string hallId;
+        public List<DayFinanceSaveData> finance = new List<DayFinanceSaveData>();
+        public List<DayStatsSaveData> history = new List<DayStatsSaveData>();
     }
 
     [Serializable]
@@ -37,6 +52,8 @@ namespace Trainoro.Simulation
     [Serializable]
     public class ClubSaveData
     {
+        /// <summary>REGION-001 (v11): the squad's training program.</summary>
+        public int program;
         /// <summary>The club's name (empty in saves before the club sign: the default name is used).</summary>
         public string name;
         public float reputation;
@@ -60,19 +77,16 @@ namespace Trainoro.Simulation
         public List<SponsorSaveData> sponsorOffers = new List<SponsorSaveData>();
         /// <summary>DR-035 (v10): the sponsor market's companies and which club each one sponsors.</summary>
         public List<CompanySaveData> sponsorCompanies = new List<CompanySaveData>();
-        /// <summary>LOC-001 (v9): halls whose members miss a lent-out coach, and until which day.</summary>
         /// <summary>SYS-002: hall staff and the staff market (empty in older saves).</summary>
         public List<StaffSaveData> staff = new List<StaffSaveData>();
         public List<StaffSaveData> staffCandidates = new List<StaffSaveData>();
-        public List<string> lendPenaltyHalls = new List<string>();
-        public List<int> lendPenaltyUntil = new List<int>();
     }
 
     [Serializable]
     public class LeagueSaveData
     {
         public uint rngState;
-        public int division, season, seasonStartDay, roundsPlayed, nextId = 1, tournamentPoints;
+        public int division, season, seasonStartDay, roundsPlayed, nextId = 1, tournamentPoints, totalWins, bestDivision;
         /// <summary>ROOM-001 step 6: reputation points this season from the tournament hall.</summary>
         public float venuePoints;
         public List<int> ourForm = new List<int>();
@@ -81,6 +95,8 @@ namespace Trainoro.Simulation
         public List<StandingSaveData> table = new List<StandingSaveData>();
         public List<MatchSaveData> results = new List<MatchSaveData>();
         public TournamentSaveData lastTournament;
+        /// <summary>REGION-001: Crown Bay's last Grand Masters.</summary>
+        public TournamentSaveData lastGrandMasters;
     }
 
     [Serializable]
@@ -88,11 +104,28 @@ namespace Trainoro.Simulation
     {
         public int id, division, budget;
         public string name;
+        /// <summary>REGION-001 (v11): the club on the map (empty in older saves) and its money for players.</summary>
+        public string mapId;
+        public int money;
         public List<RivalPlayerSaveData> players = new List<RivalPlayerSaveData>();
         public List<int> form = new List<int>();
     }
 
-    [Serializable] public class RivalPlayerSaveData { public int id, potential; public string name; public float skill; }
+    [Serializable] public class RivalPlayerSaveData { public int id, potential, age, birthDay = -1; public string name; public float skill; }
+    /// <summary>REGION-001 (v11): the transfer market.</summary>
+    [Serializable]
+    public class TransferSaveData
+    {
+        public uint rngState;
+        public int nextOffer = 1;
+        public bool wasOpen;
+        public List<TransferOfferSaveData> offers = new List<TransferOfferSaveData>();
+        public List<RivalPlayerSaveData> freeAgents = new List<RivalPlayerSaveData>();
+        public List<int> newsDays = new List<int>(), refused = new List<int>(), dealClubs = new List<int>(), deals = new List<int>();
+        public List<string> news = new List<string>();
+    }
+
+    [Serializable] public class TransferOfferSaveData { public int id, playerId, clubId, amount, expiresDay; public bool unasked, countered; }
     [Serializable] public class StandingSaveData { public int clubId, played, won, lost, gamesFor, gamesAgainst; }
     [Serializable] public class MatchSaveData { public int round, day, home, away, homeGames, awayGames; }
     [Serializable] public class TournamentSaveData { public int day, winnerClub, runnerUpClub, ourBest; public string winner, runnerUp; }
@@ -100,14 +133,14 @@ namespace Trainoro.Simulation
     [Serializable]
     public class CompanySaveData { public int id, category, maxDivision, clubId = -1, color; public string name; }
 
+    /// <summary>REGION-001: a map club the player owns (<see cref="hallId"/>) or sold (<see cref="hasSold"/>: the hall as it was left).</summary>
     [Serializable]
-    public class ListingSaveData
+    public class MapClubSaveData
     {
-        public int id;
-        public string localityId, name;
-        public int price, rentPerDay, expiresDay;
-        /// <summary>KI-072: the listing's hall size (null = Medium; missing in older saves, which listed every size as Medium).</summary>
-        public string size;
+        public string id, hallId, name;
+        public int askPrice;
+        public bool hasSold;
+        public FacilitySaveData sold;
     }
 
     [Serializable]
@@ -136,10 +169,8 @@ namespace Trainoro.Simulation
         public int hiredDay;
         /// <summary>Day the contract is renegotiated (0 = pre-v6: set on load).</summary>
         public int contractEndDay;
-        /// <summary>LOC-001 (v9): home / lent-to hall ("" = first hall), morale (−1 = pre-v9 → start value).</summary>
+        /// <summary>Hall the coach works in ("" = the main hall). workHallId: where older saves had lent them (read only, STAFF-006).</summary>
         public string homeHallId, workHallId;
-        public float morale = -1f;
-        public int lastMoveDay = -999, quitDay = -1;
     }
 
     [Serializable]
@@ -162,6 +193,12 @@ namespace Trainoro.Simulation
         public bool careerSet;
         public float morale;
         public int birthDay, quitDay = -1, retireDay = -1, lastTalkDay = -9999, benchRun, lastPlayedDay = -1;
+        /// <summary>REGION-001 (v11): training program (−1: the squad's), freshness (0 in older saves: the start value), points of
+        /// potential from talent camps, asking price (0: not for sale), first day the player may be sold again.</summary>
+        public int program = -1, campGain, askPrice, lockedUntil;
+        /// <summary>REGION-001: found by the star academy.</summary>
+        public bool academy;
+        public float freshness;
     }
 
     [Serializable]
@@ -183,6 +220,8 @@ namespace Trainoro.Simulation
         public string hallName;
         public bool rented;
         public int rentPerDay, value;
+        /// <summary>REGION-001: hall level when the club got the hall (0 in older saves: level 1); later upgrades count when selling.</summary>
+        public int boughtLevel;
         public int noticeEndDay = -1;
         public int level = 1;
         public int members;
@@ -210,6 +249,8 @@ namespace Trainoro.Simulation
         /// <summary>SYS-001: casual and competitive members (-1: older save, all regular) and their happiness (-1: the member happiness).</summary>
         public int casualMembers = -1;
         public int competitiveMembers = -1;
+        /// <summary>REGION-001: Crown Bay's VIP members.</summary>
+        public int vipMembers;
         public float casualHappiness = -1f;
         public float competitiveHappiness = -1f;
         /// <summary>−1 = follows the optimal member count (default; pre-v7 saves).</summary>
@@ -253,5 +294,14 @@ namespace Trainoro.Simulation
         public float net = -1f;
         /// <summary>BUILD-004: equipment ids of the court add-ons on a table (null / missing = none).</summary>
         public List<string> addons;
+    }
+
+    /// <summary>REGION-001: what a sold-out club leaves for the next one, and its record for the GAME OVER screen.</summary>
+    [Serializable]
+    public class CarryData
+    {
+        public string clubName;
+        public int money, day, wins, seasons, bestDivision, members;
+        public float reputation;
     }
 }

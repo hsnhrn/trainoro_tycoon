@@ -1743,6 +1743,7 @@ namespace Trainoro.Simulation
                 case RoomRole.Locker: case RoomRole.Shower: case RoomRole.CoatRail: case RoomRole.StorageShelf:
                 case RoomRole.VendingMachine: case RoomRole.WaterCooler: case RoomRole.ProShop: case RoomRole.TrophyCabinet:
                 case RoomRole.LoungeSeat: case RoomRole.WaitingChairs: case RoomRole.SpectatorStand: case RoomRole.TeamBench:
+                case RoomRole.VipSeat: case RoomRole.SpaPool: case RoomRole.AcademyDesk:
                     return RoomSettings.ItemWorksIn(role, room.Purpose) || room.Purpose == RoomType.TournamentHall;
                 case RoomRole.OfficeDesk: case RoomRole.Computer: case RoomRole.WorkDesk:
                     return room.Purpose == RoomType.Office;
@@ -1824,6 +1825,14 @@ namespace Trainoro.Simulation
                 case RoomRole.WorkDesk: return withArticle ? "an office table" : "Office table";
                 case RoomRole.Kitchenette: return withArticle ? "a staff kitchen" : "Staff kitchen";
                 case RoomRole.StaffTable: return withArticle ? "a staff table" : "Staff table";
+                case RoomRole.VipSeat: return withArticle ? "VIP seats" : "VIP seat";
+                case RoomRole.CrownDecor: return withArticle ? "a decoration" : "Decoration";
+                case RoomRole.SpaPool: return withArticle ? "a hot tub or sauna" : "Hot tub or sauna";
+                case RoomRole.StudioDesk: return withArticle ? "a studio desk" : "Studio desk";
+                case RoomRole.StudioCamera: return withArticle ? "a TV camera" : "TV camera";
+                case RoomRole.LedWall: return withArticle ? "an LED wall" : "LED wall";
+                case RoomRole.RobotDock: return withArticle ? "a robot dock" : "Robot dock";
+                case RoomRole.AcademyDesk: return withArticle ? "an academy desk" : "Academy desk";
                 default: return role.ToString();
             }
         }

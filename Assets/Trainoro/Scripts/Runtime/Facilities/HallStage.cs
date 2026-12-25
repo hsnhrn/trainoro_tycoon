@@ -46,13 +46,20 @@ namespace Trainoro
             BuildFade();
         }
 
-        /// <summary>The site scene for a hall (null: the hall is shown in the main scene's hall).</summary>
+        /// <summary>The building of a hall: towns may share one (REGION-001). Null: the home hall in the main scene.</summary>
         public HallSiteCatalog.Site SiteFor(FacilityState hall) =>
-            hall == null || hall == _sim.MainFacility || _catalog == null ? null : _catalog.Find(hall.LocalityId, hall.Size);
+            hall == null || _catalog == null ? null : _catalog.Find(_sim.Locality(hall.LocalityId)?.SiteId ?? hall.LocalityId, hall.Size);
+
+        FacilityState _next;
+
+        /// <summary>The name on the sign of a visited club (null: our own).</summary>
+        public string VisitedName { get; set; }
 
         public void Show(FacilityState hall)
         {
-            if (hall == null || Busy || (hall == Hall && View != null)) return;
+            if (hall == null) return;
+            if (Busy) { _next = hall; return; } // shown as soon as the site being loaded is up
+            if (hall == Hall && View != null) return;
             var site = SiteFor(hall);
             if (site == null || !Application.CanStreamedLevelBeLoaded(site.sceneName)) { ShowHome(hall); return; }
             StartCoroutine(ShowSite(site, hall));
@@ -95,20 +102,31 @@ namespace Trainoro
                     Busy = false;
                     yield return Fade(0f, null);
                     ShowHome(hall);
+                    ShowNext();
                     yield break;
                 }
                 if (_site.bakeSun != null) _site.bakeSun.enabled = false; // the main scene's sun lights every site
                 LightProbes.TetrahedralizeAsync(); // merge the site's probes with the loaded set
                 if (_site.signName != null) ClubSignView.AttachTo(_site.signName, _sim.Club);
             }
-            if (_site.signHall != null) _site.signHall.text = hall.DisplayName;
+            ClubSignView.SetVisited(_site.signName, VisitedName);
+            if (_site.signHall != null) _site.signHall.text = VisitedName != null && l != null ? l.displayName : hall.DisplayName;
 
             _home.gameObject.SetActive(false);
             Hide(old); // the previous site's walls and NavMesh must not mix with this one's bake
             Present(_site.view, hall, _site.focusBoundsMin, _site.focusBoundsMax, _site.focusPoint);
+            _home.Release(); // KI-127: its rooms and furniture aren't needed until it is shown again
             Unload(old); // after the new view is in use: nothing refers to the old site any more
             yield return Fade(0f, null);
             Busy = false;
+            ShowNext();
+        }
+
+        void ShowNext()
+        {
+            var hall = _next;
+            _next = null;
+            if (hall != null) Show(hall);
         }
 
         void Present(TrainingHallView view, FacilityState hall, Vector2 min, Vector2 max, Vector3 focus)

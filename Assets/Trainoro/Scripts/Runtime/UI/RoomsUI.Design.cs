@@ -883,6 +883,8 @@ namespace Trainoro
                 case RoomRole.StorageShelf: return $" · {d.roomUnits} shelf";
                 case RoomRole.Shower: return $" · {d.roomUnits} shower";
                 case RoomRole.LoungeSeat: return $" · {d.roomUnits} seats";
+                case RoomRole.RobotDock: return $" · {d.roomUnits} robot";
+                case RoomRole.AcademyDesk: case RoomRole.StudioCamera: case RoomRole.StudioDesk: return "";
                 default: return $" · {d.roomUnits} places";
             }
         }
@@ -917,6 +919,7 @@ namespace Trainoro
                     {
                         int index = i;
                         var fl = rules.Floor(i);
+                        if (fl.crownOnly && !f.IsCrown) continue; // REGION-001
                         bool current = _selected.Floor == i;
                         int price = f.FloorPrice(_selected, i);
                         string cost = current ? $"<color=#{Hex(Positive)}>current</color>" : price > 0 ? $"<color=#{Hex(Gold)}>${price:N0}</color> (${fl.pricePerM2}/m²)" : "free";
@@ -954,7 +957,7 @@ namespace Trainoro
                     else
                     {
                         PlateCard(rules.Find(RoomType.Room), picked, "No name plate", "Not used for anything yet.");
-                        foreach (var d in rules.Purposes()) PlateCard(d, picked);
+                        foreach (var d in rules.Purposes()) if (!d.crownOnly || f.IsCrown) PlateCard(d, picked);
                     }
                     Label("Own name (optional)");
                     _nameInput = InputField("Name", _content, 480, 60, 22, "e.g. Ladies changing", ClubNames.MaxLength);

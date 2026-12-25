@@ -19,7 +19,9 @@ namespace Trainoro
                            // ROOM-001 step 6: tournament hall furniture (ART-012)
                            SpectatorStand = 26, CourtBarrier = 27, ScorerTable = 28, TeamBench = 29, WinnersPodium = 30, CompetitionTable = 31,
                            // STAFF-003: a chair staff sit on in their rooms (anyone elsewhere); an office table with equipment
-                           StaffChair = 32, WorkDesk = 33, Kitchenette = 34, StaffTable = 35 }
+                           StaffChair = 32, WorkDesk = 33, Kitchenette = 34, StaffTable = 35,
+                           // REGION-001: Crown Bay's own furniture
+                           VipSeat = 36, CrownDecor = 37, SpaPool = 38, StudioDesk = 39, StudioCamera = 40, LedWall = 41, RobotDock = 42, AcademyDesk = 43 }
 
     /// <summary>BUILD-004: the slot a court add-on takes on a table (one of each per table).</summary>
     public enum AddonSlot { None = 0, Robot = 1, Basket = 2 }
@@ -52,6 +54,8 @@ namespace Trainoro
         public Vector2Int zoneSmall;
         [Min(1), Tooltip("Hall level needed to buy this item.")]
         public int minHallLevel = 1;
+        [Tooltip("REGION-001: only Crown Bay (the Grand hall) can have it.")]
+        public bool crownOnly;
 
         [Header("Table stats")]
         [Tooltip("Share of the level's members-per-table this table supports (full 1.0, mini 0.5).")]

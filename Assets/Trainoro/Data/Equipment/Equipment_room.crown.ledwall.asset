@@ -1,0 +1,48 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 2efd9db96d0243dfea815a9a6c1c1f9e, type: 3}
+  m_Name: Equipment_room.crown.ledwall
+  m_EditorClassIdentifier: Trainoro.Runtime::Trainoro.EquipmentDefinition
+  id: room.crown.ledwall
+  displayName: LED wall
+  description: 'A 4 m screen: +5 % visitors. Works in the hall and in any room.'
+  category: 4
+  price: 80000
+  sellRefund: 0.5
+  footprint: {x: 8, y: 1}
+  zoneOptimal: {x: 0, y: 0}
+  zoneMedium: {x: 0, y: 0}
+  zoneSmall: {x: 0, y: 0}
+  minHallLevel: 1
+  crownOnly: 1
+  capacityFactor: 1
+  quality: 1
+  durability: 1
+  lifeDays: 0
+  comfort: 2
+  waitingPlaces: 0
+  addonSlot: 0
+  trainingBonus: 0
+  roomRole: 41
+  roomUnits: 0
+  onWall: 0
+  staffAisle: {x: 0, y: 0}
+  heightRange: {x: 0, y: 2.49}
+  seatForward: 0
+  seatAlongOffset: 0
+  seatLength: 0
+  icon: {fileID: 4964859550680993373, guid: f7553b9d2877de28fab7bd2974e7aece, type: 3}
+  prefab: {fileID: 3057519887431800637, guid: bb49ff1e531ec7ac1b2db8e2cd46ac90, type: 3}
+  colorOptions: []
+  colorNames: []
+  colorPriceFactors: []
+  colorIcons: []

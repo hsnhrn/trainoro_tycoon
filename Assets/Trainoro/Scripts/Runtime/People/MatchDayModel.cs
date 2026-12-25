@@ -159,6 +159,14 @@ namespace Trainoro
         {
             day = 0; result = null;
             if (league == null || club == null || !club.HasVenue || !league.Started) return false;
+            // REGION-001: Crown Bay's Grand Masters first (it is never within a week of a monthly tournament).
+            var grand = league.LastGrandMasters;
+            if (club.HostsGrandMasters)
+            {
+                if (grand != null && grand.Rounds.Count > 0 && today - grand.Day >= 0 && today - grand.Day <= PlayDays) { day = grand.Day; result = grand; return true; }
+                int g = league.GrandMastersDay;
+                if (g >= today && g - today <= ArriveDays && (grand == null || grand.Day != g)) { day = g; return true; }
+            }
             var last = league.LastTournament;
             if (last != null && last.Hosted && last.Rounds != null && last.Rounds.Count > 0 && today - last.Day >= 0 && today - last.Day <= PlayDays)
             { day = last.Day; result = last; return true; }
@@ -188,11 +196,12 @@ namespace Trainoro
         }
 
         /// <summary>MATCH-003 scoreboard lines for a hosted tournament (<paramref name="shown"/> rounds finished).</summary>
-        public static (string top, string bottom) TournamentBoard(MatchShowPhase phase, string host, TournamentResult t, int shown, Func<int, string> clubName)
+        public static (string top, string bottom) TournamentBoard(MatchShowPhase phase, string host, TournamentResult t, int shown, Func<int, string> clubName, bool grand = false)
         {
-            string title = $"{(string.IsNullOrEmpty(host) ? "Club" : host)} Open";
+            grand |= t != null && t.Grand;
+            string title = grand ? "Grand Masters" : $"{(string.IsNullOrEmpty(host) ? "Club" : host)} Open";
             if (phase == MatchShowPhase.None) return ("", "");
-            if (t == null || t.Rounds == null || t.Rounds.Count == 0 || phase == MatchShowPhase.Arriving) return (title, "Tournament tomorrow");
+            if (t == null || t.Rounds == null || t.Rounds.Count == 0 || phase == MatchShowPhase.Arriving) return (title, grand ? "The world's best 16 play tomorrow" : "Tournament tomorrow");
             string Club(int id) => clubName?.Invoke(id) ?? "?";
             if (shown >= t.Rounds.Count)
                 return ($"Winner: {t.WinnerName}", $"{Club(t.WinnerClubId)} · runner-up {t.RunnerUpName}");

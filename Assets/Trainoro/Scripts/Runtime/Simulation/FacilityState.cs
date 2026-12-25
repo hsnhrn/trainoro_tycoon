@@ -56,7 +56,7 @@ namespace Trainoro.Simulation
         public int TotalUpkeepPerDay => UpkeepPerDay + RoomUpkeep;
         public int UpkeepFor(FacilityLevel level) => level == null ? 0 : (int)Math.Round(level.upkeepPerDay * UpkeepFactor);
 
-        internal void SetSize(HallSize size, float upkeepFactor)
+        public void SetSize(HallSize size, float upkeepFactor)
         {
             Size = size;
             UpkeepFactor = Math.Max(0f, upkeepFactor);
@@ -72,7 +72,7 @@ namespace Trainoro.Simulation
         public HallTenure Tenure { get; internal set; } = HallTenure.Owned;
         /// <summary>Daily rent of a rented hall (0 when owned).</summary>
         public int RentPerDay { get; internal set; }
-        /// <summary>Purchase price of an owned hall (0 for the first hall: never sold).</summary>
+        /// <summary>Purchase price of an owned hall (0 for the first hall: it was free).</summary>
         public int Value { get; internal set; }
         /// <summary>Rented hall with notice given: the day it closes (−1 = none).</summary>
         public int NoticeEndDay { get; internal set; } = -1;
@@ -208,7 +208,7 @@ namespace Trainoro.Simulation
             }
         }
         /// <summary>Estimate for one day at today's members and yesterday's visitors (upkeep and maintenance staff included, club wages not).</summary>
-        public int NetPerDay => MemberIncomePerDay + LastDayVisitors * VisitPrice + CafeGuests(Members, LastDayVisitors) * RoomRules.cafeSpendPerGuest + ShopIncome(Members, LastDayVisitors) + ScoreboardSponsor - TotalUpkeepPerDay - EstimatedMaintenance;
+        public int NetPerDay => MemberIncomePerDay + LastDayVisitors * VisitPrice + CafeGuests(Members, LastDayVisitors) * RoomRules.cafeSpendPerGuest + ShopIncome(Members, LastDayVisitors) + ScoreboardSponsor + VipIncomePerDay + StudioPayPerDay - TotalUpkeepPerDay - EstimatedMaintenance;
 
         // ---------------------------------------------------------------- Wear & maintenance (ECO-001)
 
@@ -518,7 +518,7 @@ namespace Trainoro.Simulation
             reason = null;
             if (item == null || !Holds(item)) { reason = "Nothing to replace here."; return false; }
             int cost = ReplaceCost(item);
-            if (ledger == null || !ledger.TrySpend(cost, $"{DisplayName}: new {item.Definition.displayName.ToLowerInvariant()}", FinanceCategory.Maintenance)) // not building: kept out of EDIT HALL undo
+            if (ledger == null || !ledger.TrySpend(cost, $"{DisplayName}: new {item.Definition.displayName.ToLowerInvariant()}", FinanceCategory.Maintenance, Id)) // not building: kept out of EDIT HALL undo
             { reason = $"A new {item.Definition.displayName.ToLowerInvariant()} costs ${cost:N0}."; return false; }
             item.Condition = 100f; item.Age = 0f; item.Net = 100f;
             _called.Remove(item);
@@ -568,7 +568,7 @@ namespace Trainoro.Simulation
             var m = Upkeep;
             int cost = nets ? m.netPrice : m.ballBoxPrice;
             reason = null;
-            if (ledger == null || !ledger.TrySpend(cost, nets ? $"{DisplayName}: table net" : $"{DisplayName}: box of {m.ballBox} balls", FinanceCategory.Maintenance))
+            if (ledger == null || !ledger.TrySpend(cost, nets ? $"{DisplayName}: table net" : $"{DisplayName}: box of {m.ballBox} balls", FinanceCategory.Maintenance, Id))
             { reason = nets ? $"A net costs ${cost:N0}." : $"A box of balls costs ${cost:N0}."; return false; }
             if (nets) Nets++; else Balls += Math.Max(1, m.ballBox);
             if (nets) FitSpareNets();
@@ -789,7 +789,7 @@ namespace Trainoro.Simulation
         {
             if (!CanUpgrade(ledger, out _)) return false;
             var next = Next;
-            if (!ledger.TrySpend(next.upgradeCost, $"Upgrade {DisplayName} to {next.title}", FinanceCategory.Construction)) return false;
+            if (!ledger.TrySpend(next.upgradeCost, $"Upgrade {DisplayName} to {next.title}", FinanceCategory.Construction, Id)) return false;
 
             if (next.constructionDays <= 0) CompleteUpgrade();
             else UpgradeDaysLeft = next.constructionDays;
@@ -811,6 +811,7 @@ namespace Trainoro.Simulation
         {
             if (def == null) { reason = "No item"; return false; }
             if (def.onWall) { reason = "Hangs on a wall: put it in a room"; return false; } // BUILD-010: everything else may stand here
+            if (def.crownOnly && !IsCrown) { reason = CrownOnly; return false; } // REGION-001
             if (Level < def.minHallLevel) { reason = $"Requires hall level {def.minHallLevel}"; return false; }
             int price = def.PriceFor(colorIndex);
             if (ledger == null || !ledger.CanAfford(price))
@@ -829,6 +830,7 @@ namespace Trainoro.Simulation
         public bool CanBuyRoomItem(EquipmentDefinition def, Ledger ledger, out string reason)
         {
             if (def == null || def.IsAddon) { reason = "Not an item for a room"; return false; } // BUILD-010: any other item
+            if (def.crownOnly && !IsCrown) { reason = CrownOnly; return false; } // REGION-001
             if (Level < def.minHallLevel) { reason = $"Requires hall level {def.minHallLevel}"; return false; }
             if (ledger == null || !ledger.CanAfford(def.price)) { reason = $"Need ${def.price - (ledger?.Money ?? 0):N0} more"; return false; }
             reason = null;
@@ -841,7 +843,7 @@ namespace Trainoro.Simulation
             if (!CanBuy(def, ledger, out reason, colorIndex)) return false;
             var error = Layout.Check(def, x, y, rotation);
             if (error != PlacementError.None) { reason = HallLayout.Describe(error); return false; }
-            if (!ledger.TrySpend(def.PriceFor(colorIndex), $"Bought {def.displayName}", FinanceCategory.Equipment)) { reason = "Not enough money"; return false; }
+            if (!ledger.TrySpend(def.PriceFor(colorIndex), $"Bought {def.displayName}", FinanceCategory.Equipment, Id)) { reason = "Not enough money"; return false; }
             Layout.TryPlace(def, x, y, rotation, out item, out _, colorIndex);
             Changed?.Invoke();
             return true;
@@ -857,12 +859,13 @@ namespace Trainoro.Simulation
             bought = skipped = 0;
             reason = null;
             if (def == null || def.isTable) { reason = "Only separators and furniture can be placed in a line"; return false; }
+            if (def.crownOnly && !IsCrown) { reason = CrownOnly; return false; } // REGION-001
             if (Level < def.minHallLevel) { reason = $"Requires hall level {def.minHallLevel}"; return false; }
             foreach (var c in cells)
             {
                 if (!ledger.CanAfford(def.price)) { reason = "Not enough money for the whole line"; break; }
                 if (Layout.Check(def, c.x, c.y, rotation) != PlacementError.None) { skipped++; continue; }
-                ledger.TrySpend(def.price, $"Bought {def.displayName}", FinanceCategory.Equipment);
+                ledger.TrySpend(def.price, $"Bought {def.displayName}", FinanceCategory.Equipment, Id);
                 Layout.TryPlace(def, c.x, c.y, rotation, out _, out _, colorIndex);
                 bought++;
             }
@@ -884,7 +887,7 @@ namespace Trainoro.Simulation
             cost = Math.Max(0, item.Definition.PriceFor(colorIndex) - item.Definition.PriceFor(item.ColorIndex));
             if (cost > 0 && (ledger == null || !ledger.CanAfford(cost))) { reason = $"Need ${cost - (ledger?.Money ?? 0):N0} more"; return false; }
             if (!Layout.TryRecolor(itemId, colorIndex)) { reason = "Can't be repainted"; cost = 0; return false; }
-            if (cost > 0) ledger.TrySpend(cost, $"Repainted {item.Definition.displayName}", FinanceCategory.Equipment);
+            if (cost > 0) ledger.TrySpend(cost, $"Repainted {item.Definition.displayName}", FinanceCategory.Equipment, Id);
             Changed?.Invoke();
             return true;
         }
@@ -906,6 +909,7 @@ namespace Trainoro.Simulation
             if (item == null || !item.Definition.isTable) { reason = "Select a table"; return false; }
             if (addon == null || !addon.IsAddon) { reason = "No add-on"; return false; }
             if (item.AddonIn(addon.addonSlot) != null) { reason = $"This table already has a {item.AddonIn(addon.addonSlot).displayName.ToLowerInvariant()}"; return false; }
+            if (addon.crownOnly && !IsCrown) { reason = CrownOnly; return false; } // REGION-001
             if (Level < addon.minHallLevel) { reason = $"Requires hall level {addon.minHallLevel}"; return false; }
             if (ledger == null || !ledger.CanAfford(addon.price)) { reason = $"Need ${addon.price - (ledger?.Money ?? 0):N0} more"; return false; }
             reason = null;
@@ -916,6 +920,7 @@ namespace Trainoro.Simulation
         public bool CanFitAddonSomewhere(EquipmentDefinition addon, Ledger ledger, out string reason)
         {
             if (addon == null || !addon.IsAddon) { reason = "No add-on"; return false; }
+            if (addon.crownOnly && !IsCrown) { reason = CrownOnly; return false; } // REGION-001
             if (Level < addon.minHallLevel) { reason = $"Requires hall level {addon.minHallLevel}"; return false; }
             if (ledger == null || !ledger.CanAfford(addon.price)) { reason = $"Need ${addon.price - (ledger?.Money ?? 0):N0} more"; return false; }
             bool anyTable = false;
@@ -933,7 +938,7 @@ namespace Trainoro.Simulation
             if (!CanBuyAddon(itemId, addon, ledger, out reason, roomId)) return false;
             bool fitted = roomId == 0 ? Layout.TrySetAddon(itemId, addon) : LayoutOf(roomId).SetAddon(FindRoom(roomId), itemId, addon);
             if (!fitted) { reason = "Doesn't fit this table"; return false; }
-            ledger.TrySpend(addon.price, $"Bought {addon.displayName}", FinanceCategory.Equipment);
+            ledger.TrySpend(addon.price, $"Bought {addon.displayName}", FinanceCategory.Equipment, Id);
             Changed?.Invoke();
             return true;
         }
@@ -944,7 +949,7 @@ namespace Trainoro.Simulation
             refund = 0;
             if (!Layout.TryRemoveAddon(itemId, slot, out var addon)) return false;
             refund = addon.SellValue;
-            ledger.Add(refund, $"Sold {addon.displayName}", FinanceCategory.Sales);
+            ledger.Add(refund, $"Sold {addon.displayName}", FinanceCategory.Sales, Id);
             Changed?.Invoke();
             return true;
         }
@@ -955,7 +960,7 @@ namespace Trainoro.Simulation
             refund = 0;
             if (!Layout.Remove(itemId, out var item)) return false;
             refund = item.Definition.SellValueFor(item.ColorIndex) + item.AddonSellValue; // add-ons go with the table
-            ledger.Add(refund, item.Addons.Count > 0 ? $"Sold {item.Definition.displayName} with add-ons" : $"Sold {item.Definition.displayName}", FinanceCategory.Sales);
+            ledger.Add(refund, item.Addons.Count > 0 ? $"Sold {item.Definition.displayName} with add-ons" : $"Sold {item.Definition.displayName}", FinanceCategory.Sales, Id);
             if (Members > AdmissionLimit) Members = AdmissionLimit; // fewer tables: members above the limit leave
             Changed?.Invoke();
             return true;
@@ -1592,6 +1597,7 @@ namespace Trainoro.Simulation
                 float f = 1f;
                 if (WorkingItems(RoomRole.InfoScreen) > 0) f += Math.Max(0f, r.infoScreenVisitorBoost);
                 if (WorkingItems(RoomRole.Scoreboard) > 0) f += Math.Max(0f, r.scoreboardVisitorBoost);
+                if (WorkingItems(RoomRole.LedWall) > 0) f += Math.Max(0f, r.ledWallVisitorBoost);
                 f += Math.Min(WorkingItems(RoomRole.UmpireChair), TableCount + WorkingItems(RoomRole.CompetitionTable)) * Math.Max(0f, r.umpireVisitorBoost); // KI-099: the match table has its umpire too
                 return f;
             }
@@ -1602,7 +1608,7 @@ namespace Trainoro.Simulation
         /// <summary>A TV in a working café.</summary>
         public bool CafeTv => WorkingItems(RoomRole.TvScreen) > 0;
 
-        /// <summary>Office morale recovery × this (computers in working offices, capped).</summary>
+        /// <summary>The office's coach bonus × this (computers in working offices, capped).</summary>
         public float OfficeComputerFactor =>
             1f + Math.Min(WorkingItems(RoomRole.Computer), Math.Max(0, RoomRules.computerMaxCounted)) * Math.Max(0f, RoomRules.computerOfficeBoost);
 
@@ -1708,8 +1714,8 @@ namespace Trainoro.Simulation
             if (!CanApplyWalls(plan, ledger, out reason)) return false;
             if (zone == null || !zone.ApplyWalls(plan)) { reason = "The layout changed; try again"; return false; }
             int metres = plan.Segments.Count;
-            if (plan.Cost > 0) ledger.TrySpend(plan.Cost, $"Built {metres} m of wall ({DisplayName})", FinanceCategory.Construction);
-            if (plan.Refund > 0) ledger.Add(plan.Refund, plan.Remove ? $"Took down {metres} m of wall ({DisplayName})" : $"Furniture / doors removed ({DisplayName})", FinanceCategory.Sales);
+            if (plan.Cost > 0) ledger.TrySpend(plan.Cost, $"Built {metres} m of wall ({DisplayName})", FinanceCategory.Construction, Id);
+            if (plan.Refund > 0) ledger.Add(plan.Refund, plan.Remove ? $"Took down {metres} m of wall ({DisplayName})" : $"Furniture / doors removed ({DisplayName})", FinanceCategory.Sales, Id);
             return true;
         }
 
@@ -1764,7 +1770,7 @@ namespace Trainoro.Simulation
             opening = null;
             if (!CanPlaceOpening(zone, kind, x, y, vertical, ledger, out int price, out reason)) return false;
             string what = RoomLayout.OpeningName(kind);
-            if (price > 0 && !ledger.TrySpend(price, $"Fitted a {what} ({DisplayName})", FinanceCategory.Construction)) { reason = "Not enough money"; return false; }
+            if (price > 0 && !ledger.TrySpend(price, $"Fitted a {what} ({DisplayName})", FinanceCategory.Construction, Id)) { reason = "Not enough money"; return false; }
             opening = zone.AddOpening(kind, x, y, vertical, price);
             return true;
         }
@@ -1779,7 +1785,7 @@ namespace Trainoro.Simulation
             if (o == null) return false;
             refund = OpeningRefund(o);
             zone.RemoveOpening(openingId);
-            if (refund > 0) ledger.Add(refund, $"Removed a {RoomLayout.OpeningName(o.Kind)} ({DisplayName})", FinanceCategory.Sales);
+            if (refund > 0) ledger.Add(refund, $"Removed a {RoomLayout.OpeningName(o.Kind)} ({DisplayName})", FinanceCategory.Sales, Id);
             return true;
         }
 
@@ -1791,6 +1797,7 @@ namespace Trainoro.Simulation
             var def = RoomRules.Find(purpose);
             if (def == null || (def.shell && purpose != RoomType.Room && purpose != RoomType.Corridor)) { reason = "Unknown purpose"; return false; }
             if (purpose == RoomType.Reception && LayoutOf(roomId).Plot.inHall) { reason = "The reception needs a street door: build it on the plot"; return false; }
+            if (def.crownOnly && !IsCrown) { reason = CrownOnly; return false; } // REGION-001
             if (Level < def.minHallLevel) { reason = $"Requires hall level {def.minHallLevel}"; return false; }
             if (def.maxCount > 0 && room.Purpose != purpose && RoomCount(purpose) >= def.maxCount)
             { reason = def.maxCount == 1 ? $"The club has a {def.displayName.ToLowerInvariant()} already" : $"At most {def.maxCount} of these"; return false; }
@@ -1817,8 +1824,9 @@ namespace Trainoro.Simulation
             floor = Math.Max(0, Math.Min(floor, floors - 1));
             wall = Math.Max(0, Math.Min(wall, Math.Max(1, RoomRules.wallColours) - 1));
             int price = FloorPrice(room, floor);
+            if (floor != room.Floor && RoomRules.Floor(floor).crownOnly && !IsCrown) { reason = CrownOnly; return false; } // REGION-001
             if (price > 0 && (ledger == null || !ledger.CanAfford(price))) { reason = $"Need ${price - (ledger?.Money ?? 0):N0} more"; return false; }
-            if (price > 0) ledger.TrySpend(price, $"New floor: {RoomRules.Floor(floor).name.ToLowerInvariant()} ({DisplayName})", FinanceCategory.Construction);
+            if (price > 0) ledger.TrySpend(price, $"New floor: {RoomRules.Floor(floor).name.ToLowerInvariant()} ({DisplayName})", FinanceCategory.Construction, Id);
             LayoutOf(roomId).SetFinish(room, floor, wall);
             reason = null;
             return true;
@@ -1830,6 +1838,7 @@ namespace Trainoro.Simulation
             var room = FindRoom(roomId);
             if (room == null) { reason = "No such room"; return false; }
             if (def == null || def.IsAddon) { reason = "Not an item for a room"; return false; } // BUILD-010: any other item
+            if (def.crownOnly && !IsCrown) { reason = CrownOnly; return false; } // REGION-001
             if (Level < def.minHallLevel) { reason = $"Requires hall level {def.minHallLevel}"; return false; }
             reason = LayoutOf(roomId).WhyNot(room, def, x, y, rotation); // KI-087: names what is in the way
             if (reason != null) return false;
@@ -1843,7 +1852,7 @@ namespace Trainoro.Simulation
         {
             item = null;
             if (!CanPlaceRoomItem(roomId, def, x, y, rotation, ledger, out reason, colour)) return false;
-            if (!ledger.TrySpend(def.PriceFor(colour), $"Bought {def.displayName.ToLowerInvariant()} ({DisplayName})", FinanceCategory.Equipment)) { reason = "Not enough money"; return false; }
+            if (!ledger.TrySpend(def.PriceFor(colour), $"Bought {def.displayName.ToLowerInvariant()} ({DisplayName})", FinanceCategory.Equipment, Id)) { reason = "Not enough money"; return false; }
             item = LayoutOf(roomId).PlaceItem(FindRoom(roomId), def, x, y, rotation, colour);
             return true;
         }
@@ -1867,7 +1876,7 @@ namespace Trainoro.Simulation
             var room = zone?.Find(roomId);
             if (room == null || !zone.RemoveItem(room, itemId, out var item)) return false;
             refund = item.Definition.SellValueFor(item.ColorIndex) + item.AddonSellValue; // BUILD-010: a table's add-ons go with it
-            if (refund > 0) ledger.Add(refund, $"Sold {item.Definition.displayName.ToLowerInvariant()} ({DisplayName})", FinanceCategory.Sales);
+            if (refund > 0) ledger.Add(refund, $"Sold {item.Definition.displayName.ToLowerInvariant()} ({DisplayName})", FinanceCategory.Sales, Id);
             if (item.Definition.isTable && Members > AdmissionLimit) Members = AdmissionLimit; // fewer tables: members above the limit leave
             return true;
         }
@@ -1948,25 +1957,29 @@ namespace Trainoro.Simulation
             int shopIncome = ShopIncome(Members, visitors); // ROOM-007
             int scoreboard = ScoreboardSponsor;
             LastDayShopIncome = shopIncome;
+            UpdateVips(); // REGION-001: Crown Bay
+            int vipIncome = VipIncomePerDay, studioPay = StudioPayPerDay;
 
             LastDayJoined = joined + converted;
             LastDayLeft = left;
             LastDayVisitors = visitors;
-            LastDayIncome = memberIncome + visitIncome + cafeIncome + shopIncome + scoreboard;
+            LastDayIncome = memberIncome + visitIncome + cafeIncome + shopIncome + scoreboard + vipIncome + studioPay;
             int roomUpkeep = RoomUpkeep;
             LastDayUpkeep = UpkeepPerDay + roomUpkeep;
-            ledger.Add(memberIncome, $"{DisplayName} membership fees", FinanceCategory.MemberFees);
-            if (visitIncome != 0) ledger.Add(visitIncome, $"{DisplayName} visitors", FinanceCategory.Visitors);
-            if (cafeIncome != 0) ledger.Add(cafeIncome, $"{DisplayName} café", FinanceCategory.Cafe);
-            if (shopIncome != 0) ledger.Add(shopIncome, $"{DisplayName} shop & vending", FinanceCategory.Shop);
-            if (scoreboard != 0) ledger.Add(scoreboard, $"{DisplayName} scoreboard advertising", FinanceCategory.Sponsors);
-            ledger.Add(-UpkeepPerDay, $"{DisplayName} upkeep", FinanceCategory.Upkeep);
-            if (roomUpkeep != 0) ledger.Add(-roomUpkeep, $"{DisplayName} rooms upkeep", FinanceCategory.Upkeep);
-            if (Tenure == HallTenure.Rented && RentPerDay > 0) ledger.Add(-RentPerDay, $"{DisplayName} rent", FinanceCategory.Rent);
+            ledger.Add(memberIncome, $"{DisplayName} membership fees", FinanceCategory.MemberFees, Id);
+            if (vipIncome != 0) ledger.Add(vipIncome, $"{DisplayName} VIP members", FinanceCategory.Vip, Id);
+            if (studioPay != 0) ledger.Add(studioPay, $"{DisplayName} TV show", FinanceCategory.Television, Id);
+            if (visitIncome != 0) ledger.Add(visitIncome, $"{DisplayName} visitors", FinanceCategory.Visitors, Id);
+            if (cafeIncome != 0) ledger.Add(cafeIncome, $"{DisplayName} café", FinanceCategory.Cafe, Id);
+            if (shopIncome != 0) ledger.Add(shopIncome, $"{DisplayName} shop & vending", FinanceCategory.Shop, Id);
+            if (scoreboard != 0) ledger.Add(scoreboard, $"{DisplayName} scoreboard advertising", FinanceCategory.Sponsors, Id);
+            ledger.Add(-UpkeepPerDay, $"{DisplayName} upkeep", FinanceCategory.Upkeep, Id);
+            if (roomUpkeep != 0) ledger.Add(-roomUpkeep, $"{DisplayName} rooms upkeep", FinanceCategory.Upkeep, Id);
+            if (Tenure == HallTenure.Rented && RentPerDay > 0) ledger.Add(-RentPerDay, $"{DisplayName} rent", FinanceCategory.Rent, Id);
             LastDayMaintenance = WearAndRepair();
             UseSupplies(ledger); // SYS-003
             RollBreakdown(day); // MAINT-003: after the repairs, so it waits for someone to fix it
-            if (LastDayMaintenance != 0) ledger.Add(-LastDayMaintenance, $"{DisplayName} maintenance staff", FinanceCategory.Maintenance);
+            if (LastDayMaintenance != 0) ledger.Add(-LastDayMaintenance, $"{DisplayName} maintenance staff", FinanceCategory.Maintenance, Id);
             Changed?.Invoke();
         }
 
@@ -1981,6 +1994,7 @@ namespace Trainoro.Simulation
                 members = Members,
                 casualMembers = _mix[0],
                 competitiveMembers = _mix[2],
+                vipMembers = VipMembers,
                 casualHappiness = _typeHappiness[0],
                 competitiveHappiness = _typeHappiness[2],
                 upgradeDaysLeft = UpgradeDaysLeft,
@@ -2008,6 +2022,7 @@ namespace Trainoro.Simulation
                 rented = Tenure == HallTenure.Rented,
                 rentPerDay = RentPerDay,
                 value = Value,
+                boughtLevel = BoughtLevel,
                 noticeEndDay = NoticeEndDay,
             };
             if (Rooms != null) { data.hasRooms = true; data.rooms = Rooms.ToSaveData(); }
@@ -2060,6 +2075,7 @@ namespace Trainoro.Simulation
                 Layout.EnsureNextId(data.nextItemId);
             }
 
+            VipMembers = Math.Max(0, data.vipMembers); _vipCarry = 0f; // REGION-001; the next day trims it to the places
             _admissionLimit = data.admissionLimit < 0 ? -1 : data.admissionLimit;
             Balls = data.balls >= 0 ? data.balls : Math.Max(0, Upkeep.startBalls); // SYS-003: older saves: the starting stock
             Nets = data.nets >= 0 ? data.nets : Math.Max(0, Upkeep.startNets);
@@ -2083,6 +2099,7 @@ namespace Trainoro.Simulation
             Tenure = data.rented ? HallTenure.Rented : HallTenure.Owned;
             RentPerDay = Math.Max(0, data.rentPerDay);
             Value = Math.Max(0, data.value);
+            BoughtLevel = Math.Max(1, data.boughtLevel); // REGION-001: older saves: from level 1
             NoticeEndDay = data.noticeEndDay;
             if (Rooms != null && data.hasRooms && data.rooms != null) Rooms.Restore(data.rooms, warnings, Id); // older saves keep the starter rooms
             if (HallRooms != null && data.hallRooms != null && data.hallRooms.designed) HallRooms.Restore(data.hallRooms, warnings, Id); // ROOM-003

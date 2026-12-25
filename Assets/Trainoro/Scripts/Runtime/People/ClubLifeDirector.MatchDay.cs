@@ -56,6 +56,7 @@ namespace Trainoro
         // MATCH-003: the show is a hosted tournament (bracket known from its day).
         bool _showTour;
         TournamentResult _tourResult;
+        bool _showGrand; // REGION-001: this show is the Grand Masters
         int _debugTourDay = int.MinValue;
         TournamentResult _debugTour;
         // Debug (context menu): a made-up home match starting tomorrow.
@@ -200,7 +201,13 @@ namespace Trainoro
             }
             // MATCH-003: a hosted tournament, when no home league match is on.
             bool tour = false; TournamentResult tres = null;
-            if (!found && _debugTourDay != int.MinValue && MatchDayModel.Phase(now, _debugTourDay) != MatchShowPhase.None)
+            // REGION-001: the Grand Masters take the arena, also from a league match on the same day.
+            if (here && _debugDay == int.MinValue && _sim.Club.HostsGrandMasters &&
+                MatchDayModel.FindTournament(_sim.League, _sim.Club, today, out int grandDay, out var grand) && (grand != null ? grand.Grand : grandDay == _sim.League.GrandMastersDay))
+            {
+                found = tour = true; day = grandDay; tres = grand; res = null;
+            }
+            else if (!found && _debugTourDay != int.MinValue && MatchDayModel.Phase(now, _debugTourDay) != MatchShowPhase.None)
             {
                 found = tour = true; day = _debugTourDay; tres = now >= _debugTourDay ? _debugTour : null;
             }
@@ -224,7 +231,8 @@ namespace Trainoro
             if (tour && tres != null && _tourResult == null)
             {
                 _tourResult = tres;
-                int days = Mathf.Max(1, _sim.League.Settings.hostedTournamentDays);
+                _showGrand |= tres.Grand;
+                int days = Mathf.Max(1, tres.Days > 0 ? tres.Days : _sim.League.Settings.hostedTournamentDays);
                 if (tres.Spectators > 0) _showTarget = MatchDayModel.Shown(tres.Spectators / days, SpectatorSeats, maxSpectatorsShown);
             }
             if (!tour && res != null && _showResult == null)
@@ -273,6 +281,7 @@ namespace Trainoro
             if (_showDay != int.MinValue) EndShow();
             _showDay = day;
             _showTour = tour;
+            _showGrand = tour && _sim.Club.HostsGrandMasters && day == _sim.League.GrandMastersDay;
             _tourResult = null;
             _showGames = 0;
             _showResult = null; // set right after (also the target from its ticket count)
@@ -285,7 +294,7 @@ namespace Trainoro
             ReservePlayerSeats();
             _showTarget = MatchDayModel.Shown(_sim.League.Spectators(_sim.Club, 1f), SpectatorSeats, maxSpectatorsShown);
             if (_debugDay == day && !tour) _showTarget = MatchDayModel.Shown(_debugResult.Spectators, SpectatorSeats, maxSpectatorsShown);
-            if (tour) _showTarget = MatchDayModel.Shown(_sim.League.Spectators(_sim.Club, _sim.League.Settings.hostedTournamentCrowd), SpectatorSeats, maxSpectatorsShown);
+            if (tour) _showTarget = MatchDayModel.Shown(_sim.League.Spectators(_sim.Club, _showGrand ? _sim.League.Settings.grandMastersCrowd : _sim.League.Settings.hostedTournamentCrowd), SpectatorSeats, maxSpectatorsShown);
             SpawnMatchPlayers();
         }
 
@@ -317,8 +326,8 @@ namespace Trainoro
             _matchPair = pair;
             _matchSlot.pair = pair;
             _matchSlot.rallyT = 0f; _matchSlot.towardsB = true;
-            a.WalkTo(_matchSlot.spotA, _ => { pair.arrivedA = true; StartRallyWhenBoth(pair, _matchSlot); });
-            b.WalkTo(_matchSlot.spotB, _ => { pair.arrivedB = true; StartRallyWhenBoth(pair, _matchSlot); });
+            a.WalkTo(_matchSlot.spotA, p => { pair.arrivedA = AtSpot(p, _matchSlot.spotA); StartRallyWhenBoth(pair, _matchSlot); });
+            b.WalkTo(_matchSlot.spotB, p => { pair.arrivedB = AtSpot(p, _matchSlot.spotB); StartRallyWhenBoth(pair, _matchSlot); });
 
             for (int i = 1; i < 3; i++)
             {
@@ -450,8 +459,9 @@ namespace Trainoro
             incoming.WalkTo(sideA ? slot.spotA : slot.spotB, x =>
             {
                 if (pair.leaving || _matchPair != pair) return;
-                if (sideA && pair.a == x) pair.arrivedA = true;
-                else if (!sideA && pair.b == x) pair.arrivedB = true;
+                // KI-141: short of the table = not there yet; CatchUpLatePlayers puts them in place.
+                if (sideA && pair.a == x) pair.arrivedA = AtSpot(x, slot.spotA);
+                else if (!sideA && pair.b == x) pair.arrivedB = AtSpot(x, slot.spotB);
                 else return;
                 StartRallyWhenBoth(pair, slot);
             });
@@ -681,7 +691,7 @@ namespace Trainoro
             if (key == _boardKey) return;
             _boardKey = key;
             var (top, bottom) = _showTour
-                ? MatchDayModel.TournamentBoard(phase, _sim.Club.Name, _tourResult, _showGames, ClubName)
+                ? MatchDayModel.TournamentBoard(phase, _sim.Club.Name, _tourResult, _showGames, ClubName, _showGrand)
                 : MatchDayModel.Board(phase, _sim.Club.Name, _rivalName, _showOrder, _showGames, _homeNames, _awayNames);
             _boardTop.text = top;
             _boardBottom.text = bottom;

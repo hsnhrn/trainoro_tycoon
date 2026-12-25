@@ -87,6 +87,7 @@ namespace Trainoro.Tests
         public void Rivals_ImproveWithTheirCoachBudget()
         {
             var sim = Club(25);
+            sim.Transfers.Settings.windowDays = sim.Transfers.Settings.breakDaysAfter = 0; // no transfers: only coaching changes the teams
             sim.AdvanceDay();
             var rich = sim.League.Rivals.OrderByDescending(r => r.CoachBudget).First();
             var poor = sim.League.Rivals.OrderBy(r => r.CoachBudget).First();

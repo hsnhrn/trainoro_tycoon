@@ -158,6 +158,7 @@ namespace Trainoro
                 var tt = t;
                 string why = TemplateLock(f, t);
                 var def = r.Find(t.purpose);
+                if (def != null && def.crownOnly && !f.IsCrown) continue; // REGION-001: listed only where it can be built
                 string what = t.purpose == RoomType.Room ? "walls and a door: you choose the rest" : TemplateContents(r, t, def);
                 var card = Card($"<b>{t.displayName}</b>  <color=#{Hex(Gold)}>~${RoomTemplates.ListPrice(t, r):N0}</color>  <color=#{Hex(Muted)}>{t.width}×{t.depth} m</color>\n" +
                                 $"<size=18><color=#{Hex(Muted)}>{what}</color>{(why != null ? $"\n<color=#{Hex(Negative)}>{why}</color>" : "")}</size>",
@@ -180,6 +181,7 @@ namespace Trainoro
         {
             var def = f.RoomRules.Find(t.purpose);
             if (t.purpose == RoomType.Room || def == null) return null;
+            if (def.crownOnly && !f.IsCrown) return FacilityState.CrownOnly; // REGION-001
             if (def.maxCount > 0 && f.RoomCount(t.purpose) >= def.maxCount)
                 return def.maxCount == 1 ? $"The club has a {def.displayName.ToLowerInvariant()} already" : $"At most {def.maxCount} of these";
             if (f.Level < def.minHallLevel) return $"Requires hall level {def.minHallLevel}";

@@ -43,6 +43,7 @@ namespace Trainoro
         void UpdateQuestions()
         {
             UpdateMarkers();
+            if (GameBootstrap.Visiting) return; // REGION-001: they have their own coaches
             if (_checkTable != null && _checkTable.pair == _checkPair && _checkPair.playUntil > 0f && _checkPair.playUntil < Time.time + 10f)
                 _checkPair.playUntil = Time.time + 10f; // they wait for you while the check is open
             if (_sim == null) return;
@@ -250,10 +251,10 @@ namespace Trainoro
         void UpdateMarkers()
         {
             _wantMarks.Clear();
-            if (_asker != null) _wantMarks.Add(_asker);
+            if (_asker != null && !GameBootstrap.Visiting) _wantMarks.Add(_asker);
             if (_challenger != null && _challenger != _asker && !ManagerPlaying && _mpInvite == null) _wantMarks.Add(_challenger); // TECH-014
             var walk = WalkModeController.Instance;
-            var manager = walk != null && walk.Active ? walk.Manager : null;
+            var manager = walk != null && walk.Active && !GameBootstrap.Visiting ? walk.Manager : null;
             if (manager != null)
             {
                 var at = manager.transform.position;

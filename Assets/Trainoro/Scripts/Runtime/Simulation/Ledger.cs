@@ -21,18 +21,19 @@ namespace Trainoro.Simulation
 
         public bool CanAfford(int amount) => Money >= amount;
 
-        /// <summary>Spends money only if the balance covers it. Negative amounts are rejected.</summary>
-        public bool TrySpend(int amount, string reason, FinanceCategory category = FinanceCategory.Other)
+        /// <summary>Spends money only if the balance covers it. Negative amounts are rejected.
+        /// <paramref name="hallId"/>: the hall it is booked on (null: the main club, e.g. squad and sponsors).</summary>
+        public bool TrySpend(int amount, string reason, FinanceCategory category = FinanceCategory.Other, string hallId = null)
         {
             if (amount < 0 || !CanAfford(amount)) return false;
-            Apply(-amount, reason, category);
+            Apply(-amount, reason, category, hallId);
             return true;
         }
 
         /// <summary>Adds (or, if negative, deducts) money. Balance may go negative for running costs.</summary>
-        public void Add(int amount, string reason, FinanceCategory category = FinanceCategory.Other)
+        public void Add(int amount, string reason, FinanceCategory category = FinanceCategory.Other, string hallId = null)
         {
-            if (amount != 0) Apply(amount, reason, category);
+            if (amount != 0) Apply(amount, reason, category, hallId);
         }
 
         /// <summary>Sets the balance from a save file.</summary>
@@ -42,10 +43,10 @@ namespace Trainoro.Simulation
             MoneyChanged?.Invoke(Money, 0, "Loaded");
         }
 
-        void Apply(int delta, string reason, FinanceCategory category)
+        void Apply(int delta, string reason, FinanceCategory category, string hallId)
         {
             Money += delta;
-            Finance.Record(delta, category);
+            Finance.Record(delta, category, hallId);
             Recorded?.Invoke(delta, category);
             MoneyChanged?.Invoke(Money, delta, reason);
         }

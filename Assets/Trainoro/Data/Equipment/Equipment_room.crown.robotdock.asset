@@ -1,0 +1,49 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 2efd9db96d0243dfea815a9a6c1c1f9e, type: 3}
+  m_Name: Equipment_room.crown.robotdock
+  m_EditorClassIdentifier: Trainoro.Runtime::Trainoro.EquipmentDefinition
+  id: room.crown.robotdock
+  displayName: Robot dock
+  description: Home of one humanoid robot that plays table tennis in the hall. Works
+    in a robot lab.
+  category: 4
+  price: 120000
+  sellRefund: 0.5
+  footprint: {x: 2, y: 2}
+  zoneOptimal: {x: 0, y: 0}
+  zoneMedium: {x: 0, y: 0}
+  zoneSmall: {x: 0, y: 0}
+  minHallLevel: 1
+  crownOnly: 1
+  capacityFactor: 1
+  quality: 1
+  durability: 1
+  lifeDays: 0
+  comfort: 0
+  waitingPlaces: 0
+  addonSlot: 0
+  trainingBonus: 0
+  roomRole: 42
+  roomUnits: 1
+  onWall: 0
+  staffAisle: {x: 0, y: 0}
+  heightRange: {x: 0, y: 2.06}
+  seatForward: 0
+  seatAlongOffset: 0
+  seatLength: 0
+  icon: {fileID: -3047795921722411142, guid: 29c5462e650d2e52c9b9a24cd2d36e3e, type: 3}
+  prefab: {fileID: 7374528564141488352, guid: 68f6db9b077555140ba89c94fc1ed923, type: 3}
+  colorOptions: []
+  colorNames: []
+  colorPriceFactors: []
+  colorIcons: []

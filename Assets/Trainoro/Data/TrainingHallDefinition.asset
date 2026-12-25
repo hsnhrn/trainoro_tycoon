@@ -208,6 +208,7 @@ MonoBehaviour:
       shell: 1
       requiredRole: 0
       capacityRole: 0
+      crownOnly: 0
     - type: 9
       displayName: Room
       description: 'An empty room: add doors, windows, a floor and furniture, then
@@ -226,6 +227,7 @@ MonoBehaviour:
       shell: 1
       requiredRole: 0
       capacityRole: 0
+      crownOnly: 0
     - type: 1
       displayName: Reception
       description: 'The club''s entrance: needs a reception desk and a street door.
@@ -245,6 +247,7 @@ MonoBehaviour:
       shell: 0
       requiredRole: 4
       capacityRole: 5
+      crownOnly: 0
     - type: 2
       displayName: Changing room
       description: 'Needs lockers: members want one at busy times. Benches and coat
@@ -263,6 +266,7 @@ MonoBehaviour:
       shell: 0
       requiredRole: 1
       capacityRole: 1
+      crownOnly: 0
     - type: 4
       displayName: "Caf\xE9"
       description: "Needs a caf\xE9 counter; caf\xE9 tables give seats. Members and
@@ -282,6 +286,7 @@ MonoBehaviour:
       shell: 0
       requiredRole: 10
       capacityRole: 11
+      crownOnly: 0
     - type: 3
       displayName: Gym
       description: 'Needs gym machines (exercise bike, weight bench, mat, treadmill,
@@ -301,6 +306,7 @@ MonoBehaviour:
       shell: 0
       requiredRole: 12
       capacityRole: 12
+      crownOnly: 0
     - type: 5
       displayName: Physio room
       description: 'Needs a treatment bed. The squad recovers better: +1 league match
@@ -319,10 +325,11 @@ MonoBehaviour:
       shell: 0
       requiredRole: 13
       capacityRole: 13
+      crownOnly: 0
     - type: 6
       displayName: Office
-      description: 'Needs an office desk. Coaches have a base: they settle faster
-        and mind working away less.'
+      description: Needs an office desk. The coaches of this club plan their
+        sessions here and do more.
       minSide: 3
       minArea: 9
       maxCount: 0
@@ -337,6 +344,7 @@ MonoBehaviour:
       shell: 0
       requiredRole: 14
       capacityRole: 14
+      crownOnly: 0
     - type: 7
       displayName: Storage
       description: 'Needs a storage shelf. Kit is stored properly: equipment wears
@@ -355,6 +363,7 @@ MonoBehaviour:
       shell: 0
       requiredRole: 15
       capacityRole: 15
+      crownOnly: 0
     - type: 8
       displayName: Tournament hall
       description: Needs a competition table, at least 4 court barriers and a spectator
@@ -374,6 +383,7 @@ MonoBehaviour:
       shell: 0
       requiredRole: 31
       capacityRole: 26
+      crownOnly: 0
     - type: 10
       displayName: Shower room
       description: 'Needs shower stalls (they also count in a changing room). Members
@@ -392,6 +402,7 @@ MonoBehaviour:
       shell: 0
       requiredRole: 16
       capacityRole: 16
+      crownOnly: 0
     - type: 11
       displayName: Staff room
       description: "Needs a staff chair or a staff table. The hall staff take their
@@ -411,6 +422,7 @@ MonoBehaviour:
       shell: 0
       requiredRole: 32
       capacityRole: 32
+      crownOnly: 0
     refund: 0.5
     moveCost: 0.25
     changingPeakShare: 0.25
@@ -427,8 +439,7 @@ MonoBehaviour:
     gymMaxBonus: 0.1
     physioBonusPerBed: 1
     physioMaxBonus: 2
-    officeMoraleRecover: 1
-    officeAwayFactor: 0.5
+    officeCoachBonus: 0.1
     storageWearFactor: 0.9
     showerPeakShare: 0.15
     showerHappiness: 8
@@ -456,6 +467,7 @@ MonoBehaviour:
     venueHomeBonus: 3
     venueOfficialsBonus: 1
     trophyHappiness: 1
+    ledWallVisitorBoost: 0.05
     furniture:
     - {fileID: 11400000, guid: 93be01d7d13e99b51abc8a10656e72aa, type: 2}
     - {fileID: 11400000, guid: 52bcbd050c00c953785fe1a9e118d327, type: 2}
@@ -500,17 +512,42 @@ MonoBehaviour:
     - {fileID: 11400000, guid: 1a863e8b16941ee1bb7a14aa1e0f782c, type: 2}
     - {fileID: 11400000, guid: 284b10b7e0481e929881e5212b0168bd, type: 2}
     - {fileID: 11400000, guid: d6d44e10dd77d839998fc15e9269ba04, type: 2}
+    - {fileID: 11400000, guid: d9f9e86a1789d680db7fed84386ad74a, type: 2}
+    - {fileID: 11400000, guid: 6ba3e65513210c7af92be20018a11604, type: 2}
+    - {fileID: 11400000, guid: af71424e88a02901dadedc9fb8320d97, type: 2}
+    - {fileID: 11400000, guid: 652e696818afb3b00a7f388714c701b1, type: 2}
+    - {fileID: 11400000, guid: 38db42585d7815ab587795839a5c651a, type: 2}
+    - {fileID: 11400000, guid: 9741cd8471ec99ab189ba0624d9ae72d, type: 2}
+    - {fileID: 11400000, guid: 2eea83e2c90ccb92198d906400e86e0b, type: 2}
+    - {fileID: 11400000, guid: 37be86e0fd7d7d175b18d1ddca6958ff, type: 2}
+    - {fileID: 11400000, guid: 7f6aa1f79b1922e84bcfdc862a258def, type: 2}
+    - {fileID: 11400000, guid: 3323ab9f3136efc97ae9674c7ab41a2b, type: 2}
+    - {fileID: 11400000, guid: c6b78b63f76c637d79986c93cb2291fd, type: 2}
     floors:
     - name: Concrete
       pricePerM2: 0
+      crownOnly: 0
     - name: Tiles
       pricePerM2: 25
+      crownOnly: 0
     - name: Sports vinyl
       pricePerM2: 30
+      crownOnly: 0
     - name: Wood
       pricePerM2: 40
+      crownOnly: 0
     - name: Carpet
       pricePerM2: 20
+      crownOnly: 0
+    - name: Marble
+      pricePerM2: 150
+      crownOnly: 1
+    - name: Black and gold
+      pricePerM2: 260
+      crownOnly: 1
+    - name: LED court
+      pricePerM2: 450
+      crownOnly: 1
     wallColours: 8
     doorPrice: 300
     streetDoorPrice: 900

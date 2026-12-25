@@ -13,11 +13,19 @@ namespace Trainoro.Simulation
         public Ledger Ledger { get; }
         public Club Club { get; }
         /// <summary>Last 30 days of members, happiness and reputation (HAP-003).</summary>
-        public ClubHistory History { get; } = new ClubHistory();
+        /// <summary>The main club's days for the Trends charts; <see cref="HistoryOf"/> has every hall's.</summary>
+        public ClubHistory History => HistoryOf(MainFacility);
+        readonly Dictionary<string, ClubHistory> _histories = new Dictionary<string, ClubHistory>();
+        public ClubHistory HistoryOf(FacilityState hall)
+        {
+            string id = hall != null ? hall.Id : "";
+            if (!_histories.TryGetValue(id, out var h)) _histories[id] = h = new ClubHistory();
+            return h;
+        }
         public IReadOnlyList<FacilityState> Facilities => _facilities;
-        /// <summary>The hall the club trains in (first facility); drives reputation and training.</summary>
         /// <summary>ROOM-001 step 6 / MATCH-001: the hall whose tournament hall the club plays its home matches in (null = none).</summary>
         public FacilityState Venue { get; private set; }
+        /// <summary>The main club: the hall the squad trains in (always the first facility; REGION-001: the player picks it).</summary>
         public FacilityState MainFacility => _facilities.Count > 0 ? _facilities[0] : null;
 
         /// <summary>Raised after all facilities have processed a new day (argument: new day).</summary>
@@ -30,6 +38,10 @@ namespace Trainoro.Simulation
         public event Action HallsChanged;
         /// <summary>A rented hall closed at the end of its notice (hall name).</summary>
         public event Action<string> HallClosed;
+        /// <summary>REGION-001: the player left the last hall: the club is finished, its money is in the ledger.</summary>
+        public event Action GameEnded;
+        /// <summary>REGION-001: true after the last hall was sold or closed. Nothing runs any more and it must not be saved.</summary>
+        public bool GameOver { get; private set; }
 
         /// <summary>
         /// Creates a new, empty hall (LOC-001): id, size and locality. Set by the bootstrap from the site catalog (phase B:
@@ -39,6 +51,8 @@ namespace Trainoro.Simulation
         public RegionSettings Region => Club.Settings.region ?? (Club.Settings.region = new RegionSettings());
         /// <summary>SYS-004: the club's league, rivals and tournaments.</summary>
         public League League { get; }
+        /// <summary>REGION-001: players bought and sold between the clubs (part of the league: off without it).</summary>
+        public TransferMarket Transfers { get; }
         /// <summary>League matches, prizes and their reputation effect. Off by default (tests); the game turns it on.</summary>
         public bool LeagueEnabled
         {
@@ -48,12 +62,17 @@ namespace Trainoro.Simulation
                 _leagueEnabled = value;
                 Club.CompetitionPoints = value ? (Func<float>)League.ReputationPoints : null;
                 Club.LeagueRef = value ? League : null;
+                if (value) { League.EnsureClubs(); LinkTeams(); if (_started) RefreshEffects(); } // the TV show pays by division
             }
         }
         bool _leagueEnabled;
-        public IReadOnlyList<PropertyListing> Listings => _listings;
-        readonly List<PropertyListing> _listings = new List<PropertyListing>();
-        int _nextHallNumber = 2, _nextListingId = 1, _nextListingDay;
+        /// <summary>REGION-001: every club on the region map (the player's first hall included).</summary>
+        public IReadOnlyList<MapClub> MapClubs => _mapClubs;
+        readonly List<MapClub> _mapClubs = new List<MapClub>();
+        /// <summary>REGION-001: furnishes a computer club's empty hall; tests may replace or clear it.</summary>
+        public Action<FacilityState, MapClub> ClubFurnisher { get; set; }
+        int _nextHallNumber = 2;
+        int _starterValue; // resale value of the first hall's free starter kit
 
         readonly List<FacilityState> _facilities = new List<FacilityState>();
         readonly Dictionary<string, FacilityState> _byId = new Dictionary<string, FacilityState>();
@@ -77,7 +96,14 @@ namespace Trainoro.Simulation
             Club = new Club(clubSettings, seed);
             Club.BindHalls(_facilities);
             League = new League(Club.Settings.league ?? (Club.Settings.league = new LeagueSettings()), seed ^ 0x5EA5u);
+            Transfers = new TransferMarket(Club, League, Ledger, seed ^ 0x7A3Fu);
+            Club.PlayerReleased += Transfers.Released;
+            var defs = Region.clubs ?? Array.Empty<MapClubDefinition>();
+            foreach (var d in defs) _mapClubs.Add(new MapClub(d));
+            League.Definitions = defs;
+            ClubFurnisher = (hall, c) => ClubBlueprints.Furnish(hall, Blueprint(c), _equipmentLookup);
             Club.Changed += OnClubChanged;
+            Ledger.Finance.MainHall = () => MainFacility?.Id;
             Ledger.MoneyChanged += (_, __, ___) => CheckGoals();
         }
 
@@ -88,6 +114,12 @@ namespace Trainoro.Simulation
                 throw new InvalidOperationException($"Duplicate facility id '{facility.Id}'.");
             _byId.Add(facility.Id, facility);
             _facilities.Add(facility);
+            if (_facilities.Count == 1 && facility.LocalityId == "home")
+            {
+                _starterValue = facility.ResaleValue;
+                var home = HomeClub;
+                if (home != null) home.HallId = facility.Id;
+            }
             if (facility.RoomRules.catalogLookup == null) facility.RoomRules.catalogLookup = _equipmentLookup; // BUILD-010: hall items in rooms
             facility.Changed += CheckGoals;
             facility.SetEffects(Club.EffectsFor(facility.Members));
@@ -105,30 +137,41 @@ namespace Trainoro.Simulation
 
         public void AdvanceDay()
         {
+            if (GameOver) return;
             EnsureStarted();
             Day++;
             RefreshEffects();
+            long t = DayCost.Begin();
             foreach (var f in _facilities) f.AdvanceDay(Ledger, Day);
+            DayCost.End("halls", t); t = DayCost.Begin();
             Club.AdvanceDay(Day, Ledger, MainFacility); // wages, training, reputation, candidates
+            DayCost.End("club", t);
             CloseHallsAtNotice();
+            if (GameOver) return;
+            t = DayCost.Begin();
             if (LeagueEnabled)
             {
                 League.AdvanceDay(Day, Club, Ledger, MainFacility?.TrainingQuality ?? 1f); // SYS-004
+                Transfers.AdvanceDay(Day);
                 if (Day % 7 == 0) Club.Sponsors.MarketStep(Day, League, Club.Reputation); // DR-035: offers and moves follow results
             }
-            if (Day >= _nextListingDay) RefreshListings();
+            DayCost.End("league", t);
             RefreshEffects();
-            History.Record(Day, MainFacility, Club.Reputation);
+            foreach (var f in _facilities) HistoryOf(f).Record(Day, f, Club.Reputation);
             Ledger.Finance.CloseDay(Day);
             CheckGoals();
+            t = DayCost.Begin();
             DayAdvanced?.Invoke(Day);
+            DayCost.End("listeners", t);
         }
 
         // ---------------------------------------------------------------- Club actions (main hall rules)
 
         public int HallLevel => MainFacility?.Level ?? 1;
 
-        public bool TryHireCoach(int candidateId, out string reason) => Club.TryHire(candidateId, HallLevel, Day, Ledger, out reason);
+        public bool TryHireCoach(int candidateId, out string reason) => TryHireCoach(candidateId, MainFacility, out reason);
+        /// <summary>STAFF-006: hires a coach for one hall.</summary>
+        public bool TryHireCoach(int candidateId, FacilityState hall, out string reason) => Club.TryHire(candidateId, hall, Day, Ledger, out reason);
         public bool TryDismissCoach(int coachId, out string reason) => Club.TryDismiss(coachId, Ledger, out reason);
         /// <summary>SYS-002: hires a staff candidate into <paramref name="hall"/> / lets a staff member go.</summary>
         public bool TryHireStaff(int candidateId, FacilityState hall, out string reason)
@@ -150,14 +193,6 @@ namespace Trainoro.Simulation
         public bool TryTalkToPlayer(int playerId, out string reason) => Club.TryTalk(playerId, Day, out reason);
         public bool TrySignSponsor(int offerId, out string reason) => Club.TrySignSponsor(offerId, Day, Ledger, out reason);
         public void DeclineSponsor(int offerId) => Club.DeclineSponsor(offerId);
-        /// <summary>Lends a coach to another hall or sends them home (LOC-001 Q3: costs morale and, when lent out, the home hall's happiness).</summary>
-        public bool TryMoveCoach(int coachId, string toHallId, out string reason)
-        {
-            if (!Club.TryMoveCoach(coachId, toHallId, Day, out reason)) return false;
-            RefreshEffects();
-            return true;
-        }
-
         void OnClubChanged()
         {
             RefreshEffects();
@@ -166,16 +201,23 @@ namespace Trainoro.Simulation
 
         void RefreshEffects()
         {
+            long t = DayCost.Begin();
+            RefreshEffectsNow();
+            DayCost.End("effects", t);
+        }
+
+        void RefreshEffectsNow()
+        {
             foreach (var f in _facilities) Club.SyncMaintenance(f); // MAINT-007: market-hired maintenance staff
             foreach (var f in _facilities)
             {
-                var e = Club.EffectsFor(f, Day); // LOC-001: coaches working in this hall, minus a recent lend-out
+                var e = Club.EffectsFor(f, Day); // LOC-001: this hall's coaches
                 var l = Locality(f.LocalityId);
                 if (l != null) e.priceMultiplier *= Math.Max(0.1f, l.incomeLevel); // LOC-001: richer localities pay more
                 f.SetEffects(e);
             }
             // ROOM-006: club-wide effects of rooms in any hall (best physio, any office).
-            float physio = 0f, computers = 1f, physioGain = 0f; RoomSettings office = null;
+            float physio = 0f, physioGain = 0f; bool office = false;
             var staffRules = Club.StaffSettings;
             foreach (var f in _facilities)
             {
@@ -184,18 +226,26 @@ namespace Trainoro.Simulation
                 float boost = staffRules.RoomBoost(f); // STAFF-003 / STAFF-004
                 physio = Math.Max(physio, f.PhysioBonus * (1f + staffRules.PhysioMatchBonus(physioStars) * boost));
                 physioGain = Math.Max(physioGain, staffRules.PhysioGainBonus(physioStars) * boost);
-                if (f.Rooms == null || !f.HasWorkingRoom(RoomType.Office)) continue;
-                if (office == null) office = f.RoomRules;
-                computers = Math.Max(computers, f.OfficeComputerFactor); // ROOM-007: the best-equipped office
+                office |= f.Rooms != null && f.HasWorkingRoom(RoomType.Office);
             }
             Club.SetPhysioGain(physioGain);
-            Club.SetRoomEffects(physio, office != null, (office?.officeMoraleRecover ?? 0f) * computers, office?.officeAwayFactor ?? 1f);
+            Club.SetRoomEffects(physio, office);
             // ROOM-001 step 6: the club plays at home in its best tournament hall (most seats).
             FacilityState venue = null;
             foreach (var f in _facilities)
-                if (f.HasTournamentHall && (venue == null || f.VenueSeats > venue.VenueSeats)) venue = f;
+                if (f.HasTournamentHall && (venue == null || (f.IsCrown && !venue.IsCrown) || (f.IsCrown == venue.IsCrown && f.VenueSeats > venue.VenueSeats))) venue = f;
             Club.SetVenue(venue != null, venue?.VenueSeats ?? 0, venue?.VenueHomeBonus ?? 0f);
             Venue = venue;
+            // REGION-001: what only Crown Bay's owner has. Recomputed all the time, so it ends the moment the hall is sold.
+            FacilityState academy = null; float tv = 0f;
+            foreach (var f in _facilities)
+            {
+                f.ShowDivision = LeagueEnabled ? League.Division : 0;
+                if (!f.IsCrown) continue;
+                if (f.HasAcademy) academy = f;
+                if (f.HasStudio) tv = Math.Max(tv, f.RoomRules.tvSponsorBonus);
+            }
+            Club.SetCrown(academy?.RoomRules, academy != null && academy == MainFacility, 1f + tv, venue != null && venue.IsCrown);
             RefreshMarkets();
         }
 
@@ -213,8 +263,16 @@ namespace Trainoro.Simulation
             foreach (var f in _facilities) if (f.LocalityId == localityId) yield return f;
         }
 
+        /// <summary>REGION-001: rival clubs left in a town: every club there beyond our first is one less.</summary>
+        public int RivalsIn(string localityId)
+        {
+            int ours = 0;
+            foreach (var _ in HallsIn(localityId)) ours++;
+            return Math.Max(0, (Locality(localityId)?.rivals ?? 0) - Math.Max(0, ours - 1));
+        }
+
         /// <summary>People in a locality who would join the club, at today's reputation.</summary>
-        public int LocalityPotential(string localityId) => LocalityDemand.Potential(Locality(localityId), Club.Reputation, Region);
+        public int LocalityPotential(string localityId) => LocalityDemand.Potential(Locality(localityId), Club.Reputation, Region, RivalsIn(localityId));
 
         /// <summary>Members the club has in a locality (all its halls there).</summary>
         public int LocalityMembers(string localityId)
@@ -236,137 +294,126 @@ namespace Trainoro.Simulation
             }
         }
 
-        /// <summary>
-        /// New prices for every hall on the market (each listing period). DR-047: each site (locality + size) is one
-        /// unique hall: it is listed once, and only while the club doesn't own or rent a hall there.
-        /// </summary>
-        public void RefreshListings()
+        // ---------------------------------------------------------------- The region's clubs (REGION-001)
+
+        public MapClub HomeClub => _mapClubs.Find(c => c.Definition.home);
+        public MapClub MapClubById(string id) => _mapClubs.Find(c => c.Id == id);
+        /// <summary>The map club one of our halls belongs to (null: a spare hall from an older save).</summary>
+        public MapClub MapClubOf(FacilityState hall) => hall == null ? null : _mapClubs.Find(c => c.HallId == hall.Id);
+        public FacilityState HallOf(MapClub c) => c != null && c.Ours && _byId.TryGetValue(c.HallId, out var f) ? f : null;
+
+        /// <summary>What a computer club has (the hall itself is only built for a visit or a sale).</summary>
+        public ClubBlueprint Blueprint(MapClub c) => ClubBlueprints.For(c.Definition, ClubBlueprints.Rank(c.Definition, League.Definitions));
+
+        void LinkTeams()
         {
-            var r = Region;
-            _listings.Clear();
-            _nextListingDay = Day + Math.Max(1, r.listingDays);
-            if (r.localities == null) return;
-            foreach (var l in r.localities)
+            foreach (var c in _mapClubs)
             {
-                if (l == null || l.home) continue;
-                foreach (var size in SitesOf(l)) if (!HasHallAt(l.id, size)) AddListing(l, size);
-            }
-            HallsChanged?.Invoke();
-        }
-
-        static HallSize[] SitesOf(LocalityDefinition l) => l.sizes != null && l.sizes.Length > 0 ? l.sizes : new[] { HallSize.Medium };
-
-        /// <summary>True if the club owns or rents a hall on this site (locality + size).</summary>
-        public bool HasHallAt(string localityId, HallSize size)
-        {
-            foreach (var f in _facilities) if (f.LocalityId == localityId && f.Size == size) return true;
-            return false;
-        }
-
-        /// <summary>The site's fixed name (DR-047); a generated street name if the region data has none.</summary>
-        string SiteName(LocalityDefinition l, HallSize size) => l.HallName(size) ?? HallNames.Next(Club.Rng);
-
-        void AddListing(LocalityDefinition l, HallSize size)
-        {
-            var r = Region;
-            float sizePrice = Math.Max(0.1f, r.Size(size).priceFactor);
-            int price = (int)Math.Round(r.mediumHallPrice * sizePrice * Math.Max(0.1f, l.priceLevel) * Club.Rng.Range(0.9f, 1.1f) / 500f) * 500;
-            _listings.Add(new PropertyListing
-            {
-                Id = _nextListingId++, LocalityId = l.id, Name = SiteName(l, size), Price = price, Size = size,
-                RentPerDay = LocalityDemand.RentPerDay(price, r), ExpiresDay = _nextListingDay,
-            });
-        }
-
-        /// <summary>A site the club just left goes back on the market at once (DR-047).</summary>
-        void RelistSite(string localityId, HallSize size)
-        {
-            var l = Locality(localityId);
-            if (l == null || l.home || HasHallAt(localityId, size) || Array.IndexOf(SitesOf(l), size) < 0) return;
-            if (_listings.Exists(x => x.LocalityId == localityId && x.Size == size)) return;
-            AddListing(l, size);
-        }
-
-        /// <summary>
-        /// Keeps the market to unique, unowned sites with their fixed names (older saves listed random names, two per
-        /// locality, and lost the listing size).
-        /// </summary>
-        void TidyListings()
-        {
-            var seen = new HashSet<string>();
-            _listings.RemoveAll(x =>
-            {
-                var l = Locality(x.LocalityId);
-                if (l == null || l.home || Array.IndexOf(SitesOf(l), x.Size) < 0 || HasHallAt(x.LocalityId, x.Size)) return true;
-                if (!seen.Add(x.LocalityId + "/" + x.Size)) return true;
-                var name = l.HallName(x.Size);
-                if (name != null) x.Name = name;
-                return false;
-            });
-            // Sites the old market never listed (lost sizes) come back now rather than at the next period.
-            if (_listings.Count == 0 || Region.localities == null) return;
-            foreach (var l in Region.localities)
-            {
-                if (l == null || l.home) continue;
-                foreach (var size in SitesOf(l))
-                    if (!HasHallAt(l.id, size) && !_listings.Exists(x => x.LocalityId == l.id && x.Size == size)) AddListing(l, size);
+                c.Team = c.Definition.home ? null : League.TeamOf(c.Id);
+                if (c.Team != null) { c.Team.OwnedByUs = c.Ours; c.Team.HallId = c.HallId; }
             }
         }
 
-        public bool CanTakeHall(PropertyListing listing, bool rent, out string reason)
+        /// <summary>
+        /// A computer club's hall with everything in it, not (yet) the player's: for a visit, or the one being bought.
+        /// </summary>
+        public FacilityState BuildClubHall(MapClub c, string hallId)
         {
-            if (listing == null || !_listings.Contains(listing)) { reason = "No longer available"; return false; }
+            if (HallFactory == null || c == null) return null;
+            var d = c.Definition;
+            var hall = HallFactory(hallId, d.size, d.localityId);
+            if (hall == null) return null;
+            if (hall.RoomRules.catalogLookup == null) hall.RoomRules.catalogLookup = _equipmentLookup;
+            hall.LocalityId = d.localityId;
+            hall.SetSize(d.size, Region.Size(d.size).upkeepFactor);
+            if (c.Sold != null) hall.Restore(c.Sold, _equipmentLookup, new List<string>()); // as the player left it
+            else ClubFurnisher?.Invoke(hall, c);
+            hall.LocalityId = d.localityId;
+            hall.HallName = c.Name;
+            hall.Tenure = HallTenure.Owned;
+            hall.RentPerDay = 0;
+            hall.NoticeEndDay = -1;
+            hall.Value = Math.Max(0, c.Price - hall.ResaleValue); // building value: selling always brings less than the price
+            hall.BoughtLevel = hall.Level;
+            return hall;
+        }
+
+        /// <summary>REGION-001: who is seen in a visited club: its staff, coaches, league players and kits.</summary>
+        public ClubPeople PeopleOf(MapClub c, FacilityState hall)
+        {
+            var p = new ClubPeople();
+            if (c == null || hall == null) return p;
+            int id = 900000;
+            if (c.Sold == null) Club.People(hall, Blueprint(c), () => id++, Day, p.Staff, p.Coaches);
+            if (c.Team != null) foreach (var x in League.Best(c.Team, Math.Min(6, c.Team.Players.Count))) p.Players.Add(x.Name);
+            int main = c.Definition.colour * 2 + 1, second = main == 7 ? 9 : 7; // white, or navy on white
+            p.Kits.Set(KitRole.Squad, new KitDesign(main, second, 1 + c.Definition.colour % KitDesign.Designs, 1 + c.Definition.colour % (KitDesign.Patterns - 1)));
+            p.Kits.Set(KitRole.Coach, new KitDesign(9, main));
+            return p;
+        }
+
+        /// <summary>Whether the scene has the club's building (null: not asked).</summary>
+        public Func<MapClubDefinition, bool> HasBuilding { get; set; }
+
+        public bool CanBuyClub(MapClub c, out string reason)
+        {
+            if (c == null) { reason = "Unknown club"; return false; }
+            if (c.Ours) { reason = "Your club"; return false; }
             if (HallFactory == null) { reason = "Not available in this scene"; return false; }
-            var l = Locality(listing.LocalityId);
-            if (l == null) { reason = "Unknown locality"; return false; }
-            if (Club.Reputation < l.minReputation) { reason = $"Needs reputation {l.minReputation}"; return false; }
-            int cost = rent ? listing.RentPerDay * Math.Max(0, Region.rentDepositDays) : listing.Price;
-            if (!Ledger.CanAfford(cost)) { reason = $"Need ${cost - Ledger.Money:N0} more"; return false; }
+            if (HasBuilding != null && !HasBuilding(c.Definition)) { reason = "Not for sale yet"; return false; }
+            if (GameOver) { reason = "The game is over"; return false; }
+            if (!Ledger.CanAfford(c.Price)) { reason = $"Need ${c.Price - Ledger.Money:N0} more"; return false; }
             reason = null;
             return true;
         }
 
-        /// <summary>Buys (or rents) a listed hall: pays the price (or the deposit) and adds an empty, working hall.</summary>
-        public bool TryTakeHall(int listingId, bool rent, out FacilityState hall, out string reason)
+        /// <summary>Buys a whole club: building, rooms, tables, members, staff, coaches and its league team.</summary>
+        public bool TryBuyClub(string clubId, out FacilityState hall, out string reason)
         {
             hall = null;
-            var listing = _listings.Find(x => x.Id == listingId);
-            if (!CanTakeHall(listing, rent, out reason)) return false;
-            int cost = rent ? listing.RentPerDay * Math.Max(0, Region.rentDepositDays) : listing.Price;
-            if (!Ledger.TrySpend(cost, rent ? $"Rent deposit {listing.Name}" : $"Bought {listing.Name}", FinanceCategory.Property))
-            { reason = "Not enough money"; return false; }
+            var c = MapClubById(clubId);
+            if (!CanBuyClub(c, out reason)) return false;
             string id;
             do id = $"hall_{_nextHallNumber++}"; while (_byId.ContainsKey(id));
-            hall = HallFactory(id, listing.Size, listing.LocalityId);
-            hall.LocalityId = listing.LocalityId;
-            hall.SetSize(listing.Size, Region.Size(listing.Size).upkeepFactor);
-            hall.HallName = listing.Name;
-            hall.Tenure = rent ? HallTenure.Rented : HallTenure.Owned;
-            hall.RentPerDay = rent ? listing.RentPerDay : 0;
-            hall.Value = rent ? 0 : listing.Price;
-            hall.NoticeEndDay = -1;
-            _listings.Remove(listing);
+            var built = BuildClubHall(c, id);
+            if (built == null) { reason = "Not available in this scene"; return false; }
+            if (!Ledger.TrySpend(c.Price, $"Bought {c.Name}", FinanceCategory.Property, id)) { reason = "Not enough money"; return false; }
+            hall = built;
+            c.HallId = id;
+            c.Sold = null;
+            if (c.Team != null) { c.Team.OwnedByUs = true; c.Team.HallId = id; Transfers.Forget(c.Team); }
             AddFacility(hall);
+            if (ClubFurnisher != null) Club.JoinStaff(hall, Blueprint(c), c.Definition.home, Day);
             RefreshEffects();
             HallsChanged?.Invoke();
             CheckGoals();
             return true;
         }
 
-        /// <summary>What selling an owned hall brings: its share of the price plus every item's sell value.</summary>
+        /// <summary>What selling an owned hall brings: its share of the building value and paid upgrades, plus everything in it.</summary>
         public int SaleValue(FacilityState hall)
         {
-            if (hall == null || hall == MainFacility || hall.Tenure != HallTenure.Owned) return 0;
-            int v = (int)Math.Round(hall.Value * Region.sellValueShare);
-            foreach (var i in hall.Layout.Items) v += i.Definition.SellValueFor(i.ColorIndex);
-            return v;
+            if (hall == null || hall.Tenure != HallTenure.Owned) return 0;
+            var r = Region;
+            float share = Math.Max(0f, Math.Min(0.95f, r.sellValueShare));
+            int v = (int)Math.Round((hall.Value + hall.UpgradesPaid) * (double)share) + hall.ResaleValue;
+            // The first hall was free: its starter kit and starting members bring nothing (restarting can't be farmed).
+            if (hall.LocalityId == "home" && hall.Value == 0)
+                v += Math.Max(0, hall.Members - r.homeStartMembers) * Math.Max(0, r.homeMemberValue) - _starterValue;
+            return Math.Max(0, v);
         }
 
-        /// <summary>Sells an owned hall now, or gives notice on a rented one (it closes after the notice days).</summary>
+        /// <summary>True when leaving this hall ends the game (it is the club's last one).</summary>
+        public bool IsLastHall(FacilityState hall) => _facilities.Count == 1 && MainFacility == hall;
+
+        /// <summary>
+        /// Sells an owned hall now (its map club goes back to the computer as it stands), or gives notice on a rented one.
+        /// Leaving the last hall ends the game: the money stays in the ledger and <see cref="GameEnded"/> is raised.
+        /// </summary>
         public bool TryLeaveHall(string hallId, out string reason)
         {
+            if (GameOver) { reason = "The game is over"; return false; }
             if (!_byId.TryGetValue(hallId, out var hall)) { reason = "Unknown hall"; return false; }
-            if (hall == MainFacility) { reason = "The club's first hall can't be sold"; return false; }
             if (hall.Tenure == HallTenure.Rented)
             {
                 if (hall.NoticeEndDay >= 0) { reason = $"Notice already given (closes on day {hall.NoticeEndDay})"; return false; }
@@ -376,16 +423,51 @@ namespace Trainoro.Simulation
                 return true;
             }
             int value = SaleValue(hall);
-            Ledger.Add(value, $"Sold {hall.DisplayName}", FinanceCategory.Sales);
-            RemoveHall(hall);
-            RelistSite(hall.LocalityId, hall.Size);
+            // Booked on the club that stays (the next main club when the main one is sold): the sold hall's own books close.
+            Ledger.Add(value, $"Sold {hall.DisplayName}", FinanceCategory.Sales, hall == MainFacility && _facilities.Count > 1 ? _facilities[1].Id : null);
+            reason = null;
+            HandOver(hall, value);
+            return true;
+        }
+
+        /// <summary>The hall leaves the club; its map club is run by the computer again.</summary>
+        void HandOver(FacilityState hall, int paid)
+        {
+            var c = MapClubOf(hall);
+            if (c != null)
+            {
+                if (hall.Tenure == HallTenure.Owned)
+                {
+                    c.Sold = hall.ToSaveData();
+                    c.AskPrice = Math.Max(c.Definition.price, (int)Math.Ceiling(paid * Math.Max(1.05f, Region.resaleMarkup) / 500.0) * 500);
+                    if (c.Definition.home) c.SetName(hall.HallName ?? $"{Club.Name} (old hall)");
+                }
+                c.HallId = null;
+                if (c.Team != null) { c.Team.OwnedByUs = false; c.Team.HallId = null; }
+            }
+            if (_facilities.Count > 1) { RemoveHall(hall); return; }
+            GameOver = true; // the hall stays drawn behind the GAME OVER screen
+            GameEnded?.Invoke();
+        }
+
+        /// <summary>REGION-001: the squad moves to another of the club's halls; club coaches stay where they work.</summary>
+        public bool TrySetMainHall(string hallId, out string reason)
+        {
+            if (!_byId.TryGetValue(hallId, out var hall)) { reason = "Unknown hall"; return false; }
+            if (hall == MainFacility) { reason = "Already the main club"; return false; }
+            Club.MainHallMoves(MainFacility.Id, hallId);
+            _facilities.Remove(hall);
+            _facilities.Insert(0, hall);
+            Club.MainHallMoved();
+            RefreshEffects();
+            HallsChanged?.Invoke();
             reason = null;
             return true;
         }
 
         void CloseHallsAtNotice()
         {
-            for (int i = _facilities.Count - 1; i >= 1; i--)
+            for (int i = _facilities.Count - 1; i >= 0; i--)
             {
                 var h = _facilities[i];
                 if (h.Tenure != HallTenure.Rented || h.NoticeEndDay < 0 || Day < h.NoticeEndDay) continue;
@@ -393,8 +475,8 @@ namespace Trainoro.Simulation
                 foreach (var item in h.Layout.Items) refund += item.Definition.SellValueFor(item.ColorIndex);
                 if (refund > 0) Ledger.Add(refund, $"Sold the equipment of {h.DisplayName}", FinanceCategory.Sales);
                 string name = h.DisplayName;
-                RemoveHall(h);
-                RelistSite(h.LocalityId, h.Size);
+                HandOver(h, 0);
+                if (GameOver) return;
                 HallClosed?.Invoke(name);
             }
         }
@@ -404,9 +486,23 @@ namespace Trainoro.Simulation
             _facilities.Remove(hall);
             _byId.Remove(hall.Id);
             hall.Changed -= CheckGoals;
-            Club.HallRemoved(hall.Id, MainFacility?.Id);
+            Club.HallRemoved(hall.Id);
+            Ledger.Finance.ForgetHall(hall.Id);
+            _histories.Remove(hall.Id);
             RefreshEffects();
             HallsChanged?.Invoke();
+        }
+
+        /// <summary>The finished club's record and money (GAME OVER screen, the next club's start).</summary>
+        public CarryData Record()
+        {
+            int members = 0;
+            foreach (var f in _facilities) members += f.Members;
+            return new CarryData
+            {
+                clubName = Club.Name, money = Ledger.Money, day = Day, seasons = League.Season, bestDivision = Math.Max(League.BestDivision, League.Division),
+                wins = League.TotalWins, reputation = Club.Reputation, members = members,
+            };
         }
 
         // ---------------------------------------------------------------- Goals
@@ -415,6 +511,13 @@ namespace Trainoro.Simulation
 
         /// <summary>Completes goals in order while their target is met, paying each reward.</summary>
         public void CheckGoals()
+        {
+            long t = DayCost.Begin();
+            CheckGoalsNow();
+            DayCost.End("goals", t);
+        }
+
+        void CheckGoalsNow()
         {
             if (!GoalsEnabled || _checkingGoals || MainFacility == null) return;
             _checkingGoals = true;
@@ -444,16 +547,18 @@ namespace Trainoro.Simulation
                 hasClub = true,
                 club = Club.ToSaveData(),
                 nextHallNumber = _nextHallNumber,
-                nextListingId = _nextListingId,
-                nextListingDay = _nextListingDay,
+                homeSold = HomeClub != null && !HomeClub.Ours,
                 league = League.ToSaveData(),
+                transfers = Transfers.ToSaveData(),
                 finance = Ledger.Finance.ToSaveData(),
                 history = History.ToSaveData(),
             };
             foreach (var f in _facilities) data.facilities.Add(f.ToSaveData());
-            foreach (var l in _listings)
-                data.listings.Add(new ListingSaveData { id = l.Id, localityId = l.LocalityId, name = l.Name, price = l.Price, rentPerDay = l.RentPerDay, expiresDay = l.ExpiresDay,
-                                                       size = l.Size == HallSize.Medium ? null : l.Size.ToString() });
+            foreach (var f in _facilities)
+                data.hallRecords.Add(new HallRecordSaveData { hallId = f.Id, finance = Ledger.Finance.OfHall(f.Id).ToSaveData(), history = HistoryOf(f).ToSaveData() });
+            foreach (var c in _mapClubs)
+                if (c.Ours || c.Sold != null || c.AskPrice > 0)
+                    data.mapClubs.Add(new MapClubSaveData { id = c.Id, hallId = c.HallId, name = c.OwnName, askPrice = c.AskPrice, hasSold = c.Sold != null, sold = c.Sold ?? new FacilitySaveData() });
             return data;
         }
 
@@ -486,6 +591,7 @@ namespace Trainoro.Simulation
             Day = Math.Max(1, data.day);
             Ledger.Restore(data.money);
 
+            GameOver = false;
             if (data.facilities != null)
             {
                 foreach (var fd in data.facilities)
@@ -494,7 +600,7 @@ namespace Trainoro.Simulation
                     if (_byId.TryGetValue(fd.id, out var facility)) facility.Restore(fd, _equipmentLookup, warnings);
                     else if (HallFactory != null && !string.IsNullOrEmpty(fd.localityId))
                     {
-                        // LOC-001: a hall the club bought or rented in another locality.
+                        // LOC-001: another hall of the club.
                         var size = FacilityState.ParseSize(fd.size);
                         var hall = HallFactory(fd.id, size, fd.localityId);
                         hall.SetSize(size, Region.Size(size).upkeepFactor);
@@ -510,20 +616,70 @@ namespace Trainoro.Simulation
             else Club.StartNew(Day, MainFacility);
             foreach (var f in _facilities) Club.MigrateMaintenance(f, Day); // MAINT-007: older saves' worker counts
             Ledger.Finance.Restore(data.finance);
-            History.Restore(data.history);
-            _listings.Clear();
-            if (data.listings != null)
-                foreach (var l in data.listings)
-                    if (l != null && Locality(l.localityId) != null)
-                        _listings.Add(new PropertyListing { Id = l.id, LocalityId = l.localityId, Name = l.name, Price = l.price, RentPerDay = l.rentPerDay, ExpiresDay = l.expiresDay,
-                                                          Size = FacilityState.ParseSize(l.size) });
             _nextHallNumber = Math.Max(2, data.nextHallNumber);
-            _nextListingId = Math.Max(1, data.nextListingId);
-            foreach (var l in _listings) _nextListingId = Math.Max(_nextListingId, l.Id + 1);
-            _nextListingDay = data.nextListingDay; // 0 (pre-v9): new listings on the next day
-            TidyListings();
-            League.Restore(data.league);             // pre-v10: not started → the Local division starts tomorrow
+            RestoreMapClubs(data);
+            RestoreHallRecords(data);
+            Club.MainHallMoved(); // KI-144: only now the main club is known: its performance coaches train the squad
+            League.Restore(data.league, id => MapClubById(id)?.Ours ?? false); // pre-v10: not started → starts tomorrow
+            if (LeagueEnabled) League.EnsureClubs();
+            Transfers.Restore(data.transfers, Day);
+            LinkTeams();
             RefreshEffects();
+        }
+
+        /// <summary>FIN-001: each hall's own money and trend days. Older saves only have the main hall's trends; the rest starts now.</summary>
+        void RestoreHallRecords(SaveData data)
+        {
+            _histories.Clear();
+            Ledger.Finance.ForgetHalls();
+            History.Restore(data.history);
+            if (data.hallRecords == null) return;
+            foreach (var r in data.hallRecords)
+            {
+                if (r == null || r.hallId == null || !_byId.TryGetValue(r.hallId, out var f)) continue;
+                Ledger.Finance.OfHall(f.Id).Restore(r.finance);
+                HistoryOf(f).Restore(r.history);
+            }
+        }
+
+        /// <summary>REGION-001: which map clubs are ours or were sold, and the club's hall order (the main club first).</summary>
+        void RestoreMapClubs(SaveData data)
+        {
+            foreach (var c in _mapClubs) { c.HallId = null; c.Sold = null; c.AskPrice = 0; c.SetName(null); }
+            if (data.mapClubs != null)
+                foreach (var m in data.mapClubs)
+                {
+                    var c = m == null ? null : MapClubById(m.id);
+                    if (c == null) continue;
+                    c.HallId = !string.IsNullOrEmpty(m.hallId) && _byId.ContainsKey(m.hallId) ? m.hallId : null;
+                    c.AskPrice = Math.Max(0, m.askPrice);
+                    c.SetName(m.name);
+                    if (m.hasSold && m.sold != null) c.Sold = m.sold;
+                }
+            // The scene always creates the first hall: a club that sold it loses it here.
+            var home = _facilities.Find(f => f.LocalityId == "home" && (data.facilities == null || !data.facilities.Exists(d => d != null && d.id == f.Id)));
+            if (data.homeSold && home != null && _facilities.Count > 1)
+            {
+                _facilities.Remove(home);
+                _byId.Remove(home.Id);
+                home.Changed -= CheckGoals;
+            }
+            // Older saves: a hall at a map club's site is that club.
+            foreach (var f in _facilities)
+            {
+                if (MapClubOf(f) != null) continue;
+                var c = _mapClubs.Find(x => !x.Ours && x.Definition.localityId == f.LocalityId && x.Definition.size == f.Size);
+                if (c != null && (!c.Definition.home || !data.homeSold)) c.HallId = f.Id;
+            }
+            if (data.facilities == null) return;
+            var order = new List<string>();
+            foreach (var d in data.facilities) if (d != null) order.Add(d.id);
+            int At(FacilityState f) { int i = order.IndexOf(f.Id); return i < 0 ? int.MaxValue : i; }
+            var sorted = new List<FacilityState>(_facilities);
+            for (int i = 1; i < sorted.Count; i++) // insertion sort: stable
+                for (int j = i; j > 0 && At(sorted[j]) < At(sorted[j - 1]); j--) (sorted[j], sorted[j - 1]) = (sorted[j - 1], sorted[j]);
+            _facilities.Clear();
+            _facilities.AddRange(sorted);
         }
     }
 }

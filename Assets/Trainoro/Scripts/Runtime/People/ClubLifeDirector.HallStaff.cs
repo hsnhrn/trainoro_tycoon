@@ -116,7 +116,7 @@ namespace Trainoro
             _nextStaffPlan = Time.unscaledTime + 0.5f;
             var f = _hall != null ? _hall.State : null;
             if (f == null || _sim == null) return;
-            var staff = _sim.Club.Staff.All;
+            var staff = StaffHere;
 
             // Dismissed, moved or another hall: the figure goes.
             for (int i = _hallStaffShown.Count - 1; i >= 0; i--)
@@ -345,7 +345,7 @@ namespace Trainoro
             h.spot = null;
             if (h.bucket != null) Destroy(h.bucket);
             if (h.person == null) return;
-            h.person.CancelErrand();
+            h.person.DropErrand();
             h.person.Despawn();
             Destroy(h.person.gameObject);
         }

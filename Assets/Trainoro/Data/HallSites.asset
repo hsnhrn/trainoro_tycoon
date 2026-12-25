@@ -553,3 +553,57 @@ MonoBehaviour:
         starterDepth: 0
       origin: {x: -15, y: 9.35}
       hallShift: -1
+  - localityId: crownbay
+    size: 3
+    sceneName: Site_crownbay_Grand
+    gridSize: {x: 70, y: 42}
+    blockedAreas: []
+    hasRoomPlot: 1
+    roomPlot:
+      width: 18
+      depth: 22
+      side: 0
+      hallY0: 0
+      hallY1: 22
+      doorY0: 10
+      doorY1: 12
+      streetSide: 0
+      starterDepth: 7
+    roomPlotHallShift: -1
+    sidePlots:
+    - plot:
+        width: 14
+        depth: 22
+        side: 3
+        hallY0: 0
+        hallY1: 22
+        doorY0: 0
+        doorY1: 1
+        streetSide: 3
+        starterDepth: 0
+      origin: {x: 18.35, y: -11}
+      hallShift: -1
+    - plot:
+        width: 36
+        depth: 9
+        side: 1
+        hallY0: 0
+        hallY1: 36
+        doorY0: 0
+        doorY1: 1
+        streetSide: 1
+        starterDepth: 0
+      origin: {x: -18, y: -20.35}
+      hallShift: -1
+    - plot:
+        width: 36
+        depth: 9
+        side: 2
+        hallY0: 0
+        hallY1: 36
+        doorY0: 0
+        doorY1: 1
+        streetSide: 2
+        starterDepth: 0
+      origin: {x: -18, y: 11.35}
+      hallShift: -1

@@ -153,7 +153,10 @@ namespace Trainoro.Simulation
             return Mathf.Max(1, Mathf.RoundToInt(title * Settings.categoryPayShare[Mathf.Clamp((int)c, 0, Settings.categoryPayShare.Length - 1)]));
         }
 
-        public int DailyIncome { get { int sum = 0; foreach (var s in _active) sum += s.Pay; return sum; } }
+        public int DailyIncome { get { int sum = 0; foreach (var s in _active) sum += PaidBy(s); return sum; } }
+        /// <summary>REGION-001: a TV studio makes every sponsor pay more.</summary>
+        public float PayFactor { get; internal set; } = 1f;
+        public int PaidBy(Sponsor s) => Mathf.RoundToInt(s.Pay * Mathf.Max(0f, PayFactor));
         public SponsorCompany Company(int id) => _companies.Find(c => c.Id == id);
         public IEnumerable<SponsorCompany> SponsorsOf(int clubId) { foreach (var c in _companies) if (c.ClubId == clubId) yield return c; }
 
@@ -210,7 +213,7 @@ namespace Trainoro.Simulation
             rivals.Sort((a, b) => league.RivalStrength(b).CompareTo(league.RivalStrength(a)));
             foreach (var c in _companies)
             {
-                if (c.ClubId > 0 && league.Rival(c.ClubId) == null) c.ClubId = -1; // its club left the division
+                if (c.ClubId > 0 && !league.InOurDivision(c.ClubId)) c.ClubId = -1; // its club left the division
                 if (c.ClubId != -1 || c.MaxDivision < league.Division) continue;
                 foreach (var r in rivals)
                     if (HasSlot(r.Id, c.Category) && _rng.NextFloat() < 0.7f) { c.ClubId = r.Id; break; }
@@ -390,7 +393,7 @@ namespace Trainoro.Simulation
             for (int i = _active.Count - 1; i >= 0; i--)
             {
                 var s = _active[i];
-                ledger.Add(s.Pay, $"Sponsor {s.Name}", FinanceCategory.Sponsors);
+                ledger.Add(PaidBy(s), $"Sponsor {s.Name}", FinanceCategory.Sponsors);
 
                 if (!s.TargetDone && s.TargetKind != SponsorTargetKind.None && club.Value(s.TargetKind) >= s.TargetValue)
                 {

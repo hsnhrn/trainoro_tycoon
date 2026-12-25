@@ -24,6 +24,8 @@ namespace Trainoro
         public BuildModeController build;
         [Tooltip("Club window (staff, squad, finance, reputation). Set by GameBootstrap.")]
         public ClubUI club;
+        /// <summary>REGION-001: the region map behind the REGION button (set by GameBootstrap).</summary>
+        [NonSerialized] public RegionMapUI region;
         [Tooltip("Graphics tier switcher. Set by GameBootstrap.")]
         public GraphicsQuality quality;
         [Tooltip("People in the hall: a click on a person opens their card instead of the hall panel. Set by GameBootstrap.")]
@@ -126,7 +128,7 @@ namespace Trainoro
 
             _sim.Ledger.MoneyChanged += OnMoneyChanged;
             _sim.Restored += Refresh;
-            _sim.Club.Changed += Refresh;
+            _sim.Club.Changed += MarkStale;
             _clock.SpeedChanged += RefreshSpeedButtons;
             if (build != null) build.StateChanged += OnBuildStateChanged;
             _sim.HallsChanged += OnHallsChanged;
@@ -145,7 +147,7 @@ namespace Trainoro
             {
                 _sim.Ledger.MoneyChanged -= OnMoneyChanged;
                 _sim.Restored -= Refresh;
-                _sim.Club.Changed -= Refresh;
+                _sim.Club.Changed -= MarkStale;
             }
             if (_clock != null) _clock.SpeedChanged -= RefreshSpeedButtons;
             if (build != null) build.StateChanged -= OnBuildStateChanged;
@@ -180,6 +182,18 @@ namespace Trainoro
             RefreshWalkHud();
         }
 
+        /// <summary>KI-142: a day change reports about 30 changes (each booking, hall and staff step). Drawing the texts for
+        /// every one cost 100 ms on the phone, so changes only mark them and they are drawn once: this frame, or the
+        /// next one after a day change.</summary>
+        void MarkStale() => _stale = true;
+        bool _stale;
+
+        void LateUpdate()
+        {
+            if (!_stale || Time.frameCount == GameBootstrap.DayFrame) return;
+            Refresh();
+        }
+
         void HandleInput()
         {
             var kb = Keyboard.current;
@@ -195,6 +209,7 @@ namespace Trainoro
             if (build != null && build.IsActive) return;
             if (RoomsUI.AnyOpen) return;
             if (club != null && club.IsOpen) return;
+            if (region != null && region.IsOpen) return;
             if (_settings != null && _settings.activeSelf) return;
 
             var mouse = Mouse.current;
@@ -209,9 +224,9 @@ namespace Trainoro
 
         void Watch(FacilityState f)
         {
-            if (_watched != null) { _watched.Changed -= Refresh; _watched.LevelCompleted -= OnLevelCompleted; }
+            if (_watched != null) { _watched.Changed -= MarkStale; _watched.LevelCompleted -= OnLevelCompleted; }
             _watched = f;
-            if (_watched != null) { _watched.Changed += Refresh; _watched.LevelCompleted += OnLevelCompleted; }
+            if (_watched != null) { _watched.Changed += MarkStale; _watched.LevelCompleted += OnLevelCompleted; }
         }
 
         // ------------------------------------------------------------------ Halls (LOC-001)
@@ -222,7 +237,7 @@ namespace Trainoro
             hall = view;
             Watch(F);
             Refresh();
-            Toast($"Now showing {f.DisplayName}");
+            if (!GameBootstrap.Visiting) Toast($"Now showing {f.DisplayName}");
         }
 
         void OnHallsChanged()
@@ -242,8 +257,14 @@ namespace Trainoro
         /// Your match is on (phone test: EDIT HALL called it off): SHOP, EDIT HALL, REGION, CLUB and the hall switcher wait
         /// until you STOP. True (with a toast) when blocked.
         /// </summary>
-        public static bool BlockedByYourGame()
+        public static bool BlockedByYourGame(bool visitOk = false)
         {
+            if (GameBootstrap.Visiting && !visitOk) // REGION-001: a visited club is only looked at
+            {
+                var ui = FindFirstObjectByType<TrainingHallUI>();
+                if (ui != null) ui.Toast("You're visiting another club: press LEAVE first.");
+                return true;
+            }
             var d = ClubLifeDirector.Instance;
             if (d == null || !d.ManagerPlaying) return false;
             var hud = FindFirstObjectByType<TrainingHallUI>();
@@ -252,17 +273,19 @@ namespace Trainoro
         }
 
         GameObject _regionButton, _clubButton, _hallButton;
-        bool _hiddenForGame;
+        bool _hiddenForGame, _clubHidden;
 
         /// <summary>Hides the top-bar buttons that would leave the hall view while your game is on.</summary>
         void HideForGame()
         {
             var d = ClubLifeDirector.Instance;
-            bool playing = d != null && d.ManagerPlaying;
-            if (playing == _hiddenForGame) return;
-            _hiddenForGame = playing;
-            foreach (var b in new[] { _regionButton, _clubButton, _hallButton }) if (b != null) b.SetActive(!playing);
+            bool game = d != null && d.ManagerPlaying, playing = game || GameBootstrap.Visiting;
+            if (playing == _hiddenForGame && game == _clubHidden) return;
+            _hiddenForGame = playing; _clubHidden = game;
+            foreach (var b in new[] { _regionButton, _hallButton }) if (b != null) b.SetActive(!playing);
+            if (_clubButton != null) _clubButton.SetActive(!game); // UI-014: CLUB shows a visited club too
             if (playing && _hallMenu != null) _hallMenu.SetActive(false);
+            if (playing) HidePanel();
         }
 
         void OnHallButton()
@@ -310,7 +333,7 @@ namespace Trainoro
 
         // ------------------------------------------------------------------ Events
 
-        void OnMoneyChanged(int balance, int delta, string reason) => Refresh();
+        void OnMoneyChanged(int balance, int delta, string reason) => MarkStale();
 
         /// <summary>KI-085: the top bar's balance: exact up to $9,999,999, then "$12.35M" / "$123.4M" / "$1.2B" so it stays on one line.</summary>
         public static string MoneyText(long money)
@@ -360,6 +383,14 @@ namespace Trainoro
         // ------------------------------------------------------------------ Refresh
 
         void Refresh()
+        {
+            _stale = false;
+            long t = DayCost.Begin();
+            RefreshNow();
+            DayCost.End("hallUI", t);
+        }
+
+        void RefreshNow()
         {
             if (_money == null) return;
             if (_brand.text != _sim.Club.Name) _brand.text = _sim.Club.Name;
@@ -460,7 +491,7 @@ namespace Trainoro
                                                  : $"\n<color=#{Hex(Muted)}>+0</color>  <size=16>build one (EDIT HALL → ROOMS)</size>")
                                    + (b.showerBonus > 0.05f ? $"\n<color=#{Hex(Positive)}>+{b.showerBonus:0.#}</color>  <size=16>{b.showers} showers · {b.showersNeeded} wanted</size>"
                                                             : $"\n<color=#{Hex(Muted)}>+0</color>  <size=16>add showers (SHOP)</size>"))
-                + (b.loungeBonus + b.waterBonus + b.tvBonus + b.trophyBonus > 0.05f ? $"\n<color=#{Hex(Positive)}>+{b.loungeBonus + b.waterBonus + b.tvBonus + b.trophyBonus:0.#}</color>  <size=16>{ItemsTip(b)}</size>" : "")
+                + (b.loungeBonus + b.waterBonus + b.tvBonus + b.trophyBonus > 0.05f ? $"\n<color=#{Hex(Positive)}>+{b.loungeBonus + b.waterBonus + b.tvBonus + b.trophyBonus:0.#}</color>  <size=14>{ItemsTip(b)}</size>" : "")
                 + (b.managerBonus > 0.05f ? $"\n<color=#{Hex(Positive)}>+{b.managerBonus:0.#}</color>  <size=16>walk mode · fades</size>" : "");
             string crowd = F.AdmissionLimit > F.OptimalMembers ? $" <color=#{Hex(Warning)}>+{F.AdmissionLimit - F.OptimalMembers}</color>" : "";
             _admitValue.text = $"{F.AdmissionLimit}  <size=16><color=#{Hex(Muted)}>optimal {F.OptimalMembers}</color>{crowd}</size>";
@@ -482,13 +513,13 @@ namespace Trainoro
 
         static string Score(float v) => $"<color=#{Hex(HappinessColor(v))}>{v:0}</color>";
 
-        /// <summary>ROOM-007: "2 sofas · 1 water cooler · café TV".</summary>
+        /// <summary>ROOM-007: "2 sofas · 1 cooler · TV".</summary>
         static string ItemsTip(HappinessBreakdown b)
         {
             var parts = new System.Collections.Generic.List<string>();
             if (b.loungeSofas > 0) parts.Add($"{b.loungeSofas} sofa{(b.loungeSofas == 1 ? "" : "s")}");
-            if (b.waterCoolers > 0) parts.Add($"{b.waterCoolers} water cooler{(b.waterCoolers == 1 ? "" : "s")}");
-            if (b.cafeTv) parts.Add("café TV");
+            if (b.waterCoolers > 0) parts.Add($"{b.waterCoolers} cooler{(b.waterCoolers == 1 ? "" : "s")}");
+            if (b.cafeTv) parts.Add("TV"); // UI-004: short, or a full club's line runs over its label
             if (b.trophyBonus > 0f) parts.Add("trophies");
             return string.Join(" · ", parts);
         }
@@ -614,7 +645,7 @@ namespace Trainoro
             var regionBtn = Btn("OpenRegion", bar, "REGION", 20, ButtonBlue, () =>
             {
                 if (_hallMenu != null) _hallMenu.SetActive(false);
-                if (club != null) club.Toggle(ClubUI.Tab.Region);
+                if (region != null) region.Toggle();
             }, out var regionLabel);
             IconOn(regionBtn, regionLabel, "region", 22);
             Size(regionBtn.gameObject, 130, 40);
@@ -623,6 +654,7 @@ namespace Trainoro
             var clubBtn = Btn("OpenClub", bar, "CLUB", 20, ButtonBlue, () =>
             {
                 if (_hallMenu != null) _hallMenu.SetActive(false);
+                if (_settings != null) _settings.SetActive(false); // it showed through the window
                 if (club != null) club.Toggle();
             }, out var clubLabel);
             IconOn(clubBtn, clubLabel, "club", 22);
@@ -1065,6 +1097,7 @@ namespace Trainoro
             // SYS-001: the three membership types: count, happiness and fee.
             _typesValue = Txt("MemberTypes", rt, 16, TextAnchor.MiddleLeft, FontStyle.Normal, Color.white);
             _typesValue.textWrappingMode = TextWrappingModes.NoWrap;
+            _typesValue.enableAutoSizing = true; _typesValue.fontSizeMin = 11; _typesValue.fontSizeMax = 16; // UI-004: big clubs' numbers ran under the scroll bar
             // HAP-007: club rating, the members it draws, and what would bring more.
             _ratingValue = Txt("ClubRating", rt, 17, TextAnchor.MiddleLeft, FontStyle.Bold, Color.white);
             _ratingValue.textWrappingMode = TextWrappingModes.NoWrap;
@@ -1186,6 +1219,7 @@ namespace Trainoro
                 sb.Append($"{(type == MembershipType.Competitive ? "Compet." : Membership.Name(type))} <b>{f.MembersOf(type)}</b> <color=#{Hex(col)}>{h:0}%</color>");
             }
             sb.Append($"\n<size=15><color=#{Hex(Muted)}>Fees: casual ${f.FeeOf(MembershipType.Casual)} · regular ${f.FeeOf(MembershipType.Regular)} · competitive ${f.FeeOf(MembershipType.Competitive)}</color></size>");
+            if (f.VipLimit > 0) sb.Append($"\nVIP members <b>{f.VipMembers}/{f.VipLimit}</b>  <color=#{Hex(Positive)}>${f.VipFee} each a day</color>"); // Crown Bay
             return sb.ToString();
         }
 

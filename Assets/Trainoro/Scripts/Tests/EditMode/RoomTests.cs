@@ -1135,6 +1135,7 @@ namespace Trainoro.Tests
             Assert.IsEmpty(f.HallRooms.Status(room).Notes);
             sim.AdvanceDay();
             Assert.IsTrue(sim.Club.HasOffice);
+            Assert.AreEqual(1f + f.RoomRules.officeCoachBonus * 1.25f, sim.Club.OfficeFactor(f.Id), 1e-4f, "STAFF-006: the hall's coaches do more");
 
             // Match-day items say where they work in any other room; on the floor (or in a tournament hall) they count.
             PlaceIn(f, f.HallRooms, room, _data.Umpire, sim);
@@ -1456,12 +1457,20 @@ namespace Trainoro.Tests
         // ---------------------------------------------------------------- ROOM-008: ready-made rooms
 
         /// <summary>A hall with an empty 20 × 20 m plot whose east edge is the hall's wall.</summary>
-        (FacilityState f, ClubSimulation sim) OpenPlot(int money = 500000)
+        (FacilityState f, ClubSimulation sim) OpenPlot(int money = 500000, RoomTemplate forRoom = null)
         {
             var f = _data.Facility(3, 20, 3);
+            if (forRoom != null && IsCrown(forRoom)) // REGION-001: Crown Bay's rooms, in a Grand hall with their real furniture
+            {
+                f.SetSize(HallSize.Grand, 2.4f);
+                var real = UnityEditor.AssetDatabase.LoadAssetAtPath<FacilityDefinition>("Assets/Trainoro/Data/TrainingHallDefinition.asset").rooms.furniture;
+                foreach (var d in real) if (d != null && d.crownOnly && !Settings.furniture.Contains(d)) Settings.furniture.Add(d);
+            }
             f.AttachRooms(new RoomLayout(new RoomPlot { width = 20, depth = 20, hallY0 = 0, hallY1 = 20, doorY0 = 8, doorY1 = 10, streetSide = PlotSide.West }, Settings));
             return (f, Sim(f, money));
         }
+
+        bool IsCrown(RoomTemplate t) => Settings.Find(t.purpose)?.crownOnly ?? false;
 
         [Test]
         public void ReadyMadeRooms_NextToOtherRooms_NeverPutFurnitureInFrontOfADoor() // KI-132
@@ -1473,7 +1482,7 @@ namespace Trainoro.Tests
                 foreach (int rot in new[] { 0, 1 })
                     for (int dy = -2; dy <= 2; dy++)
                     {
-                        var (f, sim) = OpenPlot();
+                        var (f, sim) = OpenPlot(forRoom: t);
                         // A small room against the hall (it gets a hall door), the ready-made room right beside it to the west.
                         Assert.IsTrue(RoomTemplates.TryBuild(f, f.Rooms, Settings.FindTemplate("empty.4x4"), 16, 8, 0, sim.Ledger, _data.Find, out var first, out _, out string w0), w0);
                         int w = t.WidthFor(rot), d = t.DepthFor(rot), x = 16 - w, y = System.Math.Max(0, System.Math.Min(20 - d, 8 + dy));
@@ -1494,7 +1503,7 @@ namespace Trainoro.Tests
         {
             // The home hall's south plot is 5 m deep (sites: 6 m): every everyday room must fit one way round.
             foreach (var t in Settings.Templates)
-                if (t.purpose != RoomType.TournamentHall && t.purpose != RoomType.Room) // empty rooms come in sizes on purpose
+                if (t.purpose != RoomType.TournamentHall && t.purpose != RoomType.Room && !IsCrown(t)) // empty rooms come in sizes on purpose; Crown Bay has deep plots
                     Assert.LessOrEqual(System.Math.Min(t.width, t.depth), 5, $"{t.id} is {t.width} × {t.depth} m");
         }
 
@@ -1505,7 +1514,7 @@ namespace Trainoro.Tests
             foreach (var t in Settings.Templates)
                 foreach (int rot in new[] { 0, 1 })
                 {
-                    var (f, sim) = OpenPlot();
+                    var (f, sim) = OpenPlot(forRoom: t);
                     int w = t.WidthFor(rot), y = System.Math.Min(8, 20 - t.DepthFor(rot)); // the hall floor in front is free there
                     int money = sim.Ledger.Money;
                     var plan = RoomTemplates.Plan(f, f.Rooms, t, 20 - w, y, rot, sim.Ledger);
@@ -1549,7 +1558,7 @@ namespace Trainoro.Tests
                 foreach (int rot in new[] { 0, 1 })
                     foreach (bool viaRoom in new[] { false, true })
                     {
-                        var (f, sim) = OpenPlot();
+                        var (f, sim) = OpenPlot(forRoom: t);
                         int w = t.WidthFor(rot), d = t.DepthFor(rot), x, y;
                         if (!viaRoom) { x = 20 - w; y = System.Math.Min(8, 20 - d); } // a hall door on the east wall
                         else
@@ -1612,7 +1621,7 @@ namespace Trainoro.Tests
                 foreach (int rot in new[] { 0, 1 })
                 {
                     if (t.items.Count == 0) continue;
-                    var (f, sim) = OpenPlot();
+                    var (f, sim) = OpenPlot(forRoom: t);
                     int y0 = System.Math.Min(8, 20 - t.DepthFor(rot));
                     Assert.IsTrue(RoomTemplates.TryBuild(f, f.Rooms, t, 20 - t.WidthFor(rot), y0, rot, sim.Ledger, _data.Find, out var room, out _, out string why), why);
                     int want = t.items.Where(it => Settings.FindItem(it.id) != null).Sum(it => System.Math.Max(1, it.count));

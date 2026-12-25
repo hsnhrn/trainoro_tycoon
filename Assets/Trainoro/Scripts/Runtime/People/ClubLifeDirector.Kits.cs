@@ -36,7 +36,7 @@ namespace Trainoro
 
         void WatchKits()
         {
-            var kits = _sim != null && _sim.Club != null ? _sim.Club.Kits : null;
+            var kits = _guests != null ? _guests.Kits : _sim != null && _sim.Club != null ? _sim.Club.Kits : null;
             if (_watchedKits != null) _watchedKits.Changed -= ApplyKits;
             _watchedKits = kits;
             if (kits != null) kits.Changed += ApplyKits;

@@ -102,7 +102,8 @@ namespace Trainoro.Tests
             int warned = 0, ended = 0;
             SetSquadSkill(sim, 1f); // the squad collapses: every match lost
             book = sim.Club.Sponsors;
-            book.Left += s => left = s;
+            int holder = -1; // at that moment (a season change the same day can take the rival out of our division again, REGION-001)
+            book.Left += s => { left = s; holder = book.Company(s.CompanyId).ClubId; };
             book.Warned += _ => warned++;
             book.Ended += (_, __) => ended++;
             int startActive = book.Active.Count;
@@ -116,7 +117,7 @@ namespace Trainoro.Tests
             TestContext.WriteLine($"sponsors {before} (after reload {startActive}) → {book.Active.Count}, warned {warned}, ended {ended}, left {(left != null ? left.Name : "none")}, our wins {sim.League.Row(League.Us).Won}");
             Assert.IsNotNull(left, "a sponsor left");
             Assert.Greater(left.MovingToClubId, 0, "to a rival");
-            Assert.AreEqual(left.MovingToClubId, book.Company(left.CompanyId).ClubId, "the rival has it now");
+            Assert.AreEqual(left.MovingToClubId, holder, "the rival has it now");
             Assert.Less(book.Active.Count, before);
         }
 

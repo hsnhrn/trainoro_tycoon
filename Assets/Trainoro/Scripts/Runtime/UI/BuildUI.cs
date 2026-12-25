@@ -161,7 +161,7 @@ namespace Trainoro
         {
             if (_bar == null) return;
             var life = ClubLifeDirector.Instance;
-            bool game = life != null && life.ManagerPlaying;
+            bool game = (life != null && life.ManagerPlaying) || GameBootstrap.Visiting;
             if (game != _hiddenForGame) { _hiddenForGame = game; Refresh(); }
             var kb = Keyboard.current;
             if (_history.Facility != null)
@@ -437,6 +437,13 @@ namespace Trainoro
 
         void Refresh()
         {
+            long t = DayCost.Begin();
+            RefreshNow();
+            DayCost.End("buildUI", t);
+        }
+
+        void RefreshNow()
+        {
             if (_bar == null || _refreshing) return;
             // A shop session ends when placing ends (cancelled / out of money) or the window closes without a pick; then
             // back to EDIT HALL if it was opened from there (DR-045). A room-only item keeps build mode idle meanwhile.
@@ -489,7 +496,7 @@ namespace Trainoro
             foreach (var c in _cards)
             {
                 var d = c.def;
-                bool visible = !_readyTab && ShopCatalog.GroupOf(c.looks[0]) == _tab;
+                bool visible = !_readyTab && ShopCatalog.GroupOf(c.looks[0]) == _tab && (!d.crownOnly || f.IsCrown); // REGION-001
                 c.go.SetActive(visible);
                 if (!visible) continue;
                 int colour = Mathf.Max(0, c.colorIndex);
@@ -518,7 +525,7 @@ namespace Trainoro
             }
             foreach (var c in _tplCards)
             {
-                bool visible = _readyTab && rooms;
+                bool visible = _readyTab && rooms && (f.IsCrown || !(rules.Find(c.t.purpose)?.crownOnly ?? false)); // REGION-001
                 c.go.SetActive(visible);
                 if (!visible) continue;
                 string why = RoomsUI.TemplateLock(f, c.t);

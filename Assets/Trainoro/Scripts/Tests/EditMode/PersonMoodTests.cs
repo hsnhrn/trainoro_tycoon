@@ -293,5 +293,22 @@ namespace Trainoro.Tests
                 Assert.Greater(Mathf.Abs(s.y - 6.5f), 0.5f, "middle lane (door path) stays free");
             }
         }
+
+        [Test]
+        public void Arrived_OnlyWhenStandingAtTheTarget() // KI-141
+        {
+            var table = new UnityEngine.Vector3(8.95f, 0.03f, 3f);
+            Assert.IsTrue(Person.IsAt(new UnityEngine.Vector3(8.9f, 0.5f, 3.1f), table, 0.3f), "height doesn't count");
+            Assert.IsFalse(Person.IsAt(new UnityEngine.Vector3(-32.85f, 0.03f, 4.35f), table, 1f), "still at the dock");
+        }
+
+        [Test]
+        public void RouteBudget_FollowsTheFrameLength() // KI-141
+        {
+            Assert.AreEqual(500, ClubLifeDirector.RouteSteps(1f / 60f));
+            Assert.AreEqual(1000, ClubLifeDirector.RouteSteps(1f / 30f));
+            Assert.AreEqual(2000, ClubLifeDirector.RouteSteps(1f), "a hitch doesn't make the next frame long too");
+            Assert.AreEqual(250, ClubLifeDirector.RouteSteps(0f));
+        }
     }
 }

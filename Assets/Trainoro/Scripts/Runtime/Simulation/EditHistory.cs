@@ -190,7 +190,7 @@ namespace Trainoro.Simulation
             try
             {
                 _facility.RestoreLayout(to, _lookup);
-                foreach (var kv in step.money) _ledger.Add(sign * kv.Value, $"{what}: {_facility.DisplayName} build", kv.Key);
+                foreach (var kv in step.money) _ledger.Add(sign * kv.Value, $"{what}: {_facility.DisplayName} build", kv.Key, _facility.Id);
             }
             finally { _restoring = false; }
             _last = _facility.CaptureLayout();

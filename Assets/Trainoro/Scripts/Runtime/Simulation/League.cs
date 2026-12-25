@@ -75,9 +75,30 @@ namespace Trainoro.Simulation
         public float venueWinReputation = 0.2f;
         public float hostReputation = 1f;
 
-        [Header("Fictional club names")]
-        public string[] clubFirst = { "Riverside", "Harbour", "Northgate", "Millbrook", "Kingsmead", "Ashford", "Westbrook", "Lakeside", "Oakridge", "Crestview", "Sunfield", "Ironbridge", "Greenhill", "Bluewater", "Redwood", "Starling" };
-        public string[] clubSecond = { "TTC", "Spin", "Table Tennis Club", "Smash", "Topspin", "Paddlers", "Racket Club", "Blades" };
+        [Header("Grand Masters (REGION-001): once a season at Crown Bay")]
+        [Tooltip("Days after the season start: a league match day, so its show never cuts one of ours in half (moved by weeks when the monthly tournament is close).")]
+        public int grandMastersDay = 49;
+        public int grandMastersPlayers = 16;
+        [Tooltip("At most this many players from one club.")]
+        public int grandMastersPerClub = 2;
+        public int grandMastersPrize = 150000;
+        [Tooltip("Broadcast and hosting fee, ticket price, days of tickets, crowd × this.")]
+        public int grandMastersFee = 100000;
+        public int grandMastersTicket = 60;
+        public int grandMastersDays = 3;
+        public float grandMastersCrowd = 4f;
+        public float grandMastersReputation = 4f;
+
+        [Header("Computer clubs (REGION-001), per division")]
+        [Tooltip("Players in a computer club's team.")]
+        public int rivalSquad = 6;
+        [Tooltip("Money a computer club starts with and earns a week (sponsors, members); spent on players.")]
+        public int[] clubStartMoney = { 3000, 25000, 150000, 900000 };
+        public int[] clubWeeklyIncome = { 150, 1200, 7000, 35000 };
+        [Tooltip("A computer club saves at most this many weeks of income.")]
+        public int clubMoneyWeeks = 30;
+        [Tooltip("Computer clubs' players stop at this age; a youngster takes the place.")]
+        public int rivalRetireAge = 35;
     }
 
     public sealed class RivalPlayer
@@ -86,15 +107,28 @@ namespace Trainoro.Simulation
         public string Name { get; internal set; }
         public float Skill { get; internal set; }
         public int Potential { get; internal set; }
+        /// <summary>REGION-001: players of computer clubs age, decline and stop, so the league keeps renewing itself.</summary>
+        public int Age { get; internal set; } = 20;
+        /// <summary>Day of the year they get older (−1: from the id). A transfer keeps it.</summary>
+        public int BirthDay { get; internal set; } = -1;
+        public int BirthDayOrDefault => BirthDay >= 0 ? BirthDay : Club.BirthDayOf(Id, 365);
     }
 
-    /// <summary>A rival club in the league: squad, coach budget, form.</summary>
+    /// <summary>A computer club's team in the league: squad, coach budget, form. It exists for good, in one of the four divisions.</summary>
     public sealed class RivalClub
     {
         public int Id { get; internal set; }
         public string Name { get; internal set; }
         public int Division { get; internal set; }
         public int CoachBudget { get; internal set; }
+        /// <summary>REGION-001: the club on the map this team belongs to.</summary>
+        public string MapId { get; internal set; }
+        /// <summary>REGION-001: the player owns this club: it plays on under its own name, its prize money is the player's.</summary>
+        public bool OwnedByUs { get; internal set; }
+        /// <summary>FIN-001: the player's hall this team belongs to (null: not ours): its prizes and fees are booked there.</summary>
+        public string HallId { get; internal set; }
+        /// <summary>REGION-001: what the club can spend on players.</summary>
+        public int Money { get; internal set; }
         public List<RivalPlayer> Players { get; } = new List<RivalPlayer>();
         /// <summary>Last results, newest last: +1 win, −1 loss.</summary>
         public List<int> Form { get; } = new List<int>();
@@ -130,6 +164,10 @@ namespace Trainoro.Simulation
         /// <summary>ROOM-001 step 6: hosted in our tournament hall: spectators over its days, tickets + hosting fee (not saved).</summary>
         public bool Hosted;
         public int Spectators, HostingIncome;
+        /// <summary>Days of tickets (0: a normal tournament's).</summary>
+        public int Days;
+        /// <summary>REGION-001: Crown Bay's Grand Masters.</summary>
+        public bool Grand;
         /// <summary>MATCH-003: the bracket, round by round (first round … final), for the show in the hall. Not saved.</summary>
         public List<List<TournamentMatch>> Rounds = new List<List<TournamentMatch>>();
     }
@@ -146,7 +184,7 @@ namespace Trainoro.Simulation
     }
 
     /// <summary>
-    /// SYS-004: the club's division, rival clubs, a double round robin of 14 weekly matches, promotion / relegation and
+    /// SYS-004 / REGION-001: four divisions with the region's clubs and the player's team, a double round robin of 14 weekly matches, promotion / relegation and
     /// monthly tournaments. Matches are statistical (9 singles, first to 5). Plain C#, deterministic with its own RNG.
     /// Owned by <see cref="ClubSimulation"/>; off unless <see cref="ClubSimulation.LeagueEnabled"/>.
     /// </summary>
@@ -159,10 +197,32 @@ namespace Trainoro.Simulation
         public int Season { get; private set; }
         /// <summary>Day the current season started (round r is played on start + (r + 1) × matchEveryDays).</summary>
         public int SeasonStartDay { get; private set; }
+        /// <summary>The other clubs in our division (table order).</summary>
         public IReadOnlyList<RivalClub> Rivals => _rivals;
+        /// <summary>REGION-001: every computer club, in all divisions.</summary>
+        public IReadOnlyList<RivalClub> Clubs => _clubs;
         public IReadOnlyList<Standing> Table => _table;
+        /// <summary>REGION-001: the clubs on the map whose teams play here (set by ClubSimulation).</summary>
+        internal IReadOnlyList<MapClubDefinition> Definitions = Array.Empty<MapClubDefinition>();
         public IReadOnlyList<MatchResult> Results => _results;
         public TournamentResult LastTournament { get; private set; }
+        /// <summary>REGION-001: the last Grand Masters held at Crown Bay.</summary>
+        public TournamentResult LastGrandMasters { get; private set; }
+
+        /// <summary>This season's Grand Masters day, at least a week away from the monthly tournaments.</summary>
+        public int GrandMastersDay
+        {
+            get
+            {
+                int d = SeasonStartDay + Settings.grandMastersDay;
+                for (int week = 0; week < 3; week++, d += 7)
+                {
+                    int next = NextTournamentDay(d);
+                    if (next < 0 || (next - d >= 7 && d - (next - Settings.tournamentEveryDays) >= 7)) return d;
+                }
+                return d;
+            }
+        }
         /// <summary>ROOM-001 step 6: reputation-target points this season from the tournament hall (home wins, hosting).</summary>
         public float SeasonVenuePoints { get; private set; }
         /// <summary>Our last results, newest last: +1 win, −1 loss.</summary>
@@ -170,6 +230,9 @@ namespace Trainoro.Simulation
         /// <summary>Tournament finals / wins by our players this season (exposure for sponsors).</summary>
         public int SeasonTournamentPoints { get; private set; }
         public bool Started => Season > 0;
+        /// <summary>REGION-001: league matches won and the highest division played in, for the club's record.</summary>
+        public int TotalWins { get; private set; }
+        public int BestDivision { get; private set; }
 
         /// <summary>MATCH-003: the first tournament day on or after <paramref name="day"/> (−1 when tournaments are off).</summary>
         public int NextTournamentDay(int day)
@@ -187,7 +250,9 @@ namespace Trainoro.Simulation
         public event Action<TournamentResult, int> TournamentPlayed; // result, our prize
 
         readonly List<RivalClub> _rivals = new List<RivalClub>();
-        readonly List<Standing> _table = new List<Standing>();
+        readonly List<RivalClub> _clubs = new List<RivalClub>();
+        readonly List<List<Standing>> _tables = new List<List<Standing>>();
+        List<Standing> _table => _tables[Division];
         readonly List<MatchResult> _results = new List<MatchResult>();
         int _nextId = 1;
         readonly List<int> _lineup = new List<int>(); // our chosen player ids (empty = best 3)
@@ -196,6 +261,7 @@ namespace Trainoro.Simulation
         {
             Settings = settings ?? new LeagueSettings();
             Rng = new SimRandom(seed);
+            foreach (var _ in Settings.divisions) _tables.Add(new List<Standing>());
         }
 
         // ---------------------------------------------------------------- Strength
@@ -205,12 +271,12 @@ namespace Trainoro.Simulation
 
         public float RivalBonus(RivalClub r) => Settings.coachBonusPerStar * Mathf.Min(5f, r.CoachBudget / Mathf.Max(1f, Settings.budgetPerStar));
 
-        /// <summary>Our match bonus: best performance coach working at home (stars × morale factor).</summary>
+        /// <summary>Our match bonus: the main club's best performance coach (stars).</summary>
         public float OurBonus(Club club)
         {
             float best = 0f;
             foreach (var c in club.Coaches)
-                if (c.Role == CoachRole.Performance && !c.Lent) best = Mathf.Max(best, c.Stars * club.MoraleFactor(c));
+                if (c.Role == CoachRole.Performance && club.TrainsSquad(c)) best = Mathf.Max(best, c.Stars);
             return Settings.coachBonusPerStar * best + club.RoomMatchBonus; // ROOM-006: physio
         }
 
@@ -280,50 +346,200 @@ namespace Trainoro.Simulation
         public void StartSeason(int day, int division, Ledger ledger)
         {
             Division = Mathf.Clamp(division, 0, Settings.divisions.Length - 1);
+            BestDivision = Math.Max(BestDivision, Division);
             Season++;
             SeasonStartDay = day;
             RoundsPlayed = 0; // KI-059: was kept at 14, so no match was ever played after the first season
             SeasonTournamentPoints = 0;
             SeasonVenuePoints = 0f;
-            // Keep rivals that are still in this division; create the rest.
-            _rivals.RemoveAll(r => r.Division != Division);
-            while (_rivals.Count < Settings.clubsPerDivision - 1) _rivals.Add(NewRival(Division));
-            _table.Clear();
-            _table.Add(new Standing { ClubId = Us });
-            foreach (var r in _rivals) _table.Add(new Standing { ClubId = r.Id });
+            EnsureClubs();
+            Seat(null);
+            for (int d = 0; d < _tables.Count; d++)
+            {
+                _tables[d].Clear();
+                if (d == Division) _tables[d].Add(new Standing { ClubId = Us });
+                foreach (var r in _clubs) if (r.Division == d) _tables[d].Add(new Standing { ClubId = r.Id });
+            }
+            ListRivals();
+            foreach (var r in _clubs)
+            {
+                // The coaching budget follows the club to its new division within a season or two.
+                var ds = Settings.divisions[r.Division];
+                int goal = Mathf.Clamp(r.CoachBudget, ds.rivalBudgetMin, ds.rivalBudgetMax);
+                if (Season > 1) r.CoachBudget = Mathf.RoundToInt((r.CoachBudget + goal) * 0.5f);
+                if (r.OwnedByUs && ds.entryFee > 0 && ledger != null) ledger.Add(-ds.entryFee, $"{ds.title} league entry ({r.Name})", FinanceCategory.League, r.HallId);
+            }
             _results.Clear();
             if (Current.entryFee > 0 && ledger != null) ledger.Add(-Current.entryFee, $"{Current.title} league entry", FinanceCategory.League);
         }
 
-        RivalClub NewRival(int division)
+        // ---------------------------------------------------------------- The clubs of the region (REGION-001)
+
+        /// <summary>Makes a team for every club on the map that has none yet (a new game, or an older save).</summary>
+        internal void EnsureClubs()
         {
-            var d = Settings.divisions[division];
-            var r = new RivalClub { Id = _nextId++, Name = UniqueClubName(), Division = division, CoachBudget = Rng.Range(d.rivalBudgetMin, d.rivalBudgetMax + 1) };
-            for (int i = 0; i < 4; i++)
+            for (int i = 0; i < Definitions.Count; i++)
             {
-                int skill = Rng.Range(d.rivalSkillMin, d.rivalSkillMax + 1);
-                r.Players.Add(new RivalPlayer { Id = _nextId++, Name = NameGenerator.Next(Rng), Skill = skill, Potential = Math.Min(98, skill + Rng.Range(10, 30)) });
+                var d = Definitions[i];
+                if (d.home || _clubs.Exists(c => c.MapId == d.id)) continue;
+                _clubs.Add(NewClub(d));
+            }
+        }
+
+        /// <summary>0 (weakest) … 1 (strongest) of the clubs of this tier.</summary>
+        float Rank(MapClubDefinition d)
+        {
+            int n = 0, at = 0;
+            foreach (var x in Definitions)
+            {
+                if (x.home || x.tier != d.tier) continue;
+                if (x == d) at = n;
+                n++;
+            }
+            return n > 1 ? at / (float)(n - 1) : 1f;
+        }
+
+        RivalClub NewClub(MapClubDefinition d)
+        {
+            int div = Mathf.Clamp(d.StartDivision, 0, Settings.divisions.Length - 1);
+            var ds = Settings.divisions[div];
+            float rank = d.tier == ClubTier.Crown ? 1.3f : Rank(d);
+            var r = new RivalClub
+            {
+                Id = _nextId++, Name = d.name, MapId = d.id, Division = div,
+                CoachBudget = Mathf.RoundToInt(Mathf.LerpUnclamped(ds.rivalBudgetMin, ds.rivalBudgetMax, rank)),
+                Money = Mathf.RoundToInt(PerDivision(Settings.clubStartMoney, div) * (0.6f + 0.8f * rank)),
+            };
+            for (int i = 0; i < Math.Max(Settings.teamSize, Settings.rivalSquad); i++)
+            {
+                float q = 0.15f + 0.5f * rank + Rng.Range(-0.25f, 0.25f);
+                int skill = Mathf.Clamp(Mathf.RoundToInt(Mathf.LerpUnclamped(ds.rivalSkillMin, ds.rivalSkillMax, q)), Math.Max(3, ds.rivalSkillMin - 5), 95);
+                r.Players.Add(NewPlayer(skill, Rng.Range(YoungestFor(skill), 31)));
             }
             return r;
         }
 
-        string UniqueClubName()
+        /// <summary>Nobody is world class at 15.</summary>
+        static int YoungestFor(int skill) => Mathf.Clamp(15 + (skill - 40) / 6, 15, 22);
+
+        RivalPlayer NewPlayer(int skill, int age)
         {
-            for (int i = 0; i < 30; i++)
-            {
-                string n = $"{Rng.Pick(Settings.clubFirst)} {Rng.Pick(Settings.clubSecond)}";
-                if (_rivals.Find(x => x.Name == n) == null) return n;
-            }
-            return $"{Settings.clubFirst[0]} {Settings.clubSecond[0]} {_nextId}";
+            int room = age <= 18 ? Rng.Range(12, 24) : age <= 23 ? Rng.Range(6, 15) : Rng.Range(1, 6);
+            return new RivalPlayer { Id = _nextId++, Name = NameGenerator.Next(Rng), Skill = skill, Potential = Math.Min(98, skill + room), Age = age };
         }
+
+        /// <summary>A youngster for a club of this division: starts low, can grow to the division's good players.</summary>
+        internal RivalPlayer Youngster(int division)
+        {
+            var ds = Settings.divisions[Mathf.Clamp(division, 0, Settings.divisions.Length - 1)];
+            int skill = Mathf.RoundToInt(Mathf.Lerp(ds.rivalSkillMin, ds.rivalSkillMax, Rng.Range(0f, 0.45f)));
+            return NewPlayer(skill, Rng.Range(Math.Min(19, YoungestFor(skill)), 20));
+        }
+
+        /// <summary>REGION-001: a grown player without a club, of our level or the one below.</summary>
+        internal RivalPlayer NewFreeAgent()
+        {
+            var ds = Settings.divisions[Mathf.Clamp(Division + Rng.Range(-1, 1), 0, Settings.divisions.Length - 1)];
+            return NewPlayer(Mathf.RoundToInt(Mathf.Lerp(ds.rivalSkillMin, ds.rivalSkillMax, Rng.Range(0f, 0.8f))), Rng.Range(18, 31));
+        }
+
+        internal int NewId() => _nextId++;
+        internal void SeenId(int id) => _nextId = Math.Max(_nextId, id + 1);
+        internal static RivalPlayer Load(RivalPlayerSaveData p) => new RivalPlayer
+        {
+            Id = p.id, Name = p.name, Skill = p.skill, Potential = p.potential, BirthDay = p.birthDay,
+            Age = p.age > 0 ? p.age : 17 + (int)((uint)p.id * 7u % 13u), // older saves: an age from the id
+        };
+        internal static RivalPlayerSaveData Save(RivalPlayer p) => new RivalPlayerSaveData { id = p.Id, name = p.Name, skill = p.Skill, potential = p.Potential, age = p.Age, birthDay = p.BirthDay };
+
+        /// <summary>
+        /// Fills every division to its size (ours has one place less for the others). Clubs in <paramref name="keep"/>
+        /// stay where they are; the rest are seated weakest first, so a full division passes its best club up.
+        /// Does nothing when the divisions are already right.
+        /// </summary>
+        void Seat(HashSet<int> keep)
+        {
+            int n = _tables.Count;
+            var free = new int[n];
+            for (int d = 0; d < n; d++) free[d] = Settings.clubsPerDivision - (d == Division ? 1 : 0);
+            var count = new int[n];
+            foreach (var c in _clubs) count[c.Division = Mathf.Clamp(c.Division, 0, n - 1)]++;
+            bool ok = true;
+            for (int d = 0; d < n; d++) if (count[d] != free[d]) ok = false;
+            if (ok) return;
+            var rest = new List<RivalClub>();
+            foreach (var c in _clubs) if (keep != null && keep.Contains(c.Id)) free[c.Division]--; else rest.Add(c);
+            rest.Sort((a, b) =>
+            {
+                if (a.Division != b.Division) return a.Division.CompareTo(b.Division);
+                int k = RivalStrength(a).CompareTo(RivalStrength(b));
+                return k != 0 ? k : a.Id.CompareTo(b.Id);
+            });
+            int at = 0;
+            foreach (var c in rest)
+            {
+                while (at < n - 1 && free[at] <= 0) at++;
+                c.Division = at; free[at]--;
+            }
+        }
+
+        void ListRivals()
+        {
+            _rivals.Clear();
+            foreach (var s in _table) { var r = s.ClubId == Us ? null : Rival(s.ClubId); if (r != null) _rivals.Add(r); }
+        }
+
+        /// <summary>An older save's league (only our division): its rivals become clubs of the map, the other divisions
+        /// are filled, and their matches of this season so far are played.</summary>
+        void JoinRegion(Func<string, bool> held)
+        {
+            var known = new HashSet<int>();
+            TotalWins = Math.Max(TotalWins, Row(Us)?.Won ?? 0); // not counted before v11: at least this season's
+            var taken = new HashSet<string>();
+            foreach (var c in _clubs) if (c.MapId != null) taken.Add(c.MapId);
+            foreach (var c in _clubs)
+            {
+                if (c.MapId != null) continue;
+                // A club of the same level on the map that isn't at a site the player already has; else the nearest level.
+                MapClubDefinition best = null; int bestScore = int.MaxValue;
+                foreach (var d in Definitions)
+                {
+                    if (d.home || taken.Contains(d.id)) continue;
+                    int score = Math.Abs(d.StartDivision - c.Division) * 10 + (d.tier == ClubTier.Crown ? 5 : 0) + (held != null && held(d.id) ? 100 : 0);
+                    if (score < bestScore) { bestScore = score; best = d; }
+                }
+                if (best == null) continue;
+                c.MapId = best.id;
+                taken.Add(best.id);
+                known.Add(c.Id);
+                c.Money = Mathf.RoundToInt(PerDivision(Settings.clubStartMoney, c.Division));
+                // The four players it had stay its best; two reserves join.
+                float weakest = 99f;
+                foreach (var p in c.Players) weakest = Mathf.Min(weakest, p.Skill);
+                while (c.Players.Count > 0 && c.Players.Count < Settings.rivalSquad)
+                    c.Players.Add(NewPlayer(Math.Max(3, Mathf.RoundToInt(weakest) - Rng.Range(1, 6)), Rng.Range(16, 24)));
+            }
+            _clubs.RemoveAll(c => c.MapId == null);
+            EnsureClubs();
+            Seat(known);
+            for (int d = 0; d < _tables.Count; d++)
+            {
+                if (d == Division && _tables[d].Count > 0) continue;
+                _tables[d].Clear();
+                foreach (var r in _clubs) if (r.Division == d) _tables[d].Add(new Standing { ClubId = r.Id });
+                for (int round = 0; round < RoundsPlayed; round++) PlayOthers(d, round, SeasonStartDay, null);
+            }
+        }
+
+        static int PerDivision(int[] values, int division) => values == null || values.Length == 0 ? 0 : values[Mathf.Clamp(division, 0, values.Length - 1)];
 
         public int Rounds => 2 * (Settings.clubsPerDivision - 1);
         public int RoundDay(int round) => SeasonStartDay + (round + 1) * Math.Max(1, Settings.matchEveryDays);
         public int SeasonEndDay => RoundDay(Rounds - 1) + Math.Max(0, Settings.breakDays);
         public int RoundsPlayed { get; private set; }
 
-        /// <summary>Circle-method pairing for a double round robin; team 0 = us, 1… = rivals in table order.</summary>
-        List<(int home, int away)> Pairings(int round)
+        /// <summary>Circle-method pairing for a double round robin; teams in table order (ours first in our division).</summary>
+        static List<(int home, int away)> Pairings(List<Standing> _table, int round)
         {
             int n = _table.Count, half = n / 2, r = round % (n - 1);
             var ids = new List<int>(); foreach (var s in _table) ids.Add(s.ClubId);
@@ -343,22 +559,46 @@ namespace Trainoro.Simulation
         public (int home, int away)? NextOpponentPairing()
         {
             if (!Started || RoundsPlayed >= Rounds) return null;
-            foreach (var p in Pairings(RoundsPlayed)) if (p.home == Us || p.away == Us) return p;
+            foreach (var p in Pairings(_table, RoundsPlayed)) if (p.home == Us || p.away == Us) return p;
             return null;
         }
 
-        public RivalClub Rival(int id) => _rivals.Find(r => r.Id == id);
-        public Standing Row(int id) => _table.Find(s => s.ClubId == id);
-
-        /// <summary>Table sorted: points, then game difference, then games won.</summary>
-        public List<Standing> Sorted()
+        /// <summary>Any club's match in the coming round, in its own division (null: season finished).</summary>
+        public (int home, int away)? NextPairing(int id)
         {
-            var l = new List<Standing>(_table);
+            if (!Started || RoundsPlayed >= Rounds) return null;
+            foreach (var t in _tables)
+            {
+                if (!t.Exists(x => x.ClubId == id)) continue;
+                foreach (var p in Pairings(t, RoundsPlayed)) if (p.home == id || p.away == id) return p;
+            }
+            return null;
+        }
+
+        /// <summary>A computer club by its league id, in any division.</summary>
+        public RivalClub Rival(int id) => _clubs.Find(r => r.Id == id);
+        public RivalClub TeamOf(string mapId) => _clubs.Find(r => r.MapId == mapId);
+        /// <summary>A club's table row, in any division.</summary>
+        public Standing Row(int id)
+        {
+            foreach (var t in _tables) foreach (var s in t) if (s.ClubId == id) return s;
+            return null;
+        }
+        public bool InOurDivision(int id) => id == Us || (Rival(id)?.Division ?? -1) == Division;
+        public int DivisionOf(int id) => id == Us ? Division : Rival(id)?.Division ?? Division;
+
+        /// <summary>Our table sorted: points, then game difference, then games won.</summary>
+        public List<Standing> Sorted() => Sorted(Division);
+
+        public List<Standing> Sorted(int division)
+        {
+            var l = new List<Standing>(_tables[Mathf.Clamp(division, 0, _tables.Count - 1)]);
             l.Sort((a, b) => a.Points != b.Points ? b.Points.CompareTo(a.Points) : a.Difference != b.Difference ? b.Difference.CompareTo(a.Difference) : b.GamesFor.CompareTo(a.GamesFor));
             return l;
         }
 
-        public int Position(int id) { var s = Sorted(); for (int i = 0; i < s.Count; i++) if (s[i].ClubId == id) return i + 1; return s.Count; }
+        /// <summary>1-based position in the club's own division.</summary>
+        public int Position(int id) { var s = Sorted(DivisionOf(id)); for (int i = 0; i < s.Count; i++) if (s[i].ClubId == id) return i + 1; return s.Count; }
 
         // ---------------------------------------------------------------- Daily
 
@@ -366,30 +606,70 @@ namespace Trainoro.Simulation
         public void AdvanceDay(int day, Club club, Ledger ledger, float hallQuality)
         {
             if (!Started) { StartSeason(day, EntryDivision(club), ledger); return; }
-            if (day % 7 == 0) TrainRivals();
+            if (day % 7 == 0) TrainRivals(day);
             if (RoundsPlayed < Rounds && day >= RoundDay(RoundsPlayed)) PlayRound(day, club, ledger, hallQuality);
             if (Settings.tournamentEveryDays > 0 && day >= Settings.tournamentOffsetDays && (day - Settings.tournamentOffsetDays) % Settings.tournamentEveryDays == 0)
                 PlayTournament(day, club, ledger);
+            if (club.HostsGrandMasters && day == GrandMastersDay) PlayGrandMasters(day, club, ledger);
             if (RoundsPlayed >= Rounds && day >= SeasonEndDay) EndSeason(day, club, ledger);
         }
 
-        /// <summary>Rivals improve every week from their coach budget (the user's "spending drives training").</summary>
-        void TrainRivals()
+        /// <summary>Computer clubs' week: players improve with the coach budget, age, decline and stop; the club earns its money.</summary>
+        void TrainRivals(int day)
         {
-            foreach (var r in _rivals)
+            foreach (var r in _clubs)
             {
                 float factor = 0.4f + 0.2f * Mathf.Min(5f, r.CoachBudget / Mathf.Max(1f, Settings.budgetPerStar)); // like Club.TrainingFactor
-                foreach (var p in r.Players)
+                for (int i = 0; i < r.Players.Count; i++)
                 {
+                    var p = r.Players[i];
+                    if (((day - p.BirthDayOrDefault) % 365 + 365) % 365 < 7) p.Age++;
+                    if (p.Age >= Settings.rivalRetireAge) { r.Players[i] = Youngster(r.Division); continue; }
+                    if (p.Age > 30) { p.Skill = Mathf.Max(1f, p.Skill - 1.5f * (p.Age - 30) * 7f / 365f); continue; }
                     float gap = Mathf.Clamp01((p.Potential - p.Skill) / 25f);
                     p.Skill = Mathf.Min(p.Potential, p.Skill + 0.3f * 7f * factor * gap);
                 }
+                while (r.Players.Count < Settings.teamSize + 1) r.Players.Add(Youngster(r.Division));
+                if (r.OwnedByUs) continue;
+                int income = PerDivision(Settings.clubWeeklyIncome, r.Division);
+                r.Money = Math.Max(r.Money, Math.Min(r.Money + income, income * Math.Max(1, Settings.clubMoneyWeeks)));
             }
+        }
+
+        /// <summary>One round of a division we don't play in. Clubs the player owns bring their win bonus.</summary>
+        void PlayOthers(int division, int round, int day, Ledger ledger)
+        {
+            foreach (var (home, away) in Pairings(_tables[division], round))
+            {
+                var res = Play(home, away, null, day);
+                Book(res);
+                AfterRivals(res, division, ledger);
+            }
+        }
+
+        void AfterRivals(MatchResult res, int division, Ledger ledger)
+        {
+            foreach (int id in new[] { res.HomeId, res.AwayId })
+            {
+                var r = id == Us ? null : Rival(id);
+                if (r == null) continue;
+                bool won = res.Won(id);
+                AddForm(r.Form, won ? 1 : -1);
+                if (won) Pay(r, Settings.divisions[division].winBonus, "League win bonus", ledger);
+            }
+        }
+
+        /// <summary>Prize money of a computer club: into its own purse, or ours when the player owns it.</summary>
+        void Pay(RivalClub r, int amount, string what, Ledger ledger)
+        {
+            if (amount <= 0) return;
+            if (!r.OwnedByUs) r.Money += amount;
+            else ledger?.Add(amount, $"{what} ({r.Name})", FinanceCategory.Prizes, r.HallId);
         }
 
         void PlayRound(int day, Club club, Ledger ledger, float hallQuality)
         {
-            foreach (var (home, away) in Pairings(RoundsPlayed))
+            foreach (var (home, away) in Pairings(_table, RoundsPlayed))
             {
                 var res = Play(home, away, club, day);
                 res.Round = RoundsPlayed;
@@ -399,6 +679,7 @@ namespace Trainoro.Simulation
                 {
                     bool won = res.Won(Us);
                     AddForm(OurForm, won ? 1 : -1);
+                    if (won) TotalWins++;
                     int money = 0;
                     if (won && Current.winBonus > 0) { ledger.Add(Current.winBonus, "League win bonus", FinanceCategory.Prizes); money += Current.winBonus; }
                     if (res.HomeId == Us && club.HasVenue)
@@ -418,13 +699,9 @@ namespace Trainoro.Simulation
                     club.AfterLeagueMatch(OurLineup(club), won, day); // PLAYER-002: playing time and result move morale
                     MatchPlayed?.Invoke(res, money);
                 }
-                else
-                {
-                    var h = Rival(res.HomeId); var a = Rival(res.AwayId);
-                    if (h != null) AddForm(h.Form, res.HomeGames > res.AwayGames ? 1 : -1);
-                    if (a != null) AddForm(a.Form, res.AwayGames > res.HomeGames ? 1 : -1);
-                }
+                AfterRivals(res, Division, ledger);
             }
+            for (int d = 0; d < _tables.Count; d++) if (d != Division) PlayOthers(d, RoundsPlayed, day, ledger);
             RoundsPlayed++;
         }
 
@@ -503,27 +780,7 @@ namespace Trainoro.Simulation
             for (int i = entries.Count - 1; i > 0; i--) { int j = Rng.Range(0, i + 1); var t = entries[i]; entries[i] = entries[j]; entries[j] = t; }
             int size = 1; while (size * 2 <= entries.Count) size *= 2;
             entries.RemoveRange(size, entries.Count - size);
-            int ourBest = -1, round = 0;
-            (string name, int clubId, float skill) runnerUp = default;
-            var rounds = new List<List<TournamentMatch>>();
-            while (entries.Count > 1)
-            {
-                var next = new List<(string, int, float)>();
-                var games = new List<TournamentMatch>();
-                rounds.Add(games);
-                for (int i = 0; i + 1 < entries.Count; i += 2)
-                {
-                    var a = entries[i]; var b = entries[i + 1];
-                    bool aWins = Rng.NextFloat() < WinChance(a.skill + Noise(), b.skill + Noise(), Settings.gameK);
-                    if (a.clubId == Us || b.clubId == Us) ourBest = Math.Max(ourBest, round);
-                    if (entries.Count == 2) runnerUp = aWins ? b : a;
-                    next.Add(aWins ? a : b);
-                    games.Add(new TournamentMatch { NameA = a.name, NameB = b.name, ClubA = a.clubId, ClubB = b.clubId, AWon = aWins });
-                }
-                entries = next; round++;
-            }
-            var winner = entries[0];
-            if (winner.clubId == Us) ourBest = round; // won it
+            var rounds = Knockout(entries, out var winner, out var runnerUp, out int ourBest);
             int prize = 0;
             if (winner.clubId == Us) prize += Current.tournamentPrize;
             if (runnerUp.clubId == Us && runnerUp.name != null) prize += Current.tournamentPrize / 2;
@@ -550,6 +807,70 @@ namespace Trainoro.Simulation
             TournamentPlayed?.Invoke(LastTournament, prize);
         }
 
+        /// <summary>Plays the entries (a power of two) down to the winner.</summary>
+        List<List<TournamentMatch>> Knockout(List<(string name, int clubId, float skill)> entries, out (string name, int clubId, float skill) winner,
+                                             out (string name, int clubId, float skill) runnerUp, out int ourBest)
+        {
+            ourBest = -1; int round = 0;
+            runnerUp = default;
+            var rounds = new List<List<TournamentMatch>>();
+            while (entries.Count > 1)
+            {
+                var next = new List<(string, int, float)>();
+                var games = new List<TournamentMatch>();
+                rounds.Add(games);
+                for (int i = 0; i + 1 < entries.Count; i += 2)
+                {
+                    var a = entries[i]; var b = entries[i + 1];
+                    bool aWins = Rng.NextFloat() < WinChance(a.skill + Noise(), b.skill + Noise(), Settings.gameK);
+                    if (a.clubId == Us || b.clubId == Us) ourBest = Math.Max(ourBest, round);
+                    if (entries.Count == 2) runnerUp = aWins ? b : a;
+                    next.Add(aWins ? a : b);
+                    games.Add(new TournamentMatch { NameA = a.name, NameB = b.name, ClubA = a.clubId, ClubB = b.clubId, AWon = aWins });
+                }
+                entries = next; round++;
+            }
+            winner = entries[0];
+            if (winner.clubId == Us) ourBest = round; // won it
+            return rounds;
+        }
+
+        /// <summary>REGION-001: the world's best 16 (our 2 best always play), three days of tickets, big prizes. Only at Crown Bay.</summary>
+        void PlayGrandMasters(int day, Club club, Ledger ledger)
+        {
+            var k = Settings;
+            int perClub = Math.Max(1, k.grandMastersPerClub);
+            var entries = new List<(string name, int clubId, float skill)>();
+            var ours = OurLineup(club);
+            for (int i = 0; i < Math.Min(perClub, ours.Count); i++) entries.Add((ours[i].Name, Us, club.MatchSkill(ours[i]) + OurBonus(club)));
+            var field = new List<(string name, int clubId, float skill)>();
+            foreach (var r in _clubs) foreach (var p in Best(r, perClub)) field.Add((p.Name, r.Id, p.Skill + RivalBonus(r)));
+            field.Sort((x, y) => y.skill.CompareTo(x.skill));
+            for (int i = 0; i < field.Count && entries.Count < k.grandMastersPlayers; i++) entries.Add(field[i]);
+            int size = 1; while (size * 2 <= entries.Count) size *= 2;
+            if (size < 2) return;
+            entries.RemoveRange(size, entries.Count - size);
+            for (int i = entries.Count - 1; i > 0; i--) { int j = Rng.Range(0, i + 1); (entries[i], entries[j]) = (entries[j], entries[i]); }
+            var rounds = Knockout(entries, out var winner, out var runnerUp, out int ourBest);
+
+            int prize = (winner.clubId == Us ? k.grandMastersPrize : 0) + (runnerUp.clubId == Us ? k.grandMastersPrize / 2 : 0);
+            if (prize > 0) ledger.Add(prize, "Grand Masters prize money", FinanceCategory.Prizes);
+            foreach (var (who, share) in new[] { (winner, 1f), (runnerUp, 0.5f) })
+                if (who.clubId != Us && Rival(who.clubId) is RivalClub r) Pay(r, Mathf.RoundToInt(k.grandMastersPrize * share), "Grand Masters prize", ledger);
+            int spectators = Spectators(club, k.grandMastersCrowd) * Math.Max(1, k.grandMastersDays), tickets = spectators * Math.Max(0, k.grandMastersTicket);
+            if (k.grandMastersFee > 0) ledger.Add(k.grandMastersFee, "Grand Masters broadcast fee", FinanceCategory.Tickets, TeamOf("crown")?.HallId);
+            if (tickets > 0) ledger.Add(tickets, "Grand Masters tickets", FinanceCategory.Tickets, TeamOf("crown")?.HallId);
+            SeasonVenuePoints += Math.Max(0f, k.grandMastersReputation);
+            SeasonTournamentPoints += winner.clubId == Us ? 4 : runnerUp.clubId == Us ? 2 : 0;
+            LastGrandMasters = new TournamentResult
+            {
+                Day = day, Grand = true, Hosted = true, Days = Math.Max(1, k.grandMastersDays), WinnerName = winner.name, WinnerClubId = winner.clubId,
+                RunnerUpName = runnerUp.name, RunnerUpClubId = runnerUp.clubId, OurBestRound = ourBest,
+                Spectators = spectators, HostingIncome = Math.Max(0, k.grandMastersFee) + tickets, Rounds = rounds,
+            };
+            TournamentPlayed?.Invoke(LastGrandMasters, prize);
+        }
+
         // ---------------------------------------------------------------- Season end
 
         void EndSeason(int day, Club club, Ledger ledger)
@@ -557,12 +878,39 @@ namespace Trainoro.Simulation
             int pos = Position(Us);
             if (pos <= Current.prizes.Length && Current.prizes[pos - 1] > 0)
                 ledger.Add(Current.prizes[pos - 1], $"{Current.title} league prize ({Ordinal(pos)})", FinanceCategory.Prizes);
+            for (int d = 0; d < _tables.Count; d++)
+            {
+                var ds = Settings.divisions[d];
+                var sorted = Sorted(d);
+                for (int i = 0; i < Math.Min(ds.prizes.Length, sorted.Count); i++)
+                {
+                    var r = sorted[i].ClubId == Us ? null : Rival(sorted[i].ClubId);
+                    if (r != null) Pay(r, ds.prizes[i], $"{ds.title} league prize ({Ordinal(i + 1)})", ledger);
+                }
+            }
+            // REGION-001: everywhere the best two go up and the last two go down. We need the next division's reputation;
+            // without it the next club of the table goes up instead.
             int change = 0;
-            int maxDiv = Settings.divisions.Length - 1;
-            if (pos <= 2 && Division < maxDiv && club.Reputation >= Settings.divisions[Division + 1].minReputation) change = 1;
-            else if (pos > _table.Count - 2 && Division > 0) change = -1;
-            // Rivals: the best two go up a level in strength (their squads stay), the worst two drop out; the club's new
-            // division gets new rivals where needed (StartSeason keeps rivals of the same division).
+            var moves = new List<(RivalClub club, int to)>();
+            for (int d = 0; d + 1 < _tables.Count; d++)
+            {
+                int up = 0;
+                foreach (var row in Sorted(d))
+                {
+                    if (up == 2) break;
+                    if (row.ClubId == Us)
+                    {
+                        if (club.Reputation < Settings.divisions[d + 1].minReputation) continue;
+                        change = 1;
+                    }
+                    else moves.Add((Rival(row.ClubId), d + 1));
+                    up++;
+                }
+                var above = Sorted(d + 1);
+                for (int i = Math.Max(0, above.Count - 2); i < above.Count; i++)
+                    if (above[i].ClubId == Us) change = -1; else moves.Add((Rival(above[i].ClubId), d));
+            }
+            foreach (var (r, to) in moves) if (r != null) r.Division = to;
             int newDivision = Division + change;
             SeasonEnded?.Invoke(pos, change);
             StartSeason(day, newDivision, ledger);
@@ -585,27 +933,35 @@ namespace Trainoro.Simulation
             var d = new LeagueSaveData
             {
                 rngState = Rng.State, division = Division, season = Season, seasonStartDay = SeasonStartDay, roundsPlayed = RoundsPlayed,
-                nextId = _nextId, tournamentPoints = SeasonTournamentPoints, venuePoints = SeasonVenuePoints, ourForm = new List<int>(OurForm), lineup = new List<int>(_lineup),
+                nextId = _nextId, totalWins = TotalWins, bestDivision = BestDivision, tournamentPoints = SeasonTournamentPoints, venuePoints = SeasonVenuePoints, ourForm = new List<int>(OurForm), lineup = new List<int>(_lineup),
             };
-            foreach (var r in _rivals)
+            foreach (var r in _clubs)
             {
-                var rd = new RivalSaveData { id = r.Id, name = r.Name, division = r.Division, budget = r.CoachBudget, form = new List<int>(r.Form) };
-                foreach (var p in r.Players) rd.players.Add(new RivalPlayerSaveData { id = p.Id, name = p.Name, skill = p.Skill, potential = p.Potential });
+                var rd = new RivalSaveData { id = r.Id, name = r.Name, division = r.Division, budget = r.CoachBudget, form = new List<int>(r.Form), mapId = r.MapId, money = r.Money };
+                foreach (var p in r.Players) rd.players.Add(Save(p));
                 d.rivals.Add(rd);
             }
-            foreach (var s in _table) d.table.Add(new StandingSaveData { clubId = s.ClubId, played = s.Played, won = s.Won, lost = s.Lost, gamesFor = s.GamesFor, gamesAgainst = s.GamesAgainst });
+            foreach (var t in _tables) foreach (var s in t) d.table.Add(new StandingSaveData { clubId = s.ClubId, played = s.Played, won = s.Won, lost = s.Lost, gamesFor = s.GamesFor, gamesAgainst = s.GamesAgainst });
             foreach (var r in _results) d.results.Add(new MatchSaveData { round = r.Round, day = r.Day, home = r.HomeId, away = r.AwayId, homeGames = r.HomeGames, awayGames = r.AwayGames });
-            if (LastTournament != null)
-                d.lastTournament = new TournamentSaveData { day = LastTournament.Day, winner = LastTournament.WinnerName, winnerClub = LastTournament.WinnerClubId, runnerUp = LastTournament.RunnerUpName, runnerUpClub = LastTournament.RunnerUpClubId, ourBest = LastTournament.OurBestRound };
+            d.lastTournament = Save(LastTournament);
+            d.lastGrandMasters = Save(LastGrandMasters);
             return d;
         }
 
-        internal void Restore(LeagueSaveData d)
+        static TournamentSaveData Save(TournamentResult t) => t == null ? null : new TournamentSaveData
+            { day = t.Day, winner = t.WinnerName, winnerClub = t.WinnerClubId, runnerUp = t.RunnerUpName, runnerUpClub = t.RunnerUpClubId, ourBest = t.OurBestRound };
+
+        static TournamentResult Load(TournamentSaveData t, bool grand) => t == null || string.IsNullOrEmpty(t.winner) ? null : new TournamentResult
+            { Day = t.day, WinnerName = t.winner, WinnerClubId = t.winnerClub, RunnerUpName = t.runnerUp, RunnerUpClubId = t.runnerUpClub, OurBestRound = t.ourBest, Grand = grand };
+
+        /// <param name="held">REGION-001: is the player's own hall at this map club's site? (older saves: no rival moves in there)</param>
+        internal void Restore(LeagueSaveData d, Func<string, bool> held = null)
         {
-            _rivals.Clear(); _table.Clear(); _results.Clear(); OurForm.Clear(); _lineup.Clear();
-            Season = 0; LastTournament = null; SeasonVenuePoints = 0f;
-            if (d == null || d.season <= 0) return; // not started: starts on the next day
-            Rng.Restore(d.rngState);
+            _rivals.Clear(); _clubs.Clear(); foreach (var t in _tables) t.Clear(); _results.Clear(); OurForm.Clear(); _lineup.Clear();
+            Season = 0; LastTournament = null; LastGrandMasters = null; SeasonVenuePoints = 0f;
+            TotalWins = Math.Max(0, d?.totalWins ?? 0); BestDivision = Math.Max(d?.bestDivision ?? 0, d?.division ?? 0);
+            if (d == null) return; // not started: starts on the next day
+            if (d.rngState != 0) Rng.Restore(d.rngState);
             Division = Mathf.Clamp(d.division, 0, Settings.divisions.Length - 1);
             Season = d.season; SeasonStartDay = d.seasonStartDay; RoundsPlayed = d.roundsPlayed; _nextId = Math.Max(1, d.nextId);
             SeasonTournamentPoints = d.tournamentPoints;
@@ -615,18 +971,23 @@ namespace Trainoro.Simulation
             if (d.rivals != null)
                 foreach (var rd in d.rivals)
                 {
-                    var r = new RivalClub { Id = rd.id, Name = rd.name, Division = rd.division, CoachBudget = rd.budget };
-                    if (rd.players != null) foreach (var p in rd.players) r.Players.Add(new RivalPlayer { Id = p.id, Name = p.name, Skill = p.skill, Potential = p.potential });
+                    var r = new RivalClub { Id = rd.id, Name = rd.name, Division = Mathf.Clamp(rd.division, 0, _tables.Count - 1), CoachBudget = rd.budget,
+                                            MapId = string.IsNullOrEmpty(rd.mapId) ? null : rd.mapId, Money = Math.Max(0, rd.money) };
+                    if (rd.players != null) foreach (var p in rd.players) r.Players.Add(Load(p));
                     if (rd.form != null) r.Form.AddRange(rd.form);
-                    _rivals.Add(r);
+                    _clubs.Add(r);
                     _nextId = Math.Max(_nextId, r.Id + 1);
+                    foreach (var p in r.Players) _nextId = Math.Max(_nextId, p.Id + 1);
                 }
-            if (d.table != null) foreach (var s in d.table) _table.Add(new Standing { ClubId = s.clubId, Played = s.played, Won = s.won, Lost = s.lost, GamesFor = s.gamesFor, GamesAgainst = s.gamesAgainst });
+            if (Season <= 0) { Season = 0; return; }
+            if (d.table != null) foreach (var s in d.table) _tables[DivisionOf(s.clubId)].Add(new Standing { ClubId = s.clubId, Played = s.played, Won = s.won, Lost = s.lost, GamesFor = s.gamesFor, GamesAgainst = s.gamesAgainst });
             // KI-059 repair: saves from the bug have a new season's empty table with every round marked as played.
             if (RoundsPlayed > 0 && _table.Count > 0 && _table.TrueForAll(s => s.Played == 0)) RoundsPlayed = 0;
+            if (_clubs.Exists(c => c.MapId == null) || _clubs.Count < Definitions.Count - 1) JoinRegion(held); // an older save
+            ListRivals();
             if (d.results != null) foreach (var m in d.results) _results.Add(new MatchResult { Round = m.round, Day = m.day, HomeId = m.home, AwayId = m.away, HomeGames = m.homeGames, AwayGames = m.awayGames });
-            if (d.lastTournament != null && !string.IsNullOrEmpty(d.lastTournament.winner))
-                LastTournament = new TournamentResult { Day = d.lastTournament.day, WinnerName = d.lastTournament.winner, WinnerClubId = d.lastTournament.winnerClub, RunnerUpName = d.lastTournament.runnerUp, RunnerUpClubId = d.lastTournament.runnerUpClub, OurBestRound = d.lastTournament.ourBest };
+            LastTournament = Load(d.lastTournament, false);
+            LastGrandMasters = Load(d.lastGrandMasters, true);
         }
     }
 }

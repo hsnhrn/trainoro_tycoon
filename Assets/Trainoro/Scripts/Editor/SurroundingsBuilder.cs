@@ -620,7 +620,8 @@ namespace Trainoro.EditorTools
         static readonly string[] EnvMaterialKeys =
             { "CarPaint", "CarGlass", "CarChrome", "LampHead", "CourtGreen", "Metal", "White", "Net", "Wood", "Glass", "Roof", "Bark", "Leaves", "Rubber",
               // ART-006 site models (the Land_* materials exist only while a site is built)
-              "Wall", "Land_Window", "Land_RoofSlate", "Land_RoofTile", "Land_AwningB", "Land_Awning", "Land_Barn", "Land_Concrete" };
+              "Wall", "Land_Window", "Land_RoofSlate", "Land_RoofTile", "Land_AwningB", "Land_Awning", "Land_Barn", "Land_Concrete",
+              "Land_Paving", "Land_Water" }; // REGION-001 Crown Bay
 
         static bool HasModel(string model) => AssetDatabase.LoadAssetAtPath<GameObject>($"{EnvModelFolder}/{model}.fbx") != null;
 

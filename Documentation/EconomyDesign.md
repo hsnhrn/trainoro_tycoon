@@ -67,8 +67,14 @@ A full court (club table + 16 separators) costs $800. Colours: Blue = base price
 | National | $3,000 | $500 | $15,000 / 8,000 / 4,000 | $9,000 | 45–66 | $260–550 | $400 | 45 |
 | International | $10,000 | $1,500 | $50,000 / 25,000 / 12,000 | $30,000 | 62–84 | $800–1,600 | $900 | 70 |
 - Sponsor pay = title pay × category share (Title 1 · Premium 0.5 · Partner 0.25 · Supporter 0.1); signing bonus 5 days' pay; 120-day contracts; travel = 10 % of the win bonus per away match.
-- Match bonus: 2 per performance-coach star (ours, × morale) / per $60 of rival budget (max 5 stars).
+- Match bonus: 2 per performance-coach star (ours, main club) / per $60 of rival budget (max 5 stars).
 - Measured (EditMode, 2 seasons): coaching $50,554 prizes + sponsors vs no coaching $14,616. Members stay the main income (DR-034).
+
+## Region, transfers and Crown Bay (REGION-001, 2026-12-25)
+- Club prices and simulated net income: see Feature_ClubLocations. At those figures, before staff and coach wages, a normal club pays back its price in about 300–430 days.
+- **Crown Bay** as main club over a year, from a new game in the Local division (simulated, all club costs included): about **$14,600 a day**, so $25M pays back in about 1,700 days. VIPs bring about half of it ($7,500), member fees $5,300. In a higher division the TV show adds up to $9,500 a day.
+- New finance lines: Player transfers, Training programs, VIP members, TV show.
+- Tunables: `RegionSettings`, `LeagueSettings` (Grand Masters), `RoomSettings` (VIP, TV, academy).
 
 ## Known balance issues
 - No reason to wait: income only grows; no failure risk → needs wages, reputation, satisfaction.
@@ -80,7 +86,7 @@ A full court (club table + 16 separators) costs $800. Colours: Blue = base price
 ### Club: staff, squad, reputation (M4, DR-015)
 - **Reputation 0–100** (new clubs 0) moves 5 %/day toward a target = 6 × hall level + size (15 at 40 members) + mood (±15 × size share, 0 at happiness 50) + 0.35 × average skill of the best 4 squad players + 1.5 per coach rating point (max 15). Titles: Unknown < 10, Local < 25, Regional < 45, National < 70, International.
 - **Effects** (linear, none at 0): joins × (1 + 0.8 r), visitors × (1 + 0.6 r), fair fee and visit price × (1 + 0.5 r), with r = reputation/100. Best coach rating on the market = 1 + reputation/20.
-- **Club coach:** $18 + $10/rating per day, covers 25 members; member happiness target + (covered share × rating/5 × 15). **Performance coach** (hall L2+): $25 + $15/rating, trains 4 squad players. Signing fee 5 days of wage, severance 3 days. Coach slots = 1 + hall level.
+- **Club coach:** $18 + $10/rating per day, covers 25 members; member happiness target + (covered share × rating/5 × 15). **Performance coach** (hall L2+): $25 + $15/rating, trains 4 squad players. Signing fee 5 days of wage, severance 3 days. Coach slots = 1 + hall level, per hall (DR-085).
 - **Squad:** max 8. Wage = $2 + 0.12 × skill (fixed at signing), signing fee 10 days. Skill/day = 0.3 × hall training quality × (coach 0.6 + 0.2 × rating, or 0.4 alone) × min(1, (potential − skill)/25) × age (≤17 1.3, ≤23 1.0, ≤28 0.8, else 0.6).
 - **Candidates** refresh every 7 days: 2 club + 2 performance coaches, 3 players (skill 8…20 + 0.45 × rep, potential + 10…25 + 0.3 × rep, max 98).
 - **ECO-001 running costs (DR-016):** table wear 1.0/day at full use (0.25 idle), other items 0.1; maintenance repairs it at 4 % of price per point (+5 points/day catch-up); table condition < 80 % → −0.5 happiness per point. Contracts renegotiate every 90 days: coach = role wage × (1 + rep/100), player = 2 + 0.12 s + 0.006 s².

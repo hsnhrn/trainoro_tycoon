@@ -19,40 +19,23 @@ namespace Trainoro.Tests
             var sim = new ClubSimulation(money, _data.Find, new ClubSettings(), 5u);
             sim.AddFacility(_data.Facility(3, 20, 3));
             sim.HallFactory = (id, size, loc) => _data.Facility(1, 0, 2, id);
+            sim.ClubFurnisher = null;
             sim.EnsureStarted();
             var save = sim.CreateSaveData();
             save.club.reputation = reputation;
             sim.Restore(save);
-            sim.RefreshListings();
             return sim;
         }
 
         [Test]
-        public void Listings_OfferTheLocalitysSizes_PricedBySize()
-        {
-            var sim = Club();
-            foreach (var l in R.localities.Where(x => !x.home))
-            {
-                var sizes = sim.Listings.Where(x => x.LocalityId == l.id).Select(x => x.Size).Distinct().ToList();
-                CollectionAssert.AreEquivalent(l.sizes, sizes, $"{l.id} lists each of its sizes");
-            }
-            var village = R.localities.First(x => x.id == "village");
-            var small = sim.Listings.First(x => x.LocalityId == "village" && x.Size == HallSize.Small);
-            float expected = R.mediumHallPrice * R.Size(HallSize.Small).priceFactor * village.priceLevel;
-            Assert.That(small.Price, Is.InRange(expected * 0.88f, expected * 1.12f), "price = medium price × size × locality (±10 %)");
-            var city = sim.Listings.Where(x => x.LocalityId == "city").ToList();
-            Assert.Greater(city.First(x => x.Size == HallSize.Large).Price, city.First(x => x.Size == HallSize.Medium).Price * 1.4f);
-        }
-
-        [Test]
-        public void BoughtHall_HasTheListingsSize_UpkeepScalesWithIt()
+        public void BoughtHall_HasTheClubsSize_UpkeepScalesWithIt()
         {
             var sim = Club();
             HallSize madeWith = HallSize.Medium;
             sim.HallFactory = (id, size, loc) => { madeWith = size; return _data.Facility(1, 0, 2, id); };
-            var small = sim.Listings.First(x => x.LocalityId == "village" && x.Size == HallSize.Small);
-            Assert.IsTrue(sim.TryTakeHall(small.Id, false, out var hall, out string why), why);
-            Assert.AreEqual(HallSize.Small, madeWith, "the factory is asked for the listing's size");
+            var small = sim.MapClubs.First(x => x.Definition.localityId == "village" && x.Definition.size == HallSize.Small);
+            Assert.IsTrue(sim.TryBuyClub(small.Id, out var hall, out string why), why);
+            Assert.AreEqual(HallSize.Small, madeWith, "the factory is asked for the club's size");
             Assert.AreEqual(HallSize.Small, hall.Size);
             int baseUpkeep = hall.Current.upkeepPerDay;
             Assert.AreEqual((int)System.Math.Round(baseUpkeep * R.Size(HallSize.Small).upkeepFactor), hall.UpkeepPerDay);
@@ -65,18 +48,19 @@ namespace Trainoro.Tests
             Assert.AreEqual(hall.UpkeepPerDay, hall.LastDayUpkeep, "the scaled upkeep is what's paid");
         }
 
-        /// <summary>Phase B: every (locality, size) the market can list has a built site scene in the build, with a grid
+        /// <summary>Phase B: every club on the map has a built site scene in the build, with a grid
         /// that matches the size's floor (0.5 m cells, 0.5 m wall margin) and (ROOM-001 step 4) a building plot.</summary>
         [Test]
-        public void SiteCatalog_CoversEveryListableHall_GridMatchesFloor()
+        public void SiteCatalog_CoversEveryClub_GridMatchesFloor()
         {
             var catalog = UnityEditor.AssetDatabase.LoadAssetAtPath<HallSiteCatalog>("Assets/Trainoro/Data/HallSites.asset");
             Assert.IsNotNull(catalog, "HallSites.asset (Trainoro → Sites → Build All Sites)");
             var inBuild = UnityEditor.EditorBuildSettings.scenes.Where(s => s.enabled).Select(s => System.IO.Path.GetFileNameWithoutExtension(s.path)).ToList();
-            foreach (var l in R.localities.Where(x => !x.home))
-                foreach (var size in l.sizes)
+            foreach (var c in RegionClubs.Defaults().Where(x => !x.home && x.tier != ClubTier.Crown))
                 {
-                    var site = catalog.Find(l.id, size);
+                    var l = R.localities.First(x => x.id == c.localityId);
+                    var size = c.size;
+                    var site = catalog.Find(l.SiteId, size);
                     Assert.IsNotNull(site, $"{l.id} {size} has a site");
                     CollectionAssert.Contains(inBuild, site.sceneName, $"{site.sceneName} is in the build");
                     var floor = R.Size(size).floor;
@@ -106,9 +90,9 @@ namespace Trainoro.Tests
         [Test]
         public void Size_SurvivesSaveAndLoad_OlderHallsAreMedium()
         {
-            var sim = Club();
-            var large = sim.Listings.First(x => x.LocalityId == "suburb" && x.Size == HallSize.Large);
-            Assert.IsTrue(sim.TryTakeHall(large.Id, true, out var hall, out string why), why);
+            var sim = Club(70f, 2000000);
+            var large = sim.MapClubs.First(x => x.Definition.localityId == "suburb" && x.Definition.size == HallSize.Large);
+            Assert.IsTrue(sim.TryBuyClub(large.Id, out var hall, out string why), why);
             Assert.IsTrue(SaveService.TryFromJson(SaveService.ToJson(sim.CreateSaveData()), out var data, out string error), error);
             Assert.AreEqual("Large", data.facilities[1].size);
             Assert.IsTrue(string.IsNullOrEmpty(data.facilities[0].size), "Medium is written as empty (like older saves)");

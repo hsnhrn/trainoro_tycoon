@@ -430,7 +430,7 @@ namespace Trainoro
         public void ArriveAt(Vector3 spot)
         {
             if (Current == State.Pooled) return;
-            CancelErrand();
+            DropErrand();
             _onArrived = null;
             _stepping = _stepRelease = _steppedIn = false;
             if (!_agent.enabled) _agent.enabled = true;
@@ -454,6 +454,15 @@ namespace Trainoro
             _nextArrived = null;
             release?.Invoke();
             if (busy) GetUp();
+        }
+
+        /// <summary><see cref="CancelErrand"/> for someone about to vanish: they stay off the NavMesh, which may be hidden
+        /// with their hall already (Spawn turns the agent on again).</summary>
+        public void DropErrand()
+        {
+            _despawning = true;
+            CancelErrand();
+            _despawning = false;
         }
 
         void ArrivedAtErrand(Person _)
@@ -514,6 +523,7 @@ namespace Trainoro
             if (!EnsureOnNavMesh()) { Despawn(); return; } // nowhere walkable nearby (e.g. boxed in by new equipment)
             _agent.isStopped = false;
             _agent.SetDestination(target);
+            _shortSince = -1f; _askedAgain = 0; _shortBest = float.MaxValue;
             Current = leaving ? State.Leaving : State.Walking;
         }
 
@@ -544,9 +554,11 @@ namespace Trainoro
         {
             _visual.localScale = Vector3.one;
             _visual.localPosition = Vector3.zero;
-            if (!_agent.enabled) { _agent.enabled = true; _agent.Warp(transform.position); }
+            if (!_agent.enabled && !_despawning) { _agent.enabled = true; _agent.Warp(transform.position); }
             Current = State.Waiting;
         }
+
+        bool _despawning;
 
         int _react;
         float _reactUntil;
@@ -591,6 +603,38 @@ namespace Trainoro
         const float PushedOff = 0.12f, BackHome = 0.08f, GiveUpReturn = 4f;
         /// <summary>Avoidance priority while playing: the most important, so passers-by go round, not through.</summary>
         const int PlayingPriority = 0;
+
+        // KI-141: Unity reports 0 m left while a long route isn't worked out yet, and at the end of a route that stops
+        // short. Neither is an arrival: the route is asked for again, and only after several tries that brought the person
+        // no nearer does the walk end where they are.
+        const float AskAgainSeconds = 0.6f, NearEnough = 0.3f;
+        const int AskAgainTries = 6;
+        float _shortSince = -1f, _shortBest;
+        int _askedAgain;
+
+        /// <summary>True when <paramref name="position"/> is at <paramref name="target"/> on the floor plan (m).</summary>
+        public static bool IsAt(Vector3 position, Vector3 target, float within)
+        {
+            float x = position.x - target.x, z = position.z - target.z;
+            return x * x + z * z <= within * within;
+        }
+
+        bool ReallyThere(float within, float now)
+        {
+            within += NearEnough;
+            if (IsAt(transform.position, Destination, within)) return true;
+            // The target itself may be just off the walkable floor: then the nearest walkable point counts.
+            if (NavMesh.SamplePosition(Destination, out var hit, 2f, NavMesh.AllAreas) && IsAt(transform.position, hit.position, within)) return true;
+            if (_shortSince < 0f) { _shortSince = now; return false; }
+            if (now - _shortSince < AskAgainSeconds) return false; // the route may just be on its way
+            _shortSince = now;
+            float left = Vector3.Distance(transform.position, Destination);
+            if (left < _shortBest - 1f) { _shortBest = left; _askedAgain = 0; }
+            if (++_askedAgain > AskAgainTries) return true;
+            _agent.isStopped = false;
+            _agent.SetDestination(Destination);
+            return false;
+        }
 
         // KI-118: someone walking who hasn't moved for a while (pressed against a player who stands still at a table, or
         // two people facing off in a narrow gap) stops avoiding people for a moment and slips past.
@@ -1478,7 +1522,7 @@ namespace Trainoro
             // Leaving people only need to reach the doorway (several aim at the same point and would jostle forever).
             float arriveWithin = Current == State.Leaving ? 0.8f : Mathf.Max(0.12f, _agent.stoppingDistance);
             if ((Current == State.Walking || Current == State.Leaving) && onMesh && !_agent.pathPending
-                && _agent.remainingDistance <= arriveWithin)
+                && _agent.remainingDistance <= arriveWithin && ReallyThere(arriveWithin, t))
             {
                 var cb = _onArrived;
                 _onArrived = null;

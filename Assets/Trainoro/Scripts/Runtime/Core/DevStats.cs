@@ -30,6 +30,7 @@ namespace Trainoro
             var go = new GameObject("DevStats");
             DontDestroyOnLoad(go);
             go.AddComponent<DevStats>();
+            Trainoro.Simulation.DayCost.On = true; // KI-142
         }
 
         void OnEnable()
@@ -72,6 +73,9 @@ namespace Trainoro
             {
                 switch (e)
                 {
+                    case "census":
+                        Invoke(nameof(LogCensus), 45f); // people are in by then
+                        break;
                     case "noAddLights":
                         foreach (var l in FindObjectsByType<Light>(FindObjectsSortMode.None))
                             if (l.type != LightType.Directional) l.enabled = false;
@@ -92,10 +96,34 @@ namespace Trainoro
             Debug.Log("[DevStats] experiments: " + string.Join(",", _experiments));
         }
 
+        void LogCensus() { foreach (var l in DevCensus.Lines()) Debug.Log("[Census] " + l); }
+
         void OnDisable()
         {
             _drawCalls.Dispose(); _batches.Dispose(); _setPass.Dispose(); _shadowCasters.Dispose(); _usedMemory.Dispose(); _gcMemory.Dispose();
         }
+
+        int _dayFrames = -1;
+        float _day0, _day1;
+
+        /// <summary>KI-142: the day step's costs, and how long that frame and the next two were (rebuilt UI shows there).</summary>
+        void LogDay(float dt)
+        {
+            if (_dayFrames < 0)
+            {
+                string cost = Trainoro.Simulation.DayCost.Take();
+                if (cost.Contains(" day=")) { _dayCost = cost; _dayFrames = 0; }
+                return;
+            }
+            _dayFrames++; // unscaledDeltaTime is the length of the frame before
+            if (_dayFrames == 1) _day0 = dt; else if (_dayFrames == 2) _day1 = dt;
+            else
+            {
+                Debug.Log($"[DayCost]{_dayCost} | frames {_day0 * 1000f:0} {_day1 * 1000f:0} {dt * 1000f:0} ms");
+                _dayFrames = -1;
+            }
+        }
+        string _dayCost;
 
         void Update()
         {
@@ -109,6 +137,7 @@ namespace Trainoro
                 _timingSamples++;
             }
             float dt = Time.unscaledDeltaTime;
+            LogDay(dt);
             _timer += dt;
             _frames++;
             if (dt > _worst) _worst = dt;

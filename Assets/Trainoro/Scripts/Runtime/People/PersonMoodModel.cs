@@ -4,7 +4,7 @@ using UnityEngine;
 
 namespace Trainoro
 {
-    public enum MoodRole { Member, Visitor, Squad, ClubCoach, PerformanceCoach }
+    public enum MoodRole { Member, Visitor, Squad, ClubCoach, PerformanceCoach, Robot }
 
     /// <summary>Where a person is right now (decides which reasons can apply).</summary>
     public enum MoodSpot { Walking, Bench, Standing, Table, Beside, Leaving, TurnedAway }
@@ -141,6 +141,8 @@ namespace Trainoro
                     Consider(Mood.Happy, "Working with the squad", MoodFix.None, HappinessCause.None, true);
                     Contract(c, Consider);
                     break;
+                case MoodRole.Robot: // REGION-001
+                    return Silent(c.spot == MoodSpot.Table ? "Rally in progress. Unforced errors today: 0" : c.spot == MoodSpot.Leaving ? "Returning to dock to charge" : "Walking to a table");
                 case MoodRole.ClubCoach:
                     if (c.spot == MoodSpot.Leaving) return Silent("Off home");
                     if (c.members > c.coachCapacity && c.coachCapacity > 0)

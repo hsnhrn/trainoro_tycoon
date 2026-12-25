@@ -19,7 +19,8 @@ namespace Trainoro.EditorTools
         static readonly string[] RoomFurnitureMaterialKeys = { "CafeFabric", "GymMat", "ShowerTile", "LoungeFabric", "Screen", "White", "Rubber", "Metal", "Glass", "Wood", "Accent", "Water",
                                                                 "Seat", "Barrier", "Gold", // ART-012
                                                                 "TableTop", "Net", "TableFrame", // ART-015 tournament table
-                                                                "CupTeal", "DumbbellRubber", "DumbbellSteel" }; // ART-014 held props
+                                                                "CupTeal", "DumbbellRubber", "DumbbellSteel", // ART-014 held props
+                                                                "Led", "Marble", "Velvet", "Ball" }; // REGION-001 Crown Bay
 
         struct PBox
         {
@@ -120,7 +121,7 @@ namespace Trainoro.EditorTools
                 new PBox(0f, 1.75f, 0.03f, 1.25f, 0.72f, 0.06f, "Dark"), new PBox(0f, 1.75f, 0.065f, 1.18f, 0.66f, 0.01f, "Screen"),
             }),
             ("ComputerDesk", "room.computer", "Computer workstation", RoomRole.Computer, 1, 900, false,
-             "Coaches plan sessions faster: office morale recovery +25 % per computer (up to 2). Works in an office.", new[]
+             "Coaches plan better sessions: the office bonus is 25 % bigger per computer (up to 2). Works in an office.", new[]
             {
                 new PBox(0f, 0.74f, 0.33f, 1.2f, 0.04f, 0.65f, "Wood"), new PBox(-0.56f, 0.36f, 0.33f, 0.05f, 0.72f, 0.6f, "Metal"),
                 new PBox(0.56f, 0.36f, 0.33f, 0.05f, 0.72f, 0.6f, "Metal"), new PBox(0f, 1.0f, 0.15f, 0.55f, 0.34f, 0.03f, "Screen"),
@@ -343,6 +344,7 @@ namespace Trainoro.EditorTools
             ImportTournamentTable();
             foreach (var it in TournamentItems)
                 furniture.Add(BuildRoomItem(kit, toPlusZ, TournamentFolder, it.model, it.id, it.name, it.role, it.units, it.price, false, it.description, it.boxes));
+            furniture.AddRange(BuildCrownItems(kit, toPlusZ)); // REGION-001
             // ART-012 trophy cabinet replaces the ART-003 annex one (same id, same 3 × 1 footprint, so placed cabinets stay).
             ImportModels(TournamentSource, TournamentFolder, new[] { "TrophyCabinet" });
             if (System.IO.File.Exists($"{TournamentFolder}/TrophyCabinet.fbx"))
@@ -514,6 +516,11 @@ namespace Trainoro.EditorTools
                 case "CupTeal": m = Mat("PropCup", new Color(0.19f, 0.62f, 0.60f).gamma, 0.5f); break;
                 case "DumbbellRubber": m = Mat("PropDumbbellRubber", new Color(0.056f, 0.076f, 0.085f).gamma, 0.3f); break;
                 case "DumbbellSteel": m = Mat("PropDumbbellSteel", new Color(0.39f, 0.45f, 0.46f).gamma, 0.6f, 0.8f); break;
+                // REGION-001 Crown Bay (Blender's linear values)
+                case "Led": m = Mat("Crown_Led", new Color(0.1f, 0.55f, 0.75f), 0.4f, 0f, false, new Color(0.1f, 0.75f, 1f) * 1.6f); break;
+                case "Marble": m = Mat("Crown_Marble", new Color(0.88f, 0.86f, 0.83f).gamma, 0.75f); break;
+                case "Velvet": m = Mat("Crown_Velvet", new Color(0.03f, 0.05f, 0.16f).gamma, 0.2f); break;
+                case "Ball": m = Mat("Crown_Ball", new Color(0.95f, 0.35f, 0.05f).gamma, 0.55f); break;
                 default: m = Mat("RoomPH_Light", new Color(0.9f, 0.9f, 0.88f), 0.4f); Debug.LogWarning($"[Trainoro] Room furniture: no material '{key}'."); break;
             }
             return _mats[key] = m;

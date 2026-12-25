@@ -97,6 +97,8 @@ namespace Trainoro
             public float waitStart = -1f;
             public List<StandSpot> standing = new List<StandSpot>();
             public bool turnedAway;
+            /// <summary>REGION-001: one or both are Crown Bay robots.</summary>
+            public bool robots;
             /// <summary>BUILD-004: drilling against the table's ball robot: one hits, the other collects balls; they swap once.</summary>
             public bool robotDrill;
             public bool bHits, swapped;
@@ -424,6 +426,7 @@ namespace Trainoro
         IEnumerable<Person> TalkCandidates()
         {
             foreach (var p in _pool) yield return p;
+            foreach (var p in _robots) yield return p; // REGION-001
             if (_crew != null) foreach (var p in _crew.People) yield return p;
             foreach (var p in HallStaffPeople()) yield return p; // SYS-002
         }
@@ -691,13 +694,20 @@ namespace Trainoro
             if (_sim == null || _path == null) { _hall = view; return; } // not started yet: Start sets up this view
             WatchRooms(view);
             foreach (var p in _pool) if (p.Current != Person.State.Pooled) { p.Owner = null; p.Despawn(); }
+            ResetRobots(); // REGION-001
             _crew?.Reset(); // MAINT-001
             ResetHallStaff(); // SYS-002
             ResetMatchDay(); // MATCH-001
             _pairs.Clear();
             _walkers.Clear();
             _changeQueue.Clear();
-            foreach (var t in _tables.Values) if (t.ball != null) Destroy(t.ball);
+            foreach (var t in _tables.Values)
+            {
+                if (t.ball != null) Destroy(t.ball);
+                // REGION-001: the old hall's play lanes would go on blocking the way in the next one.
+                if (t.lane != null) Destroy(t.lane.gameObject);
+                if (t.laneSides != null) foreach (var o in t.laneSides) if (o != null) Destroy(o.gameObject);
+            }
             _tables.Clear();
             _seats.Clear();
             foreach (var s in _standSpots) s.taken = null;
@@ -719,10 +729,25 @@ namespace Trainoro
         }
 
         /// <summary>The squad trains in the club's first hall only.</summary>
-        bool AtHome => _hall.State == _sim.MainFacility;
+        bool AtHome => _guests != null || _hall.State == _sim.MainFacility;
 
-        /// <summary>LOC-001 Q3: a coach is drawn in the hall they work in today (home, or where they're lent).</summary>
-        bool WorksHere(Coach c) => _sim.Club.WorkHallOf(c) == _hall.State.Id;
+        ClubPeople _guests;
+        /// <summary>The people of the club being visited (null: at home).</summary>
+        public ClubPeople Guests => _guests;
+
+        /// <summary>REGION-001: the people of a visited club (null: our own again).</summary>
+        public void SetGuests(ClubPeople people)
+        {
+            if (_guests == people) return;
+            _guests = people;
+            if (_path != null) WatchKits();
+        }
+
+        IReadOnlyList<Coach> CoachesHere => _guests != null ? _guests.Coaches : _sim.Club.Coaches;
+        IReadOnlyList<StaffMember> StaffHere => _guests != null ? _guests.Staff : _sim.Club.Staff.All;
+
+        /// <summary>LOC-001 Q3: a coach is drawn in the hall they work in.</summary>
+        bool WorksHere(Coach c) => _guests != null || _sim.Club.HallOf(c) == _hall.State.Id;
 
         void OnDestroy()
         {
@@ -839,13 +864,25 @@ namespace Trainoro
 
         // ---------------------------------------------------------------- Frame
 
+        // KI-141: Unity shares 100 route-finding steps per frame between all walkers. In a big, furnished hall with 50 people
+        // that never catches up and most stand waiting for a route. The budget is per second, so a slow frame gets more
+        // steps and a fast phone spends less per frame. Unused steps cost nothing.
+        const float RouteStepsPerSecond = 30000f;
+        const int MinRouteSteps = 250, MaxRouteSteps = 2000;
+
+        /// <summary>Route-finding steps for a frame of this length (s).</summary>
+        public static int RouteSteps(float frameSeconds) =>
+            Mathf.Clamp(Mathf.RoundToInt(frameSeconds * RouteStepsPerSecond), MinRouteSteps, MaxRouteSteps);
+
         void Update()
         {
+            NavMesh.pathfindingIterationsPerFrame = RouteSteps(Time.unscaledDeltaTime);
             HandleTap(); // works while paused
             UpdateFocus();
             float speed = _clock == null ? 1f : _clock.IsPaused ? 0f : 1f + 0.3f * (_clock.Speed - 1f);
             LifeSpeed = speed;
             foreach (var p in _pool) if (p.Current != Person.State.Pooled) p.SetSpeedFactor(speed);
+            foreach (var p in _robots) if (p.Current != Person.State.Pooled) p.SetSpeedFactor(speed); // REGION-001
             _crew?.Update(_hall.State, speed); // MAINT-001
             UpdateHallStaff();                 // SYS-002
             UpdateOutOfOrder();                // MAINT-004
@@ -861,11 +898,12 @@ namespace Trainoro
             var f = _hall.State;
             int desired = ClubLifeModel.DesiredPairs(f.Tables, f.Members, f.Capacity, f.LastDayVisitors, f.MemberHappiness);
             int active = 0;
-            foreach (var pr in _pairs) if (!pr.leaving) active++;
+            foreach (var pr in _pairs) if (!pr.leaving && !pr.robots) active++;
+            UpdateRobots(f); // REGION-001
             if (active < desired && Time.time >= _nextSpawn)
             {
                 SpawnPair(f);
-                _nextSpawn = Time.time + spawnInterval / speed;
+                _nextSpawn = Time.time + spawnInterval / speed * (_guests != null ? 0.25f : 1f); // REGION-001: a visitor sees a busy club soon
             }
             AnimateRallies(speed);
             UpdateCoaching(); // TECH-003
@@ -1516,8 +1554,8 @@ namespace Trainoro
             // KI-052: whoever gets there first waits at the table (partner may still be changing); the rally starts
             // only when both are in place.
             if (pair.robotDrill) { WalkToDrill(pair, table); return; }
-            pair.a.WalkTo(table.spotA, _ => { pair.arrivedA = true; StartRallyWhenBoth(pair, table); });
-            pair.b.WalkTo(table.spotB, _ => { pair.arrivedB = true; StartRallyWhenBoth(pair, table); });
+            pair.a.WalkTo(table.spotA, p => ArrivedAtTable(pair, table, p, table.spotA));
+            pair.b.WalkTo(table.spotB, p => ArrivedAtTable(pair, table, p, table.spotB));
         }
 
         /// <summary>BUILD-004: the hitter goes to the far end, facing the robot; the partner waits behind the robot end.</summary>
@@ -1526,8 +1564,8 @@ namespace Trainoro
             pair.arrivedA = pair.arrivedB = false;
             var aSpot = pair.bHits ? table.asideSpot : table.hitSpot;
             var bSpot = pair.bHits ? table.hitSpot : table.asideSpot;
-            pair.a.WalkTo(aSpot, _ => { pair.arrivedA = true; StartRallyWhenBoth(pair, table); });
-            pair.b.WalkTo(bSpot, _ => { pair.arrivedB = true; StartRallyWhenBoth(pair, table); });
+            pair.a.WalkTo(aSpot, p => ArrivedAtTable(pair, table, p, aSpot));
+            pair.b.WalkTo(bSpot, p => ArrivedAtTable(pair, table, p, bSpot));
         }
 
         /// <summary>Halfway through a robot drill the two swap: the partner gets their turn (BUILD-004).</summary>
@@ -1541,6 +1579,17 @@ namespace Trainoro
             pair.a.StandUp(); pair.b.StandUp();
             WalkToDrill(pair, pair.table);
         }
+
+        /// <summary>KI-141: only someone standing at their place plays; a pair whose way ends elsewhere gives the table back.</summary>
+        void ArrivedAtTable(Pair pair, TableSlot table, Person p, Vector3 spot)
+        {
+            if (pair.table != table || pair.leaving) return;
+            if (!AtSpot(p, spot)) { SendHome(pair); return; }
+            if (p == pair.a) pair.arrivedA = true; else pair.arrivedB = true;
+            StartRallyWhenBoth(pair, table);
+        }
+
+        static bool AtSpot(Person p, Vector3 spot) => Person.IsAt(p.transform.position, spot, 1f);
 
         void StartRallyWhenBoth(Pair pair, TableSlot table)
         {
@@ -1639,6 +1688,7 @@ namespace Trainoro
             {
                 if (Gone(p, pair)) continue; // already despawned / reused by someone else
                 p.StandUp();
+                if (p.Role == MoodRole.Robot) { p.WalkTo(DockOf(p), q => q.Despawn(), leaving: true); continue; } // REGION-001
                 if (!pair.turnedAway) TryRoomVisit(p); // ROOM-006: café, showers, gym, physio (else change back)
                 if (!pair.turnedAway) TryChangingStop(p, arriving: false);
                 p.WalkTo(_entrance, q => q.Despawn(), leaving: true);
@@ -1710,8 +1760,9 @@ namespace Trainoro
         {
             var club = _sim.Club;
             int perf = 0;
-            foreach (var c in club.Coaches) if (c.Role == CoachRole.Performance && WorksHere(c)) perf++;
-            int wanted = AtHome ? ClubLifeModel.SquadSessions(club.Players.Count, perf > 0) : 0;
+            foreach (var c in CoachesHere) if (c.Role == CoachRole.Performance && WorksHere(c)) perf++;
+            int squad = _guests != null ? _guests.Players.Count : club.Players.Count;
+            int wanted = AtHome ? ClubLifeModel.SquadSessions(squad, perf > 0) : 0;
             int active = 0;
             foreach (var pr in _pairs) if (pr.squad && !pr.leaving) active++;
             for (int i = _pairs.Count - 1; i >= 0 && active > wanted; i--) // squad shrank: end sessions
@@ -1720,7 +1771,7 @@ namespace Trainoro
             _nextSquadSpawn = Time.time + spawnInterval * 2f / Mathf.Max(0.01f, speed);
             int coachesShown = 0;
             foreach (var pr in _pairs) if (pr.squad && !pr.leaving && (pr.coach != null || pr.coachDue)) coachesShown++;
-            SpawnSquadSession(lone: club.Players.Count == 1, coachAvailable: coachesShown < perf);
+            SpawnSquadSession(lone: squad == 1, coachAvailable: coachesShown < perf);
         }
 
         /// <param name="coachAvailable">A performance coach is not yet shown at another session (one figure per real coach).</param>
@@ -1767,6 +1818,12 @@ namespace Trainoro
         void AssignSquad(Person p)
         {
             p.Role = MoodRole.Squad;
+            if (_guests != null)
+            {
+                foreach (var name in _guests.Players) if (!ShownName(name)) { p.DisplayName = name; return; }
+                Name(p);
+                return;
+            }
             foreach (var pl in _sim.Club.Players)
                 if (!Shown(pl, null)) { p.Player = pl; p.DisplayName = pl.Name; return; }
             Name(p);
@@ -1775,9 +1832,15 @@ namespace Trainoro
         void AssignCoach(Person p, CoachRole role)
         {
             p.Role = role == CoachRole.Club ? MoodRole.ClubCoach : MoodRole.PerformanceCoach;
-            foreach (var c in _sim.Club.Coaches)
+            foreach (var c in CoachesHere)
                 if (c.Role == role && WorksHere(c) && !Shown(null, c)) { p.Coach = c; p.DisplayName = c.Name; return; }
             Name(p);
+        }
+
+        bool ShownName(string name)
+        {
+            foreach (var q in _pool) if (q.Current != Person.State.Pooled && q.DisplayName == name) return true;
+            return false;
         }
 
         bool Shown(ClubPlayer player, Coach coach)
@@ -1802,7 +1865,7 @@ namespace Trainoro
         void UpdateClubCoaches()
         {
             int clubCoaches = 0;
-            foreach (var c in _sim.Club.Coaches) if (c.Role == CoachRole.Club && WorksHere(c)) clubCoaches++;
+            foreach (var c in CoachesHere) if (c.Role == CoachRole.Club && WorksHere(c)) clubCoaches++;
             int wanted = ClubLifeModel.VisibleClubCoaches(clubCoaches);
 
             int active = 0;
@@ -2530,6 +2593,14 @@ namespace Trainoro
             Person best = null;
             float bestD = radius * radius;
             foreach (var p in _pool)
+            {
+                if (p.Current == Person.State.Pooled) continue;
+                var sp = cam.WorldToScreenPoint(p.PickPoint);
+                if (sp.z <= 0f) continue;
+                float d = ((Vector2)sp - screen).sqrMagnitude;
+                if (d < bestD) { bestD = d; best = p; }
+            }
+            foreach (var p in _robots) // REGION-001
             {
                 if (p.Current == Person.State.Pooled) continue;
                 var sp = cam.WorldToScreenPoint(p.PickPoint);

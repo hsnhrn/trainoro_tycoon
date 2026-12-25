@@ -41,6 +41,7 @@ namespace Trainoro
         public BuildUI buildUI;
         public ClubLifeDirector life;
         public ClubUI clubUI;
+        [NonSerialized] public RegionMapUI regionMap;
 
         public ClubSimulation Simulation { get; private set; }
         public SimulationClock Clock { get; private set; }
@@ -72,10 +73,17 @@ namespace Trainoro
         void Awake()
         {
             if (catalog == null) Debug.LogError("[Trainoro] GameBootstrap has no EquipmentCatalog; saved equipment cannot be restored.", this);
-            Simulation = new ClubSimulation(startingMoney, catalog != null ? FindEquipment : (Func<string, EquipmentDefinition>)null,
+            Saves = new SaveService(Application.persistentDataPath);
+            // REGION-001: a new club after GAME OVER keeps the last club's money.
+            if (Saves.TryReadCarry(saveSlot, out var carry))
+            {
+                if (loadOnStart && Saves.Exists(saveSlot)) Saves.ClearCarry(saveSlot); // the old club was never closed: it goes on
+                else Carried = carry;
+            }
+            Visiting = false;
+            Simulation = new ClubSimulation(Carried != null ? Math.Max(Carried.money, startingMoney) : startingMoney, catalog != null ? FindEquipment : (Func<string, EquipmentDefinition>)null,
                                             club != null ? club.settings : null, SimRandom.SeedFromTime());
             Clock = new SimulationClock(secondsPerDay);
-            Saves = new SaveService(Application.persistentDataPath);
 
             _views = FindObjectsByType<TrainingHallView>(FindObjectsSortMode.InstanceID);
             foreach (var view in _views)
@@ -102,7 +110,7 @@ namespace Trainoro
             var firstView = FirstBoundView();
             if (firstView != null) Simulation.HallFactory = (id, size, locality) =>
             {
-                var site = sites != null ? sites.Find(locality, size) : null;
+                var site = SiteOf(locality, size);
                 return site != null ? site.CreateEmptyState(id, firstView.definition) : firstView.CreateEmptyState(id);
             };
 
@@ -114,6 +122,8 @@ namespace Trainoro
 
             Simulation.DayAdvanced += OnDayAdvanced;
             Simulation.HallsChanged += OnHallsChanged;
+            Simulation.GameEnded += OnGameEnded;
+            Simulation.HasBuilding = c => c.home || SiteOf(c.localityId, c.size) != null;
 
             var mainHall = FirstBoundView();
             _mainView = mainHall;
@@ -144,6 +154,10 @@ namespace Trainoro
                 if (life != null) _stage.HallShown += life.OnHallShown;
             }
             if (ui != null) ui.club = clubUI;
+            regionMap = gameObject.AddComponent<RegionMapUI>();
+            regionMap.Bind(this, ui);
+            if (ui != null) ui.region = regionMap;
+            if (clubUI != null) clubUI.region = regionMap;
             var quality = GetComponent<GraphicsQuality>();
             if (quality == null) quality = gameObject.AddComponent<GraphicsQuality>(); // applies the saved tier
             if (ui != null) ui.quality = quality;
@@ -154,6 +168,44 @@ namespace Trainoro
             var start = gameObject.AddComponent<StartScreenUI>();
             start.Bind(this, showStart);
         }
+
+        void Start()
+        {
+            // The main club may not be the home hall (sold, or another club chosen).
+            if (_stage != null && Simulation.MainFacility != null && _stage.Hall != Simulation.MainFacility) _stage.Show(Simulation.MainFacility);
+        }
+
+        // ---------------------------------------------------------------- Game over (REGION-001)
+
+        /// <summary>The club before this one, whose money this new club started with (null: none).</summary>
+        public CarryData Carried { get; private set; }
+
+        /// <summary>
+        /// The last hall was sold: the money is written to its own file first, then the slot is archived, so neither a crash
+        /// nor quitting on the GAME OVER screen can lose the money or bring the club back.
+        /// </summary>
+        void OnGameEnded()
+        {
+            Clock.SetSpeed(0f);
+            var record = Simulation.Record();
+            try
+            {
+                Saves.WriteCarry(saveSlot, record);
+                _resetting = true; // no autosave / quit save from here on
+                Saves.Archive(saveSlot);
+            }
+            catch (Exception e) { Debug.LogError($"[Trainoro] Could not close the club's save: {e.Message}", this); }
+            if (StartScreenUI.Instance != null) StartScreenUI.Instance.ShowGameOver(record);
+        }
+
+        /// <summary>From the GAME OVER screen: a new club with the old one's money.</summary>
+        public void StartAfterGameOver()
+        {
+            _skipStartScreenOnce = true;
+            ReloadScene();
+        }
+
+        static void ReloadScene() => SceneManager.LoadScene(SceneManager.GetActiveScene().buildIndex >= 0 ? SceneManager.GetActiveScene().buildIndex : 0);
 
         /// <summary>
         /// New game (KI-009): keeps the current club as <c>save_main_previous.json</c>, deletes the slot and reloads
@@ -167,14 +219,16 @@ namespace Trainoro
             catch (Exception e) { Debug.LogError($"[Trainoro] Could not archive the save: {e.Message}", this); }
             Debug.Log($"[Trainoro] New game: previous club kept at {Saves.ArchivePath(saveSlot)}.", this);
             _skipStartScreenOnce = true;
-            SceneManager.LoadScene(SceneManager.GetActiveScene().buildIndex >= 0 ? SceneManager.GetActiveScene().buildIndex : 0);
+            ReloadScene();
         }
 
         void OnDestroy()
         {
+            Visiting = false;
             if (Simulation == null) return;
             Simulation.DayAdvanced -= OnDayAdvanced;
             Simulation.HallsChanged -= OnHallsChanged;
+            Simulation.GameEnded -= OnGameEnded;
         }
 
         // ---------------------------------------------------------------- Active hall (LOC-001)
@@ -188,31 +242,91 @@ namespace Trainoro
         /// <summary>Shows another of the club's halls: one view draws the active hall, the others are only simulated.</summary>
         public void ShowHall(FacilityState hall)
         {
-            if (_stage == null || hall == null || hall == _stage.Hall) return;
+            if (_stage == null || hall == null || (hall == _stage.Hall && !_stage.Busy)) return;
             if (!Simulation.TryGetFacility(hall.Id, out _)) return;
+            LeaveVisit();
             if (build != null && build.IsActive) build.SetActive(false);
             if (buildUI != null && buildUI.ShopOpen) buildUI.SetShopOpen(false);
             _stage.Show(hall);
+        }
+
+        HallSiteCatalog.Site SiteOf(string localityId, HallSize size) =>
+            sites != null ? sites.Find(Simulation.Locality(localityId)?.SiteId ?? localityId, size) : null;
+
+        // ---------------------------------------------------------------- Visiting a computer club (REGION-001)
+
+        /// <summary>True while another club's hall is looked at: nothing can be built, repaired or played there.</summary>
+        public static bool Visiting { get; private set; }
+        /// <summary>The club being visited (null: none).</summary>
+        public MapClub Visited { get; private set; }
+        FacilityState _visitHall;
+        public static string VisitId(MapClub c) => "visit_" + c.Id;
+
+        public bool CanVisit(MapClub c) => _stage != null && c != null && !c.Ours && Simulation.HallFactory != null && Simulation.HasBuilding(c.Definition);
+
+        /// <summary>Shows a computer club's hall, fully furnished. It is only looked at: never simulated or saved.</summary>
+        public void Visit(MapClub c)
+        {
+            if (!CanVisit(c)) return;
+            var hall = Simulation.BuildClubHall(c, VisitId(c));
+            if (hall == null) return;
+            if (build != null && build.IsActive) build.SetActive(false);
+            if (buildUI != null && buildUI.ShopOpen) buildUI.SetShopOpen(false);
+            if (regionMap != null) regionMap.Close();
+            Visited = c;
+            _visitHall = hall;
+            Visiting = true;
+            _stage.VisitedName = c.Name;
+            if (life != null) life.SetGuests(Simulation.PeopleOf(c, hall));
+            _stage.Show(hall);
+            if (regionMap != null) regionMap.ShowVisitBar(true);
+        }
+
+        /// <summary>Back to one of our halls (default: the main one).</summary>
+        public void EndVisit(FacilityState to = null)
+        {
+            LeaveVisit();
+            ShowHall(to ?? Simulation.MainFacility);
+        }
+
+        void LeaveVisit()
+        {
+            Visited = null;
+            _visitHall = null;
+            Visiting = false;
+            if (_stage != null) _stage.VisitedName = null;
+            if (life != null) life.SetGuests(null);
+            if (regionMap != null) regionMap.ShowVisitBar(false);
         }
 
         /// <summary>The shown hall was sold or closed: go back to the first hall.</summary>
         void OnHallsChanged()
         {
             var shown = _stage != null ? _stage.Hall : null;
-            if (shown == null) return;
+            if (shown == null || shown == _visitHall || Visiting) return;
             if (!Simulation.TryGetFacility(shown.Id, out var f) || f != shown) ShowHall(Simulation.MainFacility);
         }
 
         void Update()
         {
+            if (_autosaveFrame >= 0 && Time.frameCount >= _autosaveFrame) { _autosaveFrame = -1; Save(); }
             int days = Clock.Tick(Time.deltaTime);
+            if (days <= 0) return;
+            DayFrame = Time.frameCount;
+            long t = DayCost.Begin();
             for (int i = 0; i < days; i++) Simulation.AdvanceDay();
+            DayCost.End("day", t);
         }
 
         void OnDayAdvanced(int day)
         {
-            if (autosaveDaily) Save();
+            if (autosaveDaily) _autosaveFrame = Time.frameCount + 2;
         }
+
+        /// <summary>KI-142: the frame of the last day change; the hall panel is drawn the frame after, the autosave runs the
+        /// one after that, so they don't add up to a visible stop.</summary>
+        public static int DayFrame { get; private set; } = -1;
+        int _autosaveFrame = -1;
 
         void OnApplicationPause(bool paused)
         {
@@ -228,7 +342,11 @@ namespace Trainoro
             if (Simulation == null || _resetting) return false;
             try
             {
-                Saves.Save(saveSlot, Simulation.CreateSaveData());
+                long t = DayCost.Begin();
+                var data = Simulation.CreateSaveData();
+                DayCost.End("saveData", t);
+                Saves.Save(saveSlot, data);
+                Saves.ClearCarry(saveSlot); // the money is in this club's save now
                 return true;
             }
             catch (Exception e)

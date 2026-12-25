@@ -40,7 +40,7 @@ namespace Trainoro
         void UpdateChallenges()
         {
             var walk = WalkModeController.Instance;
-            var man = walk != null && walk.Active ? walk.Manager : null;
+            var man = walk != null && walk.Active && !GameBootstrap.Visiting ? walk.Manager : null;
             if (man == null)
             {
                 if (_challenger != null) ClearChallenge(); // out of walk mode: nobody asks

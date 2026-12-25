@@ -1,0 +1,49 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 2efd9db96d0243dfea815a9a6c1c1f9e, type: 3}
+  m_Name: Equipment_room.crown.ballchair
+  m_EditorClassIdentifier: Trainoro.Runtime::Trainoro.EquipmentDefinition
+  id: room.crown.ballchair
+  displayName: Ball chair
+  description: 'A giant ball to sit in: 1 VIP place in the VIP lounge, comfort in
+    the hall.'
+  category: 4
+  price: 9000
+  sellRefund: 0.5
+  footprint: {x: 2, y: 2}
+  zoneOptimal: {x: 0, y: 0}
+  zoneMedium: {x: 0, y: 0}
+  zoneSmall: {x: 0, y: 0}
+  minHallLevel: 1
+  crownOnly: 1
+  capacityFactor: 1
+  quality: 1
+  durability: 1
+  lifeDays: 0
+  comfort: 1
+  waitingPlaces: 1
+  addonSlot: 0
+  trainingBonus: 0
+  roomRole: 36
+  roomUnits: 1
+  onWall: 0
+  staffAisle: {x: 0, y: 0}
+  heightRange: {x: 0, y: 1.2502255}
+  seatForward: 0.04
+  seatAlongOffset: 0
+  seatLength: 0.45
+  icon: {fileID: -719965825368401751, guid: 3ba91911e583e34a28c9a49b0698cf43, type: 3}
+  prefab: {fileID: 9025749503183826895, guid: 1f0bade5f19cf9ab4925cf44f7f8f060, type: 3}
+  colorOptions: []
+  colorNames: []
+  colorPriceFactors: []
+  colorIcons: []

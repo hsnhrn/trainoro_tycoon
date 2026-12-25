@@ -901,3 +901,52 @@ _2026-11-30_ · **Context:** the capsule people (DR-014) are replaced by the MPF
   - Older saves: each hall's worker count becomes that many named 3-star staff.
 - **Why:** the user's rule: hiring more maintenance must be enough. At 3 days a point, 5 workers fell behind on a 109-item hall (Play Mode check); at 10 they work off the backlog.
 
+## DR-079
+**2026-12-25 · One world: the clubs on the map are the league (REGION-001)**
+- **Context:** REGION was a list of empty halls; league rivals were separate, made-up clubs. The user wanted a map of computer clubs to buy, and the same clubs in the league.
+- **Decision:** 31 computer clubs (8 Local, 8 Regional, 8 National, 7 International) plus the player make 4 divisions of 8. They are light data; the hall is built from a blueprint only when visited or bought. 30 of them share the 10 existing buildings (one building is loaded at a time), Crown Bay has its own. Buying needs money only; a bought club keeps its team, name and league place, and its prize money is the player's.
+- **Planner rule:** blueprints place courts with aisles between their open ends, and never put a table or furniture where it cuts off a table or door (`ClubBlueprints.Walk`, tested for all 31 clubs).
+
+## DR-080
+**2026-12-25 · Selling and game over (REGION-001)**
+- Every hall can be sold, for less than it cost. The free starter kit and members bring nothing, so restarting can't be farmed.
+- Leaving the last hall ends the game. The new club starts from day 1 with all the money (at least the normal $1,000). The carried money is written to its own small file before the slot is cleared, so a crash can't lose it.
+
+## DR-081
+**2026-12-25 · Transfers and training programs (REGION-001)**
+- Two 14-day windows a season. Value from skill, potential, age and contract. Buyers are limited by their budgets; a player can't be sold in the window they joined; scouted players' fee includes half their value above $1,000.
+- Seven programs with a daily cost and a freshness value (0–100), so constant Intensive training doesn't pay.
+
+## DR-082
+**2026-12-25 · What only Crown Bay has (REGION-001)**
+- Rights follow the hall: a hall of size Grand is Crown Bay (`FacilityState.IsCrown`); `ClubSimulation.RefreshEffects` recomputes them all the time, so they end the moment it is sold.
+- Star academy: 2 talents a week, potential 85–98, squad training +25 % as the main club. Grand Masters: season day 49 (moved by weeks to stay 7 days from the monthly tournament), 16 players, $150,000 prize, $100,000 fee, $60 tickets for 3 days. VIPs: 4 per lounge or spa place, 3 × the fair fee, they leave below 75 % happiness. TV studio: $500 / 1,500 / 4,000 / 10,000 a day by division, sponsors +25 %.
+- The Grand Masters show has priority over a league match on the same day and starts on a match day, so it never cuts another show in half.
+
+## DR-083
+**2026-12-25 · Separators drawn as one mesh (REGION-001, helps KI-127)**
+- `SeparatorJoints` also merges the separators themselves, one draw per material, rebuilt when the layout, colour or wear changes. Their own renderers only stop drawing; picking, NavMesh and saving are unchanged.
+
+## DR-084
+**2026-12-25 · Hall items drawn merged; a hall you leave is let go (KI-127)**
+- `FloorItemMesh` draws all tables, machines, benches and club items on the hall floor as two merged meshes (with and without shadow), rebuilt at the end of a frame in which an item changed. An item being placed (`PlacePop`) or moved draws itself; see-through parts and text always do.
+- When another site is shown, the home hall releases its items, rooms and merged meshes (`TrainingHallView.Release`) and builds them again when shown. Merged meshes keep no copy in main memory.
+- Not done: lower character texture quality (only about 10 MB to win).
+
+## DR-085
+**2026-12-25 · Every hall has its own coaches (user; STAFF-006, replaces coach lending, LOC-001 Q3)**
+- Coaches work like the hall staff: hired for one hall, places per hall = 1 + its level, no moving between halls. Coach morale, moving costs and the lend-out penalty are gone.
+- Club coaches stay with their hall. Performance coaches train the squad, so they are hired in the main club and go along when another club becomes the main club. A bought club's performance coaches train only while it is the main club.
+- The office's only use was softening lending: it now makes its own hall's coaches +10 % better (happiness bonus, squad training), 25 % more of that per computer (up to 2). First values, not balance-tested.
+- Staff tab: one button per hall, so every hall's people are managed from anywhere.
+- Older saves: a lent club coach belongs to the hall they were working in; coaches over a hall's places stay.
+
+## DR-086
+**2026-12-25 · The CLUB window is about the club on screen (user; UI-014, FIN-001)**
+- Every tab shows the club you are in: the hall on screen, or the computer club you visit. The < > arrows next to its name go to your other clubs without leaving the hall. They replace the hall buttons of the Staff tab.
+- **Main club:** your squad, league table, transfers and sponsor contracts, as before. If it is a bought club, its own team and that team's sponsors are listed below yours.
+- **Another bought club:** its own league team, league place and next match, transfers with it, its team's sponsors, its books, charts and what its reputation would be alone.
+- **A hall without a team** (the first hall once another club is the main one): says so and links to the main club. A separately managed squad per hall was not built: it would change the whole league.
+- **Visited club:** the same tabs to look at only (no hiring, selling or kit design). Its players can be bought as in the Clubs tab. Finance is an estimate from its members, rooms and wages; there are no day charts because nobody records them.
+- **Books per club:** every money movement is booked on a hall. What belongs to no single hall (squad, sponsor contracts, prizes, transfers, goal rewards) is booked on the main club, so the clubs always add up to the total. A bought team's prizes and fees are booked on its club. Selling a club closes its books.
+- Older saves: the main club keeps its charts; the books of each club start with the next day.

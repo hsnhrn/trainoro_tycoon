@@ -8,7 +8,8 @@ namespace Trainoro.Simulation
     /// ROOM-001/002: what is built on a hall's plot. <see cref="Room"/> and <see cref="Corridor"/> are the shells the player
     /// builds; the others are purposes a room gets on its name plate (Corridor is both). Saved by name; append only.
     /// </summary>
-    public enum RoomType { Corridor = 0, Reception = 1, Changing = 2, Gym = 3, Cafe = 4, Physio = 5, Office = 6, Storage = 7, TournamentHall = 8, Room = 9, Showers = 10, StaffRoom = 11 }
+    public enum RoomType { Corridor = 0, Reception = 1, Changing = 2, Gym = 3, Cafe = 4, Physio = 5, Office = 6, Storage = 7, TournamentHall = 8, Room = 9, Showers = 10, StaffRoom = 11,
+                           Academy = 12, Spa = 13, TvStudio = 14, RobotLab = 15 } // REGION-001: Crown Bay only
 
     /// <summary>ROOM-002: kinds of opening in a room wall.</summary>
     public enum OpeningKind { Door = 0, StreetDoor = 1, Window = 2, HallDoor = 3 }
@@ -19,6 +20,8 @@ namespace Trainoro.Simulation
     {
         public string name = "Concrete";
         public int pricePerM2;
+        [Tooltip("REGION-001: only Crown Bay can lay it.")]
+        public bool crownOnly;
     }
 
     /// <summary>Price, size limits, upkeep and capacity of one room type.</summary>
@@ -53,6 +56,8 @@ namespace Trainoro.Simulation
         public RoomRole requiredRole;
         [Tooltip("Furniture whose places are this purpose's capacity (None = none).")]
         public RoomRole capacityRole;
+        [Tooltip("REGION-001: only Crown Bay (the Grand hall) can have it.")]
+        public bool crownOnly;
 
         public int Capacity(int area) => m2PerUnit > 0f ? (int)Math.Floor(area / m2PerUnit + 1e-4) : 0;
         public int Price(int area) => basePrice + pricePerM2 * Math.Max(0, area);
@@ -106,10 +111,8 @@ namespace Trainoro.Simulation
         public float physioBonusPerBed = 1f;
         [Tooltip("…up to this many points.")]
         public float physioMaxBonus = 2f;
-        [Tooltip("Extra coach morale regained per day with a working office.")]
-        public float officeMoraleRecover = 1f;
-        [Range(0f, 1f), Tooltip("Morale lost away from home × this with a working office.")]
-        public float officeAwayFactor = 0.5f;
+        [Tooltip("STAFF-006: with a working office, the coaches of that hall do this much more (happiness bonus, squad training).")]
+        public float officeCoachBonus = 0.1f;
         [Range(0f, 1f), Tooltip("Equipment wear × this with a working storage room.")]
         public float storageWearFactor = 0.9f;
 
@@ -146,7 +149,7 @@ namespace Trainoro.Simulation
         public float tvCafeBoost = 0.1f;
         [Tooltip("Member-target points with a TV in a working café.")]
         public float tvHappiness = 1f;
-        [Tooltip("Office morale recovery × (1 + this per computer in a working office)…")]
+        [Tooltip("Office bonus × (1 + this per computer in a working office)…")]
         public float computerOfficeBoost = 0.25f;
         [Tooltip("…counting at most this many computers.")]
         public int computerMaxCounted = 2;
@@ -168,6 +171,26 @@ namespace Trainoro.Simulation
         public float venueOfficialsBonus = 1f;
         [Tooltip("Member and visitor happiness points with a trophy cabinet in a working tournament hall.")]
         public float trophyHappiness = 1f;
+
+        [Header("LED wall (REGION-001)")]
+        [Tooltip("Visitors × (1 + this) with a LED wall in the club.")]
+        public float ledWallVisitorBoost = 0.05f;
+
+        [Header("Crown Bay (REGION-001 phase 6)")]
+        [Tooltip("VIP members one lounge or spa place serves; they pay the fair fee × vipFeeFactor.")]
+        public int vipPerPlace = 4;
+        public float vipFeeFactor = 3f;
+        [Tooltip("Free VIP places filled on an average day; below vipHappiness VIPs leave instead.")]
+        public float vipJoinRate = 0.06f;
+        public float vipHappiness = 75f;
+        [Tooltip("The TV studio's pay per day in each division (Local … International).")]
+        public int[] tvPayByDivision = { 500, 1500, 4000, 10000 };
+        [Tooltip("Sponsors pay this much more while the club has a working TV studio.")]
+        public float tvSponsorBonus = 0.25f;
+        [Tooltip("Young stars on trial every week, their potential, and how much better the squad trains (as the main club).")]
+        public int academyTalents = 2;
+        public Vector2Int academyPotential = new Vector2Int(85, 98);
+        public float academyTrainingBonus = 0.25f;
 
         [Header("Room items, floors, doors and windows (ROOM-002)")]
         [Tooltip("Furniture the player can put in rooms (EquipmentDefinitions of category Room).")]
@@ -222,7 +245,8 @@ namespace Trainoro.Simulation
         /// False for roles without an item effect of their own.
         /// </summary>
         static readonly RoomType[] CafeReception = { RoomType.Cafe, RoomType.Reception }, ReceptionOnly = { RoomType.Reception },
-            CafeOnly = { RoomType.Cafe }, OfficeOnly = { RoomType.Office }, NoRoom = new RoomType[0], StaffRoomOnly = { RoomType.StaffRoom },
+            CafeOnly = { RoomType.Cafe }, SpaOnly = { RoomType.Spa }, StudioOnly = { RoomType.TvStudio }, LabOnly = { RoomType.RobotLab }, AcademyOnly = { RoomType.Academy },
+            OfficeOnly = { RoomType.Office }, NoRoom = new RoomType[0], StaffRoomOnly = { RoomType.StaffRoom },
             TournamentOnly = { RoomType.TournamentHall };
 
         public static bool ItemWorks(RoomRole role, out RoomType[] purposes, out bool hallFloor)
@@ -238,6 +262,11 @@ namespace Trainoro.Simulation
                 case RoomRole.Computer: purposes = OfficeOnly; return true;
                 case RoomRole.Kitchenette: purposes = StaffRoomOnly; return true; // STAFF-004
                 case RoomRole.InfoScreen: purposes = ReceptionOnly; return true;
+                case RoomRole.VipSeat: case RoomRole.SpaPool: purposes = SpaOnly; return true; // REGION-001
+                case RoomRole.StudioDesk: case RoomRole.StudioCamera: purposes = StudioOnly; return true;
+                case RoomRole.RobotDock: purposes = LabOnly; return true;
+                case RoomRole.AcademyDesk: purposes = AcademyOnly; return true;
+                case RoomRole.LedWall: hallFloor = true; return true;
                 case RoomRole.Scoreboard:   // KI-099: match-day items: on the hall floor or in a tournament hall
                 case RoomRole.UmpireChair: purposes = TournamentOnly; hallFloor = true; return true;
                 case RoomRole.SpectatorStand:
@@ -339,6 +368,9 @@ namespace Trainoro.Simulation
             new FloorFinish { name = "Sports vinyl", pricePerM2 = 30 },
             new FloorFinish { name = "Wood", pricePerM2 = 40 },
             new FloorFinish { name = "Carpet", pricePerM2 = 20 },
+            new FloorFinish { name = "Marble", pricePerM2 = 150, crownOnly = true }, // REGION-001
+            new FloorFinish { name = "Black and gold", pricePerM2 = 260, crownOnly = true },
+            new FloorFinish { name = "LED court", pricePerM2 = 450, crownOnly = true },
         };
 
         public RoomTypeDef Find(RoomType type)
@@ -378,7 +410,7 @@ namespace Trainoro.Simulation
                               requiredRole = RoomRole.GymMachine, capacityRole = RoomRole.GymMachine, unitName = "machines" },
             new RoomTypeDef { type = RoomType.Physio, displayName = "Physio room", description = "Needs a treatment bed. The squad recovers better: +1 league match bonus per bed, up to +2.",
                               requiredRole = RoomRole.TreatmentBed, capacityRole = RoomRole.TreatmentBed, unitName = "beds" },
-            new RoomTypeDef { type = RoomType.Office, displayName = "Office", description = "Needs an office desk. Coaches have a base: they settle faster and mind working away less.",
+            new RoomTypeDef { type = RoomType.Office, displayName = "Office", description = "Needs an office desk. The coaches of this club plan their sessions here and do more.",
                               requiredRole = RoomRole.OfficeDesk, capacityRole = RoomRole.OfficeDesk, unitName = "desks" },
             new RoomTypeDef { type = RoomType.Storage, displayName = "Storage", description = "Needs a storage shelf. Kit is stored properly: equipment wears 10 % slower.",
                               requiredRole = RoomRole.StorageShelf, capacityRole = RoomRole.StorageShelf, unitName = "shelves" },
@@ -391,6 +423,19 @@ namespace Trainoro.Simulation
             // STAFF-003
             new RoomTypeDef { type = RoomType.StaffRoom, displayName = "Staff room", description = "Needs a staff chair or a staff table. The hall staff take their breaks here: reception, café, physio and cleaners all work 10 % better, 15 % with a staff kitchen. Sofas are rest places too.",
                               minSide = 3, minArea = 9, maxCount = 1, requiredRole = RoomRole.StaffChair, capacityRole = RoomRole.StaffChair, unitName = "rest places" },
+            // REGION-001: only at Crown Bay
+            new RoomTypeDef { type = RoomType.Academy, displayName = "Star academy", crownOnly = true, maxCount = 1, basePrice = 0,
+                              description = "Needs an academy desk. A young star with rare potential comes for a trial every week, and the squad trains 25 % better while this is your main club.",
+                              requiredRole = RoomRole.AcademyDesk, capacityRole = RoomRole.AcademyDesk, unitName = "desks" },
+            new RoomTypeDef { type = RoomType.Spa, displayName = "VIP lounge & spa", crownOnly = true, maxCount = 1, basePrice = 0,
+                              description = "Needs a hot tub or sauna; the table tennis bar and ball chairs add places. Every place serves VIP members, who pay three times the normal fee.",
+                              requiredRole = RoomRole.SpaPool, capacityRole = RoomRole.VipSeat, unitName = "lounge places" },
+            new RoomTypeDef { type = RoomType.TvStudio, displayName = "TV studio", crownOnly = true, maxCount = 1, basePrice = 0,
+                              description = "Needs a studio desk; without a TV camera it earns half. The club's own show pays every day, more in a higher division, and sponsors pay 25 % more.",
+                              requiredRole = RoomRole.StudioDesk, capacityRole = RoomRole.StudioCamera, unitName = "cameras" },
+            new RoomTypeDef { type = RoomType.RobotLab, displayName = "Robot lab", crownOnly = true, maxCount = 1, basePrice = 0,
+                              description = "Needs a robot dock. Every dock is home to a humanoid robot that plays table tennis in the hall, against another robot or your members.",
+                              requiredRole = RoomRole.RobotDock, capacityRole = RoomRole.RobotDock, unitName = "robots" },
         };
     }
 }

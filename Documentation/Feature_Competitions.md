@@ -1,6 +1,8 @@
 # Feature: Leagues and competitions (SYS-004)
 _Phase: 5 · Milestone: M7 · Status: **agreed 2026-12-02, phase A + tournaments done 2026-12-03** (implementation and numbers: DR-035)_
 
+> **2026-12-25 (REGION-001, DR-079, DR-082):** the league's clubs are the 31 clubs on the region map. All four divisions are played every week with real tables; the best two go up and the last two go down. We still need the next division's reputation to go up. At Crown Bay the club also hosts the **Grand Masters** once a season. Transfers: [Feature_Transfers.md](Feature_Transfers.md).
+
 ## Player goal
 Give the squad a purpose. Today players train and raise reputation, but never play anyone. With this feature the club's team plays in a **league against rival clubs**: a match every week, a table of standings, promotion to a higher division, prize money and reputation for winning. Signing better players, hiring a performance coach and a good training hall now pay off on match day.
 

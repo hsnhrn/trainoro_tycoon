@@ -53,7 +53,7 @@ namespace Trainoro
             }
             else
             {
-                bool staff = p.Role == MoodRole.ClubCoach || p.Role == MoodRole.PerformanceCoach;
+                bool staff = p.Role == MoodRole.ClubCoach || p.Role == MoodRole.PerformanceCoach || p.Role == MoodRole.Robot;
                 t.level = staff ? SkillLevel.Advanced : SessionPlanner.RollMemberLevel(rng, _sim != null ? _sim.Club.Reputation : 0f);
                 if (!staff && rng.NextFloat() < Tech.memberFaultChance)
                 {
@@ -83,7 +83,13 @@ namespace Trainoro
             else
             {
                 var recent = pa.player != null ? pa.player.RecentDrills : _hallRecentDrills;
-                t.plan = SessionPlanner.Plan(cat, Tech, TechRng, pa, pb, t.pair.robotDrill, recent);
+                // REGION-001: the training program of the squad player at the table.
+                var trainee = pa.player ?? pb.player;
+                var program = trainee != null ? _sim.Club.ProgramOf(trainee) : TrainingProgram.Balanced;
+                FaultId? work = null;
+                if (program == TrainingProgram.Technique && trainee.Faults.Strongest(out var worst)) work = worst.id;
+                t.plan = SessionPlanner.Plan(cat, Tech, TechRng, pa, pb, t.pair.robotDrill, recent, work);
+                SessionPlanner.ForProgram(t.plan, program);
                 foreach (var b in t.plan)
                 {
                     if (b.drill == null) continue;

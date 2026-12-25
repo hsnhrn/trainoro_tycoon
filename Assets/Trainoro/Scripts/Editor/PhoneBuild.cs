@@ -7,14 +7,20 @@ namespace Trainoro.EditorTools
     public static class PhoneBuild
     {
         [MenuItem("Trainoro/Build Phone Dev APK")]
-        public static void DevApk()
+        public static void DevApk() => Build("Builds/Android/TrainoroTTC_dev.apk", BuildOptions.Development);
+
+        /// <summary>The same game without development extras (profiler, DevStats): what players would get, for memory checks.</summary>
+        [MenuItem("Trainoro/Build Phone Plain APK")]
+        public static void PlainApk() => Build("Builds/Android/TrainoroTTC_plain.apk", BuildOptions.None);
+
+        static void Build(string path, BuildOptions options)
         {
             var opts = new BuildPlayerOptions
             {
-                scenes = new[] { "Assets/Trainoro/Scenes/TrainingHall.unity" },
-                locationPathName = "Builds/Android/TrainoroTTC_dev.apk",
+                scenes = System.Array.ConvertAll(System.Array.FindAll(EditorBuildSettings.scenes, x => x.enabled), x => x.path), // the club buildings too
+                locationPathName = path,
                 target = BuildTarget.Android,
-                options = BuildOptions.Development,
+                options = options,
             };
             var report = BuildPipeline.BuildPlayer(opts);
             Debug.Log("[Trainoro] Build " + report.summary.result + " in " + report.summary.totalTime.TotalSeconds.ToString("F0") + " s, errors " + report.summary.totalErrors);

@@ -13,15 +13,16 @@ namespace Trainoro
     public class StartScreenUI : MonoBehaviour
     {
         GameBootstrap _boot;
-        GameObject _start, _confirm;
+        GameObject _start, _confirm, _over;
         TMP_Text _confirmBody;
         TMP_InputField _nameInput; // new club only: the player names the club before START
         TMP_Text _nameError;
         float _speedBefore = 1f;
+        Transform _root;
 
         public static StartScreenUI Instance { get; private set; }
 
-        public bool IsOpen => (_start != null && _start.activeSelf) || (_confirm != null && _confirm.activeSelf);
+        public bool IsOpen => _over != null || (_start != null && _start.activeSelf) || (_confirm != null && _confirm.activeSelf);
 
         public void Bind(GameBootstrap boot, bool showStart)
         {
@@ -30,6 +31,7 @@ namespace Trainoro
             EnsureEventSystem();
             var canvas = CreateCanvas("StartCanvas", transform, 60);
             var root = SafeRoot(canvas);
+            _root = root;
             BuildStart(root);
             BuildConfirm(root);
             _confirm.SetActive(false);
@@ -74,7 +76,9 @@ namespace Trainoro
 
             var sim = _boot.Simulation;
             var info = Txt("Club", panel.transform, 22, TextAnchor.MiddleCenter, FontStyle.Normal, Color.white);
-            info.text = fresh ? "Welcome! Build your own table tennis club, from one table to an academy.\n<b>First, name your club:</b>"
+            var old = _boot.Carried;
+            info.text = fresh && old != null ? $"A fresh start after {old.clubName}. You keep <color=#{Hex(Gold)}><b>${sim.Ledger.Money:N0}</b></color>: use it for a better hall, players, or buy a club on the region map.\n<b>Name your new club:</b>"
+                      : fresh ? "Welcome! Build your own table tennis club, from one table to an academy.\n<b>First, name your club:</b>"
                               : ClubSummary(sim);
             if (fresh)
             {
@@ -129,6 +133,36 @@ namespace Trainoro
         {
             _start.SetActive(false);
             Resume();
+        }
+
+        // ---------------------------------------------------------------- Game over (REGION-001)
+
+        /// <summary>The last club was sold: its record, and a new start with the money.</summary>
+        public void ShowGameOver(CarryData r)
+        {
+            if (_over != null) return;
+            _confirm.SetActive(false);
+            var shade = Img("GameOver", _root, new Color(0.03f, 0.04f, 0.07f, 0.92f));
+            _over = shade.gameObject;
+            var srt = shade.rectTransform;
+            srt.anchorMin = Vector2.zero; srt.anchorMax = Vector2.one; srt.offsetMin = srt.offsetMax = Vector2.zero;
+            var panel = Panel(Img("Panel", shade.transform, new Color(PanelBg.r, PanelBg.g, PanelBg.b, 1f)));
+            Place(panel.rectTransform, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(820, 0));
+            VerticalPanel(panel, 36, 14);
+            var title = SingleLine(Txt("Title", panel.transform, 60, TextAnchor.MiddleCenter, FontStyle.Bold, Negative));
+            title.text = "GAME OVER";
+            Size(title.gameObject, 740, 76);
+            Txt("Sub", panel.transform, 22, TextAnchor.MiddleCenter, FontStyle.Italic, Muted).text = $"{r.clubName} has no club left to run.";
+            Separator(panel.transform);
+            var divs = _boot.Simulation.League.Settings.divisions;
+            Txt("Record", panel.transform, 22, TextAnchor.MiddleCenter, FontStyle.Normal, Color.white).text =
+                $"{r.day:N0} days  ·  {r.seasons} season{(r.seasons == 1 ? "" : "s")}  ·  {r.wins:N0} league win{(r.wins == 1 ? "" : "s")}\n" +
+                $"Best division: {divs[Mathf.Clamp(r.bestDivision, 0, divs.Length - 1)].title}  ·  reputation {r.reputation:0}  ·  {r.members:N0} members";
+            int start = Mathf.Max(r.money, _boot.StartingMoney);
+            Txt("Money", panel.transform, 26, TextAnchor.MiddleCenter, FontStyle.Bold, Gold).text = $"Your money is safe: ${start:N0} for your next club";
+            var row = Row("Buttons", panel.transform, 20);
+            row.childAlignment = TextAnchor.MiddleCenter;
+            Size(Btn("NewClub", row.transform, "START A NEW CLUB", 26, Accent, () => _boot.StartAfterGameOver(), out _, Sfx.UiConfirm).gameObject, 360, 80);
         }
 
         // ---------------------------------------------------------------- New game confirmation

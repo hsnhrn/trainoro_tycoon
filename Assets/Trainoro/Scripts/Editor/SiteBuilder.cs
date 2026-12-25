@@ -35,12 +35,12 @@ namespace Trainoro.EditorTools
             public string SceneName => $"Site_{Key}";
             public string ScenePath => $"{SiteSceneFolder}/{SceneName}.unity";
             /// <summary>ROOM-001 step 4: the building plot's width (x, west of the hall's façade); its depth is the hall's.</summary>
-            public int PlotW => size == HallSize.Small ? 12 : size == HallSize.Medium ? 14 : 16;
+            public int PlotW => size == HallSize.Grand ? 18 : size == HallSize.Small ? 12 : size == HallSize.Medium ? 14 : 16;
             /// <summary>Hall-local x of the plot's west edge (the street side).</summary>
             public float PlotX0 => -w / 2f - FacadeT - PlotW;
             /// <summary>DR-048: the east plot's width (x) and the south / north plots' depth (z).</summary>
-            public int PlotE => size == HallSize.Small ? 8 : size == HallSize.Medium ? 10 : 12;
-            public int PlotNS => size == HallSize.Large ? 8 : 6;
+            public int PlotE => size == HallSize.Grand ? 14 : size == HallSize.Small ? 8 : size == HallSize.Medium ? 10 : 12;
+            public int PlotNS => size == HallSize.Grand ? 9 : size == HallSize.Large ? 8 : 6;
         }
 
         static readonly SiteSpec[] SiteSpecs =
@@ -56,6 +56,7 @@ namespace Trainoro.EditorTools
             new SiteSpec { locality = "unitown", size = HallSize.Large, theme = "AshfordHall", layout = 1, w = 30f, d = 18f, h = 7.5f },
             new SiteSpec { locality = "city", size = HallSize.Medium, theme = "CentralTramShed", layout = 1, w = 22f, d = 14f, h = 8f },
             new SiteSpec { locality = "city", size = HallSize.Large, theme = "Central", w = 30f, d = 18f, h = 8.5f },
+            new SiteSpec { locality = "crownbay", size = HallSize.Grand, theme = "Crown", w = 36f, d = 22f, h = 9.5f }, // REGION-001
         };
 
         sealed class SiteTheme
@@ -171,6 +172,17 @@ namespace Trainoro.EditorTools
                 trim = new Color(0.16f, 0.24f, 0.3f), windowInside = new Color(0.8f, 0.86f, 0.9f), floorSmooth = 0.35f,
                 winLow = 1.2f, winHigh = -1f, paneW = 1.7f, paneGap = 1.3f, radiators = false, pitched = true,
                 tiles = (3f, 3f, 4f), // ART-008: own sooty buff brick with blue piers, slate with glazed ridge, floor with old tram rails
+            },
+            // REGION-001 Crown Bay: championship-red floor with gold inlay, ivory walls, black and gold dado, wide glazing,
+            // limestone façade, dark metal roof.
+            "Crown" => new SiteTheme
+            {
+                name = name,
+                floor = new Color(0.45f, 0.06f, 0.08f), wall = new Color(0.94f, 0.91f, 0.84f), wainscot = new Color(0.08f, 0.08f, 0.1f),
+                tile = new Color(0.7f, 0.68f, 0.63f), facade = new Color(0.88f, 0.84f, 0.75f), roof = new Color(0.15f, 0.17f, 0.21f),
+                trim = new Color(0.76f, 0.57f, 0.22f), windowInside = new Color(0.8f, 0.92f, 1f), floorSmooth = 0.6f,
+                winLow = 1.8f, winHigh = -1f, paneW = 4.4f, paneGap = 0.5f, radiators = false,
+                tiles = (3f, 4f, 4f),
             },
             _ => null,
         };
@@ -355,7 +367,7 @@ namespace Trainoro.EditorTools
             return new RoomPlot
             {
                 width = s.PlotW, depth = depth, hallY0 = 0, hallY1 = depth, doorY0 = mid - 1, doorY1 = mid + 1,
-                streetSide = PlotSide.West, starterDepth = s.size == HallSize.Large ? 7 : 6,
+                streetSide = PlotSide.West, starterDepth = s.size == HallSize.Large || s.size == HallSize.Grand ? 7 : 6,
             };
         }
 
@@ -708,6 +720,7 @@ namespace Trainoro.EditorTools
             };
             SiteSign sign = (s.locality, s.layout) switch
             {
+                ("crownbay", _) => CrownLandscape(land, flat, solid, p), // REGION-001
                 ("village", 1) => ChapelLandscape(land, flat, solid, p),
                 ("village", _) => VillageLandscape(land, flat, solid, p),
                 ("smalltown", 1) => MarketSquareLandscape(land, flat, solid, p),

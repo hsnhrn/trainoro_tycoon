@@ -29,7 +29,7 @@ namespace Trainoro.Persistence
 
         // ---------------------------------------------------------------- JSON
 
-        public static string ToJson(SaveData data) => JsonUtility.ToJson(data, true);
+        public static string ToJson(SaveData data) => JsonUtility.ToJson(data); // KI-142: no indentation: a third of the size
 
         /// <summary>Parses and migrates JSON. Returns false with an error for corrupt or unsupported data.</summary>
         public static bool TryFromJson(string json, out SaveData data, out string error)
@@ -126,7 +126,14 @@ namespace Trainoro.Persistence
                 // v9 → v10 (SYS-004): no league yet; the club enters the Local division on the next day.
                 data.version = 10;
             }
-            // Future: if (data.version == 10) { ...; data.version = 11; }
+            if (data.version == 10)
+            {
+                // v10 → v11 (REGION-001): the league's rivals move onto the map's clubs and the other divisions are filled
+                // on load (League.JoinRegion); halls at a map club's site become that club; the old hall market is dropped.
+                data.homeSold = false;
+                data.version = 11;
+            }
+            // Future: if (data.version == 11) { ...; data.version = 12; }
             error = null;
             return true;
         }
@@ -167,7 +174,11 @@ namespace Trainoro.Persistence
             System.IO.Directory.CreateDirectory(Directory);
 
             string path = GetPath(slot), tmp = TempPath(slot), bak = BackupPath(slot);
-            File.WriteAllText(tmp, ToJson(data));
+            long t = DayCost.Begin();
+            string json = ToJson(data);
+            DayCost.End("saveJson", t); t = DayCost.Begin();
+            File.WriteAllText(tmp, json);
+            DayCost.End("saveWrite", t);
 
             if (File.Exists(path))
             {
@@ -221,6 +232,31 @@ namespace Trainoro.Persistence
             foreach (var p in new[] { GetPath(slot), BackupPath(slot), TempPath(slot) })
                 if (File.Exists(p)) File.Delete(p);
         }
+
+        // ---------------------------------------------------------------- Game over (REGION-001)
+
+        /// <summary>Money of a finished club, for the next one. Written before the slot is cleared, removed after the new
+        /// club's first save, so a crash in between can't lose it.</summary>
+        public string CarryPath(string slot) => Path.Combine(Directory, $"carry_{slot}.json");
+
+        public void WriteCarry(string slot, CarryData data)
+        {
+            System.IO.Directory.CreateDirectory(Directory);
+            string path = CarryPath(slot), tmp = path + ".tmp";
+            File.WriteAllText(tmp, JsonUtility.ToJson(data, true));
+            if (File.Exists(path)) File.Delete(path);
+            File.Move(tmp, path);
+        }
+
+        public bool TryReadCarry(string slot, out CarryData data)
+        {
+            data = null;
+            try { if (File.Exists(CarryPath(slot))) data = JsonUtility.FromJson<CarryData>(File.ReadAllText(CarryPath(slot))); }
+            catch (Exception) { data = null; }
+            return data != null;
+        }
+
+        public void ClearCarry(string slot) { if (File.Exists(CarryPath(slot))) File.Delete(CarryPath(slot)); }
 
         static bool TryLoadFile(string path, out SaveData data, out string error)
         {

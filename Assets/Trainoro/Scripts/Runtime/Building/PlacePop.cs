@@ -18,6 +18,13 @@ namespace Trainoro
             Apply();
         }
 
+        /// <summary>Full size now: it can join the merged meshes (KI-127).</summary>
+        void OnDestroy()
+        {
+            if (!TryGetComponent<PlacedItemView>(out var v) || v.Hall == null || v.Hall.State == null) return;
+            v.Hall.MarkMerged(true); v.Hall.MarkMerged(false);
+        }
+
         void Apply() => transform.localScale = _full * Scale(_t);
 
         /// <summary>0.6 at the start, about 1.06 near the end, 1 at t = 1.</summary>

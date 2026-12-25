@@ -32,6 +32,13 @@ namespace Trainoro.Simulation
         Shop = 17,
         /// <summary>ROOM-001 step 6: tickets at home matches and hosted tournaments, and hosting fees.</summary>
         Tickets = 18,
+        /// <summary>REGION-001: players sold (+) and bought (−).</summary>
+        Transfers = 19,
+        /// <summary>REGION-001: training programs.</summary>
+        Training = 20,
+        /// <summary>REGION-001: Crown Bay's VIP members and TV show.</summary>
+        Vip = 21,
+        Television = 22,
     }
 
     /// <summary>Money in and out for one closed day, per category.</summary>
@@ -52,13 +59,13 @@ namespace Trainoro.Simulation
     /// </summary>
     public sealed class FinanceHistory
     {
-        public const int CategorySlots = 19;
+        public const int CategorySlots = 23;
         public const int MaxDays = 30;
 
         public static readonly FinanceCategory[] IncomeCategories =
-            { FinanceCategory.MemberFees, FinanceCategory.Visitors, FinanceCategory.Cafe, FinanceCategory.Shop, FinanceCategory.Tickets, FinanceCategory.Sponsors, FinanceCategory.Prizes, FinanceCategory.Sales, FinanceCategory.Rewards };
+            { FinanceCategory.MemberFees, FinanceCategory.Vip, FinanceCategory.Visitors, FinanceCategory.Cafe, FinanceCategory.Shop, FinanceCategory.Tickets, FinanceCategory.Television, FinanceCategory.Sponsors, FinanceCategory.Prizes, FinanceCategory.Transfers, FinanceCategory.Sales, FinanceCategory.Rewards };
         public static readonly FinanceCategory[] ExpenseCategories =
-            { FinanceCategory.Upkeep, FinanceCategory.Rent, FinanceCategory.Maintenance, FinanceCategory.Wages, FinanceCategory.Signings, FinanceCategory.Equipment, FinanceCategory.Construction, FinanceCategory.Property, FinanceCategory.League, FinanceCategory.Other };
+            { FinanceCategory.Upkeep, FinanceCategory.Rent, FinanceCategory.Maintenance, FinanceCategory.Wages, FinanceCategory.Training, FinanceCategory.Signings, FinanceCategory.Equipment, FinanceCategory.Construction, FinanceCategory.Property, FinanceCategory.League, FinanceCategory.Other };
 
         readonly List<DayFinance> _days = new List<DayFinance>();
         DayFinance _open = new DayFinance();
@@ -71,11 +78,30 @@ namespace Trainoro.Simulation
 
         public event Action Closed;
 
-        internal void Record(int delta, FinanceCategory category)
+        // ---------------------------------------------------------------- Per club (FIN-001)
+
+        readonly Dictionary<string, FinanceHistory> _halls = new Dictionary<string, FinanceHistory>();
+        /// <summary>The main club's hall: money that belongs to no single hall is booked there, so all halls add up to the total.</summary>
+        internal Func<string> MainHall;
+
+        /// <summary>One hall's own days (empty until something was booked on it).</summary>
+        public FinanceHistory OfHall(string hallId)
+        {
+            if (string.IsNullOrEmpty(hallId)) return this;
+            if (!_halls.TryGetValue(hallId, out var h)) _halls[hallId] = h = new FinanceHistory();
+            return h;
+        }
+
+        internal void ForgetHall(string hallId) => _halls.Remove(hallId);
+        internal void ForgetHalls() => _halls.Clear();
+
+        internal void Record(int delta, FinanceCategory category, string hallId = null)
         {
             int i = (int)category;
             if (i < 0 || i >= CategorySlots) i = 0;
             _open.Amounts[i] += delta;
+            hallId = hallId ?? MainHall?.Invoke();
+            if (!string.IsNullOrEmpty(hallId)) OfHall(hallId)._open.Amounts[i] += delta;
         }
 
         internal void CloseDay(int day)
@@ -84,6 +110,7 @@ namespace Trainoro.Simulation
             _days.Add(_open);
             while (_days.Count > MaxDays) _days.RemoveAt(0);
             _open = new DayFinance();
+            foreach (var h in _halls.Values) h.CloseDay(day);
             Closed?.Invoke();
         }
 
@@ -104,8 +131,12 @@ namespace Trainoro.Simulation
             {
                 case FinanceCategory.MemberFees: return "Membership fees";
                 case FinanceCategory.Visitors: return "Visitors";
+                case FinanceCategory.Vip: return "VIP members";
+                case FinanceCategory.Television: return "TV show";
                 case FinanceCategory.Cafe: return "Café";
                 case FinanceCategory.Shop: return "Shop & vending";
+                case FinanceCategory.Transfers: return "Player transfers";
+                case FinanceCategory.Training: return "Training programs";
                 case FinanceCategory.Tickets: return "Tickets & hosting";
                 case FinanceCategory.Sales: return "Sold equipment";
                 case FinanceCategory.Rewards: return "Goal rewards";

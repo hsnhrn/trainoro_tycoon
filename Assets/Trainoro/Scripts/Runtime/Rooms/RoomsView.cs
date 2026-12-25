@@ -640,6 +640,18 @@ namespace Trainoro
             return renderers;
         }
 
+        /// <summary>KI-127: another hall is shown: its rooms go. The next bind builds them anew.</summary>
+        public void Clear()
+        {
+            Subscribe(null);
+            Zone = null;
+            _dirty = false;
+            if (_hallSite != null) { Destroy(_hallSite.gameObject); _hallSite = null; }
+            var old = transform.Find(RootName);
+            if (old != null) { old.name = RootName + "_Old"; old.gameObject.SetActive(false); Destroy(old.gameObject); }
+            FreeMeshes();
+        }
+
         void FreeMeshes()
         {
             foreach (var m in _meshes) if (m != null) Destroy(m);
@@ -1496,6 +1508,20 @@ namespace Trainoro
                 case RoomRole.CompetitionTable when room.Purpose == RoomType.TournamentHall:
                     Mark(_visits, "Match_A", c - along * (halfW + ClubLifeModel.PlayerGap - 0.15f), along);
                     Mark(_visits, "Match_B", c + along * (halfW + ClubLifeModel.PlayerGap - 0.15f), -along);
+                    break;
+                // REGION-001: Crown Bay. Raised seats: the marker's height lifts the person (a chair's seat is 0.45 m).
+                case RoomRole.VipSeat when room.Purpose == RoomType.Spa:
+                    if (def.id == "room.crown.bar") // four ball stools, facing the bar
+                        foreach (var off in new[] { -0.96f, -0.32f, 0.32f, 0.96f })
+                            Visit("Lounge_Seat", c + front * (1.42f - halfD) + along * off + Vector3.up * 0.36f, -front, c + front * (halfD + gap) + along * off);
+                    else Visit("Lounge_Seat", c + front * def.seatForward + Vector3.up * 0.05f, front, c + front * (halfD + gap));
+                    break;
+                case RoomRole.AcademyDesk when room.Purpose == RoomType.Academy:
+                    foreach (var off in new[] { -0.65f, 0.65f })
+                        Visit("Office_Seat", c + front * (0.92f - halfD) + along * off + Vector3.up * 0.1f, -front, c + front * (halfD + gap) + along * off);
+                    break;
+                case RoomRole.RobotDock when room.Purpose == RoomType.RobotLab: // robots leave from and return to it
+                    Visit("RobotDock", c + front * (halfD + 0.35f), front, c + front * (halfD + 0.35f));
                     break;
                 case RoomRole.LoungeSeat when RoomSettings.ItemWorksIn(RoomRole.LoungeSeat, room.Purpose):
                     foreach (var off in new[] { -0.6f, 0f, 0.6f })

@@ -38,6 +38,9 @@ EditorBuildSettings:
   - enabled: 1
     path: Assets/Trainoro/Scenes/Sites/Site_city_Large.unity
     guid: 07beb251c9ecc0998829445a9bd1d001
+  - enabled: 1
+    path: Assets/Trainoro/Scenes/Sites/Site_crownbay_Grand.unity
+    guid: a9508120d6eef0839bc24408ca385168
   m_configObjects:
     com.unity.input.settings.actions: {fileID: -944628639613478452, guid: 052faaac586de48259a63d0c4782560b, type: 3}
   m_UseUCBPForAssetBundles: 0

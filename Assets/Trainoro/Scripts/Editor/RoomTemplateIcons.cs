@@ -18,7 +18,10 @@ namespace Trainoro.EditorTools
         const int TemplateIconW = 512, TemplateIconH = 384;
 
         [MenuItem("Trainoro/Rooms/Render Ready-made Room Pictures")]
-        public static void RenderTemplateIcons()
+        public static void RenderTemplateIcons() => RenderTemplateIcons(null);
+
+        /// <summary>Only the ready-made rooms <paramref name="which"/> picks (null: all).</summary>
+        static void RenderTemplateIcons(Predicate<RoomTemplate> which)
         {
             if (EditorApplication.isPlayingOrWillChangePlaymode) { Debug.LogWarning("[Trainoro] Leave Play Mode first."); return; }
             var hallDef = AssetDatabase.LoadAssetAtPath<FacilityDefinition>(DefinitionPath);
@@ -53,7 +56,9 @@ namespace Trainoro.EditorTools
                 foreach (var t in rules.Templates)
                 {
                     if (t.purpose == RoomType.Room) continue; // empty rooms: no picture
+                    if (which != null && !which(t)) continue;
                     var f = new FacilityState("template_icon", hallDef, new HallLayout(4, 4), 3, 0);
+                    if (rules.Find(t.purpose).crownOnly) f.SetSize(HallSize.Grand, 1f); // REGION-001
                     f.AttachRooms(new RoomLayout(new RoomPlot { width = 20, depth = 20, hallY0 = 0, hallY1 = 20, doorY0 = 8, doorY1 = 10, streetSide = PlotSide.West }, rules));
                     var ledger = new Ledger(10000000);
                     int w = t.width, d = t.depth;

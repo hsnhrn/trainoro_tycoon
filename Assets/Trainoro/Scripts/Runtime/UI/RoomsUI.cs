@@ -748,7 +748,7 @@ namespace Trainoro
             if (sofas > 0) parts.Add($"{sofas} sofa{(sofas == 1 ? "" : "s")}: members +{r.loungeHappiness:0.#} each (up to {r.loungeMaxCounted})");
             if (coolers > 0) parts.Add($"water: members +{r.waterHappiness:0.#} per cooler (up to {r.waterMaxCounted})");
             if (Here(RoomRole.TvScreen) > 0) parts.Add($"TV: +{r.tvCafeBoost * 100f:0} % café guests, members +{r.tvHappiness:0.#}");
-            if (Here(RoomRole.Computer) > 0) parts.Add($"computers: coaches recover morale ×{f.OfficeComputerFactor:0.##}");
+            if (Here(RoomRole.Computer) > 0) parts.Add($"computers: office bonus ×{f.OfficeComputerFactor:0.##}");
             if (Here(RoomRole.InfoScreen) > 0) parts.Add($"info screen: +{r.infoScreenVisitorBoost * 100f:0} % visitors");
             return string.Join(" · ", parts);
         }
@@ -778,7 +778,7 @@ namespace Trainoro
                 case RoomType.Physio:
                     return $"{room.Units(RoomRole.TreatmentBed)} beds here · league match bonus +{f.PhysioBonus:0.#} (up to +{f.RoomRules.physioMaxBonus:0.#})";
                 case RoomType.Office:
-                    return $"Coaches have a base: +{f.RoomRules.officeMoraleRecover:0} morale a day when settled, {(1f - f.RoomRules.officeAwayFactor) * 100f:0} % less lost when lent out";
+                    return $"This club's coaches do +{f.RoomRules.officeCoachBonus * f.OfficeComputerFactor * 100f:0.#} % (member happiness, squad training)";
                 case RoomType.Storage:
                     return $"Kit stored properly: equipment wears {(1f - f.RoomRules.storageWearFactor) * 100f:0} % slower";
                 case RoomType.Showers:
@@ -799,6 +799,16 @@ namespace Trainoro
                     int crowd = lg != null ? lg.Spectators(_sim.Club, 1f) : 0;
                     return $"{room.Units(RoomRole.SpectatorStand)} seats · home matches here: home advantage +{f.VenueHomeBonus:0.#}, ~{crowd} spectators a match; the club hosts the tournaments";
                 }
+                // REGION-001: Crown Bay
+                case RoomType.Academy:
+                    return $"{f.RoomRules.academyTalents} young stars on trial every week (Club → Squad), potential {f.RoomRules.academyPotential.x}–{f.RoomRules.academyPotential.y} · " +
+                           (_sim.Club.AcademyGain > 0f ? $"the squad trains {_sim.Club.AcademyGain * 100f:0} % better" : $"make this your main club: the squad would train {f.RoomRules.academyTrainingBonus * 100f:0} % better");
+                case RoomType.Spa:
+                    return $"{f.VipPlaces} places for up to {f.VipLimit} VIP members · {f.VipMembers} now, each ${f.VipFee} a day → ${f.VipIncomePerDay:N0} a day";
+                case RoomType.TvStudio:
+                    return $"The club's show pays ${f.StudioPayPerDay:N0} a day in your division" + (f.StudioShare < 1f ? " (half without a TV camera)" : "") + $" · sponsors pay {f.RoomRules.tvSponsorBonus * 100f:0} % more";
+                case RoomType.RobotLab:
+                    return $"{room.Units(RoomRole.RobotDock)} robots play table tennis in the hall, against each other and your members";
                 default:
                     return Def(room.Purpose)?.description ?? "";
             }

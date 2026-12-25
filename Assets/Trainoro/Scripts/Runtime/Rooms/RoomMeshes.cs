@@ -169,6 +169,7 @@ namespace Trainoro
                 mesh.SetTriangles(p.t, 0);
                 mesh.RecalculateBounds();
                 mesh.RecalculateTangents();
+                if (Application.isPlaying) mesh.UploadMeshData(true); // KI-127: drawn only, no second copy in main memory
                 var go = new GameObject($"{prefix}_{mat.name}");
                 go.transform.SetParent(parent, false);
                 go.AddComponent<MeshFilter>().sharedMesh = mesh;

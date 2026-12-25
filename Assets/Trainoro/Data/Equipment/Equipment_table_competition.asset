@@ -23,6 +23,7 @@ MonoBehaviour:
   zoneMedium: {x: 12, y: 7}
   zoneSmall: {x: 10, y: 6}
   minHallLevel: 3
+  crownOnly: 0
   capacityFactor: 1
   quality: 1.25
   durability: 1.5

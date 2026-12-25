@@ -104,6 +104,29 @@ namespace Trainoro
             return blocks;
         }
 
+        /// <summary>REGION-001: shifts the visit's time to what the player's training program is about.</summary>
+        public static void ForProgram(List<SessionBlock> blocks, TrainingProgram program)
+        {
+            float warm = 1f, drill = 1f, serve = 1f, game = 1f;
+            switch (program)
+            {
+                case TrainingProgram.Intensive: warm = 0.8f; drill = 1.6f; game = 0.6f; break;
+                case TrainingProgram.Technique: warm = 0.8f; drill = 1.8f; serve = 0.8f; game = 0.5f; break;
+                case TrainingProgram.MatchPreparation: warm = 0.7f; drill = 0.6f; serve = 1.5f; game = 1.7f; break;
+                case TrainingProgram.Fitness: warm = 2.2f; serve = 0.5f; break;
+                case TrainingProgram.TalentCamp: warm = 0.8f; drill = 1.4f; serve = 1.2f; game = 0.8f; break;
+                case TrainingProgram.Rest: warm = 1.6f; drill = 0.4f; serve = 0.6f; game = 1.2f; break;
+                default: return;
+            }
+            float sum = 0f;
+            foreach (var b in blocks)
+            {
+                b.share *= b.kind == BlockKind.Warmup ? warm : b.kind == BlockKind.Drill ? drill : b.kind == BlockKind.ServeReceive ? serve : game;
+                sum += b.share;
+            }
+            foreach (var b in blocks) b.share /= Math.Max(0.01f, sum);
+        }
+
         /// <summary>The block at <paramref name="progress"/> (0–1) of the visit.</summary>
         public static int BlockAt(List<SessionBlock> blocks, float progress)
         {

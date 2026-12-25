@@ -171,11 +171,29 @@ namespace Trainoro
             foreach (var item in State.Layout.Items) SpawnItem(item);
             SetZonesVisible(_zonesVisible);
             SeparatorJoints.For(this).MarkDirty(); // BUILD-008
+            FloorItemMesh.For(this).MarkDirty(); // KI-127
             OnStateChanged();
             Rebound?.Invoke(State);
         }
 
         void OnDestroy() => Unbind();
+
+        /// <summary>KI-127: another hall is shown: this one lets go of its items, rooms and merged meshes. Showing it again
+        /// (<see cref="Bind"/>) builds them anew; the hall itself is only simulated meanwhile.</summary>
+        public void Release()
+        {
+            Unbind();
+            SeparatorJoints.For(this).Clear();
+            FloorItemMesh.For(this).Clear();
+            foreach (var r in GetComponentsInChildren<RoomsView>(true)) r.Clear();
+        }
+
+        /// <summary>The merged mesh this item is drawn in is made again at the end of the frame.</summary>
+        void MarkMerged(PlacedItem item) => MarkMerged(item.Definition.category == EquipmentCategory.Separator);
+        public void MarkMerged(bool separator)
+        {
+            if (separator) SeparatorJoints.For(this).MarkDirty(); else FloorItemMesh.For(this).MarkDirty();
+        }
 
         void Unbind()
         {
@@ -266,7 +284,7 @@ namespace Trainoro
             UpdateWear(item);
             PlaceItemView(item);
             RefreshAddons(item);
-            if (item.Definition.category == EquipmentCategory.Separator) SeparatorJoints.For(this).MarkDirty();
+            MarkMerged(item);
         }
 
         /// <summary>
@@ -314,8 +332,9 @@ namespace Trainoro
             for (int i = go.transform.childCount - 1; i >= 0; i--)
             {
                 var c = go.transform.GetChild(i);
-                if (c.name.StartsWith(AddonPrefix)) Destroy(c.gameObject);
+                if (c.name.StartsWith(AddonPrefix)) { c.gameObject.SetActive(false); Destroy(c.gameObject); } // off now: not merged again
             }
+            MarkMerged(item);
             foreach (var a in item.Addons)
             {
                 if (a.prefab == null) continue;
@@ -345,6 +364,7 @@ namespace Trainoro
 
         void ApplyColor(PlacedItem item)
         {
+            MarkMerged(item); // rebuilt at the end of the frame
             if (!_itemViews.TryGetValue(item.Id, out var go) || !item.Definition.IsColorable) return;
             var mat = item.Definition.colorOptions[item.ColorIndex];
             foreach (var c in go.GetComponentsInChildren<ColorableRenderer>(true)) c.Apply(mat);
@@ -362,6 +382,7 @@ namespace Trainoro
             if (_wearStage.TryGetValue(item.Id, out int shown) && shown == key) return;
             _wearStage[item.Id] = key;
             WearLook.Apply(go, stage, net);
+            MarkMerged(item); // its worn look is in the merged mesh
         }
 
         // ---------------------------------------------------------------- Play zones (build mode)
@@ -431,13 +452,13 @@ namespace Trainoro
                 CellToWorld(item.X, item.Y, item.Definition.FootprintFor(item.Rotation)),
                 RotationToWorld(item.Rotation));
             UpdateZonePlate(item);
-            if (item.Definition.category == EquipmentCategory.Separator) SeparatorJoints.For(this).MarkDirty();
+            MarkMerged(item);
         }
 
         void DespawnItem(PlacedItem item)
         {
             RemoveZonePlate(item);
-            if (item.Definition.category == EquipmentCategory.Separator) SeparatorJoints.For(this).MarkDirty();
+            MarkMerged(item);
             if (!_itemViews.TryGetValue(item.Id, out var go)) return;
             _itemViews.Remove(item.Id);
             _wearStage.Remove(item.Id);
@@ -456,6 +477,13 @@ namespace Trainoro
         }
 
         void OnStateChanged()
+        {
+            long t = DayCost.Begin();
+            OnStateChangedNow();
+            DayCost.End("view", t);
+        }
+
+        void OnStateChangedNow()
         {
             foreach (var item in State.Layout.Items) UpdateWear(item); // daily wear / repairs (cheap: only stage changes swap materials)
             if (State.Level == _appliedLevel) return; // Changed fires daily; level visuals only change with level.

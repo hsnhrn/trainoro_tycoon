@@ -15,16 +15,8 @@ namespace Trainoro.Simulation
         public int HiredDay { get; internal set; }
         /// <summary>Day the wage is renegotiated to the market rate.</summary>
         public int ContractEndDay { get; internal set; }
-        /// <summary>LOC-001: the coach's home hall (null = the club's first hall).</summary>
-        public string HomeHallId { get; internal set; }
-        /// <summary>LOC-001: hall the coach is lent to (null = working at home).</summary>
-        public string WorkHallId { get; internal set; }
-        /// <summary>0–100: drops with every move and while away; low morale costs work quality, then the coach (Q3).</summary>
-        public float Morale { get; internal set; } = 80f;
-        public int LastMoveDay { get; internal set; } = -999;
-        /// <summary>Day the unhappy coach quits (−1 = not quitting).</summary>
-        public int QuitDay { get; internal set; } = -1;
-        public bool Lent => WorkHallId != null;
+        /// <summary>STAFF-006: the hall this coach works in, like the hall staff (null = goes with the squad: the main hall).</summary>
+        public string HallId { get; internal set; }
     }
 
     public sealed class ClubPlayer
@@ -63,6 +55,20 @@ namespace Trainoro.Simulation
         /// <summary>League matches benched in a row; the last league match day played (−1 none).</summary>
         public int BenchRun { get; internal set; }
         public int LastPlayedDay { get; internal set; } = -1;
+
+        // REGION-001: training programs and transfers
+        /// <summary>The player's own program (null: the squad's).</summary>
+        public TrainingProgram? OwnProgram { get; internal set; }
+        /// <summary>0–100: tired players play and learn worse.</summary>
+        public float Freshness { get; internal set; } = TrainingPrograms.StartFreshness;
+        /// <summary>Points of potential won in talent camps.</summary>
+        public int CampGain { get; internal set; }
+        /// <summary>On the transfer list at this price (0: not for sale).</summary>
+        public int AskPrice { get; internal set; }
+        /// <summary>Came from one of our own clubs: can't be sold before this day.</summary>
+        public int LockedUntilDay { get; internal set; }
+        /// <summary>REGION-001: found by Crown Bay's star academy.</summary>
+        public bool FromAcademy { get; internal set; }
     }
 
     /// <summary>How the club (reputation, coaches) changes a facility's numbers. All neutral by default.</summary>
@@ -111,16 +117,13 @@ namespace Trainoro.Simulation
         public float Reputation { get; private set; }
         /// <summary>ROOM-006: league match bonus from the best physio room.</summary>
         public float RoomMatchBonus { get; private set; }
-        /// <summary>ROOM-006: a working office in any hall (coach morale).</summary>
+        /// <summary>ROOM-006: a working office in any hall.</summary>
         public bool HasOffice { get; private set; }
-        float _officeRecover, _officeAwayFactor = 1f;
 
-        internal void SetRoomEffects(float matchBonus, bool office, float officeRecover = 1f, float officeAwayFactor = 0.5f)
+        internal void SetRoomEffects(float matchBonus, bool office)
         {
             RoomMatchBonus = Math.Max(0f, matchBonus);
             HasOffice = office;
-            _officeRecover = office ? officeRecover : 0f;
-            _officeAwayFactor = office ? officeAwayFactor : 1f;
         }
         /// <summary>ROOM-001 step 6: spectator seats of the club's best tournament hall (0 = none).</summary>
         public int VenueSeats { get; private set; }
@@ -141,6 +144,21 @@ namespace Trainoro.Simulation
         StaffSettings StaffRules => Settings.staff ?? (Settings.staff = new StaffSettings());
         /// <summary>SYS-002: squad training gain × (1 + this) from physios in a working physio room (set by ClubSimulation).</summary>
         public float PhysioGainBonus { get; private set; }
+        // REGION-001 (Crown Bay): set by the simulation from the halls the club owns right now.
+        /// <summary>Extra training speed from the star academy (while its hall is the main club).</summary>
+        public float AcademyGain { get; private set; }
+        /// <summary>The club plays at home at Crown Bay: it holds the Grand Masters.</summary>
+        public bool HostsGrandMasters { get; private set; }
+        RoomSettings _academy; // rules of the hall with the working academy; null without one
+        internal void SetCrown(RoomSettings academy, bool academyIsMain, float sponsorFactor, bool grandMasters)
+        {
+            _academy = academy;
+            AcademyGain = academy != null && academyIsMain ? Mathf.Max(0f, academy.academyTrainingBonus) : 0f;
+            Sponsors.PayFactor = Mathf.Max(0f, sponsorFactor);
+            HostsGrandMasters = grandMasters;
+            if (academy == null) _playerCandidates.RemoveAll(p => p.FromAcademy); // its trials end with it
+        }
+
         internal void SetPhysioGain(float bonus) => PhysioGainBonus = Math.Max(0f, bonus);
         public IReadOnlyList<Coach> Coaches => _coaches;
         public IReadOnlyList<ClubPlayer> Players => _players;
@@ -178,15 +196,11 @@ namespace Trainoro.Simulation
         public event Action Changed;
         /// <summary>A contract was renegotiated: (name, old wage, new wage).</summary>
         public event Action<string, int, int> ContractRenewed;
-        /// <summary>LOC-001: a coach's morale fell so low that they will quit on <see cref="Coach.QuitDay"/>.</summary>
-        public event Action<Coach> CoachUnhappy;
-        /// <summary>LOC-001: an unhappy coach recovered and stays.</summary>
-        public event Action<Coach> CoachStays;
-        /// <summary>LOC-001: an unhappy coach quit.</summary>
-        public event Action<Coach> CoachQuit;
         /// <summary>PLAYER-002: a squad player's morale fell so low that they leave on <see cref="ClubPlayer.QuitDay"/>.</summary>
         public event Action<ClubPlayer> PlayerUnhappy;
         public event Action<ClubPlayer> PlayerStays;
+        /// <summary>REGION-001: released or left by themselves: free to join another club.</summary>
+        internal event Action<ClubPlayer> PlayerReleased;
         public event Action<ClubPlayer> PlayerLeft;
         /// <summary>PLAYER-002: a player announced retirement (on <see cref="ClubPlayer.RetireDay"/>).</summary>
         public event Action<ClubPlayer> PlayerRetiring;
@@ -200,83 +214,99 @@ namespace Trainoro.Simulation
         int _nextId = 1;
         FacilityState _hall; // last home hall seen
         IReadOnlyList<FacilityState> _halls; // every hall of the club (LOC-001), set by ClubSimulation
-        readonly Dictionary<string, int> _coachLossUntil = new Dictionary<string, int>(); // hall id → last day of the lend-out penalty
 
-        CoachMoraleSettings MoraleRules => Settings.morale ?? (Settings.morale = new CoachMoraleSettings());
         string MainHallId => _halls != null && _halls.Count > 0 ? _halls[0].Id : _hall?.Id;
 
-        // ---------------------------------------------------------------- Coaches between halls (LOC-001 Q3)
+        // ---------------------------------------------------------------- Coaches of each hall (STAFF-006, replaces lending)
 
-        public string HomeOf(Coach c) => c.HomeHallId ?? MainHallId;
-        public string WorkHallOf(Coach c) => c.WorkHallId ?? HomeOf(c);
-        bool WorksAt(Coach c, string hallId) => hallId == null || WorkHallOf(c) == hallId;
+        /// <summary>The hall a coach works in.</summary>
+        public string HallOf(Coach c) => c.HallId ?? MainHallId;
+        bool WorksAt(Coach c, string hallId) => hallId == null || HallOf(c) == hallId;
 
-        /// <summary>1, or the low-morale factor below the low threshold.</summary>
-        public float MoraleFactor(Coach c) => c.Morale < MoraleRules.low ? MoraleRules.lowFactor : 1f;
+        /// <summary>Works where the squad trains.</summary>
+        public bool TrainsSquad(Coach c) => c.Role == CoachRole.Performance && HallOf(c) == MainHallId;
 
-        /// <summary>Members of this hall lost their lent-out coach recently (−5 for 7 days).</summary>
-        public float LendPenalty(string hallId, int day) =>
-            hallId != null && _coachLossUntil.TryGetValue(hallId, out int until) && day <= until ? MoraleRules.lendPenalty : 0f;
-
-        /// <summary>
-        /// Sends a coach to another hall (lend) or back home. Every move costs morale; lending a coach away from home
-        /// upsets that hall's members for a week.
-        /// </summary>
-        public bool TryMoveCoach(int coachId, string toHallId, int day, out string reason)
+        public int CoachCount(string hallId)
         {
-            var c = _coaches.Find(x => x.Id == coachId);
-            if (c == null) { reason = "Unknown coach"; return false; }
-            bool exists = false;
-            if (_halls != null) foreach (var h in _halls) if (h.Id == toHallId) exists = true;
-            if (!exists) { reason = "Unknown hall"; return false; }
-            string from = WorkHallOf(c), home = HomeOf(c);
-            if (from == toHallId) { reason = "Already working there"; return false; }
-            if (from == home) _coachLossUntil[home] = day + Math.Max(0, MoraleRules.lendPenaltyDays) - 1;
-            c.WorkHallId = toHallId == home ? null : toHallId;
-            c.Morale = Mathf.Clamp(c.Morale - MoraleRules.moveCost, 0f, 100f);
-            c.LastMoveDay = day;
-            CheckQuit(c, day);
-            AssignTraining();
-            reason = null;
-            Changed?.Invoke();
-            return true;
+            int n = 0;
+            foreach (var c in _coaches) if (HallOf(c) == hallId) n++;
+            return n;
         }
 
-        /// <summary>Daily morale: −1 a day away, +2 a day settled at home; very low morale → warning, then quitting.</summary>
-        void UpdateMorale(int day)
+        /// <summary>STAFF-006: coaches with a working office in their hall do more (computers in it add to that); 1 without.</summary>
+        public float OfficeFactor(string hallId)
         {
-            var m = MoraleRules;
-            for (int i = _coaches.Count - 1; i >= 0; i--)
-            {
-                var c = _coaches[i];
-                if (c.Lent) c.Morale -= m.awayPerDay * _officeAwayFactor;
-                else if (day - c.LastMoveDay >= m.settleDays) c.Morale += m.recoverPerDay + _officeRecover;
-                c.Morale = Mathf.Clamp(c.Morale, 0f, 100f);
-                if (CheckQuit(c, day)) { _coaches.RemoveAt(i); CoachQuit?.Invoke(c); }
-            }
+            if (_halls != null)
+                foreach (var h in _halls)
+                    if (h.Id == hallId) return h.Rooms != null && h.HasWorkingRoom(RoomType.Office) ? 1f + Math.Max(0f, h.RoomRules.officeCoachBonus) * h.OfficeComputerFactor : 1f;
+            return 1f;
         }
 
-        /// <summary>Starts / lifts the quit warning; true when the coach leaves today.</summary>
-        bool CheckQuit(Coach c, int day)
-        {
-            var m = MoraleRules;
-            if (c.QuitDay < 0 && c.Morale < m.quit) { c.QuitDay = day + Math.Max(0, m.quitDays); CoachUnhappy?.Invoke(c); }
-            else if (c.QuitDay >= 0 && c.Morale > m.recoverAbove) { c.QuitDay = -1; CoachStays?.Invoke(c); }
-            return c.QuitDay >= 0 && day >= c.QuitDay;
-        }
-
-        /// <summary>A hall was sold or closed: its coaches go back to the first hall.</summary>
-        internal void HallRemoved(string hallId, string mainId)
+        /// <summary>A hall was sold or closed: its staff and its coaches stay with it.</summary>
+        internal void HallRemoved(string hallId)
         {
             Staff.RemoveHall(hallId); // SYS-002: a hall's staff leave with it
-            foreach (var c in _coaches)
-            {
-                if (c.HomeHallId == hallId) c.HomeHallId = null;
-                if (c.WorkHallId == hallId) c.WorkHallId = null;
-            }
-            _coachLossUntil.Remove(hallId);
+            _coaches.RemoveAll(c => c.HallId == hallId && c.HallId != null);
             AssignTraining();
             Changed?.Invoke();
+        }
+
+        /// <summary>REGION-001: before the squad's hall changes: club coaches of the old main hall now belong to that hall;
+        /// performance coaches go with the squad.</summary>
+        internal void MainHallMoves(string from, string to)
+        {
+            foreach (var c in _coaches)
+            {
+                if (c.Role == CoachRole.Performance)
+                {
+                    if (c.HallId == from) c.HallId = null;
+                }
+                else if (c.HallId == null) c.HallId = from;
+            }
+        }
+
+        internal void MainHallMoved()
+        {
+            // STAFF-006: every club coach belongs to one hall (older saves: none named = the main hall).
+            foreach (var c in _coaches) if (c.Role == CoachRole.Club && c.HallId == null) c.HallId = MainHallId;
+            AssignTraining();
+            Changed?.Invoke();
+        }
+
+        /// <summary>REGION-001: a bought club's staff and coaches come with it (their wages too). The names depend only on the
+        /// hall's club, so a visit shows the same people.</summary>
+        internal void JoinStaff(FacilityState hall, ClubBlueprint b, bool home, int day)
+        {
+            if (hall == null || b == null || home) return;
+            var staff = new List<StaffMember>();
+            People(hall, b, () => _nextId++, day, staff, _coaches);
+            foreach (var m in staff) Staff.AddMigrated(m);
+            SyncMaintenance(hall);
+            AssignTraining();
+            Changed?.Invoke();
+        }
+
+        /// <summary>The staff and coaches of a computer club's hall (visits: ids that are nobody's in our club).</summary>
+        internal void People(FacilityState hall, ClubBlueprint b, Func<int> nextId, int day, List<StaffMember> staff, List<Coach> coaches)
+        {
+            var rng = new SimRandom(NameSeed(hall));
+            foreach (var (job, count, stars) in b.Staff)
+            {
+                var room = StaffSettings.RoomFor(job);
+                if (room.HasValue && (hall.Rooms == null || !hall.HasWorkingRoom(room.Value))) continue;
+                for (int i = 0; i < Math.Min(count, Math.Max(0, StaffRules.Job(job).maxPerHall)); i++)
+                    staff.Add(new StaffMember { Id = nextId(), Name = NameGenerator.Next(rng), Job = job, Stars = stars, Wage = StaffRules.Job(job).WageFor(stars), HiredDay = day, HallId = hall.Id });
+            }
+            foreach (var (role, stars) in b.Coaches)
+                coaches.Add(new Coach { Id = nextId(), Name = NameGenerator.Next(rng), Role = role, Stars = stars, Wage = MarketWage(role, stars), HiredDay = day,
+                                        ContractEndDay = day + Math.Max(1, Settings.contractDays), HallId = hall.Id });
+        }
+
+        static uint NameSeed(FacilityState hall)
+        {
+            uint h = 2166136261u;
+            foreach (char ch in $"{hall.LocalityId}/{hall.Size}") h = (h ^ ch) * 16777619u;
+            return h | 1u;
         }
 
         /// <summary>SYS-004: reputation-target points from the league (set by ClubSimulation when the league is on).</summary>
@@ -352,6 +382,23 @@ namespace Trainoro.Simulation
         /// </summary>
         public ReputationBreakdown EvaluateReputation(IReadOnlyList<FacilityState> halls)
         {
+            int stars = 0;
+            foreach (var c in _coaches) stars += c.Stars;
+            return Evaluate(halls, BestSquadAverage(), stars, CompetitionPoints != null ? CompetitionPoints() : 0f);
+        }
+
+        /// <summary>What one hall with its own league team and coaches would be known for by itself (a visited or bought club).</summary>
+        public ReputationBreakdown ReputationAlone(FacilityState hall, RivalClub team, IEnumerable<Coach> coaches)
+        {
+            int n = Math.Max(1, Settings.squadPlayersCounted), stars = 0;
+            float sum = 0f;
+            if (team != null) foreach (var p in League.Best(team, n)) sum += p.Skill;
+            if (coaches != null) foreach (var c in coaches) stars += c.Stars;
+            return Evaluate(new[] { hall }, sum / n, stars, 0f);
+        }
+
+        ReputationBreakdown Evaluate(IReadOnlyList<FacilityState> halls, float squadAverage, int stars, float competition)
+        {
             var s = Settings;
             var b = new ReputationBreakdown();
             if (halls != null && halls.Count > 0)
@@ -374,11 +421,9 @@ namespace Trainoro.Simulation
                 float overflowPct = capacity > 0 ? overflow * 100f / capacity : 0f;
                 b.crowding = -s.reputationPerOverflowPct * Mathf.Max(0f, overflowPct - s.reputationFreeOverflow * 100f);
             }
-            b.squad = s.pointsPerSquadSkill * BestSquadAverage();
-            int stars = 0;
-            foreach (var c in _coaches) stars += c.Stars;
+            b.squad = s.pointsPerSquadSkill * squadAverage;
             b.coaches = Mathf.Min(s.maxCoachPoints, stars * s.pointsPerCoachStar);
-            b.competition = CompetitionPoints != null ? CompetitionPoints() : 0f;
+            b.competition = competition;
             b.target = Mathf.Clamp(b.hallLevel + b.size + b.mood + b.squad + b.coaches + b.crowding + b.competition, 0f, 100f);
             return b;
         }
@@ -399,7 +444,7 @@ namespace Trainoro.Simulation
         public ClubEffects EffectsFor(FacilityState hall, int day)
         {
             var e = EffectsFor(hall.Members);
-            e.coachingBonus = CoachingBonus(hall.Id, hall.Members) - LendPenalty(hall.Id, day); // may go below 0
+            e.coachingBonus = CoachingBonus(hall.Id, hall.Members);
             var st = StaffRules; // SYS-002: the hall's own staff
             int rec = Staff.Stars(hall.Id, StaffJob.Reception), cafe = Staff.Stars(hall.Id, StaffJob.Cafe), clean = Staff.Stars(hall.Id, StaffJob.Cleaner);
             float boost = st.RoomBoost(hall); // STAFF-003 / STAFF-004
@@ -430,7 +475,7 @@ namespace Trainoro.Simulation
         /// <summary>Club coaches (best first) each cover <c>capacity</c> members; bonus = covered share × stars / 5 × max.</summary>
         public float CoachingBonus(int members) => CoachingBonus(null, members);
 
-        /// <summary>Same, counting only club coaches working at <paramref name="hallId"/> (null = all), each × morale factor.</summary>
+        /// <summary>Same, counting only club coaches working at <paramref name="hallId"/> (null = all), each × their hall's office.</summary>
         public float CoachingBonus(string hallId, int members)
         {
             var clubCoaches = new List<Coach>();
@@ -438,13 +483,13 @@ namespace Trainoro.Simulation
             if (clubCoaches.Count == 0) return 0f;
             clubCoaches.Sort((a, b) => b.Stars.CompareTo(a.Stars));
             float max = Settings.maxCoachingBonus;
-            if (members <= 0) return clubCoaches[0].Stars / 5f * max * MoraleFactor(clubCoaches[0]);
+            if (members <= 0) return Mathf.Min(max, clubCoaches[0].Stars / 5f * max * OfficeFactor(HallOf(clubCoaches[0])));
             int remaining = members;
             float covered = 0f;
             foreach (var c in clubCoaches)
             {
                 int n = Math.Min(remaining, Math.Max(1, Settings.clubCoach.capacity));
-                covered += n * c.Stars / 5f * MoraleFactor(c);
+                covered += n * c.Stars / 5f * OfficeFactor(HallOf(c));
                 remaining -= n;
                 if (remaining <= 0) break;
             }
@@ -472,9 +517,7 @@ namespace Trainoro.Simulation
             foreach (var c in _coaches)
                 if (day >= c.ContractEndDay)
                 {
-                    // LOC-001: an unsettled coach (low morale) asks for more.
-                    int ask = c.Morale < MoraleRules.low ? Mathf.RoundToInt(MarketWage(c) * (1f + MoraleRules.lowWageRaise)) : MarketWage(c);
-                    Renew(c.Name, c.Wage, ask, w => c.Wage = w, () => c.ContractEndDay = day + Math.Max(1, Settings.contractDays));
+                    Renew(c.Name, c.Wage, MarketWage(c), w => c.Wage = w, () => c.ContractEndDay = day + Math.Max(1, Settings.contractDays));
                 }
             foreach (var p in _players)
                 if (day >= p.ContractEndDay) Renew(p.Name, p.Wage,
@@ -490,7 +533,9 @@ namespace Trainoro.Simulation
 
         // ---------------------------------------------------------------- Coaches
 
+        /// <summary>STAFF-006: coach places of one hall: base + its level.</summary>
         public int CoachSlots(int hallLevel) => Settings.coachSlotsBase + Math.Max(1, hallLevel);
+
         public int CoachSigningFee(Coach c) => c.Wage * Settings.coachSigningDays;
         public int CoachSeverance(Coach c) => c.Wage * Settings.coachSeveranceDays;
 
@@ -505,25 +550,30 @@ namespace Trainoro.Simulation
             }
         }
 
-        public bool CanHire(Coach candidate, int hallLevel, Ledger ledger, out string reason)
+        public bool CanHire(Coach candidate, FacilityState hall, Ledger ledger, out string reason)
         {
             if (candidate == null || !_coachCandidates.Contains(candidate)) { reason = "No longer available"; return false; }
+            if (hall == null) { reason = "Unknown hall"; return false; }
             var role = Role(candidate.Role);
+            int hallLevel = hall.Level;
+            if (candidate.Role == CoachRole.Performance && MainHallId != null && hall.Id != MainHallId) { reason = "Hire in your main club: the squad trains there"; return false; }
             if (hallLevel < role.minHallLevel) { reason = $"Requires hall level {role.minHallLevel}"; return false; }
-            if (_coaches.Count >= CoachSlots(hallLevel)) { reason = $"All {CoachSlots(hallLevel)} coach slots used (upgrade the hall)"; return false; }
+            if (CoachCount(hall.Id) >= CoachSlots(hallLevel)) { reason = $"All {CoachSlots(hallLevel)} coach slots used here (upgrade the hall)"; return false; }
             int fee = CoachSigningFee(candidate);
             if (ledger == null || !ledger.CanAfford(fee)) { reason = $"Need ${fee - (ledger?.Money ?? 0):N0} more"; return false; }
             reason = null;
             return true;
         }
 
-        public bool TryHire(int candidateId, int hallLevel, int day, Ledger ledger, out string reason)
+        /// <summary>STAFF-006: the coach works in <paramref name="hall"/> from today.</summary>
+        public bool TryHire(int candidateId, FacilityState hall, int day, Ledger ledger, out string reason)
         {
             var c = _coachCandidates.Find(x => x.Id == candidateId);
-            if (!CanHire(c, hallLevel, ledger, out reason)) return false;
-            if (!ledger.TrySpend(CoachSigningFee(c), $"Signed coach {c.Name}", FinanceCategory.Signings)) { reason = "Not enough money"; return false; }
+            if (!CanHire(c, hall, ledger, out reason)) return false;
+            if (!ledger.TrySpend(CoachSigningFee(c), $"Signed coach {c.Name}", FinanceCategory.Signings, hall.Id)) { reason = "Not enough money"; return false; }
             _coachCandidates.Remove(c);
             c.HiredDay = day;
+            c.HallId = c.Role == CoachRole.Performance ? null : hall.Id; // the squad's coaches go where the squad goes
             c.ContractEndDay = day + Math.Max(1, Settings.contractDays);
             _coaches.Add(c);
             AssignTraining();
@@ -537,7 +587,7 @@ namespace Trainoro.Simulation
             var c = _coaches.Find(x => x.Id == coachId);
             if (c == null) { reason = "Unknown coach"; return false; }
             int pay = CoachSeverance(c);
-            if (!ledger.TrySpend(pay, $"Severance for {c.Name}", FinanceCategory.Signings)) { reason = $"Severance ${pay:N0}: need ${pay - ledger.Money:N0} more"; return false; }
+            if (!ledger.TrySpend(pay, $"Severance for {c.Name}", FinanceCategory.Signings, HallOf(c))) { reason = $"Severance ${pay:N0}: need ${pay - ledger.Money:N0} more"; return false; }
             _coaches.Remove(c);
             AssignTraining();
             reason = null;
@@ -573,7 +623,7 @@ namespace Trainoro.Simulation
         {
             var c = Staff.FindCandidate(candidateId);
             if (!CanHireStaff(c, hall, ledger, out reason)) return false;
-            if (!ledger.TrySpend(StaffSigningFee(c), $"Hired {StaffRules.Job(c.Job).title.ToLowerInvariant()} {c.Name}", FinanceCategory.Signings)) { reason = "Not enough money"; return false; }
+            if (!ledger.TrySpend(StaffSigningFee(c), $"Hired {StaffRules.Job(c.Job).title.ToLowerInvariant()} {c.Name}", FinanceCategory.Signings, hall.Id)) { reason = "Not enough money"; return false; }
             Staff.Hire(candidateId, hall.Id, day, c);
             Changed?.Invoke();
             return true;
@@ -616,7 +666,7 @@ namespace Trainoro.Simulation
             var s = Staff.Find(staffId);
             if (s == null) { reason = "Unknown staff member"; return false; }
             int pay = StaffSeverance(s);
-            if (!ledger.TrySpend(pay, $"Severance for {s.Name}", FinanceCategory.Signings)) { reason = $"Severance ${pay:N0}: need ${pay - ledger.Money:N0} more"; return false; }
+            if (!ledger.TrySpend(pay, $"Severance for {s.Name}", FinanceCategory.Signings, s.HallId)) { reason = $"Severance ${pay:N0}: need ${pay - ledger.Money:N0} more"; return false; }
             Staff.Remove(s);
             reason = null;
             Changed?.Invoke();
@@ -625,7 +675,75 @@ namespace Trainoro.Simulation
 
         // ---------------------------------------------------------------- Squad
 
-        public int PlayerSigningFee(ClubPlayer p) => p.Wage * Settings.playerSigningDays;
+        /// <summary>Some days' wages, and for a promising player half of what they're worth above a beginner (REGION-001: a scouted
+        /// talent can't simply be sold on).</summary>
+        public int PlayerSigningFee(ClubPlayer p) => p.Wage * Settings.playerSigningDays
+            + Mathf.RoundToInt(Mathf.Max(0f, TransferMarket.Value(p.Skill, p.Potential, p.Age) - Settings.scoutFreeValue) * Settings.scoutValueShare / 10f) * 10;
+
+        // REGION-001: transfers
+        /// <summary>The player leaves for another club (the transfer market books the money).</summary>
+        internal void RemovePlayer(ClubPlayer p)
+        {
+            if (!_players.Remove(p)) return;
+            AssignTraining();
+            Changed?.Invoke();
+        }
+
+        internal ClubPlayer AddPlayer(string name, int age, float skill, int potential, int wage, int birthDay, int day, int lockedUntil)
+        {
+            var p = new ClubPlayer
+            {
+                Id = _nextId++, Name = name, Age = age, Skill = skill, Potential = potential, Wage = wage, BirthDay = birthDay, SignedDay = day,
+                ContractEndDay = day + Math.Max(1, Settings.contractDays), Morale = Career.start, LockedUntilDay = lockedUntil,
+            };
+            TechniqueFaults.Roll(p.Faults, p.Id, p.Skill);
+            _players.Add(p);
+            AssignTraining();
+            Changed?.Invoke();
+            return p;
+        }
+
+        // REGION-001: training programs
+        /// <summary>The program of every player without their own.</summary>
+        public TrainingProgram SquadProgram { get; private set; }
+        public TrainingProgram ProgramOf(ClubPlayer p) => p.OwnProgram ?? SquadProgram;
+
+        public void SetSquadProgram(TrainingProgram program) { SquadProgram = program; Changed?.Invoke(); }
+
+        /// <summary>Gives a player their own program (null: the squad's again).</summary>
+        public bool SetProgram(int playerId, TrainingProgram? program)
+        {
+            var p = _players.Find(x => x.Id == playerId);
+            if (p == null) return false;
+            p.OwnProgram = program;
+            Changed?.Invoke();
+            return true;
+        }
+
+        public int ProgramCost(ClubPlayer p) => TrainingPrograms.CostPerDay(ProgramOf(p), p.Skill);
+
+        /// <summary>Whether talent camp days can raise this player's potential, and why not.</summary>
+        public bool CampWorks(ClubPlayer p, out string why)
+        {
+            var c = p.CoachId != 0 ? FindCoach(p.CoachId) : null;
+            why = p.Age > TrainingPrograms.CampMaxAge ? $"Only up to age {TrainingPrograms.CampMaxAge}"
+                : p.CampGain >= TrainingPrograms.CampMaxGain || p.Potential >= TrainingPrograms.MaxPotential ? "Has already got all a camp can give"
+                : c == null || c.Stars < TrainingPrograms.CampCoachStars ? $"Needs a {TrainingPrograms.CampCoachStars}-star performance coach" : null;
+            return why == null;
+        }
+
+        /// <summary>A day of the player's program: freshness and the talent camp. Rolled from the player and the day (see NewHabit).</summary>
+        void ProgramDay(ClubPlayer p, int day)
+        {
+            var program = ProgramOf(p);
+            p.Freshness = TrainingPrograms.NextFreshness(p.Freshness, program);
+            if (program != TrainingProgram.TalentCamp || !CampWorks(p, out _)) return;
+            var r = new SimRandom((uint)(p.Id * 73856 ^ day * 19349) | 1u);
+            r.NextUInt();
+            if (r.NextFloat() >= 1f / TrainingPrograms.CampDays) return;
+            p.CampGain++;
+            p.Potential++;
+        }
 
         public bool CanSign(ClubPlayer candidate, Ledger ledger, out string reason)
         {
@@ -658,6 +776,7 @@ namespace Trainoro.Simulation
             if (p == null) return false;
             _players.Remove(p);
             AssignTraining();
+            PlayerReleased?.Invoke(p);
             Changed?.Invoke();
             return true;
         }
@@ -666,8 +785,8 @@ namespace Trainoro.Simulation
         void AssignTraining()
         {
             var perf = new List<Coach>();
-            // The squad trains in the first hall: only performance coaches working there train it (LOC-001).
-            foreach (var c in _coaches) if (c.Role == CoachRole.Performance && WorkHallOf(c) == MainHallId) perf.Add(c);
+            // The squad trains in the main hall: only its performance coaches train it.
+            foreach (var c in _coaches) if (c.Role == CoachRole.Performance && HallOf(c) == MainHallId) perf.Add(c);
             perf.Sort((a, b) => b.Stars != a.Stars ? b.Stars.CompareTo(a.Stars) : a.Id.CompareTo(b.Id));
             int cap = Math.Max(1, Settings.performanceCoach.capacity);
             int ci = 0, used = 0;
@@ -685,7 +804,7 @@ namespace Trainoro.Simulation
         public float TrainingFactor(ClubPlayer p)
         {
             var c = p.CoachId != 0 ? FindCoach(p.CoachId) : null;
-            return c != null ? (Settings.coachFactorBase + Settings.coachFactorPerStar * c.Stars) * MoraleFactor(c) : Settings.selfTrainingFactor;
+            return c != null ? (Settings.coachFactorBase + Settings.coachFactorPerStar * c.Stars) * OfficeFactor(HallOf(c)) : Settings.selfTrainingFactor;
         }
 
         /// <summary>Expected skill gain for one day of training in a hall of <paramref name="hallQuality"/>.</summary>
@@ -697,7 +816,9 @@ namespace Trainoro.Simulation
             var t = s.technique;
             return s.baseSkillGain * Mathf.Max(0f, hallQuality) * TrainingFactor(p) * gap * age * p.Faults.GainFactor(t.gainLossPerFault, t.gainFloor)
                 * (1f + PhysioGainBonus) // SYS-002
-                * PlayerMoraleFactor(p); // PLAYER-002
+                * (1f + AcademyGain) // REGION-001
+                * PlayerMoraleFactor(p) // PLAYER-002
+                * TrainingPrograms.Rules(ProgramOf(p)).gain * TrainingPrograms.TrainingFactor(p.Freshness); // REGION-001
         }
 
         // ---------------------------------------------------------------- Player careers (PLAYER-002, DR-073)
@@ -715,7 +836,8 @@ namespace Trainoro.Simulation
 
         /// <summary>Skill a player brings to a league or tournament match: ±10 % with morale 30 points off the start.</summary>
         public float MatchSkill(ClubPlayer p) =>
-            p.Skill * Mathf.Clamp(1f + (p.Morale - Career.start) * Career.matchFormPerPoint, 0.8f, 1.2f);
+            p.Skill * Mathf.Clamp(1f + (p.Morale - Career.start) * Career.matchFormPerPoint, 0.8f, 1.2f)
+                * TrainingPrograms.Rules(ProgramOf(p)).match * TrainingPrograms.MatchFactor(p.Freshness); // REGION-001
 
         /// <summary>Where a player's morale is heading, and why (for the squad card).</summary>
         public float MoraleTarget(ClubPlayer p, int day, out float coach, out float playing)
@@ -724,7 +846,7 @@ namespace Trainoro.Simulation
             coach = p.CoachId != 0 && FindCoach(p.CoachId) != null ? k.coached : k.alone;
             playing = p.LastPlayedDay >= 0 && day - p.LastPlayedDay <= k.playedDays ? k.played
                     : -Mathf.Min(k.benchedMax, p.BenchRun * k.benchedPerMatch);
-            return Mathf.Clamp(k.baseTarget + coach + playing, 0f, 100f);
+            return Mathf.Clamp(k.baseTarget + coach + playing + TrainingPrograms.Rules(ProgramOf(p)).morale, 0f, 100f);
         }
 
         public bool CanTalk(ClubPlayer p, int day, out int waitDays)
@@ -756,6 +878,7 @@ namespace Trainoro.Simulation
                 if (lineup.Contains(p))
                 {
                     p.LastPlayedDay = day; p.BenchRun = 0;
+                    p.Freshness = TrainingPrograms.Clamp(p.Freshness - TrainingPrograms.MatchCost);
                     p.Morale = Mathf.Clamp(p.Morale + (won ? k.winBump : -k.lossBump), 0f, 100f);
                 }
                 else p.BenchRun++;
@@ -774,7 +897,7 @@ namespace Trainoro.Simulation
                 if (p.Age > k.declineFromAge)
                 {
                     // A slow daily slide; the potential follows at the birthday so the skill bar shows the ceiling coming down.
-                    float perDay = k.declinePerYear * (p.Age - k.declineFromAge) / year;
+                    float perDay = k.declinePerYear * (p.Age - k.declineFromAge) / year * TrainingPrograms.Rules(ProgramOf(p)).decline;
                     p.Skill = Mathf.Max(0f, p.Skill - perDay);
                 }
                 if (p.RetireDay >= 0 && day >= p.RetireDay)
@@ -792,6 +915,7 @@ namespace Trainoro.Simulation
                 {
                     _players.RemoveAt(i);
                     AssignTraining();
+                    PlayerReleased?.Invoke(p);
                     PlayerLeft?.Invoke(p);
                 }
             }
@@ -803,7 +927,7 @@ namespace Trainoro.Simulation
             p.Age++;
             if (p.Age > k.declineFromAge)
             {
-                p.Potential = Math.Max(1, p.Potential - Mathf.RoundToInt(k.declinePerYear * (p.Age - k.declineFromAge)));
+                p.Potential = Math.Max(1, p.Potential - Mathf.RoundToInt(k.declinePerYear * (p.Age - k.declineFromAge) * TrainingPrograms.Rules(ProgramOf(p)).decline));
                 p.Skill = Mathf.Min(p.Skill, p.Potential);
             }
             if (p.RetireDay >= 0 || p.Age < k.retireFromAge) return;
@@ -836,6 +960,7 @@ namespace Trainoro.Simulation
             _playerCandidates.Clear();
             for (int i = 0; i < s.clubCoachCandidates; i++) _coachCandidates.Add(NewCoach(CoachRole.Club));
             for (int i = 0; i < s.performanceCoachCandidates; i++) _coachCandidates.Add(NewCoach(CoachRole.Performance));
+            if (_academy != null) for (int i = 0; i < _academy.academyTalents; i++) _playerCandidates.Add(NewTalent(_academy)); // REGION-001: listed first
             for (int i = 0; i < s.playerCandidates; i++) _playerCandidates.Add(NewPlayer());
             Staff.Refresh(StaffRules, Rng, MaxCandidateStars, () => _nextId++); // SYS-002
             NextRefreshDay = day + Math.Max(1, s.candidateRefreshDays);
@@ -865,22 +990,60 @@ namespace Trainoro.Simulation
             return p;
         }
 
+        /// <summary>A young star on trial at the academy: 11–15 years old, already good, with rare potential.</summary>
+        ClubPlayer NewTalent(RoomSettings rules)
+        {
+            var p = NewPlayer();
+            p.FromAcademy = true;
+            p.Age = Rng.Range(11, 16);
+            p.Skill = Rng.Range(25, 46);
+            p.Potential = Rng.Range(rules.academyPotential.x, rules.academyPotential.y + 1);
+            p.Wage = MarketWage(p.Skill);
+            return p;
+        }
+
         // ---------------------------------------------------------------- Daily tick
+
+        // FIN-001: wages are booked on the hall the people work in.
+        readonly Dictionary<string, int> _owed = new Dictionary<string, int>();
+        void Owe(string hallId, int wage)
+        {
+            _owed.TryGetValue(hallId ?? "", out int w);
+            _owed[hallId ?? ""] = w + wage;
+        }
+
+        void PayWages(Ledger ledger, string what)
+        {
+            foreach (var kv in _owed) if (kv.Value != 0) ledger.Add(-kv.Value, what, FinanceCategory.Wages, kv.Key.Length > 0 ? kv.Key : null);
+            _owed.Clear();
+        }
+
+        /// <summary>FIN-001: what the people of one hall earn a day (<paramref name="squad"/>: the players too, for the main club).</summary>
+        public int WagesIn(string hallId, bool squad)
+        {
+            int w = 0;
+            foreach (var c in _coaches) if (HallOf(c) == hallId) w += c.Wage;
+            foreach (var x in Staff.All) if (x.HallId == hallId) w += x.Wage;
+            if (squad) foreach (var p in _players) w += p.Wage;
+            return w;
+        }
 
         /// <summary>Wages, training, reputation drift and (weekly) new candidates.</summary>
         internal void AdvanceDay(int day, Ledger ledger, FacilityState hall)
         {
             _hall = hall;
-            UpdateMorale(day);
             UpdateCareers(day); // PLAYER-002: birthdays, decline, retirement, morale, leaving
             RenewContracts(day);
-            int coachWages = 0, playerWages = 0;
-            foreach (var c in _coaches) coachWages += c.Wage;
+            int playerWages = 0;
+            foreach (var c in _coaches) Owe(HallOf(c), c.Wage);
+            PayWages(ledger, "Coach wages");
             foreach (var p in _players) playerWages += p.Wage;
-            if (coachWages != 0) ledger.Add(-coachWages, "Coach wages", FinanceCategory.Wages);
             if (playerWages != 0) ledger.Add(-playerWages, "Player wages", FinanceCategory.Wages);
-            int staffWages = Staff.DailyWages; // SYS-002
-            if (staffWages != 0) ledger.Add(-staffWages, "Hall staff wages", FinanceCategory.Wages);
+            int programs = 0;
+            foreach (var p in _players) programs += ProgramCost(p);
+            if (programs != 0) ledger.Add(-programs, "Training programs", FinanceCategory.Training); // REGION-001
+            foreach (var w in Staff.All) Owe(w.HallId, w.Wage); // SYS-002
+            PayWages(ledger, "Hall staff wages");
 
             AssignTraining();
             float quality = hall != null ? hall.TrainingQuality : 1f;
@@ -891,6 +1054,7 @@ namespace Trainoro.Simulation
                 p.LastGain = p.Skill - before;
                 CoachFaults(p);
                 NewHabit(p, day);
+                ProgramDay(p, day);
             }
 
             var b = EvaluateReputation(hall);
@@ -922,14 +1086,13 @@ namespace Trainoro.Simulation
                 name = Name,
                 reputation = Reputation,
                 rngState = Rng.State,
-                nextId = _nextId,
+                nextId = _nextId, program = (int)SquadProgram,
                 nextRefreshDay = NextRefreshDay,
                 goalIndex = GoalIndex,
                 managerWins = ManagerWins,
                 managerLosses = ManagerLosses,
                 managerBody = Look.Body, managerOutfit = Look.Outfit, managerKit = Look.Kit, // CHAR-009
             };
-            foreach (var kv in _coachLossUntil) { d.lendPenaltyHalls.Add(kv.Key); d.lendPenaltyUntil.Add(kv.Value); }
             foreach (var c in _coaches) d.coaches.Add(Save(c));
             foreach (var c in _coachCandidates) d.coachCandidates.Add(Save(c));
             foreach (var p in _players) d.players.Add(Save(p));
@@ -944,6 +1107,7 @@ namespace Trainoro.Simulation
         {
             _hall = hall;
             _coaches.Clear(); _coachCandidates.Clear(); _players.Clear(); _playerCandidates.Clear();
+            SquadProgram = Enum.IsDefined(typeof(TrainingProgram), d.program) ? (TrainingProgram)d.program : TrainingProgram.Balanced;
             Name = ClubNames.Clean(d.name) ?? ClubNames.Default; // older saves have no name
             Reputation = Mathf.Clamp(d.reputation, 0f, 100f);
             Rng.Restore(d.rngState);
@@ -959,9 +1123,6 @@ namespace Trainoro.Simulation
             Sponsors.Restore(d.sponsors, d.sponsorOffers, d.sponsorCompanies, Track); // pre-v10 contracts become market companies
             Staff.Restore(d.staff, d.staffCandidates, Track); // SYS-002 (empty in older saves)
             Kits.Restore(d.kits); // CHAR-010 (defaults in older saves)
-            _coachLossUntil.Clear();
-            if (d.lendPenaltyHalls != null && d.lendPenaltyUntil != null)
-                for (int i = 0; i < Math.Min(d.lendPenaltyHalls.Count, d.lendPenaltyUntil.Count); i++) _coachLossUntil[d.lendPenaltyHalls[i]] = d.lendPenaltyUntil[i];
             _nextId = Math.Max(d.nextId, maxId + 1);
             if (Staff.Candidates.Count == 0 && (d.staffCandidates == null || d.staffCandidates.Count == 0))
                 Staff.Refresh(StaffRules, new SimRandom(d.rngState ^ 0x5A17u), MaxCandidateStars, () => _nextId++); // a save from before SYS-002: a market now, the club's own random sequence untouched
@@ -987,16 +1148,19 @@ namespace Trainoro.Simulation
         static CoachSaveData Save(Coach c) => new CoachSaveData
         {
             id = c.Id, name = c.Name, role = (int)c.Role, stars = c.Stars, wage = c.Wage, hiredDay = c.HiredDay, contractEndDay = c.ContractEndDay,
-            homeHallId = c.HomeHallId, workHallId = c.WorkHallId, morale = c.Morale, lastMoveDay = c.LastMoveDay, quitDay = c.QuitDay,
+            homeHallId = c.HallId,
         };
+        bool KnownHall(string id)
+        {
+            if (!string.IsNullOrEmpty(id) && _halls != null) foreach (var h in _halls) if (h.Id == id) return true;
+            return false;
+        }
         Coach Load(CoachSaveData c) => new Coach
         {
             Id = c.id, Name = c.name ?? "Coach", Role = c.role == 1 ? CoachRole.Performance : CoachRole.Club,
             Stars = Mathf.Clamp(c.stars, 1, 5), Wage = Math.Max(0, c.wage), HiredDay = c.hiredDay, ContractEndDay = c.contractEndDay,
-            HomeHallId = string.IsNullOrEmpty(c.homeHallId) ? null : c.homeHallId,
-            WorkHallId = string.IsNullOrEmpty(c.workHallId) ? null : c.workHallId,
-            Morale = c.morale >= 0f ? Mathf.Clamp(c.morale, 0f, 100f) : MoraleRules.start, // pre-v9: settled
-            LastMoveDay = c.morale >= 0f ? c.lastMoveDay : -999, QuitDay = c.morale >= 0f ? c.quitDay : -1,
+            // STAFF-006: a club coach who was lent out belongs to the hall they were working in.
+            HallId = c.role != 1 && KnownHall(c.workHallId) ? c.workHallId : string.IsNullOrEmpty(c.homeHallId) ? null : c.homeHallId,
         };
         static PlayerSaveData Save(ClubPlayer p) => new PlayerSaveData
         {
@@ -1004,6 +1168,7 @@ namespace Trainoro.Simulation
             faults = new List<FaultState>(p.Faults.list), faultsRolled = true, recentDrills = new List<string>(p.RecentDrills),
             careerSet = true, morale = p.Morale, birthDay = p.BirthDay, quitDay = p.QuitDay, retireDay = p.RetireDay, // PLAYER-002
             lastTalkDay = p.LastTalkDay, benchRun = p.BenchRun, lastPlayedDay = p.LastPlayedDay,
+            program = p.OwnProgram.HasValue ? (int)p.OwnProgram.Value : -1, freshness = Mathf.Max(0.1f, p.Freshness), campGain = p.CampGain, askPrice = p.AskPrice, lockedUntil = p.LockedUntilDay, academy = p.FromAcademy, // REGION-001
         };
         static ClubPlayer Load(PlayerSaveData p)
         {
@@ -1026,6 +1191,12 @@ namespace Trainoro.Simulation
                 c.LastTalkDay = p.lastTalkDay; c.BenchRun = Math.Max(0, p.benchRun); c.LastPlayedDay = p.lastPlayedDay;
             }
             else { c.Morale = k.start; c.BirthDay = BirthDayOf(c.Id, k.daysPerYear); }
+            // REGION-001: older saves have no freshness.
+            if (p.freshness > 0f)
+            {
+                c.Freshness = Mathf.Clamp(p.freshness, 0f, 100f); c.CampGain = Math.Max(0, p.campGain); c.AskPrice = Math.Max(0, p.askPrice); c.LockedUntilDay = p.lockedUntil; c.FromAcademy = p.academy;
+                if (Enum.IsDefined(typeof(TrainingProgram), p.program)) c.OwnProgram = (TrainingProgram)p.program;
+            }
             return c;
         }
 
@@ -1047,7 +1218,7 @@ namespace Trainoro.Simulation
         {
             var c = p.CoachId != 0 ? FindCoach(p.CoachId) : null;
             if (c == null || !p.Faults.Strongest(out var worst, visibleOnly: false)) return;
-            p.Faults.Reduce(worst.id, Settings.technique.coachFaultWorkPerStar * c.Stars * MoraleFactor(c));
+            p.Faults.Reduce(worst.id, Settings.technique.coachFaultWorkPerStar * c.Stars * OfficeFactor(HallOf(c)) * TrainingPrograms.Rules(ProgramOf(p)).faultWork);
         }
 
         /// <summary>TECH-003: a fault of a squad player was worked on (coach, manager). The fault's new strength.</summary>

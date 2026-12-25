@@ -3,7 +3,7 @@ using System.Collections.Generic;
 
 namespace Trainoro.Simulation
 {
-    /// <summary>One closed day of the main hall and club, for the Trends charts (HAP-003).</summary>
+    /// <summary>One closed day of a hall and the club, for the Trends charts (HAP-003).</summary>
     public sealed class DayStats
     {
         public int Day, Members, Capacity, Visitors, Joined, Left;

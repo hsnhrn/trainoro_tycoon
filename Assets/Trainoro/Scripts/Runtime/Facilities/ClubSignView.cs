@@ -12,7 +12,7 @@ namespace Trainoro
     {
         Club _club;
         TMP_Text _text;
-        string _shown;
+        string _shown, _visited;
 
         /// <summary>Adds the view to the sign built by the Surroundings builder, if the scene has one.</summary>
         public static void Attach(Club club)
@@ -49,10 +49,20 @@ namespace Trainoro
             if (_club != null) _club.Changed -= Refresh;
         }
 
+        /// <summary>REGION-001: while another club is visited its own name is on the sign (null: ours).</summary>
+        public static void SetVisited(TMP_Text text, string name)
+        {
+            var v = text != null ? text.GetComponent<ClubSignView>() : null;
+            if (v == null || v._club == null) return;
+            v._visited = name;
+            v.Refresh();
+        }
+
         void Refresh()
         {
-            if (_club.Name == _shown) return;
-            _shown = _club.Name;
+            string name = _visited ?? _club.Name;
+            if (name == _shown) return;
+            _shown = name;
             _text.text = _shown;
         }
     }

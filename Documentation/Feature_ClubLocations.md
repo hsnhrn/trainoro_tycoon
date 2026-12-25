@@ -1,6 +1,18 @@
 # Feature: Halls in other localities (LOC-001)
 _Phase: 5 · Milestone: M7 · Status: **agreed 2026-12-02** (user answered Q1–Q6; Q3 changed: coach lending, see below) · phase A next. Replaces EXP-001 "second hall next door" (user: skip it; buy halls in other localities instead)._
 
+> **2026-12-25: REGION-001 replaces the buying and renting rules below** (DR-079, DR-080, DR-082). Halls already rented keep their terms; there is no new renting and no reputation lock.
+>
+> | Division | Clubs | Price | Net a day after 40 days (simulated) |
+> |---|---|---|---|
+> | Local | 8 | $15–80k | $40–250 |
+> | Regional | 8 | $100–300k | $340–700 |
+> | National | 8 | $400–800k | $1,000–1,900 |
+> | International | 6 | $1–1.5M | $3,300–4,200 |
+> | Crown Bay | 1 | $25M | about $13,000–16,000 |
+>
+> Net leaves out staff and coach wages. Visit: look only, never saved. Selling the last hall is game over; the money is kept.
+
 ## Player goal
 Grow the club from one hall into a network of halls across the region. Each locality is a market: a big town has many potential members but expensive property and rival clubs, while a small village is cheap but soon saturated. The player picks where to expand and which hall to buy there (size, facilities, condition, price), then fills it with tables and staff. The decision is about **where demand is**, not just whether the club can afford another building.
 
@@ -49,6 +61,7 @@ Grow the club from one hall into a network of halls across the region. Each loca
 - **Per hall:** tables, members, fee, visit price, admission limit, happiness, upgrade level and maintenance. Each hall works exactly like today's hall.
 - **Staff (Q3, user):**
   - **Home hall:** every coach has one. Club coaches look after that hall's members; performance coaches train the squad, which trains in the home hall.
+  - > **Replaced 2026-12-25 (STAFF-006, DR-085):** no lending; every hall has its own coaches, hired there like the staff. The rules below are history.
   - **Lending:** a coach can be **lent** to another hall, and called back. It has two costs:
     - **The giving hall:** its members lose that coach's happiness bonus while the coach is away. They're also upset for a while: "our coach was taken away", −5 happiness at that hall for 7 days after each lend-out.
     - **The coach:** coaches have **morale** (0–100, starts at 80). Each move costs 15. Morale drops 1 a day while away from home and recovers 2 a day at home once they haven't moved for 7 days.
@@ -107,7 +120,7 @@ Grow the club from one hall into a network of halls across the region. Each loca
 - [ ] AC4: The hall switcher shows one hall at a time; SHOP, EDIT and the panel act on the active hall; the phone frame rate stays at the baseline. *(Switcher done 2026-12-05; SHOP in a bought hall and the phone still to check.)*
 - [ ] AC5: Balance: a second hall in a fitting locality pays for itself in about 60–120 days; a hall in a saturated or overpriced locality doesn't.
 - [ ] AC6: Save v9 round trip; v8 migrates to home locality + one hall, playing as before.
-- [ ] AC7: Coach lending: the giving hall loses the bonus and gets −5 for 7 days; morale −15 per move, −1/day away, +2/day settled at home; below 40 → 80 % effect and +20 % at renewal; below 20 → warning, then the coach leaves after 14 days unless morale recovers.
+- [x] AC7 (new, DR-085): coaches are hired for one hall and help only there; places per hall; club coaches stay when the main club changes, performance coaches go with the squad.
 
 ## Open questions (for the user)
 - **Q1 → both** (user).

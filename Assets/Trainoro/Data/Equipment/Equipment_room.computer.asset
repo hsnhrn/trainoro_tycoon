@@ -14,7 +14,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: Trainoro.Runtime::Trainoro.EquipmentDefinition
   id: room.computer
   displayName: Computer workstation
-  description: 'Coaches plan sessions faster: office morale recovery +25 % per computer
+  description: 'Coaches plan better sessions: the office bonus is 25 % bigger per computer
     (up to 2). Works in an office.'
   category: 4
   price: 900
@@ -24,6 +24,7 @@ MonoBehaviour:
   zoneMedium: {x: 0, y: 0}
   zoneSmall: {x: 0, y: 0}
   minHallLevel: 1
+  crownOnly: 0
   capacityFactor: 1
   quality: 1
   durability: 1
