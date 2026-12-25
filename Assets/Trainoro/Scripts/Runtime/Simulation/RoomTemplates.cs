@@ -381,7 +381,16 @@ namespace Trainoro.Simulation
             // side, a staff place or the counter's way in is only taken when no clean spot is left.
             int red = zone.BlockedZoneCount(room);
             bool Clean(int xx, int yy, int r) => zone.BlockedZoneCount(room, def, xx, yy, r) <= red;
-            bool Free(int xx, int yy, int r) => !Overlap(def.RectAt(xx, yy, r), clear) && zone.WhyNot(room, def, xx, yy, r) == null
+            // KI-132: never in front of any door of the room (the one just placed, or one its wall already had, e.g. a
+            // neighbour's door on the shared wall): a door's floor is a hard rule, even if an item is left out.
+            var doors = zone.ClearZones(room);
+            bool OffDoors(GridRect rect)
+            {
+                if (Overlap(rect, clear)) return false;
+                foreach (var z in doors) if (Overlap(rect, z)) return false;
+                return true;
+            }
+            bool Free(int xx, int yy, int r) => (def.onWall ? !Overlap(def.RectAt(xx, yy, r), clear) : OffDoors(def.RectAt(xx, yy, r))) && zone.WhyNot(room, def, xx, yy, r) == null
                                                  && (def.onWall || Walkable(room, clear, def.RectAt(xx, yy, r)));
             if (hint && Free(hx, hy, hr) && Clean(hx, hy, hr)) { x = hx; y = hy; rot = hr; return true; }
             foreach (bool strict in new[] { true, false })

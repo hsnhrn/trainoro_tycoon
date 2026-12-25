@@ -14,6 +14,7 @@ _Last updated: 2026-11-27_
 ## Test log
 | Date | Scope | Type | Result | Evidence / notes |
 |---|---|---|---|---|
+| 2026-12-25 | KI-132 shelves in front of a door | EditMode **526/526** (new `ReadyMadeRooms_NextToOtherRooms_NeverPutFurnitureInFrontOfADoor`); Play Mode on the user's save (backup `_Archive/save_backup_recompile`, restored, `cmp` OK): 13 storage rooms built by script on the real plots | Pass | 0 shelves in front of a door, 0 red, 0 errors. **Incident:** Claude recompiled while the editor was still in Play Mode (user had said they stopped; not checked first): NullReferenceExceptions; save backed up first, unchanged after the stop |
 | 2026-12-25 | KEEP-002 use sides + ready-made room layouts | EditMode **525/525** (all templates all green, every planned item on its spot in both turns and door positions); all 9 shop pictures rendered in the editor and looked at | Pass | Not built in Play Mode or on the phone |
 | 2026-12-25 | Café 8 × 5 m (fits the 5 m south plot) | EditMode **525/525** (new `ReadyMadeRooms_ExceptTheTournamentHall_FitA5mDeepSidePlot`; all templates all green, both turns); café picture rendered in the editor and looked at | Pass | Not built in Play Mode or on the phone |
 | 2026-12-25 | KI-130 ready-made rooms all green | EditMode **524/524** in batch mode (editor closed after the oomd kill); `ReadyMadeRooms_EachBuildsInOneGo…` now checks no red patch and every planned item, all templates × both turns | Pass | Café picture re-rendered headless (looks flatter than the others). Not seen in Play Mode or on the phone |

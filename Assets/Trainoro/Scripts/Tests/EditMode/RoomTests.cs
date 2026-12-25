@@ -1464,6 +1464,32 @@ namespace Trainoro.Tests
         }
 
         [Test]
+        public void ReadyMadeRooms_NextToOtherRooms_NeverPutFurnitureInFrontOfADoor() // KI-132
+        {
+            var bad = new List<string>();
+            foreach (var t in Settings.Templates)
+            {
+                if (t.purpose == RoomType.Room || t.purpose == RoomType.TournamentHall) continue;
+                foreach (int rot in new[] { 0, 1 })
+                    for (int dy = -2; dy <= 2; dy++)
+                    {
+                        var (f, sim) = OpenPlot();
+                        // A small room against the hall (it gets a hall door), the ready-made room right beside it to the west.
+                        Assert.IsTrue(RoomTemplates.TryBuild(f, f.Rooms, Settings.FindTemplate("empty.4x4"), 16, 8, 0, sim.Ledger, _data.Find, out var first, out _, out string w0), w0);
+                        int w = t.WidthFor(rot), d = t.DepthFor(rot), x = 16 - w, y = System.Math.Max(0, System.Math.Min(20 - d, 8 + dy));
+                        if (!RoomTemplates.Plan(f, f.Rooms, t, x, y, rot, sim.Ledger).Ok) continue;
+                        if (!RoomTemplates.TryBuild(f, f.Rooms, t, x, y, rot, sim.Ledger, _data.Find, out var room, out _, out string why)) continue;
+                        foreach (var r in new[] { room, first })
+                            foreach (var z in f.Rooms.ClearZones(r))
+                                foreach (var i in r.Furniture.Items)
+                                    if (!i.Definition.onWall && i.Definition.roomRole != RoomRole.DoorMat && i.Rect.Overlaps(z))
+                                        bad.Add($"{t.id} r{rot} dy{dy}: {i.Definition.id} {i.X},{i.Y} in front of a door ({z.x},{z.y} {z.w}x{z.h}) of room {r.Id}");
+                    }
+            }
+            Assert.IsEmpty(bad, string.Join("\n", bad));
+        }
+
+        [Test]
         public void ReadyMadeRooms_ExceptTheTournamentHall_FitA5mDeepSidePlot()
         {
             // The home hall's south plot is 5 m deep (sites: 6 m): every everyday room must fit one way round.
