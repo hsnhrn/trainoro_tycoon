@@ -5,7 +5,7 @@ using UnityEngine;
 namespace Trainoro.Simulation
 {
     /// <summary>SYS-002: the hall staff jobs.</summary>
-    public enum StaffJob { Reception = 0, Cleaner = 1, Cafe = 2, Physio = 3 }
+    public enum StaffJob { Reception = 0, Cleaner = 1, Cafe = 2, Physio = 3, Maintenance = 4 } // MAINT-007: maintenance hired like the others
 
     /// <summary>SYS-002: one hired (or candidate) staff member: a named person with 1–5 stars, working in one hall.</summary>
     public sealed class StaffMember
@@ -57,6 +57,13 @@ namespace Trainoro.Simulation
             title = "Physio", description = "Treats squad players in the physio room: faster training and a bigger league-match bonus.",
             baseWage = 20, wagePerStar = 10, maxPerHall = 2,
         };
+        public StaffJobSettings maintenance = new StaffJobSettings
+        {
+            title = "Maintenance", description = "Repairs worn and broken tables and furniture anywhere in the hall; time left over goes into overhauls that keep old items in working order.",
+            baseWage = 21, wagePerStar = 8, maxPerHall = 5,
+        };
+        [Tooltip("MAINT-007: condition points one maintenance star repairs a day (3 stars: the old worker's 12).")]
+        public float repairPerStar = 4f;
         [Tooltip("Candidates on the market per job (new ones with the coaches, every candidateRefreshDays).")]
         public int candidatesPerJob = 2;
         [Tooltip("Signing fee / severance in days of wage.")]
@@ -106,7 +113,11 @@ namespace Trainoro.Simulation
         }
 
         public StaffJobSettings Job(StaffJob j) =>
-            j == StaffJob.Reception ? reception : j == StaffJob.Cleaner ? cleaner : j == StaffJob.Cafe ? cafe : physio;
+            j == StaffJob.Reception ? reception : j == StaffJob.Cleaner ? cleaner : j == StaffJob.Cafe ? cafe
+            : j == StaffJob.Maintenance ? (maintenance ?? (maintenance = new StaffJobSettings { title = "Maintenance", baseWage = 21, wagePerStar = 8, maxPerHall = 5 })) : physio;
+
+        /// <summary>MAINT-007: condition points a hall's maintenance staff (their stars summed) repair a day.</summary>
+        public float RepairPerDay(int stars) => Mathf.Max(0f, repairPerStar) * Mathf.Max(0, stars);
 
         /// <summary>The room a job needs in its hall (null: none, the cleaner works everywhere).</summary>
         public static RoomType? RoomFor(StaffJob j) =>
@@ -176,6 +187,9 @@ namespace Trainoro.Simulation
             return true;
         }
 
+        /// <summary>MAINT-007: an older save's maintenance workers (a count per hall) become named staff, 3 stars each.</summary>
+        internal void AddMigrated(StaffMember m) => _staff.Add(m);
+
         internal StaffMember Find(int id) => _staff.Find(x => x.Id == id);
         internal StaffMember FindCandidate(int id) => _candidates.Find(x => x.Id == id);
         internal bool Remove(StaffMember s) => _staff.Remove(s);
@@ -201,7 +215,7 @@ namespace Trainoro.Simulation
 
         static StaffMember LoadOne(StaffSaveData d) => new StaffMember
         {
-            Id = d.id, Name = d.name ?? "Staff", Job = (StaffJob)Mathf.Clamp(d.job, 0, 3), Stars = Mathf.Clamp(d.stars, 1, 5),
+            Id = d.id, Name = d.name ?? "Staff", Job = (StaffJob)Mathf.Clamp(d.job, 0, 4), Stars = Mathf.Clamp(d.stars, 1, 5),
             Wage = Math.Max(0, d.wage), HiredDay = d.hiredDay, HallId = string.IsNullOrEmpty(d.hallId) ? null : d.hallId,
         };
     }

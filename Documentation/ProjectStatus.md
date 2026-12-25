@@ -8,6 +8,7 @@ _Last updated: 2026-12-25 (KEEP-001 blocked floor shown red in the game; phone c
 - **UI-003 phone check** (user side): see the new skin on the phone; report any text too small, clipped or overflowing.
 
 ## Done
+- 2026-12-25 **MAINT-007 / KI-137**: maintenance staff hired from the staff market like the others (stars, names, Let go); spare repair time overhauls old items, so enough staff keep them working. User's 5 workers became named 3-star staff; Play Mode projection: broken 15 → 5 in 90 game days.
 - 2026-12-25 **KI-136**: staff take their first break 1–2 min after loading (was 4–6), then every 3–5 min. EditMode 527/527; first break not yet watched in Play Mode.
 - 2026-12-25 **KI-135**: Rotate always turns furniture; with no room to turn where it stands, it is picked up turned and only put down where it fits.
 - 2026-12-25 **KI-134**: anyone can visit the physio: 25 % for members, visitors, coaches and the squad on their way out, tried before the gym (user's choice; in the scene too). Play Mode: works when forced (members and visitors lie on both beds, physio treats them); at the normal chances it is rare (none in 3 min, 24 people).

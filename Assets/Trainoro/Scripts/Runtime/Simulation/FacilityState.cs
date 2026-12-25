@@ -311,11 +311,32 @@ namespace Trainoro.Simulation
         /// <summary>The most maintenance staff one hall can hire.</summary>
         public int MaxMaintenanceStaff => Math.Max(0, Upkeep.maxStaff);
 
-        /// <summary>MAINT-001: daily wages of the hall's maintenance staff (booked as Maintenance).</summary>
-        public int EstimatedMaintenance => MaintenanceStaff * Math.Max(0, Upkeep.staffWagePerDay);
+        /// <summary>MAINT-001: daily wages of the hall's maintenance staff booked here as Maintenance (0 for staff hired
+        /// from the market, MAINT-007: the club pays those with the other staff wages).</summary>
+        public int EstimatedMaintenance => _crewHired ? 0 : MaintenanceStaff * Math.Max(0, Upkeep.staffWagePerDay);
 
         /// <summary>Condition points the staff repair per day together.</summary>
-        public float StaffRepairPerDay => MaintenanceStaff * Math.Max(0f, Upkeep.staffRepairPerDay);
+        public float StaffRepairPerDay => _crewHired ? _crewRepair : MaintenanceStaff * Math.Max(0f, Upkeep.staffRepairPerDay);
+
+        bool _crewHired;
+        float _crewRepair;
+
+        /// <summary>MAINT-007: the hall's maintenance staff are hired from the staff market (set by the club every day and
+        /// whenever they change): how many and the condition points their stars repair a day.</summary>
+        public void SetMaintenanceCrew(int count, float repairPerDay)
+        {
+            count = Math.Max(0, count);
+            repairPerDay = Math.Max(0f, repairPerDay);
+            if (_crewHired && count == MaintenanceStaff && Math.Abs(repairPerDay - _crewRepair) < 1e-4f) return;
+            _crewHired = true;
+            MaintenanceStaff = count;
+            _crewRepair = repairPerDay;
+            if (count == 0) _called.Clear();
+            Changed?.Invoke();
+        }
+
+        /// <summary>MAINT-007: the crew comes from the staff market (not a count set on the hall).</summary>
+        public bool MaintenanceCrewHired => _crewHired;
 
         /// <summary>Condition points all items (hall floor and rooms) lose per day at the current use.</summary>
         public float DailyWearPoints
@@ -352,7 +373,8 @@ namespace Trainoro.Simulation
         public void SetMaintenanceStaff(int count)
         {
             count = Clamp(count, 0, MaxMaintenanceStaff);
-            if (count == MaintenanceStaff) return;
+            if (count == MaintenanceStaff && !_crewHired) return;
+            _crewHired = false;
             MaintenanceStaff = count;
             if (count == 0) _called.Clear();
             Changed?.Invoke();
@@ -419,7 +441,36 @@ namespace Trainoro.Simulation
                 budget -= points;
             }
             _called.RemoveAll(c => !Holds(c) || !Worn(c));
+            LastDayOverhaulDays = Overhaul(budget);
             return EstimatedMaintenance;
+        }
+
+        /// <summary>MAINT-007: days of age the staff's overhauls took off the hall's items yesterday.</summary>
+        public float LastDayOverhaulDays { get; private set; }
+
+        /// <summary>
+        /// MAINT-007: repair points the staff have left after the day's repairs go into overhauls: each takes
+        /// <see cref="MaintenanceSettings.overhaulDaysPerPoint"/> days of age off an ageing item (the one that can be repaired
+        /// least first), back to where ageing starts. So enough staff keep everything repairable to 100 %; too few, and old
+        /// items still wear out (replace them).
+        /// </summary>
+        float Overhaul(float points)
+        {
+            float perPoint = Math.Max(0f, Upkeep.overhaulDaysPerPoint);
+            if (points <= 0f || perPoint <= 0f) return 0f;
+            var old = new List<PlacedItem>();
+            foreach (var i in AllItems()) if (Ageing(i)) old.Add(i);
+            old.Sort((a, b) => MaxConditionOf(a).CompareTo(MaxConditionOf(b)));
+            float days = points * perPoint, done = 0f;
+            foreach (var i in old)
+            {
+                if (days <= 0f) break;
+                float start = LifeDaysOf(i) * Math.Max(0f, Math.Min(0.99f, Upkeep.ageingStartsAt));
+                float back = Math.Min(days, Math.Max(0f, i.Age - start));
+                i.Age -= back;
+                days -= back; done += back;
+            }
+            return done;
         }
 
 

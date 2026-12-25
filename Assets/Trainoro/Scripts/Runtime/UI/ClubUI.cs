@@ -877,7 +877,7 @@ namespace Trainoro
 
         // ------------------------------------------------------------------ Hall staff (SYS-002)
 
-        static readonly StaffJob[] StaffJobs = { StaffJob.Reception, StaffJob.Cleaner, StaffJob.Cafe, StaffJob.Physio };
+        static readonly StaffJob[] StaffJobs = { StaffJob.Reception, StaffJob.Cleaner, StaffJob.Cafe, StaffJob.Physio, StaffJob.Maintenance };
 
         /// <summary>Receptionists, cleaners, café staff and physios of the hall on screen, and the staff market.</summary>
         void BuildHallStaff()
@@ -899,6 +899,7 @@ namespace Trainoro
                 Cell(row, $"{st.Count(hall.Id, job)}/{rules.maxPerHall}", 60, 17, FontStyle.Normal, Color.white);
                 Cell(row, StaffEffect(hall, job), 600, 15, FontStyle.Normal, Muted);
                 Flex(row);
+                if (job == StaffJob.Maintenance) MaintenanceNote(hall); // MAINT-007: condition, broken, worn out, keeping up
                 if (st.Count(hall.Id, job) > 0) // STAFF-003: what they'd like (their room, a chair, an office table, a staff room)
                 {
                     var wish = StaffWishes.First(hall, job);
@@ -920,7 +921,6 @@ namespace Trainoro
                     });
                 }
             }
-            MaintenanceStaffRow(hall); // MAINT-001, moved here from the hall panel
 
             Gap(10);
             int days = Math.Max(0, C.NextRefreshDay - _sim.Day);
@@ -948,15 +948,12 @@ namespace Trainoro
         }
 
         /// <summary>
-        /// MAINT-001: the hall's maintenance staff (hired by count, not from the market): −/+, their wages, the tables'
-        /// condition and whether they keep up with the wear. Moved from the hall panel (user, 2026-12-24).
+        /// MAINT-001 / MAINT-007: under the maintenance row (staff hired from the market like the others): the tables'
+        /// condition, what is broken or worn out, and whether the staff keep up with the wear and the ageing.
         /// </summary>
-        void MaintenanceStaffRow(FacilityState hall)
+        void MaintenanceNote(FacilityState hall)
         {
             var b = hall.EvaluateHappiness();
-            var row = NewRow();
-            Cell(row, "Maintenance", 190, 18, FontStyle.Bold, Accent);
-            Cell(row, $"{hall.MaintenanceStaff}/{hall.MaxMaintenanceStaff}", 60, 17, FontStyle.Normal, Color.white);
             string worn = b.conditionPenalty > 0.05f ? $"  <color=#{Hex(Negative)}>−{b.conditionPenalty:0} happiness</color>" : "";
             int broken = b.brokenTables + b.brokenItems; // MAINT-006
             if (broken > 0) worn += $"  <color=#{Hex(Negative)}>{broken} broken</color>";
@@ -965,10 +962,8 @@ namespace Trainoro
             string keep = hall.DailyWearPoints <= 0.01f ? ""
                 : hall.MaintenanceStaff == 0 ? $"  <color=#{Hex(Warning)}>nobody repairs: wearing</color>"
                 : hall.StaffRepairPerDay + 0.01f < hall.DailyWearPoints ? $"  <color=#{Hex(Warning)}>too few for the wear</color>" : "";
-            Cell(row, $"${hall.EstimatedMaintenance:N0}/day  ·  tables {b.condition:0}%{worn}{keep}", 520, 15, FontStyle.Normal, Muted);
-            Flex(row);
-            SmallButton(row, "−", 60, ButtonDark, hall.MaintenanceStaff > 0, () => { hall.SetMaintenanceStaff(hall.MaintenanceStaff - 1); _dirty = true; });
-            SmallButton(row, "+", 60, ButtonBlue, hall.MaintenanceStaff < hall.MaxMaintenanceStaff, () => { hall.SetMaintenanceStaff(hall.MaintenanceStaff + 1); _dirty = true; });
+            string over = hall.LastDayOverhaulDays > 0.5f ? $"  ·  overhauls took {hall.LastDayOverhaulDays:0} days of age off" : "";
+            Note($"   Tables {b.condition:0}%{worn}{keep}{over}");
         }
 
         /// <summary>KI-120: "Needs a physio room here", or, when there is one that doesn't work, what is wrong with it.</summary>
@@ -989,7 +984,8 @@ namespace Trainoro
         /// <summary>One line on what the job does (fits a row).</summary>
         static string StaffShort(StaffJob job) =>
             job == StaffJob.Reception ? "More visitors and new members" : job == StaffJob.Cleaner ? "A clean hall: happier members"
-            : job == StaffJob.Cafe ? "More café guests and income" : "Faster training, bigger match bonus";
+            : job == StaffJob.Cafe ? "More café guests and income" : job == StaffJob.Maintenance ? "Repairs and overhauls tables and furniture"
+            : "Faster training, bigger match bonus";
 
         /// <summary>What a job's staff do in this hall right now ("+12 % visitors · +9 % new members").</summary>
         string StaffEffect(FacilityState hall, StaffJob job)
@@ -1014,6 +1010,8 @@ namespace Trainoro
                     }
                 case StaffJob.Cafe:
                     return $"+{s.CafeGuestBonus(stars) * k * 100f:0} % café guests" + tail;
+                case StaffJob.Maintenance: // MAINT-007
+                    return $"Repairs {hall.StaffRepairPerDay:0} points a day  ·  the hall wears {hall.DailyWearPoints:0}" + tail;
                 default:
                     return $"+{s.PhysioGainBonus(stars) * k * 100f:0} % squad training  ·  +{s.PhysioMatchBonus(stars) * k * 100f:0} % physio match bonus" + tail;
             }

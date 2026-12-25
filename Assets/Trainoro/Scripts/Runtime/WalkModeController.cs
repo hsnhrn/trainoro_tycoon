@@ -387,7 +387,7 @@ namespace Trainoro
             if (!Active || director == null || _manager == null || director.ShownHall == null) return;
             if (director.ShownHall.MaintenanceStaff <= 0)
             {
-                Message?.Invoke("This hall has no maintenance staff: hire some in CLUB → Staff (Maintenance +).");
+                Message?.Invoke("This hall has no maintenance staff: hire some in CLUB → Staff (Available staff: Maintenance).");
                 return;
             }
             var item = director.NearestRepairable(_manager.transform.position, fixRange, out _, true);

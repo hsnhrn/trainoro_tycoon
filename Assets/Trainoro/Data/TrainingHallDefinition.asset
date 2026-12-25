@@ -178,6 +178,7 @@ MonoBehaviour:
     maxStaff: 5
     staffWagePerDay: 45
     staffRepairPerDay: 12
+    overhaulDaysPerPoint: 10
     managerFixBelow: 95
     managerFixPoints: 25
     managerFixMaxPerDay: 50

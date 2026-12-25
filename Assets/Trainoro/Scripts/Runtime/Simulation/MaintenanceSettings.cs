@@ -71,6 +71,9 @@ namespace Trainoro.Simulation
         [Tooltip("Condition points one worker repairs per day (called items first, then the most worn).")]
         public float staffRepairPerDay = 12f;
 
+        [Tooltip("MAINT-007: days of age one spare repair point takes off an ageing item (an overhaul).")]
+        public float overhaulDaysPerPoint = 10f;
+
         [Header("The manager repairs in walk mode (CAM-004)")]
         [Tooltip("Items below this condition can be repaired by the manager.")]
         public float managerFixBelow = 95f;

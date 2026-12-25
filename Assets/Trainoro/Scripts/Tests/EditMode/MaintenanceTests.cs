@@ -238,6 +238,81 @@ namespace Trainoro.Tests
             Assert.AreEqual($"{p.Name}:{oldWage}->{p.Wage}", renewed);
         }
 
+        // ---------------------------------------------------------------- Hired from the market (MAINT-007)
+
+        [Test]
+        public void MaintenanceStaff_AreHiredFromTheMarket_TheirStarsRepair_TheClubPaysThem()
+        {
+            var sim = NewClub(out var hall, money: 100000);
+            var c = sim.Club.Staff.Candidates.First(x => x.Job == StaffJob.Maintenance);
+            Assert.IsTrue(sim.TryHireStaff(c.Id, hall, out string why), why);
+            Assert.AreEqual(1, hall.MaintenanceStaff);
+            Assert.IsTrue(hall.MaintenanceCrewHired);
+            Assert.AreEqual(sim.Club.StaffSettings.repairPerStar * c.Stars, hall.StaffRepairPerDay, 1e-4);
+            Assert.AreEqual(0, hall.EstimatedMaintenance, "paid with the staff wages, not again by the hall");
+            Assert.AreEqual(c.Wage, sim.Club.Staff.DailyWages);
+
+            // Let go: nobody repairs any more.
+            Assert.IsTrue(sim.TryDismissStaff(c.Id, out why), why);
+            Assert.AreEqual(0, hall.MaintenanceStaff);
+            Assert.AreEqual(0f, hall.StaffRepairPerDay);
+        }
+
+        [Test]
+        public void SpareRepairTime_OverhaulsOldItems_SoEnoughStaffKeepThemWorking()
+        {
+            var sim = NewClub(out var hall, money: 100000);
+            var t = Table(hall);
+            float life = hall.LifeDaysOf(t);
+            t.Age = life + 50f;                       // past its life: only 40 % repairable, so broken
+            t.Condition = hall.MaxConditionOf(t);
+            Assert.IsTrue(hall.WornOut(t));
+            hall.SetMaintenanceStaff(5);             // five workers: 60 points a day
+            for (int i = 0; i < 60 && hall.Ageing(t); i++) sim.AdvanceDay();
+            Assert.IsFalse(hall.Ageing(t), $"overhauled back to where ageing starts (age {t.Age:0} of {life:0})");
+            for (int i = 0; i < 5; i++) sim.AdvanceDay();
+            Assert.AreEqual(100f, t.Condition, 0.5f, "and repaired to 100 %");
+            Assert.IsFalse(t.Broken);
+        }
+
+        [Test]
+        public void SpareRepairTime_None_OldItemsStillWearOut()
+        {
+            var sim = NewClub(out var hall);
+            var t = Table(hall);
+            t.Age = hall.LifeDaysOf(t) + 50f;
+            float age = t.Age;
+            sim.AdvanceDay();
+            Assert.Greater(t.Age, age, "no staff: no overhaul");
+            Assert.IsTrue(hall.WornOut(t));
+        }
+
+        [Test]
+        public void OldSave_MaintenanceWorkerCount_BecomesNamedStaff()
+        {
+            var sim = NewClub(out var hall, money: 100000);
+            hall.SetMaintenanceStaff(3);             // the old count on the hall
+            Assert.IsTrue(SaveService.TryFromJson(SaveService.ToJson(sim.CreateSaveData()), out var data, out string error), error);
+            var copy = new ClubSimulation(0, _data.Find, new ClubSettings(), 1u);
+            var copyHall = _data.Facility(1, 0, 0);
+            copy.AddFacility(copyHall);
+            CollectionAssert.IsEmpty(copy.Restore(data));
+            var crew = copy.Club.Staff.All.Where(s => s.Job == StaffJob.Maintenance && s.HallId == copyHall.Id).ToList();
+            Assert.AreEqual(3, crew.Count);
+            Assert.IsTrue(crew.All(s => s.Stars == 3 && !string.IsNullOrEmpty(s.Name)));
+            Assert.AreEqual(3, copyHall.MaintenanceStaff);
+            Assert.AreEqual(36f, copyHall.StaffRepairPerDay, 1e-3, "3 stars each repair as much as an old worker");
+
+            // Saved again and loaded: still 3, not 6.
+            Assert.IsTrue(SaveService.TryFromJson(SaveService.ToJson(copy.CreateSaveData()), out var data2, out error), error);
+            var copy2 = new ClubSimulation(0, _data.Find, new ClubSettings(), 1u);
+            var hall2 = _data.Facility(1, 0, 0);
+            copy2.AddFacility(hall2);
+            CollectionAssert.IsEmpty(copy2.Restore(data2));
+            Assert.AreEqual(3, copy2.Club.Staff.Count(hall2.Id, StaffJob.Maintenance));
+            Assert.AreEqual(3, hall2.MaintenanceStaff);
+        }
+
         // ---------------------------------------------------------------- Save
 
         [Test]

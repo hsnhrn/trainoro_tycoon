@@ -131,8 +131,19 @@ namespace Trainoro.Simulation
         public bool TryHireCoach(int candidateId, out string reason) => Club.TryHire(candidateId, HallLevel, Day, Ledger, out reason);
         public bool TryDismissCoach(int coachId, out string reason) => Club.TryDismiss(coachId, Ledger, out reason);
         /// <summary>SYS-002: hires a staff candidate into <paramref name="hall"/> / lets a staff member go.</summary>
-        public bool TryHireStaff(int candidateId, FacilityState hall, out string reason) => Club.TryHireStaff(candidateId, hall, Day, Ledger, out reason);
-        public bool TryDismissStaff(int staffId, out string reason) => Club.TryDismissStaff(staffId, Ledger, out reason);
+        public bool TryHireStaff(int candidateId, FacilityState hall, out string reason)
+        {
+            bool ok = Club.TryHireStaff(candidateId, hall, Day, Ledger, out reason);
+            if (ok) foreach (var f in _facilities) Club.SyncMaintenance(f); // MAINT-007
+            return ok;
+        }
+
+        public bool TryDismissStaff(int staffId, out string reason)
+        {
+            bool ok = Club.TryDismissStaff(staffId, Ledger, out reason);
+            if (ok) foreach (var f in _facilities) Club.SyncMaintenance(f); // MAINT-007
+            return ok;
+        }
         public bool TrySignPlayer(int candidateId, out string reason) => Club.TrySign(candidateId, Day, Ledger, out reason);
         public bool TryReleasePlayer(int playerId) => Club.TryRelease(playerId);
         /// <summary>PLAYER-002: talk to a squad player (+morale, once in 14 days).</summary>
@@ -155,6 +166,7 @@ namespace Trainoro.Simulation
 
         void RefreshEffects()
         {
+            foreach (var f in _facilities) Club.SyncMaintenance(f); // MAINT-007: market-hired maintenance staff
             foreach (var f in _facilities)
             {
                 var e = Club.EffectsFor(f, Day); // LOC-001: coaches working in this hall, minus a recent lend-out
@@ -496,6 +508,7 @@ namespace Trainoro.Simulation
             _started = true;
             if (data.hasClub && data.club != null) Club.Restore(data.club, Day, MainFacility);
             else Club.StartNew(Day, MainFacility);
+            foreach (var f in _facilities) Club.MigrateMaintenance(f, Day); // MAINT-007: older saves' worker counts
             Ledger.Finance.Restore(data.finance);
             History.Restore(data.history);
             _listings.Clear();

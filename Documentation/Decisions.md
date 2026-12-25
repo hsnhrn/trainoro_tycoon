@@ -892,3 +892,12 @@ _2026-11-30_ · **Context:** the capsule people (DR-014) are replaced by the MPF
 - **Ready-made rooms are all green (KI-130):** their placer only takes spots that add no blocked patch; the café is now 8 × 5 m with 2 tables (8 seats, all usable) instead of 6 × 5 m with 3 tables (12 on paper, most blocked): 5 m deep so it fits every side plot (home south plot 5 m; 7 × 6 m didn't). Tests: every template all green in both turns; every everyday room fits a 5 m deep plot.
 - **KEEP-002 use sides:** every used item keeps 1 m free where people use it (front, one long side or any side, by kind). Ready-made rooms put wall rows (lockers, showers) on the template's south wall: in both turns and at any spot the door goes on another wall (`ReadyMadeRooms_KeepTheirPlannedLayout_WhereverTheDoorGoes`).
 
+## DR-078
+**2026-12-25 · Maintenance staff from the market; overhauls (MAINT-007)**
+- **Context:** the user hired 5 maintenance workers, but the gym and every table stayed broken. The workers kept up with the wear; the items were past their life (SYS-003), so no repair brought them above 40–56 %.
+- **Decision:**
+  - Maintenance is a staff job like the others (`StaffJob.Maintenance`, max 5 per hall, $21 + $8 per star, 3 stars = the old $45). Each star repairs 4 points a day (3 stars = the old 12), times the staff-room boost. Wages are paid with the staff wages.
+  - Repair points left after the day's repairs go into overhauls: 10 days of age off an ageing item per point (the one repairable least first), back to where ageing starts. Enough staff keep everything repairable to 100 %; too few, and old items still wear out (Replace stays).
+  - Older saves: each hall's worker count becomes that many named 3-star staff.
+- **Why:** the user's rule: hiring more maintenance must be enough. At 3 days a point, 5 workers fell behind on a 109-item hall (Play Mode check); at 10 they work off the backlog.
+

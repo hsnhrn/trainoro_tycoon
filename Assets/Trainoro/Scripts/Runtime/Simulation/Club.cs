@@ -579,6 +579,37 @@ namespace Trainoro.Simulation
             return true;
         }
 
+        /// <summary>
+        /// MAINT-007: hands a hall the maintenance staff hired for it from the market (how many, and the points their stars
+        /// repair a day, with the staff-room boost). A hall that never had market staff keeps its own count (older tests).
+        /// </summary>
+        public void SyncMaintenance(FacilityState hall)
+        {
+            if (hall == null) return;
+            int n = Staff.Count(hall.Id, StaffJob.Maintenance);
+            if (n == 0 && !hall.MaintenanceCrewHired) return;
+            var rules = StaffRules;
+            hall.SetMaintenanceCrew(n, rules.RepairPerDay(Staff.Stars(hall.Id, StaffJob.Maintenance)) * rules.RoomBoost(hall));
+        }
+
+        /// <summary>MAINT-007: an older save's maintenance workers (a count on the hall) become named 3-star staff.</summary>
+        public void MigrateMaintenance(FacilityState hall, int day)
+        {
+            if (hall == null || hall.MaintenanceCrewHired || hall.MaintenanceStaff <= 0) return;
+            if (Staff.Count(hall.Id, StaffJob.Maintenance) > 0) return;
+            var rules = StaffRules;
+            uint seed = 0x4D41u;
+            foreach (char ch in hall.Id ?? "") seed = seed * 31u + ch;
+            var rng = new SimRandom(seed); // names only: the club's own random sequence stays untouched
+            for (int i = 0; i < hall.MaintenanceStaff; i++)
+                Staff.AddMigrated(new StaffMember
+                {
+                    Id = _nextId++, Name = NameGenerator.Next(rng), Job = StaffJob.Maintenance, Stars = 3,
+                    Wage = rules.Job(StaffJob.Maintenance).WageFor(3), HiredDay = day, HallId = hall.Id,
+                });
+            SyncMaintenance(hall);
+        }
+
         /// <summary>Lets a staff member go for the severance pay. Refused if the club can't pay it.</summary>
         public bool TryDismissStaff(int staffId, Ledger ledger, out string reason)
         {

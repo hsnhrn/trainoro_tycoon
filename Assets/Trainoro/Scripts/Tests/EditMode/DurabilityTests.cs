@@ -65,6 +65,7 @@ namespace Trainoro.Tests
             var t = Table(hall);
             t.Age = hall.LifeDaysOf(t) * 0.75f; // max about 85 %
             t.Condition = 60f;
+            M.overhaulDaysPerPoint = 0f; // MAINT-007: no overhauls here (they would raise the cap)
             hall.SetMaintenanceStaff(5);
             sim.AdvanceDay();
             Assert.AreEqual(hall.MaxConditionOf(t), t.Condition, 1e-3);

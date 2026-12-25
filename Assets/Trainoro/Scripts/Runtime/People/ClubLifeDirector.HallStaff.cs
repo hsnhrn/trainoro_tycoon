@@ -134,7 +134,7 @@ namespace Trainoro
             foreach (var h in _hallStaffShown) if (h.job == StaffJob.Cleaner) cleaners++;
             foreach (var m in staff)
             {
-                if (m.HallId != f.Id || Shown(m.Id)) continue;
+                if (m.HallId != f.Id || Shown(m.Id) || m.Job == StaffJob.Maintenance) continue; // MAINT-007: the maintenance crew shows them
                 if (m.Job == StaffJob.Cleaner && cleaners >= MaxCleanersShown) continue;
                 var p = CreateStaffFigure(m);
                 if (p == null) continue;
