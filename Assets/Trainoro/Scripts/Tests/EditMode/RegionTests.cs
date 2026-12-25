@@ -290,6 +290,27 @@ namespace Trainoro.Tests
         }
 
         [Test]
+        public void HeadOffice_CostsAShareOfEveryClub_FromTheSecondOn()
+        {
+            var r = new RegionSettings();
+            Assert.AreEqual(0f, r.HeadOfficeShare(1));
+            Assert.AreEqual(0.01f, r.HeadOfficeShare(2), 1e-5f);
+            Assert.AreEqual(0.3f, r.HeadOfficeShare(32), 1e-5f, "never more");
+
+            var sim = Real(3_000_000);
+            sim.AdvanceDay();
+            Assert.AreEqual(0, sim.Ledger.Finance.LastDay.Get(FinanceCategory.HeadOffice), "one club: nothing");
+            Assert.IsTrue(sim.TryBuyClub("campus", out var campus, out string why), why);
+            Assert.IsTrue(sim.TryBuyClub("silver", out _, out why), why);
+            sim.Ledger.Add(500000, "a sold club", FinanceCategory.Sales, campus.Id);
+            sim.AdvanceDay();
+            var day = sim.Ledger.Finance.OfHall(campus.Id).LastDay;
+            Assert.Greater(day.RunningIncome, 0);
+            Assert.AreEqual(-Mathf.RoundToInt(day.RunningIncome * 0.02f), day.Get(FinanceCategory.HeadOffice), 1, "2 % of the running income, not of the sale");
+            AssertHallsAddUp(sim);
+        }
+
+        [Test]
         public void EachClubHasItsOwnBooks_AndTogetherTheyAreTheTotal()
         {
             var sim = Real(3_000_000);

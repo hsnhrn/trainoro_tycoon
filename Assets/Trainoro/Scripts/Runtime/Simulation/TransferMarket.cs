@@ -108,9 +108,9 @@ namespace Trainoro.Simulation
         // ---------------------------------------------------------------- Value
 
         static readonly float[] ValueSkill = { 0f, 10f, 30f, 50f, 70f, 85f, 100f };
-        static readonly float[] ValueLog = { 1.7f, 2.3f, 3.3f, 4.4f, 5.3f, 6.0f, 6.6f };
+        static readonly float[] ValueLog = { 1.7f, 2.3f, 3.2f, 4.0f, 4.7f, 5.3f, 5.8f };
 
-        /// <summary>What clubs pay for a grown player of this skill: 30 ≈ $2k, 50 ≈ $25k, 70 ≈ $200k, 85 ≈ $1M.</summary>
+        /// <summary>What clubs pay for a grown player of this skill: 30 ≈ $1.6k, 50 ≈ $10k, 70 ≈ $50k, 85 ≈ $200k (ECO-002: a fifth of before, or trading beats running a club).</summary>
         public static float SkillValue(float skill)
         {
             skill = Mathf.Clamp(skill, 0f, 100f);

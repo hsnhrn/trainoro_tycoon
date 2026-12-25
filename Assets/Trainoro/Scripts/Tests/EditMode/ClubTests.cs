@@ -164,6 +164,7 @@ namespace Trainoro.Tests
             float start = p.Skill;
             sim.AdvanceDay();
             Assert.AreEqual(start + coached, p.Skill, 1e-3);
+            club.Settings.baseSkillGain = 0.3f; // quick, or the player grows old before the end
             for (int i = 0; i < 2000; i++) sim.AdvanceDay();
             Assert.AreEqual(p.Potential, p.Skill, 1e-3);
         }
@@ -200,7 +201,7 @@ namespace Trainoro.Tests
 
             sim.AdvanceDay();
             var after = sim.Club.LastReputation;
-            Assert.AreEqual(after.target * 0.05f, sim.Club.Reputation, 1e-3);
+            Assert.AreEqual(after.target * 0.01f, sim.Club.Reputation, 1e-3);
         }
 
         [Test]
@@ -256,13 +257,13 @@ namespace Trainoro.Tests
             var d = sim.Ledger.Finance.LastDay;
             Assert.AreEqual(2, d.Day);
             Assert.AreEqual(-180, d.Get(FinanceCategory.Equipment));
-            Assert.AreEqual(-20, d.Get(FinanceCategory.Upkeep));
+            Assert.AreEqual(-25, d.Get(FinanceCategory.Upkeep));
             Assert.Greater(d.Get(FinanceCategory.MemberFees), 0);
             Assert.AreEqual(d.Income - d.Expenses, d.Net);
             for (int i = 0; i < 40; i++) sim.AdvanceDay();
             Assert.AreEqual(FinanceHistory.MaxDays, sim.Ledger.Finance.Days.Count);
             Assert.AreEqual(7, sim.Ledger.Finance.Total(7).Day);
-            Assert.AreEqual(-140, sim.Ledger.Finance.Total(7).Get(FinanceCategory.Upkeep));
+            Assert.AreEqual(-7 * 25, sim.Ledger.Finance.Total(7).Get(FinanceCategory.Upkeep));
         }
 
         // ---------------------------------------------------------------- Goals

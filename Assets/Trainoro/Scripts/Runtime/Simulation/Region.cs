@@ -92,6 +92,14 @@ namespace Trainoro.Simulation
             return new HallSizeDefinition { size = size, label = size.ToString() };
         }
 
+        [Header("Head office (ECO-002): running many clubs costs more")]
+        [Tooltip("Share of a day's running income that each club beyond the first costs.")]
+        [Range(0f, 0.2f)] public float headOfficeShare = 0.01f;
+        [Tooltip("At most this share, however many clubs.")]
+        [Range(0f, 1f)] public float headOfficeMax = 0.3f;
+        /// <summary>Share of running income the head office takes with this many halls.</summary>
+        public float HeadOfficeShare(int halls) => Mathf.Clamp(headOfficeShare * (halls - 1), 0f, Mathf.Max(0f, headOfficeMax));
+
         [Header("Selling clubs")]
         [Tooltip("Rented halls (older saves) close this many days after notice.")]
         public int rentNoticeDays = 14;

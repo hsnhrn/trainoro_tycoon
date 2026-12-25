@@ -23,55 +23,55 @@ MonoBehaviour:
     feePerMemberPerDay: 10
     visitPricePerVisit: 15
     visitorDemand: 0.6
-    upkeepPerDay: 20
+    upkeepPerDay: 25
     trainingQuality: 1
     lightingMultiplier: 0.85
     unlocks: Tables, separators, mini tables
   - title: Club Hall
     description: A proper club room with spectator benches.
-    upgradeCost: 1500
+    upgradeCost: 2000
     constructionDays: 2
     membersPerTable: 10
     feePerMemberPerDay: 10
     visitPricePerVisit: 15
     visitorDemand: 0.65
-    upkeepPerDay: 45
+    upkeepPerDay: 60
     trainingQuality: 1.1
     lightingMultiplier: 0.9
     unlocks: Training tables, spectator benches, more visitors
   - title: Training Center
     description: Proper training equipment and more members per table.
-    upgradeCost: 4000
-    constructionDays: 3
+    upgradeCost: 8000
+    constructionDays: 4
     membersPerTable: 12
     feePerMemberPerDay: 12
     visitPricePerVisit: 18
     visitorDemand: 0.7
-    upkeepPerDay: 80
+    upkeepPerDay: 150
     trainingQuality: 1.25
     lightingMultiplier: 1
     unlocks: +2 members per table, competition tables, ball baskets
   - title: Performance Center
     description: Squad training with bigger groups per table.
-    upgradeCost: 9000
-    constructionDays: 4
+    upgradeCost: 30000
+    constructionDays: 8
     membersPerTable: 14
     feePerMemberPerDay: 14
     visitPricePerVisit: 20
     visitorDemand: 0.75
-    upkeepPerDay: 130
+    upkeepPerDay: 400
     trainingQuality: 1.5
     lightingMultiplier: 1.1
     unlocks: +2 members per table, higher fair fees
   - title: Elite Academy
     description: Competition lighting and club branding. Attracts serious players.
-    upgradeCost: 20000
-    constructionDays: 5
+    upgradeCost: 100000
+    constructionDays: 12
     membersPerTable: 16
     feePerMemberPerDay: 18
     visitPricePerVisit: 25
     visitorDemand: 0.8
-    upkeepPerDay: 200
+    upkeepPerDay: 1000
     trainingQuality: 1.8
     lightingMultiplier: 1.3
     unlocks: Competition lighting, club banner, higher fees

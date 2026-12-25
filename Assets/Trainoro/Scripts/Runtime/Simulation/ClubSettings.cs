@@ -67,7 +67,7 @@ namespace Trainoro.Simulation
         [Tooltip("REGION-001: the transfer market.")]
         public TransferSettings transfers = new TransferSettings();
         [Tooltip("Skill points per day at hall quality 1, coach factor 1, young enough and far from potential.")]
-        public float baseSkillGain = 0.3f;
+        public float baseSkillGain = 0.08f; // ECO-002: was 0.3 at a 15 s day
         [Tooltip("Training factor without a performance coach.")]
         public float selfTrainingFactor = 0.4f;
         public float coachFactorBase = 0.6f;
@@ -89,7 +89,7 @@ namespace Trainoro.Simulation
         public float pointsPerCoachStar = 1.5f;
         public float maxCoachPoints = 15f;
         [Range(0.01f, 1f), Tooltip("Share of the gap to the target closed per day.")]
-        public float reputationDrift = 0.05f;
+        public float reputationDrift = 0.01f; // ECO-002: was 0.05
         [Tooltip("Overflow share (members above optimal ÷ optimal) the reputation shrugs off (HAP-006).")]
         public float reputationFreeOverflow = 0.30f;
         [Tooltip("Reputation-target points lost per percent of overflow above the free share (20 for 10 = −35).")]

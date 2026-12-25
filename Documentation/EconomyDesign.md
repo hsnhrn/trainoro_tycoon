@@ -6,17 +6,17 @@ Sources (MVP): membership fees (player-set), visitor fees (player-set, per visit
 Sinks (MVP): hall upgrades, equipment purchases, upkeep, coach wages. Post-MVP: maintenance/durability, employees, travel/entry fees.
 
 ## Current parameters (prototype)
-Starting money $1,000 · one free starter court · day = 15 s at 1× (DR-062; was 5 s) · member join rate 25 % of free capacity per day × happiness factor (see below) · starting members 3 · starting happiness 70.
+Starting money $1,000 · one free starter court · day = 60 s at 1× (DR-087; was 15 s) · member join rate 25 % of free capacity per day × happiness factor (see below) · starting members 3 · starting happiness 70.
 
 | Lvl | Name | Upgrade cost | Days | Members/table | Fair fee/day | Fair visit price | Visitor demand | Upkeep/day |
 |---|---|---|---|---|---|---|---|---|
-| 1 | Community Hall | — | — | 10 | $10 | $15 | 0.60 | $20 |
-| 2 | Club Hall | $1,500 | 2 | 10 | $10 | $15 | 0.65 | $45 |
-| 3 | Training Center | $4,000 | 3 | 12 | $12 | $18 | 0.70 | $80 |
-| 4 | Performance Center | $9,000 | 4 | 14 | $14 | $20 | 0.75 | $130 |
-| 5 | Elite Academy | $20,000 | 5 | 16 | $18 | $25 | 0.80 | $200 |
+| 1 | Community Hall | — | — | 10 | $10 | $15 | 0.60 | $25 |
+| 2 | Club Hall | $2,000 | 2 | 10 | $10 | $15 | 0.65 | $60 |
+| 3 | Training Center | $8,000 | 4 | 12 | $12 | $18 | 0.70 | $150 |
+| 4 | Performance Center | $30,000 | 8 | 14 | $14 | $20 | 0.75 | $400 |
+| 5 | Elite Academy | $100,000 | 12 | 16 | $18 | $25 | 0.80 | $1,000 |
 No table limit since M3a: the hall's space limits tables (a 22 × 14 m hall fits ~9 full tables at optimal space, more when cramped; estimated from zone sizes). Fair prices are multiplied by the capacity-weighted table quality.
-Total time to max level ≈ 100+ days ≈ 9–10 min at 1× (measured: scripted run reached L5 with injected money; pacing not yet playtested).
+Time to level 5: about day 410 (simulated casual player, ECO-002).
 
 ### Equipment (M2.5 — modular courts)
 Capacity = Σ floor(table capacity factor × level members/table). Fair fee = level fee × capacity-weighted average table quality (rounded); the player sets the real fee. Training quality = level quality × average table quality.
@@ -76,6 +76,38 @@ A full court (club table + 16 separators) costs $800. Colours: Blue = base price
 - New finance lines: Player transfers, Training programs, VIP members, TV show.
 - Tunables: `RegionSettings`, `LeagueSettings` (Grand Masters), `RoomSettings` (VIP, TV, academy).
 
+## ECO-002: slower progress (2026-12-25, DR-087, in the game)
+A casual simulated player with the real rules (`Tests/EditMode/BalanceRuns.cs`, explicit; reports in `Logs/Balance/`). Hours at a mixed speed of 2x. Simulated, **not playtested**; real players are slower. The simulated home hall uses the medium suburb site's floor.
+
+| Casual player reaches | Before: day (hours, 15 s day) | Now: day (hours, 60 s day) |
+|---|---|---|
+| Hall level 2 | - | 50 (0.4) |
+| Hall level 5 | 170 (0.4) | 410 (3.4) |
+| First bought club | 200 (0.4) | 430 (3.6) |
+| International division | 527 (1.1) | 842 (7.0) |
+| First National club | 690 (1.4) | 1,820 (15) |
+| Every club but Crown Bay | 1,170 (2.4) | 3,520 (29) |
+| Crown Bay | 1,540 (3.2) | 4,330 (36) |
+
+Keen player: Crown Bay on day 3,326 (28 h). Careless but automatic fee: day 4,410 (37 h). Fee never touched ($10): level 5 on day 1,330, 25 clubs and still solvent on day 5,000.
+
+| Setting | Before | Now |
+|---|---|---|
+| Day at 1x | 15 s | 60 s (user) |
+| Hall upgrades (levels 2-5) | 1,500 / 4,000 / 9,000 / 20,000; 2-5 days | 2,000 / 8,000 / 30,000 / 100,000; 2 / 4 / 8 / 12 days |
+| Upkeep (levels 1-5) | 20 / 45 / 80 / 130 / 200 | 25 / 60 / 150 / 400 / 1,000 |
+| Skill gain, reputation drift | 0.3, 0.05 | 0.08, 0.01 |
+| Reputation for National / International | 45 / 70 | 55 / 85 |
+| Club prices (not Crown Bay) | 15k-1.5M | x2 |
+| Head office (new) | none | 1 % of running income per further club, at most 30 % |
+| Player values (skill 50 / 70 / 85) | 25k / 200k / 1M | 10k / 50k / 200k |
+| Computer clubs' weekly money | 150 / 1,200 / 7,000 / 35,000 | 150 / 500 / 1,800 / 7,000 |
+| Member fee and visit price | stay where they were set | follow the fair price until set by hand |
+Unchanged: shop and room prices, wages, Crown Bay's $25M. A first version for a 30 s day had dearer items and twice the costs; the 60 s day got half of that, so the hours stayed about the same.
+
+Checks: selling trained players earns 1.6x as much as not selling (before 6x); buying a club and selling its players returns 10-27 % of its price (before up to 339 %); clubs pay back in 410-590 days, Crown Bay in about 1,000. Rejected: wages x1.5-2 (careless beginners go into endless debt), head office 2 % / 50 % (growth stops at 26-30 clubs). Talent camp for the whole squad all the time still ends in debt.
+**The user's own club** (copy of the phone save, day 4,363, approximate: the simulated hall dropped two rooms): about -$150 a day over 120 days with the automatic fee ($10 -> $27), about -$830 without. Its wages are $980 a day for 45 members.
+
 ## Known balance issues
 - No reason to wait: income only grows; no failure risk → needs wages, reputation, satisfaction.
 - ~~Members join regardless of price/quality~~ → M3a happiness (space, separators, comfort, value). Reputation still to come (M4).
@@ -84,10 +116,10 @@ A full court (club table + 16 separators) costs $800. Colours: Blue = base price
 - Visitors only fill capacity members leave free; a full club earns nothing from visitors.
 
 ### Club: staff, squad, reputation (M4, DR-015)
-- **Reputation 0–100** (new clubs 0) moves 5 %/day toward a target = 6 × hall level + size (15 at 40 members) + mood (±15 × size share, 0 at happiness 50) + 0.35 × average skill of the best 4 squad players + 1.5 per coach rating point (max 15). Titles: Unknown < 10, Local < 25, Regional < 45, National < 70, International.
+- **Reputation 0–100** (new clubs 0) moves 1 %/day toward a target = 6 × hall level + size (15 at 40 members) + mood (±15 × size share, 0 at happiness 50) + 0.35 × average skill of the best 4 squad players + 1.5 per coach rating point (max 15). Titles: Unknown < 10, Local < 25, Regional < 45, National < 70, International.
 - **Effects** (linear, none at 0): joins × (1 + 0.8 r), visitors × (1 + 0.6 r), fair fee and visit price × (1 + 0.5 r), with r = reputation/100. Best coach rating on the market = 1 + reputation/20.
 - **Club coach:** $18 + $10/rating per day, covers 25 members; member happiness target + (covered share × rating/5 × 15). **Performance coach** (hall L2+): $25 + $15/rating, trains 4 squad players. Signing fee 5 days of wage, severance 3 days. Coach slots = 1 + hall level, per hall (DR-085).
-- **Squad:** max 8. Wage = $2 + 0.12 × skill (fixed at signing), signing fee 10 days. Skill/day = 0.3 × hall training quality × (coach 0.6 + 0.2 × rating, or 0.4 alone) × min(1, (potential − skill)/25) × age (≤17 1.3, ≤23 1.0, ≤28 0.8, else 0.6).
+- **Squad:** max 8. Wage = $2 + 0.12 × skill (fixed at signing), signing fee 10 days. Skill/day = 0.08 × hall training quality × (coach 0.6 + 0.2 × rating, or 0.4 alone) × min(1, (potential − skill)/25) × age (≤17 1.3, ≤23 1.0, ≤28 0.8, else 0.6).
 - **Candidates** refresh every 7 days: 2 club + 2 performance coaches, 3 players (skill 8…20 + 0.45 × rep, potential + 10…25 + 0.3 × rep, max 98).
 - **ECO-001 running costs (DR-016):** table wear 1.0/day at full use (0.25 idle), other items 0.1; maintenance repairs it at 4 % of price per point (+5 points/day catch-up); table condition < 80 % → −0.5 happiness per point. Contracts renegotiate every 90 days: coach = role wage × (1 + rep/100), player = 2 + 0.12 s + 0.006 s².
 - **HAP-006 admissions & crowding (DR-021):** optimal = capacity; admission limit up to 2.5×; court time 100 − overflow share × (40 seated … 100 unseated), weight 0.20 on the member target; waiting places bench 4, lounge 8 ($450, L2); fair fee × (optimal/members)^0.75 when overbooked; reputation −0.5 per % overflow above 30 %. Balance run (estimated): optimal $15,120/30 d · ×1.2 +11 % · ×2 no gain, reputation collapses.
@@ -101,6 +133,7 @@ Every change: update this table, run EditMode balance simulation (M1+), note rea
 ## Change log
 | Date | Change | Reason |
 |---|---|---|
+| 2026-12-25 | Slower progress, 60 s day, head office, automatic fair prices (ECO-002) | DR-087: everything could be owned in ~1.6 h at 4x |
 | 2026-12-02 | Price-sensitive members + fewer drop-ins (HAP-004) | DR-034: 1.5× fair paid +50 %; drop-ins out-earned members; the user chose members as the main income |
 | 2026-12-02 | Sponsors (SPON-001) | DR-032. Reputation becomes money; overcrowding now also costs sponsor income. Tune after a playtest (Q1) |
 | 2026-11-27 | Initial 5-level hall progression | Prototype |

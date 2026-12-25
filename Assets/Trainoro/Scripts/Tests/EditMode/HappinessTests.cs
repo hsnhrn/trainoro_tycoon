@@ -167,7 +167,7 @@ namespace Trainoro.Tests
             // SYS-001: the 2 newcomers split into a casual ($7) and a regular ($10).
             Assert.AreEqual(1, hall.MembersOf(MembershipType.Casual));
             Assert.AreEqual(7 + 10 + 2 * 15, hall.LastDayIncome);
-            Assert.AreEqual(47 - 20, sim.Ledger.Money);
+            Assert.AreEqual(47 - 25, sim.Ledger.Money);
         }
 
         [Test]

@@ -3402,7 +3402,7 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Trainoro.Runtime::Trainoro.GameBootstrap
   startingMoney: 1000
-  secondsPerDay: 15
+  secondsPerDay: 60
   saveSlot: main
   loadOnStart: 1
   autosaveDaily: 1

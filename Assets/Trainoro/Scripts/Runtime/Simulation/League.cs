@@ -33,9 +33,9 @@ namespace Trainoro.Simulation
                                    rivalSkillMin = 12, rivalSkillMax = 32, rivalBudgetMin = 25, rivalBudgetMax = 60, reputationPoints = 0f },
             new DivisionSettings { title = "Regional", minReputation = 25, entryFee = 800, winBonus = 150, prizes = new[] { 4000, 2000, 1000 }, tournamentPrize = 2400,
                                    rivalSkillMin = 28, rivalSkillMax = 48, rivalBudgetMin = 80, rivalBudgetMax = 170, reputationPoints = 3f },
-            new DivisionSettings { title = "National", minReputation = 45, entryFee = 3000, winBonus = 500, prizes = new[] { 15000, 8000, 4000 }, tournamentPrize = 9000,
+            new DivisionSettings { title = "National", minReputation = 55, entryFee = 3000, winBonus = 500, prizes = new[] { 15000, 8000, 4000 }, tournamentPrize = 9000,
                                    rivalSkillMin = 45, rivalSkillMax = 66, rivalBudgetMin = 260, rivalBudgetMax = 550, reputationPoints = 6f },
-            new DivisionSettings { title = "International", minReputation = 70, entryFee = 10000, winBonus = 1500, prizes = new[] { 50000, 25000, 12000 }, tournamentPrize = 30000,
+            new DivisionSettings { title = "International", minReputation = 85, entryFee = 10000, winBonus = 1500, prizes = new[] { 50000, 25000, 12000 }, tournamentPrize = 30000,
                                    rivalSkillMin = 62, rivalSkillMax = 84, rivalBudgetMin = 800, rivalBudgetMax = 1600, reputationPoints = 9f },
         };
         public int teamSize = 3;
@@ -93,8 +93,8 @@ namespace Trainoro.Simulation
         [Tooltip("Players in a computer club's team.")]
         public int rivalSquad = 6;
         [Tooltip("Money a computer club starts with and earns a week (sponsors, members); spent on players.")]
-        public int[] clubStartMoney = { 3000, 25000, 150000, 900000 };
-        public int[] clubWeeklyIncome = { 150, 1200, 7000, 35000 };
+        public int[] clubStartMoney = { 3000, 15000, 50000, 200000 };
+        public int[] clubWeeklyIncome = { 150, 500, 1800, 7000 };
         [Tooltip("A computer club saves at most this many weeks of income.")]
         public int clubMoneyWeeks = 30;
         [Tooltip("Computer clubs' players stop at this age; a youngster takes the place.")]

@@ -92,11 +92,11 @@ namespace Trainoro.Tests
         {
             _def.levels[0].visitorDemand = 0f; // members only
             var sim = NewClub(out var hall, 1000, 1, 3);
-            sim.AdvanceDay(); // 3 regulars × $10 + 2 newcomers (SYS-001: a casual $7, a regular $10) − $20 upkeep = +$27
+            sim.AdvanceDay(); // 3 regulars × $10 + 2 newcomers (SYS-001: a casual $7, a regular $10) − $25 upkeep = +$22
             Assert.AreEqual(2, sim.Day);
             Assert.AreEqual(47, hall.LastDayIncome);
-            Assert.AreEqual(20, hall.LastDayUpkeep);
-            Assert.AreEqual(1027, sim.Ledger.Money);
+            Assert.AreEqual(25, hall.LastDayUpkeep);
+            Assert.AreEqual(1022, sim.Ledger.Money);
         }
 
         [Test]
@@ -106,7 +106,7 @@ namespace Trainoro.Tests
             _def.levels[0].visitorDemand = 0f;
             hall.SetMemberFee(0);
             sim.AdvanceDay();
-            Assert.AreEqual(-20, sim.Ledger.Money);
+            Assert.AreEqual(-25, sim.Ledger.Money);
         }
 
         // ---------------------------------------------------------------- Upgrades
@@ -114,9 +114,9 @@ namespace Trainoro.Tests
         [Test]
         public void Upgrade_DeductsCost_AndStartsConstruction()
         {
-            var sim = NewClub(out var hall, 2000, 1, 3);
+            var sim = NewClub(out var hall, 2500, 1, 3);
             Assert.IsTrue(hall.TryUpgrade(sim.Ledger));
-            Assert.AreEqual(500, sim.Ledger.Money); // L2 costs 1500
+            Assert.AreEqual(500, sim.Ledger.Money); // L2 costs 2000
             Assert.AreEqual(1, hall.Level);
             Assert.AreEqual(2, hall.UpgradeDaysLeft);
             Assert.IsTrue(hall.IsUpgrading);
@@ -144,7 +144,7 @@ namespace Trainoro.Tests
         {
             var sim = NewClub(out var hall, 1000, 1, 3);
             Assert.IsFalse(hall.CanUpgrade(sim.Ledger, out string reason));
-            StringAssert.Contains("500", reason);
+            StringAssert.Contains("1,000", reason);
             Assert.IsFalse(hall.TryUpgrade(sim.Ledger));
             Assert.AreEqual(1000, sim.Ledger.Money);
         }

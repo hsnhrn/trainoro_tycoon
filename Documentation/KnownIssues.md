@@ -3,6 +3,7 @@ _Last updated: 2026-12-25_
 
 | ID | Issue | Severity | Status | Notes |
 |---|---|---|---|---|
+| KI-145 | With every VIP place taken, a slightly unhappy Crown Bay never lost a VIP member (the count started again each day) | Low | fixed 2026-12-25 (EditMode 609/609) | Found by the ECO-002 numbers; the daily count is now kept |
 | KI-144 | After loading a club whose main hall isn't its first hall, the squad had the first hall's performance coach until the next day change (seen on the phone: 5-star → 3-star) | Medium | fixed 2026-12-25 | Coaches were assigned before the hall order was read; now again after it. Test `Loading_KeepsTheMainClubsBestCoach_TrainingTheSquad` |
 | KI-143 | "Failed to create agent because there is no valid NavMesh" (harmless) when leaving a hall in which someone was seated or at work | Low | fixed 2026-12-25 | People about to vanish no longer stand up first (`Person.DropErrand`). 3 hall switches: no message |
 | KI-142 | The game froze for 110–330 ms at every day change (every 15 s at 1×) at Crown Bay on the phone | Medium | fixed 2026-12-25 (measured on the phone) | Cause: the open hall panel was redrawn about 30 times in the day-change frame (~100 ms); the simulation and the save were small. Now one redraw the frame after, the autosave 2 frames later and the save written without indentation (573 → 170 kB). Day step ~113 → ~5 ms (first one after loading 8–15 ms). `DayCost` logs it in dev builds |

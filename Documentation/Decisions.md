@@ -950,3 +950,12 @@ _2026-11-30_ · **Context:** the capsule people (DR-014) are replaced by the MPF
 - **Visited club:** the same tabs to look at only (no hiring, selling or kit design). Its players can be bought as in the Clubs tab. Finance is an estimate from its members, rooms and wages; there are no day charts because nobody records them.
 - **Books per club:** every money movement is booked on a hall. What belongs to no single hall (squad, sponsor contracts, prizes, transfers, goal rewards) is booked on the main club, so the clubs always add up to the total. A bought team's prizes and fees are booked on its club. Selling a club closes its books.
 - Older saves: the main club keeps its charts; the books of each club start with the next day.
+
+## DR-087
+**2026-12-25 · A game day lasts 1 minute and progress is much slower (user; ECO-002)**
+- The user wanted realistic progress (not everything after one day of play) and chose a 60 s day. Costs were retuned to it: Crown Bay after about 36 h at 2x for a casual player (simulated; before 3.2 h). Numbers: EconomyDesign, ECO-002.
+- **Automatic fair prices:** the member fee and visit price follow the fair price each day. − or + sets your own price and switches that off; the button FAIR PRICES in the hall panel switches it back on. Older saves start with it on.
+- **Head office:** each club beyond the first costs 1 % of every club's running income (at most 30 %); sold items, clubs and players and goal rewards don't count.
+- Matches, seasons, contracts and transfer windows still count in days, so they last four times longer in real time: a season is 105 minutes at 1x.
+- A club the player sold before is never cheaper than its (new) fixed price.
+- Computer clubs' own players still train at the old speed, as in the simulation.

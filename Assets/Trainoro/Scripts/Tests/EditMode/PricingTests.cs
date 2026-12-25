@@ -24,10 +24,30 @@ namespace Trainoro.Tests
             Assert.AreEqual(Mathf.Pow(10f / 15f, S.joinPriceExponent), Happiness.PriceJoinFactor(15, 10, S), 1e-4);
         }
 
+        /// <summary>ECO-002: the user's club still charged $10 when $34 was fair.</summary>
+        [Test]
+        public void Prices_FollowTheFairPrice_UntilTheManagerSetsOne()
+        {
+            var sim = new ClubSimulation(100000, _data.Find, new ClubSettings(), 5u);
+            var hall = _data.Facility(5, 0, 0);
+            sim.AddFacility(hall); sim.EnsureStarted();
+            Assert.IsTrue(hall.AutoPrices, "on in a new club");
+            hall.SetMemberFee(3);
+            Assert.IsFalse(hall.AutoPrices, "the manager's own price");
+            sim.AdvanceDay();
+            Assert.AreEqual(3, hall.MemberFee, "and it stays");
+            var saved = hall.ToSaveData();
+            Assert.IsTrue(saved.manualPrices, "also in the save");
+            hall.SetAutoPrices(true);
+            Assert.AreEqual(hall.FairMemberFee, hall.MemberFee, "back at once");
+            Assert.AreEqual(hall.FairVisitPrice, hall.VisitPrice);
+            Assert.IsFalse(new FacilitySaveData().manualPrices, "older saves follow the fair price");
+        }
+
         /// <summary>A perfect hall (enclosed court, comfort, top level), 150 days at a fixed price multiple of fair.</summary>
         int Run(float priceFactor, out int members, out float happiness)
         {
-            var sim = new ClubSimulation(100000, _data.Find, new ClubSettings(), 5u);
+            var sim = new ClubSimulation(1000000, _data.Find, new ClubSettings(), 5u); // one table can't pay for a level 5 hall
             var hall = _data.Facility(5, 0, 0);
             foreach (var p in CourtKitLayout.Expand(10, 8, 0))
                 Assert.IsTrue(hall.Layout.TryPlace(_data.Find(p.equipmentId), p.x, p.y, p.rotation, out _, out var e), e.ToString());

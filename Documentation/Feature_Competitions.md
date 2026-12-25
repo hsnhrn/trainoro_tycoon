@@ -13,7 +13,7 @@ Give the squad a purpose. Today players train and raise reputation, but never pl
 - **The league:** each division has **8 teams**: the club plus 7 fictional rival clubs ("Riverside TTC", "Harbour Spin"…). Their strength sits around the division's level, with a stronger and a weaker side.
 - **Season:** 14 rounds (everyone plays everyone home and away), **one match every 7 game days** (about 35 s at 1×), so a season lasts 98 days. A short break follows before the next season.
 - **Standings:** 2 points for a win, 1 for a draw, then match difference.
-- **Promotion and relegation:** the top 2 go up; the bottom 2 go down (none below Local). Promotion needs the division's minimum reputation (Regional 25, National 45, International 70); otherwise the club stays and the next team up goes.
+- **Promotion and relegation:** the top 2 go up; the bottom 2 go down (none below Local). Promotion needs the division's minimum reputation (Regional 25, National 55, International 85); otherwise the club stays and the next team up goes.
 
 ### Matches (statistical, not a point-by-point replay)
 - **Team format:** 3 players per team; each plays each of the opponent's three, so **9 singles**. The first to 5 wins the match.

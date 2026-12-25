@@ -314,11 +314,11 @@ namespace Trainoro.Tests
             int saturated = PaybackDays("village", true, out int satMembers, out int satPrice);
             int small = PaybackDays("smalltown", false, out int smallMembers, out int smallPrice, HallSize.Small, 2);
             TestContext.WriteLine($"small town, Small hall with 2 tables: price ${smallPrice}, members {smallMembers}, payback {small} days");
-            Assert.That(small, Is.InRange(40, 230), "a Small hall (2 tables) pays back too, even with this bare test hall (the price is for a whole club)");
+            Assert.That(small, Is.InRange(80, 550), "a Small hall (2 tables) pays back too, even with this bare test hall (the price is for a whole club)");
             TestContext.WriteLine($"small town: price ${goodPrice}, members {goodMembers}, payback {good} days");
-            TestContext.WriteLine($"2nd village hall: price ${satPrice}, members {satMembers}, payback {(saturated < 0 ? "none in 240 days" : saturated + " days")}");
-            Assert.That(good, Is.InRange(60, 230), "a fitting locality pays back, even with this bare test hall");
-            Assert.That(saturated < 0 || saturated > 200, "a saturated locality doesn't pay back");
+            TestContext.WriteLine($"2nd village hall: price ${satPrice}, members {satMembers}, payback {(saturated < 0 ? "none in 600 days" : saturated + " days")}");
+            Assert.That(good, Is.InRange(120, 550), "a fitting locality pays back, even with this bare test hall");
+            Assert.That(saturated < 0 || saturated > 500, "a saturated locality doesn't pay back");
         }
 
         int PaybackDays(string locality, bool secondInSameLocality, out int members, out int price,
@@ -336,7 +336,7 @@ namespace Trainoro.Tests
             price = club.Price;
             Assert.IsTrue(sim.TryBuyClub(club.Id, out hall, out string r), r);
             int earned = 0;
-            for (int d = 1; d <= 240; d++)
+            for (int d = 1; d <= 600; d++)
             {
                 Fair(sim);
                 sim.AdvanceDay();

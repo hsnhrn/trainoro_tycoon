@@ -16,7 +16,7 @@ namespace Trainoro
     {
         [Header("New game")]
         [SerializeField] int startingMoney = 1000;
-        [SerializeField, Min(0.1f)] float secondsPerDay = 15f; // DR-062: was 5 s (user: "make the day changing slow")
+        [SerializeField, Min(0.1f)] float secondsPerDay = 60f; // ECO-002: 1 minute (user); was 15 s (DR-062)
 
         [Header("Saving")]
         [SerializeField] string saveSlot = "main";

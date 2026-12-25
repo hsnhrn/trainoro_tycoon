@@ -234,6 +234,8 @@ namespace Trainoro.Simulation
         /// <summary>-1 (pre-v4 saves) = use the fair price / default happiness on load.</summary>
         public int memberFee = -1;
         public int visitPrice = -1;
+        /// <summary>ECO-002: the manager set the prices by hand (false in older saves: they follow the fair price).</summary>
+        public bool manualPrices;
         public float memberHappiness = -1f;
         public float visitorHappiness = -1f;
         /// <summary>ANIM-004: happiness points lost to interrupted games, still fading (0 in older saves).</summary>

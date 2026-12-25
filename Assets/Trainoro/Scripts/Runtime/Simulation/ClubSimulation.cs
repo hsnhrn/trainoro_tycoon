@@ -158,11 +158,24 @@ namespace Trainoro.Simulation
             DayCost.End("league", t);
             RefreshEffects();
             foreach (var f in _facilities) HistoryOf(f).Record(Day, f, Club.Reputation);
+            PayHeadOffice();
             Ledger.Finance.CloseDay(Day);
             CheckGoals();
             t = DayCost.Begin();
             DayAdvanced?.Invoke(Day);
             DayCost.End("listeners", t);
+        }
+
+        /// <summary>ECO-002: with several clubs, each pays a share of the day's running income for the head office (in its own books).</summary>
+        void PayHeadOffice()
+        {
+            float share = Region.HeadOfficeShare(_facilities.Count);
+            if (share <= 0f) return;
+            foreach (var f in _facilities)
+            {
+                int cost = (int)Math.Round(Ledger.Finance.OfHall(f.Id).Open.RunningIncome * (double)share);
+                if (cost > 0) Ledger.Add(-cost, $"{f.DisplayName} head office", FinanceCategory.HeadOffice, f.Id);
+            }
         }
 
         // ---------------------------------------------------------------- Club actions (main hall rules)

@@ -69,9 +69,9 @@ namespace Trainoro.Tests
         public void Value_GrowsWithSkillAndPotential_FallsWithAge()
         {
             Assert.That(TransferMarket.Value(30, 30, 25), Is.InRange(1500, 2500));
-            Assert.That(TransferMarket.Value(50, 50, 25), Is.InRange(20000, 30000));
-            Assert.That(TransferMarket.Value(70, 70, 25), Is.InRange(150000, 250000));
-            Assert.That(TransferMarket.Value(85, 85, 25), Is.InRange(900000, 1100000));
+            Assert.That(TransferMarket.Value(50, 50, 25), Is.InRange(8000, 12000));
+            Assert.That(TransferMarket.Value(70, 70, 25), Is.InRange(40000, 60000));
+            Assert.That(TransferMarket.Value(85, 85, 25), Is.InRange(180000, 220000));
             Assert.Greater(TransferMarket.Value(40, 80, 17), TransferMarket.Value(40, 50, 17));
             Assert.Greater(TransferMarket.Value(60, 60, 25), TransferMarket.Value(60, 60, 32));
         }

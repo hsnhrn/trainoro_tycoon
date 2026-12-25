@@ -63,7 +63,8 @@ namespace Trainoro
         TMP_Text _brand, _money, _net, _day, _rep, _title, _subtitle, _desc, _statLabels, _statValues, _nextTitle, _nextBody, _upgradeLabel, _toast;
         TMP_Text _memberHappyValue, _visitorHappyValue, _factorLabels, _factorValues, _memberFeeValue, _visitPriceValue;
         TMP_Text _typesValue, _ratingValue, _joinHint, _admitValue, _suppliesValue, _autoLabel;
-        Image _autoImage;
+        Image _autoImage, _autoPriceImage;
+        TMP_Text _autoPriceLabel;
         RectTransform _dayFill, _buildFill, _memberHappyFill, _visitorHappyFill;
         Image _memberHappyImage, _visitorHappyImage;
         GameObject _panel, _buildBar, _hallMenu;
@@ -506,6 +507,8 @@ namespace Trainoro
             _autoLabel.text = F.AutoRestock ? "AUTO-BUY ON" : "AUTO-BUY OFF";
             _autoImage.color = F.AutoRestock ? Accent : ButtonDark;
 
+            _autoPriceLabel.text = F.AutoPrices ? "FAIR PRICES: AUTO" : "FAIR PRICES: OFF"; // ECO-002
+            _autoPriceImage.color = F.AutoPrices ? Accent : ButtonDark;
             string repTip = F.Effects.priceMultiplier > 1.005f ? $" (rep +{(F.Effects.priceMultiplier - 1f) * 100f:0}%)" : "";
             _memberFeeValue.text = $"${F.MemberFee} / day  <size=16><color=#{Hex(Muted)}>fair ${b.fairMemberFee}{repTip}</color></size>";
             _visitPriceValue.text = $"${F.VisitPrice} / visit  <size=16><color=#{Hex(Muted)}>fair ${b.fairVisitPrice}</color></size>";
@@ -1122,6 +1125,7 @@ namespace Trainoro
             // Prices
             PriceRow(rt, "MemberFee", "Member fee", true, out _memberFeeValue);
             PriceRow(rt, "VisitPrice", "Visit price", false, out _visitPriceValue);
+            AutoPriceRow(rt);
             AdmissionRow(rt);
             SuppliesRow(rt);
             Separator(rt);
@@ -1286,6 +1290,17 @@ namespace Trainoro
             if (F.TryBuySupplies(nets, _sim.Ledger, out string reason))
                 Toast(nets ? $"Bought a net (−${m.netPrice})." : $"Bought {m.ballBox} balls (−${m.ballBoxPrice}).");
             else Toast(reason);
+        }
+
+        /// <summary>ECO-002: prices follow the fair price by themselves; − or + switches that off.</summary>
+        void AutoPriceRow(Transform parent)
+        {
+            var row = Row("AutoPrice", parent, 8);
+            var pad = Txt("Pad", row.transform, 12, TextAnchor.MiddleLeft, FontStyle.Normal, Muted);
+            Size(pad.gameObject, 110, 34);
+            var auto = Btn("AutoPrices", row.transform, "FAIR PRICES: AUTO", 16, Accent, () => { if (F != null) F.SetAutoPrices(!F.AutoPrices); }, out _autoPriceLabel);
+            _autoPriceImage = auto.GetComponent<Image>();
+            Size(auto.gameObject, 276, 34);
         }
 
         void PriceRow(Transform parent, string name, string label, bool member, out TMP_Text value)

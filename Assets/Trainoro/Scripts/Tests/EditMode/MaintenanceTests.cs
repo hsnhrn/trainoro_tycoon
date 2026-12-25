@@ -68,7 +68,7 @@ namespace Trainoro.Tests
             Assert.AreEqual(100f, Table(hall).Condition, 1e-3, "one worker keeps up with one table");
             Assert.AreEqual(45, hall.LastDayMaintenance);
             Assert.AreEqual(-45, sim.Ledger.Finance.LastDay.Get(FinanceCategory.Maintenance));
-            Assert.AreEqual(before + 10 * 10 - 20 - 45, sim.Ledger.Money);
+            Assert.AreEqual(before + 10 * 10 - 25 - 45, sim.Ledger.Money);
         }
 
         [Test]

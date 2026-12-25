@@ -39,6 +39,8 @@ namespace Trainoro.Simulation
         /// <summary>REGION-001: Crown Bay's VIP members and TV show.</summary>
         Vip = 21,
         Television = 22,
+        /// <summary>ECO-002: running more than one club (a share of each club's income).</summary>
+        HeadOffice = 23,
     }
 
     /// <summary>Money in and out for one closed day, per category.</summary>
@@ -51,6 +53,9 @@ namespace Trainoro.Simulation
         public int Income { get { int s = 0; foreach (var a in Amounts) if (a > 0) s += a; return s; } }
         public int Expenses { get { int s = 0; foreach (var a in Amounts) if (a < 0) s -= a; return s; } }
         public int Net => Income - Expenses;
+        /// <summary>Income from running the club: no sold items, clubs or players and no goal rewards.</summary>
+        public int RunningIncome => Income - Math.Max(0, Get(FinanceCategory.Sales)) - Math.Max(0, Get(FinanceCategory.Transfers)) - Math.Max(0, Get(FinanceCategory.Rewards))
+                                           - Math.Max(0, Get(FinanceCategory.Property)) - Math.Max(0, Get(FinanceCategory.Other));
     }
 
     /// <summary>
@@ -59,13 +64,13 @@ namespace Trainoro.Simulation
     /// </summary>
     public sealed class FinanceHistory
     {
-        public const int CategorySlots = 23;
+        public const int CategorySlots = 24;
         public const int MaxDays = 30;
 
         public static readonly FinanceCategory[] IncomeCategories =
             { FinanceCategory.MemberFees, FinanceCategory.Vip, FinanceCategory.Visitors, FinanceCategory.Cafe, FinanceCategory.Shop, FinanceCategory.Tickets, FinanceCategory.Television, FinanceCategory.Sponsors, FinanceCategory.Prizes, FinanceCategory.Transfers, FinanceCategory.Sales, FinanceCategory.Rewards };
         public static readonly FinanceCategory[] ExpenseCategories =
-            { FinanceCategory.Upkeep, FinanceCategory.Rent, FinanceCategory.Maintenance, FinanceCategory.Wages, FinanceCategory.Training, FinanceCategory.Signings, FinanceCategory.Equipment, FinanceCategory.Construction, FinanceCategory.Property, FinanceCategory.League, FinanceCategory.Other };
+            { FinanceCategory.Upkeep, FinanceCategory.Rent, FinanceCategory.Maintenance, FinanceCategory.Wages, FinanceCategory.HeadOffice, FinanceCategory.Training, FinanceCategory.Signings, FinanceCategory.Equipment, FinanceCategory.Construction, FinanceCategory.Property, FinanceCategory.League, FinanceCategory.Other };
 
         readonly List<DayFinance> _days = new List<DayFinance>();
         DayFinance _open = new DayFinance();
@@ -133,6 +138,7 @@ namespace Trainoro.Simulation
                 case FinanceCategory.Visitors: return "Visitors";
                 case FinanceCategory.Vip: return "VIP members";
                 case FinanceCategory.Television: return "TV show";
+                case FinanceCategory.HeadOffice: return "Head office";
                 case FinanceCategory.Cafe: return "Café";
                 case FinanceCategory.Shop: return "Shop & vending";
                 case FinanceCategory.Transfers: return "Player transfers";

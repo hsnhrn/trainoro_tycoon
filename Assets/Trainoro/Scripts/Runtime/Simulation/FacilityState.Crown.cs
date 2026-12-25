@@ -50,7 +50,7 @@ namespace Trainoro.Simulation
             int n = (int)_vipCarry;
             _vipCarry -= n;
             VipMembers = Math.Max(0, Math.Min(limit, VipMembers + n));
-            if (limit == 0 || VipMembers == limit) _vipCarry = 0f;
+            if (limit == 0 || (VipMembers == limit && _vipCarry > 0f)) _vipCarry = 0f; // a full lounge still loses VIPs slowly when unhappy (KI-145)
         }
 
         // ---------------------------------------------------------------- TV studio

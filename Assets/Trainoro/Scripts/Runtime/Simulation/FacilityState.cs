@@ -753,10 +753,29 @@ namespace Trainoro.Simulation
 
         // ---------------------------------------------------------------- Prices
 
+        /// <summary>ECO-002: the member fee and visit price follow the fair price every day, until the manager sets one.</summary>
+        public bool AutoPrices { get; private set; } = true;
+
+        public void SetAutoPrices(bool on)
+        {
+            if (on == AutoPrices) return;
+            AutoPrices = on;
+            FollowFairPrices();
+            Changed?.Invoke();
+        }
+
+        void FollowFairPrices()
+        {
+            if (!AutoPrices) return;
+            MemberFee = Clamp(FairMemberFee, 0, MaxPrice);
+            VisitPrice = Clamp(FairVisitPrice, 0, MaxPrice);
+        }
+
         public void SetMemberFee(int fee)
         {
             fee = Clamp(fee, 0, MaxPrice);
-            if (fee == MemberFee) return;
+            if (fee == MemberFee && !AutoPrices) return;
+            AutoPrices = false; // the manager's own price stays
             MemberFee = fee;
             Changed?.Invoke();
         }
@@ -764,7 +783,8 @@ namespace Trainoro.Simulation
         public void SetVisitPrice(int price)
         {
             price = Clamp(price, 0, MaxPrice);
-            if (price == VisitPrice) return;
+            if (price == VisitPrice && !AutoPrices) return;
+            AutoPrices = false;
             VisitPrice = price;
             Changed?.Invoke();
         }
@@ -1900,6 +1920,7 @@ namespace Trainoro.Simulation
                 if (finished != null) foreach (var r in finished) RoomFinished?.Invoke(r);
             }
 
+            FollowFairPrices(); // ECO-002
             var rules = Rules;
             var b = EvaluateHappiness();
             MemberHappiness = Happiness.Drift(MemberHappiness, b.memberTarget, rules);
@@ -2011,6 +2032,7 @@ namespace Trainoro.Simulation
                 admissionLimit = _admissionLimit,
                 memberFee = MemberFee,
                 visitPrice = VisitPrice,
+                manualPrices = !AutoPrices,
                 memberHappiness = MemberHappiness,
                 visitorHappiness = VisitorHappiness,
                 interruptions = Interruptions,
@@ -2084,6 +2106,7 @@ namespace Trainoro.Simulation
             // Pre-v4 saves have no prices / happiness (-1): start at fair prices and the default happiness.
             MemberFee = data.memberFee >= 0 ? Clamp(data.memberFee, 0, MaxPrice) : FairMemberFee;
             VisitPrice = data.visitPrice >= 0 ? Clamp(data.visitPrice, 0, MaxPrice) : FairVisitPrice;
+            AutoPrices = !data.manualPrices; // ECO-002: older saves follow the fair price from the next day
             MemberHappiness = data.memberHappiness >= 0f ? Math.Min(100f, data.memberHappiness) : Rules.startHappiness;
             RestoreMix(data); // SYS-001: older saves: everyone regular
             VisitorHappiness = data.visitorHappiness >= 0f ? Math.Min(100f, data.visitorHappiness) : Rules.startHappiness;

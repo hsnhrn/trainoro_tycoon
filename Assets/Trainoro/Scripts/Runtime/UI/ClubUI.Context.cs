@@ -333,7 +333,8 @@ namespace Trainoro
             Cell(total, "Net", 300, 19, FontStyle.Bold, Color.white);
             Amount(total, net, 170, true, false);
             Gap(8);
-            Note($"Price of the whole club: ${_visit.Price:N0}." + (_team != null ? $" Its team can spend {TrainingHallUI.MoneyText(Math.Max(0, _team.Money))} on players." : ""));
+            float office = _sim.Club.Settings.region.HeadOfficeShare(_sim.Facilities.Count + 1); // ECO-002
+            Note($"Price of the whole club: ${_visit.Price:N0}." + (office > 0f ? $" With one more club, the head office takes {office * 100f:0.#}% of every club's income." : "") + (_team != null ? $" Its team can spend {TrainingHallUI.MoneyText(Math.Max(0, _team.Money))} on players." : ""));
         }
 
         // ------------------------------------------------------------------ Trends and reputation of a visited club

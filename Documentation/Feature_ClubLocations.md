@@ -3,12 +3,12 @@ _Phase: 5 · Milestone: M7 · Status: **agreed 2026-12-02** (user answered Q1–
 
 > **2026-12-25: REGION-001 replaces the buying and renting rules below** (DR-079, DR-080, DR-082). Halls already rented keep their terms; there is no new renting and no reputation lock.
 >
-> | Division | Clubs | Price | Net a day after 40 days (simulated) |
+> | Division | Clubs | Price | Net a day after 40 days (simulated before ECO-002; newer paybacks in EconomyDesign) |
 > |---|---|---|---|
-> | Local | 8 | $15–80k | $40–250 |
-> | Regional | 8 | $100–300k | $340–700 |
-> | National | 8 | $400–800k | $1,000–1,900 |
-> | International | 6 | $1–1.5M | $3,300–4,200 |
+> | Local | 8 | $30–156k | $40–250 |
+> | Regional | 8 | $210–600k | $340–700 |
+> | National | 8 | $0.8–1.6M | $1,000–1,900 |
+> | International | 6 | $2–3M | $3,300–4,200 |
 > | Crown Bay | 1 | $25M | about $13,000–16,000 |
 >
 > Net leaves out staff and coach wages. Visit: look only, never saved. Selling the last hall is game over; the money is kept.

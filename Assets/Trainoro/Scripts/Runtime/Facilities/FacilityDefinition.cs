@@ -64,35 +64,35 @@ namespace Trainoro
                 {
                     title = "Community Hall", description = "A rented hall. Every club starts somewhere.",
                     upgradeCost = 0, constructionDays = 0, membersPerTable = 10,
-                    feePerMemberPerDay = 10, visitPricePerVisit = 15, visitorDemand = 0.6f, upkeepPerDay = 20, trainingQuality = 1.0f, lightingMultiplier = 0.85f,
+                    feePerMemberPerDay = 10, visitPricePerVisit = 15, visitorDemand = 0.6f, upkeepPerDay = 25, trainingQuality = 1.0f, lightingMultiplier = 0.85f,
                     unlocks = "Tables, separators, mini tables"
                 },
                 new FacilityLevel
                 {
                     title = "Club Hall", description = "A proper club room with spectator benches.",
-                    upgradeCost = 1500, constructionDays = 2, membersPerTable = 10,
-                    feePerMemberPerDay = 10, visitPricePerVisit = 15, visitorDemand = 0.65f, upkeepPerDay = 45, trainingQuality = 1.1f, lightingMultiplier = 0.9f,
+                    upgradeCost = 2000, constructionDays = 2, membersPerTable = 10,
+                    feePerMemberPerDay = 10, visitPricePerVisit = 15, visitorDemand = 0.65f, upkeepPerDay = 60, trainingQuality = 1.1f, lightingMultiplier = 0.9f,
                     unlocks = "Training tables, spectator benches, more visitors"
                 },
                 new FacilityLevel
                 {
                     title = "Training Center", description = "Proper training equipment and more members per table.",
-                    upgradeCost = 4000, constructionDays = 3, membersPerTable = 12,
-                    feePerMemberPerDay = 12, visitPricePerVisit = 18, visitorDemand = 0.7f, upkeepPerDay = 80, trainingQuality = 1.25f, lightingMultiplier = 1f,
+                    upgradeCost = 8000, constructionDays = 4, membersPerTable = 12,
+                    feePerMemberPerDay = 12, visitPricePerVisit = 18, visitorDemand = 0.7f, upkeepPerDay = 150, trainingQuality = 1.25f, lightingMultiplier = 1f,
                     unlocks = "+2 members per table, competition tables, ball baskets"
                 },
                 new FacilityLevel
                 {
                     title = "Performance Center", description = "Squad training with bigger groups per table.",
-                    upgradeCost = 9000, constructionDays = 4, membersPerTable = 14,
-                    feePerMemberPerDay = 14, visitPricePerVisit = 20, visitorDemand = 0.75f, upkeepPerDay = 130, trainingQuality = 1.5f, lightingMultiplier = 1.1f,
+                    upgradeCost = 30000, constructionDays = 8, membersPerTable = 14,
+                    feePerMemberPerDay = 14, visitPricePerVisit = 20, visitorDemand = 0.75f, upkeepPerDay = 400, trainingQuality = 1.5f, lightingMultiplier = 1.1f,
                     unlocks = "+2 members per table, higher fair fees"
                 },
                 new FacilityLevel
                 {
                     title = "Elite Academy", description = "Competition lighting and club branding. Attracts serious players.",
-                    upgradeCost = 20000, constructionDays = 5, membersPerTable = 16,
-                    feePerMemberPerDay = 18, visitPricePerVisit = 25, visitorDemand = 0.8f, upkeepPerDay = 200, trainingQuality = 1.8f, lightingMultiplier = 1.3f,
+                    upgradeCost = 100000, constructionDays = 12, membersPerTable = 16,
+                    feePerMemberPerDay = 18, visitPricePerVisit = 25, visitorDemand = 0.8f, upkeepPerDay = 1000, trainingQuality = 1.8f, lightingMultiplier = 1.3f,
                     unlocks = "Competition lighting, club banner, higher fees"
                 },
             };
