@@ -372,6 +372,10 @@ namespace Trainoro.Simulation
         public Func<RoomOpening, string> NextDoorBlocker;
         /// <summary>KI-121: is this room reached through the hall's plots together (doors between plots count)?</summary>
         public Func<Room, bool> ReachedAcrossPlots;
+        /// <summary>KI-133: the 1 m inside this room of doors that the plot next door opens into it (kept free like its own doors).</summary>
+        public Func<Room, List<GridRect>> NextDoorZonesInto;
+        /// <summary>KI-133: what blocks a door from the plot next door inside this room, in words (null: none blocked).</summary>
+        public Func<Room, string> NextDoorBlockerInto;
 
         /// <summary>ROOM-004: changes when the hall floor changes (equipment, hall rooms): doors onto it may become blocked or free.</summary>
         public Func<int> HallStamp;
@@ -1138,6 +1142,8 @@ namespace Trainoro.Simulation
                 RoomsOf(o, out var a, out var b);
                 if (a == room || b == room) zones.Add(ClearZone(room, o));
             }
+            var next = NextDoorZonesInto?.Invoke(room); // KI-133
+            if (next != null) zones.AddRange(next);
             return zones;
         }
 
@@ -1455,6 +1461,7 @@ namespace Trainoro.Simulation
                     if (IsBlocked(o)) { blocked = true; if (blocker == null) blocker = BlockerOf(o); continue; }
                     if (a == r && LeadsOutside(o)) s.StreetDoor = true;
                 }
+                if (!s.Reached && blocker == null && NextDoorBlockerInto?.Invoke(r) is string into) { blocked = true; blocker = into; } // KI-133
                 var def = Settings.Find(r.Purpose);
                 if (!r.IsBuilt) s.Problems.Add($"Under construction: {r.DaysLeft} day{(r.DaysLeft == 1 ? "" : "s")} left");
                 if (!s.Reached) s.Problems.Add(blocked ? (blocker != null ? $"No way in: its door is blocked by {blocker} (keep 1 m free in front of it)"

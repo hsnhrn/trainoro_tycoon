@@ -1055,9 +1055,41 @@ namespace Trainoro.Simulation
             l.OpensNextDoor = o => LinkOf(l, o) != null;
             l.NextDoorBlocker = o => NextDoorBlocker(l, o);
             l.ReachedAcrossPlots = ReachedAcrossPlots;
+            l.NextDoorZonesInto = r => NextDoorZonesInto(l, r);
+            l.NextDoorBlockerInto = r => NextDoorBlockerInto(l, r);
         }
 
-        static void UnhookPlotLinks(RoomLayout l) { l.OpensNextDoor = null; l.NextDoorBlocker = null; l.ReachedAcrossPlots = null; }
+        static void UnhookPlotLinks(RoomLayout l)
+        {
+            l.OpensNextDoor = null; l.NextDoorBlocker = null; l.ReachedAcrossPlots = null;
+            l.NextDoorZonesInto = null; l.NextDoorBlockerInto = null;
+        }
+
+        /// <summary>KI-133: the 1 m inside room <paramref name="r"/> of plot <paramref name="b"/> that doors of other plots open into.</summary>
+        List<GridRect> NextDoorZonesInto(RoomLayout b, Room r)
+        {
+            if (_plotOrigins.Count < 2) return null;
+            List<GridRect> list = null;
+            foreach (var k in Links())
+                if (k.b == b && k.roomB == r) (list ??= new List<GridRect>()).Add(k.zoneB);
+            return list;
+        }
+
+        /// <summary>KI-133: "the treatment bed inside the door from the Gym": furniture of <paramref name="r"/> blocking a door into it from another plot.</summary>
+        string NextDoorBlockerInto(RoomLayout b, Room r)
+        {
+            if (_plotOrigins.Count < 2) return null;
+            foreach (var k in Links())
+            {
+                if (k.b != b || k.roomB != r) continue;
+                foreach (var it in r.Furniture.Items)
+                {
+                    if (it.Definition.onWall || it.Definition.roomRole == RoomRole.DoorMat) continue;
+                    if (it.Rect.Overlaps(k.zoneB)) return $"the {it.Definition.displayName.ToLowerInvariant()} inside the door from the {k.a.Title(k.roomA)}";
+                }
+            }
+            return null;
+        }
 
         int PlotsKey()
         {

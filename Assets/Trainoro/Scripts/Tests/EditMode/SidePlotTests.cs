@@ -145,6 +145,38 @@ namespace Trainoro.Tests
         }
 
         [Test]
+        public void DoorBetweenPlots_TheRoomItOpensInto_KeepsItFree_AndNamesWhatBlocksIt() // KI-133
+        {
+            var f = Hall(PlotSide.South);
+            var sim = Sim(f);
+            f.SetPlotOrigin(PlotSide.West, -16.35f, -6f);
+            f.SetPlotOrigin(PlotSide.South, 0f, -6f);
+            var south = f.PlotOn(PlotSide.South);
+            RoomWithHallDoor(f, south, sim.Ledger);                    // b: south plot x 4…8, y 2…6, hall door
+            var c = WalledRoom(f, south, sim, 0, 2);                    // c: south plot x 0…4, y 2…6, joined to b
+            Assert.IsTrue(f.TryPlaceOpening(south, OpeningKind.Door, 4, 3, true, sim.Ledger, out _, out string why), why);
+            var a = WalledRoom(f, f.Rooms, sim, 12, 0);                // a: west plot x 12…16, y 0…4, no door of its own
+            // The only way into a: an outer door in c's west wall (hall y −4…−3), opening into a's rows 2…3.
+            Assert.IsTrue(f.TryPlaceOpening(south, OpeningKind.StreetDoor, 0, 2, true, sim.Ledger, out var door, out why), why);
+            Assert.IsTrue(f.Rooms.Status(a).Reached, string.Join("; ", f.Rooms.Status(a).Problems));
+
+            // a keeps the 1 m inside that door free like its own doors: the rooms editor shows it.
+            var doorZones = f.Rooms.KeepFreeZones(a).FindAll(z => z.What == "door");
+            Assert.AreEqual(1, doorZones.Count, "the door from the plot next door");
+            Assert.IsFalse(doorZones[0].Blocked);
+
+            // A machine in a, inside that door: red there, a is cut off, and its problem says why.
+            Assert.IsTrue(f.TrySetRoomPlate(a.Id, RoomType.Gym, null, out why), why);
+            Assert.IsTrue(f.Rooms.CoversDoor(a, _data.GymBike, 6, 4, 0), "placing it there is shown as blocking a door");
+            Assert.IsTrue(f.TryPlaceRoomItem(a.Id, _data.GymBike, 6, 4, 0, sim.Ledger, out _, out why), why);
+            Assert.IsTrue(f.Rooms.KeepFreeZones(a).Find(z => z.What == "door").Blocked);
+            var st = f.Rooms.Status(a);
+            Assert.IsFalse(st.Reached);
+            StringAssert.Contains("inside the door from the", string.Join("; ", st.Problems));
+            StringAssert.Contains(_data.GymBike.displayName.ToLowerInvariant(), string.Join("; ", st.Problems));
+        }
+
+        [Test]
         public void DoorBetweenPlots_OffTheMetreGrid_OnlyTheDoorWidthIsKeptFree() // KI-122 follow-up
         {
             var f = Hall(PlotSide.South);
