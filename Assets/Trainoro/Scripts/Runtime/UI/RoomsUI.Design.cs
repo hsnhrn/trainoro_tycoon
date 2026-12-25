@@ -389,24 +389,49 @@ namespace Trainoro
             _hasItemSpot = true;
         }
 
+        /// <summary>
+        /// KI-135: Rotate always turns the item. Being placed or moved: the ghost turns about its centre (red where it
+        /// doesn't fit; Place / Apply only where it does). Standing in the room: it turns in place if it fits there,
+        /// else it is picked up turned, to be moved to a spot with room (nothing changes until it is put down).
+        /// </summary>
         void Rotate()
         {
             if (_selected == null) return;
             if (_pick != null)
             {
+                int old = _rot;
                 _rot = (_rot + 1) % 4;
-                if (_hasItemSpot)
-                {
-                    var fp = _pick.FootprintFor(_rot);
-                    _itemX = Mathf.Clamp(_itemX, 0, Mathf.Max(0, _selected.Furniture.Width - fp.x));
-                    _itemY = Mathf.Clamp(_itemY, 0, Mathf.Max(0, _selected.Furniture.Depth - fp.y));
-                }
+                if (_hasItemSpot) TurnAboutCentre(_pick, old, _rot, ref _itemX, ref _itemY);
                 ClubAudio.Ui(Sfx.UiClick);
                 return;
             }
             if (_selItem == null) return;
-            if (_hall.State.TryMoveRoomItem(_selected.Id, _selItem.Id, _selItem.X, _selItem.Y, (_selItem.Rotation + 1) % 4, out string why)) ClubAudio.Ui(Sfx.UiClick);
-            else Fail(why + " (move it first)");
+            var def = _selItem.Definition;
+            int r0 = _selItem.Rotation, r1 = (r0 + 1) % 4;
+            int x = _selItem.X, y = _selItem.Y;
+            TurnAboutCentre(def, r0, r1, ref x, ref y);
+            var f = _hall.State;
+            if (f.TryMoveRoomItem(_selected.Id, _selItem.Id, x, y, r1, out _)
+                || f.TryMoveRoomItem(_selected.Id, _selItem.Id, _selItem.X, _selItem.Y, r1, out _))
+            {
+                ClubAudio.Ui(Sfx.UiClick);
+                return;
+            }
+            StartMoveItem(); // no room to turn where it stands: carry it turned, put it down where it fits
+            _rot = r1; _itemX = x; _itemY = y;
+            ClubAudio.Ui(Sfx.UiClick);
+            Toast($"No room to turn the {def.displayName.ToLowerInvariant()} here: move it to a free spot, then {(PointerInput.TouchMode ? "Apply" : "click")}");
+        }
+
+        /// <summary>Keeps a turned item's centre where it was, inside the room.</summary>
+        void TurnAboutCentre(EquipmentDefinition def, int from, int to, ref int x, ref int y)
+        {
+            var a = def.FootprintFor(from);
+            var b = def.FootprintFor(to);
+            x += (a.x - b.x) / 2;
+            y += (a.y - b.y) / 2;
+            x = Mathf.Clamp(x, 0, Mathf.Max(0, _selected.Furniture.Width - b.x));
+            y = Mathf.Clamp(y, 0, Mathf.Max(0, _selected.Furniture.Depth - b.y));
         }
 
         void SellItem()
