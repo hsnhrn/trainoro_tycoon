@@ -195,9 +195,17 @@ namespace Trainoro.Tests
 
             // A machine beside the door (from 2.5 m up the wall) leaves the doorway free: still a way in.
             Assert.IsTrue(f.TrySetRoomPlate(c.Id, RoomType.Gym, null, out why), why);
-            Assert.IsTrue(f.TryPlaceRoomItem(c.Id, _data.GymBike, 0, 5, 0, sim.Ledger, out _, out why), why);
+            Assert.IsTrue(f.TryPlaceRoomItem(c.Id, _data.GymBike, 0, 5, 0, sim.Ledger, out var bike, out why), why);
             Assert.IsFalse(f.Rooms.IsBlocked(door), f.Rooms.BlockerOf(door));
             Assert.IsTrue(f.Rooms.Status(a).Reached, string.Join("; ", f.Rooms.Status(a).Problems));
+
+            // KI-133: one reaching 35 cm into the 2 m doorway (from 2.0 m up) still leaves it usable.
+            Assert.IsTrue(f.TryMoveRoomItem(c.Id, bike.Id, 0, 4, 0, out why), why);
+            Assert.IsFalse(f.Rooms.IsBlocked(door), f.Rooms.BlockerOf(door));
+            Assert.IsTrue(f.Rooms.Status(a).Reached, string.Join("; ", f.Rooms.Status(a).Problems));
+            // In the middle of it: blocked.
+            Assert.IsTrue(f.TryMoveRoomItem(c.Id, bike.Id, 0, 2, 0, out why), why);
+            Assert.IsTrue(f.Rooms.IsBlocked(door));
         }
 
         [Test]

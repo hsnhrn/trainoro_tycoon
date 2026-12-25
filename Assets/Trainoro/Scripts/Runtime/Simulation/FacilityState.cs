@@ -1148,8 +1148,11 @@ namespace Trainoro.Simulation
             var g = rb.Rect;
             // The door's own width in b's half-metre cells: plots needn't sit on one metre grid (0.35 m apart), and whole
             // metres here would reach up to a metre past the door's ends (waiting chairs beside it "blocked" it).
+            // KI-133: only the cells wholly inside the doorway (rounded inwards): a bed reaching 15 cm into a 1 m door
+            // leaves it usable; rounded outwards, the patch stuck out past the door and that bed "blocked" it.
             float along0 = (v ? g.y : g.x) + bAlong;
-            int h0 = (int)Math.Floor((s0 + 0.1f - along0) * 2f), h1 = (int)Math.Ceiling((s1 - 0.1f - along0) * 2f);
+            int h0 = (int)Math.Ceiling((s0 - 0.05f - along0) * 2f), h1 = (int)Math.Floor((s1 + 0.05f - along0) * 2f);
+            if (h1 <= h0) { h0 = (int)Math.Floor((s0 + 0.1f - along0) * 2f); h1 = (int)Math.Ceiling((s1 - 0.1f - along0) * 2f); } // a door under ½ m of cells
             var zone = v ? new GridRect((c0 - g.x) * 2, h0, d * 2, h1 - h0)
                          : new GridRect(h0, (c0 - g.y) * 2, h1 - h0, d * 2);
             return new PlotLink { a = a, b = b, door = o, roomA = ra, roomB = rb, zoneB = zone };
