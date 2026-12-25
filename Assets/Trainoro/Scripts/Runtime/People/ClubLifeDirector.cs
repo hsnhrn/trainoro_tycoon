@@ -1400,8 +1400,8 @@ namespace Trainoro
 
         /// <summary>
         /// Maybe sends <paramref name="p"/> (on the way out) to a free place in one of the club's rooms: members to the
-        /// showers, the café or the gym; visitors to the café; the squad to the gym, physio or showers; coaches to the
-        /// office. Purely visual: the money and effects come from the simulation.
+        /// showers, café, gym or physio; visitors to the café or physio; the squad to the gym, physio or showers; coaches to the
+        /// office or physio. Purely visual: the money and effects come from the simulation.
         /// </summary>
         void TryRoomVisit(Person p)
         {

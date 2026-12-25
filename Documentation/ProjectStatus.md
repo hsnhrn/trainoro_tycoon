@@ -8,6 +8,7 @@ _Last updated: 2026-12-25 (KEEP-001 blocked floor shown red in the game; phone c
 - **UI-003 phone check** (user side): see the new skin on the phone; report any text too small, clipped or overflowing.
 
 ## Done
+- 2026-12-25 **KI-134**: anyone can visit the physio: 25 % for members, visitors, coaches and the squad on their way out, tried before the gym (user's choice; in the scene too). Play Mode: works when forced (members and visitors lie on both beds, physio treats them); at the normal chances it is rare (none in 3 min, 24 people).
 - 2026-12-25 **KI-133**: a door from the plot next door is kept free inside the room it opens into (red patch, placement warning, ready-made rooms avoid it) and the room's problem names what blocks it. Such a door's patch only covers grid cells wholly inside the doorway, so the user's treatment bed (15 cm into it) no longer blocks it: their physio room works.
 - 2026-12-25 **KI-132**: ready-made room furniture never stands in front of any door of the room (not only the door the room gets); checked by a new test and by building 13 storage rooms on the user's plots in Play Mode.
 - 2026-12-25 **KEEP-002 every room item usable** (user; KI-131): lockers, showers, shelves, desks, machines, benches, sofas… now need 1 m free where people use them; blocked ones show red with a room note. Ready-made rooms redesigned to follow it: changing room 6 × 4 m (lockers in a row, back-to-back benches), showers against one wall facing into the room, staff room table clear of kitchen and sofa; pictures re-rendered.

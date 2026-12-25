@@ -3807,9 +3807,12 @@ MonoBehaviour:
     memberGym: 0.15
     visitorCafe: 0.3
     squadGym: 0.3
-    squadPhysio: 0.2
+    squadPhysio: 0.25
     squadShower: 0.35
     coachOffice: 0.4
+    memberPhysio: 0.25
+    visitorPhysio: 0.25
+    coachPhysio: 0.25
     memberSnack: 0.25
     visitorSnack: 0.25
     squadSnack: 0.2
