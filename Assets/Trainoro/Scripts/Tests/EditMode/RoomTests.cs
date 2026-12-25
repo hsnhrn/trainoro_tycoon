@@ -1464,6 +1464,15 @@ namespace Trainoro.Tests
         }
 
         [Test]
+        public void ReadyMadeRooms_ExceptTheTournamentHall_FitA5mDeepSidePlot()
+        {
+            // The home hall's south plot is 5 m deep (sites: 6 m): every everyday room must fit one way round.
+            foreach (var t in Settings.Templates)
+                if (t.purpose != RoomType.TournamentHall && t.purpose != RoomType.Room) // empty rooms come in sizes on purpose
+                    Assert.LessOrEqual(System.Math.Min(t.width, t.depth), 5, $"{t.id} is {t.width} × {t.depth} m");
+        }
+
+        [Test]
         public void ReadyMadeRooms_EachBuildsInOneGo_AndWorksAfterConstruction()
         {
             var notGreen = new List<string>(); // KEEP-001: every ready-made room is all green, every planned item placed

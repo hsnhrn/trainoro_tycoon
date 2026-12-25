@@ -45,23 +45,32 @@ namespace Trainoro.Simulation
             } },
             new RoomTemplate { id = "gym", displayName = "Gym", purpose = RoomType.Gym, width = 6, depth = 5, floor = 2, items = new List<TemplateItem>
                 { I("room.treadmill"), I("room.bike"), I("room.rower"), I("room.weightbench"), I("room.dumbbells"), I("room.gymmat"), I("room.water") } },
-            new RoomTemplate { id = "cafe", displayName = "Café", purpose = RoomType.Cafe, width = 7, depth = 6, floor = 1, items = new List<TemplateItem>
-                // KEEP-001: 14 × 12 cells, every keep-free rule met: the counter's back bar against the north wall in the
-                // west corner, its way in open at the east end; three tables with 1 m free on every side (the strips
-                // between them are shared); the TV on the north wall, the water cooler in the south-east corner.
-                { At("room.cafecounter", 0, 8, 2), At("room.cafetable", 2, 2, 0), At("room.cafetable", 7, 2, 0),
-                  At("room.cafetable", 8, 7, 0), At("room.tv", 9, 11, 2), At("room.water", 13, 0, 0) } },
-            new RoomTemplate { id = "changing", displayName = "Changing room", purpose = RoomType.Changing, width = 5, depth = 4, floor = 1, items = new List<TemplateItem>
-                { I("room.locker", 4), I("room.bench", 2), I("room.coatrail") } },
+            new RoomTemplate { id = "cafe", displayName = "Café", purpose = RoomType.Cafe, width = 8, depth = 5, floor = 1, items = new List<TemplateItem>
+                // KEEP-001: 16 × 10 cells, 5 m deep so it fits every side plot (the home hall's south plot is 5 m). Every
+                // keep-free rule met: two tables in a row with 1 m free on every side (the strip between them shared),
+                // the counter's back bar against the east wall with its way in open at the south end, the TV on the north
+                // wall, the water cooler in the north-west corner, facing into the room.
+                { At("room.cafetable", 2, 2, 0), At("room.cafetable", 7, 2, 0), At("room.cafecounter", 12, 6, 3),
+                  At("room.tv", 6, 9, 2), At("room.water", 0, 9, 2) } },
+            new RoomTemplate { id = "changing", displayName = "Changing room", purpose = RoomType.Changing, width = 6, depth = 4, floor = 1, items = new List<TemplateItem>
+                // KEEP-002: 12 × 8 cells: the four lockers in one row against the south wall (the one wall a ready-made
+                // room never gets its door on), opening into the room with 1 m free in front; two benches back to back in
+                // the middle, sat on from their outer long sides; the coat rail on the north wall; the other walls keep a
+                // free stretch for the door.
+                { At("room.locker", 0, 0, 0), At("room.locker", 3, 0, 0), At("room.locker", 6, 0, 0), At("room.locker", 9, 0, 0),
+                  At("room.bench", 4, 4, 0), At("room.bench", 4, 5, 2), At("room.coatrail", 0, 7, 2) } },
             new RoomTemplate { id = "showers", displayName = "Shower room", purpose = RoomType.Showers, width = 4, depth = 3, floor = 1, items = new List<TemplateItem>
-                { I("room.shower", 3) } },
+                // KEEP-002: 8 × 6 cells: three stalls side by side against the south wall (never the door's wall), their
+                // entrances facing into the room with 1 m free in front.
+                { At("room.shower", 1, 0, 0), At("room.shower", 3, 0, 0), At("room.shower", 5, 0, 0) } },
             new RoomTemplate { id = "physio", displayName = "Physio room", purpose = RoomType.Physio, width = 4, depth = 4, floor = 3, items = new List<TemplateItem>
                 { I("room.physiobed", 2) } },
             new RoomTemplate { id = "office", displayName = "Office", purpose = RoomType.Office, width = 4, depth = 3, floor = 4, items = new List<TemplateItem>
                 { I("room.officedesk"), I("room.computer"), I("room.filing") } },
             new RoomTemplate { id = "staffroom", displayName = "Staff room", purpose = RoomType.StaffRoom, width = 5, depth = 4, floor = 4, items = new List<TemplateItem>
-                // STAFF-004: 10 × 8 cells: the kitchen's back to the north wall, the table in front of it, the sofa's back to the south wall.
-                { At("room.kitchenette", 0, 5, 2), At("room.stafftable", 2, 2, 0), At("room.sofa", 6, 0, 0) } }, // STAFF-003 / STAFF-004
+                // STAFF-004 / KEEP-002: 10 × 8 cells: the kitchen's back to the north wall, the sofa's back to the south wall
+                // below it, the table east of both with 1 m free on every side (its chairs clear of the kitchen and sofa).
+                { At("room.kitchenette", 0, 5, 2), At("room.stafftable", 5, 2, 0), At("room.sofa", 1, 0, 0) } }, // STAFF-003 / STAFF-004
             new RoomTemplate { id = "storage", displayName = "Storage", purpose = RoomType.Storage, width = 3, depth = 3, floor = 0, items = new List<TemplateItem>
                 { I("room.shelf", 2) } },
             new RoomTemplate { id = "empty.4x4", displayName = "Empty room 4 × 4 m", width = 4, depth = 4 },

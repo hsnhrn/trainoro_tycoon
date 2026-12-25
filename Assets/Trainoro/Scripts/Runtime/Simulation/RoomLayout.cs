@@ -1475,6 +1475,7 @@ namespace Trainoro.Simulation
                         s.Notes.Add($"{lost} café seat{(lost == 1 ? " is" : "s are")} unusable: leave 1 m of free floor beside each side of a table (walls and furniture block it)");
                 }
                 ItemNotes(r, s.Notes); // ROOM-007
+                UseNotes(r, s.Notes); // KEEP-002
                 _status[r.Id] = s;
             }
         }
@@ -1667,6 +1668,26 @@ namespace Trainoro.Simulation
                 {
                     for (int side = 0; side < 4; side++) list.Add(Zone(room, items, SideStrip(r, side, SeatDepth), id, "café seat"));
                 }
+                else if (role == RoomRole.StaffTable)
+                {
+                    for (int side = 0; side < 4; side++) list.Add(Zone(room, items, SideStrip(r, side, SeatDepth), id, "table seat"));
+                }
+                else if (!d.onWall && UseFront(role, room))
+                {
+                    list.Add(Zone(room, items, SideStrip(r, (rot + 2) % 4, UseDepth), id, UseName(role)));
+                }
+                else if (!d.onWall && UseAnySide(role, room))
+                {
+                    var sides = new List<KeepFreeZone>();
+                    for (int k = 0; k < 4; k++)
+                    {
+                        if (role == RoomRole.Bench && k % 2 == 1) continue; // a bench is sat on from its long sides
+                        sides.Add(Zone(room, items, SideStrip(r, (rot + 2 + k) % 4, UseDepth), id, UseName(role)));
+                    }
+                    bool any = false;
+                    foreach (var z in sides) if (!z.Blocked) { list.Add(z); any = true; }
+                    if (!any) list.AddRange(sides);
+                }
                 else if (SatAtFromFrontOrSide(role, room))
                 {
                     var sides = new[] { Zone(room, items, SideStrip(r, (rot + 2) % 4, 1), id, "staff seat"),
@@ -1680,6 +1701,21 @@ namespace Trainoro.Simulation
             return list;
         }
 
+        /// <summary>KEEP-002: a note per kind of item that can't be used (its front, or every side, blocked).</summary>
+        void UseNotes(Room r, List<string> notes)
+        {
+            List<string> seen = null;
+            foreach (var z in KeepFreeZones(r))
+            {
+                if (!z.Blocked || !z.What.EndsWith(" front") && z.What != "table seat") continue;
+                if (seen == null) seen = new List<string>();
+                if (seen.Contains(z.What)) continue;
+                seen.Add(z.What);
+                notes.Add(z.What == "table seat" ? "A staff table seat can't be used: keep 1 m of floor free beside each side"
+                    : $"A {z.What.Substring(0, z.What.Length - 6)} can't be used: keep 1 m of floor free {(z.What.StartsWith("gym") || z.What.StartsWith("bench") ? "beside it" : "in front of it")}");
+            }
+        }
+
         /// <summary>KEEP-001: how many keep-free patches are blocked (with <paramref name="def"/> placed too, if given).</summary>
         public int BlockedZoneCount(Room room, EquipmentDefinition def = null, int x = 0, int y = 0, int rotation = 0)
         {
@@ -1687,6 +1723,31 @@ namespace Trainoro.Simulation
             foreach (var z in KeepFreeZones(room, def, x, y, rotation)) if (z.Blocked) n++;
             return n;
         }
+
+        /// <summary>KEEP-002: the floor people stand on to use an item: 1 m (2 cells).</summary>
+        public const int UseDepth = 2;
+
+        /// <summary>KEEP-002: items used from their front (a locker door, a shower's entrance, a desk's chair side, a machine's buttons).</summary>
+        static bool UseFront(RoomRole role, Room room)
+        {
+            if (!room.HasPurpose) return false;
+            switch (role)
+            {
+                case RoomRole.Locker: case RoomRole.Shower: case RoomRole.CoatRail: case RoomRole.StorageShelf:
+                case RoomRole.VendingMachine: case RoomRole.WaterCooler: case RoomRole.ProShop: case RoomRole.TrophyCabinet:
+                case RoomRole.LoungeSeat: case RoomRole.WaitingChairs: case RoomRole.SpectatorStand: case RoomRole.TeamBench:
+                    return RoomSettings.ItemWorksIn(role, room.Purpose) || room.Purpose == RoomType.TournamentHall;
+                case RoomRole.OfficeDesk: case RoomRole.Computer: case RoomRole.WorkDesk:
+                    return room.Purpose == RoomType.Office;
+                default: return false;
+            }
+        }
+
+        /// <summary>KEEP-002: items walked up to from any free side (gym machines, a bench's long sides, a treatment bed's patient).</summary>
+        static bool UseAnySide(RoomRole role, Room room) =>
+            room.HasPurpose && (role == RoomRole.GymMachine || role == RoomRole.Bench) && RoomSettings.ItemWorksIn(role, room.Purpose);
+
+        static string UseName(RoomRole role) => RoleName(role).ToLowerInvariant() + " front";
 
         /// <summary>The strip <paramref name="depth"/> cells deep along one edge of <paramref name="r"/>: 0 south, 1 west, 2 north, 3 east.</summary>
         static GridRect SideStrip(GridRect r, int side, int depth) =>

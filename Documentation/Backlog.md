@@ -56,6 +56,7 @@ _Last updated: 2026-11-27 · P0 = MVP-critical · P1 = MVP-nice / vertical slice
 | ART-025 | Claude: café counter back bar + aisle (2,968 tris), staff kitchen (1,100), staff table + 4 chairs (1,452); clip TT_Staff_TidyKitchen | M7 | P2 | done 2026-12-24 (integrated, icons + room pictures rendered) |
 | STAFF-005 | KI-124 note for an unreachable seat; café worker counter wipe clip TT_Staff_TidyCounter (KI-125) | M7 | P3 | done 2026-12-24 |
 | KEEP-001 | Keep-free floor shown in play: red blocked patches + frames on the furniture in the way, green free floor in the rooms editor (DR-077) | M7 | P1 | done 2026-12-25 |
+| KEEP-002 | Use sides for every room item (1 m free where people use it) + ready-made rooms redesigned to follow them (KI-131) | M7 | P1 | done 2026-12-25 |
 | PERF-001 | Phone draw calls / memory back toward budget (KI-127): profile the dev build, merge room furniture per room, cull hidden rooms, check runtime textures | M7 | P1 | open |
 | PLAYER-002 | Player ageing and morale (contract renewals done in ECO-001) | post-M4 | P2 | done 2026-12-24 (DR-073) |
 | ART-003 | Worn equipment looks worn (condition < 60 %) | M6 | P3 | done 2026-12-02 (`WearLook`; placeholder fade, scuff texture later) |
