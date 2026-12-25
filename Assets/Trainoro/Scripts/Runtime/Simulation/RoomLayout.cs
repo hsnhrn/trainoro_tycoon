@@ -1607,7 +1607,7 @@ namespace Trainoro.Simulation
                     new GridRect(t.x - d, t.y, d, t.h), new GridRect(t.XMax, t.y, d, t.h),
                     new GridRect(t.x, t.y - d, t.w, d), new GridRect(t.x, t.YMax, t.w, d),
                 })
-                    if (!grid.SpaceFree(side, item.Id)) lost++;
+                    if (Zone(room, side, item.Id, null).Blocked) lost++; // KI-129: wall items (a TV, a board) hang above the floor: no block
             }
             return lost;
         }
@@ -1630,55 +1630,62 @@ namespace Trainoro.Simulation
         /// each side of a café table (KI-081) and the front / sides of a staff seat (KI-124). Free patches come back too, so
         /// the view can show what is fine; a patch whose rule is met another way (the other end of an open aisle) is left out.
         /// </summary>
-        public List<KeepFreeZone> KeepFreeZones(Room room)
+        public List<KeepFreeZone> KeepFreeZones(Room room) => KeepFreeZones(room, null, 0, 0, 0);
+
+        /// <summary>KEEP-001: the patches as if <paramref name="def"/> also stood at (x, y) turned <paramref name="rotation"/> (ready-made rooms try spots).</summary>
+        public List<KeepFreeZone> KeepFreeZones(Room room, EquipmentDefinition def, int x, int y, int rotation)
         {
             var list = new List<KeepFreeZone>();
             if (room == null) return list;
-            foreach (var z in ClearZones(room)) list.Add(Zone(room, z, 0, "door"));
+            var items = new List<(int id, EquipmentDefinition def, GridRect rect, int rot)>();
+            foreach (var it in room.Furniture.Items) items.Add((it.Id, it.Definition, it.Rect, it.Rotation));
+            if (def != null) items.Add((-1, def, def.RectAt(x, y, rotation), rotation));
+            foreach (var z in ClearZones(room)) list.Add(Zone(room, items, z, 0, "door"));
             if (!room.HasPurpose) return list;
-            foreach (var i in room.Furniture.Items)
+            foreach (var (id, d, r, rotation0) in items)
             {
-                var def = i.Definition;
-                var role = def.roomRole;
-                int rot = ((i.Rotation % 4) + 4) % 4;
-                var r = i.Rect;
-                if (role == RoomRole.CafeCounter && room.Purpose == RoomType.Cafe && HasAisle(def))
+                var role = d.roomRole;
+                int rot = ((rotation0 % 4) + 4) % 4;
+                if (role == RoomRole.CafeCounter && room.Purpose == RoomType.Cafe && HasAisle(d))
                 {
                     bool vertical = rot == 1 || rot == 3;
-                    var a = Zone(room, vertical ? new GridRect(r.x, r.y - 2, r.w, 2) : new GridRect(r.x - 2, r.y, 2, r.h), i.Id, "café counter way in");
-                    var b = Zone(room, vertical ? new GridRect(r.x, r.YMax, r.w, 2) : new GridRect(r.XMax, r.y, 2, r.h), i.Id, "café counter way in");
+                    var a = Zone(room, items, vertical ? new GridRect(r.x, r.y - 2, r.w, 2) : new GridRect(r.x - 2, r.y, 2, r.h), id, "café counter way in");
+                    var b = Zone(room, items, vertical ? new GridRect(r.x, r.YMax, r.w, 2) : new GridRect(r.XMax, r.y, 2, r.h), id, "café counter way in");
                     if (!a.Blocked) list.Add(a);
                     if (!b.Blocked) list.Add(b);
                     if (a.Blocked && b.Blocked) { list.Add(a); list.Add(b); }
                 }
                 else if (NeedsStaffSpace(role) && RoomSettings.ItemWorksIn(role, room.Purpose))
                 {
-                    var back = Zone(room, SideStrip(r, rot, 1), i.Id, "staff place");
-                    var front = Zone(room, SideStrip(r, (rot + 2) % 4, 1), i.Id, "staff place");
+                    var back = Zone(room, items, SideStrip(r, rot, 1), id, "staff place");
+                    var front = Zone(room, items, SideStrip(r, (rot + 2) % 4, 1), id, "staff place");
                     if (!back.Blocked) list.Add(back);
                     else if (!front.Blocked) list.Add(front);
                     else { list.Add(back); list.Add(front); }
                 }
                 else if (role == RoomRole.CafeTable && room.Purpose == RoomType.Cafe)
                 {
-                    for (int side = 0; side < 4; side++)
-                    {
-                        var z = Zone(room, SideStrip(r, side, SeatDepth), i.Id, "café seat");
-                        z.Blocked |= !room.Furniture.SpaceFree(z.Cells, i.Id); // as the note counts them
-                        list.Add(z);
-                    }
+                    for (int side = 0; side < 4; side++) list.Add(Zone(room, items, SideStrip(r, side, SeatDepth), id, "café seat"));
                 }
                 else if (SatAtFromFrontOrSide(role, room))
                 {
-                    var sides = new[] { Zone(room, SideStrip(r, (rot + 2) % 4, 1), i.Id, "staff seat"),
-                                        Zone(room, SideStrip(r, (rot + 1) % 4, 1), i.Id, "staff seat"),
-                                        Zone(room, SideStrip(r, (rot + 3) % 4, 1), i.Id, "staff seat") };
+                    var sides = new[] { Zone(room, items, SideStrip(r, (rot + 2) % 4, 1), id, "staff seat"),
+                                        Zone(room, items, SideStrip(r, (rot + 1) % 4, 1), id, "staff seat"),
+                                        Zone(room, items, SideStrip(r, (rot + 3) % 4, 1), id, "staff seat") };
                     bool any = false;
                     foreach (var z in sides) if (!z.Blocked) { list.Add(z); any = true; }
                     if (!any) list.AddRange(sides);
                 }
             }
             return list;
+        }
+
+        /// <summary>KEEP-001: how many keep-free patches are blocked (with <paramref name="def"/> placed too, if given).</summary>
+        public int BlockedZoneCount(Room room, EquipmentDefinition def = null, int x = 0, int y = 0, int rotation = 0)
+        {
+            int n = 0;
+            foreach (var z in KeepFreeZones(room, def, x, y, rotation)) if (z.Blocked) n++;
+            return n;
         }
 
         /// <summary>The strip <paramref name="depth"/> cells deep along one edge of <paramref name="r"/>: 0 south, 1 west, 2 north, 3 east.</summary>
@@ -1689,15 +1696,23 @@ namespace Trainoro.Simulation
         /// <summary>KEEP-001: one patch: blocked by a cell outside the room or by standing furniture (other than <paramref name="selfId"/>).</summary>
         static KeepFreeZone Zone(Room room, GridRect strip, int selfId, string what)
         {
+            var items = new List<(int, EquipmentDefinition, GridRect, int)>();
+            foreach (var it in room.Furniture.Items) items.Add((it.Id, it.Definition, it.Rect, it.Rotation));
+            return Zone(room, items, strip, selfId, what);
+        }
+
+        /// <summary>KEEP-001: one patch: blocked by a cell outside the room or by standing furniture (other than <paramref name="selfId"/>).</summary>
+        static KeepFreeZone Zone(Room room, List<(int id, EquipmentDefinition def, GridRect rect, int rot)> items, GridRect strip, int selfId, string what)
+        {
             var z = new KeepFreeZone { Cells = strip, What = what };
             var g = room.Rect;
             for (int y = strip.y; y < strip.YMax && !z.Blocked; y++)
                 for (int x = strip.x; x < strip.XMax; x++)
                     if (!room.Contains(g.x + FloorHalf(x), g.y + FloorHalf(y))) { z.Blocked = true; break; }
-            foreach (var it in room.Furniture.Items)
+            foreach (var (id, def, rect, _) in items)
             {
-                if (it.Id == selfId || it.Definition.onWall || it.Definition.roomRole == RoomRole.DoorMat) continue;
-                if (it.Rect.Overlaps(strip)) { z.Blocked = true; z.Blockers.Add(it.Id); }
+                if (id == selfId || def.onWall || def.roomRole == RoomRole.DoorMat) continue;
+                if (rect.Overlaps(strip)) { z.Blocked = true; if (id > 0) z.Blockers.Add(id); }
             }
             return z;
         }

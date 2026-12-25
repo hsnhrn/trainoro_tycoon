@@ -45,9 +45,12 @@ namespace Trainoro.Simulation
             } },
             new RoomTemplate { id = "gym", displayName = "Gym", purpose = RoomType.Gym, width = 6, depth = 5, floor = 2, items = new List<TemplateItem>
                 { I("room.treadmill"), I("room.bike"), I("room.rower"), I("room.weightbench"), I("room.dumbbells"), I("room.gymmat"), I("room.water") } },
-            new RoomTemplate { id = "cafe", displayName = "Café", purpose = RoomType.Cafe, width = 6, depth = 5, floor = 1, items = new List<TemplateItem>
-                // STAFF-004: the counter's back bar against the north wall (12 × 10 cells).
-                { At("room.cafecounter", 4, 6, 2), I("room.cafetable", 3), I("room.tv"), I("room.water") } },
+            new RoomTemplate { id = "cafe", displayName = "Café", purpose = RoomType.Cafe, width = 7, depth = 6, floor = 1, items = new List<TemplateItem>
+                // KEEP-001: 14 × 12 cells, every keep-free rule met: the counter's back bar against the north wall in the
+                // west corner, its way in open at the east end; three tables with 1 m free on every side (the strips
+                // between them are shared); the TV on the north wall, the water cooler in the south-east corner.
+                { At("room.cafecounter", 0, 8, 2), At("room.cafetable", 2, 2, 0), At("room.cafetable", 7, 2, 0),
+                  At("room.cafetable", 8, 7, 0), At("room.tv", 9, 11, 2), At("room.water", 13, 0, 0) } },
             new RoomTemplate { id = "changing", displayName = "Changing room", purpose = RoomType.Changing, width = 5, depth = 4, floor = 1, items = new List<TemplateItem>
                 { I("room.locker", 4), I("room.bench", 2), I("room.coatrail") } },
             new RoomTemplate { id = "showers", displayName = "Shower room", purpose = RoomType.Showers, width = 4, depth = 3, floor = 1, items = new List<TemplateItem>
@@ -365,24 +368,32 @@ namespace Trainoro.Simulation
             x = y = rot = 0;
             int W = room.Furniture.Width, D = room.Furniture.Depth;
             bool hint = Hint(it, def, t, rotation, out int hx, out int hy, out int hr) && useHint;
+            // KEEP-001: a ready-made room follows every keep-free rule (all green): a spot that blocks a door's floor, a seat
+            // side, a staff place or the counter's way in is only taken when no clean spot is left.
+            int red = zone.BlockedZoneCount(room);
+            bool Clean(int xx, int yy, int r) => zone.BlockedZoneCount(room, def, xx, yy, r) <= red;
             bool Free(int xx, int yy, int r) => !Overlap(def.RectAt(xx, yy, r), clear) && zone.WhyNot(room, def, xx, yy, r) == null
                                                  && (def.onWall || Walkable(room, clear, def.RectAt(xx, yy, r)));
-            if (hint && Free(hx, hy, hr)) { x = hx; y = hy; rot = hr; return true; }
-            int best = int.MaxValue;
-            for (int r = 0; r < 4; r++)
+            if (hint && Free(hx, hy, hr) && Clean(hx, hy, hr)) { x = hx; y = hy; rot = hr; return true; }
+            foreach (bool strict in new[] { true, false })
             {
-                var fp = def.FootprintFor(r);
-                for (int yy = 0; yy + fp.y <= D; yy++)
-                    for (int xx = 0; xx + fp.x <= W; xx++)
-                    {
-                        // KI-105: near its planned spot and facing the planned way (turning it costs as much as 3 m).
-                        int score = hint ? Math.Abs(xx - hx) + Math.Abs(yy - hy) + (r != hr ? 6 : 0)
-                                         : Math.Min(Math.Min(xx, W - xx - fp.x), Math.Min(yy, D - yy - fp.y)) * 100 + yy + xx; // against a wall first
-                        if (score >= best || !Free(xx, yy, r)) continue;
-                        best = score; x = xx; y = yy; rot = r;
-                    }
+                int best = int.MaxValue;
+                for (int r = 0; r < 4; r++)
+                {
+                    var fp = def.FootprintFor(r);
+                    for (int yy = 0; yy + fp.y <= D; yy++)
+                        for (int xx = 0; xx + fp.x <= W; xx++)
+                        {
+                            // KI-105: near its planned spot and facing the planned way (turning it costs as much as 3 m).
+                            int score = hint ? Math.Abs(xx - hx) + Math.Abs(yy - hy) + (r != hr ? 6 : 0)
+                                             : Math.Min(Math.Min(xx, W - xx - fp.x), Math.Min(yy, D - yy - fp.y)) * 100 + yy + xx; // against a wall first
+                            if (score >= best || !Free(xx, yy, r) || strict && !Clean(xx, yy, r)) continue;
+                            best = score; x = xx; y = yy; rot = r;
+                        }
+                }
+                if (best != int.MaxValue) return true;
             }
-            return best != int.MaxValue;
+            return false;
         }
     }
 }

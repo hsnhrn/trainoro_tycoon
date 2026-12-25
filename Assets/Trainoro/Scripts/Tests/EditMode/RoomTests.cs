@@ -1466,6 +1466,7 @@ namespace Trainoro.Tests
         [Test]
         public void ReadyMadeRooms_EachBuildsInOneGo_AndWorksAfterConstruction()
         {
+            var notGreen = new List<string>(); // KEEP-001: every ready-made room is all green, every planned item placed
             foreach (var t in Settings.Templates)
                 foreach (int rot in new[] { 0, 1 })
                 {
@@ -1482,13 +1483,21 @@ namespace Trainoro.Tests
                     var s = f.Rooms.Status(room);
                     if (t.purpose == RoomType.Room) Assert.IsTrue(s.Reached, $"{t.id} r{rot}: reached");
                     else Assert.IsTrue(s.Works, $"{t.id} r{rot}: {string.Join("; ", s.Problems)}");
+                    // KEEP-001: a ready-made room follows every keep-free rule: nothing red, every planned item placed.
+                    var red = f.Rooms.KeepFreeZones(room).Where(z => z.Blocked).ToList();
+                    int planned = t.items.Where(i => f.RoomRules.FindItem(i.id) != null).Sum(i => System.Math.Max(1, i.count));
+                    if (red.Count > 0 || planned != room.Furniture.Items.Count)
+                        notGreen.Add($"{t.id} r{rot}: {room.Furniture.Items.Count}/{planned} items, red " + string.Join(", ", red.Select(z => $"{z.What} {z.Cells.x},{z.Cells.y} {z.Cells.w}x{z.Cells.h}"))
+                            + " | items " + string.Join(", ", room.Furniture.Items.Select(i => $"{i.Definition.id} {i.X},{i.Y} r{i.Rotation}")));
                     if (t.purpose == RoomType.TournamentHall)
                     {
                         Assert.AreEqual(30, f.VenueSeats, "two stands");
                         Assert.GreaterOrEqual(f.VenueHomeBonus, Settings.venueHomeBonus);
                     }
                 }
+            Assert.IsEmpty(notGreen, string.Join("\n", notGreen));
         }
+
 
         /// <summary>
         /// KI-105: a ready-made room comes out as in its shop picture (every planned item on its planned spot, facing the
@@ -2115,6 +2124,29 @@ namespace Trainoro.Tests
             Assert.AreEqual(3, seat.Count, "front + both sides, all shown when none is free");
             Assert.IsTrue(seat.All(z => z.Blocked));
             Assert.AreEqual(2, seat.SelectMany(z => z.Blockers).Distinct().Count(), "the two plants");
+        }
+
+        [Test]
+        public void CafeSeat_UnderAWallTv_IsStillUsable() // KI-129
+        {
+            var f = HallWithFloor();
+            var sim = Sim(f);
+            var room = ReachableHallRoom(f, sim);
+            Assert.IsTrue(f.TrySetRoomPlate(room.Id, RoomType.Cafe, null, out string why), why);
+            int w = room.Furniture.Width, d = room.Furniture.Depth;
+            // A TV on the north wall, then a café table 1 m in front of it: the TV hangs over the table's north seat side.
+            PlacedItem tv = null, table = null;
+            for (int x = 0; x + 3 <= w && table == null; x++)
+            {
+                if (!f.TryPlaceRoomItem(room.Id, _data.Tv, x, d - 1, 2, sim.Ledger, out tv, out _)) continue;
+                f.TryPlaceRoomItem(room.Id, _data.CafeTable, x, d - 5, 0, sim.Ledger, out table, out _);
+            }
+            Assert.IsNotNull(table, "a TV on the north wall with a café table 1 m in front of it");
+            var north = new GridRect(table.Rect.x, table.Rect.YMax, table.Rect.w, 2);
+            Assert.IsTrue(tv.Rect.Overlaps(north), "the TV hangs over the seat side");
+            Assert.AreEqual(f.HallRooms.KeepFreeZones(room).Count(z => z.What == "café seat" && z.Blocked), RoomLayout.BlockedCafeSeats(room),
+                "the note counts the same sides the floor shows red");
+            Assert.IsFalse(f.HallRooms.KeepFreeZones(room).Any(z => z.What == "café seat" && z.Cells.Equals(north) && z.Blocked));
         }
 
         [Test]
