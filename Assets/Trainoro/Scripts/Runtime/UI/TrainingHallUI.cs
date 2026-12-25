@@ -73,6 +73,11 @@ namespace Trainoro
         Button _upgradeBtn;
         Image[] _speedImages;
         float _toastUntil;
+        // ECO-005: a bank message stays its full time; other messages meanwhile go on a line below it.
+        string _bankToast;
+        float _bankToastUntil;
+        readonly System.Collections.Generic.List<string> _soldClubs = new System.Collections.Generic.List<string>();
+        int _soldFrame = -1;
         Image _toastBg; // UI-003: the toast frame behind the message
         GameObject _settings;
         Image[] _soundImages, _musicImages;
@@ -259,15 +264,22 @@ namespace Trainoro
         {
             string which = _sim.Facilities.Count > 1 ? "a club of yours" : "your club";
             string inDays = days == 1 ? "tomorrow" : $"in {days} days";
+            _bankToast = null; // a newer bank message replaces the old one
             switch (news)
             {
                 case BankNews.LowMoney: Toast(days < 1 ? "Money is running out today. Let staff go or sell something." : $"Low money: it lasts about {days} more day{(days == 1 ? "" : "s")}. Let staff go or sell something."); break;
-                case BankNews.InDebt: Toast($"You are in debt. The bank sells {which} {inDays} unless the debt shrinks. Let staff go, or sell items or a club."); break;
+                case BankNews.InDebt: Toast($"In debt: the bank sells {which} {inDays} unless the debt shrinks."); break;
                 case BankNews.DaysLeft: Toast($"Still in debt: the bank sells {which} {inDays}."); break;
-                case BankNews.Sold: Toast($"The bank sold {club} to pay your debt."); break;
+                case BankNews.Sold:
+                    if (_soldFrame != Time.frameCount) _soldClubs.Clear(); // several sold at once: one message
+                    _soldFrame = Time.frameCount;
+                    _soldClubs.Add(club);
+                    Toast($"The bank sold {JoinNames(_soldClubs)} to pay your debt.");
+                    break;
                 case BankNews.OutOfDebt: Toast("You are out of debt."); break;
             }
-            _toastUntil = Time.unscaledTime + 7f; // longer than usual: important
+            _bankToast = _toast != null ? _toast.text : null;
+            _toastUntil = _bankToastUntil = Time.unscaledTime + 7f; // longer than usual: important
             ClubAudio.Ui(news == BankNews.OutOfDebt ? Sfx.UiGoal : Sfx.UiError);
         }
 
@@ -354,6 +366,19 @@ namespace Trainoro
 
         void OnMoneyChanged(int balance, int delta, string reason) => MarkStale();
 
+        /// <summary>"A", "A and B", "A, B and C".</summary>
+        public static string JoinNames(System.Collections.Generic.IReadOnlyList<string> names)
+        {
+            string s = "";
+            for (int i = 0; i < names.Count; i++) s += (i == 0 ? "" : i == names.Count - 1 ? " and " : ", ") + names[i];
+            return s;
+        }
+
+        /// <summary>A daily cost, short enough for three on one row of the hall panel: $0, -$1,043, -$12.3k.</summary>
+        public static string CostText(int cost) => cost == 0 ? "$0"
+            : Math.Abs(cost) < 10000 ? $"{(cost > 0 ? "-" : "+")}${Math.Abs(cost):N0}"
+            : (cost > 0 ? "-" : "+") + "$" + (Math.Abs(cost) / 1000f).ToString("0.0", System.Globalization.CultureInfo.InvariantCulture) + "k";
+
         /// <summary>KI-085: the top bar's balance: exact up to $9,999,999, then "$12.35M" / "$123.4M" / "$1.2B" so it stays on one line.</summary>
         public static string MoneyText(long money)
         {
@@ -374,6 +399,8 @@ namespace Trainoro
         public void Toast(string message)
         {
             if (_toast == null) return;
+            bool bank = _bankToast != null && Time.unscaledTime < _bankToastUntil;
+            if (bank) message = $"{_bankToast}\n{message}";
             _toast.text = message;
             _toast.enabled = true;
             // UI-003: the frame fits the message (1–2 lines, at most 1400 wide).
@@ -381,7 +408,7 @@ namespace Trainoro
             float h = _toast.GetPreferredValues(message, w - 48f, 0f).y + 22f;
             _toastBg.rectTransform.sizeDelta = new Vector2(w, Mathf.Max(60f, h));
             _toastBg.enabled = true;
-            _toastUntil = Time.unscaledTime + 3.5f;
+            _toastUntil = Mathf.Max(Time.unscaledTime + 3.5f, bank ? _bankToastUntil : 0f);
         }
 
         void OnLevelCompleted(int level)
@@ -448,7 +475,7 @@ namespace Trainoro
                 $"{F.Members} · {F.OptimalMembers}{waiting}\n" +
                 $"{F.LastDayVisitors} · <color=#{Hex(Positive)}>+{F.LastDayJoined}</color> / <color=#{Hex(F.LastDayLeft > 0 ? Negative : Muted)}>-{F.LastDayLeft}</color>\n" +
                 $"${run.Income:N0}\n" +
-                $"-${run.Upkeep:N0} · -${run.Wages:N0} · -${run.Other:N0}\n" +
+                $"{CostText(run.Upkeep)} · {CostText(run.Wages)} · {CostText(run.Other)}\n" +
                 $"<color=#{Hex(net >= 0 ? Positive : Negative)}>{(net >= 0 ? "+" : "-")}${Mathf.Abs(net):N0}</color>";
 
             RefreshHappiness();

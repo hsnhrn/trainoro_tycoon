@@ -3,6 +3,8 @@ _Last updated: 2026-12-25_
 
 | ID | Issue | Severity | Status | Notes |
 |---|---|---|---|---|
+| KI-149 | Hall panel: large daily costs wrapped to a second row and a zero cost showed "-$0"; the first debt message was too long and covered the panel | Low | fixed 2026-12-26 (from $10,000 shown as "-$12.0k"; EditMode 619/619, Play Mode) |
+| KI-148 | "The bank sold …" was never seen: the match result of the same day replaced it, and of several sold clubs only the last would be named | Medium | fixed 2026-12-26 (bank messages stay 7 s, others go on a line below; all sold clubs in one message; EditMode 619/619, Play Mode) |
 | KI-147 | The money shown per day was wrong: the top bar left out head office, sponsors and training programs; the hall panel took every club's wages off one hall; "Earns" on the map left out wages and head office | Medium | fixed 2026-12-26 (EditMode 611/611; screens not looked at yet) | One calculation for all three: `ClubSimulation.RunningDayOf` / `RunningNet`, tested against the books. Prizes, league fees, supplies and purchases are not in it |
 | KI-146 | A club in debt couldn't recover: letting coaches or staff go and buying balls / nets were refused without cash, so the hall emptied (an ECO-002 trial run ended at -$1.9M) | High | fixed 2026-12-26 (EditMode 611/611) | Severance and supplies may now go into debt. Low-money warning and bankruptcy: ECO-004 |
 | KI-145 | With every VIP place taken, a slightly unhappy Crown Bay never lost a VIP member (the count started again each day) | Low | fixed 2026-12-25 (EditMode 609/609) | Found by the ECO-002 numbers; the daily count is now kept |

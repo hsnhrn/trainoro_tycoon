@@ -14,6 +14,7 @@ _Last updated: 2026-12-26_
 ## Test log
 | Date | Scope | Type | Result | Evidence / notes |
 |---|---|---|---|---|
+| 2026-12-26 | ECO-005 economy screens (KI-148, KI-149) | EditMode **619/619** in the editor (9 explicit reports skipped). Play Mode on a copy of the PC save, days advanced by script: hall panel, low-money and debt lines, bank messages (low, in debt, sold, out of debt), map Earns = panel net (-$685), visited club's Finance, bankrupt GAME OVER; console clean | Pass after fixes | PC editor only, no phone check; the shortened debt message seen for several clubs, not for a single one |
 | 2026-12-26 | ECO-004 low money, bankruptcy | EditMode **617/617** in batch mode (9 explicit reports skipped); reports run separately: casual, careless (2), training programs | Pass | No Play Mode or phone check |
 | 2026-12-26 | ECO-003 head office by rank | EditMode **612/612** in batch mode (9 explicit reports skipped); reports run separately: casual player with three rate pairs, careless player with automatic and fixed fee | Pass | Numbers simulated. No Play Mode or phone check |
 | 2026-12-26 | KI-146 debt trap, KI-147 money per day | EditMode **611/611** in batch mode (8 explicit reports skipped) | Pass | New: supplies and severance in debt; the day's estimate against the books of one and all clubs. No Play Mode or phone check |
