@@ -288,6 +288,27 @@ namespace Trainoro.Tests
 
         [Test] public void Play_Efficient() => Play("play_efficient", new Bot(1000, 7u) { Trades = true, Sells = true }, 8000);
         [Test] public void Play_Casual() => Play("play_casual", new Bot(1000, 11u) { Every = 10 }, 8000);
+        /// <summary>ECO-003: the casual player, and what each club brings with all of them owned.</summary>
+        [Test] public void Check_HeadOffice()
+        {
+            var b = new Bot(1000, 11u) { Every = 10 };
+            var r = b.Sim.Region;
+            b.Run(8000);
+            b.Mark("end");
+            var log = new StringBuilder($"step {r.headOfficeShare:P0}, at most {r.headOfficeMax:P0}\n{b.Log}\nclub, income, net before head office, head office, net lost by selling it (a day, last 30)\n");
+            var halls = b.Sim.Facilities.Select(f => (f, d: b.Sim.Ledger.Finance.OfHall(f.Id).Total(30))).Where(x => x.d.Day == 30).ToList();
+            var inc = halls.Select(x => x.d.RunningIncome / 30).ToList();
+            int all = r.HeadOfficeCosts(inc).Sum();
+            for (int i = 0; i < halls.Count; i++)
+            {
+                var d = halls[i].d;
+                int before = (d.Net - d.Get(FinanceCategory.HeadOffice) - d.Get(FinanceCategory.Property)) / 30;
+                var rest = inc.ToList(); rest.RemoveAt(i);
+                log.AppendLine($"  {halls[i].f.DisplayName,-32} {inc[i],7} {before,7} {-d.Get(FinanceCategory.HeadOffice) / 30,7} {before - (all - r.HeadOfficeCosts(rest).Sum()),7}");
+            }
+            Report("check_headoffice", log.ToString());
+        }
+
         [Test] public void Play_Careless([Values] bool fixedFee) => Play("play_careless" + (fixedFee ? "_fixedfee" : ""), new Bot(1000, 11u) { Every = 10, Careless = true, FixedFee = fixedFee }, 5000);
 
         // ---------------------------------------------------------------- Single questions

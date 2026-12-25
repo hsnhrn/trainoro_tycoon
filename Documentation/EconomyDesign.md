@@ -99,7 +99,7 @@ Keen player: Crown Bay on day 3,326 (28 h). Careless but automatic fee: day 4,41
 | Skill gain, reputation drift | 0.3, 0.05 | 0.08, 0.01 |
 | Reputation for National / International | 45 / 70 | 55 / 85 |
 | Club prices (not Crown Bay) | 15k-1.5M | x2 |
-| Head office (new) | none | 1 % of running income per further club, at most 30 % |
+| Head office (new; changed by ECO-003 below) | none | 1 % of running income per further club, at most 30 % |
 | Player values (skill 50 / 70 / 85) | 25k / 200k / 1M | 10k / 50k / 200k |
 | Computer clubs' weekly money | 150 / 1,200 / 7,000 / 35,000 | 150 / 500 / 1,800 / 7,000 |
 | Member fee and visit price | stay where they were set | follow the fair price until set by hand |
@@ -107,6 +107,17 @@ Unchanged: shop and room prices, wages, Crown Bay's $25M. A first version for a 
 
 Checks: selling trained players earns 1.6x as much as not selling (before 6x); buying a club and selling its players returns 10-27 % of its price (before up to 339 %); clubs pay back in 410-590 days, Crown Bay in about 1,000. Rejected: wages x1.5-2 (careless beginners go into endless debt), head office 2 % / 50 % (growth stops at 26-30 clubs). Talent camp for the whole squad all the time still ends in debt.
 **The user's own club** (copy of the phone save, day 4,363, approximate: the simulated hall dropped two rooms): about -$150 a day over 120 days with the automatic fee ($10 -> $27), about -$830 without. Its wages are $980 a day for 45 members.
+
+## ECO-003: head office by rank (2026-12-26, DR-088)
+Clubs ranked by running income pay 0 / 10 / 20 / 30 / 30 … % of their **own** income (`RegionSettings.headOfficeShare`, `headOfficeMax`). Casual player, simulated (`Check_HeadOffice`, `Logs/Balance/check_headoffice.txt`), not playtested:
+
+| | 1 % of all clubs per club (before) | 3 % steps, max 30 % | 5 % steps, max 40 % | **10 % steps, max 30 %** |
+|---|---|---|---|---|
+| First National club | day 1,820 | 1,690 | 1,790 | **1,890** |
+| Every club but Crown Bay | day 3,520 | 3,040 | 3,380 | **3,530** |
+| Crown Bay | day 4,330 (36 h at 2x) | 3,620 (30 h) | 4,070 (34 h) | **4,210 (35 h)** |
+| Clubs that lose money after head office | the Local ones (estimated) | 1 | 5 | **2 (by $9 and $13 a day)** |
+The two that still lose a little barely earn anything before the head office in that month. The payback figures under ECO-002 were measured with the old rule and two clubs.
 
 ## Known balance issues
 - No reason to wait: income only grows; no failure risk → needs wages, reputation, satisfaction.
@@ -133,6 +144,7 @@ Every change: update this table, run EditMode balance simulation (M1+), note rea
 ## Change log
 | Date | Change | Reason |
 |---|---|---|
+| 2026-12-26 | Head office: a share of each club's own income, by rank (ECO-003) | DR-088: small clubs lost money in a big empire |
 | 2026-12-25 | Slower progress, 60 s day, head office, automatic fair prices (ECO-002) | DR-087: everything could be owned in ~1.6 h at 4x |
 | 2026-12-02 | Price-sensitive members + fewer drop-ins (HAP-004) | DR-034: 1.5× fair paid +50 %; drop-ins out-earned members; the user chose members as the main income |
 | 2026-12-02 | Sponsors (SPON-001) | DR-032. Reputation becomes money; overcrowding now also costs sponsor income. Tune after a playtest (Q1) |

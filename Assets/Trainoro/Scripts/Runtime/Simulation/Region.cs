@@ -93,12 +93,27 @@ namespace Trainoro.Simulation
         }
 
         [Header("Head office (ECO-002): running many clubs costs more")]
-        [Tooltip("Share of a day's running income that each club beyond the first costs.")]
-        [Range(0f, 0.2f)] public float headOfficeShare = 0.01f;
-        [Tooltip("At most this share, however many clubs.")]
+        [Tooltip("ECO-003: clubs ranked by income: the best pays nothing, each next one this share more of its own running income.")]
+        [Range(0f, 0.2f)] public float headOfficeShare = 0.1f;
+        [Tooltip("At most this share of a club's income.")]
         [Range(0f, 1f)] public float headOfficeMax = 0.3f;
-        /// <summary>Share of running income the head office takes with this many halls.</summary>
-        public float HeadOfficeShare(int halls) => Mathf.Clamp(headOfficeShare * (halls - 1), 0f, Mathf.Max(0f, headOfficeMax));
+        /// <summary>Share of its own running income the club at this place pays (1: the club that earns most, pays nothing).</summary>
+        public float HeadOfficeShare(int place) => Mathf.Clamp(headOfficeShare * (place - 1), 0f, Mathf.Max(0f, headOfficeMax));
+
+        /// <summary>
+        /// ECO-003: the head office cost of each club, from their running incomes. Clubs are ranked by income, so one more club never
+        /// costs more than headOfficeMax of what it earns itself (before, a small club cost a share of every other club's income).
+        /// </summary>
+        public int[] HeadOfficeCosts(IReadOnlyList<int> incomes)
+        {
+            var order = new int[incomes.Count];
+            for (int i = 0; i < order.Length; i++) order[i] = i;
+            Array.Sort(order, (a, b) => incomes[a] != incomes[b] ? incomes[b].CompareTo(incomes[a]) : a.CompareTo(b));
+            var costs = new int[order.Length];
+            for (int k = 0; k < order.Length; k++)
+                costs[order[k]] = (int)Math.Round(Math.Max(0, incomes[order[k]]) * (double)HeadOfficeShare(k + 1));
+            return costs;
+        }
 
         [Header("Selling clubs")]
         [Tooltip("Rented halls (older saves) close this many days after notice.")]

@@ -166,23 +166,43 @@ namespace Trainoro.Simulation
             DayCost.End("listeners", t);
         }
 
-        /// <summary>ECO-002: with several clubs, each pays a share of the day's running income for the head office (in its own books).</summary>
+        /// <summary>ECO-002 / ECO-003: with several clubs, all but the best-earning one pay a share of their day's running income for the head office (in their own books).</summary>
         void PayHeadOffice()
         {
-            float share = Region.HeadOfficeShare(_facilities.Count);
-            if (share <= 0f) return;
-            foreach (var f in _facilities)
-            {
-                int cost = (int)Math.Round(Ledger.Finance.OfHall(f.Id).Open.RunningIncome * (double)share);
-                if (cost > 0) Ledger.Add(-cost, $"{f.DisplayName} head office", FinanceCategory.HeadOffice, f.Id);
-            }
+            if (_facilities.Count < 2) return;
+            var incomes = new int[_facilities.Count];
+            for (int i = 0; i < incomes.Length; i++) incomes[i] = Ledger.Finance.OfHall(_facilities[i].Id).Open.RunningIncome;
+            var costs = Region.HeadOfficeCosts(incomes);
+            for (int i = 0; i < costs.Length; i++)
+                if (costs[i] > 0) Ledger.Add(-costs[i], $"{_facilities[i].DisplayName} head office", FinanceCategory.HeadOffice, _facilities[i].Id);
         }
+
+        /// <summary>Today's estimated running income of every hall (the sponsors' pay on the main club), <paramref name="extra"/> added last.</summary>
+        List<int> RunningIncomes(FacilityState extra = null)
+        {
+            var l = new List<int>(_facilities.Count + 1);
+            foreach (var f in _facilities) l.Add(f.IncomePerDay + (f == MainFacility ? Club.Sponsors.DailyIncome : 0));
+            if (extra != null) l.Add(extra.IncomePerDay);
+            return l;
+        }
+
+        static int Sum(int[] a) { int n = 0; foreach (int x in a) n += x; return n; }
+
+        /// <summary>ECO-003: how much more the head office would cost a day with <paramref name="hall"/> (a visited club) bought.</summary>
+        public int HeadOfficeWith(FacilityState hall) =>
+            hall == null ? 0 : Sum(Region.HeadOfficeCosts(RunningIncomes(hall))) - Sum(Region.HeadOfficeCosts(RunningIncomes()));
 
         /// <summary>
         /// KI-147: what running one hall brings and costs a day now, booked like <see cref="Ledger"/>'s books: sponsors, squad wages and
         /// training programs on the main club. Without what only comes now and then (prizes, league fees, supplies, purchases).
         /// </summary>
         public RunningDay RunningDayOf(FacilityState hall)
+        {
+            int at = _facilities.IndexOf(hall);
+            return RunningDayOf(hall, at < 0 || _facilities.Count < 2 ? 0 : Region.HeadOfficeCosts(RunningIncomes())[at]);
+        }
+
+        RunningDay RunningDayOf(FacilityState hall, int headOffice)
         {
             var r = new RunningDay();
             if (hall == null) return r;
@@ -191,13 +211,21 @@ namespace Trainoro.Simulation
             r.Upkeep = hall.TotalUpkeepPerDay + hall.EstimatedMaintenance;
             if (!ours) return r;
             r.Wages = Club.WagesIn(hall.Id, main);
-            r.Other = (int)Math.Round(r.Income * (double)Region.HeadOfficeShare(_facilities.Count))
-                      + (hall.Tenure == HallTenure.Rented ? hall.RentPerDay : 0) + (main ? Club.ProgramCosts : 0);
+            r.Other = headOffice + (hall.Tenure == HallTenure.Rented ? hall.RentPerDay : 0) + (main ? Club.ProgramCosts : 0);
             return r;
         }
 
         /// <summary>KI-147: the same for the whole club: all halls together.</summary>
-        public int RunningNet { get { int n = 0; foreach (var f in _facilities) n += RunningDayOf(f).Net; return n; } }
+        public int RunningNet
+        {
+            get
+            {
+                var office = Region.HeadOfficeCosts(RunningIncomes());
+                int n = 0;
+                for (int i = 0; i < _facilities.Count; i++) n += RunningDayOf(_facilities[i], office[i]).Net;
+                return n;
+            }
+        }
 
         // ---------------------------------------------------------------- Club actions (main hall rules)
 

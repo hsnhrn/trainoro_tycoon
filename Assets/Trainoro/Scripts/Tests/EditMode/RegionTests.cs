@@ -294,8 +294,8 @@ namespace Trainoro.Tests
         {
             var r = new RegionSettings();
             Assert.AreEqual(0f, r.HeadOfficeShare(1));
-            Assert.AreEqual(0.01f, r.HeadOfficeShare(2), 1e-5f);
-            Assert.AreEqual(0.3f, r.HeadOfficeShare(32), 1e-5f, "never more");
+            Assert.AreEqual(r.headOfficeShare, r.HeadOfficeShare(2), 1e-5f);
+            Assert.AreEqual(r.headOfficeMax, r.HeadOfficeShare(32), 1e-5f, "never more");
 
             var sim = Real(3_000_000);
             sim.AdvanceDay();
@@ -306,8 +306,30 @@ namespace Trainoro.Tests
             sim.AdvanceDay();
             var day = sim.Ledger.Finance.OfHall(campus.Id).LastDay;
             Assert.Greater(day.RunningIncome, 0);
-            Assert.AreEqual(-Mathf.RoundToInt(day.RunningIncome * 0.02f), day.Get(FinanceCategory.HeadOffice), 1, "2 % of the running income, not of the sale");
+            var books = sim.Facilities.Select(f => sim.Ledger.Finance.OfHall(f.Id).LastDay).OrderByDescending(d => d.RunningIncome).ToList();
+            for (int i = 0; i < books.Count; i++)
+                Assert.AreEqual(-books[i].RunningIncome * r.HeadOfficeShare(i + 1), books[i].Get(FinanceCategory.HeadOffice), 1f, $"place {i + 1}: a share of its own running income, not of the sale");
             AssertHallsAddUp(sim);
+        }
+
+        [Test]
+        public void HeadOffice_OneMoreClub_NeverCostsMoreThanItsOwnMaxShare() // ECO-003
+        {
+            var r = new RegionSettings();
+            var rng = new System.Random(5);
+            for (int run = 0; run < 300; run++)
+            {
+                var incomes = new List<int>();
+                for (int n = 0; n < 32; n++)
+                {
+                    int before = r.HeadOfficeCosts(incomes).Sum(), add = rng.Next(0, 3) == 0 ? rng.Next(50, 400) : rng.Next(400, 40000);
+                    incomes.Add(add);
+                    int more = r.HeadOfficeCosts(incomes).Sum() - before;
+                    Assert.LessOrEqual(more, add * r.headOfficeMax + n + 1, "rounding of each club aside");
+                    Assert.GreaterOrEqual(more, -n - 1);
+                }
+            }
+            Assert.AreEqual(0, r.HeadOfficeCosts(new[] { 5000 })[0], "one club: nothing");
         }
 
         [Test]
@@ -325,7 +347,8 @@ namespace Trainoro.Tests
             Assert.AreEqual(sum, net);
             Assert.Greater(run.Wages, 0);
             Assert.AreEqual(sim.Club.WagesIn(campus.Id, false), run.Wages, "only this club's people");
-            Assert.AreEqual(Mathf.RoundToInt(run.Income * 0.02f), run.Other, 1, "head office");
+            float[] shares = { 0f, sim.Club.Settings.region.HeadOfficeShare(2), sim.Club.Settings.region.HeadOfficeShare(3) };
+            Assert.IsTrue(shares.Any(x => Mathf.Abs(run.Income * x - run.Other) <= 1f), "head office");
             sim.AdvanceDay();
             int Regular(DayFinance d) => d.Net - d.Get(FinanceCategory.Maintenance) - d.Get(FinanceCategory.Prizes) - d.Get(FinanceCategory.League);
             var own = sim.Ledger.Finance.OfHall(campus.Id).LastDay;
