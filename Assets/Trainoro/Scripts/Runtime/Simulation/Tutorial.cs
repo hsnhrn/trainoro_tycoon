@@ -58,10 +58,11 @@ namespace Trainoro.Simulation
             {
                 Id = "table", Title = "Place a second table",
                 When = s => (s.MainFacility?.Tables ?? 0) >= 2,
-                Text = "Put the table on a green spot in the hall.",
+                Text = "Put your finger on the hall floor and move it: the table follows. Green is the best spot.",
+                MouseText = "Move the table over the hall floor. Green is the best spot. Click to place it.",
                 Targets = new[]
                 {
-                    new TutorialTarget("BuildCanvas/Place", "Drag the table to a green spot, then tap Place."),
+                    new TutorialTarget("BuildCanvas/Place", "This spot is good. Tap Place."),
                     new TutorialTarget("BuildCanvas/Card_table_club", "Choose the club table. More tables give room for more members."),
                     new TutorialTarget("BuildCanvas/Tab_Tables", "Open the Tables page."),
                     new TutorialTarget("BuildCanvas/ShopButton", "Everything for your hall is in the SHOP. Open it to buy a table."),
@@ -72,12 +73,17 @@ namespace Trainoro.Simulation
             {
                 Id = "hall", Title = "See how your hall is doing", Event = "panel",
                 Text = "Open the hall panel at the top right.",
-                Targets = new[] { new TutorialTarget("TycoonCanvas/OpenHall", "Tap your hall's name: it shows members, income and happiness.") },
+                Targets = new[]
+                {
+                    new TutorialTarget("BuildCanvas/Cancel", "Your new table is ready. Tap Done."),
+                    new TutorialTarget("TycoonCanvas/OpenHall", "Tap your hall's name: it shows members, income and happiness."),
+                },
             },
             new TutorialStep
             {
                 Id = "prices", Title = "Happy members stay", Read = true,
-                Text = "Members pay a fee every day. They leave when they are unhappy, so keep the prices fair: FAIR PRICES does it for you. Scroll the panel to see it.",
+                Text = "Members pay a fee every day. They leave when they are unhappy, so keep the prices fair: FAIR PRICES does it for you.",
+                Targets = new[] { new TutorialTarget("TycoonCanvas/AutoPrices", null) },
             },
             new TutorialStep
             {
@@ -100,25 +106,25 @@ namespace Trainoro.Simulation
             },
             new TutorialStep
             {
-                Id = "talk", Title = "Talk to someone", Event = "talk",
-                Text = "Left thumb: walk. Drag on the right: look. Go close to a person until TALK appears. Nobody there yet? Wait a little, or skip this step.",
-                MouseText = "Walk with W A S D, hold the right mouse button to look. Go close to a person until TALK appears. Nobody there yet? Wait a little, or skip this step.",
+                Id = "talk", Title = "Talk to someone, or play", Event = "talk",
+                Text = "Left thumb: walk. Drag on the right: look. Go close to a person until a TALK button appears, or press PLAY at a free table.",
+                MouseText = "Walk with W A S D, hold the right mouse button to look. Go close to a person until a TALK button appears, or press PLAY at a free table.",
                 Targets = new[]
                 {
-                    new TutorialTarget("TycoonCanvas/Talk", "Tap TALK. A chat makes people happier. Here you can also fix worn tables, coach and play yourself."),
+                    new TutorialTarget("TycoonCanvas/Talk", "Tap this button to talk. A chat makes people happier. Here you can also fix worn tables, coach and play yourself."),
                     new TutorialTarget("TycoonCanvas/WalkMode/tycoon", "Tap the walking figure again to go into the hall."),
                 },
             },
             new TutorialStep
             {
                 Id = "match", Title = "Your first league match", Event = "match",
-                Text = "Your team plays every week.",
+                Text = "Your team plays every week. You will see the result here. The top button on the right goes back to the club view.",
                 Targets = new[] { new TutorialTarget("TycoonCanvas/Speed_4x", "Your team plays every week. Make the days go faster with these buttons.") },
             },
             new TutorialStep
             {
                 Id = "end", Title = "The club is yours", Read = true,
-                Text = "Follow the goals at the top: each one pays a reward. Your club is saved by itself every day. Tips can be switched off in SETTINGS.",
+                Text = "New teams often lose at first: your players get better with training. Now follow the goals here, each one pays a reward. The game saves by itself every day.",
             },
         };
 

@@ -951,6 +951,15 @@ _2026-11-30_ · **Context:** the capsule people (DR-014) are replaced by the MPF
 - **Books per club:** every money movement is booked on a hall. What belongs to no single hall (squad, sponsor contracts, prizes, transfers, goal rewards) is booked on the main club, so the clubs always add up to the total. A bought team's prizes and fees are booked on its club. Selling a club closes its books.
 - Older saves: the main club keeps its charts; the books of each club start with the next day.
 
+## DR-093
+**2026-12-26 · Guided tutorial on the real buttons, then one-time hints (user approved the idea; the details are Claude's; UI-015)**
+- **Nine short steps** in a new club: look around, buy and place a table, hall panel, prices, sign players, walk, talk or play, first match, end. A card says what to do and a ring pulses round the real button. Nothing is locked: the player may do something else, and a step already done is passed over.
+- **Hints instead of steps** for what a new club cannot do yet: hiring a coach (too expensive at first), worn tables, upgrades, sponsors, rooms, the region, Crown Bay. Each comes once, when it fits.
+- **Skip** passes one step, **End tutorial** stops it. SETTINGS has "Tips: on/off" and "Tutorial" to see it again.
+- **Older clubs** get no first steps; from day 30 also no hints. A new club after GAME OVER gets neither.
+- The ten goals and their rewards stay; the goal box is hidden while the card is on screen.
+- Save: `SaveData.tutorial`, no version bump.
+
 ## DR-092
 **2026-12-26 · Crown Bay is paid in six stages (user approved the idea; the details are Claude's; ECO-006)**
 - **Why:** after the last other club, the simulated casual player saved for about 680 days with nothing to buy.

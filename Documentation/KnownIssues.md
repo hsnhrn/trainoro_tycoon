@@ -3,6 +3,15 @@ _Last updated: 2026-12-26_
 
 | ID | Issue | Severity | Status | Notes |
 |---|---|---|---|---|
+| KI-169 | The goal box and the red alert bar covered the title and close button of SETTINGS | Medium | fixed 2026-12-26 | Both are hidden while SETTINGS is open |
+| KI-168 | Loading forgets the part of a day in which a member was about to join or leave; undo in the rooms editor can put a finished room back under construction | Low | open | Found by reading the code in the alpha check; no money or members lost |
+| KI-167 | Starter kit and goal rewards can be earned again and again by going bankrupt and starting a new club | Low | owner decision | Only hurts the player's own fun: the game is offline and has no purchases |
+| KI-166 | A save that could be read but not loaded stopped the start; the backup was not tried | High | fixed 2026-12-26 (tests) | The game first tries a save on a spare club, then the backup, and says on the start screen what it did. The bad file is kept aside |
+| KI-165 | A huge balance turned negative | Low | fixed 2026-12-26 (tests) | The balance stops at the largest number |
+| KI-164 | Selling a club during its upgrade and buying it back made money | Medium | fixed 2026-12-26 (tests) | |
+| KI-163 | Damaged saves: some broke the league or the loading | High | fixed 2026-12-26 (tests) | Repaired, or refused and kept aside while the backup loads |
+| KI-162 | Loading sent members away when a hall had less room at that moment (broken tables, no balls, closed room) | High | fixed 2026-12-26 (tests) | Members are kept; the normal daily rules decide |
+| KI-161 | A new wall through a room made its furniture new again and lost its add-ons | Medium | fixed 2026-12-26 (tests) | |
 | KI-160 | Phone: the first press of the back button after starting the app was once ignored; all later ones worked | Low | watch | Seen once on 2026-12-26 (sent over adb), not on the next start; probably the first key only makes the keyboard known to the Input System |
 | KI-159 | Phone: Android's back button did nothing; Esc on the PC also hid the hall panel behind the window it closed | Medium | fixed 2026-12-26 (phone: Settings, kit window and CLUB close one at a time) | "Predictive back" (Player Settings) kept the button from arriving as Esc: switched off |
 | KI-158 | Expired sponsor offers stayed on the list, with a SIGN button that could not be used, until the first match of the new season | Low | fixed 2026-12-26 (new test; phone) | Cleared every day now; a paid bonus no longer says "(0 so far)" |

@@ -15,10 +15,9 @@ Landscape · touch first (≥ 48 dp targets, thumbs at bottom corners) · respec
 - **Selection & colour cards (2026-11-27):** the selected item gets a glowing cyan frame around its footprint and a bobbing diamond above it (Edit hall only). The shop shows every table colour as its own card with its own picture and price (3 per row: Blue / Green / Black); repaint swatches in Edit hall charge the price difference.
 - **Editing placed items (2026-11-27):** click an item to select it (panel: Sell, Repaint); press on an item and drag to move it (ghost keeps the grab point, tier colours, release drops, a red spot snaps back with a notice); R rotates the selection in place (or the ghost while dragging); Esc / right-click cancels a drag; clicking another item switches the selection, clicking the floor deselects; Del sells. No Move button. Same gestures map to touch later (BUILD-005).
 - Members & roster panel, staff hiring panel, finance breakdown (daily ledger).
-- Tutorial overlay with highlighted targets.
+- Tutorial card (top centre) with a pulsing ring round the real button; one-time hints use the same card (UI-015, DR-093).
 - Settings (SETTINGS button, top bar): graphics quality Low/Medium/High, frame rate 30/60 (done 2026-11-29); SOUND and MUSIC levels (done 2026-12-02, DR-029).
 - Tap a person or a table outside Edit hall to *listen* to it (cyan frame on the table; DR-029).
-- Guided tutorial with highlighted targets: after the UI is final (user, 2026-12-02); until then the 9-goal widget.
 
 ## Controls
 | Action | Touch | Mouse/Keyboard |

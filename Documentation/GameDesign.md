@@ -29,7 +29,7 @@ Management/tycoon players and table tennis fans · Android first, iOS later, opt
 | Club players & skills | Roster ~8 players, skill progression from training | Yes |
 | Reputation | Drives member demand | Yes |
 | Save/load | Local, versioned | Yes |
-| Tutorial | First 10 minutes guided | Yes (basic) |
+| Tutorial | Nine guided steps, then one-time hints (DR-093) | Yes (basic) |
 | Satisfaction (club-wide happiness) | See §5.1 | Done M3a |
 | Membership types, per-member satisfaction | Depth for members | Post-MVP |
 | Employees (cleaning, reception) | Upkeep/satisfaction | Post-MVP |

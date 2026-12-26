@@ -55,8 +55,10 @@ _Last updated: 2026-11-27_
 | Asset | Source URL | Author | License | Attribution | Date | Used in |
 |---|---|---|---|---|---|---|
 | Unity URP template assets | Unity | Unity Technologies | Unity Companion License | No | 2026-11-27 | Settings/ |
-| (MakeHuman CC0 system assets — when used) | makehumancommunity.org | MakeHuman community | CC0 | No | — | not yet used |
+| MakeHuman system assets (through MPFB) | makehumancommunity.org | MakeHuman community | CC0 | No | — | body, skin, hair, eyes, shoes and base clothes of all people |
+| Universal Animation Library 1 (C-002) | Quaternius | Quaternius | CC0 1.0 | No | — | Art/Animations/UAL1 |
+| Noto Sans (main UI font) | Google Noto fonts 2.004 | The Noto Project Authors | SIL OFL 1.1 | Yes: licence text (SETTINGS → Licences) | — | all UI text |
 | Serenade Guitar; Just you and me Guitar (S-002) | https://opengameart.org/content/serenade-guitar ; https://opengameart.org/content/just-you-and-me-guitar | Alex McCulloch (Pro Sensory) | CC0 1.0 | No (appreciated) | 2026-12-02 | Art/Audio/Music |
 | AUD-001 sound set (S-001) | — (original synthesis by Codex) | Own | CC0 1.0 | No | 2026-12-02 | Art/Audio |
 | AUD-003 repair sounds (S-003) | — (original synthesis by Codex) | Own | CC0 1.0 | No | 2026-12-10 | Art/Audio |
-| Liberation Sans (F-001) | TMP Essential Resources | Liberation fonts project (Red Hat) | SIL OFL 1.1 | No (licence file kept with the font) | 2026-12-02 | all UI text |
+| Liberation Sans (F-001) | TMP Essential Resources | Liberation fonts project (Red Hat) | SIL OFL 1.1 | Yes: licence text (SETTINGS → Licences) | 2026-12-02 | backup font |

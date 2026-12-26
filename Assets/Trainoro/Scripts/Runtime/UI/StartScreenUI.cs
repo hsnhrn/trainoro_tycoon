@@ -80,6 +80,7 @@ namespace Trainoro
             info.text = fresh && old != null ? $"A fresh start after {old.clubName}. You {(old.bankrupt ? "start with" : "keep")} <color=#{Hex(Gold)}><b>${sim.Ledger.Money:N0}</b></color>: use it for a better hall, players, or buy a club on the region map.\n<b>Name your new club:</b>"
                       : fresh ? "Welcome! Build your own table tennis club, from one table to an academy.\n<b>First, name your club:</b>"
                               : ClubSummary(sim);
+            if (_boot.LoadNotice != null) info.text = $"<color=#{Hex(Warning)}>{_boot.LoadNotice}</color>\n{info.text}"; // KI-166
             if (fresh)
             {
                 _nameInput = InputField("ClubName", panel.transform, 680, 68, 28, "Your club's name", ClubNames.MaxLength);

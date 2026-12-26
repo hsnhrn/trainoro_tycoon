@@ -33,7 +33,7 @@ namespace Trainoro
         RectTransform _target;
         string _targetText;
         float _nextLook, _nextHint;
-        bool _started, _camSet;
+        bool _started, _camSet, _shopWasOpen;
         Vector3 _cam;
 
         /// <summary>A card is due: the goal and the alert bar make room for it.</summary>
@@ -161,6 +161,9 @@ namespace Trainoro
             if (_hint != null && (_t.TipsOff || !_t.Finished || !_hint.When(_sim))) CloseHint(); // switched off, or done already
 
             bool window = _hud.ClubOpen || _hud.ShopOpen;
+            // After looking round, the new table would first show up outside the hall: back to the hall behind the shop.
+            if (_hud.ShopOpen && !_shopWasOpen && step != null && step.Id == "table") _hud.ShowHallView();
+            _shopWasOpen = _hud.ShopOpen;
             bool building = (_hud.build != null && _hud.build.IsActive) || RoomsUI.AnyOpen;
             var life = ClubLifeDirector.Instance;
             bool busy = GameBootstrap.Visiting || (life != null && life.ManagerPlaying) || _hud.OtherWindowOpen;
@@ -190,6 +193,7 @@ namespace Trainoro
         void Watch(TutorialStep step, WalkModeController walk)
         {
             if (step.Event == "panel") { if (_hud.IsPanelOpen) Report("panel"); }
+            else if (step.Event == "talk") { var life = ClubLifeDirector.Instance; if (life != null && life.ManagerPlaying) Report("talk"); }
             else if (step.Event == "walk") { if (walk != null && walk.Active) Report("walk"); }
             else if (step.Event == "camera" && Camera.main != null)
             {
@@ -206,9 +210,10 @@ namespace Trainoro
             string text = _targetText ?? Plain(s);
             if (step && s.Id == "match") text = $"{text} {NextMatch()}";
             Set(_title, title); Set(_text, text); Set(_lineText, text);
-            Set(_nextLabel, !step ? "GOT IT" : s.Read ? "NEXT" : "Skip step");
+            Set(_nextLabel, !step ? "GOT IT" : _t.StepNumber == Tutorial.Steps.Count ? "START" : s.Read ? "NEXT" : "Skip step");
             _nextImage.color = !step || s.Read ? Accent : ButtonDark;
-            if (_end.activeSelf != step) _end.SetActive(step);
+            bool end = step && _t.StepNumber < Tutorial.Steps.Count; // on the last card NEXT does the same
+            if (_end.activeSelf != end) _end.SetActive(end);
         }
 
         static void Set(TMP_Text t, string s) { if (t.text != s) t.text = s; }
@@ -233,6 +238,8 @@ namespace Trainoro
                 var parts = t.Name.Split('/');
                 if (over != null && parts[0] != over) continue; // under the window
                 if (parts.Length > 2 && walk != null && walk.Active) continue; // "/tycoon": only in the club view
+                if (parts[1] == "Place" && !_hud.PlaceReady) continue; // not allowed there
+                if (parts[1] == "Speed_4x" && _boot.Clock.Speed > 1f) continue; // fast already
                 var rt = Find(parts[0], parts[1]);
                 if (rt == null) continue;
                 _target = rt; _targetText = t.Text ?? Plain(s);

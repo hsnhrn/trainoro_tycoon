@@ -323,7 +323,8 @@ namespace Trainoro
             if (_goalDirty) { _goalDirty = false; RefreshGoal(); }
             // Hidden in build mode, while this window is open and when all goals are done.
             // Match polish: hidden too while you play a game (the opponent's words show at the top of the screen there).
-            bool playing = (ClubLifeDirector.Instance != null && ClubLifeDirector.Instance.ManagerPlaying) || GameBootstrap.Visiting;
+            bool playing = (ClubLifeDirector.Instance != null && ClubLifeDirector.Instance.ManagerPlaying) || GameBootstrap.Visiting
+                           || (_hud != null && _hud.SettingsOpen); // KI-169: they lay over its title and close button
             bool show = _sim.CurrentGoal != null && !TutorialUI.Active && !IsOpen && !playing && (_hud == null || _hud.build == null || !_hud.build.IsActive);
             if (show != _goalShown) { _goalShown = show; _goal.SetActive(show); }
             bool alert = _alertWanted && !TutorialUI.Active && !IsOpen && !playing && (_hud == null || ((_hud.build == null || !_hud.build.IsActive) && !_hud.IsPanelOpen));

@@ -129,7 +129,14 @@ namespace Trainoro.Tests
                 if (d == 60) sim.Facilities[1].TryUpgrade(sim.Ledger);
                 if (d == 100) Assert.IsTrue(sim.TryLeaveHall(sim.HallOf(sim.MapClubById("willow")).Id, out r), r);
             }
-            Assert.IsNotEmpty(sim.Club.Players); Assert.IsNotEmpty(sim.Club.Sponsors.Active); Assert.Greater(sim.League.RoundsPlayed + sim.League.Season, 1);
+            // Everyone was for sale and sponsor contracts run out: sign again, so that the file holds both.
+            for (int d = 0; d < 60 && (sim.Club.Players.Count == 0 || sim.Club.Sponsors.Active.Count == 0); d++)
+            {
+                foreach (var p in sim.Club.PlayerCandidates.ToList()) sim.Club.TrySign(p.Id, sim.Day, sim.Ledger, out _);
+                foreach (var o in sim.Club.Sponsors.Offers.ToList()) sim.Club.TrySignSponsor(o.Id, sim.Day, sim.Ledger, out _);
+                if (sim.Club.Players.Count == 0 || sim.Club.Sponsors.Active.Count == 0) sim.AdvanceDay();
+            }
+            Assert.IsNotEmpty(sim.Club.Players, "players"); Assert.IsNotEmpty(sim.Club.Sponsors.Active, "sponsors"); Assert.Greater(sim.League.RoundsPlayed + sim.League.Season, 1);
 
             string Json(ClubSimulation s) { var x = s.CreateSaveData(); x.savedAtUtc = ""; return SaveService.ToJson(x); }
             string first = Json(sim);

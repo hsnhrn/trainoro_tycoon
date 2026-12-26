@@ -234,6 +234,14 @@ namespace Trainoro.Persistence
             catch (Exception) { } // a full disk must not stop the backup from loading
         }
 
+        /// <summary>KI-166: the main save could be read but not loaded: keeps a copy and makes way for the backup.</summary>
+        public void SetAside(string slot)
+        {
+            if (!File.Exists(GetPath(slot))) return;
+            KeepUnreadable(slot, GetPath(slot));
+            if (File.Exists(UnreadablePath(slot))) File.Delete(GetPath(slot));
+        }
+
         /// <summary>Where <see cref="Archive"/> keeps the replaced club (one copy per slot).</summary>
         public string ArchivePath(string slot) => Path.Combine(Directory, $"save_{slot}_previous.json");
 

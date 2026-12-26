@@ -204,8 +204,11 @@ namespace Trainoro
         }
 
         // UI-015: what the tutorial has to know about the screen.
+        public bool SettingsOpen => _settings != null && _settings.activeSelf;
         public bool ClubOpen => club != null && club.IsOpen;
         public bool ShopOpen => _shopUi != null && _shopUi.ShopOpen;
+        public bool PlaceReady => _shopUi != null && _shopUi.PlaceReady;
+        public void ShowHallView() { if (_orbit != null) _orbit.GoHome(); }
         /// <summary>A window the tutorial has nothing to say about (SETTINGS, the map, kits, wardrobe, coaching).</summary>
         public bool OtherWindowOpen => (_settings != null && _settings.activeSelf) || (region != null && region.IsOpen) || KitDesignerUI.IsOpen || WardrobeUI.IsOpen || CoachingUI.IsOpen;
 
@@ -221,6 +224,7 @@ namespace Trainoro
 
         void HandleInput()
         {
+            if (LicencesUI.IsOpen || LicencesUI.ClosedFrame == Time.frameCount) return; // its Esc is its own
             var kb = Keyboard.current;
             // KI-159: a window on top takes Esc / the phone's back button for itself (it may close before or after this runs).
             bool over = WindowOver(), taken = over || _windowWasOver;
@@ -1054,6 +1058,7 @@ namespace Trainoro
             var title = Txt("Title", header.transform, 28, TextAnchor.MiddleLeft, FontStyle.Bold, Color.white);
             title.text = "SETTINGS";
             title.gameObject.AddComponent<LayoutElement>().flexibleWidth = 1;
+            Size(Btn("Licences", header.transform, "Licences", 18, ButtonDark, LicencesUI.Show, out _).gameObject, 140, 48);
             var close = Btn("Close", header.transform, "X", 22, ButtonDark, () => _settings.SetActive(false), out _, Sfx.UiBack);
             Size(close.gameObject, 48, 48);
             Separator(img.transform);

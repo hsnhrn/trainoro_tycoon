@@ -248,7 +248,7 @@ namespace Trainoro.EditorTools
             {
                 Table("table_club", "Club table", "Solid club table for everyday training.", 400, 1, 1f, 1f, full, fullZone, tableClub, colours, colourNames),
                 Table("table_training", "Training table", "Stiffer top and truer bounce: members pay a little more.", 700, 2, 1.1f, 1f, full, fullZone, tableTraining, colours, colourNames),
-                Table("table_competition", "Competition table", "ITTF-approved 25 mm top. The best training and fees.", 1200, 3, 1.25f, 1f, full, fullZone, tableCompetition, colours, colourNames),
+                Table("table_competition", "Competition table", "Thick 25 mm top. The best training and fees.", 1200, 3, 1.25f, 1f, full, fullZone, tableCompetition, colours, colourNames),
                 Table("table_mini", "Mini table", "1.8 × 0.9 m table for juniors and beginners. Needs less space.", 180, 1, 0.9f, 0.5f, mini, miniZone, tableMini, colours, colourNames),
                 Equip("barrier", "Separator", "1.5 m court barrier. Drag to build a line.", 25, new Vector2Int(3, 1), 1, EquipmentCategory.Separator, barrier),
                 Comfort(Equip("scorer_desk", "Scorer's desk", "Umpire desk with a flip scoreboard.", 60, new Vector2Int(2, 2), 1, EquipmentCategory.Furniture, desk), 0.5f),

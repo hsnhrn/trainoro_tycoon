@@ -13,6 +13,19 @@ namespace Trainoro.EditorTools
         [MenuItem("Trainoro/Build Phone Plain APK")]
         public static void PlainApk() => Build("Builds/Android/TrainoroTTC_plain.apk", BuildOptions.None);
 
+        /// <summary>
+        /// The store format (AAB). Without the owner's own signing key Unity signs it with a debug key: good for checks,
+        /// but no store takes it.
+        /// </summary>
+        [MenuItem("Trainoro/Build Store AAB (check)")]
+        public static void StoreAab()
+        {
+            bool before = EditorUserBuildSettings.buildAppBundle;
+            EditorUserBuildSettings.buildAppBundle = true;
+            try { Build("Builds/Android/TrainoroTTC.aab", BuildOptions.None); }
+            finally { EditorUserBuildSettings.buildAppBundle = before; }
+        }
+
         static void Build(string path, BuildOptions options)
         {
             var opts = new BuildPlayerOptions

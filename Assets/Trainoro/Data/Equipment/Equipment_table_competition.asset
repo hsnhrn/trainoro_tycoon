@@ -14,7 +14,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: Trainoro.Runtime::Trainoro.EquipmentDefinition
   id: table_competition
   displayName: Competition table
-  description: ITTF-approved 25 mm top. The best training and fees.
+  description: Thick 25 mm top. The best training and fees.
   category: 1
   price: 1200
   sellRefund: 0.5

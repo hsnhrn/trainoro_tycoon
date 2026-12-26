@@ -385,14 +385,48 @@ namespace Trainoro
             }
         }
 
+        /// <summary>KI-166: tells the player that a save could not be read (null: all is well).</summary>
+        public string LoadNotice { get; private set; }
+
+        /// <summary>
+        /// KI-166: tries the save on a spare club first. A failure halfway through the real one would leave a half-loaded club,
+        /// and the next autosave would write that over the good file.
+        /// </summary>
+        bool CanRestore(SaveData data, ref string error)
+        {
+            try
+            {
+                var spare = new ClubSimulation(0, catalog != null ? FindEquipment : (Func<string, EquipmentDefinition>)null, club != null ? club.settings : null, 1u);
+                foreach (var view in _views) if (view.State != null) spare.AddFacility(view.CreateState());
+                spare.HallFactory = Simulation.HallFactory;
+                spare.Restore(data);
+                return true;
+            }
+            catch (Exception e)
+            {
+                error = $"{e.GetType().Name}: {e.Message}";
+                Debug.LogException(e, this);
+                return false;
+            }
+        }
+
         public bool Load()
         {
             if (!Saves.Exists(saveSlot)) return false;
-            if (!Saves.TryLoad(saveSlot, out var data, out string error))
+            if (!Saves.TryLoad(saveSlot, out var data, out string error) || !CanRestore(data, ref error))
             {
-                Debug.LogWarning($"[Trainoro] Could not load save '{saveSlot}': {error}. Starting a new game.", this);
-                return false;
+                // KI-166: once more with the backup.
+                Saves.SetAside(saveSlot);
+                string first = error;
+                if (!Saves.TryLoad(saveSlot, out data, out error) || !CanRestore(data, ref error))
+                {
+                    Debug.LogWarning($"[Trainoro] Could not load save '{saveSlot}': {first} Starting a new game.", this);
+                    LoadNotice = "Your saved club could not be read. A copy of the file is kept.";
+                    return false;
+                }
+                error = $"Main save not used ({first}); loaded backup.";
             }
+            if (error != null) LoadNotice = "Your last save could not be read, so the one before it was loaded.";
             if (error != null) Debug.LogWarning($"[Trainoro] {error}", this);
             foreach (var w in Simulation.Restore(data)) Debug.LogWarning($"[Trainoro] {w}", this);
             Debug.Log($"[Trainoro] Loaded save '{saveSlot}' (day {Simulation.Day}, ${Simulation.Ledger.Money:N0}).", this);

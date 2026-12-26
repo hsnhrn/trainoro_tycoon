@@ -91,6 +91,8 @@ namespace Trainoro
         bool RoomShop => _session == Session.Shop && _roomsUi != null && _roomsUi.ShopPlacing;
 
         public bool ShopOpen => _shopOpen;
+        /// <summary>UI-015: what is being placed may stand where it is.</summary>
+        public bool PlaceReady => _build != null && (_build.GhostValid || (_roomsUi != null && _roomsUi.ShopSpotValid));
         public bool Editing => _session == Session.Edit || _session == Session.Rooms;
 
         public void Bind(ClubSimulation simulation, BuildModeController build, EquipmentCatalog catalog,
