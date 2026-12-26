@@ -972,9 +972,9 @@ namespace Trainoro.Simulation
             if (Level < def.minHallLevel) { reason = $"Requires hall level {def.minHallLevel}"; return false; }
             foreach (var c in cells)
             {
-                if (!ledger.CanAfford(def.price)) { reason = "Not enough money for the whole line"; break; }
+                if (!ledger.CanAfford(def.PriceFor(colorIndex))) { reason = "Not enough money for the whole line"; break; }
                 if (Layout.Check(def, c.x, c.y, rotation) != PlacementError.None) { skipped++; continue; }
-                ledger.TrySpend(def.price, $"Bought {def.displayName}", FinanceCategory.Equipment, Id);
+                ledger.TrySpend(def.PriceFor(colorIndex), $"Bought {def.displayName}", FinanceCategory.Equipment, Id);
                 Layout.TryPlace(def, c.x, c.y, rotation, out _, out _, colorIndex);
                 bought++;
             }
