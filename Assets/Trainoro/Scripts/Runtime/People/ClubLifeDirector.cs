@@ -968,7 +968,8 @@ namespace Trainoro
             // player's own position (the carve grows 0.25 m each way). Walkers have to go round behind the player.
             if (slot.laneSides == null) slot.laneSides = new NavMeshObstacle[4];
             float spotDist = axis.magnitude * 0.5f;
-            float from = half - 0.1f, to = spotDist + SpotPocketBehind;
+            float from = half - 0.1f;
+            float toA = spotDist + BlockedBehind(slot, slot.spotA, axis.normalized), toB = spotDist + BlockedBehind(slot, slot.spotB, -axis.normalized);
             for (int k = 0; k < 4; k++)
             {
                 var o = slot.laneSides[k];
@@ -982,6 +983,7 @@ namespace Trainoro
                     o.carveOnlyStationary = true;
                 }
                 var dir = (k < 2 ? axis : -axis).normalized;
+                float to = k < 2 ? toA : toB;
                 var side = Vector3.Cross(Vector3.up, dir) * ((k & 1) == 0 ? 1f : -1f);
                 float lat = SpotPocketHalf + 0.25f + SideBlockWidth * 0.5f;
                 o.enabled = true;
@@ -990,6 +992,27 @@ namespace Trainoro
                 o.center = Vector3.zero;
                 o.size = new Vector3(SideBlockWidth, 1f, Mathf.Max(0.1f, to - from));
             }
+        }
+
+        /// <summary>KI-157: how far the side blocks reach behind this spot: less when another table's player or something solid stands close behind.</summary>
+        float BlockedBehind(TableSlot slot, Vector3 spot, Vector3 outward)
+        {
+            float behind = SpotPocketBehind;
+            if (Physics.BoxCast(spot + Vector3.up * 0.5f, new Vector3(0.35f, 0.3f, 0.02f), outward, out var hit, Quaternion.LookRotation(outward, Vector3.up),
+                                1.5f, ~0, QueryTriggerInteraction.Ignore)) // people have no colliders
+                behind = ClubLifeModel.BlockedBeforeWall(hit.distance + 0.02f, SpotPocketBehind, 0.25f);
+            foreach (var other in _tables.Values)
+            {
+                if (other == slot) continue;
+                var axis = other.spotA - other.spotB; axis.y = 0f; axis.Normalize();
+                for (int end = 0; end < 2; end++)
+                {
+                    var at = end == 0 ? other.spotA : other.spotB; var away = end == 0 ? axis : -axis;
+                    behind = Mathf.Min(behind, ClubLifeModel.BlockedBehind(new Vector2(spot.x, spot.z), new Vector2(outward.x, outward.z),
+                        new Vector2(at.x, at.z), new Vector2(away.x, away.z), SpotPocketBehind, 0.25f, SpotPocketHalf + SideBlockWidth + 0.5f));
+                }
+            }
+            return behind;
         }
 
         const float CrossRadius = 0.15f;
@@ -1029,10 +1052,12 @@ namespace Trainoro
         {
             bool noSpace = slot.item.Definition.HasPlayZone && slot.item.Space == SpaceTier.None; // has its own warning
             if (slot.reachable || noSpace) { slot.cutOffAt = -1f; slot.cutOffTold = false; return; }
-            if (slot.cutOffAt < 0f) slot.cutOffAt = Time.time;
+            if (slot.cutOffAt < 0f || LifeSpeed <= 0f) slot.cutOffAt = Time.time; // counts while the game runs, not on the start screen
             if (slot.cutOffTold || Time.time - slot.cutOffAt < 5f || GameBootstrap.Visiting) return;
             slot.cutOffTold = true;
-            Toast("Nobody can walk to one of your tables: check the separators round it and the doors.");
+            if (Debug.isDebugBuild)
+                Debug.Log($"[Trainoro] Cut off: {slot.item.Definition.id} at {slot.item.X},{slot.item.Y} rot {slot.item.Rotation} room {slot.room?.Id}: end A {Reachable(slot.spotA)} {slot.spotA}, end B {Reachable(slot.spotB)} {slot.spotB}, door {_door}");
+            Toast($"Nobody can walk to a {slot.item.Definition.displayName.ToLowerInvariant()}: check the separators round it and the doors.");
         }
 
         void RefreshSlots() // (every 2 s and after layout changes)
@@ -1063,7 +1088,6 @@ namespace Trainoro
                 // A table with no play space left (a wall or room built across it) earns nothing: nobody plays there.
                 slot.reachable = !(item.Definition.HasPlayZone && item.Space == SpaceTier.None) && Reachable(spotA) && Reachable(spotB);
                 TellCutOff(slot);
-                UpdateLane(slot);
                 bool hadRobot = slot.robot;
                 UpdateRobot(slot, item);
                 if (moved && slot.pair != null) SendHome(slot.pair); // table moved under them: game over
@@ -1081,6 +1105,7 @@ namespace Trainoro
                 foreach (var w in _walkers) if (w.at == slot) { w.at = null; w.until = 0f; }
                 _tables.Remove(id);
             }
+            foreach (var slot in _tables.Values) UpdateLane(slot); // when all spots are known: back-to-back players share the gap
 
             // Seats: rebuild when benches change (people sitting keep their seat object).
             var keep = new List<Seat>();

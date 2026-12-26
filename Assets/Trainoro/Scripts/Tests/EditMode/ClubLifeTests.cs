@@ -57,6 +57,35 @@ namespace Trainoro.Tests
         }
 
         [Test]
+        public void BlockedBehind_BackToBackPlayersShareTheGap_AndKeepAWalkingStrip()
+        {
+            // KI-157, the home hall's two tables: spots 1.4 m apart, half a metre across.
+            const float full = 0.5f, grow = 0.25f, half = 1.1f;
+            Vector2 a = new Vector2(2.45f, -3.5f), b = new Vector2(1.05f, -4f);
+            float behindA = ClubLifeModel.BlockedBehind(a, Vector2.left, b, Vector2.right, full, grow, half);
+            float behindB = ClubLifeModel.BlockedBehind(b, Vector2.right, a, Vector2.left, full, grow, half);
+            Assert.AreEqual(behindA, behindB, 1e-4);
+            Assert.AreEqual(ClubLifeModel.WalkStrip, 1.4f - behindA - behindB - 2f * grow, 1e-4);
+
+            // The closest two small play zones allow: 0.9 m.
+            float near = ClubLifeModel.BlockedBehind(Vector2.zero, Vector2.left, new Vector2(-0.9f, 0f), Vector2.right, full, grow, half);
+            Assert.AreEqual(ClubLifeModel.WalkStrip, 0.9f - 2f * (near + grow), 1e-4);
+
+            // No change with room behind, beside each other, or facing the same way.
+            Assert.AreEqual(full, ClubLifeModel.BlockedBehind(a, Vector2.left, new Vector2(0f, -4f), Vector2.right, full, grow, half), 1e-4);
+            Assert.AreEqual(full, ClubLifeModel.BlockedBehind(a, Vector2.left, new Vector2(1.05f, -6f), Vector2.right, full, grow, half), 1e-4);
+            Assert.AreEqual(full, ClubLifeModel.BlockedBehind(a, Vector2.left, b, Vector2.left, full, grow, half), 1e-4);
+        }
+
+        [Test]
+        public void BlockedBeforeWall_LeavesAStripUpToTheWall()
+        {
+            Assert.AreEqual(0.5f, ClubLifeModel.BlockedBeforeWall(1.45f, 0.5f, 0.25f), 1e-4);  // best play zone: as before
+            Assert.AreEqual(0.05f, ClubLifeModel.BlockedBeforeWall(0.95f, 0.5f, 0.25f), 1e-4); // medium
+            Assert.AreEqual(ClubLifeModel.LeastBehind, ClubLifeModel.BlockedBeforeWall(0.45f, 0.5f, 0.25f), 1e-4); // small
+        }
+
+        [Test]
         public void PlaySpots_StayInsideTheSmallPlayZone()
         {
             var table = new GridRect(10, 10, 6, 4);  // small zone 10×6 at (8,9): x 4..9 m

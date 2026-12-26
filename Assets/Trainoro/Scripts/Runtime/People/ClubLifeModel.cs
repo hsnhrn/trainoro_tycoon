@@ -104,6 +104,36 @@ namespace Trainoro
             b = centre + axis * half;
         }
 
+        /// <summary>KI-157: free walking strip kept behind a player: to the player standing back to back, or to a wall.</summary>
+        public const float WalkStrip = 0.4f;
+
+        /// <summary>
+        /// KI-157: how far behind a player's spot the floor may be blocked for walkers. Normally <paramref name="full"/>; when
+        /// another table's player stands behind, facing away, the two share the gap and leave a strip to walk in, or neither
+        /// spot could be reached. <paramref name="outward"/> points away from the table (unit length); <paramref name="grow"/>
+        /// is what the carve adds on every side, <paramref name="blockHalf"/> half the blocked width with that included.
+        /// </summary>
+        public static float BlockedBehind(Vector2 spot, Vector2 outward, Vector2 otherSpot, Vector2 otherOutward,
+                                          float full, float grow, float blockHalf)
+        {
+            if (Vector2.Dot(outward, otherOutward) > -0.9f) return full; // not back to back
+            var d = otherSpot - spot;
+            float gap = Vector2.Dot(d, outward);
+            float across = Mathf.Abs(d.x * outward.y - d.y * outward.x);
+            if (gap <= 0f || across >= blockHalf * 2f) return full;
+            return Mathf.Clamp((gap - WalkStrip) * 0.5f - grow, LeastBehind, full);
+        }
+
+        /// <summary>KI-157: the least reach (m, behind the spot): then only the floor in front of the player is blocked.</summary>
+        public const float LeastBehind = -0.4f;
+
+        /// <summary>
+        /// KI-157: the same with something solid (wall, separator, furniture) <paramref name="distance"/> behind the spot: people
+        /// keep <paramref name="grow"/> (their radius) from it, and a strip between it and the blocked floor stays walkable.
+        /// </summary>
+        public static float BlockedBeforeWall(float distance, float full, float grow) =>
+            Mathf.Clamp(distance - grow - WalkStrip - grow, LeastBehind, full);
+
         /// <summary>Seat positions along a bench (sitting point) and the side people face (unrotated, whole length).</summary>
         public static List<Vector2> BenchSeats(GridRect bench, out Vector2 facing) => BenchSeats(bench, 0, 0f, 0f, 0f, out facing);
 
