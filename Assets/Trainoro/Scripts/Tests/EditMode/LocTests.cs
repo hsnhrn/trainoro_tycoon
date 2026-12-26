@@ -133,5 +133,34 @@ namespace Trainoro.Tests
             Debug.Log($"LANG-001: {ms:0.000} ms for a new text (PC, editor)");
             Assert.Less(ms, 2.0);
         }
+
+        /// <summary>KI-173: the hall panel's "Club items" row stays on its line for every set of items, in both languages.</summary>
+        [Test]
+        public void ClubItemsRow_DoesNotRunOverItsLabel()
+        {
+            const float row = 420f; // the panel's 480 less its padding and the scrollbar
+            var go = new GameObject("t", typeof(RectTransform));
+            try
+            {
+                var label = UIKit.Txt("L", go.transform, 16, TextAnchor.UpperLeft, FontStyle.Normal, Color.white);
+                var value = UIKit.Txt("V", go.transform, 16, TextAnchor.UpperRight, FontStyle.Bold, Color.white);
+                label.textPreprocessor = value.textPreprocessor = null;
+                foreach (bool german in new[] { false, true })
+                    for (int set = 1; set < 32; set++)
+                    {
+                        var b = new Trainoro.Simulation.HappinessBreakdown { loungeSofas = (set & 1) != 0 ? 2 : 0, waterCoolers = (set & 2) != 0 ? 2 : 0, cafeTv = (set & 4) != 0, trophyBonus = (set & 8) != 0 ? 1f : 0f, lookBonus = (set & 16) != 0 ? 1f : 0f };
+                        string l = "Club items", v = $"+12.5  <size=14>{TrainingHallUI.ItemsTip(b)}</size>";
+                        if (german)
+                        {
+                            l = Real.Translate("\nClub items").Trim(); v = Real.Translate(v);
+                            foreach (var w in new[] { "sofa", "cooler", "trophies", "decoration", "other" }) StringAssert.DoesNotContain(w + (w == "sofa" ? "s " : ""), v);
+                        }
+                        float need = label.GetPreferredValues(l).x + value.GetPreferredValues(v).x;
+                        Assert.Greater(need, 60f, "measured nothing");
+                        Assert.Less(need, row - 6f, $"{l} {v}");
+                    }
+            }
+            finally { UnityEngine.Object.DestroyImmediate(go); }
+        }
     }
 }

@@ -2221,7 +2221,7 @@ well equipped	gut ausgestattet
 add benches / ball baskets	Bänke / Ballkörbe aufstellen
 Space\nSeparators\nComfort\nMember fee value\nVisit price value\nCoaching (members)\nCourt time (waiting){0}{1}{2}	Platz\nTrennwände\nKomfort\nWert des Beitrags\nWert des Eintritts\nTraining\nTischzeit (Warten){0}{1}{2}
 \nChanging room\nCafé\nShowers	\nUmkleide\nCafé\nDuschen
-\nClub items	\nVereins-Extras
+\nClub items	\nExtras
 \nManager	\nManager
 <color=#{0}>+{1}</color>  <size=16>club coaches</size>	<color=#{0}>+{1}</color>  <size=16>Vereinstrainer</size>
 <color=#{0}>+0</color>  <size=16>hire a club coach (CLUB)</size>	<color=#{0}>+0</color>  <size=16>kein Trainer (VEREIN)</size>
@@ -2246,6 +2246,9 @@ ${0} / day  <size=16><color=#{1}>fair ${2}{3}</color></size>	${0} / Tag  <size=1
 ${0} / visit  <size=16><color=#{1}>fair ${2}</color></size>	${0} / Besuch  <size=16><color=#{1}>fair ${2}</color></size>
 {0} sofa{1}	{0} Sofa{1?s:}
 {0} cooler{1}	{0} Wasserspender{1?:}
+trophies	Pokale
+decoration	Dekoration
+{0} other items	{0} andere
 fair price	fairer Preis
 {0}% above fair	{0} % über fair
 {0}% below fair	{0} % unter fair

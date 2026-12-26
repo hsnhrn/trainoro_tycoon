@@ -594,14 +594,16 @@ namespace Trainoro
         static string Score(float v) => $"<color=#{Hex(HappinessColor(v))}>{v:0}</color>";
 
         /// <summary>ROOM-007: "2 sofas · 1 cooler · TV".</summary>
-        static string ItemsTip(HappinessBreakdown b)
+        internal static string ItemsTip(HappinessBreakdown b)
         {
             var parts = new System.Collections.Generic.List<string>();
             if (b.loungeSofas > 0) parts.Add($"{b.loungeSofas} sofa{(b.loungeSofas == 1 ? "" : "s")}");
             if (b.waterCoolers > 0) parts.Add($"{b.waterCoolers} cooler{(b.waterCoolers == 1 ? "" : "s")}");
-            if (b.cafeTv) parts.Add("TV"); // UI-004: short, or a full club's line runs over its label
+            if (b.cafeTv) parts.Add("TV");
             if (b.trophyBonus > 0f) parts.Add("trophies");
             if (b.lookBonus > 0f) parts.Add("decoration");
+            // UI-004, KI-173: three parts at most, or a full club's line runs over its label.
+            if (parts.Count > 3) { int more = parts.Count - 2; parts.RemoveRange(2, more); parts.Add($"{more} other items"); }
             return string.Join(" · ", parts);
         }
 
