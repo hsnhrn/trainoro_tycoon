@@ -1,0 +1,116 @@
+using System;
+using Trainoro.Simulation;
+using TMPro;
+using UnityEngine;
+using UnityEngine.UI;
+using static Trainoro.UIKit;
+
+namespace Trainoro
+{
+    /// <summary>GOAL-002: CLUB → Honours (goals, trophies, achievements) and the small box with the three goals in the hall view.</summary>
+    public partial class ClubUI
+    {
+        static readonly string[] SizeNames = { "Small", "Medium", "Large" };
+        static readonly Color[] SizeColors = { new Color(0.45f, 0.8f, 0.95f), Gold, Accent };
+
+        readonly TMP_Text[] _ambitionTitles = new TMP_Text[3], _ambitionStatus = new TMP_Text[3];
+        readonly GameObject[] _ambitionRows = new GameObject[3];
+        GameObject _goalHead;
+
+        Honours H => _sim.Honours;
+        bool AnyAmbition { get { foreach (var a in H.Ambitions) if (a != null) return true; return false; } }
+
+        void SubscribeHonours(bool on)
+        {
+            if (on) { H.AmbitionDone += OnAmbition; H.Achieved += OnAchieved; H.TrophyWon += OnTrophy; H.Changed += MarkDirty; }
+            else { H.AmbitionDone -= OnAmbition; H.Achieved -= OnAchieved; H.TrophyWon -= OnTrophy; H.Changed -= MarkDirty; }
+        }
+
+        void OnAmbition(Ambition a) { ClubAudio.Ui(Sfx.UiGoal); Toast($"Goal reached: {a.Title}   +${a.Reward:N0}"); }
+        void OnAchieved(Achievement a) { ClubAudio.Ui(Sfx.UiGoal); Toast($"Achievement: {a.Title}  ·  {a.Text}"); }
+        void OnTrophy(Trophy t) => Toast($"New trophy on the shelf: {t.Text}");
+
+        /// <summary>The three rows under the goal box; the whole box opens the Honours tab.</summary>
+        void BuildAmbitionRows(RectTransform box, GameObject head)
+        {
+            _goalHead = head;
+            for (int i = 0; i < 3; i++)
+            {
+                var row = Row("Ambition" + i, box, 10);
+                _ambitionRows[i] = row.gameObject;
+                _ambitionTitles[i] = SingleLine(Txt("Title", row.transform, 18, TextAnchor.MiddleLeft, FontStyle.Bold, Color.white));
+                var le = _ambitionTitles[i].gameObject.AddComponent<LayoutElement>(); le.flexibleWidth = 1; le.preferredHeight = 26;
+                _ambitionStatus[i] = SingleLine(Txt("Status", row.transform, 18, TextAnchor.MiddleRight, FontStyle.Bold, Gold));
+                Size(_ambitionStatus[i].gameObject, 190, 26);
+            }
+            var b = box.gameObject.AddComponent<Button>();
+            b.transition = Selectable.Transition.None;
+            b.onClick.AddListener(() => { if (_sim.CurrentGoal != null) return; ClubAudio.Ui(Sfx.UiClick); Open(Tab.Honours); });
+        }
+
+        void RefreshAmbitionBox(bool firstGoals)
+        {
+            if (_goalHead.activeSelf != firstGoals)
+            {
+                _goalHead.SetActive(firstGoals);
+                _goalFill.parent.gameObject.SetActive(firstGoals);
+                _goalHint.gameObject.SetActive(firstGoals);
+            }
+            for (int i = 0; i < 3; i++)
+            {
+                var a = firstGoals ? null : H.Ambitions[i];
+                if (_ambitionRows[i].activeSelf != (a != null)) _ambitionRows[i].SetActive(a != null);
+                if (a == null) continue;
+                _ambitionTitles[i].text = $"<color=#{Hex(SizeColors[i])}>■</color>  {a.Title}";
+                _ambitionStatus[i].text = a.Status;
+            }
+        }
+
+        void BuildHonours()
+        {
+            Heading("GOALS");
+            if (_sim.CurrentGoal != null) Note($"First the ten starting goals ({C.GoalIndex + 1} of {Goals.All.Count}: {_sim.CurrentGoal.Title}). Then three goals of your own run at the same time.");
+            else if (!AnyAmbition) Note("New goals come with the next day.");
+            else
+                for (int i = 0; i < 3; i++)
+                {
+                    var a = H.Ambitions[i];
+                    if (a == null) continue;
+                    var row = NewRow(52f);
+                    var size = (AmbitionSize)i;
+                    Cell(row, SizeNames[i], 80, 17, FontStyle.Bold, SizeColors[i]);
+                    Cell(row, $"{a.Title}\n<size=16><color=#{Hex(Muted)}>{a.Hint}</color></size>", 560, 18, FontStyle.Bold, Color.white);
+                    Cell(row, a.Status, 230, 17, FontStyle.Bold, Gold, TextAnchor.MiddleRight);
+                    Cell(row, $"+${a.Reward:N0}", 120, 17, FontStyle.Bold, Positive, TextAnchor.MiddleRight);
+                    SmallButton(row, "Another", 120, ButtonDark, H.CanSwap, () => { H.Swap(size); _dirty = true; });
+                }
+
+            Gap(6);
+            Heading($"TROPHIES  ·  {H.Trophies.Count}");
+            if (H.Trophies.Count == 0) Note("Win a tournament or finish a season in the top 3: the trophy goes on the shelf in your hall.");
+            else
+            {
+                Note($"League titles {H.Titles}  ·  tournaments {H.TournamentsWon}  ·  top 3 seasons {H.TopThree}  ·  best winning run {H.BestStreak} matches");
+                var best = TrophyShelf.Best(H.Trophies, 6);
+                foreach (var t in best)
+                {
+                    var row = NewRow(28f);
+                    Cell(row, $"<color=#{Hex(t.Kind == TrophyKind.League2 ? Muted : t.Kind == TrophyKind.League3 ? Orange : Gold)}>●</color>  {t.Text}", 900, 17, FontStyle.Normal, Color.white);
+                    Cell(row, $"day {t.Day:N0}", 160, 17, FontStyle.Normal, Muted, TextAnchor.MiddleRight);
+                }
+            }
+
+            Gap(6);
+            Heading($"ACHIEVEMENTS  ·  {H.AchievementsDone} of {Honours.Achievements.Length}");
+            HorizontalLayoutGroup line = null;
+            for (int i = 0; i < Honours.Achievements.Length; i++)
+            {
+                var a = Honours.Achievements[i];
+                if (i % 3 == 0) line = NewRow(50f);
+                bool done = H.Has(a.Id);
+                int now = done ? a.Target : Math.Max(0, a.Value(_sim));
+                Cell(line, $"<b>{a.Title}</b>\n<size=16>{a.Text}{(done || a.Target <= 1 ? "" : $"  ({now:N0} / {a.Target:N0})")}</size>", 366, 17, FontStyle.Normal, done ? Gold : Muted);
+            }
+        }
+    }
+}

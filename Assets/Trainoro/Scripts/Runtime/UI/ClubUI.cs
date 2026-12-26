@@ -16,8 +16,8 @@ namespace Trainoro
     /// </summary>
     public partial class ClubUI : MonoBehaviour
     {
-        public enum Tab { Staff, Squad, Transfers, League, Clubs, Sponsors, Finance, Reputation, Trends }
-        static readonly string[] TabNames = { "Staff", "Squad", "Transfers", "League", "Clubs", "Sponsors", "Finance", "Reputation", "Trends" };
+        public enum Tab { Staff, Squad, Transfers, League, Clubs, Sponsors, Finance, Reputation, Trends, Honours }
+        static readonly string[] TabNames = { "Staff", "Squad", "Transfers", "League", "Clubs", "Sponsors", "Finance", "Reputation", "Trends", "Honours" };
         int _clubPage = -1; // DR-035: rival club shown in the Clubs tab (-1 = the list)
         int _division = -1;     // REGION-001: division shown in the League and Clubs tabs (-1 = ours)
         /// <summary>REGION-001: the region map ("Map" buttons). Set by GameBootstrap.</summary>
@@ -101,6 +101,8 @@ namespace Trainoro
             _sim.HallsChanged += MarkDirty;
             SubscribeSponsors(true);
             SubscribeTransfers(true);
+            SubscribeHonours(true);
+            TrophyShelf.Attach(H);
             SponsorBannerView.Attach(C);
             ClubSignView.Attach(C); // SITE-001: the club's name on the sign by the car park
             SponsorVisibility.Attach(C); // DR-035: every sponsor on walls and separator boards
@@ -124,6 +126,7 @@ namespace Trainoro
             _sim.HallsChanged -= MarkDirty;
             SubscribeSponsors(false);
             SubscribeTransfers(false);
+            SubscribeHonours(false);
             _sim.HallsChanged -= WatchMain;
             if (_watchedMain != null) _watchedMain.Changed -= MarkGoalDirty;
             if (_hud != null && _hud.build != null) _hud.build.StateChanged -= OnBuildStateChanged;
@@ -325,7 +328,7 @@ namespace Trainoro
             // Match polish: hidden too while you play a game (the opponent's words show at the top of the screen there).
             bool playing = (ClubLifeDirector.Instance != null && ClubLifeDirector.Instance.ManagerPlaying) || GameBootstrap.Visiting
                            || (_hud != null && _hud.SettingsOpen); // KI-169: they lay over its title and close button
-            bool show = _sim.CurrentGoal != null && !TutorialUI.Active && !IsOpen && !playing && (_hud == null || _hud.build == null || !_hud.build.IsActive);
+            bool show = (_sim.CurrentGoal != null || AnyAmbition) && !TutorialUI.Active && !IsOpen && !playing && (_hud == null || _hud.build == null || !_hud.build.IsActive);
             if (show != _goalShown) { _goalShown = show; _goal.SetActive(show); }
             bool alert = _alertWanted && !TutorialUI.Active && !IsOpen && !playing && (_hud == null || ((_hud.build == null || !_hud.build.IsActive) && (!_hud.IsPanelOpen || _alertBg.color == AlertMatch)));
             if (alert != _alertShown) { _alertShown = alert; _alert.SetActive(alert); }
@@ -642,6 +645,7 @@ namespace Trainoro
             Size(_goalStatus.gameObject, 120, 26);
             _goalFill = ProgressBar("Progress", rt, 530, 8, Accent, out _);
             _goalHint = Txt("Hint", rt, 15, TextAnchor.UpperLeft, FontStyle.Normal, Muted);
+            BuildAmbitionRows(rt, head.gameObject); // GOAL-002
         }
 
         static readonly Color AlertRed = new Color(0.45f, 0.1f, 0.1f, 0.95f), AlertMatch = new Color(0.70f, 0.36f, 0.04f, 0.97f);
@@ -732,6 +736,7 @@ namespace Trainoro
             RefreshAlert();
             if (_goal == null) return;
             var g = _sim.CurrentGoal;
+            RefreshAmbitionBox(g != null);
             if (g == null) return;
             _goalTitle.text = $"<color=#{Hex(Accent)}>GOAL {C.GoalIndex + 1}/{Goals.All.Count}</color>  {g.Title}";
             _goalStatus.text = g.Status(_sim);
@@ -766,7 +771,7 @@ namespace Trainoro
                 var b = Btn($"Tab_{TabNames[i]}", header.transform, TabNames[i], 18, ButtonDark, () => { _tab = t; _clubPage = -1; _division = -1; _programFor = NoPicker; _dirty = true; }, out var tabLabel);
                 Skin(b.GetComponent<Image>(), "pill"); // UI-003: rounded tabs
                 // 8 tabs (SYS-004 / DR-035 / LOC-001): each as wide as its label (UI-003: "Reputation" was shrunk in a 100-px tab).
-                Size(b.gameObject, Mathf.Clamp(tabLabel.GetPreferredValues(TabNames[i]).x + 30f, 78f, 130f), 48);
+                Size(b.gameObject, Mathf.Clamp(tabLabel.GetPreferredValues(TabNames[i]).x + 20f, 66f, 130f), 48);
                 _tabImages[i] = b.GetComponent<Image>();
             }
             NewRect("Spacer", header.transform).gameObject.AddComponent<LayoutElement>().flexibleWidth = 1;
@@ -837,6 +842,7 @@ namespace Trainoro
                 case Tab.Clubs: if (_clubPage > 0) BuildClubPage(_clubPage); else BuildClubs(); break;
                 case Tab.Finance: BuildFinance(); break;
                 case Tab.Trends: BuildTrends(); break;
+                case Tab.Honours: BuildHonours(); break;
                 default: BuildReputation(); break;
             }
         }

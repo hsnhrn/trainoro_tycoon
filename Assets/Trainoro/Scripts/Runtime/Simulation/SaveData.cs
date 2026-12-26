@@ -36,7 +36,25 @@ namespace Trainoro.Simulation
         public TransferSaveData transfers = new TransferSaveData();
         /// <summary>UI-015: the guided tutorial (not saved before it existed: no first steps then).</summary>
         public TutorialSaveData tutorial = new TutorialSaveData();
+        /// <summary>GOAL-002 (no version bump): the running goals, achievements and trophies.</summary>
+        public HonoursSaveData honours = new HonoursSaveData();
     }
+
+    [Serializable]
+    public class HonoursSaveData
+    {
+        public uint rngState;
+        /// <summary>False in older saves: what the club has already achieved is noted without messages.</summary>
+        public bool known;
+        public int swapDay = -1, ambitionsDone, tournamentsWon, titles, topThree, promotions, livePlayed, liveWon, winStreak, bestStreak;
+        public List<AmbitionSaveData> ambitions = new List<AmbitionSaveData>();
+        public List<AchievementSaveData> achievements = new List<AchievementSaveData>();
+        public List<TrophySaveData> trophies = new List<TrophySaveData>();
+    }
+
+    [Serializable] public class AmbitionSaveData { public string id; public int size, start, target, reward; }
+    [Serializable] public class AchievementSaveData { public string id; public int day; }
+    [Serializable] public class TrophySaveData { public int kind, division, season, day; public string text; }
 
     [Serializable]
     public class HallRecordSaveData

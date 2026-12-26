@@ -97,6 +97,7 @@ namespace Trainoro.Simulation
             Club.BindHalls(_facilities);
             League = new League(Club.Settings.league ?? (Club.Settings.league = new LeagueSettings()), seed ^ 0x5EA5u);
             Transfers = new TransferMarket(Club, League, Ledger, seed ^ 0x7A3Fu);
+            Honours = new Honours(this, seed ^ 0x3B1Du);
             Club.PlayerReleased += Transfers.Released;
             var defs = Region.clubs ?? Array.Empty<MapClubDefinition>();
             foreach (var d in defs) _mapClubs.Add(new MapClub(d));
@@ -698,6 +699,9 @@ namespace Trainoro.Simulation
         /// <summary>UI-015: the guided tutorial and the one-time hints (only which card is due).</summary>
         public Tutorial Tutorial { get; } = new Tutorial();
 
+        /// <summary>GOAL-002: the three running goals after those, achievements and trophies.</summary>
+        public Honours Honours { get; }
+
         public Goal CurrentGoal => Club.GoalIndex < Goals.All.Count ? Goals.All[Club.GoalIndex] : null;
 
         /// <summary>Completes goals in order while their target is met, paying each reward.</summary>
@@ -721,6 +725,7 @@ namespace Trainoro.Simulation
                     if (g.Reward != 0) Ledger.Add(g.Reward, $"Goal: {g.Title}", FinanceCategory.Rewards);
                     GoalCompleted?.Invoke(g);
                 }
+                Honours.Check();
             }
             finally { _checkingGoals = false; }
         }
@@ -743,6 +748,7 @@ namespace Trainoro.Simulation
                 league = League.ToSaveData(),
                 transfers = Transfers.ToSaveData(),
                 tutorial = Tutorial.ToSaveData(),
+                honours = Honours.ToSaveData(),
                 finance = Ledger.Finance.ToSaveData(),
                 history = History.ToSaveData(),
             };
@@ -821,6 +827,7 @@ namespace Trainoro.Simulation
             Transfers.Restore(data.transfers, Day);
             LinkTeams();
             RefreshEffects();
+            Honours.Restore(data.honours);
         }
 
         /// <summary>FIN-001: each hall's own money and trend days. Older saves only have the main hall's trends; the rest starts now.</summary>

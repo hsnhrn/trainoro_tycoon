@@ -133,3 +133,4 @@ _Last updated: 2026-11-27 · P0 = MVP-critical · P1 = MVP-nice / vertical slice
 | DEF-001 | First-person walking mode | post-launch | P2 | deferred |
 | DEF-002 | iOS release (needs Mac/cloud) | M9 | P2 | deferred |
 | MATCH-005 | Match day: tactics, time-out, deciding points, live match | M7 | P1 | done 2026-12-26 (DR-096) |
+| GOAL-002 | Three running goals, achievements, trophies on a shelf in the hall | M7 | P1 | done 2026-12-26 (DR-097) |

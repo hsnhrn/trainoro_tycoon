@@ -951,6 +951,15 @@ _2026-11-30_ · **Context:** the capsule people (DR-014) are replaced by the MPF
 - **Books per club:** every money movement is booked on a hall. What belongs to no single hall (squad, sponsor contracts, prizes, transfers, goal rewards) is booked on the main club, so the clubs always add up to the total. A bought team's prizes and fees are booked on its club. Selling a club closes its books.
 - Older saves: the main club keeps its charts; the books of each club start with the next day.
 
+## DR-097
+**2026-12-26 · Three running goals, 36 achievements, trophies in the hall (user approved the idea; the details are Claude's; GOAL-002)**
+- **Why:** the ten first goals end at the first sponsor; after that the player had nothing short-term to aim for.
+- **Goals:** after the ten, a small, a medium and a large one run at the same time, from 16 kinds that fit the club's state (never the same kind twice). Reached: paid and replaced. "Another" changes one a day.
+- **Rewards** follow the club's average income of the last 7 days: 0.4 / 1.2 / 4 days (at least $100 / 250 / 800), so they stay small at every size.
+- **Achievements** pay nothing. An older club gets what it already did without messages; counters that did not exist before (tournaments, titles) start at 0.
+- **Trophies:** seasons in the top 3 and won tournaments. The best twelve stand on a shelf on the hall's far wall, above door height, so it needs no floor space. It appears with the first trophy.
+- CLUB has a tenth tab, Honours. Save: `SaveData.honours`, no version bump.
+
 ## DR-096
 **2026-12-26 · Match day: tactics and a live match with the manager (user approved the idea; the details are Claude's; MATCH-005)**
 - **Tactic:** Balanced, Attack, Defend, Target the backhand. Every player has a fixed style (from the id, nothing saved): Defend beats attackers, the backhand beats defenders, Attack beats all-rounders. Right +3 skill, wrong −2, Balanced 0. Chosen in CLUB → League for matches nobody watches.
