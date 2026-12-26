@@ -99,6 +99,9 @@ namespace Trainoro.Simulation
         public List<StandingSaveData> table = new List<StandingSaveData>();
         public List<MatchSaveData> results = new List<MatchSaveData>();
         public TournamentSaveData lastTournament;
+        /// <summary>MATCH-005 (no version bump): the team's tactic, and the coming match when it was already played live.</summary>
+        public int tactic, liveRound, liveSeason;
+        public string liveGames;
         /// <summary>REGION-001: Crown Bay's last Grand Masters.</summary>
         public TournamentSaveData lastGrandMasters;
     }

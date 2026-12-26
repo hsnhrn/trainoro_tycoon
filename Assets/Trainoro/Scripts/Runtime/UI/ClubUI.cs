@@ -327,7 +327,7 @@ namespace Trainoro
                            || (_hud != null && _hud.SettingsOpen); // KI-169: they lay over its title and close button
             bool show = _sim.CurrentGoal != null && !TutorialUI.Active && !IsOpen && !playing && (_hud == null || _hud.build == null || !_hud.build.IsActive);
             if (show != _goalShown) { _goalShown = show; _goal.SetActive(show); }
-            bool alert = _alertWanted && !TutorialUI.Active && !IsOpen && !playing && (_hud == null || ((_hud.build == null || !_hud.build.IsActive) && !_hud.IsPanelOpen));
+            bool alert = _alertWanted && !TutorialUI.Active && !IsOpen && !playing && (_hud == null || ((_hud.build == null || !_hud.build.IsActive) && (!_hud.IsPanelOpen || _alertBg.color == AlertMatch)));
             if (alert != _alertShown) { _alertShown = alert; _alert.SetActive(alert); }
             if (alert) // sit just below the goal widget (its height changes with the hint text)
             {
@@ -644,10 +644,21 @@ namespace Trainoro
             _goalHint = Txt("Hint", rt, 15, TextAnchor.UpperLeft, FontStyle.Normal, Muted);
         }
 
+        static readonly Color AlertRed = new Color(0.45f, 0.1f, 0.1f, 0.95f), AlertMatch = new Color(0.70f, 0.36f, 0.04f, 0.97f);
+        Image _alertBg;
+
+        /// <summary>MATCH-005: the match window; the club window closes for it.</summary>
+        void PlayLive()
+        {
+            Close();
+            LiveMatchUI.Show(FindAnyObjectByType<GameBootstrap>(), _hud);
+        }
+
         void BuildAlert(Transform root)
         {
-            var btn = Btn("MembersAlert", root, "", 17, new Color(0.45f, 0.1f, 0.1f, 0.95f), () => _alertAction?.Invoke(), out _alertText);
+            var btn = Btn("MembersAlert", root, "", 17, AlertRed, () => _alertAction?.Invoke(), out _alertText);
             _alert = btn.gameObject;
+            _alertBg = (Image)btn.targetGraphic;
             var rt = (RectTransform)_alert.transform;
             rt.anchorMin = rt.anchorMax = rt.pivot = new Vector2(0.5f, 1);
             rt.sizeDelta = new Vector2(760, 64);
@@ -668,6 +679,18 @@ namespace Trainoro
         /// </summary>
         void RefreshAlert()
         {
+            _alertBg.color = AlertRed;
+            if (_sim.LeagueEnabled && _sim.League.CanPlayLive(_sim.Day, C)) // MATCH-005: only on the last days before a match
+            {
+                var next = _sim.League.NextOpponentPairing().Value;
+                bool home = next.home == League.Us;
+                int left = _sim.League.RoundDay(_sim.League.RoundsPlayed) - _sim.Day;
+                _alertWanted = true;
+                _alertBg.color = AlertMatch;
+                _alertText.text = $"<b>MATCH {(left <= 1 ? "TOMORROW" : $"IN {left} DAYS")}</b> {(home ? "vs" : "at")} {_sim.League.Rival(home ? next.away : next.home)?.Name}. <b>Tap to coach your team live.</b>";
+                _alertAction = PlayLive;
+                return;
+            }
             var hall = _sim.MainFacility;
             if (hall != null && hall.LastDayRatingLeft > 0 && hall.LastDayRatingLeft >= hall.LastDayLeft - hall.LastDayRatingLeft)
             {
@@ -1198,6 +1221,7 @@ namespace Trainoro
                 float theirs = lg.RivalStrength(opp);
                 Note($"Next: {(home ? "home vs" : "away at")} {opp.Name} in {days} day{(days == 1 ? "" : "s")}  ·  strength: you {ours:0} vs {theirs:0} " +
                      $"({(ours >= theirs ? "favourites" : "underdogs")})  ·  win bonus ${div.winBonus:N0}");
+                TacticRow(lg, opp);
             }
             else Note($"Season finished. The next season starts in {Math.Max(0, lg.SeasonEndDay - _sim.Day)} days.");
 
@@ -1205,6 +1229,23 @@ namespace Trainoro
             BuildOurMatches(lg, div);
             if (_team != null)
                 Note($"{_team.Name}, the bought team of this hall, plays on by itself: {League.Ordinal(lg.Position(_team.Id))} in the {lg.Settings.divisions[_team.Division].title} league.");
+        }
+
+        /// <summary>MATCH-005: the team's tactic for matches without the manager, the opponents' styles, and the live match.</summary>
+        void TacticRow(League lg, RivalClub opp)
+        {
+            var styles = League.Best(opp, lg.Settings.teamSize).ConvertAll(p => $"{p.Name} ({MatchTactics.StyleNames[(int)MatchTactics.StyleOf(p.Id)].ToLowerInvariant()})");
+            Note($"They play: {string.Join(", ", styles)}  ·  Defend beats attackers, the backhand beats defenders, Attack beats all-rounders");
+            var row = NewRow(48f);
+            Cell(row, "Tactic", 80, 17, FontStyle.Bold, Muted);
+            for (int i = 0; i < MatchTactics.Names.Length; i++)
+            {
+                var t = (MatchTactic)i;
+                SmallButton(row, MatchTactics.Names[i], i == 3 ? 240 : 150, lg.Tactic == t ? Accent : ButtonDark, true, () => { lg.Tactic = t; _dirty = true; });
+            }
+            if (lg.LiveDone) Cell(row, "Played: the result counts on the match day", 480, 17, FontStyle.Normal, Gold);
+            else if (lg.CanPlayLive(_sim.Day, C)) SmallButton(row, "COACH THE MATCH LIVE", 300, ButtonBlue, true, PlayLive);
+            else Cell(row, $"Coach it live from {League.LiveDays} days before the match", 480, 17, FontStyle.Normal, Muted);
         }
 
         /// <summary>REGION-001: every division is played; the buttons pick the one shown.</summary>

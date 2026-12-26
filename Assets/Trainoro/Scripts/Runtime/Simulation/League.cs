@@ -150,6 +150,8 @@ namespace Trainoro.Simulation
         public int Spectators, Tickets;
         /// <summary>MATCH-001: who won each game in order ('H' / 'A'; game k = home player k / 3 against away player k % 3). Not saved: empty after a load.</summary>
         public string Games = "";
+        /// <summary>MATCH-005: the manager was at the table, so the result is already known (not saved).</summary>
+        public bool Live;
         public bool Involves(int id) => HomeId == id || AwayId == id;
         public bool Won(int id) => (HomeId == id && HomeGames > AwayGames) || (AwayId == id && AwayGames > HomeGames);
     }
@@ -295,6 +297,46 @@ namespace Trainoro.Simulation
         public IReadOnlyList<int> ChosenLineup => _lineup;
 
         static ClubPlayer Find(Club club, int id) { foreach (var p in club.Players) if (p.Id == id) return p; return null; }
+
+        // ---------------------------------------------------------------- Live match (MATCH-005, DR-096)
+
+        /// <summary>How the team plays the matches the manager doesn't watch.</summary>
+        public MatchTactic Tactic { get; set; }
+        string _liveGames = ""; // the coming match, already played with the manager
+        int _liveRound, _liveSeason;
+        /// <summary>Days before the match day on which it can be played live.</summary>
+        public const int LiveDays = 2;
+
+        public bool LiveDone => _liveGames.Length > 0 && _liveSeason == Season && _liveRound == RoundsPlayed;
+
+        /// <summary>The next match is close enough, not played yet, and we have somebody to send.</summary>
+        public bool CanPlayLive(int day, Club club)
+        {
+            if (!Started || LiveDone || club.Players.Count == 0 || NextOpponentPairing() == null) return false;
+            int left = RoundDay(RoundsPlayed) - day;
+            return left > 0 && left <= LiveDays;
+        }
+
+        public LiveMatch PlayLive(Club club)
+        {
+            var pairing = NextOpponentPairing();
+            if (pairing == null) return null;
+            bool home = pairing.Value.home == Us;
+            var r = Rival(home ? pairing.Value.away : pairing.Value.home);
+            if (r == null) return null;
+            var ours = OurLineup(club).ConvertAll(p => new LiveMatch.Fighter { Name = p.Name, Skill = club.MatchSkill(p), Style = MatchTactics.StyleOf(p.Id) });
+            var theirs = Best(r, Settings.teamSize).ConvertAll(p => new LiveMatch.Fighter { Name = p.Name, Skill = p.Skill, Style = MatchTactics.StyleOf(p.Id) });
+            float bonus = OurBonus(club) + (home ? club.VenueHomeBonus : 0f) - RivalBonus(r);
+            // Its own luck, fixed for this round: closing the app and trying again deals the same cards.
+            return new LiveMatch(this, home, r.Name, ours, theirs, bonus, Tactic, Rng.State ^ (uint)(Season * 7919 + RoundsPlayed * 104729 + 1));
+        }
+
+        /// <summary>The finished live match counts on the match day.</summary>
+        public void KeepLive(LiveMatch m)
+        {
+            if (m == null || !m.Over) return;
+            _liveGames = m.Games; _liveRound = RoundsPlayed; _liveSeason = Season;
+        }
 
         /// <summary>A rival's best <paramref name="n"/> players (their match lineup).</summary>
         public static List<RivalPlayer> Best(RivalClub r, int n)
@@ -736,12 +778,21 @@ namespace Trainoro.Simulation
             var aw = Skills(away, club, out float ab);
             if (home == Us) hb += club.VenueHomeBonus; // ROOM-001 step 6: home advantage in the tournament hall
             int hg = 0, ag = 0, need = (Settings.teamSize * Settings.teamSize) / 2 + 1;
+            if ((home == Us || away == Us) && LiveDone)
+            {
+                foreach (char c in _liveGames) if (c == 'H') hg++; else ag++;
+                string played = _liveGames; _liveGames = "";
+                return new MatchResult { Day = day, HomeId = home, AwayId = away, HomeGames = hg, AwayGames = ag, Games = played, Live = true };
+            }
+            var styles = Tactic == MatchTactic.Balanced || (home != Us && away != Us) ? null : Best(Rival(home == Us ? away : home), Settings.teamSize);
+            float Plan(int i) => styles == null || i >= styles.Count ? 0f : MatchTactics.Bonus(Tactic, MatchTactics.StyleOf(styles[i].Id));
             var games = new System.Text.StringBuilder(9);
             for (int i = 0; i < Settings.teamSize && hg < need && ag < need; i++)
                 for (int j = 0; j < Settings.teamSize && hg < need && ag < need; j++)
                 {
                     float a = (i < hs.Count ? hs[i] + hb : -999f) + Noise();
                     float b = (j < aw.Count ? aw[j] + ab : -999f) + Noise();
+                    if (home == Us) a += Plan(j); else if (away == Us) b += Plan(i);
                     if (Rng.NextFloat() < WinChance(a, b, Settings.gameK)) { hg++; games.Append('H'); } else { ag++; games.Append('A'); }
                 }
             return new MatchResult { Day = day, HomeId = home, AwayId = away, HomeGames = hg, AwayGames = ag, Games = games.ToString() };
@@ -944,6 +995,8 @@ namespace Trainoro.Simulation
             }
             foreach (var t in _tables) foreach (var s in t) d.table.Add(new StandingSaveData { clubId = s.ClubId, played = s.Played, won = s.Won, lost = s.Lost, gamesFor = s.GamesFor, gamesAgainst = s.GamesAgainst });
             foreach (var r in _results) d.results.Add(new MatchSaveData { round = r.Round, day = r.Day, home = r.HomeId, away = r.AwayId, homeGames = r.HomeGames, awayGames = r.AwayGames });
+            d.tactic = (int)Tactic;
+            if (LiveDone) { d.liveGames = _liveGames; d.liveRound = _liveRound; d.liveSeason = _liveSeason; }
             d.lastTournament = Save(LastTournament);
             d.lastGrandMasters = Save(LastGrandMasters);
             return d;
@@ -968,6 +1021,15 @@ namespace Trainoro.Simulation
             return true;
         }
 
+        /// <summary>A finished match: only H and A, and exactly one side with the games to win.</summary>
+        bool ValidGames(string g)
+        {
+            if (string.IsNullOrEmpty(g)) return false;
+            int need = Settings.teamSize * Settings.teamSize / 2 + 1, h = 0, a = 0;
+            foreach (char c in g) { if (h >= need || a >= need) return false; if (c == 'H') h++; else if (c == 'A') a++; else return false; }
+            return h == need || a == need;
+        }
+
         /// <summary>KI-163: a damaged save: this season's tables start again; clubs, players and titles stay.</summary>
         void RebuildTables()
         {
@@ -990,7 +1052,10 @@ namespace Trainoro.Simulation
             _rivals.Clear(); _clubs.Clear(); foreach (var t in _tables) t.Clear(); _results.Clear(); OurForm.Clear(); _lineup.Clear();
             Season = 0; LastTournament = null; LastGrandMasters = null; SeasonVenuePoints = 0f;
             TotalWins = Math.Max(0, d?.totalWins ?? 0); BestDivision = Math.Max(d?.bestDivision ?? 0, d?.division ?? 0);
+            Tactic = MatchTactic.Balanced; _liveGames = "";
             if (d == null) return; // not started: starts on the next day
+            if (Enum.IsDefined(typeof(MatchTactic), d.tactic)) Tactic = (MatchTactic)d.tactic;
+            if (ValidGames(d.liveGames)) { _liveGames = d.liveGames; _liveRound = d.liveRound; _liveSeason = d.liveSeason; }
             if (d.rngState != 0) Rng.Restore(d.rngState);
             Division = Mathf.Clamp(d.division, 0, Settings.divisions.Length - 1);
             Season = d.season; SeasonStartDay = d.seasonStartDay; RoundsPlayed = Mathf.Clamp(d.roundsPlayed, 0, Rounds); _nextId = Math.Max(1, d.nextId);

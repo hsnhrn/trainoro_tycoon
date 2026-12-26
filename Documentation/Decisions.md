@@ -951,6 +951,14 @@ _2026-11-30_ · **Context:** the capsule people (DR-014) are replaced by the MPF
 - **Books per club:** every money movement is booked on a hall. What belongs to no single hall (squad, sponsor contracts, prizes, transfers, goal rewards) is booked on the main club, so the clubs always add up to the total. A bought team's prizes and fees are booked on its club. Selling a club closes its books.
 - Older saves: the main club keeps its charts; the books of each club start with the next day.
 
+## DR-096
+**2026-12-26 · Match day: tactics and a live match with the manager (user approved the idea; the details are Claude's; MATCH-005)**
+- **Tactic:** Balanced, Attack, Defend, Target the backhand. Every player has a fixed style (from the id, nothing saved): Defend beats attackers, the backhand beats defenders, Attack beats all-rounders. Right +3 skill, wrong −2, Balanced 0. Chosen in CLUB → League for matches nobody watches.
+- **Live match:** on the two days before a match an orange bar offers it; the club's clock stands still. The same nine singles, first to five, each as one game to 11. One time-out per match (+6 skill for the rest of that game). In a close game (from 9 points) one deciding point can be played by hand with a timing bar (85 / 65 / 30 % to win it).
+- **Nothing is forced:** without the manager the match is calculated as before. A live game without help is won exactly as often as a calculated one (point chance found from the game chance); measured over 360 matches: 185 calculated, 183 live alone, 251 with a perfect tactic and good strokes.
+- **No second try:** the result is saved at once and counts on the match day; leaving the window lets the team finish alone. The luck of a match is fixed, so closing the app deals the same cards.
+- Save: `LeagueSaveData.tactic / liveGames / liveRound / liveSeason`, no version bump; a damaged result is ignored.
+
 ## DR-095
 **2026-12-26 · Release builds can't use the internet; the privacy text is in the game (user approved the task; the way is Claude's)**
 - Unity's web modules ask for INTERNET although our code never goes online. Instead of removing the modules (other packages may need them in the editor), `OfflineManifest` drops the permission in every build without development tools. Dev builds keep it for the profiler.

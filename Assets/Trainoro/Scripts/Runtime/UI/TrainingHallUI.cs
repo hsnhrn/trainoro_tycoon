@@ -210,7 +210,7 @@ namespace Trainoro
         public bool PlaceReady => _shopUi != null && _shopUi.PlaceReady;
         public void ShowHallView() { if (_orbit != null) _orbit.GoHome(); }
         /// <summary>A window the tutorial has nothing to say about (SETTINGS, the map, kits, wardrobe, coaching).</summary>
-        public bool OtherWindowOpen => (_settings != null && _settings.activeSelf) || (region != null && region.IsOpen) || KitDesignerUI.IsOpen || WardrobeUI.IsOpen || CoachingUI.IsOpen;
+        public bool OtherWindowOpen => (_settings != null && _settings.activeSelf) || (region != null && region.IsOpen) || KitDesignerUI.IsOpen || WardrobeUI.IsOpen || CoachingUI.IsOpen || LiveMatchUI.IsOpen;
 
         bool _windowWasOver;
         BuildUI _shopUi;
@@ -225,6 +225,7 @@ namespace Trainoro
         void HandleInput()
         {
             if (LicencesUI.IsOpen || LicencesUI.ClosedFrame == Time.frameCount) return; // its Esc is its own
+            if (LiveMatchUI.IsOpen || LiveMatchUI.ClosedFrame == Time.frameCount) return; // MATCH-005: it also holds the clock
             var kb = Keyboard.current;
             // KI-159: a window on top takes Esc / the phone's back button for itself (it may close before or after this runs).
             bool over = WindowOver(), taken = over || _windowWasOver;
