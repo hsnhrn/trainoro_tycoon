@@ -77,7 +77,7 @@ namespace Trainoro
             var sim = _boot.Simulation;
             var info = Txt("Club", panel.transform, 22, TextAnchor.MiddleCenter, FontStyle.Normal, Color.white);
             var old = _boot.Carried;
-            info.text = fresh && old != null ? $"A fresh start after {old.clubName}. You keep <color=#{Hex(Gold)}><b>${sim.Ledger.Money:N0}</b></color>: use it for a better hall, players, or buy a club on the region map.\n<b>Name your new club:</b>"
+            info.text = fresh && old != null ? $"A fresh start after {old.clubName}. You {(old.bankrupt ? "start with" : "keep")} <color=#{Hex(Gold)}><b>${sim.Ledger.Money:N0}</b></color>: use it for a better hall, players, or buy a club on the region map.\n<b>Name your new club:</b>"
                       : fresh ? "Welcome! Build your own table tennis club, from one table to an academy.\n<b>First, name your club:</b>"
                               : ClubSummary(sim);
             if (fresh)

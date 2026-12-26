@@ -846,6 +846,16 @@ namespace Trainoro
             _playButton = Action("Play", ButtonBlue, () => { if (_walk != null) _walk.TogglePlay(); }, out _playLabel, "play_tt"); // TECH-006
         }
 
+        // KI-156: the job buttons' texts are built only when what they show changes.
+        (PlacedItem item, int value, bool touch) _fixShown, _replaceShown, _callShown;
+
+        static bool NewLabel(ref (PlacedItem item, int value, bool touch) shown, (PlacedItem item, int value, bool touch) now)
+        {
+            if (shown.item == now.item && shown.value == now.value && shown.touch == now.touch) return false;
+            shown = now;
+            return true;
+        }
+
         void RefreshWalkHud()
         {
             if (_walk == null || _stickBase == null) return;
@@ -889,15 +899,23 @@ namespace Trainoro
             bool fixOn = fix != null || busy == WalkModeController.Job.Fixing;
             if (_fixButton != null && _fixButton.activeSelf != fixOn) _fixButton.SetActive(fixOn);
             if (busy == WalkModeController.Job.Fixing) _fixLabel.text = $"REPAIRING…  {_walk.JobProgress * 100f:0}%";
-            else if (fix != null) _fixLabel.text = _walk.FixSpent ? "FIX: no time left today" : $"{(touch ? "FIX" : "FIX (F)")}  ·  {fix.Definition.displayName} {fix.Condition:0}%";
+            else if (fix != null)
+            {
+                int pct = _walk.FixSpent ? -1 : Mathf.RoundToInt(fix.Condition);
+                if (NewLabel(ref _fixShown, (fix, pct, touch))) _fixLabel.text = pct < 0 ? "FIX: no time left today" : $"{(touch ? "FIX" : "FIX (F)")}  ·  {fix.Definition.displayName} {pct}%";
+            }
+            if (fix == null) _fixShown = default;
             var fresh = on && busy == WalkModeController.Job.None ? _walk.ReplaceTarget : null; // MAINT-009
             bool freshOn = fresh != null || busy == WalkModeController.Job.Replacing;
             if (_replaceButton != null && _replaceButton.activeSelf != freshOn) _replaceButton.SetActive(freshOn);
             if (busy == WalkModeController.Job.Replacing) _replaceLabel.text = $"REPLACING…  {_walk.JobProgress * 100f:0}%";
-            else if (fresh != null && F != null) _replaceLabel.text = $"{(touch ? "REPLACE" : "REPLACE (R)")}  ·  ${F.ReplaceCost(fresh):N0}";
+            else if (fresh != null && F != null && NewLabel(ref _replaceShown, (fresh, F.ReplaceCost(fresh), touch)))
+                _replaceLabel.text = $"{(touch ? "REPLACE" : "REPLACE (R)")}  ·  ${F.ReplaceCost(fresh):N0}";
+            if (fresh == null) _replaceShown = default;
             var call = on && busy == WalkModeController.Job.None ? _walk.CallTarget : null;
             if (_callButton != null && _callButton.activeSelf != (call != null)) _callButton.SetActive(call != null);
-            if (call != null)
+            if (call == null) _callShown = default;
+            else if (NewLabel(ref _callShown, (call, _walk.CallReplaces && F != null ? F.ReplaceCost(call) : -1, touch)))
                 _callLabel.text = _walk.CallReplaces && F != null ? $"{(touch ? "STAFF" : "STAFF (G)")}: REPLACE  ·  ${F.ReplaceCost(call):N0}"
                                                                  : touch ? "STAFF: FIX" : "STAFF (G): FIX";
             bool coachOn = (on && busy == WalkModeController.Job.None && _walk.CoachTable >= 0) || busy == WalkModeController.Job.Coaching;

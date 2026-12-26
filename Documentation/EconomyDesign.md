@@ -125,16 +125,17 @@ Warning below 14 days of money (from day 10), the bank sells after 30 counted da
 ## ECO-006: Crown Bay in stages (2026-12-26, DR-092)
 | Stage | Price | Benefit for the player's clubs | Casual player pays it on day |
 |---|---|---|---|
-| 1 Survey and plans | $1.5M | 5 % more visitors | 3,430 |
-| 2 Land deposit | $2.5M | members join 10 % faster | 3,500 |
-| 3 Sponsor partnership | $3.5M | sponsors pay 20 % more | 3,600 |
-| 4 Training partnership | $4.5M | the squad trains 10 % faster | 3,720 |
-| 5 Academy partnership | $5.5M | 1 star academy talent a week to sign | 3,860 |
-| 6 Final payment | $7.5M | the club | 4,070 |
+| 1 Survey and plans | $1.5M | 5 % more visitors | 3,290 |
+| 2 Land deposit | $2.5M | members join 10 % faster | 3,360 |
+| 3 Sponsor partnership | $3.5M | sponsors pay 20 % more | 3,450 |
+| 4 Training partnership | $4.5M | the squad trains 10 % faster | 3,570 |
+| 5 Academy partnership | $5.5M | 1 star academy talent a week to sign | 3,720 |
+| 6 Final payment | $7.5M | the club | 3,920 |
 
-- The longest wait without a purchase falls from about 690 days to about 210 (last club on day 3,390).
+- The longest wait without a purchase falls from about 690 days to about 200 (last other club on day 3,240).
 - **Pace:** Crown Bay comes 0-10 days earlier than when bought at once (8 seeds of `Play_Casual`, days 3,760-4,080). Paying the stages before other clubs (`Play_StagesFirst`) comes 100-140 days later than paying them last.
-- Simulated, **not playtested**, and **not run in Unity**: a plain .NET run of the same code and game data, with the maintenance rules from before MAINT-009 on both sides. With MAINT-009 the same simulated player goes bankrupt on day 521, with or without stages, so the reports have to be rerun once that is settled.
+- Simulated in Unity (`Play_Casual`, 2026-12-26), **not playtested**. The pace comparison with buying at once is from a plain .NET run with the rules before MAINT-009.
+- After MAINT-009 the simulated player first went bankrupt on day 520: it repaired in list order, and as old items can now always be repaired, barriers used up its daily work and all tables stayed broken. It now repairs tables first, then the most worn, as a person would. The game itself warns about worn and broken tables.
 
 ## Known balance issues
 - No reason to wait: income only grows; no failure risk → needs wages, reputation, satisfaction.

@@ -5,6 +5,16 @@ _Last updated: 2026-12-26 (CAM-005 the manager walks freely round the tables; MA
 **Milestone:** M0 partial · M1–M3b done · M4 done (core loop complete) · ECO-001 done · **M5 — Mobile prototype done** (UI-003 moved later) · STAFF-002 done · HAP-003 done · HAP-005 done · HAP-006 done · **M6 — Vertical slice done 2026-12-02** (visual bar approved on the phone) · **M7 in progress**: SPON-001 sponsors done · SYS-004 league phase A + tournaments done · SPON-002 sponsor market done · CHAR-006 shirt print done · BUILD-004 court add-ons done · SITE-001 sports centre blockout done · ROOM-001 steps 1–3 + ROOM-002 done · ROOM-003 steps 1–4 done · ROOM-004 done · ROOM-006 done · ROOM-007 club items done (ART-010 models integrated)
 
 ## In progress
+- **Autonomous run 2026-12-26** (user: developer + QA with agents until the list is empty; local commits allowed, no push):
+  | Task | Who | State |
+  |---|---|---|
+  | ECO-005 phone check: hall panel, top bar, bank messages, GAME OVER | lead | passed; 3 small finds fixed (KI-151); low-money line still to be seen |
+  | ECO-006 Crown Bay in paid stages (user chose "projects on the way") | agent 1 | merged, EditMode 634/634, casual simulation fine; phone check open |
+  | Triage of all open known issues, small fixes (KI-030, 064, 065, 097) | agent 2 + lead | merged; Play Mode check open |
+  | REGION-001 leftovers on the phone: pinch zoom, Grand Masters show, longer soak | lead | open |
+  | UI-003 small or cut-off text on the phone | lead | open |
+  | PERF-001 / KI-127 memory and draw calls | lead | open |
+  | Review of the merged work, full tests, final build | agent 3 + lead | open |
 - **ECO-002 play test** (user side): the slower game (60 s day) is simulated and tested. Dev build installed on the phone 2026-12-26 with the user's own club (day 4,363); starts without errors, the FAIR PRICES button fits. Pacing not yet judged by the user. The Crown Bay test club is backed up (`~/trainoro_save_backups/phone_before_eco002_2026-12-26_0005`, day 7,099).
 - **REGION-001 phone check**: Crown Bay, map, visit, transfers and 4× checked on the phone 2026-12-25 (Testing.md). Open: the user's own try-out; pinch zoom with two fingers; Grand Masters show on the phone; longer soak for temperature.
 - **UI-003 phone check** (user side): see the new skin on the phone; report any text too small, clipped or overflowing.

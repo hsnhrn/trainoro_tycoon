@@ -225,6 +225,8 @@ namespace Trainoro
                 _manager = d.CreateManager(d.transform);
                 _managerBody = d.CurrentLook.Body;
                 if (_manager == null) { Exit(); return; }
+                // CAM-005: beside a table is off the walkable floor; a new figure has to start on it.
+                if (NavMesh.SamplePosition(at, out var floor, 2f, NavMesh.AllAreas)) at = floor.position;
                 _manager.BeginDriven(at, heading);
             }
             d.DressManager(_manager);

@@ -153,6 +153,7 @@ namespace Trainoro
                 if (buildUI != null) _stage.HallShown += buildUI.OnHallShown;
                 if (build != null) _stage.HallShown += build.OnHallShown;
                 if (life != null) _stage.HallShown += life.OnHallShown;
+                _stage.HallShown += LeaveIfSold;
             }
             if (ui != null) ui.club = clubUI;
             regionMap = gameObject.AddComponent<RegionMapUI>();
@@ -298,6 +299,13 @@ namespace Trainoro
             if (_stage != null) _stage.VisitedName = null;
             if (life != null) life.SetGuests(null);
             if (regionMap != null) regionMap.ShowVisitBar(false);
+        }
+
+        /// <summary>KI-155: the hall was sold (by the bank) while its site was still loading: on to the first hall.</summary>
+        void LeaveIfSold(TrainingHallView view, FacilityState hall)
+        {
+            if (Visiting || hall == null || hall == _visitHall || Simulation == null || Simulation.GameOver) return;
+            if (!Simulation.TryGetFacility(hall.Id, out var f) || f != hall) ShowHall(Simulation.MainFacility);
         }
 
         /// <summary>The shown hall was sold or closed: go back to the first hall.</summary>

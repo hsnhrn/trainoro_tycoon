@@ -333,7 +333,7 @@ namespace Trainoro.Simulation
             _crewHired = true;
             MaintenanceStaff = count;
             _crewRepair = repairPerDay;
-            if (count == 0) _called.Clear();
+            if (count == 0) { _called.Clear(); _replaceCalls.Clear(); } // KI-152
             Changed?.Invoke();
         }
 
@@ -475,7 +475,7 @@ namespace Trainoro.Simulation
             if (_replaceCalls.Count == 0) return;
             foreach (var i in new List<PlacedItem>(_replaceCalls.Keys))
                 if (!Holds(i)) _replaceCalls.Remove(i);
-                else if (++_replaceCalls[i] >= ReplaceLatestAfterDays) TryStaffReplace(i, ledger, out _);
+                else if (++_replaceCalls[i] >= ReplaceLatestAfterDays && ledger.CanAfford(ReplaceCost(i))) TryStaffReplace(i, ledger, out _); // KI-152: no money yet: the call waits
         }
 
         bool Worn(PlacedItem i) => i.Condition < MaxConditionOf(i) - 0.001f;
@@ -2254,6 +2254,9 @@ namespace Trainoro.Simulation
             if (s == null) return;
             var now = CaptureLayout();
             var warnings = new List<string>();
+            // KI-153: a rebuilt room gets the old wear from the snapshot: items that are still there keep today's (a paid replacement too).
+            var wear = new Dictionary<(RoomLayout, int, int), PlacedItem>();
+            foreach (var lay in RoomLayouts) foreach (var r in lay.Rooms) foreach (var i in r.Furniture.Items) wear[(lay, r.Id, i.Id)] = i;
             if (Rooms != null && s.Rooms != null && now.RoomsKey != s.RoomsKey) Rooms.Restore(s.Rooms, warnings, Id);
             if (HallRooms != null && s.HallRooms != null && now.HallRoomsKey != s.HallRoomsKey) HallRooms.Restore(s.HallRooms, warnings, Id);
             if (s.SidePlots != null && now.SidePlotsKey != s.SidePlotsKey)
@@ -2262,6 +2265,11 @@ namespace Trainoro.Simulation
                     var plot = p == null ? null : PlotOn((PlotSide)p.side);
                     if (plot != null && plot != Rooms && p.rooms != null) plot.Restore(p.rooms, warnings, Id);
                 }
+            foreach (var lay in RoomLayouts)
+                foreach (var r in lay.Rooms)
+                    foreach (var i in r.Furniture.Items)
+                        if (wear.TryGetValue((lay, r.Id, i.Id), out var old) && old != i && old.Definition == i.Definition)
+                        { i.Condition = old.Condition; i.Age = old.Age; i.Net = old.Net; }
             if (now.ItemsKey != s.ItemsKey)
             {
                 var want = new Dictionary<int, PlacedItemSaveData>();

@@ -1032,7 +1032,7 @@ namespace Trainoro
             if (slot.cutOffAt < 0f) slot.cutOffAt = Time.time;
             if (slot.cutOffTold || Time.time - slot.cutOffAt < 5f || GameBootstrap.Visiting) return;
             slot.cutOffTold = true;
-            Toast("Nobody can walk to one of your tables: leave a gap in the separators round it.");
+            Toast("Nobody can walk to one of your tables: check the separators round it and the doors.");
         }
 
         void RefreshSlots() // (every 2 s and after layout changes)

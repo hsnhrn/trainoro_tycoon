@@ -65,6 +65,7 @@ _Last updated: 2026-11-27 · P0 = MVP-critical · P1 = MVP-nice / vertical slice
 | ART-003 | Worn equipment looks worn (condition < 60 %) | M6 | P3 | done 2026-12-02 (`WearLook`; placeholder fade, scuff texture later) |
 | ECO-001 | Late-game money sink: wear + paid maintenance, contract renewals at market wages (DR-016) | M4 balance | P1 | done 2026-11-29 |
 | ECO-002 | Big long-term purchases (second hall, premium facilities) as a further money sink | later | P2 | idea |
+| ECO-006 | Crown Bay bought in six paid stages with small benefits (DR-092) | M7 | P1 | done 2026-12-26 (phone check open) |
 | MOB-001 | Touch camera & input | M5 | P0 | done 2026-11-27 |
 | MOB-002 | Quality tiers (Low/Medium/High) + frame rate in a SETTINGS panel; UI inside the safe area | M5 | P0 | done 2026-11-29 (device check pending) |
 | MOB-003 | Android dev build + profiling | M5 | P0 | done — 60 fps full hall (2026-11-27), 20-min soak no throttling (2026-11-28) |

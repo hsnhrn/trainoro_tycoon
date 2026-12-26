@@ -2263,6 +2263,28 @@ namespace Trainoro.Tests
             Assert.IsTrue(warnings.Any(w => w.Contains("moved a little")), string.Join("; ", warnings));
         }
 
+        // ---------------------------------------------------------------- KI-153: undo keeps a paid replacement
+
+        [Test]
+        public void Ki153_UndoingAnotherItem_KeepsAReplacedRoomItemNew()
+        {
+            var f = Hall();
+            var sim = Sim(f);
+            var room = Box(f, sim.Ledger, 4, 14, 6, 6);
+            Finish(sim, room);
+            Assert.IsTrue(f.TrySetRoomPlate(room.Id, RoomType.Changing, null, out string why), why);
+            Assert.IsTrue(f.TryPlaceRoomItem(room.Id, _data.Locker, 1, 1, 0, sim.Ledger, out var old, out why), why);
+            old.Condition = 20f; old.Age = 500f;
+            var before = f.CaptureLayout();
+            Assert.IsTrue(f.TryPlaceRoomItem(room.Id, _data.Locker, 6, 1, 0, sim.Ledger, out var added, out why), why);
+            Assert.IsTrue(f.TryReplace(old, sim.Ledger, out why), why);
+            f.RestoreLayout(before, null);
+            var items = f.FindRoom(room.Id).Furniture;
+            Assert.IsNull(items.Find(added.Id), "undone");
+            Assert.AreEqual(100f, items.Find(old.Id).Condition);
+            Assert.AreEqual(0f, items.Find(old.Id).Age);
+        }
+
         // ---------------------------------------------------------------- KI-065: hall equipment opens / closes a room
 
         [Test]

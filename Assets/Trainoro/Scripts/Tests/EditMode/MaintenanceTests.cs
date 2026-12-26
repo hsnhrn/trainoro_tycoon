@@ -357,6 +357,34 @@ namespace Trainoro.Tests
         }
 
         [Test]
+        public void CalledReplacement_EndsWithTheLastWorker() // KI-152
+        {
+            var sim = NewClub(out var hall, money: 100000);
+            var c = sim.Club.Staff.Candidates.First(x => x.Job == StaffJob.Maintenance);
+            Assert.IsTrue(sim.TryHireStaff(c.Id, hall, out string why), why);
+            var t = OldTable(hall, 2f);
+            Assert.IsTrue(hall.CallStaffToReplace(t));
+            hall.SetMaintenanceCrew(0, 0f); // what the club does when the last one is let go
+            Assert.IsFalse(hall.IsReplaceCalled(t));
+        }
+
+        [Test]
+        public void CalledReplacement_WaitsForTheMoney() // KI-152
+        {
+            var sim = NewClub(out var hall, money: 100000);
+            var t = OldTable(hall, 2f);
+            hall.SetMaintenanceStaff(1);
+            Assert.IsTrue(hall.CallStaffToReplace(t));
+            sim.Ledger.Add(-sim.Ledger.Money - 5000, "test");
+            for (int i = 0; i < 4; i++) sim.AdvanceDay();
+            Assert.IsTrue(hall.IsReplaceCalled(t), "not dropped without a word");
+            sim.Ledger.Add(100000, "test");
+            sim.AdvanceDay();
+            Assert.IsFalse(hall.IsReplaceCalled(t));
+            Assert.Greater(t.Condition, 95f);
+        }
+
+        [Test]
         public void SpareRepairTime_None_OldItemsStillWearOut()
         {
             var sim = NewClub(out var hall);

@@ -144,7 +144,8 @@ namespace Trainoro.Tests
                     Staff(h);
                 }
                 // Walking around and repairing by hand, as a small club's manager does.
-                foreach (var i in Home.AllItems().Where(i => i.Condition < 75f && Home.ManagerCanRepair(i)).Take(4).ToList()) Home.ManagerRepair(i);
+                // Tables first, then the most worn (MAINT-009: old items can be repaired too, so list order would spend it all on barriers).
+                foreach (var i in Home.AllItems().Where(i => i.Condition < 75f && Home.ManagerCanRepair(i)).OrderByDescending(i => i.Definition.isTable).ThenBy(i => i.Condition).Take(4).ToList()) Home.ManagerRepair(i);
                 foreach (var o in club.Sponsors.Offers.OrderByDescending(o => o.Pay).ToList()) if (club.Sponsors.CanSign(o, Day, club.Reputation, out _)) { Sim.TrySignSponsor(o.Id, out _); Once("sponsor", "first sponsor"); }
                 Squad();
                 GrowHome();
