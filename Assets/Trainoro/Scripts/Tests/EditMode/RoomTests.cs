@@ -2293,5 +2293,28 @@ namespace Trainoro.Tests
             CollectionAssert.Contains(working, room.Id);
             Assert.AreEqual(plotRooms + 1, working.Count);
         }
+
+        // ---------------------------------------------------------------- KI-097: a line of barriers in a tournament hall
+
+        [Test]
+        public void Ki097_BarrierLine_InAnEmptyTournamentHallOnThePlot_FitsWhole()
+        {
+            var f = Hall();
+            var sim = Sim(f);
+            var room = Box(f, sim.Ledger, 4, 14, 6, 6); // west of the changing room: 12 × 12 furniture cells
+            Finish(sim, room);
+            room = f.FindRoom(room.Id);
+            Assert.IsTrue(f.TrySetRoomPlate(room.Id, RoomType.TournamentHall, null, out string why), why);
+            foreach (var def in new[] { _data.Barrier, _data.CourtBarrier }) // both looks (BUILD-010), as RoomsUI lays them
+            {
+                int y = def == _data.Barrier ? 4 : 8;
+                var cells = BarrierLine.Segments(new UnityEngine.Vector2Int(1, y), new UnityEngine.Vector2Int(10, y), def.FootprintFor(0), out int rot, 32);
+                Assert.Greater(cells.Count, 1, "a real line");
+                foreach (var c in cells)
+                    Assert.IsTrue(f.TryPlaceRoomItem(room.Id, def, c.x, c.y, rot, sim.Ledger, out _, out why), $"{def.id} at {c.x},{c.y}: {why}");
+            }
+            Assert.IsFalse(f.TryPlaceRoomItem(room.Id, _data.Barrier, 0, 4, 0, sim.Ledger, out _, out why), "taken now");
+            Assert.IsNotNull(why, "the line tool shows why nothing fitted");
+        }
 }
 }
