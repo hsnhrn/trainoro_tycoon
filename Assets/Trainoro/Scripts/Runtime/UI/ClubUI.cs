@@ -343,6 +343,7 @@ namespace Trainoro
                 float y = _goalShown ? g.anchoredPosition.y - g.rect.height - 8f : -70f;
                 ((RectTransform)_alert.transform).anchoredPosition = new Vector2(0f, y);
             }
+            BarsBottom = alert ? BottomOf(_alert) : show ? BottomOf(_goal) : 0f;
             if (!IsOpen) return;
             float seen = KitDesignerUI.IsOpen ? 0f : 1f; // its text shone through the kit window on top of it
             if (_windowGroup.alpha != seen) _windowGroup.alpha = seen;
@@ -655,6 +656,14 @@ namespace Trainoro
 
         static readonly Color AlertRed = new Color(0.45f, 0.1f, 0.1f, 0.95f), AlertMatch = new Color(0.70f, 0.36f, 0.04f, 0.97f), AlertLetter = new Color(0.10f, 0.32f, 0.62f, 0.97f);
         Image _alertBg;
+
+        /// <summary>KI-175: how far the goal and alert bars reach down from the top (0: neither shows); messages go below.</summary>
+        public static float BarsBottom { get; private set; }
+
+        static float BottomOf(GameObject bar) { var r = (RectTransform)bar.transform; return r.rect.height - r.anchoredPosition.y; }
+
+        /// <summary>The place of a message at the top: its usual one, or lower when the bars need the room.</summary>
+        public static float MessageY(float usual, float barsBottom) => Mathf.Min(usual, -barsBottom - 10f);
 
         /// <summary>MATCH-005: the match window; the club window closes for it.</summary>
         void PlayLive()

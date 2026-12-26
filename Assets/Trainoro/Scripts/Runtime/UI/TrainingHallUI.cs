@@ -192,6 +192,7 @@ namespace Trainoro
             if (_toast.enabled)
             {
                 float a = Mathf.Clamp01(_toastUntil - _toastClock);
+                _toastBg.rectTransform.anchoredPosition = new Vector2(0f, ClubUI.MessageY(-240f, ClubUI.BarsBottom)); // KI-175
                 var c = _toast.color; c.a = a; _toast.color = c;
                 var bc = _toastBg.color; bc.a = 0.92f * a; _toastBg.color = bc;
                 if (a <= 0f) { _toast.enabled = false; _toastBg.enabled = false; }

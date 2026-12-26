@@ -81,6 +81,11 @@ namespace Trainoro
             s.text.gameObject.SetActive(true);
         }
 
+        /// <summary>KI-175: close up in walk mode a line over someone's head was behind the goal and alert bars; it stays below them.</summary>
+        internal static Vector3 BelowBars(Vector3 viewport) => viewport.z > 0f && viewport.y > 0.73f
+            ? new Vector3(viewport.x, 0.73f, viewport.z * 0.88f) : viewport; // a little nearer: in front of the head
+
+
         void UpdateSpeech()
         {
             var cam = Camera.main;
@@ -89,7 +94,10 @@ namespace Trainoro
                 bool on = s.who != null && s.until > Time.time && s.who.Current != Person.State.Pooled;
                 if (s.text.gameObject.activeSelf != on) s.text.gameObject.SetActive(on);
                 if (!on) continue;
-                s.text.transform.position = s.who.transform.position + Vector3.up * 3.1f; // above the mood icon and the ?/! marker
+                var at = s.who.transform.position + Vector3.up * 3.1f; // above the mood icon and the ?/! marker
+                if (cam != null && WalkModeController.Instance != null && WalkModeController.Instance.Active)
+                    at = cam.ViewportToWorldPoint(BelowBars(cam.WorldToViewportPoint(at)));
+                s.text.transform.position = at;
                 if (cam != null) s.text.transform.rotation = cam.transform.rotation;
             }
         }

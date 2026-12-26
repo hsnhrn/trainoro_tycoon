@@ -170,5 +170,16 @@ namespace Trainoro.Tests
             Assert.LessOrEqual(TrainingHallUI.ToastTick(10f, 1800f), 10.1f + 1e-4f);
             Assert.AreEqual(10.016f, TrainingHallUI.ToastTick(10f, 0.016f), 1e-4f);
         }
+
+        /// <summary>KI-175: messages and speech stay clear of the goal and alert bars.</summary>
+        [Test]
+        public void MessagesAndSpeech_StayBelowTheBars()
+        {
+            Assert.AreEqual(-240f, ClubUI.MessageY(-240f, 0f));
+            Assert.AreEqual(-270f, ClubUI.MessageY(-240f, 260f));
+            var low = ClubLifeDirector.BelowBars(new Vector3(0.4f, 0.95f, 3f));
+            Assert.AreEqual(0.73f, low.y, 1e-4f); Assert.Less(low.z, 3f);
+            Assert.AreEqual(new Vector3(0.4f, 0.5f, 3f), ClubLifeDirector.BelowBars(new Vector3(0.4f, 0.5f, 3f)));
+        }
     }
 }
