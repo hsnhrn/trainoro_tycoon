@@ -50,6 +50,7 @@ _Last updated: 2026-11-27_
 | F-001 | UI font Liberation Sans SDF + TMP Essential Resources (shaders, settings, line-breaking rules); EmojiOne sample sprites removed | `Assets/TextMesh Pro/` | TMP Essential Resources (Unity ugui 2.0) | Liberation Sans: **SIL OFL 1.1** (`Fonts/LiberationSans - OFL.txt`); TMP files: Unity Companion License | — | 1 SDF material | in use | DR-031 |
 | ART-028 | Crown Bay kit (REGION-001): 11 furniture models, humanoid robot (4,712 tris, 17 bones, plays the existing table tennis clips), palm, ball fountain, flagpole, yacht; 6 room / site textures + LED picture | `ArtSource/CrownBay/` → `Assets/Trainoro/Art/Models/`, `Resources/Characters/Robot`, `Scenes/Sites/Site_crownbay_Grand` (1 lightmap 512²) | `build_crown_bay.py`, `make_textures.py`; `Scripts/Editor/CrownBayBuilder.cs` (Trainoro → Crown Bay) | Own (Claude, Blender) | — | mesh QA 0 findings | in use (editor); phone pending | DR-082 |
 | ART-029 | Region map picture | `ArtSource/Region/` | Blender render | Own (Claude) | — | — | in use (editor); phone pending | REGION-001 |
+| ART-030 | App icon draft: bat and ball on a blue or orange table; Android layers 432 px, store picture 512 px | `ArtSource/AppIcon/` (`scripts/build_icon.py`, `compose_icon.py`) | Blender render | Own (Claude) | — | — | draft, not in the game: owner picks a colour | — |
 
 ## License register
 | Asset | Source URL | Author | License | Attribution | Date | Used in |
