@@ -122,6 +122,20 @@ The two that still lose a little barely earn anything before the head office in 
 ## ECO-004: low money and bankruptcy (2026-12-26, DR-089)
 Warning below 14 days of money (from day 10), the bank sells after 30 counted days in debt (`BankSettings`). Simulated: the casual player and both careless players never hear from the bank. Talent camp for a new club's whole squad all the time: bankrupt on day 51 with a small debt (it used to run on to -$459k).
 
+## ECO-006: Crown Bay in stages (2026-12-26, DR-092)
+| Stage | Price | Benefit for the player's clubs | Casual player pays it on day |
+|---|---|---|---|
+| 1 Survey and plans | $1.5M | 5 % more visitors | 3,430 |
+| 2 Land deposit | $2.5M | members join 10 % faster | 3,500 |
+| 3 Sponsor partnership | $3.5M | sponsors pay 20 % more | 3,600 |
+| 4 Training partnership | $4.5M | the squad trains 10 % faster | 3,720 |
+| 5 Academy partnership | $5.5M | 1 star academy talent a week to sign | 3,860 |
+| 6 Final payment | $7.5M | the club | 4,070 |
+
+- The longest wait without a purchase falls from about 690 days to about 210 (last club on day 3,390).
+- **Pace:** Crown Bay comes 0-10 days earlier than when bought at once (8 seeds of `Play_Casual`, days 3,760-4,080). Paying the stages before other clubs (`Play_StagesFirst`) comes 100-140 days later than paying them last.
+- Simulated, **not playtested**, and **not run in Unity**: a plain .NET run of the same code and game data, with the maintenance rules from before MAINT-009 on both sides. With MAINT-009 the same simulated player goes bankrupt on day 521, with or without stages, so the reports have to be rerun once that is settled.
+
 ## Known balance issues
 - No reason to wait: income only grows; no failure risk → needs wages, reputation, satisfaction.
 - ~~Members join regardless of price/quality~~ → M3a happiness (space, separators, comfort, value). Reputation still to come (M4).
@@ -147,6 +161,7 @@ Every change: update this table, run EditMode balance simulation (M1+), note rea
 ## Change log
 | Date | Change | Reason |
 |---|---|---|
+| 2026-12-26 | Crown Bay is paid in six stages with small benefits (ECO-006) | DR-092: about 680 days with nothing to buy |
 | 2026-12-26 | Low-money warning, bankruptcy after 30 days in debt (ECO-004) | DR-089: debt had no end and no warning |
 | 2026-12-26 | Head office: a share of each club's own income, by rank (ECO-003) | DR-088: small clubs lost money in a big empire |
 | 2026-12-25 | Slower progress, 60 s day, head office, automatic fair prices (ECO-002) | DR-087: everything could be owned in ~1.6 h at 4x |

@@ -291,7 +291,7 @@ namespace Trainoro
             {
                 case 0: return true;
                 case 1: return c.Ours;
-                case 6: return !c.Ours && _sim.Ledger.CanAfford(c.Price);
+                case 6: return !c.Ours && _sim.Ledger.CanAfford(c.NextPrice); // ECO-006: the next stage
                 default: return c.Team != null && Division(c) == _filter - 2;
             }
         }
@@ -344,6 +344,7 @@ namespace Trainoro
                 Line("The finest club in the world: a hall of its own kind on the waterfront.", 18, Gold, FontStyle.Italic);
                 Line("Only its owner has: the star academy · the Grand Masters · VIP members and spa · a TV studio · robots that play · LED, marble and gold floors", 16, Color.white);
             }
+            if (c.NextStage != null) { Separator(_card); StageButtons(c); } // ECO-006: first, so it needs no scrolling
 
             if (c.Team != null && _sim.LeagueEnabled)
             {
@@ -409,6 +410,7 @@ namespace Trainoro
         void ComputerButtons(MapClub c)
         {
             Button("Visit", "VISIT IN 3D", ButtonBlue, _boot.CanVisit(c), () => _boot.Visit(c));
+            if (c.NextStage != null) return; // ECO-006: paid higher up on the card
             bool can = _sim.CanBuyClub(c, out string why);
             bool asked = _confirm == "buy:" + c.Id;
             Button("Buy", asked ? $"CONFIRM: PAY ${c.Price:N0}" : $"BUY  ${c.Price:N0}", asked ? Positive * 0.7f : Accent, can, () => Buy(c));
@@ -417,14 +419,36 @@ namespace Trainoro
                                 : "You get the hall back with everything in it.", 16, Muted);
         }
 
-        /// <summary>Buys the club (the first tap asks). Also used by the visit bar.</summary>
+        /// <summary>ECO-006: a club paid in stages: what is paid, what each stage brings, and the button for the next one.</summary>
+        void StageButtons(MapClub c)
+        {
+            int paid = c.StagesPaid, all = c.StageCount;
+            Line($"Bought in {all} stages. Each one helps your club at once.", 17, Color.white);
+            for (int i = 0; i < all; i++)
+            {
+                var s = c.Definition.stages[i];
+                Line($"{i + 1}  <b>{s.title}</b>{(i < paid ? " (paid)" : "")}: {s.BenefitText}", 16, i < paid ? Positive : i == paid ? Gold : Muted);
+            }
+            if (paid > 0) Pair("Left to pay", $"${c.LeftToPay:N0}");
+            bool can = _sim.CanPayStage(c, out string why), asked = _confirm == "buy:" + c.Id;
+            Button("Buy", asked ? $"CONFIRM: PAY ${c.NextPrice:N0}" : $"PAY STAGE {paid + 1}  ${c.NextPrice:N0}", asked ? Positive * 0.7f : Accent, can, () => Buy(c));
+            if (!can) Line(why, 17, Warning);
+            Line(paid == all - 1 ? "You get the building with everything in it, its members, staff and coaches, and its league team, which plays on under its own name."
+                                 : "Paid stages can't be sold back. The last one makes the club yours.", 16, Muted);
+        }
+
+        /// <summary>Buys the club, or pays its next stage (the first tap asks). Also used by the visit bar.</summary>
         void Buy(MapClub c)
         {
             if (_confirm != "buy:" + c.Id) { _confirm = "buy:" + c.Id; _dirty = true; return; }
             _confirm = null;
             _dirty = true;
-            if (!_sim.TryBuyClub(c.Id, out var hall, out string reason)) { ClubAudio.Ui(Sfx.UiError); _hud?.Toast(reason); return; }
+            var stage = c.NextStage; // ECO-006
+            FacilityState hall; string reason;
+            bool ok = stage != null ? _sim.TryPayStage(c.Id, out hall, out reason) : _sim.TryBuyClub(c.Id, out hall, out reason);
+            if (!ok) { ClubAudio.Ui(Sfx.UiError); _hud?.Toast(reason); return; }
             ClubAudio.Ui(Sfx.UiCash);
+            if (hall == null) { _hud?.Toast($"{stage.title} paid: {stage.BenefitText}."); return; } // a stage before the last
             Close();
             _boot.EndVisit(hall);
             _hud?.Toast($"{hall.DisplayName} is yours!");
@@ -458,6 +482,16 @@ namespace Trainoro
                 Line(asked ? "<b>This is your only club. Leaving it is GAME OVER:</b> you start again from the beginning with a new club. Your money is kept."
                            : "Your only club: leaving it ends the game. Your money is kept for a new start.", asked ? 19 : 16, asked ? Negative : Warning);
             else if (asked) Line(c.Team != null ? "Its members, staff, coaches and league team go with it." : "Its members and staff go with it. The squad plays on from your main club.", 16, Warning);
+            if (last && StagesLost(out int lost)) Line($"The ${lost:N0} you paid for Crown Bay is lost with the game.", 16, Warning); // ECO-006
+            if (!last && asked && c.HasStages) Line("The benefits of its stages end too. Buying it back starts from stage 1.", 16, Warning);
+        }
+
+        /// <summary>ECO-006: money in stages of a club that isn't ours yet.</summary>
+        bool StagesLost(out int paid)
+        {
+            paid = 0;
+            foreach (var m in _sim.MapClubs) if (!m.Ours) paid += m.Price - m.LeftToPay;
+            return paid > 0;
         }
 
         void Sell(MapClub c, FacilityState hall)
@@ -526,10 +560,13 @@ namespace Trainoro
         {
             var c = _boot.Visited;
             if (c == null) { ShowVisitBar(false); return; }
-            bool can = _sim.CanBuyClub(c, out string why), asked = _confirm == "buy:" + c.Id;
-            string text = $"<color=#{Hex(Accent)}><b>Visiting {c.Name}</b></color>\n<size=18><color=#{Hex(Muted)}>{_sim.Locality(c.Definition.localityId)?.displayName}  ·  {(can ? "look around: everything you see comes with the club" : why)}</color></size>";
+            var stage = c.NextStage; // ECO-006
+            string why;
+            bool can = stage != null ? _sim.CanPayStage(c, out why) : _sim.CanBuyClub(c, out why), asked = _confirm == "buy:" + c.Id;
+            string look = stage != null ? $"stage {c.StagesPaid + 1} of {c.StageCount}, {stage.title}: {stage.BenefitText}" : "look around: everything you see comes with the club";
+            string text = $"<color=#{Hex(Accent)}><b>Visiting {c.Name}</b></color>\n<size=18><color=#{Hex(Muted)}>{_sim.Locality(c.Definition.localityId)?.displayName}  ·  {(can ? look : why)}</color></size>";
             if (_visitText.text != text) _visitText.text = text;
-            string label = asked ? $"CONFIRM  ${c.Price:N0}" : $"BUY  ${c.Price:N0}";
+            string label = asked ? $"CONFIRM  ${c.NextPrice:N0}" : stage != null ? $"PAY STAGE {c.StagesPaid + 1}  ${c.NextPrice:N0}" : $"BUY  ${c.Price:N0}";
             if (_visitBuyLabel.text != label) _visitBuyLabel.text = label;
             _visitBuy.interactable = can;
         }

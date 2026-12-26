@@ -26,6 +26,8 @@ namespace Trainoro.Simulation
         public Vector2 map = new Vector2(0.5f, 0.5f);
         [Tooltip("The player's first hall (no computer team, not for sale until the player sold it).")]
         public bool home;
+        [Tooltip("ECO-006: paid in these stages, in order (empty: bought at once).")]
+        public ClubStage[] stages = new ClubStage[0];
 
         /// <summary>The division a club of this tier plays in when the world starts.</summary>
         public int StartDivision => Mathf.Min((int)tier, 3);
@@ -48,6 +50,44 @@ namespace Trainoro.Simulation
         /// <summary>Asking price after the player sold it (0: the fixed price; never less than that).</summary>
         public int AskPrice { get; internal set; }
         public int Price => System.Math.Max(AskPrice, Definition.price);
+
+        // ECO-006: a club paid in stages (Crown Bay).
+        public int StageCount => Definition.stages != null ? Definition.stages.Length : 0;
+        public bool HasStages => StageCount > 0;
+        /// <summary>Stages paid so far: all of them while the club is ours, none after it was sold.</summary>
+        public int StagesPaid { get; internal set; }
+        /// <summary>The stage to pay next (null: the club is ours, or bought at once).</summary>
+        public ClubStage NextStage => !Ours && StagesPaid < StageCount ? Definition.stages[StagesPaid] : null;
+        /// <summary>What the next payment costs: the next stage, or the whole club.</summary>
+        public int NextPrice => NextStage != null ? StagePrice(StagesPaid) : Price;
+        /// <summary>What is left to pay for the whole club.</summary>
+        public int LeftToPay
+        {
+            get
+            {
+                int left = Price;
+                for (int i = 0; i < StagesPaid && i < StageCount; i++) left -= StagePrice(i);
+                return left;
+            }
+        }
+
+        /// <summary>A stage's part of today's price; the last one takes the rounding, so together they are exactly the price.</summary>
+        public int StagePrice(int index)
+        {
+            long sum = 0;
+            foreach (var s in Definition.stages) sum += System.Math.Max(0, s.price);
+            int before = 0;
+            for (int i = 0; i < StageCount; i++)
+            {
+                int p = i == StageCount - 1 || sum <= 0 ? Price - before
+                      : sum == Price ? System.Math.Max(0, Definition.stages[i].price)
+                      : (int)(System.Math.Max(0, Definition.stages[i].price) * (double)Price / sum / 500.0) * 500;
+                if (i == index) return p;
+                before += p;
+            }
+            return 0;
+        }
+
         string _name;
 
         internal MapClub(MapClubDefinition d) { Definition = d; }
@@ -110,7 +150,9 @@ namespace Trainoro.Simulation
             C("ironvale2", "Ironvale Dynamo", "ironvale", HallSize.Large, ClubTier.International, 2600000, 4, 0.38f, 0.94f),
             C("warehouse", "Central Warehouse Pro", "city", HallSize.Large, ClubTier.International, 2800000, 5, 0.63f, 0.60f),
             C("vesper2", "Port Vesper World Club", "vesper", HallSize.Large, ClubTier.International, 3000000, 6, 0.87f, 0.68f),
-            C("crown", "Crown Bay Table Tennis Palace", "crownbay", HallSize.Grand, ClubTier.Crown, 25000000, 7, 0.88f, 0.33f),
+            C("crown", "Crown Bay Table Tennis Palace", "crownbay", HallSize.Grand, ClubTier.Crown, 25000000, 7, 0.88f, 0.33f).InStages(ClubStage.CrownBay()), // ECO-006
         };
+
+        static MapClubDefinition InStages(this MapClubDefinition d, ClubStage[] stages) { d.stages = stages; return d; }
     }
 }

@@ -334,7 +334,8 @@ namespace Trainoro
             Cell(total, "Net", 300, 19, FontStyle.Bold, Color.white);
             Amount(total, net, 170, true, false);
             Gap(8);
-            Note($"Price of the whole club: ${_visit.Price:N0}." + " The head office runs your further clubs: the best-earning one pays nothing, the others a share of their own income." + (_team != null ? $" Its team can spend {TrainingHallUI.MoneyText(Math.Max(0, _team.Money))} on players." : ""));
+            Note($"Price of the whole club: ${_visit.Price:N0}." + (_visit.StagesPaid > 0 ? $" Left to pay: ${_visit.LeftToPay:N0}." : "") + // ECO-006
+                  " The head office runs your further clubs: the best-earning one pays nothing, the others a share of their own income." + (_team != null ? $" Its team can spend {TrainingHallUI.MoneyText(Math.Max(0, _team.Money))} on players." : ""));
         }
 
         // ------------------------------------------------------------------ Trends and reputation of a visited club
