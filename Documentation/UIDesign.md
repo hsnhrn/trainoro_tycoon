@@ -29,3 +29,6 @@ Landscape · touch first (≥ 48 dp targets, thumbs at bottom corners) · respec
 
 ## Tech
 Runtime-built uGUI (`UIKit`) with **TextMeshPro** text since 2026-12-02 (DR-031). **Font since UI-003 (2026-12-17): Noto Sans SDF** Regular / Medium / Bold (SIL OFL, `Assets/Trainoro/Fonts/NotoSans/`), line metrics matched to Liberation Sans (kept as the fallback). **Skin (ART-019):** white 9-slice frames tinted in code and icons in `Resources/UI/Kit/` (`UIKit.Frame / Icon / Skin / Panel / IconOn / IconIn`; borders from `slices.json` via `UIKitImporter`). Text rules: minimum size 18 at the reference resolution, `SingleLine` (auto-shrink, no wrap) for buttons, tabs and titles. Canvas Scaler 1920×1080 reference, match 0.5. Prefabs: UI-003, later.
+
+## Start screen title (ART-030, DR-094)
+`TitleView`: "TABLE" and "TENNIS" pop in, the letters of TYCOON fall in and bounce (1.8 s), then a small wave every 4.5 s. Unscaled time, because the game clock is stopped there. 240 units high with CONTINUE, 150 in a new club, so that the name field stays above the phone keyboard.

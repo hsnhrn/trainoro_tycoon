@@ -3,6 +3,7 @@ _Last updated: 2026-12-26_
 
 | ID | Issue | Severity | Status | Notes |
 |---|---|---|---|---|
+| KI-171 | After a headless store build (AAB), the next phone build was also an AAB under the name .apk and could not be installed | Low | fixed 2026-12-26 | The store build quit Unity before setting the format back. `PhoneBuild` now sets the format in every build |
 | KI-170 | A brand-new club showed red "blocked" floor in its reception: the starter chairs stood too close together | Medium | fixed 2026-12-26 (test on all 12 floor plans; phone) | Starter furniture follows the keep-free rule now. Existing clubs keep their chairs: move one row |
 | KI-169 | The goal box and the red alert bar covered the title and close button of SETTINGS | Medium | fixed 2026-12-26 | Both are hidden while SETTINGS is open |
 | KI-168 | Loading forgets the part of a day in which a member was about to join or leave; undo in the rooms editor can put a finished room back under construction | Low | open | Found by reading the code in the alpha check; no money or members lost |

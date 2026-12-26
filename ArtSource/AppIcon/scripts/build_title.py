@@ -1,4 +1,4 @@
-"""3D title layer, 1 unit = 1 dp of Android's 108 dp icon. blender -b -P build_title.py -- still|anim OUT SIZE SAMPLES (anim: OUT = folder, 72 frames, 24 fps)"""
+"""3D title layer, 1 unit = 1 dp of Android's 108 dp icon. blender -b -P build_title.py -- still|anim|parts OUT SIZE SAMPLES (anim: OUT = folder, 72 frames, 24 fps; parts: OUT = folder, one picture per word / big letter for the start screen, packed by pack_title_parts.py)"""
 import bpy, sys, math, os
 mode, out, size, samples = sys.argv[sys.argv.index('--') + 1:]; here = os.path.dirname(os.path.abspath(__file__))
 bpy.ops.wm.read_factory_settings(use_empty=True); S = bpy.context.scene
@@ -56,4 +56,10 @@ if mode == 'anim':  # letters drop in one by one and bounce, then a wave runs th
         for f, dy, sx, sy in ((1, 45, 1, 1), (a, 45, .9, 1.15), (a + 6, -1.2, 1.18, .78), (a + 9, 3.2, .94, 1.08), (a + 12, 0, 1.05, .95), (a + 14, 0, 1, 1), (44 + i * 2, 0, 1, 1), (47 + i * 2, 3.4, 1.03, 1.05), (50 + i * 2, 0, 1, 1), (68, 0, 1, 1), (72, 45, 1, 1)):
             o.location.y = y + dy; o.keyframe_insert('location', frame=f); o.scale = (s * sx, s * sy, s); o.keyframe_insert('scale', frame=f)
     bpy.ops.render.render(animation=True)
+elif mode == 'parts':
+    parts = [('table', small[:5]), ('tennis', small[5:])] + [('big%d' % i, [o]) for i, o in enumerate(big)]
+    for name, keep in parts:
+        for r in small + big:
+            for c in r.children: c.hide_render = r not in keep
+        S.render.filepath = os.path.join(out, name + '.png'); bpy.ops.render.render(write_still=True)
 else: bpy.ops.render.render(write_still=True)

@@ -4,12 +4,13 @@ _2026-12-26. Nothing is published. Every feature below was checked in the docs o
 ## Title (max 30 characters)
 | Option | Characters |
 |---|---|
+| Table Tennis Tycoon | 19 |
 | Table Tennis Club Tycoon | 24 |
 | Trainoro: Table Tennis Club | 27 |
 | Table Tennis Club Manager | 25 |
 | Trainoro TTC: Club Tycoon | 25 |
 
-**Suggestion:** Table Tennis Club Tycoon. It says what the game is, and the start screen already shows it. **Owner:** choose, and check that no other game or brand uses the name.
+**Suggestion:** Table Tennis Tycoon, the name now under the icon and on the start screen (DR-094). A web search on 2026-12-26 found no game with this exact name. **Owner:** confirm, and check trademarks.
 
 ## Short description (max 80 characters)
 | Option | Characters |

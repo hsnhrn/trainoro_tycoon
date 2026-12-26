@@ -18,16 +18,11 @@ namespace Trainoro.EditorTools
         /// but no store takes it.
         /// </summary>
         [MenuItem("Trainoro/Build Store AAB (check)")]
-        public static void StoreAab()
-        {
-            bool before = EditorUserBuildSettings.buildAppBundle;
-            EditorUserBuildSettings.buildAppBundle = true;
-            try { Build("Builds/Android/TrainoroTTC.aab", BuildOptions.None); }
-            finally { EditorUserBuildSettings.buildAppBundle = before; }
-        }
+        public static void StoreAab() => Build("Builds/Android/TrainoroTTC.aab", BuildOptions.None);
 
         static void Build(string path, BuildOptions options)
         {
+            EditorUserBuildSettings.buildAppBundle = path.EndsWith(".aab"); // kept between runs: never trust the last value
             var opts = new BuildPlayerOptions
             {
                 scenes = System.Array.ConvertAll(System.Array.FindAll(EditorBuildSettings.scenes, x => x.enabled), x => x.path), // the club buildings too

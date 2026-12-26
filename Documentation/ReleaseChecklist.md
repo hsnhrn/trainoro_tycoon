@@ -9,12 +9,12 @@ Google Play will not accept the game, or the papers would be wrong, until these 
 
 1. **No signing key.** PS: `androidUseCustomKeystore: 0`, no key name. Unity then signs with a debug key, and stores refuse that [U1]. OWNER makes and keeps the key.
 2. ~~No AAB build.~~ Done: menu Trainoro → Build Store AAB (`PhoneBuild.StoreAab`), 86 MB. It still needs the signing key from point 1.
-3. **App icon not chosen.** Drafts in `ArtSource/AppIcon/`, see `review/`. OWNER picks one; the Android icon slots in PS are still empty.
+3. ~~App icon not chosen.~~ Done 2026-12-26: the player with the bat, all Android icon slots filled (DR-094).
 4. **No privacy policy online or in the game.** Google needs a public web link and also a link or text inside the game, even when no data is collected [G7, G8]. Draft: `PrivacyPolicy_Draft.md`.
 5. **Prove that nothing is sent.** Unity's data settings are off now; the network traffic of the release build was not watched yet.
 6. ~~No licence screen.~~ Done: SETTINGS → Licences.
 7. **Closed test.** A personal developer account made after 13 November 2023 needs 12 testers for 14 days in a row before release [G4]. OWNER: which type of account, and how old?
-8. **Store pictures are missing:** 512 × 512 icon, 1024 × 500 feature graphic, screenshots.
+8. **Store pictures are missing:** 1024 × 500 feature graphic, screenshots.
 
 ## Android build
 | Item | Status | Evidence / what to do |
@@ -22,7 +22,7 @@ Google Play will not accept the game, or the papers would be wrong, until these 
 | Android Build Support | DONE | Installed 2026-11-27 (`ProjectStatus.md`, "Environment readiness"); phone builds made since |
 | Package name | OWNER | `com.trainoro.ttctycoon`. The project notes call it a placeholder. It can never be changed after the app is created in Play Console [G6] |
 | Company name | OWNER | PS: `DefaultCompany`. Changing it also moves the save folder on the PC, so back up the PC save first |
-| Name under the icon | OWNER | PS: `Trainoro TTC`. Should match the store title |
+| Name under the icon | DONE | PS: `Table Tennis Tycoon` (DR-094). The test phone cuts it to "Table Tennis Tyc…". The store title should match |
 | Version | OPEN | `0.1.0`, version code `1`. Choose the release version. The code must go up with every upload |
 | Lowest Android version | DONE | API 25 (Android 7.1) |
 | Target API level | DONE | Fixed at 36, also in the built manifest. Google needs **36 or higher** since 31 Aug 2026 [G1], and **37** from Aug 2027 [G2] |
@@ -76,7 +76,7 @@ Google Play will not accept the game, or the papers would be wrong, until these 
 | Item | Status | What Google asks for |
 |---|---|---|
 | Texts | OWNER | Title 30, short text 80, full text 4,000 characters [G6]. Draft: `StoreListing_Draft.md` |
-| Icon | OWNER | Drafts `ArtSource/AppIcon/export/icon_store_*_512.png`, all under 1024 KB [G16]. Pick one |
+| Icon | DONE | `ArtSource/AppIcon/export/icon_store_player_512.png`, 512 × 512, under 1024 KB [G16] |
 | Feature graphic | OPEN | 1024 × 500, JPEG or PNG without transparency [G16] |
 | Phone screenshots | OPEN | 2 to 8. Best: at least three at 1920 × 1080, 16:9 [G16]. The test phone's screen is wider than 16:9, so crop them |
 | Foldable screenshots | OPEN | At least 3, required from April 2027 [G2] |

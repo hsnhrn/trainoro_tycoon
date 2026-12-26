@@ -67,11 +67,9 @@ namespace Trainoro
                 Place(panel.rectTransform, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(760, 0));
             VerticalPanel(panel, 36, 16);
 
-            var title = SingleLine(Txt("Title", panel.transform, 56, TextAnchor.MiddleCenter, FontStyle.Bold, Accent));
-            title.text = "TRAINORO TTC";
-            Size(title.gameObject, 680, 70);
-            var sub = Txt("Subtitle", panel.transform, 22, TextAnchor.MiddleCenter, FontStyle.Italic, Muted);
-            sub.text = "Table Tennis Club Tycoon";
+            var titleRow = Row("TitleRow", panel.transform, 0);
+            titleRow.childAlignment = TextAnchor.MiddleCenter;
+            TitleView.Create(titleRow.transform, fresh ? 150f : 240f); // ART-030; smaller when the keyboard needs the room
             Separator(panel.transform);
 
             var sim = _boot.Simulation;

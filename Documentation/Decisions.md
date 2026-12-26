@@ -951,6 +951,14 @@ _2026-11-30_ · **Context:** the capsule people (DR-014) are replaced by the MPF
 - **Books per club:** every money movement is booked on a hall. What belongs to no single hall (squad, sponsor contracts, prizes, transfers, goal rewards) is booked on the main club, so the clubs always add up to the total. A bought team's prizes and fees are booked on its club. Selling a club closes its books.
 - Older saves: the main club keeps its charts; the books of each club start with the next day.
 
+## DR-094
+**2026-12-26 · The app is called "Table Tennis Tycoon"; player icon and moving title in the game (user; ART-030)**
+- **Name under the icon:** "Table Tennis Tycoon" instead of "Trainoro TTC". No game with this exact name was found by web search on 2026-12-26 (nearest: "Table Tennis Manager 27" on Steam, "Tennis Tycoon" on the App Store). This was not a trademark check. The Samsung test phone cuts it to "Table Tennis Tyc…"; the icon itself shows the full name.
+- **Unchanged:** the package `com.trainoro.ttctycoon`, and "Trainoro TTC" as the default club name and hall sign (that is a club, not the app).
+- **Icon:** two layers for Android 8 and later, plain and round pictures for Android 7.1. Set by menu Trainoro → Set App Name and Icon (`AppIconSetup`).
+- **Start screen:** `TitleView` moves eight pieces of one texture instead of playing a video.
+- **PC saves:** Unity's save folder on the PC follows the app name. The old folder `~/.config/unity3d/DefaultCompany/Trainoro TTC` was copied to `…/Table Tennis Tycoon`; the old one is still there. Phone saves depend on the package and did not move.
+
 ## DR-093
 **2026-12-26 · Guided tutorial on the real buttons, then one-time hints (user approved the idea; the details are Claude's; UI-015)**
 - **Nine short steps** in a new club: look around, buy and place a table, hall panel, prices, sign players, walk, talk or play, first match, end. A card says what to do and a ring pulses round the real button. Nothing is locked: the player may do something else, and a step already done is passed over.
