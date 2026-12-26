@@ -73,6 +73,14 @@ namespace Trainoro
         Button _upgradeBtn;
         Image[] _speedImages;
         float _toastUntil;
+        float _toastClock;
+
+        /// <summary>
+        /// KI-174: the messages' own clock. On a phone <see cref="Time.unscaledTime"/> jumps by the whole time spent in another
+        /// app, and a message raised on the way back was over before its first frame.
+        /// </summary>
+        internal static float ToastTick(float clock, float frameSeconds) => clock + Mathf.Clamp(frameSeconds, 0f, 0.1f);
+
         // ECO-005: a bank message stays its full time; other messages meanwhile go on a line below it.
         string _bankToast;
         float _bankToastUntil;
@@ -180,9 +188,10 @@ namespace Trainoro
                 SetFill(_buildFill, (total - f.UpgradeDaysLeft + _clock.DayProgress) / total);
             }
 
+            _toastClock = ToastTick(_toastClock, Time.unscaledDeltaTime);
             if (_toast.enabled)
             {
-                float a = Mathf.Clamp01(_toastUntil - Time.unscaledTime);
+                float a = Mathf.Clamp01(_toastUntil - _toastClock);
                 var c = _toast.color; c.a = a; _toast.color = c;
                 var bc = _toastBg.color; bc.a = 0.92f * a; _toastBg.color = bc;
                 if (a <= 0f) { _toast.enabled = false; _toastBg.enabled = false; }
@@ -309,7 +318,7 @@ namespace Trainoro
                 case BankNews.OutOfDebt: Toast("You are out of debt."); break;
             }
             _bankToast = _toast != null ? _toast.text : null;
-            _toastUntil = _bankToastUntil = Time.unscaledTime + 7f; // longer than usual: important
+            _toastUntil = _bankToastUntil = _toastClock + 7f; // longer than usual: important
             ClubAudio.Ui(news == BankNews.OutOfDebt ? Sfx.UiGoal : Sfx.UiError);
         }
 
@@ -429,7 +438,7 @@ namespace Trainoro
         public void Toast(string message)
         {
             if (_toast == null) return;
-            bool bank = _bankToast != null && Time.unscaledTime < _bankToastUntil;
+            bool bank = _bankToast != null && _toastClock < _bankToastUntil;
             if (bank) message = $"{_bankToast}\n{message}";
             _toast.text = message;
             _toast.enabled = true;
@@ -438,7 +447,7 @@ namespace Trainoro
             float h = _toast.GetPreferredValues(Loc.T(message), w - 48f, 0f).y + 22f;
             _toastBg.rectTransform.sizeDelta = new Vector2(w, Mathf.Max(60f, h));
             _toastBg.enabled = true;
-            _toastUntil = Mathf.Max(Time.unscaledTime + 3.5f, bank ? _bankToastUntil : 0f);
+            _toastUntil = Mathf.Max(_toastClock + 3.5f, bank ? _bankToastUntil : 0f);
         }
 
         void OnLevelCompleted(int level)

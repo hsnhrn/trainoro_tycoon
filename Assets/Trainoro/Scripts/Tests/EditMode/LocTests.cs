@@ -162,5 +162,13 @@ namespace Trainoro.Tests
             }
             finally { UnityEngine.Object.DestroyImmediate(go); }
         }
+
+        /// <summary>KI-174: half an hour in another app counts as one short frame for a message.</summary>
+        [Test]
+        public void Messages_OutliveTimeInAnotherApp()
+        {
+            Assert.LessOrEqual(TrainingHallUI.ToastTick(10f, 1800f), 10.1f + 1e-4f);
+            Assert.AreEqual(10.016f, TrainingHallUI.ToastTick(10f, 0.016f), 1e-4f);
+        }
     }
 }
