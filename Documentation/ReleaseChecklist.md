@@ -9,7 +9,7 @@ Google Play will not accept the game, or the papers would be wrong, until these 
 
 1. **No signing key.** PS: `androidUseCustomKeystore: 0`, no key name. Unity then signs with a debug key, and stores refuse that [U1]. OWNER makes and keeps the key.
 2. ~~No AAB build.~~ Done: menu Trainoro → Build Store AAB (`PhoneBuild.StoreAab`), 86 MB. It still needs the signing key from point 1.
-3. **App icon not chosen.** Three drafts (coins, crown, plain), each on blue or orange, in `ArtSource/AppIcon/`, see `review/`. OWNER picks one; the Android icon slots in PS are still empty.
+3. **App icon not chosen.** Drafts in `ArtSource/AppIcon/`, see `review/`. OWNER picks one; the Android icon slots in PS are still empty.
 4. **No privacy policy online or in the game.** Google needs a public web link and also a link or text inside the game, even when no data is collected [G7, G8]. Draft: `PrivacyPolicy_Draft.md`.
 5. **Prove that nothing is sent.** Unity's data settings are off now; the network traffic of the release build was not watched yet.
 6. ~~No licence screen.~~ Done: SETTINGS → Licences.

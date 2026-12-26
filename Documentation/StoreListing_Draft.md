@@ -74,7 +74,7 @@ Landscape, 1920 × 1080 (16:9), from a release build, without test money or debu
 From April 2027 Google also wants at least 3 foldable screenshots: one 1:1, one 4:3 and one 16:10. See `ReleaseChecklist.md`, source G2.
 
 ## Also needed
-- Icon 512 × 512: drafts (coins, crown, plain) in `ArtSource/AppIcon/export/`. **Owner:** choose. Feature graphic 1024 × 500: does not exist yet.
+- Icon 512 × 512: drafts (player in the hall, coins, crown, plain) in `ArtSource/AppIcon/export/`. **Owner:** choose. Feature graphic 1024 × 500: does not exist yet.
 - Category: Simulation or Sports. **Owner:** choose.
 - Contact email and privacy policy link. **Owner.**
 
