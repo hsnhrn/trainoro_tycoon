@@ -148,8 +148,27 @@ namespace Trainoro
         void LateUpdate()
         {
             HallSite();
-            if (!_dirty) return;
+            if (!_dirty && !WorkingRoomsChanged()) return;
             Rebuild();
+        }
+
+        // KI-065: which rooms worked when they were built here: only those have spots and an entrance for people.
+        readonly List<int> _worked = new List<int>(), _worksNow = new List<int>();
+        int _builtStamp;
+
+        /// <summary>
+        /// KI-065: equipment put in front of a door (or taken away) can close or open rooms without any room change. Only
+        /// looked at after a hall change, and only a room that stops or starts working rebuilds: that sends everybody home.
+        /// </summary>
+        bool WorkingRoomsChanged()
+        {
+            var state = View != null ? View.State : null;
+            if (state == null || _subscribed.Count == 0 || state.HallStamp == _builtStamp) return false; // (none subscribed: cleared, KI-127)
+            _builtStamp = state.HallStamp;
+            state.WorkingRooms(_worksNow);
+            if (_worksNow.Count != _worked.Count) return true;
+            for (int i = 0; i < _worked.Count; i++) if (_worksNow[i] != _worked[i]) return true;
+            return false;
         }
 
         /// <summary>Hall-local x / z of cell (x, y) of the layout being built (the plot, or the hall floor's room grid).
@@ -191,6 +210,7 @@ namespace Trainoro
             _hallPass = false;
             var state = View.State;
             var rooms = Rooms;
+            if (state != null) { _builtStamp = state.HallStamp; state.WorkingRooms(_worked); } // KI-065
             if (_facade == null) _facade = FindFacade();
             if (rooms == null || kit == null)
             {

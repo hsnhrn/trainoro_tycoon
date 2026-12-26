@@ -1183,6 +1183,17 @@ namespace Trainoro.Simulation
         }
 
         int _hallStamp;
+
+        /// <summary>KI-065: goes up with every change on the hall floor or in the rooms; a door can open or close without a room change.</summary>
+        public int HallStamp => _hallStamp;
+
+        /// <summary>KI-065: the ids of all rooms that work right now (reached, built, furnished), plots first.</summary>
+        public void WorkingRooms(List<int> into)
+        {
+            into.Clear();
+            foreach (var lay in RoomLayouts)
+                foreach (var r in lay.Rooms) if (lay.Status(r).Works) into.Add(r.Id);
+        }
         bool _hallStampHooked;
 
         // ---------------------------------------------------------------- KI-121: doors between plots
