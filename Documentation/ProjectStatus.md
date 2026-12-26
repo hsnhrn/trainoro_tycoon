@@ -9,6 +9,7 @@ _Last updated: 2026-12-26 (CAM-005 the manager walks freely round the tables; MA
 - **By hand on the phone** (user side): pinch zoom with two fingers on the map (Android does not let it be simulated); say if any text is still too small.
 
 ## Done
+- 2026-12-26 **KI-004 old review screenshots deleted** (user): the 35 pictures in `Assets/Screenshots`; nothing in the game used them. Older notes that name them: see the git history. No code changed, no tests run.
 - 2026-12-26 **Autonomous run: developer + QA** (user; local commits only, nothing pushed):
   - **ECO-006 Crown Bay in six paid stages** (DR-092): checked on the phone, up to the last payment.
   - **Bugs fixed:** KI-030, 064, 065, 097, 151 to 159. The larger ones: tables never used (KI-157), the back button (KI-159), items bought by the staff after the last worker had left (KI-152), undo of a replaced item (KI-153).

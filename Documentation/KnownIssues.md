@@ -95,7 +95,7 @@ _Last updated: 2026-12-26_
 | KI-001 | No save/load — progress lost on exit | High | fixed 2026-11-27 | CORE-004: autosave daily + pause/quit |
 | KI-002 | HUD uses legacy Text font; not touch-optimized | Low | fixed 2026-12-02 (TextMeshPro, DR-031) | UI-003 |
 | KI-003 | Clicking any hall collider (incl. walls) selects the hall; ground excluded by name check | Low | closed 2026-12-26 (no longer applies) | Replace with layer-based selection in M2. A tap on the world selects no hall any more since KI-077 (`TrainingHallUI.HandleInput` only closes the panel); the name check is gone |
-| KI-004 | Review screenshots stored in `Assets/Screenshots` (imported as assets) | Low | open (user decision) | New captures go to `Captures/`; old `Assets/Screenshots` still to clear out. 35 old screenshots still tracked in `Assets/Screenshots`; nothing was deleted |
+| KI-004 | Review screenshots stored in `Assets/Screenshots` (imported as assets) | Low | fixed 2026-12-26 | The 35 old screenshots were deleted (user approved); they stay in the git history. New captures go to `Captures/` |
 | KI-005 | Android Build Support not installed | High (for M5) | fixed 2026-11-27 | Installed via Unity Hub |
 | KI-006 | Camera has no touch controls | Medium | fixed 2026-11-27 (touch pan / pinch / twist / tilt) | MOB-001 |
 | KI-007 | Economy has no failure pressure (always profitable) | Medium | closed 2026-12-26 (solved by later work) | M3a: unhappy members leave (bad space / greedy prices). Still no wages; M4. Wages (`Club.AdvanceDay`), upkeep, head office (ECO-003) and debt / bankruptcy (ECO-004) |
