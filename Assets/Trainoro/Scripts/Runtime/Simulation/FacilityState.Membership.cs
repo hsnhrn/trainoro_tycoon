@@ -24,6 +24,14 @@ namespace Trainoro.Simulation
 
         public int MembersOf(MembershipType t) => _mix[(int)t];
 
+        /// <summary>STORY-001: a nice (or bad) day: at once for everybody; it drifts back to what the hall offers.</summary>
+        internal void NudgeHappiness(float d)
+        {
+            MemberHappiness = Math.Max(0f, Math.Min(100f, MemberHappiness + d));
+            for (int i = 0; i < _typeHappiness.Length; i++) _typeHappiness[i] = Math.Max(0f, Math.Min(100f, _typeHappiness[i] + d));
+            Changed?.Invoke();
+        }
+
         public float HappinessOf(MembershipType t) => t == MembershipType.Regular ? MemberHappiness : _typeHappiness[(int)t];
 
         /// <summary>Daily fee one member of this type pays at the current base fee.</summary>

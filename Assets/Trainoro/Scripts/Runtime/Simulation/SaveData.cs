@@ -38,7 +38,38 @@ namespace Trainoro.Simulation
         public TutorialSaveData tutorial = new TutorialSaveData();
         /// <summary>GOAL-002 (no version bump): the running goals, achievements and trophies.</summary>
         public HonoursSaveData honours = new HonoursSaveData();
+        /// <summary>STORY-001 (no version bump): the open letter, the arch-rival and past matches.</summary>
+        public StoriesSaveData stories = new StoriesSaveData();
+        /// <summary>REVIEW-001 (no version bump): the running season's numbers, past reviews and club records.</summary>
+        public SeasonBookSaveData seasonBook = new SeasonBookSaveData();
     }
+
+    [Serializable]
+    public class SeasonBookSaveData
+    {
+        public bool running;
+        public SeasonReview now = new SeasonReview();
+        public List<SeasonReview> reviews = new List<SeasonReview>();
+        public List<int> records = new List<int>();
+        public List<TallySaveData> tally = new List<TallySaveData>();
+    }
+
+    [Serializable] public class TallySaveData { public int id, won, lost; public float skill; public string name; }
+
+    [Serializable]
+    public class StoriesSaveData
+    {
+        public uint rngState;
+        public int nextDay, apart, pickedSeason = -1, archRival;
+        public bool promise;
+        public List<string> recent = new List<string>();
+        public List<RecordSaveData> record = new List<RecordSaveData>();
+        /// <summary>The open letter (empty id: none).</summary>
+        public StoryCaseSaveData open = new StoryCaseSaveData();
+    }
+
+    [Serializable] public class RecordSaveData { public int club, won, lost; }
+    [Serializable] public class StoryCaseSaveData { public string id = ""; public int player, other, club, amount, expires; public string name = ""; }
 
     [Serializable]
     public class HonoursSaveData

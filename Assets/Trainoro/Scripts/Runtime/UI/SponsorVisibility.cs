@@ -42,14 +42,16 @@ namespace Trainoro
         float _nextCheck;
         readonly Dictionary<int, int> _row = new Dictionary<int, int>(); // sponsor id → atlas row
 
-        public static SponsorVisibility Attach(Club club)
+        /// <summary>For the first hall, and for every hall shown after it (KI-172: only the first one had signs).</summary>
+        public static SponsorVisibility Attach(Club club, TrainingHallView hall = null)
         {
-            var hall = FindFirstObjectByType<TrainingHallView>();
+            if (hall == null) hall = FindFirstObjectByType<TrainingHallView>();
             if (hall == null || club == null) return null;
             var v = hall.GetComponent<SponsorVisibility>();
             if (v == null) v = hall.gameObject.AddComponent<SponsorVisibility>();
             v._club = club;
             v._hall = hall;
+            v._signature = null; // the shirts may still show another hall's print
             return v;
         }
 
@@ -70,6 +72,7 @@ namespace Trainoro
         string Signature()
         {
             var sb = new System.Text.StringBuilder();
+            if (GameBootstrap.Visiting) return "visiting";
             foreach (var s in _club.Sponsors.Active) sb.Append(s.Id).Append(':').Append((int)s.Category).Append(',');
             sb.Append('|');
             foreach (var item in _hall.State.Layout.Items)
@@ -83,7 +86,7 @@ namespace Trainoro
         {
             var sponsors = new List<Sponsor>(_club.Sponsors.Active);
             if (_renderer == null && !CreateRenderer()) return;
-            if (sponsors.Count == 0) { _renderer.enabled = false; SetShirtPrint(null); return; }
+            if (sponsors.Count == 0 || GameBootstrap.Visiting) { _renderer.enabled = false; SetShirtPrint(null); return; }
             var title = sponsors.Find(x => x.Category == SponsorCategory.Title);
             RenderAtlas(sponsors, title);
             SetShirtPrint(title);

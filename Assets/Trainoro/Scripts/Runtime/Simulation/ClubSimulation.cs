@@ -98,6 +98,8 @@ namespace Trainoro.Simulation
             League = new League(Club.Settings.league ?? (Club.Settings.league = new LeagueSettings()), seed ^ 0x5EA5u);
             Transfers = new TransferMarket(Club, League, Ledger, seed ^ 0x7A3Fu);
             Honours = new Honours(this, seed ^ 0x3B1Du);
+            Stories = new Stories(this, seed ^ 0x51C7u);
+            SeasonBook = new SeasonBook(this);
             Club.PlayerReleased += Transfers.Released;
             var defs = Region.clubs ?? Array.Empty<MapClubDefinition>();
             foreach (var d in defs) _mapClubs.Add(new MapClub(d));
@@ -157,6 +159,8 @@ namespace Trainoro.Simulation
                 if (Day % 7 == 0) Club.Sponsors.MarketStep(Day, League, Club.Reputation); // DR-035: offers and moves follow results
             }
             DayCost.End("league", t);
+            Stories.AdvanceDay();
+            SeasonBook.AdvanceDay();
             RefreshEffects();
             foreach (var f in _facilities) HistoryOf(f).Record(Day, f, Club.Reputation);
             PayHeadOffice();
@@ -699,6 +703,10 @@ namespace Trainoro.Simulation
         /// <summary>UI-015: the guided tutorial and the one-time hints (only which card is due).</summary>
         public Tutorial Tutorial { get; } = new Tutorial();
 
+        /// <summary>REVIEW-001: the season's numbers, its review and the club's records.</summary>
+        public SeasonBook SeasonBook { get; }
+        /// <summary>STORY-001: letters with a choice and the arch-rival.</summary>
+        public Stories Stories { get; }
         /// <summary>GOAL-002: the three running goals after those, achievements and trophies.</summary>
         public Honours Honours { get; }
 
@@ -749,6 +757,8 @@ namespace Trainoro.Simulation
                 transfers = Transfers.ToSaveData(),
                 tutorial = Tutorial.ToSaveData(),
                 honours = Honours.ToSaveData(),
+                stories = Stories.ToSaveData(),
+                seasonBook = SeasonBook.ToSaveData(),
                 finance = Ledger.Finance.ToSaveData(),
                 history = History.ToSaveData(),
             };
@@ -828,6 +838,8 @@ namespace Trainoro.Simulation
             LinkTeams();
             RefreshEffects();
             Honours.Restore(data.honours);
+            Stories.Restore(data.stories);
+            SeasonBook.Restore(data.seasonBook);
         }
 
         /// <summary>FIN-001: each hall's own money and trend days. Older saves only have the main hall's trends; the rest starts now.</summary>

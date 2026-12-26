@@ -901,6 +901,7 @@ namespace Trainoro
                         Feedback($"Games: {m.History}.  {(record != null ? record + "  " : "")}REMATCH or STOP PLAYING.", won);
                         MatchSfx(won ? Sfx.MatchWon : Sfx.MatchLost, after);
                         _mpCheer = won;
+                        if (won) Celebrate.Win(); // FX-001
                         _hall?.State?.AddManagerBoost(Tech.matchHappiness); // a full match with the boss: the hall talks about it
                         if (them != null)
                         {

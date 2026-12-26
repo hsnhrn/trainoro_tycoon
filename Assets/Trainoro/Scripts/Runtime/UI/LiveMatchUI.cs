@@ -220,6 +220,7 @@ namespace Trainoro
             float off = Mathf.Abs(Bar - 0.5f);
             var h = off <= PerfectZone ? LiveMatch.Hit.Perfect : off <= GoodZone ? LiveMatch.Hit.Good : LiveMatch.Hit.Miss;
             ClubAudio.Ui(h == LiveMatch.Hit.Perfect ? Sfx.PlayPerfect : h == LiveMatch.Hit.Good ? Sfx.PlayGood : Sfx.PlayMiss);
+            Haptics.Buzz(h == LiveMatch.Hit.Perfect ? 40 : 15);
             bool won = _m.PlayKeyPoint(h);
             EndKey();
             AfterPoint(won, h == LiveMatch.Hit.Perfect ? (won ? "Perfect timing: a clean winner!" : "Perfect timing, but the ball came back!")
@@ -272,7 +273,7 @@ namespace Trainoro
             _resultSub.text = "The table changes on the match day.";
             _say = _m.Won ? "The team celebrates with you!" : "Heads up: there is another match next week.";
             ClubAudio.Ui(_m.Won ? Sfx.MatchWon : Sfx.MatchLost);
-            if (_m.Won) ClubAudio.Ui(Sfx.MatchCheer);
+            if (_m.Won) Celebrate.Win(); // FX-001
             Refresh();
         }
 

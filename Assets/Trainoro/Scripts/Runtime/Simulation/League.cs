@@ -309,6 +309,11 @@ namespace Trainoro.Simulation
 
         public bool LiveDone => _liveGames.Length > 0 && _liveSeason == Season && _liveRound == RoundsPlayed;
 
+        /// <summary>STORY-001: the club our people love to beat (0: none yet).</summary>
+        public int ArchRivalId { get; internal set; }
+        /// <summary>STORY-001: against the arch-rival, or one of the last two rounds.</summary>
+        public bool IsBigMatch(int opponentId) => (ArchRivalId > 0 && opponentId == ArchRivalId) || RoundsPlayed >= Rounds - 2;
+
         /// <summary>The next match is close enough, not played yet, and we have somebody to send.</summary>
         public bool CanPlayLive(int day, Club club)
         {
@@ -324,7 +329,7 @@ namespace Trainoro.Simulation
             bool home = pairing.Value.home == Us;
             var r = Rival(home ? pairing.Value.away : pairing.Value.home);
             if (r == null) return null;
-            var ours = OurLineup(club).ConvertAll(p => new LiveMatch.Fighter { Name = p.Name, Skill = club.MatchSkill(p), Style = MatchTactics.StyleOf(p.Id) });
+            var ours = OurLineup(club).ConvertAll(p => new LiveMatch.Fighter { Name = p.Name, Skill = club.MatchSkill(p, IsBigMatch(r.Id)), Style = MatchTactics.StyleOf(p.Id) });
             var theirs = Best(r, Settings.teamSize).ConvertAll(p => new LiveMatch.Fighter { Name = p.Name, Skill = p.Skill, Style = MatchTactics.StyleOf(p.Id) });
             float bonus = OurBonus(club) + (home ? club.VenueHomeBonus : 0f) - RivalBonus(r);
             // Its own luck, fixed for this round: closing the app and trying again deals the same cards.
@@ -774,8 +779,9 @@ namespace Trainoro.Simulation
         /// <summary>9 singles (each player against each), first to 5 wins the match.</summary>
         MatchResult Play(int home, int away, Club club, int day)
         {
-            var hs = Skills(home, club, out float hb);
-            var aw = Skills(away, club, out float ab);
+            bool big = home == Us ? IsBigMatch(away) : away == Us && IsBigMatch(home);
+            var hs = Skills(home, club, big, out float hb);
+            var aw = Skills(away, club, big, out float ab);
             if (home == Us) hb += club.VenueHomeBonus; // ROOM-001 step 6: home advantage in the tournament hall
             int hg = 0, ag = 0, need = (Settings.teamSize * Settings.teamSize) / 2 + 1;
             if ((home == Us || away == Us) && LiveDone)
@@ -800,10 +806,10 @@ namespace Trainoro.Simulation
 
         float Noise() => Settings.formNoise <= 0f ? 0f : Rng.Range(-Settings.formNoise, Settings.formNoise);
 
-        List<float> Skills(int id, Club club, out float bonus)
+        List<float> Skills(int id, Club club, bool big, out float bonus)
         {
             var l = new List<float>();
-            if (id == Us) { foreach (var p in OurLineup(club)) l.Add(club.MatchSkill(p)); bonus = OurBonus(club); } // PLAYER-002: morale
+            if (id == Us) { foreach (var p in OurLineup(club)) l.Add(club.MatchSkill(p, big)); bonus = OurBonus(club); } // PLAYER-002: morale
             else { var r = Rival(id); foreach (var p in Best(r, Settings.teamSize)) l.Add(p.Skill); bonus = RivalBonus(r); }
             return l;
         }

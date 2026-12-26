@@ -115,11 +115,13 @@ namespace Trainoro
             };
 
             LoadedSave = loadOnStart && Load();
+            if (LoadedSave) PayAway(_savedAt);
             if (!LoadedSave) Simulation.EnsureStarted();
             if (!LoadedSave && Carried != null) Simulation.Tutorial.KnowsItAll(); // UI-015: not their first club
             Simulation.GoalsEnabled = goalsEnabled;
             Simulation.BankEnabled = true; // ECO-004: money warnings and bankruptcy
             Simulation.LeagueEnabled = true; // SYS-004 / DR-035: league, rivals, results-driven sponsors
+            Simulation.Stories.Enabled = Simulation.Club.TraitsEnabled = true; // STORY-001
             Simulation.CheckGoals();
 
             Simulation.DayAdvanced += OnDayAdvanced;
@@ -155,6 +157,7 @@ namespace Trainoro
                 if (build != null) _stage.HallShown += build.OnHallShown;
                 if (life != null) _stage.HallShown += life.OnHallShown;
                 _stage.HallShown += LeaveIfSold;
+                _stage.HallShown += (view, _) => { TrophyShelf.Attach(Simulation.Honours, view); SponsorVisibility.Attach(Simulation.Club, view); };
             }
             if (ui != null) ui.club = clubUI;
             regionMap = gameObject.AddComponent<RegionMapUI>();
@@ -175,6 +178,7 @@ namespace Trainoro
 
         void Start()
         {
+            if (AwayPaid > 0) Save(); // paid once: starting again must not pay it again
             // The main club may not be the home hall (sold, or another club chosen).
             if (_stage != null && Simulation.MainFacility != null && _stage.Hall != Simulation.MainFacility) _stage.Show(Simulation.MainFacility);
         }
@@ -359,7 +363,14 @@ namespace Trainoro
 
         void OnApplicationPause(bool paused)
         {
-            if (paused) Save();
+            if (paused) { _pausedAt = DateTime.UtcNow; Save(); return; }
+            // AWAY-001: back from another app without a restart.
+            if (Simulation == null || _pausedAt == default || (StartScreenUI.Instance != null && StartScreenUI.Instance.IsOpen)) return;
+            PayAway(_pausedAt.ToString("o"));
+            _pausedAt = default;
+            if (AwayPaid <= 0) return;
+            Save();
+            if (ui != null) ui.Toast($"While you were away: +${AwayPaid:N0}");
         }
 
         void OnApplicationQuit() => Save();
@@ -410,6 +421,18 @@ namespace Trainoro
             }
         }
 
+        /// <summary>AWAY-001: paid for the time since the last save (0: nothing), for how many hours. Shown on the start screen.</summary>
+        public int AwayPaid { get; private set; }
+        public float AwayHours { get; private set; }
+        string _savedAt;
+        DateTime _pausedAt;
+
+        void PayAway(string since)
+        {
+            AwayHours = AwayIncome.Hours(since, DateTime.UtcNow);
+            AwayPaid = AwayIncome.Pay(Simulation, since, DateTime.UtcNow);
+        }
+
         public bool Load()
         {
             if (!Saves.Exists(saveSlot)) return false;
@@ -428,6 +451,7 @@ namespace Trainoro
             }
             if (error != null) LoadNotice = "Your last save could not be read, so the one before it was loaded.";
             if (error != null) Debug.LogWarning($"[Trainoro] {error}", this);
+            _savedAt = data.savedAtUtc;
             foreach (var w in Simulation.Restore(data)) Debug.LogWarning($"[Trainoro] {w}", this);
             Debug.Log($"[Trainoro] Loaded save '{saveSlot}' (day {Simulation.Day}, ${Simulation.Ledger.Money:N0}).", this);
             return true;

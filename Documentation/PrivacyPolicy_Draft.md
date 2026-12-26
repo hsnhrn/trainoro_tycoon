@@ -23,7 +23,7 @@ We do not receive this data. Please do not use private information as a club or 
 Your device may include the game's data in its own backup, for example in your Google account. You control this in your device settings. We cannot see these backups. The rules of your backup provider apply.
 
 ## Permissions
-The game does not use the internet. It does not ask for your location, camera, microphone, contacts or photos.
+The game does not use the internet. It does not ask for your location, camera, microphone, contacts or photos. It can make the device vibrate; you can switch that off in SETTINGS.
 
 ## App stores
 If you get the game from Google Play, Google handles your data under its own privacy policy. Google may show us general figures, such as the number of downloads or crash reports.

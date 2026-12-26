@@ -951,6 +951,31 @@ _2026-11-30_ · **Context:** the capsule people (DR-014) are replaced by the MPF
 - **Books per club:** every money movement is booked on a hall. What belongs to no single hall (squad, sponsor contracts, prizes, transfers, goal rewards) is booked on the main club, so the clubs always add up to the total. A bought team's prizes and fees are booked on its club. Selling a club closes its books.
 - Older saves: the main club keeps its charts; the books of each club start with the next day.
 
+## DR-101
+**2026-12-26 · Season review and club records (user approved the idea; the details are Claude's; REVIEW-001)**
+- After the last match week a window sums up the season: place, matches and games, best player, best match, most improved player, members and money. It waits until no other window, build mode or own game is open.
+- Six club records are kept from the first finished season on; a new one is marked in the review. CLUB → Honours shows them and opens the last reviews again.
+- A season that was already running when the club was loaded for the first time only counts what was played since then.
+- Save: `SaveData.seasonBook`, no version bump.
+
+## DR-100
+**2026-12-26 · Income while the game is closed (user approved the idea; the details are Claude's; AWAY-001)**
+- One day's usual profit (average of the last days) per real hour, from half an hour on, for at most eight hours. Shown on the start screen; paid once (the game saves at once).
+- **Only money:** no days pass, nobody joins or leaves and no match is missed, so being away is never a disadvantage. A club that makes a loss gets nothing and loses nothing.
+- Setting the phone's clock forward cheats only the player's own offline game; accepted.
+
+## DR-099
+**2026-12-26 · Celebrations (user approved the idea; the details are Claude's; FX-001)**
+- A win: some confetti, a cheer and a short buzz. A tournament, a top-three season, a promotion or a large goal: much confetti and a longer buzz. Deciding points buzz as well.
+- SETTINGS → Vibration switches it off. The app now asks for Android's VIBRATE permission (granted without a question); the privacy text says so.
+
+## DR-098
+**2026-12-26 · People's stories (user approved the idea; the details are Claude's; STORY-001)**
+- **Traits:** about two in three players have one of seven (nervous or strong in big matches, trains hard, easy-going, loyal, team spirit, hothead). Fixed by the player's id, so nothing is saved and it stays after a transfer. Small effects only.
+- **Arch-rival:** one club of our league, chosen by how close the results were. It keeps the record of the matches, and a match against it is a big match (DERBY).
+- **Letters:** from day 12, every 10 to 19 days one of 14 letters with two or three answers and small effects on money, mood, members or reputation. The answer screen says what came of it. Unanswered letters go away after six days.
+- Off in tests, switched on in `GameBootstrap`. Save: `SaveData.stories`, no version bump.
+
 ## DR-097
 **2026-12-26 · Three running goals, 36 achievements, trophies in the hall (user approved the idea; the details are Claude's; GOAL-002)**
 - **Why:** the ten first goals end at the first sponsor; after that the player had nothing short-term to aim for.

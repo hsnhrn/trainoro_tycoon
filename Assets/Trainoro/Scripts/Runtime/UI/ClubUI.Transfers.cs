@@ -93,6 +93,13 @@ namespace Trainoro
                     SmallButton(row, "List for transfer", 180, ButtonDark, can, () => SetPrice(id, value));
                 }
             }
+            var trait = C.TraitOf(p); // STORY-001
+            if (trait != PlayerTrait.None)
+            {
+                var about = NewRow(26f);
+                Cell(about, "", 14, 15, FontStyle.Normal, Muted);
+                Cell(about, $"<b><color=#{Hex(Gold)}>{PlayerTraits.Title(trait)}</color></b>  ·  {PlayerTraits.Text(trait)}", 1000, 16, FontStyle.Normal, Muted);
+            }
             if (_programFor == p.Id) ProgramChoices(p);
         }
 

@@ -62,7 +62,7 @@ namespace Trainoro
         public bool IsOpen => _window != null && _window.activeSelf;
 
         /// <summary>Rebuilds the open tab next frame (CHAR-010: kit colours named in its notes).</summary>
-        public void Refresh() => _dirty = true;
+        public void Refresh() => MarkDirty();
 
         /// <summary>Injected by <see cref="GameBootstrap"/> before Start.</summary>
         public void Bind(ClubSimulation simulation, TrainingHallUI hud)
@@ -255,7 +255,8 @@ namespace Trainoro
             string opp = lg.Rival(home ? m.AwayId : m.HomeId)?.Name ?? "?";
             int us = home ? m.HomeGames : m.AwayGames, them = home ? m.AwayGames : m.HomeGames;
             bool won = us > them;
-            ClubAudio.Ui(won ? Sfx.UiConfirm : Sfx.UiBack);
+            if (won && !m.Live) Celebrate.Win(); // FX-001 (a live match was celebrated already)
+            else ClubAudio.Ui(won ? Sfx.UiConfirm : Sfx.UiBack);
             Toast($"{(won ? "Won" : "Lost")} {us}–{them} {(home ? "vs" : "at")} {opp}{(money != 0 ? $"  {(money > 0 ? "+" : "−")}${Math.Abs(money):N0}" : "")}  ·  {League.Ordinal(lg.Position(League.Us))} place{(m.Spectators > 0 ? $"  ·  {m.Spectators} spectators" : "")}");
             MarkDirty();
         }
@@ -277,7 +278,7 @@ namespace Trainoro
         void TournamentToast(TournamentResult t, int prize)
         {
             string cup = t.Grand ? "Grand Masters" : "Tournament";
-            if (t.WinnerClubId == League.Us) { ClubAudio.Ui(Sfx.UiGoal); Toast($"{cup} won by {t.WinnerName}!  +${prize:N0}"); }
+            if (t.WinnerClubId == League.Us) { Celebrate.Big(); Toast($"{cup} won by {t.WinnerName}!  +${prize:N0}"); }
             else if (t.RunnerUpClubId == League.Us) Toast($"{cup}: {t.RunnerUpName} reached the final  +${prize:N0}");
             else Toast($"{cup} won by {t.WinnerName} ({_sim.League.Rival(t.WinnerClubId)?.Name})");
             if (t.Hosted) Toast($"Hosted in your tournament hall: {t.Spectators} spectators, +${t.HostingIncome:N0} tickets and fee"); // ROOM-001 step 6
@@ -324,13 +325,14 @@ namespace Trainoro
             if (_sim == null) return; // KI-064: scripts reloaded during Play Mode
             UpdateCard();
             if (_goalDirty) { _goalDirty = false; RefreshGoal(); }
+            ShowReview();
             // Hidden in build mode, while this window is open and when all goals are done.
             // Match polish: hidden too while you play a game (the opponent's words show at the top of the screen there).
             bool playing = (ClubLifeDirector.Instance != null && ClubLifeDirector.Instance.ManagerPlaying) || GameBootstrap.Visiting
                            || (_hud != null && _hud.SettingsOpen); // KI-169: they lay over its title and close button
             bool show = (_sim.CurrentGoal != null || AnyAmbition) && !TutorialUI.Active && !IsOpen && !playing && (_hud == null || _hud.build == null || !_hud.build.IsActive);
             if (show != _goalShown) { _goalShown = show; _goal.SetActive(show); }
-            bool alert = _alertWanted && !TutorialUI.Active && !IsOpen && !playing && (_hud == null || ((_hud.build == null || !_hud.build.IsActive) && (!_hud.IsPanelOpen || _alertBg.color == AlertMatch)));
+            bool alert = _alertWanted && !TutorialUI.Active && !IsOpen && !playing && (_hud == null || ((_hud.build == null || !_hud.build.IsActive) && (!_hud.IsPanelOpen || _alertBg.color != AlertRed)));
             if (alert != _alertShown) { _alertShown = alert; _alert.SetActive(alert); }
             if (alert) // sit just below the goal widget (its height changes with the hint text)
             {
@@ -648,7 +650,7 @@ namespace Trainoro
             BuildAmbitionRows(rt, head.gameObject); // GOAL-002
         }
 
-        static readonly Color AlertRed = new Color(0.45f, 0.1f, 0.1f, 0.95f), AlertMatch = new Color(0.70f, 0.36f, 0.04f, 0.97f);
+        static readonly Color AlertRed = new Color(0.45f, 0.1f, 0.1f, 0.95f), AlertMatch = new Color(0.70f, 0.36f, 0.04f, 0.97f), AlertLetter = new Color(0.10f, 0.32f, 0.62f, 0.97f);
         Image _alertBg;
 
         /// <summary>MATCH-005: the match window; the club window closes for it.</summary>
@@ -691,8 +693,19 @@ namespace Trainoro
                 int left = _sim.League.RoundDay(_sim.League.RoundsPlayed) - _sim.Day;
                 _alertWanted = true;
                 _alertBg.color = AlertMatch;
-                _alertText.text = $"<b>MATCH {(left <= 1 ? "TOMORROW" : $"IN {left} DAYS")}</b> {(home ? "vs" : "at")} {_sim.League.Rival(home ? next.away : next.home)?.Name}. <b>Tap to coach your team live.</b>";
+                int opp = home ? next.away : next.home;
+                _alertText.text = $"<b>{(opp == _sim.League.ArchRivalId ? "DERBY" : "MATCH")} {(left <= 1 ? "TOMORROW" : $"IN {left} DAYS")}</b> {(home ? "vs" : "at")} {_sim.League.Rival(opp)?.Name}. <b>Tap to coach your team live.</b>";
                 _alertAction = PlayLive;
+                return;
+            }
+            var letter = _sim.Stories.Open;
+            if (letter != null) // STORY-001
+            {
+                int left = Math.Max(1, letter.ExpiresDay - _sim.Day);
+                _alertWanted = true;
+                _alertBg.color = AlertLetter;
+                _alertText.text = $"<b>{_sim.Stories.OpenKind.Title}.</b> A letter for you: tap to decide ({left} day{(left == 1 ? "" : "s")} left).";
+                _alertAction = () => { Close(); StoryUI.Show(FindAnyObjectByType<GameBootstrap>()); };
                 return;
             }
             var hall = _sim.MainFacility;
@@ -1227,6 +1240,9 @@ namespace Trainoro
                 float theirs = lg.RivalStrength(opp);
                 Note($"Next: {(home ? "home vs" : "away at")} {opp.Name} in {days} day{(days == 1 ? "" : "s")}  ·  strength: you {ours:0} vs {theirs:0} " +
                      $"({(ours >= theirs ? "favourites" : "underdogs")})  ·  win bonus ${div.winBonus:N0}");
+                string record = _sim.Stories.RecordText(opp.Id); // STORY-001
+                if (opp.Id == lg.ArchRivalId || record.Length > 0)
+                    Note($"{(opp.Id == lg.ArchRivalId ? $"<color=#{Hex(Accent)}>Your arch-rivals</color>  ·  " : "")}{(record.Length > 0 ? record : "never met before")}");
                 TacticRow(lg, opp);
             }
             else Note($"Season finished. The next season starts in {Math.Max(0, lg.SeasonEndDay - _sim.Day)} days.");

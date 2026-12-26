@@ -832,6 +832,7 @@ namespace Trainoro.Simulation
                 * (1f + PhysioGainBonus) // SYS-002
                 * (1f + Mathf.Max(AcademyGain, PartnerGain)) // REGION-001, ECO-006
                 * PlayerMoraleFactor(p) // PLAYER-002
+                * TraitGain(p) // STORY-001
                 * TrainingPrograms.Rules(ProgramOf(p)).gain * TrainingPrograms.TrainingFactor(p.Freshness); // REGION-001
         }
 
@@ -848,9 +849,47 @@ namespace Trainoro.Simulation
         public float PlayerMoraleFactor(ClubPlayer p) =>
             p.Morale < Career.low ? Career.lowFactor : p.Morale > Career.high ? Career.highFactor : 1f;
 
-        /// <summary>Skill a player brings to a league or tournament match: ±10 % with morale 30 points off the start.</summary>
-        public float MatchSkill(ClubPlayer p) =>
-            p.Skill * Mathf.Clamp(1f + (p.Morale - Career.start) * Career.matchFormPerPoint, 0.8f, 1.2f)
+        /// <summary>STORY-001: players' traits count. Off by default (tests); the game turns them on.</summary>
+        public bool TraitsEnabled { get; set; }
+        public PlayerTrait TraitOf(ClubPlayer p) => TraitsEnabled ? PlayerTraits.Of(p.Id) : PlayerTrait.None;
+
+        float TraitGain(ClubPlayer p) { var t = TraitOf(p); return t == PlayerTrait.TrainsHard ? PlayerTraits.HardGain : t == PlayerTrait.EasyGoing ? PlayerTraits.EasyGain : 1f; }
+
+        float TraitMorale(ClubPlayer p)
+        {
+            if (!TraitsEnabled) return 0f;
+            var t = TraitOf(p);
+            float m = t == PlayerTrait.EasyGoing ? PlayerTraits.EasyMorale : t == PlayerTrait.Loyal ? PlayerTraits.LoyalMorale : 0f;
+            foreach (var o in _players) if (o != p && TraitOf(o) == PlayerTrait.TeamSpirit) { m += PlayerTraits.SpiritMorale; break; } // one is enough
+            return m;
+        }
+
+        // STORY-001: what the letters change.
+        ClubPlayer InSquad(int id) => _players.Find(x => x.Id == id);
+        internal void NudgeMorale(int id, float d) { var p = InSquad(id); if (p == null) return; p.Morale = Mathf.Clamp(p.Morale + d, 0f, 100f); Changed?.Invoke(); }
+        internal void NudgeFreshness(int id, float d) { var p = InSquad(id); if (p == null) return; p.Freshness = TrainingPrograms.Clamp(p.Freshness + d); Changed?.Invoke(); }
+        internal void NudgeSkill(int id, float d) { var p = InSquad(id); if (p == null) return; p.Skill = Mathf.Clamp(p.Skill + d, 0f, p.Potential); Changed?.Invoke(); }
+        internal void NudgeReputation(float d) { Reputation = Mathf.Clamp(Reputation + d, 0f, 100f); Changed?.Invoke(); }
+        internal void RaiseWage(int id, int d) { var p = InSquad(id); if (p == null) return; p.Wage += Math.Max(0, d); Changed?.Invoke(); }
+
+        /// <summary>A youngster joins the squad without a fee.</summary>
+        internal ClubPlayer TakeIn(string name, int age, SimRandom rng, int day)
+        {
+            int skill = rng.Range(8, 15);
+            var p = new ClubPlayer { Id = _nextId++, Name = name, Age = age, Skill = skill, Potential = rng.Range(60, 86), SignedDay = day, ContractEndDay = day + Math.Max(1, Settings.contractDays), Morale = 85f };
+            p.Wage = MarketWage(skill);
+            TechniqueFaults.Roll(p.Faults, p.Id, p.Skill);
+            p.BirthDay = BirthDayOf(p.Id);
+            _players.Add(p);
+            AssignTraining();
+            Changed?.Invoke();
+            return p;
+        }
+
+        /// <summary>Skill a player brings to a league or tournament match: ±10 % with morale 30 points off the start.
+        /// <paramref name="big"/>: against the arch-rival or at the end of the season (STORY-001).</summary>
+        public float MatchSkill(ClubPlayer p, bool big = false) =>
+            (big ? TraitOf(p) == PlayerTrait.Nervous ? -PlayerTraits.BigMatchPoints : TraitOf(p) == PlayerTrait.BigMatch ? PlayerTraits.BigMatchPoints : 0f : 0f) + p.Skill * Mathf.Clamp(1f + (p.Morale - Career.start) * Career.matchFormPerPoint, 0.8f, 1.2f)
                 * TrainingPrograms.Rules(ProgramOf(p)).match * TrainingPrograms.MatchFactor(p.Freshness); // REGION-001
 
         /// <summary>Where a player's morale is heading, and why (for the squad card).</summary>
@@ -860,7 +899,7 @@ namespace Trainoro.Simulation
             coach = p.CoachId != 0 && FindCoach(p.CoachId) != null ? k.coached : k.alone;
             playing = p.LastPlayedDay >= 0 && day - p.LastPlayedDay <= k.playedDays ? k.played
                     : -Mathf.Min(k.benchedMax, p.BenchRun * k.benchedPerMatch);
-            return Mathf.Clamp(k.baseTarget + coach + playing + TrainingPrograms.Rules(ProgramOf(p)).morale, 0f, 100f);
+            return Mathf.Clamp(k.baseTarget + coach + playing + TrainingPrograms.Rules(ProgramOf(p)).morale + TraitMorale(p), 0f, 100f);
         }
 
         public bool CanTalk(ClubPlayer p, int day, out int waitDays)
@@ -893,7 +932,7 @@ namespace Trainoro.Simulation
                 {
                     p.LastPlayedDay = day; p.BenchRun = 0;
                     p.Freshness = TrainingPrograms.Clamp(p.Freshness - TrainingPrograms.MatchCost);
-                    p.Morale = Mathf.Clamp(p.Morale + (won ? k.winBump : -k.lossBump), 0f, 100f);
+                    p.Morale = Mathf.Clamp(p.Morale + (won ? k.winBump : -k.lossBump) * (TraitOf(p) == PlayerTrait.HotHead ? PlayerTraits.HotHeadBumps : 1f), 0f, 100f);
                 }
                 else p.BenchRun++;
             }

@@ -134,3 +134,7 @@ _Last updated: 2026-11-27 · P0 = MVP-critical · P1 = MVP-nice / vertical slice
 | DEF-002 | iOS release (needs Mac/cloud) | M9 | P2 | deferred |
 | MATCH-005 | Match day: tactics, time-out, deciding points, live match | M7 | P1 | done 2026-12-26 (DR-096) |
 | GOAL-002 | Three running goals, achievements, trophies on a shelf in the hall | M7 | P1 | done 2026-12-26 (DR-097) |
+| STORY-001 | People's stories: traits, an arch-rival, letters with a choice (user) | M7 | P1 | done 2026-12-26 (DR-098); checked on the phone |
+| FX-001 | Confetti, cheers and vibration (user) | M7 | P1 | done 2026-12-26 (DR-099); checked on the phone |
+| AWAY-001 | Income while the game is closed, at most 8 hours (user) | M7 | P1 | done 2026-12-26 (DR-100); checked on the phone |
+| REVIEW-001 | Season review and club records (user) | M7 | P1 | done 2026-12-26 (DR-101); checked on the phone |

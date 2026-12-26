@@ -197,7 +197,7 @@ namespace Trainoro.Simulation
             return Math.Max(RewardMin[(int)size], Round(income * RewardDays[(int)size]));
         }
 
-        static float AverageIncome(ClubSimulation s) => s.Ledger.Finance.Total(7).RunningIncome / (float)Math.Max(1, Math.Min(7, s.Day - 1));
+        internal static float AverageIncome(ClubSimulation s) => s.Ledger.Finance.Total(7).RunningIncome / (float)Math.Max(1, Math.Min(7, s.Day - 1));
 
         /// <summary>Two leading digits: 1,234 → 1,200.</summary>
         public static int Round(float v)
@@ -255,7 +255,7 @@ namespace Trainoro.Simulation
         static int Happiness(ClubSimulation s) => s.MainFacility == null ? 0 : (int)s.MainFacility.MemberHappiness;
         static int BestSkill(ClubSimulation s) { float b = 0f; foreach (var p in s.Club.Players) b = Math.Max(b, p.Skill); return (int)b; }
         static int BestPotential(ClubSimulation s) { int b = 0; foreach (var p in s.Club.Players) b = Math.Max(b, p.Potential); return b; }
-        static float AverageProfit(ClubSimulation s) { var t = s.Ledger.Finance.Total(7); return (t.RunningIncome - Math.Max(0, t.Expenses)) / (float)Math.Max(1, Math.Min(7, s.Day - 1)); }
+        internal static float AverageProfit(ClubSimulation s) { var t = s.Ledger.Finance.Total(7); return (t.RunningIncome - Math.Max(0, t.Expenses)) / (float)Math.Max(1, Math.Min(7, s.Day - 1)); }
         static int Clubs(ClubSimulation s) => s.Facilities.Count;
         static bool Crown(ClubSimulation s) { foreach (var f in s.Facilities) if (f.IsCrown) return true; return false; }
 

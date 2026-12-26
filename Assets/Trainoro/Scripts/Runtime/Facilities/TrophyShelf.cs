@@ -20,12 +20,14 @@ namespace Trainoro
         GameObject _root;
         readonly List<Object> _made = new List<Object>();
 
-        public static void Attach(Honours honours)
+        /// <summary>For the first hall, and for every hall shown after it (each site has its own view).</summary>
+        public static void Attach(Honours honours, TrainingHallView hall = null)
         {
-            var hall = FindFirstObjectByType<TrainingHallView>();
+            if (hall == null) hall = FindFirstObjectByType<TrainingHallView>();
             if (hall == null || honours == null) return;
             var v = hall.GetComponent<TrophyShelf>();
-            if (v == null) v = hall.gameObject.AddComponent<TrophyShelf>();
+            if (v != null) { v._shown = -1; v.Rebuild(); return; }
+            v = hall.gameObject.AddComponent<TrophyShelf>();
             v._honours = honours; v._hall = hall;
             honours.Changed += v.Rebuild;
             hall.Rebound += v.OnRebound;

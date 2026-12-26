@@ -82,7 +82,8 @@ namespace Trainoro
         GameObject _settings;
         Image[] _soundImages, _musicImages;
         Image[] _qualityImages, _fpsImages;
-        TMP_Text _qualityHint, _tipsLabel;
+        TMP_Text _qualityHint, _tipsLabel, _buzzLabel;
+        Image _buzzImage;
         Image _tipsImage;
         OrbitCameraController _orbit;
 
@@ -210,12 +211,12 @@ namespace Trainoro
         public bool PlaceReady => _shopUi != null && _shopUi.PlaceReady;
         public void ShowHallView() { if (_orbit != null) _orbit.GoHome(); }
         /// <summary>A window the tutorial has nothing to say about (SETTINGS, the map, kits, wardrobe, coaching).</summary>
-        public bool OtherWindowOpen => (_settings != null && _settings.activeSelf) || (region != null && region.IsOpen) || KitDesignerUI.IsOpen || WardrobeUI.IsOpen || CoachingUI.IsOpen || LiveMatchUI.IsOpen;
+        public bool OtherWindowOpen => (_settings != null && _settings.activeSelf) || (region != null && region.IsOpen) || KitDesignerUI.IsOpen || WardrobeUI.IsOpen || CoachingUI.IsOpen || LiveMatchUI.IsOpen || StoryUI.IsOpen || SeasonReviewUI.IsOpen;
 
         bool _windowWasOver;
         BuildUI _shopUi;
 
-        bool WindowOver()
+        public bool WindowOver()
         {
             if (_shopUi == null && build != null) _shopUi = FindAnyObjectByType<BuildUI>();
             return (club != null && club.IsOpen) || (region != null && region.IsOpen) || (_shopUi != null && _shopUi.ShopOpen)
@@ -225,6 +226,8 @@ namespace Trainoro
         void HandleInput()
         {
             if (LicencesUI.IsOpen || LicencesUI.ClosedFrame == Time.frameCount) return; // its Esc is its own
+            if (SeasonReviewUI.IsOpen || SeasonReviewUI.ClosedFrame == Time.frameCount) return;
+            if (StoryUI.IsOpen || StoryUI.ClosedFrame == Time.frameCount) return;
             if (LiveMatchUI.IsOpen || LiveMatchUI.ClosedFrame == Time.frameCount) return; // MATCH-005: it also holds the clock
             var kb = Keyboard.current;
             // KI-159: a window on top takes Esc / the phone's back button for itself (it may close before or after this runs).
@@ -1043,6 +1046,8 @@ namespace Trainoro
                 for (int i = 0; i < _soundImages.Length; i++) _soundImages[i].color = ClubAudio.Level == i ? Accent : ButtonDark;
             if (_musicImages != null)
                 for (int i = 0; i < _musicImages.Length; i++) _musicImages[i].color = ClubAudio.MusicLevel == i ? Accent : ButtonDark;
+            _buzzLabel.text = Haptics.On ? "Vibration: on" : "Vibration: off";
+            _buzzImage.color = Haptics.On ? Accent : ButtonDark;
             _tipsLabel.text = _sim.Tutorial.TipsOff ? "Tips: off" : "Tips: on";
             _tipsImage.color = _sim.Tutorial.TipsOff ? ButtonDark : Accent;
             _qualityHint.text = quality != null ? GraphicsQuality.Describe(tier) : "Not available in this scene";
@@ -1081,7 +1086,7 @@ namespace Trainoro
             Separator(img.transform);
 
             var fl = Txt("FpsLabel", img.transform, 18, TextAnchor.MiddleLeft, FontStyle.Bold, Accent);
-            fl.text = "FRAME RATE";
+            fl.text = "FRAME RATE AND VIBRATION";
             var fRow = Row("Fps", img.transform, 12);
             _fpsImages = new Image[FpsOptions.Length];
             for (int i = 0; i < FpsOptions.Length; i++)
@@ -1091,6 +1096,9 @@ namespace Trainoro
                 Size(b.gameObject, 200, 56);
                 _fpsImages[i] = b.GetComponent<Image>();
             }
+            var buzz = Btn("Vibration", fRow.transform, "", 20, ButtonDark, () => { Haptics.On = !Haptics.On; Haptics.Buzz(60); RefreshSettings(); }, out _buzzLabel); // FX-001
+            _buzzImage = buzz.GetComponent<Image>();
+            Size(buzz.gameObject, 214, 56);
             var fh = Txt("FpsHint", img.transform, 15, TextAnchor.UpperLeft, FontStyle.Italic, Muted);
             fh.text = "60 is smoother; 30 saves battery and keeps the phone cooler.";
             Separator(img.transform);

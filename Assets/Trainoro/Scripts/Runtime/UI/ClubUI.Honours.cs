@@ -22,13 +22,27 @@ namespace Trainoro
 
         void SubscribeHonours(bool on)
         {
-            if (on) { H.AmbitionDone += OnAmbition; H.Achieved += OnAchieved; H.TrophyWon += OnTrophy; H.Changed += MarkDirty; }
-            else { H.AmbitionDone -= OnAmbition; H.Achieved -= OnAchieved; H.TrophyWon -= OnTrophy; H.Changed -= MarkDirty; }
+            if (on) { H.AmbitionDone += OnAmbition; H.Achieved += OnAchieved; H.TrophyWon += OnTrophy; H.Changed += MarkDirty; _sim.SeasonBook.Ready += OnReview; _sim.Stories.Changed += MarkDirty; _sim.Stories.News += Toast; _sim.Stories.Arrived += OnLetter; }
+            else { H.AmbitionDone -= OnAmbition; H.Achieved -= OnAchieved; H.TrophyWon -= OnTrophy; H.Changed -= MarkDirty; _sim.SeasonBook.Ready -= OnReview; _sim.Stories.Changed -= MarkDirty; _sim.Stories.News -= Toast; _sim.Stories.Arrived -= OnLetter; }
         }
 
-        void OnAmbition(Ambition a) { ClubAudio.Ui(Sfx.UiGoal); Toast($"Goal reached: {a.Title}   +${a.Reward:N0}"); }
+        void OnLetter(StoryCase c) => ClubAudio.Ui(Sfx.UiConfirm);
+        void OnAmbition(Ambition a) { if (a.Size == AmbitionSize.Large) Celebrate.Big(); else ClubAudio.Ui(Sfx.UiGoal); Toast($"Goal reached: {a.Title}   +${a.Reward:N0}"); }
         void OnAchieved(Achievement a) { ClubAudio.Ui(Sfx.UiGoal); Toast($"Achievement: {a.Title}  ·  {a.Text}"); }
         void OnTrophy(Trophy t) => Toast($"New trophy on the shelf: {t.Text}");
+
+        // REVIEW-001: the season's review comes up as soon as nothing else is open.
+        SeasonReview _review;
+        void OnReview(SeasonReview r) => _review = r;
+
+        void ShowReview()
+        {
+            if (_review == null || IsOpen || TutorialUI.Active || GameBootstrap.Visiting || (_hud != null && (_hud.WindowOver() || _hud.SettingsOpen || (_hud.build != null && _hud.build.IsActive)))
+                || (ClubLifeDirector.Instance != null && ClubLifeDirector.Instance.ManagerPlaying)) return;
+            var r = _review; _review = null;
+            SeasonReviewUI.Show(FindAnyObjectByType<GameBootstrap>(), r);
+            if (r.position <= 3 || r.change > 0) Celebrate.Big();
+        }
 
         /// <summary>The three rows under the goal box; the whole box opens the Honours tab.</summary>
         void BuildAmbitionRows(RectTransform box, GameObject head)
@@ -97,6 +111,24 @@ namespace Trainoro
                     var row = NewRow(28f);
                     Cell(row, $"<color=#{Hex(t.Kind == TrophyKind.League2 ? Muted : t.Kind == TrophyKind.League3 ? Orange : Gold)}>●</color>  {t.Text}", 900, 17, FontStyle.Normal, Color.white);
                     Cell(row, $"day {t.Day:N0}", 160, 17, FontStyle.Normal, Muted, TextAnchor.MiddleRight);
+                }
+            }
+
+            Gap(6);
+            Heading("CLUB RECORDS");
+            var book = _sim.SeasonBook;
+            if (book.Last == null) Note("The first finished season sets the records.");
+            else
+            {
+                var values = new string[SeasonBook.RecordNames.Length];
+                for (int i = 0; i < values.Length; i++) values[i] = $"{SeasonBook.RecordNames[i]}: <b>{(i == 4 ? TrainingHallUI.MoneyText(book.Record(i)) : book.Record(i).ToString("N0"))}</b>";
+                Note(string.Join("  ·  ", values));
+                var row = NewRow(48f);
+                Cell(row, "Season reviews", 170, 17, FontStyle.Bold, Muted);
+                for (int i = book.Reviews.Count - 1; i >= Math.Max(0, book.Reviews.Count - 6); i--)
+                {
+                    var r = book.Reviews[i];
+                    SmallButton(row, $"Season {r.season}", 140, ButtonDark, true, () => { Close(); SeasonReviewUI.Show(FindAnyObjectByType<GameBootstrap>(), r); });
                 }
             }
 
