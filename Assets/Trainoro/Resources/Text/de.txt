@@ -2826,3 +2826,10 @@ lockers	Spinde
 level	Stufe
 tables	Tische
 rep +{0}%	Ruf +{0} %
+Good ball!	Guter Ball!
+Bend your knees!	Geh in die Knie!
+Nice footwork!	Schöne Beinarbeit!
+Meet the ball in front!	Triff den Ball vor dem Körper!
+Back to the middle!	Zurück zur Mitte!
+Loose wrist!	Lockeres Handgelenk!
+Once more, same ball!	Noch mal, gleicher Ball!

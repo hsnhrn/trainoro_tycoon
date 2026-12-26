@@ -125,6 +125,8 @@ namespace Trainoro
             public bool idle;
             public Seat restSeat;   // sitting on a hall bench seat
             public Seat talkSeat;   // talking to the person waiting on this seat
+            public TableSlot helping; // STAFF-007: second coach at a table
+            public bool round;        // STAFF-007: on a round of the hall
         }
 
         enum RallyPhase { None, Serve, Rally, Missed, Blocked, Error }
@@ -161,6 +163,9 @@ namespace Trainoro
             public float coverage = 1f;
             /// <summary>Coach standing beside this table (squad coach or club coach), at most one.</summary>
             public Person coachAt;
+            /// <summary>STAFF-007: someone across the table from the coach's place (a second coach, or staff on a round).</summary>
+            public Person helper;
+            public float coachCallAt, helperCallAt;
             /// <summary>BUILD-004: a ball robot is clamped on this table: where it shoots from, where the player stands
             /// (the far end), the robot's end, and where the partner waits (behind the robot end, out of the line).</summary>
             public bool robot;
@@ -711,6 +716,7 @@ namespace Trainoro
             ResetRobots(); // REGION-001
             _crew?.Reset(); // MAINT-001
             ResetHallStaff(); // SYS-002
+            ResetRounds(); // STAFF-007
             ResetMatchDay(); // MATCH-001
             _pairs.Clear();
             _walkers.Clear();
@@ -924,6 +930,7 @@ namespace Trainoro
             }
             AnimateRallies(speed);
             UpdateCoaching(); // TECH-003
+            UpdateCoachCalls(); UpdateRounds(); // STAFF-007
             UpdateQuestions(); // TECH-005
             UpdateChallenges(); // TECH-014
             UpdateManagerPlay(); // TECH-006
@@ -2010,7 +2017,8 @@ namespace Trainoro
                 {
                     if (coaching) { w.until = Time.time + 8f; continue; } // nobody else to visit: stay a bit longer
                     bool talkOver = w.talkSeat != null && w.talkSeat.taken == null; // the person got a table
-                    if (!w.idle || Time.time >= w.until || talkOver) StartIdle(w);
+                    bool taskOver = (w.round && !OnRound(w.p)) || (w.helping != null && !GameOn(w.helping)); // STAFF-007
+                    if (!w.idle || Time.time >= w.until || talkOver || taskOver) StartIdle(w);
                     continue;
                 }
                 LeaveTable(w);
@@ -2050,8 +2058,8 @@ namespace Trainoro
         }
 
         /// <summary>
-        /// No table to coach (KI-051): talk to someone waiting on a bench, rest on a free seat, or stand aside near the door
-        /// for 15–25 s. A table with players always takes priority (checked every frame).
+        /// No table to coach (KI-051, STAFF-007): help at a table that has a coach, talk to someone waiting on a bench, rest
+        /// on a free seat, or go round the hall. A table with players always takes priority (checked every frame).
         /// </summary>
         void StartIdle(CoachWalker w)
         {
@@ -2065,8 +2073,15 @@ namespace Trainoro
                 else if (s.taken == null && s.coach == null) free++;
             }
             var p = w.p;
-            switch (CoachIdleModel.Choose(waiting, free, Random.value))
+            var help = TableToHelp(out var helpSpot);
+            switch (CoachIdleModel.Choose(waiting, free, help != null, Random.value))
             {
+                case CoachIdle.Help:
+                    w.helping = help;
+                    help.helper = p; help.helperCallAt = 0f;
+                    w.until = Time.time + Random.Range(25f, 40f);
+                    p.WalkTo(helpSpot, q => q.PlayFacing(help.centre)); // no bat: talks them through it
+                    return;
                 case CoachIdle.Talk:
                 {
                     Seat target = null;
@@ -2093,7 +2108,8 @@ namespace Trainoro
                     return;
                 }
             }
-            // Stand aside: just inside the door, out of the way, looking into the hall.
+            if (StartRound(p)) { w.round = true; w.until = Time.time + RoundLimit; return; }
+            // No room to walk: just inside the door, out of the way, looking into the hall.
             var aside = Snap(_insideDoor + new Vector3(Random.Range(0.5f, 1.5f), 0f, Random.Range(-2.5f, 2.5f)));
             var look = _hall.transform.position;
             p.WalkTo(aside, q => q.StandFacing(look));
@@ -2106,6 +2122,10 @@ namespace Trainoro
             if (w.restSeat != null && w.restSeat.coach == w.p) w.restSeat.coach = null;
             w.restSeat = null;
             w.talkSeat = null;
+            if (w.helping != null && w.helping.helper == w.p) w.helping.helper = null;
+            w.helping = null;
+            w.round = false;
+            EndRound(w.p);
             w.idle = false;
             w.p.StandUp();
         }

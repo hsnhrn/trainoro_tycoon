@@ -257,17 +257,15 @@ namespace Trainoro
                 if (w.phase != Phase.Idle || w.person.Stepping) continue; // still stepping back out from a table
                 var item = NextJob(w);
                 if (item != null && Send(w, item, false)) continue;
-                if (w.timer <= 0f && _director.RandomHallPoint(out var wander))
-                {
-                    w.person.WalkTo(wander, null);
-                    w.timer = Random.Range(6f, 12f); // stroll, then stand a while
-                }
+                if (w.timer <= 0f && !_director.OnRound(w.person) && !_director.StartRound(w.person)) w.timer = 5f; // STAFF-007
             }
         }
 
         bool Send(Worker w, PlacedItem item, bool called)
         {
             if (!_director.ItemSpot(item, w.person.transform.position, out var spot, out var centre)) return false;
+            _director.EndRound(w.person);
+            w.person.Gesture(0, 0f);
             w.phase = Phase.Going;
             w.item = item;
             w.centre = centre;

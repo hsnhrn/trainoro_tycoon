@@ -210,7 +210,7 @@ namespace Trainoro
 
         /// <summary>
         /// STAFF-003: nobody to serve. Tidy the bed / desk, work at an office table or computer in the room, sit and read the
-        /// paper on a staff chair, or wait by the work place; a new choice every 20–40 s.
+        /// paper on a staff chair, or go round the hall (STAFF-007); a new choice every 20–40 s.
         /// </summary>
         void IdleTask(HallStaffFigure h)
         {
@@ -226,8 +226,8 @@ namespace Trainoro
                 }
             int tidy = TidyState(h.job);
             // Tidying is a short job (one or two wipes), then something else: a physio no longer looks as if treating an empty bed.
-            float wTidy = tidy != 0 ? 2f : 0f, wDesk = desk != null ? 3f : 0f, wSeat = seat != null ? 3f : 0f, wStand = 2f;
-            float r = Random.value * (wTidy + wDesk + wSeat + wStand);
+            float wTidy = tidy != 0 ? 2f : 0f, wDesk = desk != null ? 3f : 0f, wSeat = seat != null ? 2f : 0f, wRound = 3f; // STAFF-007: a round, not standing about
+            float r = Random.value * (wTidy + wDesk + wSeat + wRound);
             if ((r -= wTidy) < 0f)
             {
                 float secs = Random.Range(8f, 12f);
@@ -236,7 +236,7 @@ namespace Trainoro
             }
             else if ((r -= wDesk) < 0f) DoAt(h, desk.approach, desk.activity, desk, float.PositiveInfinity);
             else if ((r -= wSeat) < 0f) DoAt(h, seat.approach, seat.activity, seat, float.PositiveInfinity);
-            else AtSpot(h, h.spot, false);
+            else if (!StaffRound(h)) { AtSpot(h, h.spot, false); h.nextIdle = Time.time + 4f; }
         }
 
         /// <summary>STAFF-003: walk to <paramref name="approach"/> and do <paramref name="act"/> there, keeping their work place.</summary>
@@ -509,9 +509,8 @@ namespace Trainoro
 
         void Stroll(HallStaffFigure h)
         {
-            if (h.person.OnErrand || Time.time < h.nextJob || !RandomHallPoint(out var at)) return;
-            h.person.WalkTo(at, null);
-            h.nextJob = Time.time + Random.Range(8f, 14f);
+            if (h.person.OnErrand || Time.time < h.nextJob) return;
+            if (!StaffRound(h)) h.nextJob = Time.time + 5f;
         }
 
         /// <summary>The cleaner's wheeled bucket stands beside them (to their left) while they mop.</summary>

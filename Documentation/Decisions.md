@@ -1092,3 +1092,9 @@ _2026-11-30_ · **Context:** the capsule people (DR-014) are replaced by the MPF
 - Matches, seasons, contracts and transfer windows still count in days, so they last four times longer in real time: a season is 105 minutes at 1x.
 - A club the player sold before is never cheaper than its (new) fixed price.
 - Computer clubs' own players still train at the old speed, as in the simulation.
+
+## DR-105: STAFF-007 — nobody on the payroll just stands about
+- **Date:** 2026-12-26 · **Status:** accepted (user: "they should do something but not standing"; details by Claude)
+- **Decision:** A coach at a table points, shows, approves and now and then calls out (seven lines, English and German). A coach without a table of their own joins a game that already has a coach, on the other side of the table; otherwise they talk to someone waiting, make a round of the hall, or rest a little. Hall staff with nobody to serve and repair workers without a job make the same rounds: pick up a stray ball nearby or talk to the people playing. A customer, a call or a table without a coach still comes first.
+- **Why:** with two coaches and one table in use, the second coach stood at the door again and again; a new hall has too few seats to rest on.
+- **Picture only:** no effect on money, happiness or skill.

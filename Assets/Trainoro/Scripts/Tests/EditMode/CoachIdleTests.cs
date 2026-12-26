@@ -16,14 +16,14 @@ namespace Trainoro.Tests
         }
 
         [Test]
-        public void Idle_TalksToWaitingPeople_OrRests_OrStandsAside()
+        public void Idle_Helps_Talks_Rests_OrGoesRound_ButNeverJustStands()
         {
-            Assert.AreEqual(CoachIdle.Talk, CoachIdleModel.Choose(2, 6, 0.1f));
-            Assert.AreEqual(CoachIdle.Rest, CoachIdleModel.Choose(2, 6, 0.9f));
-            Assert.AreEqual(CoachIdle.Talk, CoachIdleModel.Choose(1, 0, 0.9f), "no seat to rest on: talk");
-            Assert.AreEqual(CoachIdle.Rest, CoachIdleModel.Choose(0, 5, 0.1f), "nobody waiting: rest");
-            Assert.AreEqual(CoachIdle.StandAside, CoachIdleModel.Choose(0, 2, 0.1f), "keeps two seats for a waiting pair");
-            Assert.AreEqual(CoachIdle.StandAside, CoachIdleModel.Choose(0, 0, 0.5f));
+            Assert.AreEqual(CoachIdle.Help, CoachIdleModel.Choose(2, 6, true, 0.1f), "a second coach joins a game");
+            Assert.AreEqual(CoachIdle.Talk, CoachIdleModel.Choose(2, 6, false, 0.1f));
+            Assert.AreEqual(CoachIdle.Talk, CoachIdleModel.Choose(2, 6, true, 0.7f));
+            Assert.AreEqual(CoachIdle.Rest, CoachIdleModel.Choose(0, 5, true, 0.95f), "a short rest now and then");
+            Assert.AreEqual(CoachIdle.Round, CoachIdleModel.Choose(0, 2, false, 0.95f), "keeps two seats for a waiting pair");
+            Assert.AreEqual(CoachIdle.Round, CoachIdleModel.Choose(0, 0, false, 0.5f));
         }
     }
 }
