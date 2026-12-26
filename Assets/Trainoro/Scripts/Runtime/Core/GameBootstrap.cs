@@ -121,7 +121,7 @@ namespace Trainoro
             Simulation.GoalsEnabled = goalsEnabled;
             Simulation.BankEnabled = true; // ECO-004: money warnings and bankruptcy
             Simulation.LeagueEnabled = true; // SYS-004 / DR-035: league, rivals, results-driven sponsors
-            Simulation.Stories.Enabled = Simulation.Club.TraitsEnabled = true; // STORY-001
+            Simulation.Youth.Enabled = Simulation.Stories.Enabled = Simulation.Club.TraitsEnabled = true; // STORY-001
             Simulation.CheckGoals();
 
             Simulation.DayAdvanced += OnDayAdvanced;
@@ -157,7 +157,7 @@ namespace Trainoro
                 if (build != null) _stage.HallShown += build.OnHallShown;
                 if (life != null) _stage.HallShown += life.OnHallShown;
                 _stage.HallShown += LeaveIfSold;
-                _stage.HallShown += (view, _) => { TrophyShelf.Attach(Simulation.Honours, view); SponsorVisibility.Attach(Simulation.Club, view); };
+                _stage.HallShown += (view, _) => { TrophyShelf.Attach(Simulation.Honours, view); SponsorVisibility.Attach(Simulation.Club, view); HallDecor.Attach(view); };
             }
             if (ui != null) ui.club = clubUI;
             regionMap = gameObject.AddComponent<RegionMapUI>();

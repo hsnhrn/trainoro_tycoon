@@ -69,6 +69,8 @@ namespace Trainoro.Simulation
         public int LockedUntilDay { get; internal set; }
         /// <summary>REGION-001: found by Crown Bay's star academy.</summary>
         public bool FromAcademy { get; internal set; }
+        /// <summary>YOUTH-001: grew up in our youth group.</summary>
+        public bool HomeGrown { get; internal set; }
     }
 
     /// <summary>How the club (reputation, coaches) changes a facility's numbers. All neutral by default.</summary>
@@ -129,6 +131,8 @@ namespace Trainoro.Simulation
         public int VenueSeats { get; private set; }
         /// <summary>ROOM-001 step 6: home-match bonus of that tournament hall.</summary>
         public float VenueHomeBonus { get; private set; }
+        /// <summary>DECOR-001: skill points at home from the fans on the main club's gallery.</summary>
+        public float FanBonus { get; internal set; }
         /// <summary>ROOM-001 step 6: the club has a working tournament hall.</summary>
         public bool HasVenue { get; private set; }
 
@@ -833,6 +837,7 @@ namespace Trainoro.Simulation
                 * (1f + Mathf.Max(AcademyGain, PartnerGain)) // REGION-001, ECO-006
                 * PlayerMoraleFactor(p) // PLAYER-002
                 * TraitGain(p) // STORY-001
+                * (YouthFactor != null ? YouthFactor(p) : 1f) // YOUTH-001: the children's mentor
                 * TrainingPrograms.Rules(ProgramOf(p)).gain * TrainingPrograms.TrainingFactor(p.Freshness); // REGION-001
         }
 
@@ -873,6 +878,22 @@ namespace Trainoro.Simulation
         internal void RaiseWage(int id, int d) { var p = InSquad(id); if (p == null) return; p.Wage += Math.Max(0, d); Changed?.Invoke(); }
 
         /// <summary>A youngster joins the squad without a fee.</summary>
+        internal Func<ClubPlayer, float> YouthFactor;
+        internal int NewId() => _nextId++;
+
+        /// <summary>YOUTH-001: a child of the youth group joins the squad: same person, a first wage below the market.</summary>
+        internal ClubPlayer TakeHomeGrown(YouthChild c, int day)
+        {
+            var p = new ClubPlayer { Id = c.id, Name = c.name, Age = c.age, Skill = c.skill, Potential = c.potential, SignedDay = day, ContractEndDay = day + Math.Max(1, Settings.contractDays), Morale = 90f, HomeGrown = true };
+            p.Wage = Math.Max(1, Mathf.RoundToInt(MarketWage(c.skill) * 0.6f));
+            TechniqueFaults.Roll(p.Faults, p.Id, p.Skill);
+            p.BirthDay = BirthDayOf(p.Id);
+            _players.Add(p);
+            AssignTraining();
+            Changed?.Invoke();
+            return p;
+        }
+
         internal ClubPlayer TakeIn(string name, int age, SimRandom rng, int day)
         {
             int skill = rng.Range(8, 15);
@@ -1221,7 +1242,7 @@ namespace Trainoro.Simulation
             faults = new List<FaultState>(p.Faults.list), faultsRolled = true, recentDrills = new List<string>(p.RecentDrills),
             careerSet = true, morale = p.Morale, birthDay = p.BirthDay, quitDay = p.QuitDay, retireDay = p.RetireDay, // PLAYER-002
             lastTalkDay = p.LastTalkDay, benchRun = p.BenchRun, lastPlayedDay = p.LastPlayedDay,
-            program = p.OwnProgram.HasValue ? (int)p.OwnProgram.Value : -1, freshness = Mathf.Max(0.1f, p.Freshness), campGain = p.CampGain, askPrice = p.AskPrice, lockedUntil = p.LockedUntilDay, academy = p.FromAcademy, // REGION-001
+            program = p.OwnProgram.HasValue ? (int)p.OwnProgram.Value : -1, freshness = Mathf.Max(0.1f, p.Freshness), campGain = p.CampGain, askPrice = p.AskPrice, lockedUntil = p.LockedUntilDay, academy = p.FromAcademy, homeGrown = p.HomeGrown, // REGION-001
         };
         static ClubPlayer Load(PlayerSaveData p)
         {
@@ -1247,7 +1268,7 @@ namespace Trainoro.Simulation
             // REGION-001: older saves have no freshness.
             if (p.freshness > 0f)
             {
-                c.Freshness = Mathf.Clamp(p.freshness, 0f, 100f); c.CampGain = Math.Max(0, p.campGain); c.AskPrice = Math.Max(0, p.askPrice); c.LockedUntilDay = p.lockedUntil; c.FromAcademy = p.academy;
+                c.Freshness = Mathf.Clamp(p.freshness, 0f, 100f); c.CampGain = Math.Max(0, p.campGain); c.AskPrice = Math.Max(0, p.askPrice); c.LockedUntilDay = p.lockedUntil; c.FromAcademy = p.academy; c.HomeGrown = p.homeGrown;
                 if (Enum.IsDefined(typeof(TrainingProgram), p.program)) c.OwnProgram = (TrainingProgram)p.program;
             }
             return c;

@@ -606,6 +606,7 @@ namespace Trainoro
         public void Bind(ClubSimulation simulation, SimulationClock clock, TrainingHallView hall)
         {
             _sim = simulation;
+            _sim.League.MatchPlayed += FansSawMatch; // DECOR-001
             _clock = clock;
             _hall = hall;
         }
@@ -765,6 +766,7 @@ namespace Trainoro
         void OnDestroy()
         {
             if (Instance == this) Instance = null;
+            if (_sim != null) _sim.League.MatchPlayed -= FansSawMatch;
             if (_mpTable != null) Time.timeScale = 1f; // TECH-006: never leave the game in slow motion
             _focusMarker?.Destroy();
             SubscribeLayout(null);
@@ -902,6 +904,7 @@ namespace Trainoro
             UpdateOutOfOrder();                // MAINT-004
 
             if (_layoutDirty || Time.time >= _nextRefresh) { RefreshSlots(); _nextRefresh = Time.time + 2f; }
+            UpdateFans(); // DECOR-001
             UpdateMatchDay(speed); // MATCH-001 (sets the crowd's pace, also while paused)
             if (speed <= 0f) return; // paused: everyone freezes
 
@@ -1249,6 +1252,7 @@ namespace Trainoro
             if (!visitors) { a.Membership = f.PickMembership(Random.value); b.Membership = f.PickMembership(Random.value); a.HasMembership = b.HasMembership = true; } // SYS-001
 
             Name(a); Name(b);
+            if (!visitors) MaybeChildren(pair, f); // YOUTH-001
             TryChangingStop(a, arriving: true); TryChangingStop(b, arriving: true); // before the first walk
             var table = FreeTable();
             if (table != null) GoToTable(pair, table);
@@ -1261,6 +1265,22 @@ namespace Trainoro
                 TurnAway(pair);
             }
             _pairs.Add(pair);
+        }
+
+        /// <summary>YOUTH-001: now and then two children of the youth group come to play: their names, and smaller the younger they are.</summary>
+        void MaybeChildren(Pair pair, FacilityState f)
+        {
+            var y = _sim.Youth;
+            if (!y.IsOpen || y.Children.Count < 2 || f != _sim.MainFacility || Random.value > 0.5f) return;
+            foreach (var q in _pairs) if (q.a.transform.localScale.x < 0.97f) return; // one pair at a time
+            int i = Random.Range(0, y.Children.Count), k = (i + 1 + Random.Range(0, y.Children.Count - 1)) % y.Children.Count;
+            Child(pair.a, y.Children[i]); Child(pair.b, y.Children[k]);
+        }
+
+        static void Child(Person p, YouthChild c)
+        {
+            p.DisplayName = c.name.Split(' ')[0];
+            p.transform.localScale = Vector3.one * Mathf.Lerp(0.80f, 0.96f, Mathf.InverseLerp(9f, 16f, c.age));
         }
 
         void Name(Person p) => p.DisplayName = NameGenerator.FirstName(_nameSeed++);

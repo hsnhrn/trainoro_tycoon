@@ -145,6 +145,10 @@ namespace Trainoro.Simulation
         public int loungeSofas, waterCoolers;
         public bool cafeTv;
         public float loungeBonus, waterBonus, tvBonus, trophyBonus;
+        /// <summary>DECOR-001: posters, flags, lamps and the fan gallery (members and visitors).</summary>
+        public float lookBonus;
+        /// <summary>All club items together, as the hall panel shows them.</summary>
+        public float ItemsBonus => loungeBonus + waterBonus + tvBonus + trophyBonus + lookBonus;
         /// <summary>CAM-003 / CAM-004: the manager's boost from talking and coaching (points on both targets).</summary>
         public float managerBonus;
         /// <summary>ANIM-004: points both targets lose because games were interrupted by people in the way.</summary>
@@ -360,6 +364,14 @@ namespace Trainoro.Simulation
             b.cleanCover = cleanHappiness <= 0f ? 0f : visits <= 0 ? 1f : Mathf.Clamp01(cleanCapacity / visits);
             b.cleanBonus = b.cleanCover * Mathf.Max(0f, cleanHappiness);
             b.memberTarget = Mathf.Clamp(b.memberTarget + b.cleanBonus, 0f, 100f);
+        }
+
+        /// <summary>DECOR-001: a livelier hall pleases members and visitors.</summary>
+        public static void ApplyLook(ref HappinessBreakdown b, float points)
+        {
+            b.lookBonus = Mathf.Max(0f, points);
+            b.memberTarget = Mathf.Clamp(b.memberTarget + b.lookBonus, 0f, 100f);
+            b.visitorTarget = Mathf.Clamp(b.visitorTarget + b.lookBonus, 0f, 100f);
         }
 
         /// <summary>ROOM-007: lounge sofas and water coolers add points each, up to their caps; a TV in a working café adds its points.</summary>

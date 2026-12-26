@@ -714,6 +714,7 @@ namespace Trainoro.Simulation
                 Happiness.ApplyRoomBonuses(ref b, Members, HasWorkingRoom(RoomType.Cafe), Showers, RoomRules); // ROOM-006
             }
             Happiness.ApplyItemBonuses(ref b, WorkingItems(RoomRole.LoungeSeat), WorkingItems(RoomRole.WaterCooler), CafeTv, RoomRules, VenueTrophies); // ROOM-007, ROOM-001 step 6
+            Happiness.ApplyLook(ref b, LookBonus); // DECOR-001
             Happiness.ApplyCleaning(ref b, Effects.cleanCapacity, Effects.cleanHappiness, Members + LastDayVisitors); // SYS-002
             Happiness.ApplyManagerBoost(ref b, ManagerBoost, Rules); // CAM-003 / CAM-004
             Happiness.ApplyInterruptions(ref b, Interruptions, Rules); // ANIM-004
@@ -2148,6 +2149,7 @@ namespace Trainoro.Simulation
                 boughtLevel = BoughtLevel,
                 noticeEndDay = NoticeEndDay,
             };
+            data.floorColour = FloorColour; data.extras = _extras; // DECOR-001
             if (Rooms != null) { data.hasRooms = true; data.rooms = Rooms.ToSaveData(); }
             if (HallRooms != null) data.hallRooms = HallRooms.ToSaveData();
             foreach (var p in _sidePlots) data.sidePlots.Add(new SidePlotSaveData { side = (int)p.Plot.side, rooms = p.ToSaveData() });
@@ -2168,6 +2170,7 @@ namespace Trainoro.Simulation
         {
             Level = Clamp(data.level, 1, Definition.MaxLevel);
             UpgradeDaysLeft = IsMaxLevel ? 0 : Clamp(data.upgradeDaysLeft, 0, Math.Max(1, Next.constructionDays)); // KI-163: never longer than the work takes
+            RestoreLook(data); // DECOR-001
             LastDayIncome = data.lastDayIncome;
             LastDayUpkeep = data.lastDayUpkeep;
 

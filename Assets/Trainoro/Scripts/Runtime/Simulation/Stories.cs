@@ -213,6 +213,15 @@ namespace Trainoro.Simulation
             c.PlayerId = l[a].Id; c.OtherId = l[b].Id;
             return true;
         }
+        bool YouthPlace => _sim.Youth.Enabled && _sim.Youth.IsOpen && _sim.Youth.Children.Count < Youth.Places;
+        /// <summary>YOUTH-001: into the youth group if there is one with a place, else straight into the squad.</summary>
+        string Adopt(string name)
+        {
+            if (_sim.Youth.Enabled && _sim.Youth.TakeIn(name, 12) != null) return "the youth group";
+            if (_sim.Club.Players.Count < _sim.Club.Settings.maxPlayers) _sim.Club.TakeIn(name, 12, _rng, _sim.Day);
+            return "the squad";
+        }
+
         bool Someone(StoryCase c)
         {
             var l = _sim.Club.Players;
@@ -224,12 +233,12 @@ namespace Trainoro.Simulation
         public static readonly StoryKind[] Kinds =
         {
             new StoryKind { Id = "fee", Title = "A talent without money",
-                Fits = (s, c) => { if (s._sim.Club.Players.Count >= s._sim.Club.Settings.maxPlayers) return false; c.Name = NameGenerator.Next(s._rng); c.Amount = s.Sum(0.3f, 60); return true; },
+                Fits = (s, c) => { if (s._sim.Club.Players.Count >= s._sim.Club.Settings.maxPlayers && !s.YouthPlace) return false; c.Name = NameGenerator.Next(s._rng); c.Amount = s.Sum(0.3f, 60); return true; },
                 Text = (s, c) => $"{c.Name} is 12 and at the table every single day. Now the family can't pay the fee any more, and {FirstName(c.Name)} would have to stop. The coaches say: this child is special.",
                 Options = (s, c) => new[]
                 {
-                    O("Play for free", "The club pays. The child joins your squad", () => { var p = s._sim.Club.TakeIn(c.Name, 12, s._rng, s._sim.Day); return $"{p.Name} beams all over the face and joins the squad: skill {p.Skill:0}, and a lot still to come."; }, c.Amount),
-                    O("Ask the members to help", "Costs nothing, but may not be enough", () => { if (s.Luck(0.5f)) { var p = s._sim.Club.TakeIn(c.Name, 12, s._rng, s._sim.Day); s.Members(2f); return $"The hat goes round and comes back full! {p.Name} joins the squad."; } return $"It was not enough. {c.Name} says goodbye with tears."; }),
+                    O("Play for free", "The club pays. The child stays in the club", () => { return $"{c.Name} beams all over the face and joins {s.Adopt(c.Name)}. There is a lot still to come."; }, c.Amount),
+                    O("Ask the members to help", "Costs nothing, but may not be enough", () => { if (s.Luck(0.5f)) { s.Members(2f); return $"The hat goes round and comes back full! {c.Name} joins {s.Adopt(c.Name)}."; } return $"It was not enough. {c.Name} says goodbye with tears."; }),
                     O("Sorry, no", "Word gets around", () => { s.Rep(-1f); return $"{c.Name} doesn't come back. Some members are disappointed in the club."; }),
                 } },
             new StoryKind { Id = "advert", Title = "A star for the camera",

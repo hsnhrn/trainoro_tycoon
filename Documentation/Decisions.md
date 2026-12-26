@@ -951,6 +951,24 @@ _2026-11-30_ · **Context:** the capsule people (DR-014) are replaced by the MPF
 - **Books per club:** every money movement is booked on a hall. What belongs to no single hall (squad, sponsor contracts, prizes, transfers, goal rewards) is booked on the main club, so the clubs always add up to the total. A bought team's prizes and fees are booked on its club. Selling a club closes its books.
 - Older saves: the main club keeps its charts; the books of each club start with the next day.
 
+## DR-103
+**2026-12-26 · Youth group: children grow up in the club (user approved the idea; the details are Claude's; YOUTH-001)**
+- CLUB → Squad: start it once for $1,500, then $4 a day per child, six places. Children of 9 to 11 come by themselves, learn every day and get a year older every 60 days (much faster than adults, so the player sees them grow up).
+- A squad player can be the mentor (children +35 %, mentor −15 % training). The manager gives each child a lesson every five days (+1 skill).
+- Every 60 days a youth cup against seven clubs with the best three.
+- From 13 a child can join the squad: no signing fee, first wage 60 % of the market, good mood, "own youth" in the list. At 17 they go to another club, which pays a small fee.
+- In the hall one pair of children plays now and then, smaller the younger they are. They use the adult models, only scaled; real child models would be an asset task.
+- Not the same as Crown Bay's star academy, so it is called youth group everywhere. Save: `SaveData.youth`, no version bump.
+
+## DR-102
+**2026-12-26 · Hall look: floor colours, posters, flags, lamps, fan gallery (user approved the idea; the details are Claude's; DECOR-001)**
+- Hall panel → HALL LOOK. A floor colour can be tried before paying; the window leaves the hall in view. Prices follow the hall's size.
+- Posters +1, flags +1, bright lights +2, gallery +1 happiness for members and visitors. The gallery of the main club also gives +1 skill in home matches.
+- Everything hangs above door height, so it needs no floor space and never blocks a table, a door or a room. Posters use the two side walls because no hall has windows there.
+- Fans are match-day figures: a few regulars, all seats round a home match. They are never drawn from behind the wall.
+- The hall's light is baked, so "bright lights" adds two to four spot lights without shadows.
+- Save: `floorColour` and `extras` per hall, no version bump.
+
 ## DR-101
 **2026-12-26 · Season review and club records (user approved the idea; the details are Claude's; REVIEW-001)**
 - After the last match week a window sums up the season: place, matches and games, best player, best match, most improved player, members and money. It waits until no other window, build mode or own game is open.

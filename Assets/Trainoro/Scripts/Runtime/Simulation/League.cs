@@ -331,7 +331,7 @@ namespace Trainoro.Simulation
             if (r == null) return null;
             var ours = OurLineup(club).ConvertAll(p => new LiveMatch.Fighter { Name = p.Name, Skill = club.MatchSkill(p, IsBigMatch(r.Id)), Style = MatchTactics.StyleOf(p.Id) });
             var theirs = Best(r, Settings.teamSize).ConvertAll(p => new LiveMatch.Fighter { Name = p.Name, Skill = p.Skill, Style = MatchTactics.StyleOf(p.Id) });
-            float bonus = OurBonus(club) + (home ? club.VenueHomeBonus : 0f) - RivalBonus(r);
+            float bonus = OurBonus(club) + (home ? club.VenueHomeBonus + club.FanBonus : 0f) - RivalBonus(r);
             // Its own luck, fixed for this round: closing the app and trying again deals the same cards.
             return new LiveMatch(this, home, r.Name, ours, theirs, bonus, Tactic, Rng.State ^ (uint)(Season * 7919 + RoundsPlayed * 104729 + 1));
         }
@@ -782,7 +782,7 @@ namespace Trainoro.Simulation
             bool big = home == Us ? IsBigMatch(away) : away == Us && IsBigMatch(home);
             var hs = Skills(home, club, big, out float hb);
             var aw = Skills(away, club, big, out float ab);
-            if (home == Us) hb += club.VenueHomeBonus; // ROOM-001 step 6: home advantage in the tournament hall
+            if (home == Us) hb += club.VenueHomeBonus + club.FanBonus; // ROOM-001 step 6: home advantage in the tournament hall
             int hg = 0, ag = 0, need = (Settings.teamSize * Settings.teamSize) / 2 + 1;
             if ((home == Us || away == Us) && LiveDone)
             {

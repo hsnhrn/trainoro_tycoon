@@ -127,7 +127,7 @@ namespace Trainoro
             _made.Clear();
         }
 
-        static void Box(List<Vector3> v, List<int> t, Vector3 c, Vector3 size)
+        internal static void Box(List<Vector3> v, List<int> t, Vector3 c, Vector3 size)
         {
             var h = size / 2f;
             foreach (var n in new[] { Vector3.up, Vector3.down, Vector3.left, Vector3.right, Vector3.forward, Vector3.back })

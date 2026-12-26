@@ -103,6 +103,7 @@ namespace Trainoro
             SubscribeTransfers(true);
             SubscribeHonours(true);
             TrophyShelf.Attach(H);
+            HallDecor.Attach(FindFirstObjectByType<TrainingHallView>());
             SponsorBannerView.Attach(C);
             ClubSignView.Attach(C); // SITE-001: the club's name on the sign by the car park
             SponsorVisibility.Attach(C); // DR-035: every sponsor on walls and separator boards
@@ -1084,7 +1085,7 @@ namespace Trainoro
             {
                 var row = NewRow();
                 Cell(row, p.Name, 150, 18, FontStyle.Bold, Color.white);
-                Cell(row, $"Age {p.Age}", 65, 16, FontStyle.Normal, Muted);
+                Cell(row, p.HomeGrown ? $"Age {p.Age}\n<color=#{Hex(Positive)}><size=13>own youth</size></color>" : $"Age {p.Age}", 65, 16, FontStyle.Normal, Muted);
                 SkillBar(row, p.Skill, p.Potential);
                 Cell(row, $"<color=#{Hex(Positive)}>+{C.DailyGain(p, quality):0.00}</color>/day", 95, 16, FontStyle.Normal, Color.white);
                 var coach = p.CoachId != 0 ? C.FindCoach(p.CoachId) : null;
@@ -1104,6 +1105,7 @@ namespace Trainoro
                 PlayerSecondRow(p); // REGION-001
             }
 
+            BuildYouth(); // YOUTH-001
             Gap(10);
             int days = Math.Max(0, C.NextRefreshDay - _sim.Day);
             Heading($"SCOUTED PLAYERS  (new in {days} day{(days == 1 ? "" : "s")} · better prospects with reputation)");

@@ -100,6 +100,8 @@ namespace Trainoro.Simulation
             Honours = new Honours(this, seed ^ 0x3B1Du);
             Stories = new Stories(this, seed ^ 0x51C7u);
             SeasonBook = new SeasonBook(this);
+            Youth = new Youth(this, seed ^ 0x7A3Du);
+            Club.YouthFactor = Youth.SquadFactor;
             Club.PlayerReleased += Transfers.Released;
             var defs = Region.clubs ?? Array.Empty<MapClubDefinition>();
             foreach (var d in defs) _mapClubs.Add(new MapClub(d));
@@ -161,6 +163,7 @@ namespace Trainoro.Simulation
             DayCost.End("league", t);
             Stories.AdvanceDay();
             SeasonBook.AdvanceDay();
+            Youth.AdvanceDay();
             RefreshEffects();
             foreach (var f in _facilities) HistoryOf(f).Record(Day, f, Club.Reputation);
             PayHeadOffice();
@@ -297,7 +300,7 @@ namespace Trainoro.Simulation
             r.Upkeep = hall.TotalUpkeepPerDay + hall.EstimatedMaintenance;
             if (!ours) return r;
             r.Wages = Club.WagesIn(hall.Id, main);
-            r.Other = headOffice + (hall.Tenure == HallTenure.Rented ? hall.RentPerDay : 0) + (main ? Club.ProgramCosts : 0);
+            r.Other = headOffice + (hall.Tenure == HallTenure.Rented ? hall.RentPerDay : 0) + (main ? Club.ProgramCosts + Youth.DayCost : 0);
             return r;
         }
 
@@ -386,6 +389,7 @@ namespace Trainoro.Simulation
             foreach (var f in _facilities)
                 if (f.HasTournamentHall && (venue == null || (f.IsCrown && !venue.IsCrown) || (f.IsCrown == venue.IsCrown && f.VenueSeats > venue.VenueSeats))) venue = f;
             Club.SetVenue(venue != null, venue?.VenueSeats ?? 0, venue?.VenueHomeBonus ?? 0f);
+            Club.FanBonus = MainFacility != null && MainFacility.Has(HallExtra.Gallery) ? FacilityState.GalleryHomeBonus : 0f; // DECOR-001
             Venue = venue;
             // REGION-001: what only Crown Bay's owner has. Recomputed all the time, so it ends the moment the hall is sold.
             FacilityState academy = null; float tv = 0f;
@@ -703,6 +707,8 @@ namespace Trainoro.Simulation
         /// <summary>UI-015: the guided tutorial and the one-time hints (only which card is due).</summary>
         public Tutorial Tutorial { get; } = new Tutorial();
 
+        /// <summary>YOUTH-001: children growing up in the club.</summary>
+        public Youth Youth { get; }
         /// <summary>REVIEW-001: the season's numbers, its review and the club's records.</summary>
         public SeasonBook SeasonBook { get; }
         /// <summary>STORY-001: letters with a choice and the arch-rival.</summary>
@@ -759,6 +765,7 @@ namespace Trainoro.Simulation
                 honours = Honours.ToSaveData(),
                 stories = Stories.ToSaveData(),
                 seasonBook = SeasonBook.ToSaveData(),
+                youth = Youth.ToSaveData(),
                 finance = Ledger.Finance.ToSaveData(),
                 history = History.ToSaveData(),
             };
@@ -840,6 +847,7 @@ namespace Trainoro.Simulation
             Honours.Restore(data.honours);
             Stories.Restore(data.stories);
             SeasonBook.Restore(data.seasonBook);
+            Youth.Restore(data.youth);
         }
 
         /// <summary>FIN-001: each hall's own money and trend days. Older saves only have the main hall's trends; the rest starts now.</summary>

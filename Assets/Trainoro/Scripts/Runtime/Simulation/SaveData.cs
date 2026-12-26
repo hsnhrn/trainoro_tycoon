@@ -42,6 +42,17 @@ namespace Trainoro.Simulation
         public StoriesSaveData stories = new StoriesSaveData();
         /// <summary>REVIEW-001 (no version bump): the running season's numbers, past reviews and club records.</summary>
         public SeasonBookSaveData seasonBook = new SeasonBookSaveData();
+        /// <summary>YOUTH-001 (no version bump): the youth group; not open in older saves.</summary>
+        public YouthSaveData youth = new YouthSaveData();
+    }
+
+    [Serializable]
+    public class YouthSaveData
+    {
+        public bool open;
+        public uint rngState;
+        public int nextArrival, nextCup, mentor, cupsWon, graduates, lastPlace;
+        public List<YouthChild> children = new List<YouthChild>();
     }
 
     [Serializable]
@@ -256,6 +267,8 @@ namespace Trainoro.Simulation
         public int program = -1, campGain, askPrice, lockedUntil;
         /// <summary>REGION-001: found by the star academy.</summary>
         public bool academy;
+        /// <summary>YOUTH-001: grew up in our youth group.</summary>
+        public bool homeGrown;
         public float freshness;
     }
 
@@ -327,6 +340,8 @@ namespace Trainoro.Simulation
         public RoomsSaveData hallRooms;
         /// <summary>DR-048: rooms on the hall's other plots (east / south / north; empty in older saves).</summary>
         public List<SidePlotSaveData> sidePlots = new List<SidePlotSaveData>();
+        /// <summary>DECOR-001: floor colour and extras (bits of HallExtra); 0 in older saves: as built.</summary>
+        public int floorColour, extras;
     }
 
     [Serializable]

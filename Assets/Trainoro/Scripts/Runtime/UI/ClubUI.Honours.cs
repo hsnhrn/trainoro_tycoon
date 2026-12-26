@@ -22,8 +22,8 @@ namespace Trainoro
 
         void SubscribeHonours(bool on)
         {
-            if (on) { H.AmbitionDone += OnAmbition; H.Achieved += OnAchieved; H.TrophyWon += OnTrophy; H.Changed += MarkDirty; _sim.SeasonBook.Ready += OnReview; _sim.Stories.Changed += MarkDirty; _sim.Stories.News += Toast; _sim.Stories.Arrived += OnLetter; }
-            else { H.AmbitionDone -= OnAmbition; H.Achieved -= OnAchieved; H.TrophyWon -= OnTrophy; H.Changed -= MarkDirty; _sim.SeasonBook.Ready -= OnReview; _sim.Stories.Changed -= MarkDirty; _sim.Stories.News -= Toast; _sim.Stories.Arrived -= OnLetter; }
+            if (on) { H.AmbitionDone += OnAmbition; H.Achieved += OnAchieved; H.TrophyWon += OnTrophy; H.Changed += MarkDirty; _sim.SeasonBook.Ready += OnReview; _sim.Stories.Changed += MarkDirty; _sim.Stories.News += Toast; _sim.Stories.Arrived += OnLetter; _sim.Youth.News += OnYouth; _sim.Youth.Changed += MarkDirty; }
+            else { H.AmbitionDone -= OnAmbition; H.Achieved -= OnAchieved; H.TrophyWon -= OnTrophy; H.Changed -= MarkDirty; _sim.SeasonBook.Ready -= OnReview; _sim.Stories.Changed -= MarkDirty; _sim.Stories.News -= Toast; _sim.Stories.Arrived -= OnLetter; _sim.Youth.News -= OnYouth; _sim.Youth.Changed -= MarkDirty; }
         }
 
         void OnLetter(StoryCase c) => ClubAudio.Ui(Sfx.UiConfirm);

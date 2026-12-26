@@ -334,6 +334,7 @@ namespace Trainoro
             FaultPoseStanding = false;
             _gesture = _gestureNext = 0;
             _queued = 0;
+            transform.localScale = Vector3.one; // YOUTH-001: the last one here may have been a child
             gameObject.SetActive(true);
             _animState = -1;
             _bat.gameObject.SetActive(true);

@@ -211,7 +211,7 @@ namespace Trainoro
         public bool PlaceReady => _shopUi != null && _shopUi.PlaceReady;
         public void ShowHallView() { if (_orbit != null) _orbit.GoHome(); }
         /// <summary>A window the tutorial has nothing to say about (SETTINGS, the map, kits, wardrobe, coaching).</summary>
-        public bool OtherWindowOpen => (_settings != null && _settings.activeSelf) || (region != null && region.IsOpen) || KitDesignerUI.IsOpen || WardrobeUI.IsOpen || CoachingUI.IsOpen || LiveMatchUI.IsOpen || StoryUI.IsOpen || SeasonReviewUI.IsOpen;
+        public bool OtherWindowOpen => (_settings != null && _settings.activeSelf) || (region != null && region.IsOpen) || KitDesignerUI.IsOpen || WardrobeUI.IsOpen || CoachingUI.IsOpen || LiveMatchUI.IsOpen || StoryUI.IsOpen || SeasonReviewUI.IsOpen || HallLookUI.IsOpen;
 
         bool _windowWasOver;
         BuildUI _shopUi;
@@ -226,6 +226,7 @@ namespace Trainoro
         void HandleInput()
         {
             if (LicencesUI.IsOpen || LicencesUI.ClosedFrame == Time.frameCount) return; // its Esc is its own
+            if (HallLookUI.IsOpen || HallLookUI.ClosedFrame == Time.frameCount) return;
             if (SeasonReviewUI.IsOpen || SeasonReviewUI.ClosedFrame == Time.frameCount) return;
             if (StoryUI.IsOpen || StoryUI.ClosedFrame == Time.frameCount) return;
             if (LiveMatchUI.IsOpen || LiveMatchUI.ClosedFrame == Time.frameCount) return; // MATCH-005: it also holds the clock
@@ -551,7 +552,7 @@ namespace Trainoro
             string comfortTip = b.comfort >= 99.5f ? "well equipped" : "add benches / ball baskets";
             _factorLabels.text = "Space\nSeparators\nComfort\nMember fee value\nVisit price value\nCoaching (members)\nCourt time (waiting)"
                                  + (b.hasRooms ? "\nChanging room\nCafé\nShowers" : "")
-                                 + (b.loungeBonus + b.waterBonus + b.tvBonus + b.trophyBonus > 0.05f ? "\nClub items" : "")
+                                 + (b.ItemsBonus > 0.05f ? "\nClub items" : "")
                                  + (b.managerBonus > 0.05f ? "\nManager" : "");
             _factorValues.text =
                 $"{Score(b.space)}  <size=16>{spaceTip}</size>\n" +
@@ -568,7 +569,7 @@ namespace Trainoro
                                                  : $"\n<color=#{Hex(Muted)}>+0</color>  <size=16>build one (EDIT HALL → ROOMS)</size>")
                                    + (b.showerBonus > 0.05f ? $"\n<color=#{Hex(Positive)}>+{b.showerBonus:0.#}</color>  <size=16>{b.showers} showers · {b.showersNeeded} wanted</size>"
                                                             : $"\n<color=#{Hex(Muted)}>+0</color>  <size=16>add showers (SHOP)</size>"))
-                + (b.loungeBonus + b.waterBonus + b.tvBonus + b.trophyBonus > 0.05f ? $"\n<color=#{Hex(Positive)}>+{b.loungeBonus + b.waterBonus + b.tvBonus + b.trophyBonus:0.#}</color>  <size=14>{ItemsTip(b)}</size>" : "")
+                + (b.ItemsBonus > 0.05f ? $"\n<color=#{Hex(Positive)}>+{b.ItemsBonus:0.#}</color>  <size=14>{ItemsTip(b)}</size>" : "")
                 + (b.managerBonus > 0.05f ? $"\n<color=#{Hex(Positive)}>+{b.managerBonus:0.#}</color>  <size=16>walk mode · fades</size>" : "");
             string crowd = F.AdmissionLimit > F.OptimalMembers ? $" <color=#{Hex(Warning)}>+{F.AdmissionLimit - F.OptimalMembers}</color>" : "";
             _admitValue.text = $"{F.AdmissionLimit}  <size=16><color=#{Hex(Muted)}>optimal {F.OptimalMembers}</color>{crowd}</size>";
@@ -600,6 +601,7 @@ namespace Trainoro
             if (b.waterCoolers > 0) parts.Add($"{b.waterCoolers} cooler{(b.waterCoolers == 1 ? "" : "s")}");
             if (b.cafeTv) parts.Add("TV"); // UI-004: short, or a full club's line runs over its label
             if (b.trophyBonus > 0f) parts.Add("trophies");
+            if (b.lookBonus > 0f) parts.Add("decoration");
             return string.Join(" · ", parts);
         }
 
@@ -1249,6 +1251,10 @@ namespace Trainoro
             AutoPriceRow(rt);
             AdmissionRow(rt);
             SuppliesRow(rt);
+            Separator(rt);
+
+            var look = Btn("HallLook", rt, "HALL LOOK: colours, flags, fans", 20, ButtonDark, () => HallLookUI.Show(FindAnyObjectByType<GameBootstrap>(), F), out _); // DECOR-001
+            look.gameObject.AddComponent<LayoutElement>().preferredHeight = 46;
             Separator(rt);
 
             _nextTitle = Txt("NextTitle", rt, 19, TextAnchor.UpperLeft, FontStyle.Bold, Color.white);
