@@ -852,7 +852,7 @@ namespace Trainoro.Simulation
                 {
                     var c = m == null ? null : MapClubById(m.id);
                     if (c == null) continue;
-                    c.HallId = !string.IsNullOrEmpty(m.hallId) && _byId.ContainsKey(m.hallId) ? m.hallId : null;
+                    c.HallId = !string.IsNullOrEmpty(m.hallId) && _byId.ContainsKey(m.hallId) && !_mapClubs.Exists(x => x.HallId == m.hallId) ? m.hallId : null; // one club per hall
                     c.AskPrice = Math.Max(0, m.askPrice);
                     c.SetName(m.name);
                     if (m.hasSold && m.sold != null) c.Sold = m.sold;

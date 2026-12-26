@@ -61,6 +61,12 @@ namespace Trainoro.Tests
             return sim;
         }
 
+        static SaveData Parse(ClubSimulation sim)
+        {
+            Assert.IsTrue(SaveService.TryFromJson(SaveService.ToJson(sim.CreateSaveData()), out var data, out string e), e);
+            return data;
+        }
+
         ClubSimulation Small(out FacilityState hall, int members = 20, int tables = 3, bool rooms = false, int money = 100000)
         {
             hall = _data.Facility(3, members, tables);
@@ -99,6 +105,49 @@ namespace Trainoro.Tests
             return null;
         }
 
+        // ---------------------------------------------------------------- Save → load → save
+
+        [Test]
+        public void LongRun_SaveLoadSave_GivesTheSameFile()
+        {
+            var sim = Real(60000000);
+            string r;
+            foreach (var id in new[] { "willow", "campus", "arena" }) Assert.IsTrue(sim.TryBuyClub(id, out _, out r), r);
+            Assert.IsTrue(sim.TryPayStage("crown", out _, out r), r);
+            Assert.IsTrue(sim.TryPayStage("crown", out _, out r), r);
+            for (int d = 0; d < 150; d++)
+            {
+                sim.AdvanceDay();
+                if (d % 10 == 0)
+                    foreach (var o in sim.Club.Sponsors.Offers.ToList()) sim.Club.TrySignSponsor(o.Id, sim.Day, sim.Ledger, out _);
+                if (d % 15 == 0)
+                {
+                    foreach (var p in sim.Club.PlayerCandidates.ToList()) sim.Club.TrySign(p.Id, sim.Day, sim.Ledger, out _);
+                    foreach (var s in sim.Club.Staff.Candidates.ToList()) sim.Club.TryHireStaff(s.Id, sim.Facilities[d / 15 % sim.Facilities.Count], sim.Day, sim.Ledger, out _);
+                    foreach (var p in sim.Club.Players.ToList()) sim.Transfers.TryList(p.Id, 5000, sim.Day, out _);
+                }
+                if (d == 60) sim.Facilities[1].TryUpgrade(sim.Ledger);
+                if (d == 100) Assert.IsTrue(sim.TryLeaveHall(sim.HallOf(sim.MapClubById("willow")).Id, out r), r);
+            }
+            Assert.IsNotEmpty(sim.Club.Players); Assert.IsNotEmpty(sim.Club.Sponsors.Active); Assert.Greater(sim.League.RoundsPlayed + sim.League.Season, 1);
+
+            string Json(ClubSimulation s) { var x = s.CreateSaveData(); x.savedAtUtc = ""; return SaveService.ToJson(x); }
+            string first = Json(sim);
+            Assert.IsTrue(SaveService.TryFromJson(first, out var data, out string e), e);
+            var copy = Real(0);
+            Assert.IsEmpty(copy.Restore(data));
+            AssertSameText(first, Json(copy));
+        }
+
+        static void AssertSameText(string a, string b)
+        {
+            if (a == b) return;
+            int i = 0;
+            while (i < a.Length && i < b.Length && a[i] == b[i]) i++;
+            string At(string s) => s.Substring(System.Math.Max(0, i - 120), System.Math.Min(200, s.Length - System.Math.Max(0, i - 120)));
+            Assert.Fail($"first difference:\n{At(a)}\n---\n{At(b)}");
+        }
+
         // ---------------------------------------------------------------- KI-161: walls and furniture
 
         [Test]
@@ -134,6 +183,149 @@ namespace Trainoro.Tests
             var table = Put(f, sim, room, _data.Mini);
             Assert.IsTrue(f.TryBuyAddon(table.Id, _data.CourtBasket, sim.Ledger, out string why, room.Id), why);
             Assert.AreEqual(_data.Mini.SellValue + _data.CourtBasket.SellValue, f.PlanDemolishRoom(room.Id).ItemRefund);
+        }
+
+        // ---------------------------------------------------------------- KI-162: members after a load
+
+        [Test]
+        public void Ki162_Loading_SendsNoMembersAway([Values("broken", "balls", "limit", "room")] string why)
+        {
+            var sim = Small(out var hall, rooms: true);
+            Assert.AreEqual(20, hall.Members);
+            if (why == "broken") foreach (var t in hall.Layout.Items.Where(i => i.Definition.isTable)) t.Condition = 10f;
+            if (why == "limit") hall.SetAdmissionLimit(5);
+            if (why == "room")
+            {
+                var room = Box(hall, sim, 8, 5, 8, 5, true);
+                Assert.IsTrue(hall.TryPlaceOpening(OpeningKind.HallDoor, 9, 5, false, sim.Ledger, out _, out string door, true), door);
+                Put(hall, sim, room, _data.Mini);
+                foreach (var t in hall.Layout.Items.Where(i => i.Definition.isTable).ToList()) hall.Layout.Remove(t.Id, out _);
+                Assert.Greater(hall.Capacity, 0, string.Join(",", hall.HallRooms.Status(room).Problems));
+                hall.SetMixForTest(0, hall.Capacity, 0);
+            }
+            int members = hall.Members;
+            Assert.Greater(members, 0);
+            var data = Parse(sim);
+            if (why == "balls") data.facilities[0].balls = 0;
+            var copy = Small(out var again, rooms: true);
+            copy.Restore(data);
+            Assert.AreEqual(members, again.Members);
+        }
+
+        // ---------------------------------------------------------------- KI-163: damaged saves
+
+        [Test]
+        public void Ki163_DamagedFiles_FallBackToTheBackup_AndAreKept(
+            [Values("", "{}", "[]", "{\"day\":3}", "cut", "{\"version\":99}")] string content)
+        {
+            var saves = new SaveService(_dir);
+            var sim = Small(out _);
+            saves.Save("a", sim.CreateSaveData());
+            sim.AdvanceDay();
+            saves.Save("a", sim.CreateSaveData());
+            string good = File.ReadAllText(saves.GetPath("a"));
+            if (content == "cut") content = good.Substring(0, good.Length / 2);
+            File.WriteAllText(saves.GetPath("a"), content);
+
+            Assert.IsTrue(saves.TryLoad("a", out var data, out string error));
+            Assert.AreEqual(sim.Day - 1, data.day, "the backup");
+            Assert.IsNotNull(error);
+            Assert.AreEqual(content.Length > 0, File.Exists(saves.UnreadablePath("a")), "a copy that later saves don't touch");
+
+            // Nothing readable at all: no save, but the file is still kept.
+            File.WriteAllText(saves.GetPath("a") + ".bak", "nonsense");
+            Assert.IsFalse(saves.TryLoad("a", out _, out error));
+            Assert.IsNotNull(error);
+            saves.Save("a", sim.CreateSaveData()); saves.Save("a", sim.CreateSaveData());
+            if (content.Length > 0) Assert.AreEqual(content, File.ReadAllText(saves.UnreadablePath("a")));
+        }
+
+        [Test]
+        public void Ki163_EveryOldVersion_Loads_AndPlaysOn([NUnit.Framework.Range(1, 10)] int version)
+        {
+            var sim = Small(out _);
+            for (int i = 0; i < 5; i++) sim.AdvanceDay();
+            var data = sim.CreateSaveData();
+            data.version = version;
+            data.hasClub = version >= 5;
+            string json = SaveService.ToJson(data);
+            Assert.IsTrue(SaveService.TryFromJson(json, out var loaded, out string e), e);
+            Assert.AreEqual(SaveData.CurrentVersion, loaded.version);
+            var copy = Small(out var hall);
+            copy.LeagueEnabled = true;
+            copy.Restore(loaded);
+            Assert.AreEqual(sim.Day, copy.Day);
+            Assert.AreEqual(sim.Ledger.Money, copy.Ledger.Money);
+            Assert.AreEqual(3, hall.Tables);
+            for (int i = 0; i < 10; i++) copy.AdvanceDay();
+            Assert.Greater(hall.Members, 0);
+        }
+
+        [Test]
+        public void Ki163_NullEntriesAndImpossibleNumbers_AreRepaired()
+        {
+            var sim = Real(1000000);
+            for (int i = 0; i < 20; i++) sim.AdvanceDay();
+            var d = sim.CreateSaveData();
+            d.club.reputation = float.NaN;
+            d.facilities[0].memberHappiness = float.PositiveInfinity;
+            d.facilities[0].interruptions = float.NaN;
+            d.facilities[0].upgradeDaysLeft = int.MaxValue;
+            d.facilities[0].items = null;
+            d.club.nextRefreshDay = int.MaxValue;
+            d.club.staff = null;
+            d.league.venuePoints = float.NaN;
+            d.league.rivals[0].players[0].skill = float.NaN;
+            d.league.rivals.Add(null);
+            d.league.results = null;
+            d.transfers.offers = null;
+            d.transfers.freeAgents.Add(null);
+            d.mapClubs.Add(null);
+            d.facilities.Add(null);
+            SaveRepair.Fix(d);
+            Assert.IsNotNull(d.facilities[0].items);
+            Assert.AreEqual(1, d.facilities.Count);
+            Assert.AreEqual(-1f, d.facilities[0].memberHappiness, "the 'not saved' marker");
+
+            var copy = Real(0);
+            copy.Restore(d);
+            var hall = copy.MainFacility;
+            Assert.That(hall.UpgradeDaysLeft, Is.InRange(1, hall.Next.constructionDays));
+            Assert.LessOrEqual(copy.Club.NextRefreshDay, copy.Day + 7);
+            for (int i = 0; i < 30; i++) copy.AdvanceDay();
+            foreach (float x in new[] { copy.Club.Reputation, hall.MemberHappiness, hall.VisitorHappiness, hall.Interruptions }) Assert.That(x, Is.InRange(0f, 100f));
+            Assert.Greater(hall.Level, 1, "the upgrade got finished");
+        }
+
+        [Test]
+        public void Ki163_DamagedLeagueTables_StartTheSeasonsTablesAgain([Values("empty", "twice", "unknown", "rounds")] string damage)
+        {
+            var sim = Real(1000000);
+            for (int i = 0; i < 40; i++) sim.AdvanceDay();
+            Assert.Greater(sim.League.RoundsPlayed, 0);
+            var d = Parse(sim);
+            if (damage == "empty") d.league.table.Clear();
+            if (damage == "twice") d.league.table[1].clubId = d.league.table[0].clubId;
+            if (damage == "unknown") d.league.table[1].clubId = 987654;
+            if (damage == "rounds") d.league.roundsPlayed = -5;
+            var copy = Real(0);
+            copy.Restore(d);
+            Assert.AreEqual(sim.League.Season, copy.League.Season);
+            for (int i = 0; i < 150; i++) copy.AdvanceDay();
+            Assert.Greater(copy.League.Season, sim.League.Season, "the season is played to its end");
+            for (int v = 0; v < 4; v++) Assert.AreEqual(8, copy.League.Sorted(v).Select(s => s.ClubId).Distinct().Count());
+        }
+
+        [Test]
+        public void Ki163_TwoMapClubsWithTheSameHall_OnlyOneIsOurs()
+        {
+            var sim = Real(2000000);
+            Assert.IsTrue(sim.TryBuyClub("campus", out var hall, out string r), r);
+            var d = Parse(sim);
+            d.mapClubs.Add(new MapClubSaveData { id = "willow", hallId = hall.Id });
+            var copy = Real(0);
+            copy.Restore(d);
+            Assert.AreEqual(1, new[] { "campus", "willow" }.Count(id => copy.MapClubById(id).Ours));
         }
 
         // ---------------------------------------------------------------- KI-164 / KI-165: money

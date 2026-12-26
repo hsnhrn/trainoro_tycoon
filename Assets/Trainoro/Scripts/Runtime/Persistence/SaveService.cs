@@ -46,7 +46,18 @@ namespace Trainoro.Persistence
                 return false;
             }
             if (data == null) { error = "Save file could not be parsed."; return false; }
-            return TryMigrate(data, out error);
+            // KI-163: JSON that isn't a save would load as an empty club (missing fields keep their defaults).
+            if (json.IndexOf("\"version\"", StringComparison.Ordinal) < 0) { error = "Not a save file (no version)."; return false; }
+            try
+            {
+                SaveRepair.Fix(data);
+                return TryMigrate(data, out error);
+            }
+            catch (Exception e)
+            {
+                error = $"Save data is damaged: {e.Message}";
+                return false;
+            }
         }
 
         static bool TryMigrate(SaveData data, out string error)
@@ -201,13 +212,26 @@ namespace Trainoro.Persistence
         {
             if (TryLoadFile(GetPath(slot), out data, out error)) return true;
             string mainError = error;
+            KeepUnreadable(slot, GetPath(slot));
             if (TryLoadFile(BackupPath(slot), out data, out _))
             {
                 error = $"Main save unreadable ({mainError}); loaded backup.";
                 return true;
             }
+            if (!File.Exists(GetPath(slot))) KeepUnreadable(slot, BackupPath(slot));
             error = mainError;
             return false;
+        }
+
+        /// <summary>KI-163: where a main save this game couldn't read is kept (one copy per slot).</summary>
+        public string UnreadablePath(string slot) => Path.Combine(Directory, $"save_{slot}_unreadable.json");
+
+        /// <summary>The next saves overwrite the slot: a file that couldn't be read (damaged, or from a newer version) is copied
+        /// first, so it can still be rescued.</summary>
+        void KeepUnreadable(string slot, string source)
+        {
+            try { if (File.Exists(source) && new FileInfo(source).Length > 0) File.Copy(source, UnreadablePath(slot), true); }
+            catch (Exception) { } // a full disk must not stop the backup from loading
         }
 
         /// <summary>Where <see cref="Archive"/> keeps the replaced club (one copy per slot).</summary>

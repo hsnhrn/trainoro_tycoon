@@ -447,7 +447,7 @@ namespace Trainoro.Simulation
         internal void SeenId(int id) => _nextId = Math.Max(_nextId, id + 1);
         internal static RivalPlayer Load(RivalPlayerSaveData p) => new RivalPlayer
         {
-            Id = p.id, Name = p.name, Skill = p.skill, Potential = p.potential, BirthDay = p.birthDay,
+            Id = p.id, Name = p.name, Skill = Mathf.Clamp(p.skill, 0f, 100f), Potential = Mathf.Clamp(p.potential, 0, 100), BirthDay = p.birthDay,
             Age = p.age > 0 ? p.age : 17 + (int)((uint)p.id * 7u % 13u), // older saves: an age from the id
         };
         internal static RivalPlayerSaveData Save(RivalPlayer p) => new RivalPlayerSaveData { id = p.Id, name = p.Name, skill = p.Skill, potential = p.Potential, age = p.Age, birthDay = p.BirthDay };
@@ -541,6 +541,7 @@ namespace Trainoro.Simulation
         /// <summary>Circle-method pairing for a double round robin; teams in table order (ours first in our division).</summary>
         static List<(int home, int away)> Pairings(List<Standing> _table, int round)
         {
+            if (_table.Count < 2) return new List<(int, int)>();
             int n = _table.Count, half = n / 2, r = round % (n - 1);
             var ids = new List<int>(); foreach (var s in _table) ids.Add(s.ClubId);
             var rotated = new List<int> { ids[0] };
@@ -954,6 +955,35 @@ namespace Trainoro.Simulation
         static TournamentResult Load(TournamentSaveData t, bool grand) => t == null || string.IsNullOrEmpty(t.winner) ? null : new TournamentResult
             { Day = t.day, WinnerName = t.winner, WinnerClubId = t.winnerClub, RunnerUpName = t.runnerUp, RunnerUpClubId = t.runnerUpClub, OurBestRound = t.ourBest, Grand = grand };
 
+        /// <summary>Every division full, each club once and in its own division: otherwise no round can be drawn.</summary>
+        bool TablesValid()
+        {
+            var seen = new HashSet<int>();
+            for (int d = 0; d < _tables.Count; d++)
+            {
+                if (_tables[d].Count != Settings.clubsPerDivision) return false;
+                foreach (var s in _tables[d])
+                    if (!seen.Add(s.ClubId) || (s.ClubId == Us ? d != Division : Rival(s.ClubId)?.Division != d)) return false;
+            }
+            return true;
+        }
+
+        /// <summary>KI-163: a damaged save: this season's tables start again; clubs, players and titles stay.</summary>
+        void RebuildTables()
+        {
+            var ids = new HashSet<int>();
+            _clubs.RemoveAll(c => c.MapId == null || !ids.Add(c.Id));
+            EnsureClubs();
+            Seat(null);
+            RoundsPlayed = 0;
+            for (int d = 0; d < _tables.Count; d++)
+            {
+                _tables[d].Clear();
+                if (d == Division) _tables[d].Add(new Standing { ClubId = Us });
+                foreach (var r in _clubs) if (r.Division == d) _tables[d].Add(new Standing { ClubId = r.Id });
+            }
+        }
+
         /// <param name="held">REGION-001: is the player's own hall at this map club's site? (older saves: no rival moves in there)</param>
         internal void Restore(LeagueSaveData d, Func<string, bool> held = null)
         {
@@ -963,7 +993,7 @@ namespace Trainoro.Simulation
             if (d == null) return; // not started: starts on the next day
             if (d.rngState != 0) Rng.Restore(d.rngState);
             Division = Mathf.Clamp(d.division, 0, Settings.divisions.Length - 1);
-            Season = d.season; SeasonStartDay = d.seasonStartDay; RoundsPlayed = d.roundsPlayed; _nextId = Math.Max(1, d.nextId);
+            Season = d.season; SeasonStartDay = d.seasonStartDay; RoundsPlayed = Mathf.Clamp(d.roundsPlayed, 0, Rounds); _nextId = Math.Max(1, d.nextId);
             SeasonTournamentPoints = d.tournamentPoints;
             SeasonVenuePoints = Math.Max(0f, d.venuePoints);
             if (d.ourForm != null) OurForm.AddRange(d.ourForm);
@@ -984,6 +1014,7 @@ namespace Trainoro.Simulation
             // KI-059 repair: saves from the bug have a new season's empty table with every round marked as played.
             if (RoundsPlayed > 0 && _table.Count > 0 && _table.TrueForAll(s => s.Played == 0)) RoundsPlayed = 0;
             if (_clubs.Exists(c => c.MapId == null) || _clubs.Count < Definitions.Count - 1) JoinRegion(held); // an older save
+            if (!TablesValid()) RebuildTables(); // KI-163
             ListRivals();
             if (d.results != null) foreach (var m in d.results) _results.Add(new MatchResult { Round = m.round, Day = m.day, HomeId = m.home, AwayId = m.away, HomeGames = m.homeGames, AwayGames = m.awayGames });
             LastTournament = Load(d.lastTournament, false);

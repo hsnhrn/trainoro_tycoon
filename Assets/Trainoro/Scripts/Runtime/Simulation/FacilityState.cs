@@ -2167,7 +2167,7 @@ namespace Trainoro.Simulation
         internal void Restore(FacilitySaveData data, Func<string, EquipmentDefinition> equipmentLookup, List<string> warnings)
         {
             Level = Clamp(data.level, 1, Definition.MaxLevel);
-            UpgradeDaysLeft = IsMaxLevel ? 0 : Math.Max(0, data.upgradeDaysLeft);
+            UpgradeDaysLeft = IsMaxLevel ? 0 : Clamp(data.upgradeDaysLeft, 0, Math.Max(1, Next.constructionDays)); // KI-163: never longer than the work takes
             LastDayIncome = data.lastDayIncome;
             LastDayUpkeep = data.lastDayUpkeep;
 
@@ -2198,12 +2198,26 @@ namespace Trainoro.Simulation
                 Layout.EnsureNextId(data.nextItemId);
             }
 
+            // KI-162: before the members: tables in training rooms give places too.
+            if (Rooms != null && data.hasRooms && data.rooms != null) Rooms.Restore(data.rooms, warnings, Id); // older saves keep the starter rooms
+            if (HallRooms != null && data.hallRooms != null && data.hallRooms.designed) HallRooms.Restore(data.hallRooms, warnings, Id); // ROOM-003
+            if (data.sidePlots != null) // DR-048 (empty in older saves)
+                foreach (var s in data.sidePlots)
+                {
+                    var p = s == null ? null : PlotOn((PlotSide)s.side);
+                    if (p != null && p != Rooms && s.rooms != null) p.Restore(s.rooms, warnings, Id);
+                }
+
             VipMembers = Math.Max(0, data.vipMembers); _vipCarry = 0f; // REGION-001; the next day trims it to the places
             _admissionLimit = data.admissionLimit < 0 ? -1 : data.admissionLimit;
             Balls = data.balls >= 0 ? data.balls : Math.Max(0, Upkeep.startBalls); // SYS-003: older saves: the starting stock
             Nets = data.nets >= 0 ? data.nets : Math.Max(0, Upkeep.startNets);
             AutoRestock = !data.manualRestock;
-            Members = Clamp(data.members, 0, AdmissionLimit);
+            // KI-162: only an impossible number is cut. Broken tables, no balls or a lowered admission limit don't send members away,
+            // so loading doesn't either (the day tick does what the rules say).
+            int places = 0;
+            foreach (var i in AllItems()) if (i.Definition.isTable) places += CapacityOf(i);
+            Members = Clamp(data.members, 0, (int)Math.Floor(places * Crowd.maxLimitFactor + 1e-4));
             // Pre-v4 saves have no prices / happiness (-1): start at fair prices and the default happiness.
             MemberFee = data.memberFee >= 0 ? Clamp(data.memberFee, 0, MaxPrice) : FairMemberFee;
             VisitPrice = data.visitPrice >= 0 ? Clamp(data.visitPrice, 0, MaxPrice) : FairVisitPrice;
@@ -2225,14 +2239,6 @@ namespace Trainoro.Simulation
             Value = Math.Max(0, data.value);
             BoughtLevel = Math.Max(1, data.boughtLevel); // REGION-001: older saves: from level 1
             NoticeEndDay = data.noticeEndDay;
-            if (Rooms != null && data.hasRooms && data.rooms != null) Rooms.Restore(data.rooms, warnings, Id); // older saves keep the starter rooms
-            if (HallRooms != null && data.hallRooms != null && data.hallRooms.designed) HallRooms.Restore(data.hallRooms, warnings, Id); // ROOM-003
-            if (data.sidePlots != null) // DR-048 (empty in older saves)
-                foreach (var s in data.sidePlots)
-                {
-                    var p = s == null ? null : PlotOn((PlotSide)s.side);
-                    if (p != null && p != Rooms && s.rooms != null) p.Restore(s.rooms, warnings, Id);
-                }
             Changed?.Invoke();
         }
 
