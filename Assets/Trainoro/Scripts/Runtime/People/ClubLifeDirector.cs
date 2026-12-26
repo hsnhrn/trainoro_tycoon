@@ -151,6 +151,8 @@ namespace Trainoro
             public Vector3 spotA, spotB, centre;
             public SpaceTier tier;
             public bool reachable;
+            public float cutOffAt = -1f; // KI-030: since when nobody can walk there; < 0: it can be reached
+            public bool cutOffTold;
             public Pair pair;
             public GameObject ball;
             public float rallyT;
@@ -1019,7 +1021,21 @@ namespace Trainoro
         const float SpotPocketBehind = 0.5f;
         const float SideBlockWidth = 0.5f;
 
-        void RefreshSlots()
+        /// <summary>
+        /// KI-030: says once when a table has room to play but no way in, e.g. fenced in all round. Waits a few seconds: the
+        /// walkable floor follows a layout change with a delay.
+        /// </summary>
+        void TellCutOff(TableSlot slot)
+        {
+            bool noSpace = slot.item.Definition.HasPlayZone && slot.item.Space == SpaceTier.None; // has its own warning
+            if (slot.reachable || noSpace) { slot.cutOffAt = -1f; slot.cutOffTold = false; return; }
+            if (slot.cutOffAt < 0f) slot.cutOffAt = Time.time;
+            if (slot.cutOffTold || Time.time - slot.cutOffAt < 5f || GameBootstrap.Visiting) return;
+            slot.cutOffTold = true;
+            Toast("Nobody can walk to one of your tables: leave a gap in the separators round it.");
+        }
+
+        void RefreshSlots() // (every 2 s and after layout changes)
         {
             _layoutDirty = false;
             var layout = _hall.State.Layout;
@@ -1046,6 +1062,7 @@ namespace Trainoro
                 slot.coverage = Happiness.Coverage(room != null ? room.Furniture : _hall.State.Layout, item, _hall.State.Definition.happiness ?? new HappinessSettings());
                 // A table with no play space left (a wall or room built across it) earns nothing: nobody plays there.
                 slot.reachable = !(item.Definition.HasPlayZone && item.Space == SpaceTier.None) && Reachable(spotA) && Reachable(spotB);
+                TellCutOff(slot);
                 UpdateLane(slot);
                 bool hadRobot = slot.robot;
                 UpdateRobot(slot, item);

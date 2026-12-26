@@ -109,7 +109,7 @@ namespace Trainoro
         {
             int members = 0;
             foreach (var f in sim.Facilities) members += f.Members;
-            return $"<b>{sim.Club.Name}</b>: day {sim.Day:N0}  ·  <color=#{Hex(Gold)}>${sim.Ledger.Money:N0}</color>  ·  " +
+            return $"<b>{sim.Club.Name}</b>: day {sim.Day:N0}  ·  <color=#{Hex(Gold)}>{TrainingHallUI.MoneyText(sim.Ledger.Money)}</color>  ·  " +
                    $"reputation {sim.Club.Reputation:0} ({Club.ReputationTitle(sim.Club.Reputation)})  ·  {members} member{(members == 1 ? "" : "s")}";
         }
 

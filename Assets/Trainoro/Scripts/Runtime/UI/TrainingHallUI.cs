@@ -404,8 +404,8 @@ namespace Trainoro
             if (bank) message = $"{_bankToast}\n{message}";
             _toast.text = message;
             _toast.enabled = true;
-            // UI-003: the frame fits the message (1–2 lines, at most 1400 wide).
-            float w = Mathf.Clamp(_toast.GetPreferredValues(message).x + 48f, 280f, 1400f);
+            // UI-003: the frame fits the message (1–2 lines, at most 1150 wide: clear of the hall panel on a phone).
+            float w = Mathf.Clamp(_toast.GetPreferredValues(message).x + 48f, 280f, 1150f);
             float h = _toast.GetPreferredValues(message, w - 48f, 0f).y + 22f;
             _toastBg.rectTransform.sizeDelta = new Vector2(w, Mathf.Max(60f, h));
             _toastBg.enabled = true;
@@ -457,8 +457,8 @@ namespace Trainoro
             int net = run.Net, clubNet = _sim.RunningNet; // top bar: the whole club
             _net.text = $"{(clubNet >= 0 ? "+" : "-")}${Mathf.Abs(clubNet):N0} / day";
             int bank = _sim.BankDaysLeft, low = _sim.LowMoneyDays(clubNet); // ECO-004
-            if (bank > 0) _net.text += $"\n<size=14><color=#{Hex(Negative)}>bank sells in {bank} day{(bank == 1 ? "" : "s")}</color></size>";
-            else if (low >= 0) _net.text += $"\n<size=14><color=#{Hex(Warning)}>money for {low} day{(low == 1 ? "" : "s")}</color></size>";
+            if (bank > 0) _net.text += $"\n<size=16><color=#{Hex(Negative)}>bank sells in {bank} day{(bank == 1 ? "" : "s")}</color></size>";
+            else if (low >= 0) _net.text += $"\n<size=16><color=#{Hex(Warning)}>money for {low} day{(low == 1 ? "" : "s")}</color></size>";
             _net.color = clubNet >= 0 ? Positive : Negative;
 
             _title.text = F.DisplayName;
