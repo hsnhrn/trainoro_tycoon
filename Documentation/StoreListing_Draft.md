@@ -80,7 +80,6 @@ From April 2027 Google also wants at least 3 foldable screenshots: one 1:1, one 
 
 ## Do not claim yet
 - "Works on all phones" or "60 fps": only one phone was tested.
-- A guided tutorial: not in the version checked here.
 - Other languages: the game text is English.
 - Tablets or foldables, cloud saves, online play, iPhone.
 - Any link to ITTF or a real club, player or brand.

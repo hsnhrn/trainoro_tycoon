@@ -2338,5 +2338,27 @@ namespace Trainoro.Tests
             Assert.IsFalse(f.TryPlaceRoomItem(room.Id, _data.Barrier, 0, 4, 0, sim.Ledger, out _, out why), "taken now");
             Assert.IsNotNull(why, "the line tool shows why nothing fitted");
         }
+
+        [Test]
+        public void Ki170_StarterRooms_OfEveryHall_KeepTheirFloorFree()
+        {
+            var def = UnityEditor.AssetDatabase.LoadAssetAtPath<FacilityDefinition>("Assets/Trainoro/Data/TrainingHallDefinition.asset");
+            var sites = UnityEditor.AssetDatabase.LoadAssetAtPath<HallSiteCatalog>("Assets/Trainoro/Data/HallSites.asset");
+            var log = new System.Text.StringBuilder();
+            void Check(string name, RoomLayout l)
+            {
+                foreach (var r in l.Rooms)
+                {
+                    log.AppendLine($"{name} {r.Purpose} {r.Rect.w}x{r.Rect.h}: blocked {l.BlockedZoneCount(r)}, " + string.Join(" ", r.Furniture.Items.GroupBy(i => i.Definition.id).Select(g => g.Key + " " + g.Count())));
+                    foreach (var z in l.KeepFreeZones(r)) if (z.Blocked) log.AppendLine("   BLOCKED " + z.What);
+                }
+            }
+            // The first hall stands in the scene; its plot is measured there.
+            var home = new RoomPlot { width = 16, depth = 21, hallY0 = 6, hallY1 = 20, doorY0 = 12, doorY1 = 14, streetSide = PlotSide.West, starterDepth = 6, hallCellShift = -12 };
+            Check("home", RoomLayout.WithStarterRooms(home, def.rooms));
+            foreach (var s in sites.sites) if (s.hasRoomPlot && s.roomPlot.IsValid) Check(s.localityId + " " + s.size, RoomLayout.WithStarterRooms(s.Plot, def.rooms));
+            TestContext.WriteLine(log.ToString());
+            StringAssert.DoesNotContain("BLOCKED", log.ToString());
+        }
 }
 }

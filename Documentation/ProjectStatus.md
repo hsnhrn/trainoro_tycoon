@@ -9,6 +9,11 @@ _Last updated: 2026-12-26 (CAM-005 the manager walks freely round the tables; MA
 - **By hand on the phone** (user side): pinch zoom with two fingers on the map (Android does not let it be simulated); say if any text is still too small.
 
 ## Done
+- 2026-12-26 **UI-015 guided tutorial, alpha check, release preparation** (user; DR-093):
+  - **Tutorial:** nine short steps on the real buttons, then one-time hints. Played through twice on the phone as a new player.
+  - **Alpha check:** ten bugs fixed (KI-160 to 166, 169, 170 and separators in colour costing too little). The important ones: loading could send members away (KI-162), a damaged save could stop the game (KI-163, KI-166).
+  - **Release:** licence screen, target API 36, Unity data collection off, AAB build (86 MB, 16 KB pages). What is left: `ReleaseChecklist.md`.
+  - EditMode 683/683. The dev build is on the phone with the user's own save (day 4,430; checksum equal).
 - 2026-12-26 **KI-004 old review screenshots deleted** (user): the 35 pictures in `Assets/Screenshots`; nothing in the game used them. Older notes that name them: see the git history. No code changed, no tests run.
 - 2026-12-26 **Autonomous run: developer + QA** (user; local commits only, nothing pushed):
   - **ECO-006 Crown Bay in six paid stages** (DR-092): checked on the phone, up to the last payment.
@@ -1025,11 +1030,11 @@ _Last updated: 2026-12-26 (CAM-005 the manager walks freely round the tables; MA
 _Cleaned up 2026-12-26. Release work and its blockers are in `ReleaseChecklist.md`._
 
 **Open for the developer**
-- **Guided tutorial:** highlights on the real buttons. It was waiting for the final UI, which is done. Today there are 10 goals with rewards.
-- **Release blockers:** licence screen, privacy text in the game, Unity data settings off, app icon, AAB build, fixed target API level (`ReleaseChecklist.md`).
+- **Release:** app icon, store pictures, privacy text in the game, the INTERNET permission, a test of the release build on the phone (`ReleaseChecklist.md`).
+- **Small bugs:** KI-168.
 - **Not yet tested in play:** KI-155 (hall sold while it loads), KI-065 (moving a bench away from a blocked door), KI-064 (editor only).
 - **Look at on the phone:** the green floor plate in EDIT HALL (KI-024), construction sites and the badminton wing (CON-001, SITE-001), draw calls at the other sites (LOC-001).
-- **Watch:** memory, about 420 MB in Unity (KI-127); first press of the back button (KI-160); people getting stuck in long sessions (KI-031).
+- **Watch:** memory, about 420 MB in Unity (KI-127); people getting stuck in long sessions (KI-031).
 
 **For the owner to try by hand**
 - **Pace (ECO-002):** is the slower game fun? Also: how fast members upgrade, and how fast player mood changes.
@@ -1040,6 +1045,8 @@ _Cleaned up 2026-12-26. Release work and its blockers are in `ReleaseChecklist.m
 - **Your training-hall café:** if red patches still show at the counter, move the tables with red frames.
 
 **Questions to the owner, not answered yet**
+- KI-167: starter money and goal rewards can be earned again by going bankrupt and starting over. Leave it?
+- Release: signing key, final name, company name, contact address, Google account type (12 testers for 14 days?).
 - Before Crown Bay there are about 760 to 810 days with no club to buy (simulated). Is that all right?
 - Café income was small next to member fees when last checked (2026-12-09). Keep it so?
 - Members' questions come about every 3 game days. Too often, or too rare?

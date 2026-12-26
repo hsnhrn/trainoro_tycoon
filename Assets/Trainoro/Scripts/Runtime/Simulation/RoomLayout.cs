@@ -2067,6 +2067,7 @@ namespace Trainoro.Simulation
                                   : new GridRect(x - clear, y, clear, size.y);
                         if (f.Check(front) != PlacementError.None) continue;
                     }
+                    if (BlocksKeepFree(room, def, x, y, rot)) continue;
                     if (!f.TryPlace(def, x, y, rot, out _, out _)) continue;
                     placed++;
                     u += (alongX ? size.x : size.y) - 1;
@@ -2090,9 +2091,14 @@ namespace Trainoro.Simulation
             {
                 int x = longX ? u : (f.Width - size.x) / 2;
                 int y = longX ? (f.Depth - size.y) / 2 : u;
-                if (CheckItem(room, def, x, y, rot, keepDoorsClear: true) == PlacementError.None) f.TryPlace(def, x, y, rot, out _, out _);
+                if (CheckItem(room, def, x, y, rot, keepDoorsClear: true) == PlacementError.None && !BlocksKeepFree(room, def, x, y, rot))
+                    f.TryPlace(def, x, y, rot, out _, out _);
             }
         }
+
+        /// <summary>KI-170: a spot that would take a keep-free patch away, its own or another item's (red floor in a brand-new club).</summary>
+        bool BlocksKeepFree(Room room, EquipmentDefinition def, int x, int y, int rot) =>
+            BlockedZoneCount(room, def, x, y, rot) > BlockedZoneCount(room);
 
         // ---------------------------------------------------------------- Changes (money is handled by FacilityState)
 

@@ -958,6 +958,7 @@ _2026-11-30_ · **Context:** the capsule people (DR-014) are replaced by the MPF
 - **Skip** passes one step, **End tutorial** stops it. SETTINGS has "Tips: on/off" and "Tutorial" to see it again.
 - **Older clubs** get no first steps; from day 30 also no hints. A new club after GAME OVER gets neither.
 - The ten goals and their rewards stay; the goal box is hidden while the card is on screen.
+- The coach hint comes from 10 members: a two-table club without a coach stops at 11, so the first limit of 12 was never reached.
 - Save: `SaveData.tutorial`, no version bump.
 
 ## DR-092

@@ -4,14 +4,14 @@ _Last updated: 2026-12-26. Checked against `Assets/`, `Packages/` and `AssetInve
 "Unclear" means the proof is missing or the answer is not known. It does not mean there is a problem.
 
 ## What the game must show
-There is no licence screen yet. Add one, for example SETTINGS → Licences, with:
+Done 2026-12-26: SETTINGS → Licences (`Resources/Licences/licences.txt`), checked on the phone. It must hold:
 
 1. **Noto Sans:** the copyright line and the full SIL Open Font License 1.1, from `Assets/Trainoro/Fonts/NotoSans/LICENSE.txt`.
 2. **Liberation Sans:** the same, from `Assets/TextMesh Pro/Fonts/LiberationSans - OFL.txt`.
 3. **MIT licence texts** for any MIT package that is really in the release build (see "Packages").
 4. **Thanks (optional):** Quaternius, Alex McCulloch (Pro Sensory), MakeHuman Community. CC0 does not ask for credit.
 
-The font licence can also be shipped as a text file, but a screen is the simplest proof. The two licence files in `Assets/` are not loaded by the game, so do not count on them being in the build.
+Both font licence texts in it were compared word for word with the original files.
 
 ## Third-party work in the game
 | What | Where | Source | Licence | Credit needed | Proof in the repo |
@@ -47,19 +47,19 @@ Versions are in `Packages/manifest.json` and `packages-lock.json`. The licence t
 | Unity Engine 6000.3.29f1 | Yes | Unity's terms. **Owner:** check which Unity plan you have and that it fits your income |
 | URP, Input System, AI Navigation, uGUI / TextMeshPro | Yes (`Trainoro.Runtime.asmdef`) | Unity Companion License expected. Not verified |
 | Burst, Collections, Mathematics | Come with URP | Unity Companion License expected. Not verified |
-| Timeline, Visual Scripting | Not used by our code. Parts may still be in the build | Not verified. Consider removing them |
-| Newtonsoft Json 3.2.2 | Not used by our code. Comes with another package | MIT expected. **Unclear** if it ends up in the build |
-| MCP for Unity 10.3.0 (CoplayDev) | No, editor tool | MIT, Copyright (c) 2025 CoplayDev [2]. **Unclear** if any part ends up in the build |
+| Timeline, Visual Scripting | Not used by our code. Visual Scripting is not in the release build (checked 2026-12-26); Timeline not checked | Not verified. Consider removing them |
+| Newtonsoft Json 3.2.2 | No: not in the release build (checked 2026-12-26) | MIT expected |
+| MCP for Unity 10.3.0 (CoplayDev) | No, editor tool: not in the release build (checked 2026-12-26) | MIT, Copyright (c) 2025 CoplayDev [2] |
 | Mono.Cecil, Test Framework, Performance testing, Searcher, IDE packages, Version Control, Multiplayer Center | No, editor tools | Not needed in the game's licence list if they stay out of the build |
-| `com.unity.pipeline` 1.0.1 | Not used by our code | **Unclear:** purpose and licence not checked |
+| `com.unity.pipeline` 1.0.1 | Not used by our code; not in the release build (checked 2026-12-26) | Purpose and licence not checked |
 
 ## Open doubts
 1. **MakeHuman proof.** Copy the licence file of the asset pack into `ArtSource/Characters/`.
-2. **Packages in the release build.** Look at the build report and see which ones are really inside.
+2. **Packages in the release build.** Checked 2026-12-26, except Timeline.
 3. **CC0 on your own sounds and icons.** CC0 means anybody may copy and use them. Codex wrote that into the files. **Owner:** do you want this for your own game?
 4. **Work made by AI agents.** How far copyright protects such work differs by country. Ask a lawyer if protecting the art matters to you.
 5. **Coaching texts.** See the table above.
-6. **"ITTF-approved"** in the Competition table's description is a claim about a real federation, not a licence. Change it.
+6. **"ITTF-approved"** was removed from the Competition table's description on 2026-12-26.
 
 ## Sources (read 2026-12-26)
 - [1] https://github.com/makehumancommunity/makehuman/blob/master/LICENSE.md and https://static.makehumancommunity.org/makehuman/faq/are_makehuman_files_free.html (seen as search results)

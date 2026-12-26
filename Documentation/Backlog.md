@@ -129,5 +129,6 @@ _Last updated: 2026-11-27 · P0 = MVP-critical · P1 = MVP-nice / vertical slice
 | TECH-015 | Match polish: players change ends after each game and at 5 in the decider (walk round the table, camera swings round); GOAL panel and alert hidden while you play (they covered the opponent's words); your match record on CLUB → Reputation | M7 | P2 | done 2026-12-18 |
 | TECH-014 | Members ask you for a game (walk mode): about every 2½ min a member asks ("Game?" over their head, bat held out; from a bench, or one walks in to you); TALK or PLAY says yes (the TECH-011b invite, next free table); left waiting 90 s they give up (−0.3 boost); a match +1, +0.5 more when they beat you; your won/lost record saved | M7 | P1 | done 2026-12-18 |
 | AUD-007 | Feedback sounds for your own game (Codex): perfect / good / miss, points, ring tick, small applause | M7 | P2 | done 2026-12-17 (integrated, not heard by ear) |
+| UI-015 | Guided tutorial on the real buttons (nine steps) and one-time hints (DR-093) | M7 | P1 | done 2026-12-26 (played through on the phone) |
 | DEF-001 | First-person walking mode | post-launch | P2 | deferred |
 | DEF-002 | iOS release (needs Mac/cloud) | M9 | P2 | deferred |

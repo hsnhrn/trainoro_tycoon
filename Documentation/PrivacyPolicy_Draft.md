@@ -53,9 +53,9 @@ If the game changes how it handles data, we will update this page and the date a
 | What is stored? | `save_main.json`, a backup copy, `save_main_previous.json`, a short-lived `carry_main.json` (`SaveService.cs`), and settings in PlayerPrefs |
 
 ### Must be solved before this text is true
-1. **Engine diagnostics is on** in the project file (`m_EngineDiagnosticsEnabled: 1`). Unity says diagnostics can include crash reports, error logs and basic telemetry. Unity also says it is off for projects that are not linked to its cloud. Our files are mixed: a cloud project id is there, but `cloudEnabled: 0`. Switch it off.
-2. **Hardware statistics is on** (`submitAnalytics: 1`). Switch it off if the Unity licence allows. If it must stay on, this policy and the Data safety form must say so.
-3. **Test the release build:** read its merged manifest for permissions, and watch its network traffic.
+1. Done 2026-12-26: engine diagnostics is off (`m_EngineDiagnosticsEnabled: 0`).
+2. Done 2026-12-26: hardware statistics is off (`submitAnalytics: 0`). **Owner:** check that your Unity plan allows this.
+3. **Release build:** its manifest asks for one Android permission, INTERNET. It comes from Unity's own web modules; our code does not use the internet. Remove those modules, or watch the network traffic to prove nothing is sent.
 4. **Android backup:** the text above fits Android's normal behaviour. Check `allowBackup` in the merged manifest.
 
 ### Google's rules

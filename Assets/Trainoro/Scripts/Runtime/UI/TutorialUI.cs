@@ -238,7 +238,11 @@ namespace Trainoro
                 var parts = t.Name.Split('/');
                 if (over != null && parts[0] != over) continue; // under the window
                 if (parts.Length > 2 && walk != null && walk.Active) continue; // "/tycoon": only in the club view
-                if (parts[1] == "Place" && !_hud.PlaceReady) continue; // not allowed there
+                if (parts[1] == "Place" && !_hud.PlaceReady)
+                {
+                    if (Find(parts[0], "Cancel") != null) return; // in hand but not allowed there: the step's text says how to move it
+                    continue;
+                }
                 if (parts[1] == "Speed_4x" && _boot.Clock.Speed > 1f) continue; // fast already
                 var rt = Find(parts[0], parts[1]);
                 if (rt == null) continue;

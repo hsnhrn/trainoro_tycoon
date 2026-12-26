@@ -118,7 +118,7 @@ namespace Trainoro.Simulation
             new TutorialStep
             {
                 Id = "match", Title = "Your first league match", Event = "match",
-                Text = "Your team plays every week. You will see the result here. The top button on the right goes back to the club view.",
+                Text = "Your team plays every week. You will see the result here.",
                 Targets = new[] { new TutorialTarget("TycoonCanvas/Speed_4x", "Your team plays every week. Make the days go faster with these buttons.") },
             },
             new TutorialStep
@@ -139,7 +139,7 @@ namespace Trainoro.Simulation
             new TutorialStep
             {
                 Id = "coach", Title = "Time for a coach",
-                When = s => (s.MainFacility?.Members ?? 0) >= 12 && s.Ledger.Money >= 600 && !HasCoach(s),
+                When = s => (s.MainFacility?.Members ?? 0) >= 10 && s.Ledger.Money >= 600 && !HasCoach(s),
                 Text = "You can pay a club coach now. Coaches make members happier. They cost wages every day. See CLUB, Staff.",
                 Targets = new[] { new TutorialTarget("TycoonCanvas/OpenClub", null) },
             },
