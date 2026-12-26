@@ -3,7 +3,7 @@ _Last updated: 2026-12-26_
 
 | ID | Issue | Severity | Status | Notes |
 |---|---|---|---|---|
-| KI-174 | Back from another app after half an hour, the money was paid but the message "While you were away" was never seen | Medium | fixed 2026-12-26 (test; second phone run pending) | The phone's game clock jumps by the whole time away, so the message was over before its first frame. Messages now have their own clock |
+| KI-174 | Back from another app after half an hour, the money was paid but the message "While you were away" was never seen | Medium | fixed 2026-12-26 (test; seen on the phone) | The phone's game clock jumps by the whole time away, so the message was over before its first frame. Messages now have their own clock |
 | KI-173 | Hall panel: in a very well equipped club the "Club items" text ran over its label; "trophies" and "decoration" stayed English in the German game | Low | fixed 2026-12-26 (test measures the row in both languages) | At most three parts are shown, then "3 other items"; the German label is "Extras" |
 | KI-172 | Sponsor signs and the trophy shelf only appeared in the first hall shown, not in other halls such as Crown Bay | Medium | fixed 2026-12-26 (seen on the phone) | Every hall building has its own view; both are now attached whenever a hall is shown |
 | KI-171 | After a headless store build (AAB), the next phone build was also an AAB under the name .apk and could not be installed | Low | fixed 2026-12-26 | The store build quit Unity before setting the format back. `PhoneBuild` now sets the format in every build |
