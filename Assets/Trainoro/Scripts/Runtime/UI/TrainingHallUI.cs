@@ -202,13 +202,26 @@ namespace Trainoro
             Refresh();
         }
 
+        bool _windowWasOver;
+        BuildUI _shopUi;
+
+        bool WindowOver()
+        {
+            if (_shopUi == null && build != null) _shopUi = FindAnyObjectByType<BuildUI>();
+            return (club != null && club.IsOpen) || (region != null && region.IsOpen) || (_shopUi != null && _shopUi.ShopOpen)
+                || KitDesignerUI.IsOpen || WardrobeUI.IsOpen || CoachingUI.IsOpen || RoomsUI.AnyOpen;
+        }
+
         void HandleInput()
         {
             var kb = Keyboard.current;
+            // KI-159: a window on top takes Esc / the phone's back button for itself (it may close before or after this runs).
+            bool over = WindowOver(), taken = over || _windowWasOver;
+            _windowWasOver = over;
             if (kb != null)
             {
                 if (kb.escapeKey.wasPressedThisFrame && _settings != null && _settings.activeSelf) { _settings.SetActive(false); return; }
-                if (kb.escapeKey.wasPressedThisFrame && (build == null || !build.IsActive)) _panel.SetActive(false);
+                if (kb.escapeKey.wasPressedThisFrame && !taken && (build == null || !build.IsActive)) _panel.SetActive(false);
                 // KI-103: Space also hits your serve (TECH-006) and continues a question (TECH-005): no pause then.
                 bool spaceTaken = CoachingUI.IsOpen || CoachingUI.ClosedFrame == Time.frameCount || (ClubLifeDirector.Instance != null && ClubLifeDirector.Instance.ManagerPlaying);
                 if (kb.spaceKey.wasPressedThisFrame && !IsTyping() && !spaceTaken) _clock.SetSpeed(_clock.IsPaused ? 1f : 0f);

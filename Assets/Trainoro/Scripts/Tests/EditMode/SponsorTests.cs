@@ -91,6 +91,21 @@ namespace Trainoro.Tests
         }
 
         [Test]
+        public void ExpiredOffers_DisappearAlsoAtTheSeasonBreak()
+        {
+            // KI-158: the weekly market waits for the new season's first match; old offers stayed on the list until then.
+            var sim = Club(80);
+            int seen = 0;
+            sim.Club.Sponsors.Offered += _ => seen++;
+            for (int d = 0; d < 20 * 7; d++)
+            {
+                sim.AdvanceDay();
+                foreach (var o in sim.Club.Sponsors.Offers) Assert.GreaterOrEqual(o.ExpiresDay, sim.Day - 1, $"day {sim.Day}: an old offer is still listed");
+            }
+            Assert.Greater(seen, 0);
+        }
+
+        [Test]
         public void LosingStreak_SponsorsMoveToARival()
         {
             var sim = Club(80);

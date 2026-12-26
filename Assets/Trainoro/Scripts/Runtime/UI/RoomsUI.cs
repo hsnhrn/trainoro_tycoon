@@ -884,7 +884,7 @@ namespace Trainoro
                  $"<size=18><color=#{Hex(Muted)}>Straight along the 1 m grid; {r.wallMetresPerDay:0.#} m a day. A closed space of {r.minRoomArea} m² or more is a room: its floor costs ${r.floorPricePerM2}/m². The hall's own walls count.</color></size>",
                  _mode == Mode.Draw, false, () => PickWallMode(Mode.Draw));
             Card($"<b>Take walls down</b>  <color=#{Hex(Positive)}>{r.refund * 100f:0}% back</color>\n" +
-                 $"<size=18><color=#{Hex(Muted)}>Only your own walls. A room that opens up loses its name plate; furniture that no longer fits is sold, doors and windows in the wall go (E switches).</color></size>",
+                 $"<size=18><color=#{Hex(Muted)}>Only your own walls. A room that opens up loses its name plate; furniture that no longer fits is sold, doors and windows in the wall go{(PointerInput.TouchMode ? "" : " (E switches)")}.</color></size>",
                  _mode == Mode.Erase, false, () => PickWallMode(Mode.Erase));
             TemplateCards(); // ROOM-008
         }

@@ -44,6 +44,7 @@ namespace Trainoro
         const float CardSeconds = 8f;
         Club C => _sim.Club;
 
+        CanvasGroup _windowGroup;
         GameObject _window, _goal, _alert, _rename;
         TMP_InputField _renameInput;
         TMP_Text _renameError;
@@ -334,6 +335,8 @@ namespace Trainoro
                 ((RectTransform)_alert.transform).anchoredPosition = new Vector2(0f, y);
             }
             if (!IsOpen) return;
+            float seen = KitDesignerUI.IsOpen ? 0f : 1f; // its text shone through the kit window on top of it
+            if (_windowGroup.alpha != seen) _windowGroup.alpha = seen;
             FollowShownHall();
             var kb = Keyboard.current;
             if (KitDesignerUI.IsOpen || KitDesignerUI.ClosedFrame == Time.frameCount) return; // CHAR-010: its Esc is its own
@@ -719,6 +722,7 @@ namespace Trainoro
             // Opaque: with linear colour space the 92 % panel colour lets the bright hall show through behind dense lists.
             var img = Panel(Img("ClubWindow", root, new Color(PanelBg.r, PanelBg.g, PanelBg.b, 1f)));
             _window = img.gameObject;
+            _windowGroup = _window.AddComponent<CanvasGroup>();
             var rt = img.rectTransform;
             Place(rt, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(0, -20), new Vector2(1240, 820));
             var v = _window.AddComponent<VerticalLayoutGroup>();
@@ -1163,7 +1167,7 @@ namespace Trainoro
         string TargetText(Sponsor s, SponsorContext ctx)
         {
             if (s.TargetKind == SponsorTargetKind.None) return "No bonus target";
-            string what = s.TargetKind == SponsorTargetKind.LeagueWins ? $"Win {s.TargetValue} league matches ({ctx.leagueWins} so far)"
+            string what = s.TargetKind == SponsorTargetKind.LeagueWins ? $"Win {s.TargetValue} league matches" + (s.TargetDone ? "" : $" ({ctx.leagueWins} so far)")
                         : s.TargetKind == SponsorTargetKind.TournamentWin ? "Win a tournament"
                         : s.TargetKind == SponsorTargetKind.Members ? $"Reach {s.TargetValue} members"
                         : s.TargetKind == SponsorTargetKind.SquadSkill ? $"Squad player at skill {s.TargetValue}" : $"Reputation {s.TargetValue}";

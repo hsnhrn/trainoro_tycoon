@@ -118,8 +118,8 @@ namespace Trainoro
         public static string BreakdownMessage(string item, string where, float condition, int staff, bool walking)
         {
             string head = $"Breakdown: the {item}{where} is down to {condition:0}%" + (condition < PlacedItem.BrokenBelow ? " and out of use." : ".");
-            if (staff <= 0) return head + (walking ? " Fix it yourself (F), or hire maintenance staff." : " Fix it yourself in walk mode, or hire maintenance staff.");
-            return head + (walking ? " The staff will get to it, or fix it yourself (F) / call them over (G)." : " The staff will get to it.");
+            if (staff <= 0) return head + (walking ? (PointerInput.TouchMode ? " Fix it yourself, or hire maintenance staff." : " Fix it yourself (F), or hire maintenance staff.") : " Fix it yourself in walk mode, or hire maintenance staff.");
+            return head + (walking ? (PointerInput.TouchMode ? " The staff will get to it, or fix it yourself / call them over (STAFF)." : " The staff will get to it, or fix it yourself (F) / call them over (G).") : " The staff will get to it.");
         }
 
         void OnCalled(PlacedItem item)

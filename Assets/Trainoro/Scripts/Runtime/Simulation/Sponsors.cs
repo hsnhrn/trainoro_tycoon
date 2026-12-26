@@ -390,6 +390,7 @@ namespace Trainoro.Simulation
         /// <summary>Daily pay, bonus targets, moving after a warning, contract ends (renewal offer if still attractive).</summary>
         public void AdvanceDay(int day, Ledger ledger, SponsorContext club)
         {
+            _offers.RemoveAll(o => o.ExpiresDay < day); // KI-158: also at the season break, when the market stands still
             for (int i = _active.Count - 1; i >= 0; i--)
             {
                 var s = _active[i];
