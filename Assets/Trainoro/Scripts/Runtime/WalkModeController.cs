@@ -11,7 +11,8 @@ namespace Trainoro
     /// PC: WASD / arrows walk (camera-relative) · Shift runs · hold the right (or middle) mouse button and move to look ·
     /// scroll moves the camera nearer / further · V switches between the views.
     /// Touch: a stick appears where the left thumb lands · a finger dragged elsewhere looks round · RUN toggles running.
-    /// The manager walks on the people's NavMesh (walls, rooms and equipment stop it). Opening the shop, EDIT HALL,
+    /// The manager walks on the people's NavMesh (walls, rooms and equipment stop it) and, unlike others, also across the
+    /// play area round a table (CAM-005). Opening the shop, EDIT HALL,
     /// ROOMS or another hall goes back to the tycoon camera. Nothing here is saved.
     /// </summary>
     [DisallowMultipleComponent]
@@ -282,7 +283,7 @@ namespace Trainoro
             var dir = ThirdPersonMath.MoveDirection(move, _yaw);
             float speed = ThirdPersonMath.Speed(strength, run, walkSpeed, runSpeed);
             // Real time (the manager walks even when the club is paused), at the game's frame time.
-            if (!playing) _manager.Drive(dir.sqrMagnitude > 1e-6f ? dir.normalized * speed : Vector3.zero, dt);
+            if (!playing) _manager.Drive(dir.sqrMagnitude > 1e-6f ? dir.normalized * speed : Vector3.zero, dt, _mayCross ??= at => ClubLifeDirector.Instance != null && ClubLifeDirector.Instance.ManagerMayCross(at));
 
             ScanTalkTarget();
             UpdateJob();
@@ -379,6 +380,7 @@ namespace Trainoro
         }
         Vector3 _wornAt;
         float _nextCall;
+        Func<Vector3, bool> _mayCross; // CAM-005 (kept: no garbage each frame)
 
         /// <summary>Starts repairing <see cref="FixTarget"/> (done after a few seconds standing there).</summary>
         public void Fix()

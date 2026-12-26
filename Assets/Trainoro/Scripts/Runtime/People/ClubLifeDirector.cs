@@ -989,6 +989,29 @@ namespace Trainoro
             }
         }
 
+        const float CrossRadius = 0.15f;
+
+        /// <summary>
+        /// CAM-005: the manager may walk here although it is kept free of everyone else: the play area round a table (lane,
+        /// side blocks and what they add), where nothing solid stands.
+        /// </summary>
+        internal bool ManagerMayCross(Vector3 at)
+        {
+            bool inside = false;
+            foreach (var slot in _tables.Values)
+            {
+                var axis = slot.spotA - slot.spotB; axis.y = 0f;
+                float length = axis.magnitude;
+                if (length < 0.01f) continue;
+                axis /= length;
+                var d = at - slot.centre;
+                float along = Mathf.Abs(d.x * axis.x + d.z * axis.z), across = Mathf.Abs(d.x * axis.z - d.z * axis.x);
+                if (along < length * 0.5f + SpotPocketBehind + 0.45f && across < SpotPocketHalf + SideBlockWidth + 0.7f) { inside = true; break; }
+            }
+            // People have no colliders; the table, separators, furniture and walls do.
+            return inside && !Physics.CheckCapsule(at + Vector3.up * 0.35f, at + Vector3.up * 1.5f, CrossRadius, ~0, QueryTriggerInteraction.Ignore);
+        }
+
         /// <summary>Half the width of the free pocket a player stands in (after the carve's own growth).</summary>
         const float SpotPocketHalf = 0.1f;
         /// <summary>How far behind the player's spot the side blocks reach.</summary>
@@ -2135,7 +2158,7 @@ namespace Trainoro
             if (up < 0.05f || up > BodyHeight) return null;
             foreach (var p in Person.All)
             {
-                if (p.Current == Person.State.Pooled || p == t.pair.a || p == t.pair.b) continue;
+                if (p.Current == Person.State.Pooled || p.PlayerDriven || p == t.pair.a || p == t.pair.b) continue; // CAM-005: the manager never stops a game
                 var d = p.transform.position - ball;
                 if (d.x * d.x + d.z * d.z < BodyRadius * BodyRadius) return p;
             }
@@ -2154,7 +2177,7 @@ namespace Trainoro
             line /= length;
             foreach (var p in Person.All)
             {
-                if (p.Current == Person.State.Pooled || p == t.pair.a || p == t.pair.b) continue;
+                if (p.Current == Person.State.Pooled || p.PlayerDriven || p == t.pair.a || p == t.pair.b) continue; // CAM-005: the manager never stops a game
                 var d = new Vector2(p.transform.position.x - from.x, p.transform.position.z - from.z);
                 float along = Vector2.Dot(d, line);
                 if (along < 0f || along > length) continue;

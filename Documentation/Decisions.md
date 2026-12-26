@@ -951,6 +951,12 @@ _2026-11-30_ · **Context:** the capsule people (DR-014) are replaced by the MPF
 - **Books per club:** every money movement is booked on a hall. What belongs to no single hall (squad, sponsor contracts, prizes, transfers, goal rewards) is booked on the main club, so the clubs always add up to the total. A bought team's prizes and fees are booked on its club. Selling a club closes its books.
 - Older saves: the main club keeps its charts; the books of each club start with the next day.
 
+## DR-091
+**2026-12-26 · The play area rule doesn't apply to the manager (user; CAM-005)**
+- KI-118 carves a lane and side blocks round every table out of the NavMesh, for everyone. In walk mode the manager now leaves the NavMesh there (`Person.Drive` + `ClubLifeDirector.ManagerMayCross`) and is stopped only by solid things (colliders).
+- The manager also no longer counts as someone in the ball's way: no stopped game, no lost happiness. The ball passes through the figure.
+- Members, visitors and staff keep both rules.
+
 ## DR-090
 **2026-12-26 · Fix and replace, by the manager and by the maintenance staff (user; the details are Claude's; MAINT-009)**
 - Before, FIX was hidden on an item already as good as its age allows, which is nearly everything in an old club with enough staff.

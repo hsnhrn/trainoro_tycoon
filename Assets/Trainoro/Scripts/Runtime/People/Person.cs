@@ -1193,13 +1193,32 @@ namespace Trainoro
         /// CAM-002: walks <paramref name="velocity"/> (m/s, flat) for this frame, kept on the NavMesh (walls, rooms and
         /// equipment stop it), and turns towards where it walks. Call every frame, with zero to stand.
         /// </summary>
-        public void Drive(Vector3 velocity, float dt)
+        /// <remarks>CAM-005: where <paramref name="mayCross"/> says so (the play area round a table, kept free of everyone
+        /// else) the manager also walks off the NavMesh.</remarks>
+        public void Drive(Vector3 velocity, float dt, System.Func<Vector3, bool> mayCross = null)
         {
             if (!PlayerDriven || dt <= 0f) return;
-            if (!_agent.enabled || !_agent.isOnNavMesh) { _drivenVelocity = Vector3.zero; return; }
+            if (_agent.enabled) _crossing = false;
+            if (!_crossing && (!_agent.enabled || !_agent.isOnNavMesh)) { _drivenVelocity = Vector3.zero; return; }
             velocity.y = 0f;
             var before = transform.position;
-            if (velocity.sqrMagnitude > 1e-6f) _agent.Move(velocity * dt);
+            if (velocity.sqrMagnitude > 1e-6f)
+            {
+                var step = velocity * dt;
+                if (!_crossing)
+                {
+                    _agent.Move(step);
+                    var got = transform.position - before;
+                    // Held back by the edge: straight on across a play area, if there is one.
+                    if (mayCross != null && Vector3.Dot(got, step) < 0.9f * step.sqrMagnitude && mayCross(before + step))
+                    {
+                        _agent.enabled = false;
+                        _crossing = true;
+                        transform.position = before + step;
+                    }
+                }
+                else CrossStep(before, step, mayCross);
+            }
             var moved = transform.position - before;
             moved.y = 0f;
             _drivenVelocity = Vector3.Lerp(_drivenVelocity, moved / dt, 1f - Mathf.Exp(-15f * dt)); // smooth: no flicker at walls
@@ -1207,6 +1226,31 @@ namespace Trainoro
             {
                 var want = Quaternion.LookRotation(velocity, Vector3.up);
                 transform.rotation = Quaternion.RotateTowards(transform.rotation, want, 540f * dt);
+            }
+        }
+
+        bool _crossing; // CAM-005: the manager is inside a table's play area, off the NavMesh
+        static readonly float[] CrossTurns = { 0f, 25f, -25f, 50f, -50f, 75f, -75f };
+
+        /// <summary>CAM-005: one step off the NavMesh; slides along what is solid, and is a normal walker again on the NavMesh.</summary>
+        void CrossStep(Vector3 from, Vector3 step, System.Func<Vector3, bool> mayCross)
+        {
+            foreach (float turn in CrossTurns)
+            {
+                var to = from + Quaternion.Euler(0f, turn, 0f) * step * Mathf.Cos(turn * Mathf.Deg2Rad);
+                if (NavMesh.SamplePosition(to, out var hit, 0.3f, NavMesh.AllAreas)
+                    && new Vector2(hit.position.x - to.x, hit.position.z - to.z).sqrMagnitude < 0.02f * 0.02f)
+                {
+                    transform.position = to;
+                    _crossing = false;
+                    _agent.enabled = true;
+                    _agent.Warp(hit.position);
+                    if (_agent.isOnNavMesh) _agent.isStopped = true;
+                    return;
+                }
+                if (mayCross == null || !mayCross(to)) continue;
+                transform.position = to;
+                return;
             }
         }
 
@@ -1469,7 +1513,7 @@ namespace Trainoro
         {
             float t = Time.time;
             bool onMesh = _agent.enabled && _agent.isOnNavMesh;
-            bool moving = PlayerDriven ? onMesh && _drivenVelocity.sqrMagnitude > 0.04f
+            bool moving = PlayerDriven ? (onMesh || _crossing) && _drivenVelocity.sqrMagnitude > 0.04f
                 : onMesh && !_agent.isStopped && _agent.velocity.sqrMagnitude > 0.04f;
             if (_stepping) moving = StepUpdate();
             if (_awayPhase != 0) { moving = AwayUpdate(); onMesh = false; } // TECH-013b
