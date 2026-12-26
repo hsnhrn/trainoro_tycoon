@@ -165,6 +165,7 @@ namespace Trainoro
 
         void Update()
         {
+            if (_sim == null) return; // KI-064: scripts reloaded during Play Mode
             HideForGame();
             FitPanel(); // KI-114
             _day.text = $"Day {_sim.Day}";

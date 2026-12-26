@@ -2262,5 +2262,59 @@ namespace Trainoro.Tests
             Assert.AreEqual(top - 2, counter.Y, "two cells further in: the back stays at the wall");
             Assert.IsTrue(warnings.Any(w => w.Contains("moved a little")), string.Join("; ", warnings));
         }
+
+        // ---------------------------------------------------------------- KI-065: hall equipment opens / closes a room
+
+        [Test]
+        public void Ki065_EquipmentMovedFromADoor_ShowsInTheHallStampAndTheWorkingRooms()
+        {
+            var f = HallWithFloor();
+            var sim = Sim(f);
+            var room = Box(f, sim.Ledger, 8, 6, 4, 4, true);
+            Finish(sim, room);
+            room = f.HallRooms.Find(room.Id);
+            Assert.IsTrue(f.Layout.TryPlace(_data.Bench, 25, 13, 1, out var bench, out var e), e.ToString());
+            Assert.IsTrue(f.TryPlaceOpening(OpeningKind.HallDoor, 12, 7, true, sim.Ledger, out var door, out string why, true), why);
+            Assert.IsTrue(f.TrySetRoomPlate(room.Id, RoomType.Changing, null, out why), why);
+            Assert.IsTrue(f.TryPlaceRoomItem(room.Id, _data.Locker, 2, 7, 2, sim.Ledger, out _, out why), why);
+            Assert.IsTrue(f.HallRooms.IsBlocked(door), "the bench stands in front of its only door");
+            var working = new List<int>();
+            f.WorkingRooms(working);
+            CollectionAssert.DoesNotContain(working, room.Id);
+            int plotRooms = working.Count;
+            Assert.Greater(plotRooms, 0, "the plot's starter rooms work");
+
+            int stamp = f.HallStamp, roomChanges = 0;
+            f.HallRooms.Changed += () => roomChanges++;
+            Assert.IsTrue(f.Layout.Remove(bench.Id, out _));
+            Assert.AreEqual(0, roomChanges, "no room changed: only the hall stamp tells");
+            Assert.AreNotEqual(stamp, f.HallStamp);
+            f.WorkingRooms(working);
+            CollectionAssert.Contains(working, room.Id);
+            Assert.AreEqual(plotRooms + 1, working.Count);
+        }
+
+        // ---------------------------------------------------------------- KI-097: a line of barriers in a tournament hall
+
+        [Test]
+        public void Ki097_BarrierLine_InAnEmptyTournamentHallOnThePlot_FitsWhole()
+        {
+            var f = Hall();
+            var sim = Sim(f);
+            var room = Box(f, sim.Ledger, 4, 14, 6, 6); // west of the changing room: 12 × 12 furniture cells
+            Finish(sim, room);
+            room = f.FindRoom(room.Id);
+            Assert.IsTrue(f.TrySetRoomPlate(room.Id, RoomType.TournamentHall, null, out string why), why);
+            foreach (var def in new[] { _data.Barrier, _data.CourtBarrier }) // both looks (BUILD-010), as RoomsUI lays them
+            {
+                int y = def == _data.Barrier ? 4 : 8;
+                var cells = BarrierLine.Segments(new UnityEngine.Vector2Int(1, y), new UnityEngine.Vector2Int(10, y), def.FootprintFor(0), out int rot, 32);
+                Assert.Greater(cells.Count, 1, "a real line");
+                foreach (var c in cells)
+                    Assert.IsTrue(f.TryPlaceRoomItem(room.Id, def, c.x, c.y, rot, sim.Ledger, out _, out why), $"{def.id} at {c.x},{c.y}: {why}");
+            }
+            Assert.IsFalse(f.TryPlaceRoomItem(room.Id, _data.Barrier, 0, 4, 0, sim.Ledger, out _, out why), "taken now");
+            Assert.IsNotNull(why, "the line tool shows why nothing fitted");
+        }
 }
 }

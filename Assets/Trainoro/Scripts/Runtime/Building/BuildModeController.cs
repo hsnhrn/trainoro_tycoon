@@ -651,7 +651,7 @@ namespace Trainoro
             LineValidCount = valid;
             GhostTier = SpaceTier.None;
             GhostDowngrades = 0;
-            InvalidReason = valid == 0 ? "No free spot along that line" : null;
+            InvalidReason = valid > 0 ? null : affordable <= 0 ? "Not enough money" : "No free spot along that line"; // KI-097: say which
         }
 
         void ConfirmLine()

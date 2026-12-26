@@ -317,6 +317,7 @@ namespace Trainoro
 
         void Update()
         {
+            if (_sim == null) return; // KI-064: scripts reloaded during Play Mode
             UpdateCard();
             if (_goalDirty) { _goalDirty = false; RefreshGoal(); }
             // Hidden in build mode, while this window is open and when all goals are done.
