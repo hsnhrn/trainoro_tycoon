@@ -887,6 +887,7 @@ namespace Trainoro
 
         void Update()
         {
+            if (_sim == null) return; // KI-064: scripts reloaded during Play Mode
             NavMesh.pathfindingIterationsPerFrame = RouteSteps(Time.unscaledDeltaTime);
             HandleTap(); // works while paused
             UpdateFocus();

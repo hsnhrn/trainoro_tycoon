@@ -310,6 +310,7 @@ namespace Trainoro
 
         void Update()
         {
+            if (Simulation == null) { LostSimulation(); return; } // KI-064
             if (_autosaveFrame >= 0 && Time.frameCount >= _autosaveFrame) { _autosaveFrame = -1; Save(); }
             int days = Clock.Tick(Time.deltaTime);
             if (days <= 0) return;
@@ -317,6 +318,23 @@ namespace Trainoro
             long t = DayCost.Begin();
             for (int i = 0; i < days; i++) Simulation.AdvanceDay();
             DayCost.End("day", t);
+        }
+
+        bool _toldLost;
+
+        /// <summary>
+        /// KI-064: scripts reloaded during Play Mode: the club, clock and save service only live in memory and are gone, so
+        /// nothing can go on (or be saved). Play Mode stops with one clear message instead of an error every frame; the last
+        /// autosave is untouched.
+        /// </summary>
+        void LostSimulation()
+        {
+            if (_toldLost) return;
+            _toldLost = true;
+            Debug.LogError("[Trainoro] The club is gone from memory (scripts were recompiled during Play Mode?). Press Play again: the last autosave is untouched.", this);
+#if UNITY_EDITOR
+            UnityEditor.EditorApplication.ExitPlaymode();
+#endif
         }
 
         void OnDayAdvanced(int day)
