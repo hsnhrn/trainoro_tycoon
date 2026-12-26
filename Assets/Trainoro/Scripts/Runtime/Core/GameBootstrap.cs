@@ -116,6 +116,7 @@ namespace Trainoro
 
             LoadedSave = loadOnStart && Load();
             if (!LoadedSave) Simulation.EnsureStarted();
+            if (!LoadedSave && Carried != null) Simulation.Tutorial.KnowsItAll(); // UI-015: not their first club
             Simulation.GoalsEnabled = goalsEnabled;
             Simulation.BankEnabled = true; // ECO-004: money warnings and bankruptcy
             Simulation.LeagueEnabled = true; // SYS-004 / DR-035: league, rivals, results-driven sponsors
@@ -160,6 +161,7 @@ namespace Trainoro
             regionMap.Bind(this, ui);
             if (ui != null) ui.region = regionMap;
             if (clubUI != null) clubUI.region = regionMap;
+            if (ui != null) gameObject.AddComponent<TutorialUI>().Bind(this, ui); // UI-015
             var quality = GetComponent<GraphicsQuality>();
             if (quality == null) quality = gameObject.AddComponent<GraphicsQuality>(); // applies the saved tier
             if (ui != null) ui.quality = quality;

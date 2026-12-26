@@ -82,7 +82,8 @@ namespace Trainoro
         GameObject _settings;
         Image[] _soundImages, _musicImages;
         Image[] _qualityImages, _fpsImages;
-        TMP_Text _qualityHint;
+        TMP_Text _qualityHint, _tipsLabel;
+        Image _tipsImage;
         OrbitCameraController _orbit;
 
         // CAM-002: walk mode (third person).
@@ -201,6 +202,12 @@ namespace Trainoro
             if (!_stale || Time.frameCount == GameBootstrap.DayFrame) return;
             Refresh();
         }
+
+        // UI-015: what the tutorial has to know about the screen.
+        public bool ClubOpen => club != null && club.IsOpen;
+        public bool ShopOpen => _shopUi != null && _shopUi.ShopOpen;
+        /// <summary>A window the tutorial has nothing to say about (SETTINGS, the map, kits, wardrobe, coaching).</summary>
+        public bool OtherWindowOpen => (_settings != null && _settings.activeSelf) || (region != null && region.IsOpen) || KitDesignerUI.IsOpen || WardrobeUI.IsOpen || CoachingUI.IsOpen;
 
         bool _windowWasOver;
         BuildUI _shopUi;
@@ -1031,6 +1038,8 @@ namespace Trainoro
                 for (int i = 0; i < _soundImages.Length; i++) _soundImages[i].color = ClubAudio.Level == i ? Accent : ButtonDark;
             if (_musicImages != null)
                 for (int i = 0; i < _musicImages.Length; i++) _musicImages[i].color = ClubAudio.MusicLevel == i ? Accent : ButtonDark;
+            _tipsLabel.text = _sim.Tutorial.TipsOff ? "Tips: off" : "Tips: on";
+            _tipsImage.color = _sim.Tutorial.TipsOff ? ButtonDark : Accent;
             _qualityHint.text = quality != null ? GraphicsQuality.Describe(tier) : "Not available in this scene";
         }
 
@@ -1114,6 +1123,12 @@ namespace Trainoro
             var gl = SingleLine(Txt("GameLabel", gRow.transform, 18, TextAnchor.MiddleLeft, FontStyle.Bold, Accent));
             gl.text = "GAME";
             gl.gameObject.AddComponent<LayoutElement>().flexibleWidth = 1;
+            // UI-015: one-time tips on / off, and the tutorial from the start.
+            var tips = Btn("Tips", gRow.transform, "Tips: on", 20, ButtonDark, () => { _sim.Tutorial.SetTips(_sim.Tutorial.TipsOff); RefreshSettings(); }, out _tipsLabel);
+            _tipsImage = tips.GetComponent<Image>();
+            Size(tips.gameObject, 130, 56);
+            var tut = Btn("Tutorial", gRow.transform, "Tutorial", 20, ButtonDark, () => { _sim.Tutorial.Restart(); _settings.SetActive(false); }, out _);
+            Size(tut.gameObject, 140, 56);
             var ng = Btn("NewGame", gRow.transform, "New game…", 20, ButtonDark, () => { _settings.SetActive(false); StartScreenUI.Instance?.ShowConfirm(); }, out var ngLbl);
             IconOn(ng, ngLbl, "new_game", 24); // UI-003
             Size(ng.gameObject, 200, 56);

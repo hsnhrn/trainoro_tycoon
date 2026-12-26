@@ -34,6 +34,8 @@ namespace Trainoro.Simulation
         public LeagueSaveData league;
         /// <summary>REGION-001 (v11).</summary>
         public TransferSaveData transfers = new TransferSaveData();
+        /// <summary>UI-015: the guided tutorial (not saved before it existed: no first steps then).</summary>
+        public TutorialSaveData tutorial = new TutorialSaveData();
     }
 
     [Serializable]

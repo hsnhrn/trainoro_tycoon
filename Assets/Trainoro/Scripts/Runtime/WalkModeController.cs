@@ -92,6 +92,8 @@ namespace Trainoro
         public bool Active { get; private set; }
         /// <summary>Walk mode switched on (true) or off (false).</summary>
         public event Action<bool> Changed;
+        /// <summary>UI-015: the manager talked to someone.</summary>
+        public event Action Talked;
         /// <summary>Touch walking is on: one-finger taps on the world belong to the stick / look, not to picking.</summary>
         public static bool TouchWalking => Instance != null && Instance.Active && PointerInput.TouchMode;
 
@@ -540,6 +542,7 @@ namespace Trainoro
             var director = ClubLifeDirector.Instance;
             if (!Active || p == null || director == null || _manager == null || Busy != Job.None) return null;
             _manager.TalkTowards(p.transform.position, talkSeconds);
+            Talked?.Invoke();
             if (director.IsStaff(p)) // MAINT-002: the maintenance staff tell you what they're doing
             {
                 string said = director.TalkToStaff(p, _manager.transform.position);

@@ -324,9 +324,9 @@ namespace Trainoro
             // Hidden in build mode, while this window is open and when all goals are done.
             // Match polish: hidden too while you play a game (the opponent's words show at the top of the screen there).
             bool playing = (ClubLifeDirector.Instance != null && ClubLifeDirector.Instance.ManagerPlaying) || GameBootstrap.Visiting;
-            bool show = _sim.CurrentGoal != null && !IsOpen && !playing && (_hud == null || _hud.build == null || !_hud.build.IsActive);
+            bool show = _sim.CurrentGoal != null && !TutorialUI.Active && !IsOpen && !playing && (_hud == null || _hud.build == null || !_hud.build.IsActive);
             if (show != _goalShown) { _goalShown = show; _goal.SetActive(show); }
-            bool alert = _alertWanted && !IsOpen && !playing && (_hud == null || ((_hud.build == null || !_hud.build.IsActive) && !_hud.IsPanelOpen));
+            bool alert = _alertWanted && !TutorialUI.Active && !IsOpen && !playing && (_hud == null || ((_hud.build == null || !_hud.build.IsActive) && !_hud.IsPanelOpen));
             if (alert != _alertShown) { _alertShown = alert; _alert.SetActive(alert); }
             if (alert) // sit just below the goal widget (its height changes with the hint text)
             {
@@ -1080,7 +1080,7 @@ namespace Trainoro
                 {
                     if (_sim.TrySignPlayer(id, out string r)) { ClubAudio.Ui(Sfx.UiCash); Toast($"Signed {p.Name}"); }
                     else { ClubAudio.Ui(Sfx.UiError); Toast(r); }
-                });
+                }).name = "Sign"; // the tutorial points at it
             }
             if (_team != null) { Gap(10); BuildTeamSquad(_team); } // the main club can be a bought one, with its own team too
         }
@@ -1546,7 +1546,7 @@ namespace Trainoro
 
         static void Flex(HorizontalLayoutGroup row) => NewRect("Flex", row.transform).gameObject.AddComponent<LayoutElement>().flexibleWidth = 1;
 
-        static void SmallButton(HorizontalLayoutGroup row, string label, float width, Color color, bool interactable, Action onClick, Sfx? sound = Sfx.UiClick)
+        static Button SmallButton(HorizontalLayoutGroup row, string label, float width, Color color, bool interactable, Action onClick, Sfx? sound = Sfx.UiClick)
         {
             var b = Btn("Button", row.transform, label, 17, color, onClick, out _, sound);
             var le = b.gameObject.AddComponent<LayoutElement>();
@@ -1555,6 +1555,7 @@ namespace Trainoro
             var colors = b.colors;
             colors.disabledColor = new Color(0.45f, 0.45f, 0.5f, 0.5f);
             b.colors = colors;
+            return b;
         }
 
         /// <summary>Rating as a 5-segment gold bar plus "n/5" (the legacy font has no star glyph).</summary>

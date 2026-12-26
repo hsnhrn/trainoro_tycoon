@@ -695,6 +695,9 @@ namespace Trainoro.Simulation
 
         // ---------------------------------------------------------------- Goals
 
+        /// <summary>UI-015: the guided tutorial and the one-time hints (only which card is due).</summary>
+        public Tutorial Tutorial { get; } = new Tutorial();
+
         public Goal CurrentGoal => Club.GoalIndex < Goals.All.Count ? Goals.All[Club.GoalIndex] : null;
 
         /// <summary>Completes goals in order while their target is met, paying each reward.</summary>
@@ -739,6 +742,7 @@ namespace Trainoro.Simulation
                 homeSold = HomeClub != null && !HomeClub.Ours,
                 league = League.ToSaveData(),
                 transfers = Transfers.ToSaveData(),
+                tutorial = Tutorial.ToSaveData(),
                 finance = Ledger.Finance.ToSaveData(),
                 history = History.ToSaveData(),
             };
@@ -779,6 +783,7 @@ namespace Trainoro.Simulation
         {
             Day = Math.Max(1, data.day);
             Ledger.Restore(data.money);
+            Tutorial.Restore(data.tutorial, Day);
 
             GameOver = Bankrupt = _lowTold = false;
             DebtDays = Math.Max(0, data.debtDays); _lastDebt = Math.Min(0, data.lastDebt);
