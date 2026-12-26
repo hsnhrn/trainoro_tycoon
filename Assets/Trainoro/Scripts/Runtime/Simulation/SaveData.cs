@@ -141,6 +141,8 @@ namespace Trainoro.Simulation
     {
         public string id, hallId, name;
         public int askPrice;
+        /// <summary>ECO-006 (no version bump): stages paid for a club not owned yet (0 in older saves).</summary>
+        public int stagesPaid;
         public bool hasSold;
         public FacilitySaveData sold;
     }

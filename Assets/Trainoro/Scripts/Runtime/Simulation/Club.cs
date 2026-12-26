@@ -156,7 +156,19 @@ namespace Trainoro.Simulation
             AcademyGain = academy != null && academyIsMain ? Mathf.Max(0f, academy.academyTrainingBonus) : 0f;
             Sponsors.PayFactor = Mathf.Max(0f, sponsorFactor);
             HostsGrandMasters = grandMasters;
-            if (academy == null) _playerCandidates.RemoveAll(p => p.FromAcademy); // its trials end with it
+            if (academy == null && _partnerTalents <= 0) _playerCandidates.RemoveAll(p => p.FromAcademy); // its trials end with it
+        }
+
+        /// <summary>ECO-006: extra training speed from the paid stages of Crown Bay (not on top of the academy's: the better one counts).</summary>
+        public float PartnerGain { get; private set; }
+        int _partnerTalents; // star academy talents a week before (or without) an own academy
+        RoomSettings _partnerRules;
+        /// <summary>ECO-006: set before <see cref="SetCrown"/>.</summary>
+        internal void SetPartner(float training, int talents, RoomSettings rules)
+        {
+            PartnerGain = Mathf.Max(0f, training);
+            _partnerTalents = rules != null ? Math.Max(0, talents) : 0;
+            _partnerRules = rules;
         }
 
         internal void SetPhysioGain(float bonus) => PhysioGainBonus = Math.Max(0f, bonus);
@@ -818,7 +830,7 @@ namespace Trainoro.Simulation
             var t = s.technique;
             return s.baseSkillGain * Mathf.Max(0f, hallQuality) * TrainingFactor(p) * gap * age * p.Faults.GainFactor(t.gainLossPerFault, t.gainFloor)
                 * (1f + PhysioGainBonus) // SYS-002
-                * (1f + AcademyGain) // REGION-001
+                * (1f + Mathf.Max(AcademyGain, PartnerGain)) // REGION-001, ECO-006
                 * PlayerMoraleFactor(p) // PLAYER-002
                 * TrainingPrograms.Rules(ProgramOf(p)).gain * TrainingPrograms.TrainingFactor(p.Freshness); // REGION-001
         }
@@ -962,7 +974,8 @@ namespace Trainoro.Simulation
             _playerCandidates.Clear();
             for (int i = 0; i < s.clubCoachCandidates; i++) _coachCandidates.Add(NewCoach(CoachRole.Club));
             for (int i = 0; i < s.performanceCoachCandidates; i++) _coachCandidates.Add(NewCoach(CoachRole.Performance));
-            if (_academy != null) for (int i = 0; i < _academy.academyTalents; i++) _playerCandidates.Add(NewTalent(_academy)); // REGION-001: listed first
+            int talents = Math.Max(_academy != null ? _academy.academyTalents : 0, _partnerTalents); // REGION-001, ECO-006: listed first
+            for (int i = 0; i < talents; i++) _playerCandidates.Add(NewTalent(_academy ?? _partnerRules));
             for (int i = 0; i < s.playerCandidates; i++) _playerCandidates.Add(NewPlayer());
             Staff.Refresh(StaffRules, Rng, MaxCandidateStars, () => _nextId++); // SYS-002
             NextRefreshDay = day + Math.Max(1, s.candidateRefreshDays);

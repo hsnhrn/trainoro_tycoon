@@ -951,6 +951,19 @@ _2026-11-30_ · **Context:** the capsule people (DR-014) are replaced by the MPF
 - **Books per club:** every money movement is booked on a hall. What belongs to no single hall (squad, sponsor contracts, prizes, transfers, goal rewards) is booked on the main club, so the clubs always add up to the total. A bought team's prizes and fees are booked on its club. Selling a club closes its books.
 - Older saves: the main club keeps its charts; the books of each club start with the next day.
 
+## DR-092
+**2026-12-26 · Crown Bay is paid in six stages (user approved the idea; the details are Claude's; ECO-006)**
+- **Why:** after the last other club, the simulated casual player saved for about 680 days with nothing to buy.
+- **Stages:** $1.5M, 2.5M, 3.5M, 4.5M, 5.5M and 7.5M, together exactly the $25M price; paid in order, with own money only. The last one hands over the club exactly as buying did. Data: `MapClubDefinition.stages` (`ClubStage.CrownBay()`); any club can get stages.
+- **Benefits are small** (table in EconomyDesign, ECO-006). No reputation bonus: reputation is already 100 by then, so it would do nothing.
+- **While Crown Bay is owned** the benefits stay. Where Crown Bay has its own version (TV studio for sponsors, academy for training and talents) the better one counts, not both. Older saves that own it get them too.
+- **Sold** (by the player or the bank): all benefits end and buying it back starts from stage 1. The stages together cost the asking price of that day, never less than $25M, so selling and rebuying always loses money.
+- **Debt:** a paid stage is not a club. The bank can't sell it, it pays no debt, and it stays paid while the club lives.
+- **GAME OVER:** paid stages are lost and not carried to the next club; only money in hand is. The map says so before the last club is sold.
+- **Visiting** Crown Bay stays free and unchanged; the visit bar's button pays the next stage.
+- `TryBuyClub` still works for Crown Bay and pays everything that is left at once (tests and tools use it; the game's buttons pay by stage).
+- Save: `MapClubSaveData.stagesPaid`, no version bump (0 in older saves).
+
 ## DR-091
 **2026-12-26 · The play area rule doesn't apply to the manager (user; CAM-005)**
 - KI-118 carves a lane and side blocks round every table out of the NavMesh, for everyone. In walk mode the manager now leaves the NavMesh there (`Person.Drive` + `ClubLifeDirector.ManagerMayCross`) and is stopped only by solid things (colliders).

@@ -47,6 +47,8 @@ namespace Trainoro.Tests
             /// <summary>Acts every this many days (1 = always on the ball).</summary>
             public int Every = 1;
             public bool BuysClubs = true, Trades;
+            /// <summary>ECO-006: pays Crown Bay's stages as soon as it can, before other clubs (otherwise after all of them).</summary>
+            public bool StagesFirst;
             /// <summary>Hires as many people as fit; FixedFee: sets the first fee by hand and never looks at it again.</summary>
             public bool Careless, FixedFee;
             public bool Finished;
@@ -266,7 +268,18 @@ namespace Trainoro.Tests
 
             void BuyClub()
             {
-                var c = Sim.MapClubs.Where(x => !x.Ours && !x.Definition.home && Can(x.Price)).OrderByDescending(x => x.Price).FirstOrDefault();
+                var crown = Sim.MapClubs.First(x => x.HasStages); // ECO-006
+                bool others = Sim.MapClubs.Any(x => !x.Ours && !x.Definition.home && !x.HasStages);
+                if ((StagesFirst || !others) && !crown.Ours && Can(crown.NextPrice))
+                {
+                    var stage = crown.NextStage; int price = crown.NextPrice;
+                    if (!Sim.TryPayStage(crown.Id, out var hall, out _)) return;
+                    Invested += price;
+                    Mark($"Crown Bay stage {(hall != null ? crown.StageCount : crown.StagesPaid)}: {stage.title} ${price:N0}");
+                    if (hall != null) { Mark("*** CROWN BAY ***"); Finished = true; }
+                    return;
+                }
+                var c = Sim.MapClubs.Where(x => !x.Ours && !x.Definition.home && !x.HasStages && Can(x.Price)).OrderByDescending(x => x.Price).FirstOrDefault();
                 if (c == null) return;
                 // Waits for a dearer club when that is near, like a player who saves up.
                 if (!Sim.TryBuyClub(c.Id, out _, out _)) return;
@@ -275,7 +288,6 @@ namespace Trainoro.Tests
                 if (Once2("tier" + c.Definition.tier)) Mark($"first {c.Definition.tier} club: {c.Name} ${c.Price:N0}");
                 int left = Sim.MapClubs.Count(x => !x.Ours && x.Definition.tier != ClubTier.Crown && !x.Definition.home);
                 if (left == 0) Once("all", "owns every club except Crown Bay");
-                if (c.Definition.tier == ClubTier.Crown) { Mark("*** CROWN BAY ***"); Finished = true; }
             }
             bool Once2(string k) => _done.Add(k);
         }
@@ -290,6 +302,8 @@ namespace Trainoro.Tests
 
         [Test] public void Play_Efficient() => Play("play_efficient", new Bot(1000, 7u) { Trades = true, Sells = true }, 8000);
         [Test] public void Play_Casual() => Play("play_casual", new Bot(1000, 11u) { Every = 10 }, 8000);
+        /// <summary>ECO-006: the same, but Crown Bay's stages come before other clubs.</summary>
+        [Test] public void Play_StagesFirst() => Play("play_stagesfirst", new Bot(1000, 11u) { Every = 10, StagesFirst = true }, 8000);
         /// <summary>ECO-003: the casual player, and what each club brings with all of them owned.</summary>
         [Test] public void Check_HeadOffice()
         {

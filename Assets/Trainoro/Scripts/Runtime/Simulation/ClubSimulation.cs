@@ -352,9 +352,12 @@ namespace Trainoro.Simulation
         void RefreshEffectsNow()
         {
             foreach (var f in _facilities) Club.SyncMaintenance(f); // MAINT-007: market-hired maintenance staff
+            float visitors = StageBonus(ClubStageBenefit.Visitors), joins = StageBonus(ClubStageBenefit.Joins); // ECO-006
             foreach (var f in _facilities)
             {
                 var e = Club.EffectsFor(f, Day); // LOC-001: this hall's coaches
+                e.visitorMultiplier *= 1f + visitors;
+                e.joinMultiplier *= 1f + joins;
                 var l = Locality(f.LocalityId);
                 if (l != null) e.priceMultiplier *= Math.Max(0.1f, l.incomeLevel); // LOC-001: richer localities pay more
                 f.SetEffects(e);
@@ -388,6 +391,8 @@ namespace Trainoro.Simulation
                 if (f.HasAcademy) academy = f;
                 if (f.HasStudio) tv = Math.Max(tv, f.RoomRules.tvSponsorBonus);
             }
+            Club.SetPartner(StageBonus(ClubStageBenefit.Training), (int)Math.Round(StageBonus(ClubStageBenefit.Talents)), MainFacility?.RoomRules);
+            tv = Math.Max(tv, StageBonus(ClubStageBenefit.Sponsors)); // ECO-006: the better one, not both
             Club.SetCrown(academy?.RoomRules, academy != null && academy == MainFacility, 1f + tv, venue != null && venue.IsCrown);
             RefreshMarkets();
         }
@@ -498,19 +503,56 @@ namespace Trainoro.Simulation
         /// <summary>Whether the scene has the club's building (null: not asked).</summary>
         public Func<MapClubDefinition, bool> HasBuilding { get; set; }
 
-        public bool CanBuyClub(MapClub c, out string reason)
+        /// <summary>Whether the club can be bought now, whole (one paid in stages: with everything still to pay).</summary>
+        public bool CanBuyClub(MapClub c, out string reason) => CanPay(c, c?.LeftToPay ?? 0, out reason);
+
+        bool CanPay(MapClub c, int price, out string reason)
         {
             if (c == null) { reason = "Unknown club"; return false; }
             if (c.Ours) { reason = "Your club"; return false; }
             if (HallFactory == null) { reason = "Not available in this scene"; return false; }
             if (HasBuilding != null && !HasBuilding(c.Definition)) { reason = "Not for sale yet"; return false; }
             if (GameOver) { reason = "The game is over"; return false; }
-            if (!Ledger.CanAfford(c.Price)) { reason = $"Need ${c.Price - Ledger.Money:N0} more"; return false; }
+            if (!Ledger.CanAfford(price)) { reason = $"Need ${price - Ledger.Money:N0} more"; return false; }
             reason = null;
             return true;
         }
 
-        /// <summary>Buys a whole club: building, rooms, tables, members, staff, coaches and its league team.</summary>
+        /// <summary>ECO-006: whether the next stage of a club paid in stages can be paid now.</summary>
+        public bool CanPayStage(MapClub c, out string reason)
+        {
+            if (c != null && !c.Ours && c.NextStage == null) { reason = "Not paid in stages"; return false; }
+            return CanPay(c, c?.NextPrice ?? 0, out reason);
+        }
+
+        /// <summary>
+        /// ECO-006 / DR-092: pays the next stage. The last one hands over the club (<paramref name="hall"/>, otherwise null) exactly as
+        /// buying does. Paid money never comes back by itself: not from the bank, not at GAME OVER, only as part of selling the club.
+        /// </summary>
+        public bool TryPayStage(string clubId, out FacilityState hall, out string reason)
+        {
+            hall = null;
+            var c = MapClubById(clubId);
+            if (!CanPayStage(c, out reason)) return false;
+            if (c.StagesPaid == c.StageCount - 1) return TryBuyClub(clubId, out hall, out reason);
+            // Booked on the main club: there is no hall yet.
+            if (!Ledger.TrySpend(c.NextPrice, $"{c.Name}: {c.NextStage.title}", FinanceCategory.Property)) { reason = "Not enough money"; return false; }
+            c.StagesPaid++;
+            RefreshEffects();
+            return true;
+        }
+
+        /// <summary>ECO-006: what the paid stages give together. They last as long as the club is ours and end when it is sold.</summary>
+        public float StageBonus(ClubStageBenefit benefit)
+        {
+            float sum = 0f;
+            foreach (var c in _mapClubs)
+                for (int i = 0; i < c.StagesPaid && i < c.StageCount; i++)
+                    if (c.Definition.stages[i].benefit == benefit) sum += Math.Max(0f, c.Definition.stages[i].amount);
+            return sum;
+        }
+
+        /// <summary>Buys a whole club: building, rooms, tables, members, staff, coaches and its league team. One paid in stages costs all that is left to pay.</summary>
         public bool TryBuyClub(string clubId, out FacilityState hall, out string reason)
         {
             hall = null;
@@ -520,9 +562,10 @@ namespace Trainoro.Simulation
             do id = $"hall_{_nextHallNumber++}"; while (_byId.ContainsKey(id));
             var built = BuildClubHall(c, id);
             if (built == null) { reason = "Not available in this scene"; return false; }
-            if (!Ledger.TrySpend(c.Price, $"Bought {c.Name}", FinanceCategory.Property, id)) { reason = "Not enough money"; return false; }
+            if (!Ledger.TrySpend(c.LeftToPay, $"Bought {c.Name}", FinanceCategory.Property, id)) { reason = "Not enough money"; return false; }
             hall = built;
             c.HallId = id;
+            c.StagesPaid = c.StageCount;
             c.Sold = null;
             if (c.Team != null) { c.Team.OwnedByUs = true; c.Team.HallId = id; Transfers.Forget(c.Team); }
             AddFacility(hall);
@@ -586,6 +629,7 @@ namespace Trainoro.Simulation
                     if (c.Definition.home) c.SetName(hall.HallName ?? $"{Club.Name} (old hall)");
                 }
                 c.HallId = null;
+                c.StagesPaid = 0; // ECO-006: buying it back starts from the first stage
                 if (c.Team != null) { c.Team.OwnedByUs = false; c.Team.HallId = null; }
             }
             if (_facilities.Count > 1) { RemoveHall(hall); return; }
@@ -702,8 +746,8 @@ namespace Trainoro.Simulation
             foreach (var f in _facilities)
                 data.hallRecords.Add(new HallRecordSaveData { hallId = f.Id, finance = Ledger.Finance.OfHall(f.Id).ToSaveData(), history = HistoryOf(f).ToSaveData() });
             foreach (var c in _mapClubs)
-                if (c.Ours || c.Sold != null || c.AskPrice > 0)
-                    data.mapClubs.Add(new MapClubSaveData { id = c.Id, hallId = c.HallId, name = c.OwnName, askPrice = c.AskPrice, hasSold = c.Sold != null, sold = c.Sold ?? new FacilitySaveData() });
+                if (c.Ours || c.Sold != null || c.AskPrice > 0 || c.StagesPaid > 0)
+                    data.mapClubs.Add(new MapClubSaveData { id = c.Id, hallId = c.HallId, name = c.OwnName, askPrice = c.AskPrice, stagesPaid = c.StagesPaid, hasSold = c.Sold != null, sold = c.Sold ?? new FacilitySaveData() });
             return data;
         }
 
@@ -757,6 +801,7 @@ namespace Trainoro.Simulation
                 }
             }
 
+            RestoreStages(data); // before the club: its academy trials depend on it
             _started = true;
             if (data.hasClub && data.club != null) Club.Restore(data.club, Day, MainFacility);
             else Club.StartNew(Day, MainFacility);
@@ -785,6 +830,16 @@ namespace Trainoro.Simulation
                 if (r == null || r.hallId == null || !_byId.TryGetValue(r.hallId, out var f)) continue;
                 Ledger.Finance.OfHall(f.Id).Restore(r.finance);
                 HistoryOf(f).Restore(r.history);
+            }
+        }
+
+        /// <summary>ECO-006: paid stages. Older saves have none, and an owned club counts as fully paid.</summary>
+        void RestoreStages(SaveData data)
+        {
+            foreach (var c in _mapClubs)
+            {
+                var m = data.mapClubs?.Find(x => x != null && x.id == c.Id);
+                c.StagesPaid = m == null ? 0 : !string.IsNullOrEmpty(m.hallId) ? c.StageCount : Math.Max(0, Math.Min(c.StageCount - 1, m.stagesPaid));
             }
         }
 
@@ -817,6 +872,7 @@ namespace Trainoro.Simulation
                 var c = _mapClubs.Find(x => !x.Ours && x.Definition.localityId == f.LocalityId && x.Definition.size == f.Size);
                 if (c != null && (!c.Definition.home || !data.homeSold)) c.HallId = f.Id;
             }
+            foreach (var c in _mapClubs) c.StagesPaid = c.Ours ? c.StageCount : Math.Max(0, Math.Min(c.StageCount - 1, c.StagesPaid)); // ECO-006
             if (data.facilities == null) return;
             var order = new List<string>();
             foreach (var d in data.facilities) if (d != null) order.Add(d.id);
