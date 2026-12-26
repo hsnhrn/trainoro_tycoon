@@ -138,5 +138,6 @@ _Last updated: 2026-11-27 · P0 = MVP-critical · P1 = MVP-nice / vertical slice
 | FX-001 | Confetti, cheers and vibration (user) | M7 | P1 | done 2026-12-26 (DR-099); checked on the phone |
 | AWAY-001 | Income while the game is closed, at most 8 hours (user) | M7 | P1 | done 2026-12-26 (DR-100); checked on the phone |
 | REVIEW-001 | Season review and club records (user) | M7 | P1 | done 2026-12-26 (DR-101); checked on the phone |
-| DECOR-001 | Livelier halls: floor colours, posters, flags, lamps, fan gallery (user) | M7 | P1 | done 2026-12-26 (DR-102); phone check open |
-| YOUTH-001 | Youth group with children who grow up in the club (user) | M7 | P1 | done 2026-12-26 (DR-103); phone check open |
+| DECOR-001 | Livelier halls: floor colours, posters, flags, lamps, fan gallery (user) | M7 | P1 | done 2026-12-26 (DR-102); checked on the phone |
+| YOUTH-001 | Youth group with children who grow up in the club (user) | M7 | P1 | done 2026-12-26 (DR-103); checked on the phone |
+| LANG-001 | The game in German, language button (user) | M7 | P1 | done 2026-12-26 (DR-104) |

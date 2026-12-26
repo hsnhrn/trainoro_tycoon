@@ -67,6 +67,9 @@ namespace Trainoro
                 Place(panel.rectTransform, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(760, 0));
             VerticalPanel(panel, 36, 16);
 
+            var lang = LanguageButton(shade.transform, 20); // LANG-001
+            Place((RectTransform)lang.transform, new Vector2(1f, 1f), new Vector2(1f, 1f), new Vector2(-24f, -84f), new Vector2(150f, 56f));
+
             var titleRow = Row("TitleRow", panel.transform, 0);
             titleRow.childAlignment = TextAnchor.MiddleCenter;
             TitleView.Create(titleRow.transform, fresh ? 150f : 240f); // ART-030; smaller when the keyboard needs the room

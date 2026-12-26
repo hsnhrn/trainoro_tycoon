@@ -62,6 +62,7 @@ namespace Trainoro
                 var go = new GameObject("Speech");
                 go.transform.SetParent(_peopleRoot, false);
                 var t = go.AddComponent<TextMeshPro>();
+                t.textPreprocessor = Loc.Shared; // LANG-001
                 t.rectTransform.sizeDelta = new Vector2(2.6f, 0.6f);
                 t.alignment = TextAlignmentOptions.Bottom;
                 t.fontSize = 1.5f; // about 15 cm letters: readable from the tycoon camera

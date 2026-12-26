@@ -434,8 +434,8 @@ namespace Trainoro
             _toast.text = message;
             _toast.enabled = true;
             // UI-003: the frame fits the message (1–2 lines, at most 1150 wide: clear of the hall panel on a phone).
-            float w = Mathf.Clamp(_toast.GetPreferredValues(message).x + 48f, 280f, 1150f);
-            float h = _toast.GetPreferredValues(message, w - 48f, 0f).y + 22f;
+            float w = Mathf.Clamp(_toast.GetPreferredValues(Loc.T(message)).x + 48f, 280f, 1150f);
+            float h = _toast.GetPreferredValues(Loc.T(message), w - 48f, 0f).y + 22f;
             _toastBg.rectTransform.sizeDelta = new Vector2(w, Mathf.Max(60f, h));
             _toastBg.enabled = true;
             _toastUntil = Mathf.Max(Time.unscaledTime + 3.5f, bank ? _bankToastUntil : 0f);
@@ -1063,9 +1063,10 @@ namespace Trainoro
             VerticalPanel(img, 24, 10);
 
             var header = Row("Header", img.transform, 10);
-            var title = Txt("Title", header.transform, 28, TextAnchor.MiddleLeft, FontStyle.Bold, Color.white);
+            var title = SingleLine(Txt("Title", header.transform, 28, TextAnchor.MiddleLeft, FontStyle.Bold, Color.white));
             title.text = "SETTINGS";
             title.gameObject.AddComponent<LayoutElement>().flexibleWidth = 1;
+            Size(LanguageButton(header.transform, 18).gameObject, 110, 48);
             Size(Btn("Privacy", header.transform, "Privacy", 18, ButtonDark, LicencesUI.ShowPrivacy, out _).gameObject, 120, 48);
             Size(Btn("Licences", header.transform, "Licences", 18, ButtonDark, LicencesUI.Show, out _).gameObject, 140, 48);
             var close = Btn("Close", header.transform, "X", 22, ButtonDark, () => _settings.SetActive(false), out _, Sfx.UiBack);

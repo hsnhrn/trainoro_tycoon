@@ -739,6 +739,7 @@ namespace Trainoro
             go.transform.SetParent(_board.transform, false);
             go.transform.localPosition = at;
             var t = go.AddComponent<TextMeshPro>();
+            t.textPreprocessor = Loc.Shared; // LANG-001
             t.rectTransform.sizeDelta = size;
             t.alignment = TextAlignmentOptions.Center;
             t.enableAutoSizing = true;

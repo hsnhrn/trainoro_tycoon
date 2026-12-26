@@ -129,6 +129,7 @@ namespace Trainoro
             go.transform.localPosition = new Vector3(0f, 1.15f, 0.047f);
             go.transform.localRotation = Quaternion.Euler(0f, 180f, 0f);
             _text = go.AddComponent<TextMeshPro>();
+            _text.textPreprocessor = Loc.Shared; // LANG-001
             _text.rectTransform.sizeDelta = new Vector2(0.84f, 0.44f);
             _text.enableAutoSizing = true; _text.fontSizeMin = 0.3f; _text.fontSizeMax = 1.6f;
             _text.alignment = TextAlignmentOptions.Center;

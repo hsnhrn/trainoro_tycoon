@@ -64,3 +64,4 @@ _Last updated: 2026-11-27_
 | AUD-001 sound set (S-001) | — (original synthesis by Codex) | Own | CC0 1.0 | No | 2026-12-02 | Art/Audio |
 | AUD-003 repair sounds (S-003) | — (original synthesis by Codex) | Own | CC0 1.0 | No | 2026-12-10 | Art/Audio |
 | Liberation Sans (F-001) | TMP Essential Resources | Liberation fonts project (Red Hat) | SIL OFL 1.1 | Yes: licence text (SETTINGS → Licences) | 2026-12-02 | backup font |
+| Hall posters and floor texture (DECOR-001) | — (own script, `ArtSource/ClubItems/posters/make_posters.py`) | Own | Own work | No | 2026-12-26 | Resources/Decor |

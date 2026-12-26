@@ -49,7 +49,9 @@ namespace Trainoro
             viewport.gameObject.AddComponent<LayoutElement>().flexibleHeight = 1;
             var text = Txt("Text", viewport, 18, TextAnchor.UpperLeft, FontStyle.Normal, Color.white);
             text.richText = false;
-            var file = Resources.Load<TextAsset>("Licences/" + textFile);
+            text.textPreprocessor = null;
+            var file = Loc.German ? Resources.Load<TextAsset>("Licences/" + textFile + "_de") : null; // LANG-001: the privacy page; the licences stay as they were given
+            if (file == null) file = Resources.Load<TextAsset>("Licences/" + textFile);
             text.text = file != null ? file.text : "";
             var rt = text.rectTransform;
             rt.anchorMin = new Vector2(0, 1); rt.anchorMax = new Vector2(1, 1); rt.pivot = new Vector2(0.5f, 1);

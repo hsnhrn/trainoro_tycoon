@@ -951,6 +951,15 @@ _2026-11-30_ · **Context:** the capsule people (DR-014) are replaced by the MPF
 - **Books per club:** every money movement is booked on a hall. What belongs to no single hall (squad, sponsor contracts, prizes, transfers, goal rewards) is booked on the main club, so the clubs always add up to the total. A bought team's prizes and fees are booked on its club. Selling a club closes its books.
 - Older saves: the main club keeps its charts; the books of each club start with the next day.
 
+## DR-104
+**2026-12-26 · The game in German (user approved the idea; the details are Claude's; LANG-001)**
+- The texts stay English in the code. `Loc` (a TextMeshPro text preprocessor, set in `UIKit.Txt` and on the texts in the hall) turns the finished text into German just before it is drawn. Table: `Assets/Trainoro/Resources/Text/de.txt`, one line per text, `english TAB german`, about 2,800 lines.
+- Order of the lookup: whole text → pattern with `{0}` holes (most letters first) → the parts of a joined text (lines, dots, tags, sentences). What the table does not know stays English, so a new text never breaks anything. `{1?e:}` writes an ending when the English text has its plural "s" there.
+- First start: the language of the phone. Button "Deutsch" / "English" on the start screen and in SETTINGS; works at once, without a restart.
+- German uses "du", short words where the space is small (SETTINGS = OPTIONEN, EDIT HALL = EINRICHTEN). Names of clubs, towns, people and sponsors, and the money format ($1,250), stay as they are. The licences stay in English; the privacy page has a German text of its own.
+- Why not Unity Localization: about 2,500 texts are joined in code; keys for all of them would have meant rewriting every window.
+- **When a text is added or changed in the code, add or change its line in `de.txt`.** `LocTests` checks holes, tags, line breaks and that each pattern is found; it cannot know that a new text is missing.
+
 ## DR-103
 **2026-12-26 · Youth group: children grow up in the club (user approved the idea; the details are Claude's; YOUTH-001)**
 - CLUB → Squad: start it once for $1,500, then $4 a day per child, six places. Children of 9 to 11 come by themselves, learn every day and get a year older every 60 days (much faster than adults, so the player sees them grow up).

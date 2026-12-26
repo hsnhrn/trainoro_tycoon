@@ -176,7 +176,7 @@ namespace Trainoro
                 int f = i;
                 var b = Btn("Filter_" + Filters[i], bar.transform, Filters[i], 18, ButtonDark, () => { _filter = f; _dirty = true; }, out var lbl);
                 Skin(b.GetComponent<Image>(), "pill");
-                Size(b.gameObject, Mathf.Clamp(lbl.GetPreferredValues(Filters[i]).x + 34f, 80f, 170f), 48);
+                Size(b.gameObject, Mathf.Clamp(lbl.GetPreferredValues(Loc.T(Filters[i])).x + 34f, 80f, 170f), 48);
                 _filterImages[i] = b.GetComponent<Image>();
             }
             NewRect("Spacer", bar.transform).gameObject.AddComponent<LayoutElement>().flexibleWidth = 1;
@@ -306,7 +306,7 @@ namespace Trainoro
                 var col = ColourOf(p.club);
                 p.dot.color = on || chosen ? col : new Color(col.r * 0.5f, col.g * 0.5f, col.b * 0.5f, 0.55f);
                 string name = NameOf(p.club);
-                if (p.label.text != name) { p.label.text = name; p.tag.sizeDelta = new Vector2(p.label.GetPreferredValues(name).x + 22f, 26f); }
+                if (p.label.text != name) { p.label.text = name; p.tag.sizeDelta = new Vector2(p.label.GetPreferredValues(Loc.T(name)).x + 22f, 26f); }
                 p.tagBg.color = new Color(0.05f, 0.07f, 0.1f, on || chosen ? 0.82f : 0.4f);
                 p.label.color = on || chosen ? (p.club.Ours ? Accent : Color.white) : new Color(1, 1, 1, 0.45f);
                 p.rt.localScale = Vector3.one * (chosen ? 1.25f : 1f);

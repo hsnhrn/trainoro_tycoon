@@ -1779,6 +1779,7 @@ namespace Trainoro
             go.transform.localPosition = at + faceDir * 0.003f;
             go.transform.localRotation = Quaternion.LookRotation(-faceDir, Vector3.up); // TMP reads from −forward
             var text = go.AddComponent<TextMeshPro>();
+            text.textPreprocessor = Loc.Shared; // LANG-001
             text.font = kit.plateFont;
             text.text = rooms.Title(room);
             text.rectTransform.sizeDelta = new Vector2(w - 0.06f, hgt - 0.04f);

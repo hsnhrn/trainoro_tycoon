@@ -199,7 +199,14 @@ namespace Trainoro
             t.textWrappingMode = TextWrappingModes.Normal;
             t.overflowMode = TextOverflowModes.Overflow;
             t.raycastTarget = false;
+            t.textPreprocessor = Loc.Shared; // LANG-001: German, when chosen
             return t;
+        }
+
+        /// <summary>LANG-001: switches between English and German at once; shows the language it switches to.</summary>
+        public static Button LanguageButton(Transform parent, int size)
+        {
+            return Btn("Language", parent, "Deutsch", size, ButtonDark, () => Loc.Choose(!Loc.German), out _); // the table says "English"
         }
 
         /// <summary>
@@ -309,6 +316,7 @@ namespace Trainoro
             placeholder.text = placeholderText;
             var text = Stretch(Txt("Text", area, fontSize, TextAnchor.MiddleLeft, FontStyle.Normal, Color.white));
             text.richText = false;
+            text.textPreprocessor = null; // LANG-001: what the player types stays as typed
             var input = field.gameObject.AddComponent<TMP_InputField>();
             input.targetGraphic = field;
             input.textViewport = area;

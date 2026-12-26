@@ -8,7 +8,7 @@ The game saves these things on your device so that you can continue later:
 • your club: its name, money, halls, rooms, staff, players and results
 • names you type, for example for your club or a room
 • the look you choose for your manager
-• your settings, such as sound, music, graphics, frame rate and vibration
+• your settings, such as language, sound, music, graphics, frame rate and vibration
 
 We do not receive this data. Please do not use private information as a club or room name.
 

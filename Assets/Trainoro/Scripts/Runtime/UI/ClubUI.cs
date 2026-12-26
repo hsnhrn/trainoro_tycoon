@@ -54,6 +54,8 @@ namespace Trainoro
         RectTransform _content, _goalFill;
         TMP_Text _goalTitle, _goalHint, _goalStatus, _subtitle;
         Image[] _tabImages;
+        TMP_Text[] _tabLabels;
+        bool? _tabsGerman; // LANG-001: the tabs are measured again when the language changes
         Tab _tab;
         bool _dirty = true, _goalDirty = true, _goalShown = true;
 
@@ -779,13 +781,14 @@ namespace Trainoro
             Size(title.gameObject, 110, 44);
             title.GetComponent<LayoutElement>().minWidth = 110; // was squeezed to "CLU/B" by the subtitle
             _tabImages = new Image[TabNames.Length];
+            _tabLabels = new TMP_Text[TabNames.Length];
             for (int i = 0; i < TabNames.Length; i++)
             {
                 var t = (Tab)i;
                 var b = Btn($"Tab_{TabNames[i]}", header.transform, TabNames[i], 18, ButtonDark, () => { _tab = t; _clubPage = -1; _division = -1; _programFor = NoPicker; _dirty = true; }, out var tabLabel);
                 Skin(b.GetComponent<Image>(), "pill"); // UI-003: rounded tabs
                 // 8 tabs (SYS-004 / DR-035 / LOC-001): each as wide as its label (UI-003: "Reputation" was shrunk in a 100-px tab).
-                Size(b.gameObject, Mathf.Clamp(tabLabel.GetPreferredValues(TabNames[i]).x + 20f, 66f, 130f), 48);
+                _tabLabels[i] = tabLabel;
                 _tabImages[i] = b.GetComponent<Image>();
             }
             NewRect("Spacer", header.transform).gameObject.AddComponent<LayoutElement>().flexibleWidth = 1;
@@ -834,6 +837,12 @@ namespace Trainoro
 
         void Rebuild()
         {
+            if (_tabsGerman != Loc.German)
+            {
+                _tabsGerman = Loc.German;
+                for (int i = 0; i < _tabImages.Length; i++)
+                    Size(_tabImages[i].gameObject, Mathf.Clamp(_tabLabels[i].GetPreferredValues(Loc.T(TabNames[i])).x + 20f, 66f, 130f), 48);
+            }
             for (int i = 0; i < _tabImages.Length; i++) _tabImages[i].color = (int)_tab == i ? Accent : ButtonDark;
             if (_scroll != null && _scrolledTab != _tab) { _scrolledTab = _tab; _content.anchoredPosition = Vector2.zero; } // another tab: from the top
             for (int i = _content.childCount - 1; i >= 0; i--)
