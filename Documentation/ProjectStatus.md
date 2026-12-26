@@ -9,7 +9,7 @@ _Last updated: 2026-12-26 (CAM-005 the manager walks freely round the tables; MA
 - **By hand on the phone** (user side): pinch zoom with two fingers on the map (Android does not let it be simulated); say if any text is still too small.
 
 ## Done
-- 2026-12-26 **ART-030 app icon draft** (user): bat and ball, in blue and in orange, with previews at phone sizes (`ArtSource/AppIcon/review/sheet.png`). Not in the game yet; the user picks one.
+- 2026-12-26 **ART-030 app icon draft** (user): bat and ball; after the user's remark also with a tycoon touch: rising coin stacks, or a crown (`ArtSource/AppIcon/review/compare_coins_crown.png`; every version also on orange). Not in the game yet; the user picks one.
 - 2026-12-26 **UI-015 guided tutorial, alpha check, release preparation** (user; DR-093):
   - **Tutorial:** nine short steps on the real buttons, then one-time hints. Played through twice on the phone as a new player.
   - **Alpha check:** ten bugs fixed (KI-160 to 166, 169, 170 and separators in colour costing too little). The important ones: loading could send members away (KI-162), a damaged save could stop the game (KI-163, KI-166).

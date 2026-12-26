@@ -9,7 +9,7 @@ Google Play will not accept the game, or the papers would be wrong, until these 
 
 1. **No signing key.** PS: `androidUseCustomKeystore: 0`, no key name. Unity then signs with a debug key, and stores refuse that [U1]. OWNER makes and keeps the key.
 2. ~~No AAB build.~~ Done: menu Trainoro → Build Store AAB (`PhoneBuild.StoreAab`), 86 MB. It still needs the signing key from point 1.
-3. **App icon not chosen.** Two drafts (blue, orange) in `ArtSource/AppIcon/`, see `review/sheet.png`. OWNER picks one; the Android icon slots in PS are still empty.
+3. **App icon not chosen.** Three drafts (coins, crown, plain), each on blue or orange, in `ArtSource/AppIcon/`, see `review/`. OWNER picks one; the Android icon slots in PS are still empty.
 4. **No privacy policy online or in the game.** Google needs a public web link and also a link or text inside the game, even when no data is collected [G7, G8]. Draft: `PrivacyPolicy_Draft.md`.
 5. **Prove that nothing is sent.** Unity's data settings are off now; the network traffic of the release build was not watched yet.
 6. ~~No licence screen.~~ Done: SETTINGS → Licences.
@@ -76,7 +76,7 @@ Google Play will not accept the game, or the papers would be wrong, until these 
 | Item | Status | What Google asks for |
 |---|---|---|
 | Texts | OWNER | Title 30, short text 80, full text 4,000 characters [G6]. Draft: `StoreListing_Draft.md` |
-| Icon | OWNER | Drafts `ArtSource/AppIcon/export/icon_store_blue_512.png` and `_orange_512.png`, both under 1024 KB [G16]. Pick one |
+| Icon | OWNER | Drafts `ArtSource/AppIcon/export/icon_store_*_512.png`, all under 1024 KB [G16]. Pick one |
 | Feature graphic | OPEN | 1024 × 500, JPEG or PNG without transparency [G16] |
 | Phone screenshots | OPEN | 2 to 8. Best: at least three at 1920 × 1080, 16:9 [G16]. The test phone's screen is wider than 16:9, so crop them |
 | Foldable screenshots | OPEN | At least 3, required from April 2027 [G2] |

@@ -1,7 +1,7 @@
-"""Icon layers from the Blender render: python3 compose_icon.py FG.png. Writes export/ (Android layers, store 512) and review/sheet.png."""
+"""Icon layers from the Blender render: python3 compose_icon.py FG.png plain|coins|crown. Writes export/ (Android layers, store 512) and review/sheet.png."""
 import sys, os, math, numpy as np
 from PIL import Image, ImageDraw, ImageFilter
-root = os.path.dirname(os.path.dirname(os.path.abspath(__file__))); N = 1024
+root = os.path.dirname(os.path.dirname(os.path.abspath(__file__))); N = 1024; kind = sys.argv[2]
 src = Image.open(sys.argv[1]).convert('RGBA'); a = np.array(src.getchannel('A')) > 20
 ys, xs = np.nonzero(a); P = np.stack([xs, ys], 1).astype(float); P = P[::7]
 c = P.mean(0)                                   # smallest circle round the picture (simple descent)
@@ -27,12 +27,12 @@ def cut(im, shape, px):                          # what a launcher shows: the mi
     d.ellipse((0, 0, px * 4 - 1, px * 4 - 1), fill=255) if shape == 'circle' else d.rounded_rectangle((0, 0, px * 4 - 1, px * 4 - 1), px, fill=255)
     im.putalpha(m); return im.resize((px, px), Image.LANCZOS)
 fgA, fgS = place(N * 33 / 108), place(N * .46)   # Android: inside the safe 66 dp circle; store picture: larger
-fgLayer = shadow(fgA); fgLayer.alpha_composite(fgA); fgLayer.resize((432, 432), Image.LANCZOS).save(f'{root}/export/icon_foreground_432.png')
+fgLayer = shadow(fgA); fgLayer.alpha_composite(fgA); fgLayer.resize((432, 432), Image.LANCZOS).save(f'{root}/export/icon_foreground_{kind}_432.png')
 sheet = Image.new('RGB', (1500, 1040), (236, 238, 242))
 for i, k in enumerate(('blue', 'orange')):
     bg = ground(k); y = 20 + i * 510
     bg.convert('RGB').resize((432, 432), Image.LANCZOS).save(f'{root}/export/icon_background_{k}_432.png')
-    st = full(fgS, bg).convert('RGB').resize((512, 512), Image.LANCZOS); st.save(f'{root}/export/icon_store_{k}_512.png'); sheet.paste(st.resize((490, 490)), (20, y))
+    st = full(fgS, bg).convert('RGB').resize((512, 512), Image.LANCZOS); st.save(f'{root}/export/icon_store_{kind}_{k}_512.png'); sheet.paste(st.resize((490, 490)), (20, y))
     A = full(fgA, bg); x = 540
     for shape in ('circle', 'square'):
         for px in (260, 96, 48):
@@ -40,4 +40,4 @@ for i, k in enumerate(('blue', 'orange')):
     ImageDraw.Draw(sheet).rectangle((540, y + 290, 1470, y + 470), fill=(24, 27, 34)); x = 570
     for px in (144, 96, 72, 48):
         q = cut(A, 'square', px); sheet.paste(q, (x, y + 380 - px // 2), q); x += px + 40
-sheet.save(f'{root}/review/sheet.png'); print('circle', c, r)
+sheet.save(f'{root}/review/sheet_{kind}.png'); print('circle', c, r)

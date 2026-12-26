@@ -1,7 +1,7 @@
-"""App icon foreground (bat + ball, transparent). blender -b -P build_icon.py -- OUT.png [size] ; also saves AppIcon.blend."""
-import bpy, math, sys, os
+"""App icon foreground (bat + ball, transparent). blender -b -P build_icon.py -- OUT.png size plain|coins|crown ; also saves AppIcon.blend."""
+import bpy, bmesh, math, sys, os
 from mathutils import Matrix
-out = sys.argv[sys.argv.index('--') + 1]; size = int(sys.argv[sys.argv.index('--') + 2])
+out = sys.argv[sys.argv.index('--') + 1]; size, kind = int(sys.argv[sys.argv.index('--') + 2]), sys.argv[sys.argv.index('--') + 3]
 bpy.ops.wm.read_factory_settings(use_empty=True)
 S = bpy.context.scene
 
@@ -60,8 +60,51 @@ for y, w in ((-8.9, 1.90), (-13.9, 2.12)):  # two orange bands
 
 bat.rotation_euler = (math.radians(-14), math.radians(20), math.radians(-40))
 bat.location = (0.9, 2.0, 0)
-bpy.ops.mesh.primitive_uv_sphere_add(segments=96, ring_count=48, radius=3.2, location=(5.6, -7.4, 2.6))
+bpy.ops.mesh.primitive_uv_sphere_add(segments=96, ring_count=48, radius=2.6 if kind == 'coins' else 3.2, location={'plain': (5.6, -7.4, 2.6), 'crown': (5.6, -7.4, 2.6), 'coins': (8.6, -2.6, 9.5)}[kind])
 ball = bpy.context.object; ball.name = 'Ball'; ball.data.materials.append(BALL); bpy.ops.object.shade_smooth()
+
+def gold(name, rgb, rough):
+    m = mat(name, rgb, rough); b = next(x for x in m.node_tree.nodes if x.type == 'BSDF_PRINCIPLED'); b.inputs['Metallic'].default_value = 0.45; return m
+GOLD, GOLD2 = gold('Gold', (1.0, 0.58, 0.05), 0.3), gold('GoldDark', (0.90, 0.36, 0.015), 0.4)
+
+def coin(root, h, rot):  # axis = local z; raised rim and an inner disc
+    R, T = 2.35, 1.0; prof = [(0, .30), (1.55, .30), (1.65, .42), (1.80, .42), (1.90, .30), (R - .32, .30), (R - .26, T / 2), (R - .08, T / 2), (R, T / 2 - .1)]
+    prof = prof + [(x, -z) for x, z in reversed(prof)]; n = 96; me = bpy.data.meshes.new('Coin'); V = []; F = []
+    for i in range(n):
+        a = 2 * math.pi * i / n; V += [(x * math.cos(a), x * math.sin(a), z) for x, z in prof]
+    k = len(prof)
+    for i in range(n):
+        for j in range(k - 1): F.append((i * k + j, ((i + 1) % n) * k + j, ((i + 1) % n) * k + j + 1, i * k + j + 1))
+    me.from_pydata(V, [], F); me.validate(); me.materials.append(GOLD); me.materials.append(GOLD2)
+    for p in me.polygons:
+        p.use_smooth = False; j = min(v % k for v in p.vertices)
+        if j in (0, 4, k - 6, k - 2): p.material_index = 1
+    bm = bmesh.new(); bm.from_mesh(me); bmesh.ops.remove_doubles(bm, verts=bm.verts, dist=1e-4); bmesh.ops.recalc_face_normals(bm, faces=bm.faces); bm.to_mesh(me); bm.free()
+    o = bpy.data.objects.new('Coin', me); S.collection.objects.link(o); o.parent = root; o.location = (0.12 * math.sin(h * 2.3 + rot), 0.12 * math.cos(h * 1.7 + rot), h * T * 1.02)
+
+if kind == 'coins':
+    for n, x in ((1, -0.7), (3, 3.9), (5, 8.5)):  # rising to the right
+        root = bpy.data.objects.new('Stack', None); S.collection.objects.link(root); root.location = (x, -10.2, 6.5)
+        root.rotation_euler = (math.radians(-90 + 32), 0, 0)
+        for i in range(n): coin(root, i, x)
+if kind == 'crown':
+    n, R, me = 120, 4.3, bpy.data.meshes.new('Crown'); V = []; F = []
+    for i in range(n):
+        a = 2 * math.pi * i / n; saw = abs(((i / n * 6) % 1) * 2 - 1); top = 1.9 + 3.3 * saw; f = 1 + .06 * top
+        V += [(R * math.cos(a), R * math.sin(a), 0), (R * f * math.cos(a), R * f * math.sin(a), top)]
+    F = [(2 * i, 2 * ((i + 1) % n), 2 * ((i + 1) % n) + 1, 2 * i + 1) for i in range(n)]
+    me.from_pydata(V, [], F); me.materials.append(GOLD)
+    for p in me.polygons: p.use_smooth = True
+    root = bpy.data.objects.new('CrownRoot', None); S.collection.objects.link(root)
+    o = bpy.data.objects.new('Crown', me); S.collection.objects.link(o); o.parent = root
+    s = o.modifiers.new('S', 'SOLIDIFY'); s.thickness = .5; b = o.modifiers.new('B', 'BEVEL'); b.width = .12; b.segments = 3
+    bpy.ops.mesh.primitive_torus_add(major_radius=R + .05, minor_radius=.55, major_segments=96, minor_segments=20); o = bpy.context.object; o.parent = root; o.data.materials.append(GOLD2); bpy.ops.object.shade_smooth()
+    for i in range(6):
+        a = 2 * math.pi * i / 6; f = 1 + .06 * 5.2
+        bpy.ops.mesh.primitive_uv_sphere_add(segments=32, ring_count=16, radius=.72, location=(R * f * math.cos(a), R * f * math.sin(a), 5.5)); o = bpy.context.object; o.parent = root; o.data.materials.append(GOLD); bpy.ops.object.shade_smooth()
+        bpy.ops.mesh.primitive_uv_sphere_add(segments=32, ring_count=16, radius=.62, location=((R + .35) * math.cos(a), (R + .35) * math.sin(a), 1.35)); o = bpy.context.object; o.parent = root; o.data.materials.append(RED if i % 2 else NAVY); bpy.ops.object.shade_smooth()
+    root.rotation_euler = (Matrix.Rotation(math.radians(-36), 4, 'Z') @ Matrix.Rotation(math.radians(-90 + 22), 4, 'X') @ Matrix.Rotation(math.radians(15), 4, 'Z')).to_euler()
+    root.location = (3.9, 5.6, 3.5)
 
 cam = bpy.data.objects.new('Cam', bpy.data.cameras.new('Cam')); S.collection.objects.link(cam); S.camera = cam
 cam.location = (0, 0, 90); cam.data.lens = 85; cam.data.sensor_width = 36
@@ -82,5 +125,5 @@ except Exception as e: print('CPU', e)
 S.view_settings.view_transform = 'Standard'
 S.render.film_transparent = True; S.render.resolution_x = S.render.resolution_y = size
 S.render.image_settings.file_format = 'PNG'; S.render.image_settings.color_mode = 'RGBA'; S.render.filepath = out
-bpy.ops.wm.save_as_mainfile(filepath=os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), 'AppIcon.blend'))
+bpy.ops.wm.save_as_mainfile(filepath=os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), f'AppIcon_{kind}.blend'))
 bpy.ops.render.render(write_still=True)
