@@ -170,7 +170,7 @@ namespace Trainoro.Tests
             Assert.AreEqual(10, sim.Day);
             Assert.AreEqual(5, sim.Ledger.Money);
             Assert.AreEqual(_def.MaxLevel, hall.Level);
-            Assert.AreEqual(hall.Capacity, hall.Members);
+            Assert.AreEqual(hall.MaxAdmission, hall.Members); // KI-162: more than optimal is allowed, more than the maximum isn't
             Assert.AreEqual(0, hall.UpgradeDaysLeft); // max level cannot be under construction
         }
     }

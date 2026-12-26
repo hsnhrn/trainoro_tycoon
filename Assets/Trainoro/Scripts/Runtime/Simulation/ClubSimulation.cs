@@ -482,7 +482,7 @@ namespace Trainoro.Simulation
             hall.RentPerDay = 0;
             hall.NoticeEndDay = -1;
             hall.Value = Math.Max(0, c.Price - hall.ResaleValue); // building value: selling always brings less than the price
-            hall.BoughtLevel = hall.Level;
+            hall.BoughtLevel = hall.Level + (hall.IsUpgrading ? 1 : 0); // KI-164: an upgrade under construction is in the price: not paid by the player again
             return hall;
         }
 
@@ -659,7 +659,7 @@ namespace Trainoro.Simulation
                 var h = _facilities[i];
                 if (h.Tenure != HallTenure.Rented || h.NoticeEndDay < 0 || Day < h.NoticeEndDay) continue;
                 int refund = 0;
-                foreach (var item in h.Layout.Items) refund += item.Definition.SellValueFor(item.ColorIndex);
+                foreach (var item in h.Layout.Items) refund += item.Definition.SellValueFor(item.ColorIndex) + item.AddonSellValue;
                 if (refund > 0) Ledger.Add(refund, $"Sold the equipment of {h.DisplayName}", FinanceCategory.Sales);
                 string name = h.DisplayName;
                 HandOver(h, 0);
@@ -857,7 +857,7 @@ namespace Trainoro.Simulation
                 {
                     var c = m == null ? null : MapClubById(m.id);
                     if (c == null) continue;
-                    c.HallId = !string.IsNullOrEmpty(m.hallId) && _byId.ContainsKey(m.hallId) ? m.hallId : null;
+                    c.HallId = !string.IsNullOrEmpty(m.hallId) && _byId.ContainsKey(m.hallId) && !_mapClubs.Exists(x => x.HallId == m.hallId) ? m.hallId : null; // one club per hall
                     c.AskPrice = Math.Max(0, m.askPrice);
                     c.SetName(m.name);
                     if (m.hasSold && m.sold != null) c.Sold = m.sold;

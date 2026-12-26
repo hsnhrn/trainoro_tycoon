@@ -45,7 +45,8 @@ namespace Trainoro.Simulation
 
         void Apply(int delta, string reason, FinanceCategory category, string hallId)
         {
-            Money += delta;
+            // KI-165: a balance at the end of int stays there instead of turning negative.
+            Money = (int)Math.Max(int.MinValue, Math.Min(int.MaxValue, (long)Money + delta));
             Finance.Record(delta, category, hallId);
             Recorded?.Invoke(delta, category);
             MoneyChanged?.Invoke(Money, delta, reason);

@@ -223,7 +223,7 @@ namespace Trainoro.Simulation
             get
             {
                 int v = 0;
-                foreach (var i in Furniture.Items) v += i.Definition.SellValueFor(i.ColorIndex);
+                foreach (var i in Furniture.Items) v += i.Definition.SellValueFor(i.ColorIndex) + i.AddonSellValue;
                 return v;
             }
         }
@@ -758,13 +758,15 @@ namespace Trainoro.Simulation
                     {
                         int dx = (old.Rect.x - to.Rect.x) * 2, dy = (old.Rect.y - to.Rect.y) * 2;
                         if (!to.Furniture.TryRestore(it.Id, it.Definition, it.X + dx, it.Y + dy, it.Rotation, it.ColorIndex, out _)) lost?.Add(it);
+                        else to.Furniture.Find(it.Id).CopyStateFrom(it); // KI-161
                     }
                     else moved.Add((old, it, to));
                 }
             foreach (var (from, it, to) in moved)
             {
                 int dx = (from.Rect.x - to.Rect.x) * 2, dy = (from.Rect.y - to.Rect.y) * 2;
-                if (!to.Furniture.TryPlace(it.Definition, it.X + dx, it.Y + dy, it.Rotation, out _, out _, it.ColorIndex)) lost?.Add(it);
+                if (!to.Furniture.TryPlace(it.Definition, it.X + dx, it.Y + dy, it.Rotation, out var placed, out _, it.ColorIndex)) lost?.Add(it);
+                else placed.CopyStateFrom(it); // KI-161
             }
             foreach (var old in _rooms)
                 foreach (var n in rooms) if (n.Id == old.Id) n.Furniture.EnsureNextId(old.Furniture.NextId);
@@ -857,7 +859,7 @@ namespace Trainoro.Simulation
             plan.FloorRefund = (int)Math.Floor(plan.CellsLost * Math.Max(0, Settings.floorPricePerM2) * Settings.refund);
             foreach (var r in rooms) if (Find(r.Id) == null) plan.RoomsAdded++;
             foreach (var r in _rooms) if (!rooms.Exists(n => n.Id == r.Id)) plan.RoomsGone++;
-            foreach (var it in plan.LostItems) plan.ItemRefund += it.Definition.SellValueFor(it.ColorIndex);
+            foreach (var it in plan.LostItems) plan.ItemRefund += it.Definition.SellValueFor(it.ColorIndex) + it.AddonSellValue; // KI-161
 
             // Doors and windows: those on removed walls, or no longer between the right spaces.
             var keepRooms = _rooms;

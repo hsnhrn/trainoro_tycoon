@@ -1140,7 +1140,7 @@ namespace Trainoro.Simulation
             _nextId = Math.Max(d.nextId, maxId + 1);
             if (Staff.Candidates.Count == 0 && (d.staffCandidates == null || d.staffCandidates.Count == 0))
                 Staff.Refresh(StaffRules, new SimRandom(d.rngState ^ 0x5A17u), MaxCandidateStars, () => _nextId++); // a save from before SYS-002: a market now, the club's own random sequence untouched
-            NextRefreshDay = d.nextRefreshDay;
+            NextRefreshDay = Math.Min(d.nextRefreshDay, day + Math.Max(1, Settings.candidateRefreshDays)); // KI-163: never later than a normal refresh
             int renew = day + Math.Max(1, Settings.contractDays); // pre-v6 saves: first renegotiation one contract from now
             foreach (var c in _coaches) if (c.ContractEndDay <= 0) c.ContractEndDay = renew;
             foreach (var p in _players) if (p.ContractEndDay <= 0) p.ContractEndDay = renew;

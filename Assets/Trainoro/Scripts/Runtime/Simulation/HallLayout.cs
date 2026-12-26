@@ -58,6 +58,13 @@ namespace Trainoro.Simulation
         public int AddonSellValue { get { int v = 0; foreach (var a in _addons) v += a.SellValue; return v; } }
 
         internal void AddAddon(EquipmentDefinition a) => _addons.Add(a);
+        /// <summary>KI-161: the same item in a room whose walls changed: its wear, age, net and add-ons go with it.</summary>
+        internal void CopyStateFrom(PlacedItem o)
+        {
+            Condition = o.Condition; Age = o.Age; Net = o.Net;
+            _addons.Clear(); _addons.AddRange(o._addons);
+        }
+
         internal bool RemoveAddon(AddonSlot slot, out EquipmentDefinition removed)
         {
             removed = AddonIn(slot);
