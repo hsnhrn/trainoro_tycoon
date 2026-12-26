@@ -10,11 +10,11 @@ Google Play will not accept the game, or the papers would be wrong, until these 
 1. **No signing key.** PS: `androidUseCustomKeystore: 0`, no key name. Unity then signs with a debug key, and stores refuse that [U1]. OWNER makes and keeps the key.
 2. ~~No AAB build.~~ Done: menu Trainoro → Build Store AAB (`PhoneBuild.StoreAab`), 86 MB. It still needs the signing key from point 1.
 3. ~~App icon not chosen.~~ Done 2026-12-26: the player with the bat, all Android icon slots filled (DR-094).
-4. **No privacy policy online or in the game.** Google needs a public web link and also a link or text inside the game, even when no data is collected [G7, G8]. Draft: `PrivacyPolicy_Draft.md`.
-5. **Prove that nothing is sent.** Unity's data settings are off now; the network traffic of the release build was not watched yet.
+4. **No privacy policy online.** Google needs a public web link [G7, G8]. The text in the game is done (SETTINGS → Privacy). Draft for the web page: `PrivacyPolicy_Draft.md`; OWNER: contact address and where to put it.
+5. ~~Prove that nothing is sent.~~ Done: the release build has no network access at all (DR-095).
 6. ~~No licence screen.~~ Done: SETTINGS → Licences.
 7. **Closed test.** A personal developer account made after 13 November 2023 needs 12 testers for 14 days in a row before release [G4]. OWNER: which type of account, and how old?
-8. **Store pictures are missing:** 1024 × 500 feature graphic, screenshots.
+8. ~~Store pictures are missing.~~ Done: icon, feature graphic and six screenshots.
 
 ## Android build
 | Item | Status | Evidence / what to do |
@@ -32,9 +32,9 @@ Google Play will not accept the game, or the papers would be wrong, until these 
 | 16 KB memory pages | DONE | All 6 native libraries in the AAB are aligned to 16 KB (`readelf`, 2026-12-26) [G3] |
 | Code stripping | OPEN | Not chosen in PS (`managedStrippingLevel: {}`). Try Medium, then test saving and the coaching texts |
 | Download size | DONE | AAB 86 MB (2026-12-26), below Google's 200 MB warning [G12] |
-| Release build without development tools | OPEN | `PhoneBuild.PlainApk` exists. `DevStats` and `DevCensus` start only in dev builds (`DevStats.cs`). MCP for Unity is in `Packages/manifest.json`: check that none of it ends up in the release |
+| Release build without development tools | DONE | `PhoneBuild.PlainApk`: no "Development Build" mark, not debuggable, no MCP code in it (searched 2026-12-26) |
 | Splash screen | OWNER | The Unity splash is on. Keep it, or replace it if your Unity licence allows |
-| Permissions | OPEN | The release manifest asks for INTERNET only (from Unity's web modules, not our code). An offline game does not need it: try removing the `com.unity.modules.unitywebrequest*` and `unityanalytics` modules, then test again |
+| Permissions | DONE | Release builds ask for no internet: `OfflineManifest` removes INTERNET (DR-095). Checked in the APK and on the phone |
 | Memory limits from 15 Feb 2027 | OPEN | Limit for games on a 6 GB phone: 2.75 GB in the foreground [G10]. We measured about 0.7 GB in total (PSS), so this looks safe. Google measures it differently |
 
 ## Privacy and store forms
@@ -43,7 +43,7 @@ Google Play will not accept the game, or the papers would be wrong, until these 
 | Engine diagnostics | DONE | Off (`m_EngineDiagnosticsEnabled: 0`) |
 | Hardware statistics | DONE | Off (`submitAnalytics: 0`). OWNER: check that your Unity plan allows this |
 | Analytics, ads, purchases, crash reports | DONE | All off in `UnityConnectSettings.asset`; no such SDK in `Packages/manifest.json` |
-| Proof that nothing is sent | OPEN | Start the release build with internet on and watch its network traffic |
+| Proof that nothing is sent | DONE | The release app has no network access: Android gives it no `inet` group (3003), so connections are blocked by the system (2026-12-26) |
 | Android backup | OWNER | Android normally copies app data to the player's own Google account [G13]. That can include the save. Keep it (recommended, it protects saves) or switch it off |
 | Data safety form | OWNER | Needed even when nothing is collected, and also for the closed test [G7]. Fill in after the traffic test |
 | Content rating | OWNER | Fill in Google's questionnaire [G9] |
@@ -68,7 +68,7 @@ Google Play will not accept the game, or the papers would be wrong, until these 
 | Long simulation | DONE | Balance reports simulate many game years (`Testing.md`) |
 | Speed and heat | DONE on one phone | 59.9 fps median and no heat warning in 19 min at Crown Bay, SM-A376B, dev build (`MobilePerformance.md`) |
 | A second, weaker phone | OPEN | Only one phone tested. OWNER: can you borrow another? |
-| Release build on the phone | OPEN | Long tests used dev builds |
+| Release build on the phone | DONE on one phone | SM-A376B, 2026-12-26: Crown Bay 59.8 fps, 652 MB PSS, no errors; save, leave, return and restart work. Short test (minutes); the AAB itself was not installed |
 | Safe area, other screen shapes | OPEN | Safe area is in the code (`SafeAreaFitter.cs`). Tablets and foldables not tested. Games must handle foldables from Aug 2027 [G2] |
 | Phone call, other app, low battery | OPEN | No test found in `Testing.md` |
 
@@ -77,8 +77,8 @@ Google Play will not accept the game, or the papers would be wrong, until these 
 |---|---|---|
 | Texts | OWNER | Title 30, short text 80, full text 4,000 characters [G6]. Draft: `StoreListing_Draft.md` |
 | Icon | DONE | `ArtSource/AppIcon/export/icon_store_player_512.png`, 512 × 512, under 1024 KB [G16] |
-| Feature graphic | OPEN | 1024 × 500, JPEG or PNG without transparency [G16] |
-| Phone screenshots | OPEN | 2 to 8. Best: at least three at 1920 × 1080, 16:9 [G16]. The test phone's screen is wider than 16:9, so crop them |
+| Feature graphic | DONE | `ArtSource/StorePage/export/feature_graphic_1024x500.png` |
+| Phone screenshots | DONE | Six at 1920 × 1080 with captions, from the release build: `ArtSource/StorePage/export/screenshot_*.png`. OWNER: look at them |
 | Foldable screenshots | OPEN | At least 3, required from April 2027 [G2] |
 | Price | OWNER | Free or paid. No purchases or ads are built in |
 | Contact email | OWNER | Shown to players in the store [G6] |

@@ -2,13 +2,13 @@
 
 > **Draft for the owner. Not legal advice. Do not publish yet.** Fill in every [PLACEHOLDER], do the checks at the end, and have it reviewed. Then delete this box and everything from "Notes for the owner" on.
 
-**Game:** [GAME TITLE]
+**Game:** Table Tennis Tycoon
 **Published by:** [OWNER OR COMPANY NAME], [COUNTRY / ADDRESS IF REQUIRED]
 **Contact for privacy questions:** [CONTACT EMAIL OR WEB FORM]
 **Valid from:** [DATE]
 
 ## In short
-[GAME TITLE] is an offline game for one player. You need no account. The game shows no ads and sells nothing. We do not collect, share or sell your personal data.
+Table Tennis Tycoon is an offline game for one player. You need no account. The game shows no ads and sells nothing. We do not collect, share or sell your personal data.
 
 ## What stays on your device
 The game saves these things on your device so that you can continue later:
@@ -23,7 +23,7 @@ We do not receive this data. Please do not use private information as a club or 
 Your device may include the game's data in its own backup, for example in your Google account. You control this in your device settings. We cannot see these backups. The rules of your backup provider apply.
 
 ## Permissions
-The game does not ask for your location, camera, microphone, contacts or photos.
+The game does not use the internet. It does not ask for your location, camera, microphone, contacts or photos.
 
 ## App stores
 If you get the game from Google Play, Google handles your data under its own privacy policy. Google may show us general figures, such as the number of downloads or crash reports.
@@ -55,10 +55,11 @@ If the game changes how it handles data, we will update this page and the date a
 ### Must be solved before this text is true
 1. Done 2026-12-26: engine diagnostics is off (`m_EngineDiagnosticsEnabled: 0`).
 2. Done 2026-12-26: hardware statistics is off (`submitAnalytics: 0`). **Owner:** check that your Unity plan allows this.
-3. **Release build:** its manifest asks for one Android permission, INTERNET. It comes from Unity's own web modules; our code does not use the internet. Remove those modules, or watch the network traffic to prove nothing is sent.
-4. **Android backup:** the text above fits Android's normal behaviour. Check `allowBackup` in the merged manifest.
+3. Done 2026-12-26: release builds have no INTERNET permission (DR-095), checked on the phone.
+4. Done 2026-12-26: Android's backup is on in the release build, as the text says.
 
 ### Google's rules
+- The same text is in the game (`Resources/Licences/privacy.txt`, SETTINGS → Privacy). Change both together.
 - The policy must be on a public web page, not a PDF. It must name the developer and give a contact. The game also needs a link or the text inside it.
 - If ads, analytics, online play or cloud saves are added later, change this text first.
 

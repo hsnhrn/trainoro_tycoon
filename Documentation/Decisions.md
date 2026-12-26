@@ -951,6 +951,13 @@ _2026-11-30_ · **Context:** the capsule people (DR-014) are replaced by the MPF
 - **Books per club:** every money movement is booked on a hall. What belongs to no single hall (squad, sponsor contracts, prizes, transfers, goal rewards) is booked on the main club, so the clubs always add up to the total. A bought team's prizes and fees are booked on its club. Selling a club closes its books.
 - Older saves: the main club keeps its charts; the books of each club start with the next day.
 
+## DR-095
+**2026-12-26 · Release builds can't use the internet; the privacy text is in the game (user approved the task; the way is Claude's)**
+- Unity's web modules ask for INTERNET although our code never goes online. Instead of removing the modules (other packages may need them in the editor), `OfflineManifest` drops the permission in every build without development tools. Dev builds keep it for the profiler.
+- If Unity changes its manifest so that the step no longer fits, the build stops instead of quietly asking for internet again.
+- Ads, purchases or online play later: remove this step and rewrite the privacy text first.
+- SETTINGS → Privacy shows the policy, next to Licences. It refers to the store page for the contact address.
+
 ## DR-094
 **2026-12-26 · The app is called "Table Tennis Tycoon"; player icon and moving title in the game (user; ART-030)**
 - **Name under the icon:** "Table Tennis Tycoon" instead of "Trainoro TTC". No game with this exact name was found by web search on 2026-12-26 (nearest: "Table Tennis Manager 27" on Steam, "Tennis Tycoon" on the App Store). This was not a trademark check. The Samsung test phone cuts it to "Table Tennis Tyc…"; the icon itself shows the full name.

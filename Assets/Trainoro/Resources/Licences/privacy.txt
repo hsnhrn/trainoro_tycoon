@@ -1,0 +1,41 @@
+PRIVACY
+
+Table Tennis Tycoon is an offline game for one player. You need no account. The game shows no ads and sells nothing. We do not collect, share or sell your personal data.
+
+WHAT STAYS ON YOUR DEVICE
+
+The game saves these things on your device so that you can continue later:
+• your club: its name, money, halls, rooms, staff, players and results
+• names you type, for example for your club or a room
+• the look you choose for your manager
+• your settings, such as sound, music, graphics and frame rate
+
+We do not receive this data. Please do not use private information as a club or room name.
+
+BACKUPS
+
+Your device may include the game's data in its own backup, for example in your Google account. You control this in your device settings. We cannot see these backups.
+
+PERMISSIONS
+
+The game does not use the internet. It does not ask for your location, camera, microphone, contacts or photos.
+
+APP STORE
+
+The store you got the game from handles your data under its own privacy policy. It may show us general figures, such as the number of downloads or crash reports.
+
+CHILDREN
+
+The game does not knowingly collect personal data from anyone, including children.
+
+DELETING YOUR DATA
+
+Clear the game's storage in your device settings, or uninstall the game. "New game" keeps one copy of your last club on the device. Backups made by your device are deleted in the settings of your backup provider.
+
+SECURITY
+
+The save is a normal file in the game's own folder on your device. It is not encrypted.
+
+CONTACT AND CHANGES
+
+You can reach us through the contact address on the game's store page. If the game changes how it handles data, this text will be updated.

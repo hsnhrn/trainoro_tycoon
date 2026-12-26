@@ -1058,6 +1058,7 @@ namespace Trainoro
             var title = Txt("Title", header.transform, 28, TextAnchor.MiddleLeft, FontStyle.Bold, Color.white);
             title.text = "SETTINGS";
             title.gameObject.AddComponent<LayoutElement>().flexibleWidth = 1;
+            Size(Btn("Privacy", header.transform, "Privacy", 18, ButtonDark, LicencesUI.ShowPrivacy, out _).gameObject, 120, 48);
             Size(Btn("Licences", header.transform, "Licences", 18, ButtonDark, LicencesUI.Show, out _).gameObject, 140, 48);
             var close = Btn("Close", header.transform, "X", 22, ButtonDark, () => _settings.SetActive(false), out _, Sfx.UiBack);
             Size(close.gameObject, 48, 48);

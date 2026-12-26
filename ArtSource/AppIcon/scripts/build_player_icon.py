@@ -116,7 +116,7 @@ else:
     area(t + V((-1.0, -1.5, .9)), t, 50, .7, (1, .95, .88)); area(t + V((1.3, -1.0, .2)), t, 12, 1.0, (.7, .82, 1))
     area(t + V((.9, 1.0, .7)), t, 16, .5, (1, .72, .4)); area(t + V((-1.0, 1.0, .5)), t, 26, .5, (.5, .72, 1))
     bg.inputs[0].default_value = (.6, .7, .9, 1); bg.inputs[1].default_value = .35; S.render.film_transparent = True
-if view:  # close look at the grip: front | back | left | right
+if view and layer != 'hall':  # close look at the grip: front | back | left | right
     c = blade - axis * .10; v = {'front': V((0, -1, 0)), 'back': V((0, 1, 0)), 'left': V((-1, -.25, 0)), 'right': V((1, -.4, 0))}[view[0]]
     cam.location = c + v; cam.rotation_euler = (-v).to_track_quat('-Z', 'Y').to_euler(); cam.data.lens = 105; area(c + v * .8 + V((0, 0, .5)), c, 8, .5)
 S.render.engine = 'CYCLES'; S.cycles.samples = int(samples); S.cycles.use_denoising = True
@@ -127,4 +127,5 @@ try:
 except Exception as e: print('CPU', e)
 S.view_settings.view_transform = 'Standard'; S.render.resolution_x = S.render.resolution_y = size; S.render.resolution_percentage = 100
 S.render.image_settings.file_format = 'PNG'; S.render.image_settings.color_mode = 'RGBA'; S.render.filepath = out
+if layer == 'hall' and view: S.render.resolution_y = int(view[0]); cam.data.lens = 21  # hall OUT WIDTH SAMPLES HEIGHT: wide picture for the store banner
 bpy.ops.render.render(write_still=True)
