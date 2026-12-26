@@ -1,8 +1,9 @@
 # Known Issues
-_Last updated: 2026-12-25_
+_Last updated: 2026-12-26_
 
 | ID | Issue | Severity | Status | Notes |
 |---|---|---|---|---|
+| KI-150 | FIX was missing in walk mode next to visibly worn items: old items at their repair limit offered nothing, without saying why | Medium | fixed 2026-12-26 (MAINT-009; EditMode 623/623, Play Mode) |
 | KI-149 | Hall panel: large daily costs wrapped to a second row and a zero cost showed "-$0"; the first debt message was too long and covered the panel | Low | fixed 2026-12-26 (from $10,000 shown as "-$12.0k"; EditMode 619/619, Play Mode) |
 | KI-148 | "The bank sold …" was never seen: the match result of the same day replaced it, and of several sold clubs only the last would be named | Medium | fixed 2026-12-26 (bank messages stay 7 s, others go on a line below; all sold clubs in one message; EditMode 619/619, Play Mode) |
 | KI-147 | The money shown per day was wrong: the top bar left out head office, sponsors and training programs; the hall panel took every club's wages off one hall; "Earns" on the map left out wages and head office | Medium | fixed 2026-12-26 (EditMode 611/611; screens not looked at yet) | One calculation for all three: `ClubSimulation.RunningDayOf` / `RunningNet`, tested against the books. Prizes, league fees, supplies and purchases are not in it |

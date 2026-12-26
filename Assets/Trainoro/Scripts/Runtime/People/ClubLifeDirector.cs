@@ -524,11 +524,29 @@ namespace Trainoro
             return $"New {item.Definition.displayName.ToLowerInvariant()} in place (−${cost:N0}).";
         }
 
+        /// <summary>MAINT-009: a worker finished replacing an item the manager asked for; what to say.</summary>
+        internal string StaffReplace(PlacedItem item, string worker)
+        {
+            if (_hall == null || _hall.State == null || item == null || _sim == null) return null;
+            string name = item.Definition.displayName;
+            int cost = _hall.State.ReplaceCost(item);
+            if (_hall.State.TryStaffReplace(item, _sim.Ledger, out string reason)) return $"{worker} put in a new {name.ToLowerInvariant()} (−${cost:N0}).";
+            return reason != null ? $"{worker} couldn't replace the {name}: {reason}" : null;
+        }
+
+        /// <summary>MAINT-009: why the item can't be replaced now (null: it can).</summary>
+        public string CantReplace(PlacedItem item)
+        {
+            if (_hall == null || _hall.State == null || item == null || _sim == null) return "Nothing to replace here.";
+            int cost = _hall.State.ReplaceCost(item);
+            return _sim.Ledger.Money >= cost ? null : $"A new {item.Definition.displayName.ToLowerInvariant()} costs ${cost:N0}.";
+        }
+
         /// <summary>
-        /// CAM-004: the nearest item the manager may repair within <paramref name="range"/> metres of its edge (null: none);
-        /// <paramref name="at"/> is its centre on the floor.
+        /// CAM-004 / MAINT-009: the nearest worn item within <paramref name="range"/> metres of its edge (null: none), to
+        /// fix, replace or call the staff to; <paramref name="at"/> is its centre on the floor.
         /// </summary>
-        public PlacedItem NearestRepairable(Vector3 from, float range, out Vector3 at, bool forStaff = false, bool wornOut = false)
+        public PlacedItem NearestWorn(Vector3 from, float range, out Vector3 at)
         {
             at = default;
             if (_hall == null || _hall.State == null) return null;
@@ -536,14 +554,7 @@ namespace Trainoro
             float bestD = float.MaxValue;
             foreach (var item in _hall.State.AllItems()) // MAINT-002: room furniture and machines too
             {
-                // MAINT-001: staff can be called to anything worn the manager could fix, even after the manager's daily allowance.
-                // SYS-003: a worn-out item can't be repaired to working order: it is offered for replacing instead.
-                bool ok = wornOut ? _hall.State.WornOut(item)
-                    : _hall.State.WornOut(item) ? false
-                    : forStaff
-                    ? _hall.State.MaintenanceStaff > 0 && item.Condition < _hall.State.Definition.maintenance.managerFixBelow && !_hall.State.IsCalled(item)
-                    : _hall.State.ManagerCanRepair(item);
-                if (!ok) continue;
+                if (!_hall.State.NeedsWork(item)) continue;
                 var fp = item.Definition.FootprintFor(item.Rotation);
                 if (!ItemCentre(item, out var c)) continue;
                 var inRoom = _hall.State.RoomOfItem(item);

@@ -90,10 +90,10 @@ namespace Trainoro
         readonly System.Collections.Generic.List<GameObject> _orbitButtons = new System.Collections.Generic.List<GameObject>();
         Image _walkIcon, _runImage, _stickBase, _stickKnob;
         GameObject _lookButton; // CHAR-009
-        GameObject _runButton, _talkButton, _fixButton, _coachButton, _callButton, _checkButton;
+        GameObject _runButton, _talkButton, _fixButton, _replaceButton, _coachButton, _callButton, _checkButton;
         GameObject _playButton; TMP_Text _playLabel; // TECH-006
         int _playLabelKey = -1; Person _playLabelWho; bool _playLabelTouch; // TECH-011b
-        TMP_Text _talkLabel, _fixLabel, _coachLabel, _callLabel, _checkLabel;
+        TMP_Text _talkLabel, _fixLabel, _replaceLabel, _coachLabel, _callLabel, _checkLabel;
         Person _talkShown;
         TMP_Text _walkHint;
         float _walkHintUntil;
@@ -793,7 +793,7 @@ namespace Trainoro
             {
                 _walkHint.text = !on ? "" : PointerInput.TouchMode
                     ? "Left thumb: walk  ·  drag: look round  ·  RUN  ·  top button: back to the club view"
-                    : "WASD walk  ·  Shift run  ·  right mouse: look  ·  E talk  ·  L your look  ·  X check  ·  P play  ·  F fix  ·  G call staff  ·  C coach  ·  V club view";
+                    : "WASD walk  ·  Shift run  ·  right mouse: look  ·  E talk  ·  L your look  ·  X check  ·  P play  ·  F fix  ·  R replace  ·  G call staff  ·  C coach  ·  V club view";
                 _walkHintUntil = on ? Time.unscaledTime + 7f : 0f;
             }
         }
@@ -815,24 +815,31 @@ namespace Trainoro
             _walkHint.text = "";
 
             // CAM-003 / CAM-004: TALK, FIX and COACH, each while something is in reach.
-            var row = NewRect("WalkActions", root);
-            Place(row, new Vector2(0.5f, 0f), new Vector2(0.5f, 0f), new Vector2(0, 170), new Vector2(1400, 64));
-            var h = row.gameObject.AddComponent<HorizontalLayoutGroup>();
-            h.spacing = 16;
-            h.childAlignment = TextAnchor.MiddleCenter;
-            h.childControlWidth = h.childControlHeight = true;
-            h.childForceExpandWidth = h.childForceExpandHeight = false;
-            GameObject Action(string name, Color color, System.Action click, out TMP_Text label, string icon)
+            RectTransform ActionRow(string rowName, float y)
             {
-                var b = Btn(name, row, name.ToUpper(), 26, color, click, out label);
+                var r = NewRect(rowName, root);
+                Place(r, new Vector2(0.5f, 0f), new Vector2(0.5f, 0f), new Vector2(0, y), new Vector2(1400, 64));
+                var h = r.gameObject.AddComponent<HorizontalLayoutGroup>();
+                h.spacing = 16;
+                h.childAlignment = TextAnchor.MiddleCenter;
+                h.childControlWidth = h.childControlHeight = true;
+                h.childForceExpandWidth = h.childForceExpandHeight = false;
+                return r;
+            }
+            var row = ActionRow("WalkActions", 170);
+            var wornRow = ActionRow("WornActions", 250); // MAINT-009: fix, replace and call staff together, above the others
+            GameObject Action(string name, Color color, System.Action click, out TMP_Text label, string icon, RectTransform into = null, float width = 330)
+            {
+                var b = Btn(name, into != null ? into : row, name.ToUpper(), 26, color, click, out label);
                 IconOn(b, label, icon, 34); // UI-003
-                Size(b.gameObject, 330, 64);
+                Size(b.gameObject, width, 64);
                 b.gameObject.SetActive(false);
                 return b.gameObject;
             }
             _talkButton = Action("Talk", Accent, () => { if (_walk != null) _walk.Talk(); }, out _talkLabel, "talk");
-            _fixButton = Action("Fix", ButtonBlue, () => { if (_walk != null) _walk.Fix(); }, out _fixLabel, "fix");
-            _callButton = Action("Call staff", ButtonDark, () => { if (_walk != null) _walk.CallStaff(); }, out _callLabel, "call"); // MAINT-001
+            _fixButton = Action("Fix", ButtonBlue, () => { if (_walk != null) _walk.Fix(); }, out _fixLabel, "fix", wornRow, 420);
+            _replaceButton = Action("Replace", Orange, () => { if (_walk != null) _walk.Replace(); }, out _replaceLabel, "shop", wornRow, 380); // MAINT-009
+            _callButton = Action("Call staff", ButtonDark, () => { if (_walk != null) _walk.CallStaff(); }, out _callLabel, "call", wornRow, 440); // MAINT-001
             _coachButton = Action("Coach", Positive * 0.8f + Color.black * 0.2f, () => { if (_walk != null) _walk.Coach(); }, out _coachLabel, "coach");
             _checkButton = Action("Check", Orange, () => { if (_walk != null) _walk.Check(); }, out _checkLabel, "check"); // TECH-005
             _playButton = Action("Play", ButtonBlue, () => { if (_walk != null) _walk.TogglePlay(); }, out _playLabel, "play_tt"); // TECH-006
@@ -881,12 +888,17 @@ namespace Trainoro
             bool fixOn = fix != null || busy == WalkModeController.Job.Fixing;
             if (_fixButton != null && _fixButton.activeSelf != fixOn) _fixButton.SetActive(fixOn);
             if (busy == WalkModeController.Job.Fixing) _fixLabel.text = $"REPAIRING…  {_walk.JobProgress * 100f:0}%";
-            else if (fix != null && F != null && F.WornOut(fix)) // SYS-003: too old to repair
-                _fixLabel.text = $"{(touch ? "REPLACE" : "REPLACE (F)")}  ·  {fix.Definition.displayName} ${F.ReplaceCost(fix):N0}";
-            else if (fix != null) _fixLabel.text = $"{(touch ? "FIX" : "FIX (F)")}  ·  {fix.Definition.displayName} {fix.Condition:0}%";
+            else if (fix != null) _fixLabel.text = _walk.FixSpent ? "FIX: no time left today" : $"{(touch ? "FIX" : "FIX (F)")}  ·  {fix.Definition.displayName} {fix.Condition:0}%";
+            var fresh = on && busy == WalkModeController.Job.None ? _walk.ReplaceTarget : null; // MAINT-009
+            bool freshOn = fresh != null || busy == WalkModeController.Job.Replacing;
+            if (_replaceButton != null && _replaceButton.activeSelf != freshOn) _replaceButton.SetActive(freshOn);
+            if (busy == WalkModeController.Job.Replacing) _replaceLabel.text = $"REPLACING…  {_walk.JobProgress * 100f:0}%";
+            else if (fresh != null && F != null) _replaceLabel.text = $"{(touch ? "REPLACE" : "REPLACE (R)")}  ·  ${F.ReplaceCost(fresh):N0}";
             var call = on && busy == WalkModeController.Job.None ? _walk.CallTarget : null;
             if (_callButton != null && _callButton.activeSelf != (call != null)) _callButton.SetActive(call != null);
-            if (call != null) _callLabel.text = touch ? "CALL STAFF" : "CALL STAFF (G)";
+            if (call != null)
+                _callLabel.text = _walk.CallReplaces && F != null ? $"{(touch ? "STAFF" : "STAFF (G)")}: REPLACE  ·  ${F.ReplaceCost(call):N0}"
+                                                                 : touch ? "STAFF: FIX" : "STAFF (G): FIX";
             bool coachOn = (on && busy == WalkModeController.Job.None && _walk.CoachTable >= 0) || busy == WalkModeController.Job.Coaching;
             if (_coachButton != null && _coachButton.activeSelf != coachOn) _coachButton.SetActive(coachOn);
             if (busy == WalkModeController.Job.Coaching) _coachLabel.text = $"COACHING…  {_walk.JobProgress * 100f:0}%";

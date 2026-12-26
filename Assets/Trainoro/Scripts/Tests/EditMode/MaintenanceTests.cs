@@ -275,6 +275,87 @@ namespace Trainoro.Tests
             Assert.IsFalse(t.Broken);
         }
 
+        /// <summary>MAINT-009: an old item as good as its age allows (the FIX button used to disappear here).</summary>
+        PlacedItem OldTable(FacilityState hall, float lifeShare = 0.9f)
+        {
+            var t = Table(hall);
+            t.Age = hall.LifeDaysOf(t) * lifeShare;
+            t.Condition = hall.MaxConditionOf(t);
+            return t;
+        }
+
+        [Test]
+        public void Manager_FixesAnOldItem_AtItsLimit_AndAWornOutOne() // MAINT-009
+        {
+            NewClub(out var hall);
+            foreach (float share in new[] { 0.9f, 3f })
+            {
+                var t = OldTable(hall, share);
+                float before = t.Condition, age = t.Age, today = hall.ManagerRepairToday;
+                Assert.IsTrue(hall.ManagerCanRepair(t));
+                Assert.AreEqual(25f, hall.ManagerRepair(t), 0.01f);
+                Assert.Greater(t.Condition, before + 10f, "the player sees the work");
+                Assert.Less(t.Age, age);
+                Assert.LessOrEqual(t.Condition, hall.MaxConditionOf(t) + 0.01f);
+                Assert.AreEqual(today + 25f, hall.ManagerRepairToday, 0.01f);
+            }
+            Assert.IsFalse(hall.ManagerCanRepair(OldTable(hall)), "50 points a day at most");
+        }
+
+        [Test]
+        public void CalledStaff_FixAnOldItem_OutOfTheirDailyPoints() // MAINT-009
+        {
+            var sim = NewClub(out var hall);
+            var t = OldTable(hall);
+            Assert.IsFalse(hall.CallStaff(t), "no staff");
+            hall.SetMaintenanceStaff(1); // 12 points a day
+            float before = t.Condition;
+            Assert.IsTrue(hall.CallStaff(t));
+            Assert.AreEqual(12f, hall.StaffRepairNow(t), 0.01f);
+            Assert.Greater(t.Condition, before + 5f);
+            Assert.IsFalse(hall.IsCalled(t));
+            Assert.AreEqual(0f, hall.StaffRepairNow(t), "the day's points are used up");
+            float after = t.Condition;
+            sim.AdvanceDay();
+            Assert.LessOrEqual(t.Condition, after, "not counted twice at the day change");
+            Assert.AreEqual(12f, hall.StaffRepairNow(t), 0.01f, "a new day, new points");
+        }
+
+        [Test]
+        public void CalledStaff_ReplaceAnItem_PaidWhenDone() // MAINT-009
+        {
+            var sim = NewClub(out var hall, money: 100000);
+            var t = OldTable(hall, 2f);
+            Assert.IsFalse(hall.CallStaffToReplace(t), "no staff");
+            hall.SetMaintenanceStaff(1);
+            int money = sim.Ledger.Money, cost = hall.ReplaceCost(t);
+            Assert.IsTrue(hall.CallStaff(t));
+            Assert.IsTrue(hall.CallStaffToReplace(t), "replace it instead");
+            Assert.IsTrue(hall.IsReplaceCalled(t));
+            Assert.AreEqual(money, sim.Ledger.Money, "nothing paid yet");
+            Assert.IsTrue(hall.TryStaffReplace(t, sim.Ledger, out string reason), reason);
+            Assert.AreEqual(money - cost, sim.Ledger.Money);
+            Assert.AreEqual(100f, t.Condition);
+            Assert.AreEqual(0f, t.Age);
+            Assert.IsFalse(hall.IsCalled(t));
+            Assert.IsFalse(hall.TryStaffReplace(t, sim.Ledger, out _), "only once");
+            Assert.AreEqual(money - cost, sim.Ledger.Money);
+        }
+
+        [Test]
+        public void CalledReplacement_IsDoneAfterThreeDays_WhenNobodyWatches() // MAINT-009: another hall is shown
+        {
+            var sim = NewClub(out var hall, money: 100000);
+            var t = OldTable(hall, 2f);
+            hall.SetMaintenanceStaff(1);
+            hall.CallStaffToReplace(t);
+            sim.AdvanceDay(); sim.AdvanceDay();
+            Assert.IsTrue(hall.IsReplaceCalled(t));
+            sim.AdvanceDay();
+            Assert.IsFalse(hall.IsReplaceCalled(t));
+            Assert.Greater(t.Condition, 95f);
+        }
+
         [Test]
         public void SpareRepairTime_None_OldItemsStillWearOut()
         {

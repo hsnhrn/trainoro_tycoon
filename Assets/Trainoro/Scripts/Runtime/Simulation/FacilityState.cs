@@ -378,7 +378,7 @@ namespace Trainoro.Simulation
             if (count == MaintenanceStaff && !_crewHired) return;
             _crewHired = false;
             MaintenanceStaff = count;
-            if (count == 0) _called.Clear();
+            if (count == 0) { _called.Clear(); _replaceCalls.Clear(); }
             Changed?.Invoke();
         }
 
@@ -394,12 +394,97 @@ namespace Trainoro.Simulation
             return false;
         }
 
+        // ---------------------------------------------------------------- MAINT-009: fix or replace, by the manager or the staff
+
+        /// <summary>MAINT-009: worn enough to offer fixing or replacing.</summary>
+        public bool NeedsWork(PlacedItem i) => i != null && i.Condition < Upkeep.managerFixBelow;
+
+        /// <summary>MAINT-009: work on it would help: a repair, or an overhaul when it is as good as its age allows.</summary>
+        public bool CanRestore(PlacedItem i) =>
+            NeedsWork(i) && (i.Condition < MaxConditionOf(i) - 0.5f || (Upkeep.overhaulDaysPerPoint > 0f && Ageing(i)));
+
+        /// <summary>
+        /// MAINT-009: spends up to <paramref name="points"/> of work on one item: repairs it, and when it is as good as its
+        /// age allows, overhauls it (the same days of age per point as the staff's overhauls) so it can be repaired further.
+        /// Returns the points used.
+        /// </summary>
+        float Restore(PlacedItem i, float points)
+        {
+            float perPoint = Math.Max(0f, Upkeep.overhaulDaysPerPoint), used = 0f;
+            float life = LifeDaysOf(i), start = life * Math.Max(0f, Math.Min(0.99f, Upkeep.ageingStartsAt));
+            while (points - used > 1e-4f && i.Condition < 100f)
+            {
+                float left = points - used, room = MaxConditionOf(i) - i.Condition;
+                if (room > 1e-3f)
+                {
+                    float p = Math.Min(left, room);
+                    i.Condition = Math.Min(100f, i.Condition + p);
+                    used += p;
+                    continue;
+                }
+                if (perPoint <= 0f || i.Age <= start) break;
+                if (i.Age > life) i.Age = life; // days past its life cost nothing extra: it was at its worst already
+                float step = Math.Min(Math.Min(left, 0.25f), (i.Age - start) / perPoint);
+                i.Age = step * perPoint >= i.Age - start - 1e-3f ? start : i.Age - step * perPoint;
+                used += step;
+            }
+            return used;
+        }
+
+        /// <summary>MAINT-009: items the staff were told to replace, with the day changes they have waited. Not saved.</summary>
+        readonly Dictionary<PlacedItem, int> _replaceCalls = new Dictionary<PlacedItem, int>();
+        /// <summary>MAINT-009: day changes after which a replacement is done even if no worker was seen doing it (another hall is shown).</summary>
+        const int ReplaceLatestAfterDays = 3;
+        float _staffWorkToday;
+
+        public bool IsReplaceCalled(PlacedItem item) => item != null && _replaceCalls.ContainsKey(item);
+
+        /// <summary>MAINT-009: tells the staff to replace this item with a new one (paid when it is done). False with no staff.</summary>
+        public bool CallStaffToReplace(PlacedItem item)
+        {
+            if (MaintenanceStaff <= 0 || !Holds(item)) return false;
+            _called.Remove(item);
+            if (!_replaceCalls.ContainsKey(item)) _replaceCalls.Add(item, 0);
+            StaffCalled?.Invoke(item);
+            Changed?.Invoke();
+            return true;
+        }
+
+        /// <summary>MAINT-009: a worker finished replacing. False with a reason (no money), or null when it was no longer asked for.</summary>
+        public bool TryStaffReplace(PlacedItem item, Ledger ledger, out string reason)
+        {
+            reason = null;
+            return item != null && _replaceCalls.Remove(item) && TryReplace(item, ledger, out reason);
+        }
+
+        /// <summary>MAINT-009: a worker finished a job they were called to: that work counts now, out of the staff's repair
+        /// points for the day (not extra). Returns the points used (0: none left today, it stays first for tomorrow).</summary>
+        public float StaffRepairNow(PlacedItem item)
+        {
+            if (MaintenanceStaff <= 0 || !Holds(item)) return 0f;
+            float points = Restore(item, Math.Min(Upkeep.managerFixPoints, StaffRepairPerDay - _staffWorkToday));
+            if (points <= 0f) return 0f;
+            _staffWorkToday += points;
+            _called.Remove(item);
+            Changed?.Invoke();
+            return points;
+        }
+
+        void ReplaceWaiting(Ledger ledger)
+        {
+            if (_replaceCalls.Count == 0) return;
+            foreach (var i in new List<PlacedItem>(_replaceCalls.Keys))
+                if (!Holds(i)) _replaceCalls.Remove(i);
+                else if (++_replaceCalls[i] >= ReplaceLatestAfterDays) TryStaffReplace(i, ledger, out _);
+        }
+
         bool Worn(PlacedItem i) => i.Condition < MaxConditionOf(i) - 0.001f;
 
         /// <summary>MAINT-001: asks the staff to repair this item first. False with no staff or nothing to repair.</summary>
         public bool CallStaff(PlacedItem item)
         {
-            if (MaintenanceStaff <= 0 || !Holds(item) || !Worn(item)) return false;
+            if (MaintenanceStaff <= 0 || !Holds(item) || !(Worn(item) || CanRestore(item))) return false;
+            _replaceCalls.Remove(item);
             if (!_called.Contains(item)) _called.Add(item);
             StaffCalled?.Invoke(item);
             Changed?.Invoke();
@@ -409,7 +494,7 @@ namespace Trainoro.Simulation
         /// <summary>MAINT-001: the manager called the staff to this item (the crew sends a worker at once).</summary>
         public event Action<PlacedItem> StaffCalled;
 
-        public bool IsCalled(PlacedItem item) => item != null && _called.Contains(item);
+        public bool IsCalled(PlacedItem item) => item != null && (_called.Contains(item) || IsReplaceCalled(item));
 
         /// <summary>
         /// MAINT-001: the order the staff repair in: called items first, then the most worn. Only worn items.
@@ -417,7 +502,7 @@ namespace Trainoro.Simulation
         public List<PlacedItem> RepairOrder()
         {
             var list = new List<PlacedItem>();
-            foreach (var c in _called) if (Holds(c) && Worn(c)) list.Add(c);
+            foreach (var c in _called) if (Holds(c) && (Worn(c) || CanRestore(c))) list.Add(c);
             var rest = new List<PlacedItem>();
             foreach (var i in AllItems()) if (Worn(i) && !list.Contains(i)) rest.Add(i);
             rest.Sort((a, b) => a.Condition.CompareTo(b.Condition));
@@ -434,15 +519,17 @@ namespace Trainoro.Simulation
                 i.Age += 1f; // SYS-003: older, and a little less repairable
                 i.Condition = Math.Max(0f, Math.Min(MaxConditionOf(i), i.Condition - DailyWear(i)));
             }
-            float budget = StaffRepairPerDay;
+            float budget = Math.Max(0f, StaffRepairPerDay - _staffWorkToday); // MAINT-009: less the called jobs done today
+            _staffWorkToday = 0f;
             foreach (var i in RepairOrder())
             {
                 if (budget <= 0f) break;
+                if (_called.Contains(i)) { budget -= Restore(i, budget); continue; } // MAINT-009: overhauled too
                 float points = Math.Max(0f, Math.Min(budget, MaxConditionOf(i) - i.Condition));
                 i.Condition += points;
                 budget -= points;
             }
-            _called.RemoveAll(c => !Holds(c) || !Worn(c));
+            _called.RemoveAll(c => !Holds(c) || !(Worn(c) || CanRestore(c)));
             LastDayOverhaulDays = Overhaul(budget);
             return EstimatedMaintenance;
         }
@@ -524,6 +611,7 @@ namespace Trainoro.Simulation
             { reason = $"A new {item.Definition.displayName.ToLowerInvariant()} costs ${cost:N0}."; return false; }
             item.Condition = 100f; item.Age = 0f; item.Net = 100f;
             _called.Remove(item);
+            _replaceCalls.Remove(item);
             Changed?.Invoke();
             return true;
         }
@@ -676,16 +764,14 @@ namespace Trainoro.Simulation
 
         /// <summary>CAM-004: worn enough for the manager to repair, and today's repair allowance isn't used up.</summary>
         public bool ManagerCanRepair(PlacedItem item) =>
-            item != null && item.Condition < Math.Min(Upkeep.managerFixBelow, MaxConditionOf(item) - 0.5f) && ManagerRepairToday < Upkeep.managerFixMaxPerDay;
+            CanRestore(item) && ManagerRepairToday < Upkeep.managerFixMaxPerDay; // MAINT-009: old items are overhauled
 
         /// <summary>CAM-004: free repair by the manager (capped per day). Returns the points restored.</summary>
         public float ManagerRepair(PlacedItem item)
         {
             if (!ManagerCanRepair(item) || !Holds(item)) return 0f;
             var m = Upkeep;
-            float points = Math.Min(Math.Min(m.managerFixPoints, MaxConditionOf(item) - item.Condition), m.managerFixMaxPerDay - ManagerRepairToday);
-            if (points <= 0f) return 0f;
-            item.Condition += points;
+            float points = Restore(item, Math.Min(m.managerFixPoints, m.managerFixMaxPerDay - ManagerRepairToday));
             ManagerRepairToday += points;
             return points;
         }
@@ -2000,6 +2086,7 @@ namespace Trainoro.Simulation
             ledger.Add(-UpkeepPerDay, $"{DisplayName} upkeep", FinanceCategory.Upkeep, Id);
             if (roomUpkeep != 0) ledger.Add(-roomUpkeep, $"{DisplayName} rooms upkeep", FinanceCategory.Upkeep, Id);
             if (Tenure == HallTenure.Rented && RentPerDay > 0) ledger.Add(-RentPerDay, $"{DisplayName} rent", FinanceCategory.Rent, Id);
+            ReplaceWaiting(ledger); // MAINT-009
             LastDayMaintenance = WearAndRepair();
             UseSupplies(ledger); // SYS-003
             RollBreakdown(day); // MAINT-003: after the repairs, so it waits for someone to fix it

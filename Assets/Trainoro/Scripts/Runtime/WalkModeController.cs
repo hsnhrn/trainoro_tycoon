@@ -64,6 +64,12 @@ namespace Trainoro
 
         /// <summary>CAM-004: worn equipment within reach (null: none).</summary>
         public Simulation.PlacedItem FixTarget { get; private set; }
+        /// <summary>MAINT-009: worn equipment within reach to replace with a new one (null: none).</summary>
+        public Simulation.PlacedItem ReplaceTarget { get; private set; }
+        /// <summary>MAINT-009: CALL STAFF would ask for a new one (worn out, or already called to repair it).</summary>
+        public bool CallReplaces { get; private set; }
+        /// <summary>MAINT-009: the manager's repair points for today are used up.</summary>
+        public bool FixSpent { get; private set; }
         /// <summary>MAINT-001: worn equipment within reach the maintenance staff can be called to (null: none or no staff).</summary>
         public Simulation.PlacedItem CallTarget { get; private set; }
         /// <summary>CAM-004: a table with a game on within reach (−1: none).</summary>
@@ -77,7 +83,7 @@ namespace Trainoro
         static bool UiOpen => CoachingUI.IsOpen || WardrobeUI.IsOpen;
 
         public bool Playing => Active && ClubLifeDirector.Instance != null && ClubLifeDirector.Instance.ManagerPlaying;
-        public enum Job { None, Fixing, Coaching }
+        public enum Job { None, Fixing, Coaching, Replacing }
         /// <summary>CAM-004: what the manager is busy with (walking off stops it).</summary>
         public Job Busy { get; private set; }
         /// <summary>CAM-004: how far the current job is (0–1).</summary>
@@ -176,7 +182,7 @@ namespace Trainoro
             if (Playing) ClubLifeDirector.Instance.StopManagerPlay(); // TECH-006
             Active = false;
             TalkTarget = null;
-            FixTarget = null;
+            FixTarget = ReplaceTarget = CallTarget = null;
             CoachTable = -1;
             CheckTarget = null;
             Busy = Job.None;
@@ -287,6 +293,7 @@ namespace Trainoro
                 if (kb.xKey.wasPressedThisFrame) Check();
                 if (kb.eKey.wasPressedThisFrame) Talk();
                 if (kb.fKey.wasPressedThisFrame) Fix();
+                if (kb.rKey.wasPressedThisFrame) Replace(); // MAINT-009
                 if (kb.cKey.wasPressedThisFrame) Coach();
                 if (kb.gKey.wasPressedThisFrame) CallStaff();
             }
@@ -305,11 +312,7 @@ namespace Trainoro
             var director = GameBootstrap.Visiting ? null : ClubLifeDirector.Instance; // REGION-001: visitors only look
             TalkTarget = director != null && _manager != null
                 ? director.NearestTalkable(_manager.transform.position, _manager.transform.forward, talkRange) : null;
-            FixTarget = director != null && _manager != null
-                ? director.NearestRepairable(_manager.transform.position, fixRange, out _)
-                  ?? director.NearestRepairable(_manager.transform.position, fixRange, out _, false, true) // SYS-003: worn out: REPLACE
-                : null;
-            CallTarget = director != null && _manager != null ? director.NearestRepairable(_manager.transform.position, fixRange, out _, true) : null;
+            ScanWorn(director);
             CoachTable = director != null && _manager != null ? director.NearestPlayingTable(_manager.transform.position, coachRange, out _) : -1;
             CheckTarget = director != null && _manager != null ? director.NearestFaultyPlayer(_manager.transform.position, coachRange) : null;
             CanPlay = director != null && _manager != null && director.CanPlayNear(_manager.transform.position, coachRange);
@@ -363,42 +366,75 @@ namespace Trainoro
 
         // ---------------------------------------------------------------- Repair and coach (CAM-004)
 
+        /// <summary>MAINT-009: the nearest worn item, and what can be done with it: fix, replace, call the staff.</summary>
+        void ScanWorn(ClubLifeDirector director)
+        {
+            var hall = director != null ? director.ShownHall : null;
+            var worn = hall != null && _manager != null ? director.NearestWorn(_manager.transform.position, fixRange, out _wornAt) : null;
+            ReplaceTarget = worn;
+            FixTarget = worn != null && hall.CanRestore(worn) ? worn : null;
+            FixSpent = hall != null && hall.ManagerRepairToday >= Upkeep(director).managerFixMaxPerDay;
+            CallTarget = worn != null && hall.MaintenanceStaff > 0 && !hall.IsReplaceCalled(worn) ? worn : null;
+            CallReplaces = CallTarget != null && (hall.WornOut(worn) || hall.IsCalled(worn));
+        }
+        Vector3 _wornAt;
+        float _nextCall;
+
         /// <summary>Starts repairing <see cref="FixTarget"/> (done after a few seconds standing there).</summary>
         public void Fix()
         {
             var director = ClubLifeDirector.Instance;
-            if (!Active || director == null || _manager == null || Busy != Job.None) return;
-            var item = director.NearestRepairable(_manager.transform.position, fixRange, out var at);
-            if (item == null)
-            {
-                var old = director.NearestRepairable(_manager.transform.position, fixRange, out _, false, true); // SYS-003
-                if (old != null) { var said = director.ReplaceItem(old); if (said != null) Message?.Invoke(said); }
-                return;
-            }
-            _jobItem = item;
-            _jobAt = at;
-            StartJob(Job.Fixing, Upkeep(director).managerFixSeconds, at, true, MaintenanceCrew.KneelFor(item.Definition));
+            if (!Active || director == null || _manager == null || Busy != Job.None || FixTarget == null) return;
+            if (FixSpent) { Message?.Invoke("That's all the repairing you have time for today. Replace it, or call the staff."); return; }
+            _jobItem = FixTarget;
+            _jobAt = _wornAt;
+            StartJob(Job.Fixing, Upkeep(director).managerFixSeconds, _jobAt, true, MaintenanceCrew.KneelFor(_jobItem.Definition));
         }
 
-        /// <summary>MAINT-001: asks the hall's maintenance staff to repair <see cref="CallTarget"/> next.</summary>
+        /// <summary>MAINT-009: starts replacing <see cref="ReplaceTarget"/>; paid when done (walking off stops it for free).</summary>
+        public void Replace()
+        {
+            var director = ClubLifeDirector.Instance;
+            if (!Active || director == null || _manager == null || Busy != Job.None || ReplaceTarget == null) return;
+            var why = director.CantReplace(ReplaceTarget);
+            if (why != null) { Message?.Invoke(why); return; }
+            _jobItem = ReplaceTarget;
+            _jobAt = _wornAt;
+            StartJob(Job.Replacing, Upkeep(director).managerFixSeconds, _jobAt, true, MaintenanceCrew.KneelFor(_jobItem.Definition));
+        }
+
+        /// <summary>MAINT-001 / MAINT-009: sends the maintenance staff to <see cref="CallTarget"/>: first to repair it; again
+        /// (or when it is worn out) to put in a new one.</summary>
         public void CallStaff()
         {
             var director = ClubLifeDirector.Instance;
-            if (!Active || director == null || _manager == null || director.ShownHall == null) return;
-            if (director.ShownHall.MaintenanceStaff <= 0)
+            var hall = director != null ? director.ShownHall : null;
+            if (!Active || hall == null || _manager == null || GameBootstrap.Visiting || Time.unscaledTime < _nextCall) return;
+            _nextCall = Time.unscaledTime + 0.8f; // a double tap must not turn a repair into a purchase
+            if (hall.MaintenanceStaff <= 0)
             {
                 Message?.Invoke("This hall has no maintenance staff: hire some in CLUB → Staff (Available staff: Maintenance).");
                 return;
             }
-            var item = director.NearestRepairable(_manager.transform.position, fixRange, out _, true);
+            var item = CallTarget;
             if (item == null)
             {
-                Message?.Invoke(FixTarget != null ? "The staff are already on their way to this." : "Nothing worn here to call the staff to.");
+                Message?.Invoke(ReplaceTarget != null ? "The staff are already on their way to replace this." : "Nothing worn here to call the staff to.");
                 return;
             }
-            Message?.Invoke(director.ShownHall.CallStaff(item) ? CallMessage(item.Definition.displayName) : "No maintenance staff to call: hire some in CLUB → Staff.");
+            string name = item.Definition.displayName;
+            if (CallReplaces)
+            {
+                var why = director.CantReplace(item);
+                if (why != null) Message?.Invoke(why);
+                else if (hall.CallStaffToReplace(item)) Message?.Invoke(CallReplaceMessage(name, hall.ReplaceCost(item)));
+            }
+            else if (hall.CallStaff(item)) Message?.Invoke(CallMessage(name));
             _nextTalkScan = 0f;
         }
+
+        /// <summary>MAINT-009: what the toast says after asking the staff for a new one (public for tests).</summary>
+        public static string CallReplaceMessage(string item, int cost) => $"Maintenance staff are on their way to replace the {item} (${cost:N0}).";
 
         /// <summary>MAINT-002: shows a message in the walk-mode toast (a worker finished a job the manager asked for).</summary>
         public void Say(string message) { if (Active && message != null) Message?.Invoke(message); }
@@ -427,7 +463,7 @@ namespace Trainoro
         }
 
         /// <summary>MAINT-004: the item the manager is repairing right now (null: none); a table is out of play meanwhile.</summary>
-        public Simulation.PlacedItem FixingItem => Busy == Job.Fixing ? _jobItem : null;
+        public Simulation.PlacedItem FixingItem => Busy == Job.Fixing || Busy == Job.Replacing ? _jobItem : null;
 
         void StopJob(string message)
         {
@@ -455,6 +491,12 @@ namespace Trainoro
                 StopJob(points > 0f
                     ? FixMessage(item.Definition.displayName, before, item.Condition, hall.ManagerRepairToday, Upkeep(director).managerFixMaxPerDay)
                     : "Nothing left to repair here today.");
+                _nextTalkScan = 0f;
+            }
+            else if (Busy == Job.Replacing) // MAINT-009
+            {
+                StopJob(director.ReplaceItem(_jobItem));
+                _nextTalkScan = 0f;
             }
             else
             {

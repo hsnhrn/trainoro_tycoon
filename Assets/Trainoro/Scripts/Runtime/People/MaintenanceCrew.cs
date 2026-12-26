@@ -124,6 +124,7 @@ namespace Trainoro
 
         void OnCalled(PlacedItem item)
         {
+            foreach (var w in _workers) if (w.item == item && w.phase != Phase.Idle) { w.called = true; return; } // MAINT-009: someone is on it already
             if (!_calls.Contains(item)) _calls.Add(item);
             _nextPlan = 0f; // react now
         }
@@ -349,9 +350,22 @@ namespace Trainoro
             }
             if (w.timer > 0f) return;
             if (w.called && w.item != null)
-                WalkModeController.Instance?.Say($"{w.name} repaired the {w.item.Definition.displayName} ({Mathf.Max(w.item.Condition, w.startCondition):0}%).");
+                WalkModeController.Instance?.Say(FinishCalled(w, f));
             Free(w);
         }
+
+        /// <summary>MAINT-009: the job the manager asked for is done: a new item, or the repair counts now; what to say.</summary>
+        string FinishCalled(Worker w, FacilityState f)
+        {
+            if (f.IsReplaceCalled(w.item)) return _director.StaffReplace(w.item, w.name);
+            f.StaffRepairNow(w.item);
+            return RepairedMessage(w.name, w.item.Definition.displayName, w.startCondition, w.item.Condition);
+        }
+
+        /// <summary>What a called worker says at the end (public for tests).</summary>
+        public static string RepairedMessage(string worker, string item, float before, float after) =>
+            after > before + 0.4f ? $"{worker} repaired the {item}: {before:0}% → {after:0}%."
+                                  : $"The staff have no repair time left today: the {item} is first in line tomorrow.";
 
         /// <summary>Tool sounds near the manager in walk mode, or when the camera is close (DR-029: no hall-wide noise).</summary>
         bool Audible(Worker w)
