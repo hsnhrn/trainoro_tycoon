@@ -256,7 +256,7 @@ namespace Trainoro
         readonly List<Person> _changeQueue = new List<Person>(); // first come, first served
         readonly List<bool> _spotIsBench = new List<bool>(), _spotIsFree = new List<bool>();
         float _nextTurnAway;
-        int _pendingQuits, _pendingJoins, _nameSeed;
+        int _pendingQuits, _pendingJoins, _nameSeed, _womanSeed;
         BuildModeController _build;
         Vector2 _pressPos;
         bool _pressValid;
@@ -634,7 +634,7 @@ namespace Trainoro
             _moodSprites = new[] { MoodSprite(Mood.Happy), MoodSprite(Mood.Neutral), MoodSprite(Mood.Unhappy) };
             _crew = new MaintenanceCrew(this, _peopleRoot); // MAINT-001
             _build = FindFirstObjectByType<BuildModeController>();
-            _nameSeed = Random.Range(0, 1000);
+            _nameSeed = Random.Range(0, 1000); _womanSeed = Random.Range(0, 1000);
             _sim.DayAdvanced += OnDayAdvanced;
 
             SubscribeLayout(_hall.State.Layout);
@@ -1291,9 +1291,25 @@ namespace Trainoro
             var y = _sim.Youth;
             if (!y.IsOpen || y.Children.Count < 2 || f != _sim.MainFacility || Random.value > 0.5f) return;
             foreach (var q in _pairs) if (q.a.transform.localScale.x < 0.97f) return; // one pair at a time
-            int i = Random.Range(0, y.Children.Count), k = (i + 1 + Random.Range(0, y.Children.Count - 1)) % y.Children.Count;
-            Child(pair.a, y.Children[i]); Child(pair.b, y.Children[k]);
+            // KI-181: a girl's name on a girl's figure; no two children who fit these two figures: another time.
+            var one = ChildFor(pair.a, null); var two = one != null ? ChildFor(pair.b, one) : null;
+            if (two == null) return;
+            Child(pair.a, one); Child(pair.b, two);
         }
+
+        YouthChild ChildFor(Person p, YouthChild not)
+        {
+            var all = _sim.Youth.Children;
+            for (int n = 0, from = Random.Range(0, all.Count); n < all.Count; n++)
+            {
+                var c = all[(from + n) % all.Count];
+                if (c != not && Fits(p, NameGenerator.IsFemale(c.name))) return c;
+            }
+            return null;
+        }
+
+        /// <summary>KI-181: this figure can go by a name of that kind (null: any name, or a figure without a body).</summary>
+        static bool Fits(Person p, bool? female) => female == null || p.Female == null || p.Female == female;
 
         static void Child(Person p, YouthChild c)
         {
@@ -1301,7 +1317,8 @@ namespace Trainoro
             p.transform.localScale = Vector3.one * Mathf.Lerp(0.80f, 0.96f, Mathf.InverseLerp(9f, 16f, c.age));
         }
 
-        void Name(Person p) => p.DisplayName = NameGenerator.FirstName(_nameSeed++);
+        /// <summary>A first name that fits the figure (KI-181).</summary>
+        void Name(Person p) => p.DisplayName = p.Female is bool w ? NameGenerator.FirstName(w ? _womanSeed++ : _nameSeed++, w) : NameGenerator.FirstName(_nameSeed++);
 
         void TurnAway(Pair pair)
         {
@@ -1635,20 +1652,18 @@ namespace Trainoro
         /// A pooled figure. Coaches prefer a body dressed for their coach type, then any coach body; everyone else a member
         /// body; any free body as the last resort.
         /// </summary>
-        Person FreePerson(bool coach = false, CoachRole role = CoachRole.Club)
+        Person FreePerson(bool coach = false, CoachRole role = CoachRole.Club, bool? female = null)
         {
-            Person rightKind = null, any = null;
+            // KI-181: a body that fits the person's name matters more than the coach type's own clothes.
+            Person best = null; int bestScore = -1;
             foreach (var p in _pool)
             {
                 if (p.Current != Person.State.Pooled) continue;
-                if (p.IsCoachBody == coach)
-                {
-                    if (!coach || p.CoachBodyRole == role) return p;
-                    if (rightKind == null) rightKind = p;
-                }
-                if (any == null) any = p;
+                int score = (p.IsCoachBody == coach ? 4 : 0) + (Fits(p, female) ? 2 : 0) + (!coach || p.CoachBodyRole == role ? 1 : 0);
+                if (score == 7) return p;
+                if (score > bestScore) { best = p; bestScore = score; }
             }
-            return rightKind ?? any;
+            return best;
         }
 
         void GoToTable(Pair pair, TableSlot table)
@@ -1895,14 +1910,15 @@ namespace Trainoro
             var table = FreeTable();
             if (table == null) return; // squad doesn't queue on benches
             if (!ChangingRoomAdmits(2)) return;
-            var a = FreePerson(); if (a == null) return;
+            var a = FreePerson(female: NameGenerator.IsFemale(NextSquad(out _))); if (a == null) return;
             a.Spawn(_entrance, false, _squadShirt);
-            var b = FreePerson(coach: lone, CoachRole.Performance);
+            AssignSquad(a); // before the partner is picked: the next name is somebody else's
+            var b = lone ? FreePerson(true, CoachRole.Performance, NameGenerator.IsFemale(NextCoach(CoachRole.Performance)?.Name))
+                         : FreePerson(female: NameGenerator.IsFemale(NextSquad(out _)));
             if (b == null) { a.Despawn(); return; }
             b.Spawn(_entrance, false, lone ? _coachShirt : _squadShirt); // a lone player trains with the coach
             var pair = new Pair { a = a, b = b, since = Time.time, squad = true };
             a.Owner = b.Owner = pair;
-            AssignSquad(a);
             if (lone) AssignCoach(b, CoachRole.Performance); else AssignSquad(b);
             TryChangingStop(a, arriving: true); TryChangingStop(b, arriving: true); // coaches skip it (settings)
 
@@ -1917,7 +1933,7 @@ namespace Trainoro
             pair.coachDue = false;
             var table = pair.table;
             if (table == null) return;
-            var c = FreePerson(coach: true, CoachRole.Performance);
+            var c = FreePerson(true, CoachRole.Performance, NameGenerator.IsFemale(NextCoach(CoachRole.Performance)?.Name));
             if (c == null) return;
             ReleaseCoachSpot(table);
             c.Spawn(_entrance, false, _coachShirt);
@@ -1933,23 +1949,40 @@ namespace Trainoro
         void AssignSquad(Person p)
         {
             p.Role = MoodRole.Squad;
+            var name = NextSquad(out var player);
+            if (name == null) { Name(p); return; }
+            p.Player = player;
+            p.DisplayName = name;
+        }
+
+        /// <summary>The squad player who comes next (not on show yet): their name, and in the own club the player.</summary>
+        string NextSquad(out ClubPlayer player)
+        {
+            player = null;
             if (_guests != null)
             {
-                foreach (var name in _guests.Players) if (!ShownName(name)) { p.DisplayName = name; return; }
-                Name(p);
-                return;
+                foreach (var name in _guests.Players) if (!ShownName(name)) return name;
+                return null;
             }
             foreach (var pl in _sim.Club.Players)
-                if (!Shown(pl, null)) { p.Player = pl; p.DisplayName = pl.Name; return; }
-            Name(p);
+                if (!Shown(pl, null)) { player = pl; return pl.Name; }
+            return null;
         }
 
         void AssignCoach(Person p, CoachRole role)
         {
             p.Role = role == CoachRole.Club ? MoodRole.ClubCoach : MoodRole.PerformanceCoach;
-            foreach (var c in CoachesHere)
-                if (c.Role == role && WorksHere(c) && !Shown(null, c)) { p.Coach = c; p.DisplayName = c.Name; return; }
-            Name(p);
+            var c = NextCoach(role);
+            if (c == null) { Name(p); return; }
+            p.Coach = c;
+            p.DisplayName = c.Name;
+        }
+
+        /// <summary>The coach of that type who comes next (works here, not on show yet).</summary>
+        Coach NextCoach(CoachRole role)
+        {
+            foreach (var c in CoachesHere) if (c.Role == role && WorksHere(c) && !Shown(null, c)) return c;
+            return null;
         }
 
         bool ShownName(string name)
@@ -2003,7 +2036,7 @@ namespace Trainoro
             }
             if (active < wanted)
             {
-                var p = FreePerson(coach: true, CoachRole.Club);
+                var p = FreePerson(true, CoachRole.Club, NameGenerator.IsFemale(NextCoach(CoachRole.Club)?.Name));
                 if (p != null)
                 {
                     p.Spawn(_entrance, false, _coachShirt);

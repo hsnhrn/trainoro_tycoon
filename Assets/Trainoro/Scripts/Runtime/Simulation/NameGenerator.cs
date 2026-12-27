@@ -28,6 +28,29 @@ namespace Trainoro.Simulation
         static readonly string[] Male =
             { "Leon", "Omar", "Mateo", "Jonas", "Chen", "Ravi", "Luca", "Noah", "Ivan", "Kofi", "Tomás", "Daniel", "Felix", "Hugo", "Arjun", "Kenji", "Erik" };
 
+        /// <summary>KI-181: whether a (first or full) name is a woman's; null for names either can have (Alex, Sam) and unknown ones.</summary>
+        public static bool? IsFemale(string name)
+        {
+            if (string.IsNullOrEmpty(name)) return null;
+            int space = name.IndexOf(' ');
+            string first = space < 0 ? name : name.Substring(0, space);
+            if (System.Array.IndexOf(Female, first) >= 0) return true;
+            if (System.Array.IndexOf(Male, first) >= 0) return false;
+            return null;
+        }
+
+        /// <summary>KI-181: the same full name when it fits, else with the first name's counterpart (always the same one, no
+        /// random number used). For staff whose job has only one figure.</summary>
+        public static string Fit(string name, bool? female)
+        {
+            var now = IsFemale(name);
+            if (female == null || now == null || now == female) return name;
+            var from = now.Value ? Female : Male; var to = female.Value ? Female : Male;
+            int space = name.IndexOf(' ');
+            string first = space < 0 ? name : name.Substring(0, space);
+            return to[System.Array.IndexOf(from, first) % to.Length] + (space < 0 ? "" : name.Substring(space));
+        }
+
         /// <summary>CHAR-007: a first name that fits the figure's body (a maintenance worker).</summary>
         public static string FirstName(int index, bool female)
         {

@@ -1115,3 +1115,9 @@ _2026-11-30_ · **Context:** the capsule people (DR-014) are replaced by the MPF
 - **Decision:** No separate tablet layout. The canvas is never narrower than 1,920 units (`ScreenFitScaler`), so squarer screens show the same layout with more height; on phones nothing changes. The live match window gets smaller where it doesn't fit (`FitWindow`), and the region map can't be zoomed out further than its window.
 - **Text size:** about 1.13 pixels per unit on a 2176×1812 foldable against 1.10 on the SM-A376B, so texts should be about as large in the hand (calculated, not seen on a device).
 - **Not covered:** folding while playing on a real device, split screen, touch hints (the PC shows the keyboard ones).
+
+## DR-109: KI-181 — the figure follows the name, except for hall staff
+- **Date:** 2026-12-27 · **Status:** accepted (user: names and figures must match; details by Claude)
+- **Decision:** Saved names of players, coaches, youth and opponents stay; the figure is picked to fit. A fitting body matters more than the coach type's own clothes, so a male club coach wears the tracksuit figure. Alex and Sam fit both. If no fitting figure is free, any free one is used.
+- **Hall staff:** reception and physio have only a woman's figure, cleaner and café only a man's (CHAR-008). There the first name is changed, also once when an older save is loaded; the last name, stars and wage stay.
+- **Later, if wanted:** a second figure for each of these four jobs, then the name rule can go.

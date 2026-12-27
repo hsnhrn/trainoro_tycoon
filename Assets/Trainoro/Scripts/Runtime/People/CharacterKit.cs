@@ -172,6 +172,51 @@ namespace Trainoro
             return spot;
         }
 
+        /// <summary>KI-182: half the real table (2.74 × 1.525 m) and the least room between its edge and a coach's middle.</summary>
+        public const float TableHalfLength = 1.37f, TableHalfWidth = 0.7625f, TableClear = 0.3f;
+
+        /// <summary>KI-182: metres from a point to the edge of a table (0 = over it); <paramref name="along"/> is its long direction.</summary>
+        public static float FromTable(Vector3 p, Vector3 centre, Vector3 along)
+        {
+            along.y = 0f; along.Normalize();
+            var d = p - centre; d.y = 0f;
+            float x = Mathf.Max(0f, Mathf.Abs(Vector3.Dot(d, along)) - TableHalfLength);
+            float y = Mathf.Max(0f, Mathf.Abs(Vector3.Dot(d, Vector3.Cross(Vector3.up, along))) - TableHalfWidth);
+            return Mathf.Sqrt(x * x + y * y);
+        }
+
+        /// <summary>Where the coach stands for a player at <paramref name="player"/> who offers the racket towards <paramref name="forward"/>.</summary>
+        public static Vector3 OfferSpot(Vector3 player, Vector3 forward)
+        {
+            forward.y = 0f; forward.Normalize();
+            return AdjustSpot(player + Vector3.Cross(Vector3.up, forward) * OfferBlade.x + forward * OfferBlade.z, -forward, player.y);
+        }
+
+        /// <summary>
+        /// KI-182: which way the player turns to offer the racket: towards the coach, turned away only as far as it takes for
+        /// the coach's place and the straight way there to be clear of the table (the coach stood in the table top).
+        /// <paramref name="blocked"/>: something else stands at a point. False: no room anywhere (no hands-on correction).
+        /// </summary>
+        public static bool OfferDirection(Vector3 player, Vector3 coach, Vector3 centre, Vector3 along, System.Func<Vector3, bool> blocked, out Vector3 forward)
+        {
+            var to = coach - player; to.y = 0f;
+            for (int k = 0; k <= 24; k++)
+            {
+                forward = Quaternion.AngleAxis((k + 1) / 2 * 15f * (k % 2 == 0 ? 1f : -1f), Vector3.up) * to.normalized;
+                var spot = OfferSpot(player, forward);
+                bool ok = true;
+                for (int i = 1; i <= 10 && ok; i++)
+                {
+                    var p = Vector3.Lerp(coach, spot, i / 10f);
+                    var off = p - player; off.y = 0f;
+                    ok = FromTable(p, centre, along) >= TableClear && off.magnitude > 0.5f && (blocked == null || !blocked(p));
+                }
+                if (ok) return true;
+            }
+            forward = to.normalized;
+            return false;
+        }
+
         /// <summary>ANIM-007: how far the coach's left hand is pulled (IK) onto the real blade at clip time <paramref name="t"/>
         /// (s): in over the 0.3 s before the grab, held to the release, out over 0.3 s. Retargeted to the club's bodies,
         /// the clip's hand stops 11–17 cm off the blade (measured in Play Mode).</summary>

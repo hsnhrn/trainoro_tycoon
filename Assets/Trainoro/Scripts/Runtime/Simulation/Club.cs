@@ -311,7 +311,7 @@ namespace Trainoro.Simulation
                 var room = StaffSettings.RoomFor(job);
                 if (room.HasValue && (hall.Rooms == null || !hall.HasWorkingRoom(room.Value))) continue;
                 for (int i = 0; i < Math.Min(count, Math.Max(0, StaffRules.Job(job).maxPerHall)); i++)
-                    staff.Add(new StaffMember { Id = nextId(), Name = NameGenerator.Next(rng), Job = job, Stars = stars, Wage = StaffRules.Job(job).WageFor(stars), HiredDay = day, HallId = hall.Id });
+                    staff.Add(new StaffMember { Id = nextId(), Name = NameGenerator.Fit(NameGenerator.Next(rng), HallStaff.FigureFemale(job)), Job = job, Stars = stars, Wage = StaffRules.Job(job).WageFor(stars), HiredDay = day, HallId = hall.Id });
             }
             foreach (var (role, stars) in b.Coaches)
                 coaches.Add(new Coach { Id = nextId(), Name = NameGenerator.Next(rng), Role = role, Stars = stars, Wage = MarketWage(role, stars), HiredDay = day,

@@ -327,6 +327,10 @@ namespace Trainoro
         void StartAdjust(TableSlot t)
         {
             var c = t.coaching;
+            // KI-182: the player turns so that the coach comes to stand beside the table, not in it.
+            if (!CharacterKit.OfferDirection(c.target.transform.position, c.coach.transform.position, t.centre, t.spotB - t.spotA, SomethingAt, out var turn))
+            { c.until = Time.time; return; } // no room: straight on to showing it (still in the Explain step)
+            c.target.StandFacing(c.target.transform.position + turn);
             // ANIM-007: the player's own offer clip holds the blade at a known point (else: the ready stance, measured).
             c.offer = c.target.CanPlay(CharacterKit.OfferRacket);
             c.target.Gesture(c.offer ? CharacterKit.Listen : CharacterKit.Ready, CharacterKit.AdjustSeconds + 3f);
@@ -335,6 +339,10 @@ namespace Trainoro
             c.until = Time.time + 0.5f; // the stance settles before the blade is measured
         }
 
+        /// <summary>Furniture, a wall or another table at this point (people have no colliders).</summary>
+        static bool SomethingAt(Vector3 p) =>
+            Physics.CheckCapsule(p + Vector3.up * 0.4f, p + Vector3.up * 1.4f, 0.2f, ~0, QueryTriggerInteraction.Ignore);
+
         void RunAdjust(TableSlot t, FaultDef def)
         {
             var c = t.coaching;
@@ -342,7 +350,7 @@ namespace Trainoro
             {
                 case CoachStep.AdjustReady:
                     if (Time.time < c.until) return;
-                    var facing = c.offer ? -c.target.transform.forward : c.target.transform.position - c.coach.transform.position;
+                    var facing = -c.target.transform.forward;
                     var blade = c.offer ? c.target.transform.TransformPoint(CharacterKit.OfferBlade) : c.target.BladePoint;
                     var spot = CharacterKit.AdjustSpot(blade, facing, c.coach.transform.position.y);
                     facing.y = 0f;

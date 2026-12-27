@@ -146,6 +146,8 @@ namespace Trainoro
         public bool Chatted { get; set; }
         /// <summary>Metres per second the figure is walking right now (path or player).</summary>
         float WalkingSpeed => WalksOver ? GlideWalk : _awayPhase != 0 ? AwaySpeed : _stepping ? StepSpeed * _speedFactor : PlayerDriven ? _drivenVelocity.magnitude : _agent.velocity.magnitude;
+        /// <summary>KI-181: the figure's body is a woman's / a man's; null for the capsule placeholder.</summary>
+        public bool? Female => _character != null ? _character.female : (bool?)null;
         /// <summary>This figure wears the coach look (track jacket); the director prefers it for coaches.</summary>
         public bool IsCoachBody => _character != null && _character.coach;
         /// <summary>Coach type this body is dressed for (meaningful only when <see cref="IsCoachBody"/>).</summary>

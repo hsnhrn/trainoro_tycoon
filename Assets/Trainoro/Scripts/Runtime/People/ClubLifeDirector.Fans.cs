@@ -53,7 +53,7 @@ namespace Trainoro
                 p.Spawn(_entrance, false, _squadShirt); // in the club's colours
                 p.SetBatVisible(false);
                 p.Owner = _crowdTag;
-                p.DisplayName = NameGenerator.FirstName(_nameSeed++);
+                Name(p);
                 p.Sit(_decor.FanSeats[seat], _decor.FanFacing, _decor.FanLift);
                 _fans.Add(p);
                 HideFans(!_decor.GalleryVisible);

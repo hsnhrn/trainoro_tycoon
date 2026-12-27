@@ -168,6 +168,18 @@ namespace Trainoro.Simulation
             get { int w = 0; foreach (var s in _staff) w += s.Wage; return w; }
         }
 
+        /// <summary>KI-181: each hall-staff job has one figure (CHAR-008), so its people get names that fit it; older saves are
+        /// put right when loaded. Null: the job has figures of both.</summary>
+        public static bool? FigureFemale(StaffJob job)
+        {
+            switch (job)
+            {
+                case StaffJob.Reception: case StaffJob.Physio: return true;
+                case StaffJob.Cleaner: case StaffJob.Cafe: return false;
+                default: return null;
+            }
+        }
+
         internal void Refresh(StaffSettings s, SimRandom rng, int maxStars, Func<int> nextId)
         {
             _candidates.Clear();
@@ -175,7 +187,7 @@ namespace Trainoro.Simulation
                 for (int i = 0; i < Math.Max(0, s.candidatesPerJob); i++)
                 {
                     int stars = rng.Range(Math.Max(1, maxStars - 2), maxStars + 1);
-                    _candidates.Add(new StaffMember { Id = nextId(), Name = NameGenerator.Next(rng), Job = job, Stars = stars, Wage = s.Job(job).WageFor(stars) });
+                    _candidates.Add(new StaffMember { Id = nextId(), Name = NameGenerator.Fit(NameGenerator.Next(rng), FigureFemale(job)), Job = job, Stars = stars, Wage = s.Job(job).WageFor(stars) });
                 }
         }
 
@@ -215,7 +227,7 @@ namespace Trainoro.Simulation
 
         static StaffMember LoadOne(StaffSaveData d) => new StaffMember
         {
-            Id = d.id, Name = d.name ?? "Staff", Job = (StaffJob)Mathf.Clamp(d.job, 0, 4), Stars = Mathf.Clamp(d.stars, 1, 5),
+            Id = d.id, Name = NameGenerator.Fit(d.name ?? "Staff", FigureFemale((StaffJob)Mathf.Clamp(d.job, 0, 4))), Job = (StaffJob)Mathf.Clamp(d.job, 0, 4), Stars = Mathf.Clamp(d.stars, 1, 5),
             Wage = Math.Max(0, d.wage), HiredDay = d.hiredDay, HallId = string.IsNullOrEmpty(d.hallId) ? null : d.hallId,
         };
     }
