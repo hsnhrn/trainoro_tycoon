@@ -144,11 +144,11 @@ namespace Trainoro.Simulation
         /// <summary>ROOM-007: lounge sofas, water coolers and a café TV (counted sofas/coolers and their points).</summary>
         public int loungeSofas, waterCoolers;
         public bool cafeTv;
-        public float loungeBonus, waterBonus, tvBonus, trophyBonus;
+        public float loungeBonus, waterBonus, tvBonus, trophyBonus, displayBonus, championsBonus;
         /// <summary>DECOR-001: posters, flags, lamps and the fan gallery (members and visitors).</summary>
         public float lookBonus;
         /// <summary>All club items together, as the hall panel shows them.</summary>
-        public float ItemsBonus => loungeBonus + waterBonus + tvBonus + trophyBonus + lookBonus;
+        public float ItemsBonus => loungeBonus + waterBonus + tvBonus + trophyBonus + championsBonus + lookBonus;
         /// <summary>CAM-003 / CAM-004: the manager's boost from talking and coaching (points on both targets).</summary>
         public float managerBonus;
         /// <summary>ANIM-004: points both targets lose because games were interrupted by people in the way.</summary>
@@ -387,6 +387,15 @@ namespace Trainoro.Simulation
             b.waterBonus = b.waterCoolers * Mathf.Max(0f, r.waterHappiness);
             b.tvBonus = cafeTv ? Mathf.Max(0f, r.tvHappiness) : 0f;
             b.memberTarget = Mathf.Clamp(b.memberTarget + b.loungeBonus + b.waterBonus + b.tvBonus + b.trophyBonus, 0f, 100f);
+        }
+
+        /// <summary>SHOP-001: a ball speed display pleases visitors, a champions wall members.</summary>
+        public static void ApplyShopItems(ref HappinessBreakdown b, float display, float champions)
+        {
+            b.displayBonus = Mathf.Max(0f, display);
+            b.championsBonus = Mathf.Max(0f, champions);
+            b.visitorTarget = Mathf.Clamp(b.visitorTarget + b.displayBonus, 0f, 100f);
+            b.memberTarget = Mathf.Clamp(b.memberTarget + b.championsBonus, 0f, 100f);
         }
 
         /// <summary>

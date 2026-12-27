@@ -1137,7 +1137,7 @@ namespace Trainoro
             {
                 if (item.Definition.waitingPlaces <= 0) continue; // benches, lounge (HAP-006); BUILD-010: also in training rooms
                 var d = item.Definition;
-                var list = ClubLifeModel.BenchSeats(item.Rect, item.Rotation, d.seatForward, d.seatAlongOffset, d.seatLength, out var facing2);
+                var list = ClubLifeModel.SeatsOf(d, item.Rect, item.Rotation, out var facing2);
                 var facing = _hall.transform.TransformDirection(new Vector3(facing2.x, 0, facing2.y));
                 foreach (var p in list)
                 {
@@ -1512,7 +1512,8 @@ namespace Trainoro
             foreach (var item in layout.Items)
             {
                 var role = item.Definition.roomRole;
-                if (role != RoomRole.VendingMachine && role != RoomRole.WaterCooler && role != RoomRole.ProShop) continue;
+                if (role != RoomRole.VendingMachine && role != RoomRole.WaterCooler && role != RoomRole.ProShop
+                    && role != RoomRole.RentalRack && role != RoomRole.FanShop && role != RoomRole.SmoothieBar) continue; // SHOP-001
                 var r = item.Rect;
                 var centre = new Vector2((r.x + r.w / 2f) * cell, (r.y + r.h / 2f) * cell);
                 var front3 = Quaternion.Euler(0f, item.Rotation * 90f, 0f) * Vector3.forward;

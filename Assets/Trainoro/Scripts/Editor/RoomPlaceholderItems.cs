@@ -20,7 +20,8 @@ namespace Trainoro.EditorTools
                                                                 "Seat", "Barrier", "Gold", // ART-012
                                                                 "TableTop", "Net", "TableFrame", // ART-015 tournament table
                                                                 "CupTeal", "DumbbellRubber", "DumbbellSteel", // ART-014 held props
-                                                                "Led", "Marble", "Velvet", "Ball" }; // REGION-001 Crown Bay
+                                                                "Led", "Marble", "Velvet", "Ball", // REGION-001 Crown Bay
+                                                                "Fresh" }; // SHOP-001
 
         struct PBox
         {
@@ -520,6 +521,7 @@ namespace Trainoro.EditorTools
                 case "Led": m = Mat("Crown_Led", new Color(0.1f, 0.55f, 0.75f), 0.4f, 0f, false, new Color(0.1f, 0.75f, 1f) * 1.6f); break;
                 case "Marble": m = Mat("Crown_Marble", new Color(0.88f, 0.86f, 0.83f).gamma, 0.75f); break;
                 case "Velvet": m = Mat("Crown_Velvet", new Color(0.03f, 0.05f, 0.16f).gamma, 0.2f); break;
+                case "Fresh": m = Mat("Shop_Fresh", new Color(0.08f, 0.22f, 0.05f).gamma, 0.35f); break; // SHOP-001
                 case "Ball": m = Mat("Crown_Ball", new Color(0.95f, 0.35f, 0.05f).gamma, 0.55f); break;
                 default: m = Mat("RoomPH_Light", new Color(0.9f, 0.9f, 0.88f), 0.4f); Debug.LogWarning($"[Trainoro] Room furniture: no material '{key}'."); break;
             }

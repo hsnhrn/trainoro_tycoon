@@ -208,7 +208,7 @@ namespace Trainoro.Simulation
             }
         }
         /// <summary>Estimate of the hall's own income for one day at today's members and yesterday's visitors.</summary>
-        public int IncomePerDay => MemberIncomePerDay + LastDayVisitors * VisitPrice + CafeGuests(Members, LastDayVisitors) * RoomRules.cafeSpendPerGuest + ShopIncome(Members, LastDayVisitors) + ScoreboardSponsor + VipIncomePerDay + StudioPayPerDay;
+        public int IncomePerDay => MemberIncomePerDay + LastDayVisitors * VisitPrice + CafeIncome(Members, LastDayVisitors) + ShopIncome(Members, LastDayVisitors) + ScoreboardSponsor + VipIncomePerDay + StudioPayPerDay;
         /// <summary>The same less upkeep. Wages, head office and rent are not in it: see <see cref="ClubSimulation.RunningDayOf"/>.</summary>
         public int NetPerDay => IncomePerDay - TotalUpkeepPerDay - EstimatedMaintenance;
 
@@ -714,6 +714,7 @@ namespace Trainoro.Simulation
                 Happiness.ApplyRoomBonuses(ref b, Members, HasWorkingRoom(RoomType.Cafe), Showers, RoomRules); // ROOM-006
             }
             Happiness.ApplyItemBonuses(ref b, WorkingItems(RoomRole.LoungeSeat), WorkingItems(RoomRole.WaterCooler), CafeTv, RoomRules, VenueTrophies); // ROOM-007, ROOM-001 step 6
+            Happiness.ApplyShopItems(ref b, SpeedDisplayPoints, ChampionsPoints); // SHOP-001
             Happiness.ApplyLook(ref b, LookBonus); // DECOR-001
             Happiness.ApplyCleaning(ref b, Effects.cleanCapacity, Effects.cleanHappiness, Members + LastDayVisitors); // SYS-002
             Happiness.ApplyManagerBoost(ref b, ManagerBoost, Rules); // CAM-003 / CAM-004
@@ -1615,7 +1616,7 @@ namespace Trainoro.Simulation
         public int CafeUpkeep => Rooms == null || !HasWorkingRoom(RoomType.Cafe) ? 0 : (int)Math.Ceiling(CafeSeats * Math.Max(0f, RoomRules.cafeUpkeepPerSeat) - 1e-4);
 
         /// <summary>Training-quality bonus share from the gym machines.</summary>
-        public float GymBonus => Rooms == null ? 0f : Math.Min(RoomRules.gymMaxBonus, RoomCapacity(RoomType.Gym) * RoomRules.gymBonusPerMachine);
+        public float GymBonus => Rooms == null ? 0f : Math.Min(RoomRules.gymMaxBonus, RoomCapacity(RoomType.Gym) * RoomRules.gymBonusPerMachine) + ReactionWallBonus;
 
         // ---------------------------------------------------------------- ROOM-001 step 6: tournament hall
 
@@ -1653,7 +1654,8 @@ namespace Trainoro.Simulation
         }
 
         /// <summary>League match bonus points from the physio beds.</summary>
-        public float PhysioBonus => Rooms == null ? 0f : Math.Min(RoomRules.physioMaxBonus, RoomCapacity(RoomType.Physio) * RoomRules.physioBonusPerBed);
+        public float PhysioBonus => Rooms == null ? 0f : Math.Min(RoomRules.physioMaxBonus, RoomCapacity(RoomType.Physio) * RoomRules.physioBonusPerBed
+                                                                               + WorkingItems(RoomRole.IceBath) * Math.Max(0f, RoomRules.iceBathMatchBonus));
 
         /// <summary>Equipment wear × this (a working storage room).</summary>
         public float StorageWearFactor => Rooms != null && HasWorkingRoom(RoomType.Storage) ? RoomRules.storageWearFactor : 1f;
@@ -1695,11 +1697,14 @@ namespace Trainoro.Simulation
 
         /// <summary>Shop and vending takings for a day.</summary>
         public int ShopIncome(int members, int visitors) =>
-            VendingBuyers(members, visitors) * Math.Max(0, RoomRules.vendingSpend) + ShopBuyers(members, visitors) * Math.Max(0, RoomRules.shopSpend);
+            VendingBuyers(members, visitors) * Math.Max(0, RoomRules.vendingSpend) + ShopBuyers(members, visitors) * Math.Max(0, RoomRules.shopSpend)
+            + RacketRentals(visitors) * Math.Max(0, RoomRules.rentalSpend) + FanShopBuyers(members, visitors) * Math.Max(0, RoomRules.fanShopSpend); // SHOP-001
 
         /// <summary>Daily cost of the working vending machines and pro-shop racks.</summary>
         public int ItemUpkeep => (int)Math.Ceiling(WorkingItems(RoomRole.VendingMachine) * Math.Max(0f, RoomRules.vendingUpkeep)
-                                                 + WorkingItems(RoomRole.ProShop) * Math.Max(0f, RoomRules.shopUpkeep) - 1e-4);
+                                                 + WorkingItems(RoomRole.ProShop) * Math.Max(0f, RoomRules.shopUpkeep)
+                                                 + WorkingItems(RoomRole.FanShop) * Math.Max(0f, RoomRules.fanShopUpkeep)
+                                                 + WorkingItems(RoomRole.SmoothieBar) * Math.Max(0f, RoomRules.smoothieUpkeep) - 1e-4);
 
         /// <summary>Sponsor money a day from a scoreboard on the hall floor or in a tournament hall (one counts).</summary>
         public int ScoreboardSponsor => WorkingItems(RoomRole.Scoreboard) > 0 ? Math.Max(0, RoomRules.scoreboardSponsorPerDay) : 0;
@@ -2067,7 +2072,7 @@ namespace Trainoro.Simulation
             LastDayUpgrades = Upgrade(b); // SYS-001
             int visitIncome = visitors * VisitPrice;
             int cafeGuests = CafeGuests(Members, visitors); // ROOM-006
-            int cafeIncome = cafeGuests * Math.Max(0, RoomRules.cafeSpendPerGuest);
+            int cafeIncome = CafeIncome(Members, visitors);
             LastDayCafeGuests = cafeGuests;
             int shopIncome = ShopIncome(Members, visitors); // ROOM-007
             int scoreboard = ScoreboardSponsor;

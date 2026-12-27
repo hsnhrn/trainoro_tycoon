@@ -666,13 +666,13 @@ namespace Trainoro
             string size = $"{d.footprint.x * HallLayout.CellSize:0.#}×{d.footprint.y * HallLayout.CellSize:0.#} m";
             if (d.isTable)
                 return $"{f.TableCapacity(d)} members · quality ×{d.quality:0.00}\nspace {d.ZoneLabel(SpaceTier.Small)} – {d.ZoneLabel(SpaceTier.Optimal)}";
-            if (d.category == EquipmentCategory.Separator) return $"{size}\ndrag to draw a line";
+            if (d.category == EquipmentCategory.Separator) return d.sponsorBonus > 0f ? $"{size}\nsponsors pay +{d.sponsorBonus * 100f:0.#} % each · up to +{f.RoomRules.ledBoardMaxSponsorBonus * 100f:0} %" : $"{size}\ndrag to draw a line";
             if (d.IsAddon) return $"+{d.trainingBonus * 100f:0}% training on its court · comfort +{d.comfort:0.#}\none per table: tap a table to fit it";
             if (d.roomRole == RoomRole.Locker)
                 return $"{size} · {d.roomUnits} lockers\nfull value only with a changing room";
             var parts = new List<string>();
             if (d.comfort > 0) parts.Add($"comfort +{d.comfort:0.#}");
-            if (d.waitingPlaces > 0) parts.Add($"{d.waitingPlaces} waiting places");
+            if (d.waitingPlaces > 0) parts.Add($"{d.waitingPlaces} waiting place{(d.waitingPlaces == 1 ? "" : "s")}");
             string works = WorksText(d, f.RoomRules);
             if (works != null) parts.Add(works);
             if (d.onWall) parts.Add("hangs on a room's wall");

@@ -323,7 +323,7 @@ namespace Trainoro
             }
             Line(FinanceHistory.Label(FinanceCategory.MemberFees), h.MemberIncomePerDay);
             Line(FinanceHistory.Label(FinanceCategory.Vip), h.VipIncomePerDay);
-            Line(FinanceHistory.Label(FinanceCategory.Cafe), h.CafeGuests(h.Members, 0) * Math.Max(0, h.RoomRules.cafeSpendPerGuest));
+            Line(FinanceHistory.Label(FinanceCategory.Cafe), h.CafeIncome(h.Members, 0));
             Line(FinanceHistory.Label(FinanceCategory.Shop), h.ShopIncome(h.Members, 0));
             Line("Scoreboard advertising", h.ScoreboardSponsor);
             Line(FinanceHistory.Label(FinanceCategory.Television), h.StudioPayPerDay);

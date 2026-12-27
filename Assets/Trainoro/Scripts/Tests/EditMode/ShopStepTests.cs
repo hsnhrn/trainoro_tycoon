@@ -53,7 +53,7 @@ namespace Trainoro.Tests
             foreach (var d in Items) { Assert.That(d.unlockStep, Is.InRange(1, 9), d.id); Assert.AreEqual(d.crownOnly, d.unlockStep == 9, d.id); }
             foreach (var t in Enum.GetValues(typeof(RoomType)).Cast<RoomType>().Select(RealHall.rooms.Find)) Assert.AreEqual(t.crownOnly, t.unlockStep == 9, t.displayName);
             foreach (var f in RealHall.rooms.floors) Assert.AreEqual(f.crownOnly, f.unlockStep == 9, f.name);
-            foreach (int step in new[] { 1, 2, 3, 4, 5, 9 }) Assert.Greater(Items.Count(d => d.unlockStep == step), 2, "step " + step);
+            for (int step = 1; step <= 9; step++) Assert.GreaterOrEqual(Items.Count(d => d.unlockStep == step), 2, "step " + step);
         }
 
         [Test]

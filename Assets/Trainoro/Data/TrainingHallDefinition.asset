@@ -477,6 +477,27 @@ MonoBehaviour:
     academyTalents: 2
     academyPotential: {x: 85, y: 98}
     academyTrainingBonus: 0.25
+    rentalPerRack: 12
+    rentalShare: 0.4
+    rentalSpend: 2
+    speedDisplayHappiness: 3
+    championsHappiness: 1
+    championsPerTrophy: 0.15
+    championsMaxHappiness: 4
+    fanShopBuyers: 15
+    fanShopShare: 0.08
+    fanShopSpend: 10
+    fanShopUpkeep: 10
+    fanShopMatchShare: 0.25
+    smoothieGuests: 30
+    smoothieShare: 0.12
+    smoothieSpend: 5
+    smoothieUpkeep: 8
+    iceBathMatchBonus: 1
+    iceBathTraining: 0.05
+    reactionWallBonus: 0.05
+    pressWallSponsorBonus: 0.1
+    ledBoardMaxSponsorBonus: 0.05
     furniture:
     - {fileID: 11400000, guid: 93be01d7d13e99b51abc8a10656e72aa, type: 2}
     - {fileID: 11400000, guid: 52bcbd050c00c953785fe1a9e118d327, type: 2}
@@ -532,6 +553,15 @@ MonoBehaviour:
     - {fileID: 11400000, guid: 7f6aa1f79b1922e84bcfdc862a258def, type: 2}
     - {fileID: 11400000, guid: 3323ab9f3136efc97ae9674c7ab41a2b, type: 2}
     - {fileID: 11400000, guid: c6b78b63f76c637d79986c93cb2291fd, type: 2}
+    - {fileID: 11400000, guid: 0d5937a5e8a0554ef9a4fae9466bad08, type: 2}
+    - {fileID: 11400000, guid: b2e32d9fea0ddc28e9f0f5506fe327a8, type: 2}
+    - {fileID: 11400000, guid: ba40231a180bf212880ccbad6d2b092a, type: 2}
+    - {fileID: 11400000, guid: 752f7fb90b864d486888f79a8b0a0176, type: 2}
+    - {fileID: 11400000, guid: 93fc7b80452364a3e94173b3a2b1d54c, type: 2}
+    - {fileID: 11400000, guid: e066f77cd606d4adf8e5bb8fa4e7542d, type: 2}
+    - {fileID: 11400000, guid: 218e91e8b1c4f0610a2b4e1d9b04ead0, type: 2}
+    - {fileID: 11400000, guid: 5de81853d1c62182182e05c47c90480b, type: 2}
+    - {fileID: 11400000, guid: 5f2e283be97944e1a9730b5510200ac5, type: 2}
     floors:
     - name: Concrete
       pricePerM2: 0

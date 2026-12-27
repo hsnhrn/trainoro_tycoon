@@ -256,11 +256,12 @@ namespace Trainoro
         void BuildBoards(List<Vector3> v, List<Vector2> uv, List<int> tris)
         {
             var seps = new List<Transform>();
+            var thick = new HashSet<Transform>(); // SHOP-001: an LED board is thicker than a cloth one
             foreach (var item in _hall.State.Layout.Items)
             {
                 if (item.Definition.category != EquipmentCategory.Separator) continue;
                 var go = _hall.GetItemView(item.Id);
-                if (go != null && go.activeInHierarchy) seps.Add(go.transform);
+                if (go != null && go.activeInHierarchy) { seps.Add(go.transform); if (item.Definition.sponsorBonus > 0f) thick.Add(go.transform); }
             }
             if (seps.Count == 0) return;
             seps.Sort((a, b) => a.position.z != b.position.z ? a.position.z.CompareTo(b.position.z) : a.position.x.CompareTo(b.position.x));
@@ -278,8 +279,9 @@ namespace Trainoro
                 var t = seps[i];
                 var n = new Vector3(t.forward.x, 0f, t.forward.z).normalized;
                 var centre = new Vector3(t.position.x, _hall.FloorPlane.ClosestPointOnPlane(t.position).y + 0.40f, t.position.z);
-                Quad(centre + n * 0.011f, n, 1.3f, 0.26f, order[i], v, uv, tris);
-                Quad(centre - n * 0.011f, -n, 1.3f, 0.26f, order[i], v, uv, tris);
+                float off = thick.Contains(t) ? 0.036f : 0.011f;
+                Quad(centre + n * off, n, 1.3f, 0.26f, order[i], v, uv, tris);
+                Quad(centre - n * off, -n, 1.3f, 0.26f, order[i], v, uv, tris);
             }
         }
 

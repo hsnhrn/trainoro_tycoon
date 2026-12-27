@@ -666,6 +666,7 @@ namespace Trainoro
             if (b.waterCoolers > 0) parts.Add($"{b.waterCoolers} cooler{(b.waterCoolers == 1 ? "" : "s")}");
             if (b.cafeTv) parts.Add("TV");
             if (b.trophyBonus > 0f) parts.Add("trophies");
+            if (b.championsBonus > 0f) parts.Add("champions wall"); // SHOP-001
             if (b.lookBonus > 0f) parts.Add("decoration");
             // UI-004, KI-173: three parts at most, or a full club's line runs over its label.
             if (parts.Count > 3) { int more = parts.Count - 2; parts.RemoveRange(2, more); parts.Add($"{more} other items"); }

@@ -1421,6 +1421,13 @@ namespace Trainoro
                             c + along * (halfW + gap) + front * 0.2f, c - along * (halfW + gap) + front * 0.2f,
                             c + front * (halfD + gap), c - front * (halfD + gap)), def, c, rotation);
                     break;
+                case RoomRole.ReactionWall when room.Purpose == RoomType.Gym: // SHOP-001: ready in front of the lights
+                {
+                    var at = c + front * (halfD + 0.45f);
+                    var ready = Visit("Gym", at, -front, at).gameObject.AddComponent<ActivitySpot>();
+                    ready.rootPos = at; ready.rootRot = Quaternion.LookRotation(-front, Vector3.up); ready.state = CharacterKit.Ready;
+                    break;
+                }
                 case RoomRole.ReceptionDesk when room.Purpose == RoomType.Reception:
                     StaffSpot("StaffWork_Reception", def, c, rotation, StaffDeskAt, CharacterKit.StaffDesk, RoomLayout.StaffSide(room, item));
                     break;
@@ -1507,6 +1514,7 @@ namespace Trainoro
                 case RoomRole.VendingMachine:
                 case RoomRole.WaterCooler:
                 case RoomRole.ProShop:
+                case RoomRole.RentalRack: case RoomRole.FanShop: case RoomRole.SmoothieBar: // SHOP-001
                     if (!RoomSettings.ItemWorksIn(def.roomRole, room.Purpose)) break;
                     var snack = Visit("Snack", c + front * (halfD + 0.45f), -front, c + front * (halfD + 0.45f));
                     if (def.roomRole == RoomRole.VendingMachine) snack.gameObject.AddComponent<ActivitySpot>().arrive = Sfx.VendingDrop; // AUD-005

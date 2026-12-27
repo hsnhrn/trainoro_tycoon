@@ -14,7 +14,8 @@ namespace Trainoro.Simulation
         public static bool IsMachine(RoomRole role) =>
             role == RoomRole.VendingMachine || role == RoomRole.TvScreen || role == RoomRole.Computer || role == RoomRole.InfoScreen
             || role == RoomRole.WaterCooler || role == RoomRole.Scoreboard || role == RoomRole.GymMachine || role == RoomRole.Shower
-            || role == RoomRole.CafeCounter;
+            || role == RoomRole.CafeCounter
+            || role == RoomRole.SpeedDisplay || role == RoomRole.SmoothieBar || role == RoomRole.IceBath || role == RoomRole.ReactionWall || role == RoomRole.MassageChair; // SHOP-001
 
         /// <summary>MAINT-002: decoration that doesn't wear.</summary>
         public static bool NeverWears(RoomRole role) => role == RoomRole.Plant || role == RoomRole.DoorMat;

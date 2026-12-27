@@ -1746,6 +1746,7 @@ namespace Trainoro.Simulation
                 case RoomRole.VendingMachine: case RoomRole.WaterCooler: case RoomRole.ProShop: case RoomRole.TrophyCabinet:
                 case RoomRole.LoungeSeat: case RoomRole.WaitingChairs: case RoomRole.SpectatorStand: case RoomRole.TeamBench:
                 case RoomRole.VipSeat: case RoomRole.SpaPool: case RoomRole.AcademyDesk:
+                case RoomRole.RentalRack: case RoomRole.FanShop: case RoomRole.SmoothieBar: case RoomRole.IceBath: case RoomRole.ReactionWall: // SHOP-001
                     return RoomSettings.ItemWorksIn(role, room.Purpose) || room.Purpose == RoomType.TournamentHall;
                 case RoomRole.OfficeDesk: case RoomRole.Computer: case RoomRole.WorkDesk:
                     return room.Purpose == RoomType.Office;
@@ -1835,6 +1836,15 @@ namespace Trainoro.Simulation
                 case RoomRole.LedWall: return withArticle ? "an LED wall" : "LED wall";
                 case RoomRole.RobotDock: return withArticle ? "a robot dock" : "Robot dock";
                 case RoomRole.AcademyDesk: return withArticle ? "an academy desk" : "Academy desk";
+                case RoomRole.RentalRack: return withArticle ? "a racket rental rack" : "Racket rental rack";
+                case RoomRole.MassageChair: return withArticle ? "a massage chair" : "Massage chair";
+                case RoomRole.SpeedDisplay: return withArticle ? "a ball speed display" : "Ball speed display";
+                case RoomRole.ChampionsWall: return withArticle ? "a champions wall" : "Champions wall";
+                case RoomRole.FanShop: return withArticle ? "a fan shop" : "Fan shop";
+                case RoomRole.SmoothieBar: return withArticle ? "a smoothie bar" : "Smoothie bar";
+                case RoomRole.IceBath: return withArticle ? "an ice bath" : "Ice bath";
+                case RoomRole.ReactionWall: return withArticle ? "a reaction light wall" : "Reaction light wall";
+                case RoomRole.PressWall: return withArticle ? "a press wall" : "Press wall";
                 default: return role.ToString();
             }
         }

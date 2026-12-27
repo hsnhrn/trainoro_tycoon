@@ -159,6 +159,14 @@ namespace Trainoro
             return seats;
         }
 
+        /// <summary>
+        /// The seats of an item on a training floor. KI-183: room furniture (sofa, team bench, ball chair, massage chair) is modelled
+        /// facing up the grid (+Z), the hall's own benches down it, so people sat on a sofa looking into its back.
+        /// </summary>
+        public static List<Vector2> SeatsOf(EquipmentDefinition d, GridRect rect, int rotation, out Vector2 facing) =>
+            d.IsRoomItem ? BenchSeats(rect, rotation + 2, d.seatForward, -d.seatAlongOffset, d.seatLength, out facing)
+                         : BenchSeats(rect, rotation, d.seatForward, d.seatAlongOffset, d.seatLength, out facing);
+
         /// <summary>Quarter turns as the view's yaw (+90° about Y): (x, y) → (y, −x) per turn on the hall grid.</summary>
         static Vector2 Turn(Vector2 v, int quarterTurns)
         {

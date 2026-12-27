@@ -175,6 +175,12 @@ namespace Trainoro.Simulation
             _partnerRules = rules;
         }
 
+        /// <summary>SHOP-001: the numbers of the club's fan shop; null without one.</summary>
+        internal RoomSettings FanShop { get; set; }
+        /// <summary>SHOP-001: what the spectators of a home match spend in the fan shop.</summary>
+        public int FanShopMatchSales(int spectators) =>
+            FanShop == null ? 0 : (int)Math.Floor(Math.Max(0, spectators) * Math.Max(0f, FanShop.fanShopMatchShare) + 1e-4) * Math.Max(0, FanShop.fanShopSpend);
+
         internal void SetPhysioGain(float bonus) => PhysioGainBonus = Math.Max(0f, bonus);
         public IReadOnlyList<Coach> Coaches => _coaches;
         public IReadOnlyList<ClubPlayer> Players => _players;

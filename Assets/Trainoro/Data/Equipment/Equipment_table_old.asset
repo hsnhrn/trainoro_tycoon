@@ -1,0 +1,50 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 2efd9db96d0243dfea815a9a6c1c1f9e, type: 3}
+  m_Name: Equipment_table_old
+  m_EditorClassIdentifier: Trainoro.Runtime::Trainoro.EquipmentDefinition
+  id: table_old
+  displayName: Second-hand table
+  description: 'Faded, taped and cheap: a start for a small budget. Members notice,
+    and it wears out faster.'
+  category: 1
+  price: 250
+  sellRefund: 0.5
+  footprint: {x: 6, y: 4}
+  zoneOptimal: {x: 14, y: 8}
+  zoneMedium: {x: 12, y: 7}
+  zoneSmall: {x: 10, y: 6}
+  unlockStep: 1
+  crownOnly: 0
+  capacityFactor: 1
+  quality: 0.8
+  durability: 0.7
+  lifeDays: 0
+  comfort: 0
+  waitingPlaces: 0
+  addonSlot: 0
+  trainingBonus: 0
+  sponsorBonus: 0
+  roomRole: 0
+  roomUnits: 0
+  onWall: 0
+  staffAisle: {x: 0, y: 0}
+  heightRange: {x: 0, y: 0}
+  seatForward: 0
+  seatAlongOffset: 0
+  seatLength: 0
+  icon: {fileID: 8416269876840073236, guid: 66bbde3bd151fc1bcaacc04398065364, type: 3}
+  prefab: {fileID: 9122918100830740624, guid: 5b911478c0b328f3bb2d723b77b4edc1, type: 3}
+  colorOptions: []
+  colorNames: []
+  colorPriceFactors: []
+  colorIcons: []

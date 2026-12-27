@@ -1,0 +1,50 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 2efd9db96d0243dfea815a9a6c1c1f9e, type: 3}
+  m_Name: Equipment_led_board
+  m_EditorClassIdentifier: Trainoro.Runtime::Trainoro.EquipmentDefinition
+  id: led_board
+  displayName: LED court board
+  description: 'A barrier that is a screen: every sponsor pays 0.5 % more for each
+    board, up to 5 %. Drag to build a line.'
+  category: 2
+  price: 3000
+  sellRefund: 0.5
+  footprint: {x: 3, y: 1}
+  zoneOptimal: {x: 0, y: 0}
+  zoneMedium: {x: 0, y: 0}
+  zoneSmall: {x: 0, y: 0}
+  unlockStep: 8
+  crownOnly: 0
+  capacityFactor: 1
+  quality: 1
+  durability: 1
+  lifeDays: 0
+  comfort: 0
+  waitingPlaces: 0
+  addonSlot: 0
+  trainingBonus: 0
+  sponsorBonus: 0.005
+  roomRole: 27
+  roomUnits: 0
+  onWall: 0
+  staffAisle: {x: 0, y: 0}
+  heightRange: {x: 0, y: 0}
+  seatForward: 0
+  seatAlongOffset: 0
+  seatLength: 0
+  icon: {fileID: -6263847156349093220, guid: dcef86882415c91c8b958cef110515c6, type: 3}
+  prefab: {fileID: 4387364226408606217, guid: 0992cb30687de7142b610a7b882c2eea, type: 3}
+  colorOptions: []
+  colorNames: []
+  colorPriceFactors: []
+  colorIcons: []

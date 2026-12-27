@@ -1,0 +1,50 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 2efd9db96d0243dfea815a9a6c1c1f9e, type: 3}
+  m_Name: Equipment_court_camera
+  m_EditorClassIdentifier: Trainoro.Runtime::Trainoro.EquipmentDefinition
+  id: court_camera
+  displayName: Court video camera
+  description: Players see their own strokes right after the rally. +10 % training
+    on its court.
+  category: 3
+  price: 1500
+  sellRefund: 0.5
+  footprint: {x: 1, y: 1}
+  zoneOptimal: {x: 0, y: 0}
+  zoneMedium: {x: 0, y: 0}
+  zoneSmall: {x: 0, y: 0}
+  unlockStep: 3
+  crownOnly: 0
+  capacityFactor: 1
+  quality: 1
+  durability: 1
+  lifeDays: 0
+  comfort: 0.5
+  waitingPlaces: 0
+  addonSlot: 3
+  trainingBonus: 0.1
+  sponsorBonus: 0
+  roomRole: 0
+  roomUnits: 0
+  onWall: 0
+  staffAisle: {x: 0, y: 0}
+  heightRange: {x: 0, y: 0}
+  seatForward: 0
+  seatAlongOffset: 0
+  seatLength: 0
+  icon: {fileID: 3020275420061073356, guid: 76062160e2b936a828470572e93a1121, type: 3}
+  prefab: {fileID: 5045569408418665650, guid: 99038c3db56efe3d0b28d92fb3dd8d1d, type: 3}
+  colorOptions: []
+  colorNames: []
+  colorPriceFactors: []
+  colorIcons: []

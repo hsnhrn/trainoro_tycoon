@@ -152,7 +152,7 @@ namespace Trainoro
                     var m = WearLook.Original(worn); // joints don't copy one separator's wear
                     if (m == null) continue;
                     if (rubber == null && m.name.StartsWith("Rubber")) rubber = m;
-                    else if (fabric == null && m.name.StartsWith("Barrier")) fabric = m;
+                    else if (fabric == null && (m.name.StartsWith("Barrier") || m.name.StartsWith("CourtBarrier"))) fabric = m;
                     else if (white == null && m.name.StartsWith("White")) white = m;
                 }
             return new[] { rubber, fabric, white };

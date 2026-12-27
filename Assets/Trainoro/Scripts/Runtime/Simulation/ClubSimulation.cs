@@ -385,7 +385,9 @@ namespace Trainoro.Simulation
                 physioGain = Math.Max(physioGain, staffRules.PhysioGainBonus(physioStars) * boost);
                 office |= f.Rooms != null && f.HasWorkingRoom(RoomType.Office);
             }
-            Club.SetPhysioGain(physioGain);
+            float squad = 0f; // SHOP-001: an ice bath in any hall
+            foreach (var f in _facilities) if (f.WorkingItems(RoomRole.IceBath) > 0) squad = Math.Max(squad, f.RoomRules.iceBathTraining);
+            Club.SetPhysioGain(physioGain + squad);
             Club.SetRoomEffects(physio, office);
             // ROOM-001 step 6: the club plays at home in its best tournament hall (most seats).
             FacilityState venue = null;
@@ -399,13 +401,14 @@ namespace Trainoro.Simulation
             foreach (var f in _facilities)
             {
                 f.ShowDivision = LeagueEnabled ? League.Division : 0;
+                f.ClubTrophies = Honours != null ? Honours.Trophies.Count : 0; // SHOP-001
                 if (!f.IsCrown) continue;
                 if (f.HasAcademy) academy = f;
                 if (f.HasStudio) tv = Math.Max(tv, f.RoomRules.tvSponsorBonus);
             }
             Club.SetPartner(StageBonus(ClubStageBenefit.Training), (int)Math.Round(StageBonus(ClubStageBenefit.Talents)), MainFacility?.RoomRules);
             tv = Math.Max(tv, StageBonus(ClubStageBenefit.Sponsors)); // ECO-006: the better one, not both
-            Club.SetCrown(academy?.RoomRules, academy != null && academy == MainFacility, 1f + tv, venue != null && venue.IsCrown);
+            Club.SetCrown(academy?.RoomRules, academy != null && academy == MainFacility, 1f + tv + PressAndBoards(), venue != null && venue.IsCrown);
             RefreshMarkets();
         }
 

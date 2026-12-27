@@ -21,10 +21,12 @@ namespace Trainoro
                            // STAFF-003: a chair staff sit on in their rooms (anyone elsewhere); an office table with equipment
                            StaffChair = 32, WorkDesk = 33, Kitchenette = 34, StaffTable = 35,
                            // REGION-001: Crown Bay's own furniture
-                           VipSeat = 36, CrownDecor = 37, SpaPool = 38, StudioDesk = 39, StudioCamera = 40, LedWall = 41, RobotDock = 42, AcademyDesk = 43 }
+                           VipSeat = 36, CrownDecor = 37, SpaPool = 38, StudioDesk = 39, StudioCamera = 40, LedWall = 41, RobotDock = 42, AcademyDesk = 43,
+                           // SHOP-001: the club items the steps unlock
+                           RentalRack = 44, MassageChair = 45, SpeedDisplay = 46, ChampionsWall = 47, FanShop = 48, SmoothieBar = 49, IceBath = 50, ReactionWall = 51, PressWall = 52 }
 
     /// <summary>BUILD-004: the slot a court add-on takes on a table (one of each per table).</summary>
-    public enum AddonSlot { None = 0, Robot = 1, Basket = 2 }
+    public enum AddonSlot { None = 0, Robot = 1, Basket = 2, Camera = 3 }
 
     /// <summary>A placeable item the player can buy for a hall (table, separator, bench, ...).</summary>
     [CreateAssetMenu(menuName = "Trainoro/Equipment Definition", fileName = "Equipment")]
@@ -80,6 +82,9 @@ namespace Trainoro
         public AddonSlot addonSlot;
         [Min(0), Tooltip("Add-ons only: training quality bonus for its court (0.2 = +20 %).")]
         public float trainingBonus;
+
+        [Range(0f, 1f), Tooltip("SHOP-001: sponsors pay this much more per standing item (LED court boards), up to RoomSettings.ledBoardMaxSponsorBonus.")]
+        public float sponsorBonus;
 
         [Header("Room item (ROOM-002)")]
         [Tooltip("Room items only: what it does in a room.")]

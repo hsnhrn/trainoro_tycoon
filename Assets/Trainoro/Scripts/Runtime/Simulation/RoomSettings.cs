@@ -195,6 +195,39 @@ namespace Trainoro.Simulation
         public Vector2Int academyPotential = new Vector2Int(85, 98);
         public float academyTrainingBonus = 0.25f;
 
+        [Header("Items the shop's steps unlock (SHOP-001)")]
+        [Tooltip("Racket rental: visitors a rack serves in a day, the share of the day's visitors who rent, what they pay.")]
+        public float rentalPerRack = 12f;
+        [Range(0f, 1f)] public float rentalShare = 0.4f;
+        public int rentalSpend = 2;
+        [Tooltip("Visitor-target points with a ball speed display (one counts).")]
+        public float speedDisplayHappiness = 3f;
+        [Tooltip("Member-target points with a champions wall (one counts), plus this per trophy the club has won, up to the maximum.")]
+        public float championsHappiness = 1f;
+        public float championsPerTrophy = 0.15f;
+        public float championsMaxHappiness = 4f;
+        [Tooltip("Fan shop: buyers a shop serves in a day, the share of the day's people who buy, what they spend, its daily cost.")]
+        public float fanShopBuyers = 15f;
+        [Range(0f, 1f)] public float fanShopShare = 0.08f;
+        public int fanShopSpend = 10;
+        public float fanShopUpkeep = 10f;
+        [Range(0f, 1f), Tooltip("Share of the spectators of a home match who buy in the club's fan shop.")]
+        public float fanShopMatchShare = 0.25f;
+        [Tooltip("Smoothie bar: guests a bar serves in a day, the share of the day's people who drink one, what they spend, its daily cost.")]
+        public float smoothieGuests = 30f;
+        [Range(0f, 1f)] public float smoothieShare = 0.12f;
+        public int smoothieSpend = 5;
+        public float smoothieUpkeep = 8f;
+        [Tooltip("Ice bath: league match bonus like a treatment bed (within physioMaxBonus), and the squad trains this much better (once per club).")]
+        public float iceBathMatchBonus = 1f;
+        public float iceBathTraining = 0.05f;
+        [Tooltip("Training quality + this with a reaction light wall in a working gym, on top of gymMaxBonus (one counts).")]
+        public float reactionWallBonus = 0.05f;
+        [Tooltip("Sponsors pay this much more with a press wall (once per club).")]
+        public float pressWallSponsorBonus = 0.1f;
+        [Tooltip("The most the club's LED court boards together add to what sponsors pay.")]
+        public float ledBoardMaxSponsorBonus = 0.05f;
+
         [Header("Room items, floors, doors and windows (ROOM-002)")]
         [Tooltip("Furniture the player can put in rooms (EquipmentDefinitions of category Room).")]
         public List<EquipmentDefinition> furniture = new List<EquipmentDefinition>();
@@ -250,7 +283,8 @@ namespace Trainoro.Simulation
         static readonly RoomType[] CafeReception = { RoomType.Cafe, RoomType.Reception }, ReceptionOnly = { RoomType.Reception },
             CafeOnly = { RoomType.Cafe }, SpaOnly = { RoomType.Spa }, StudioOnly = { RoomType.TvStudio }, LabOnly = { RoomType.RobotLab }, AcademyOnly = { RoomType.Academy },
             OfficeOnly = { RoomType.Office }, NoRoom = new RoomType[0], StaffRoomOnly = { RoomType.StaffRoom },
-            TournamentOnly = { RoomType.TournamentHall };
+            TournamentOnly = { RoomType.TournamentHall },
+            PhysioOnly = { RoomType.Physio }, GymOnly = { RoomType.Gym }, CafeGym = { RoomType.Cafe, RoomType.Gym }, ReceptionTournament = { RoomType.Reception, RoomType.TournamentHall };
 
         public static bool ItemWorks(RoomRole role, out RoomType[] purposes, out bool hallFloor)
         {
@@ -261,6 +295,13 @@ namespace Trainoro.Simulation
                 case RoomRole.WaterCooler: hallFloor = true; return true;
                 case RoomRole.LoungeSeat: purposes = CafeReception; hallFloor = true; return true;
                 case RoomRole.ProShop: purposes = ReceptionOnly; hallFloor = true; return true;
+                // SHOP-001
+                case RoomRole.RentalRack: purposes = ReceptionOnly; hallFloor = true; return true;
+                case RoomRole.FanShop: purposes = ReceptionTournament; hallFloor = true; return true;
+                case RoomRole.SmoothieBar: purposes = CafeGym; hallFloor = true; return true;
+                case RoomRole.SpeedDisplay: case RoomRole.ChampionsWall: case RoomRole.PressWall: hallFloor = true; return true;
+                case RoomRole.IceBath: purposes = PhysioOnly; return true;
+                case RoomRole.ReactionWall: purposes = GymOnly; return true;
                 case RoomRole.TvScreen: purposes = CafeOnly; return true;
                 case RoomRole.Computer: purposes = OfficeOnly; return true;
                 case RoomRole.Kitchenette: purposes = StaffRoomOnly; return true; // STAFF-004

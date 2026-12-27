@@ -325,3 +325,48 @@ MonoBehaviour:
     center: {x: 0, y: 1, z: -0.21339595}
     size: {x: 2.1, y: 2, z: 1.0732081}
     solid: 1
+  - key: RentalRack
+    prefab: {fileID: 4911560540862040422, guid: b03921207f5f569ddbf5ae28e5ea5d01, type: 3}
+    center: {x: 0, y: 0.80499995, z: 0}
+    size: {x: 1.4, y: 1.6099999, z: 0.5}
+    solid: 1
+  - key: MassageChair
+    prefab: {fileID: 1541634999835019073, guid: 3208ab909bf8f31c0b7ab1472fabbb59, type: 3}
+    center: {x: 0, y: 0.6289279, z: -0.22031039}
+    size: {x: 0.924, y: 1.2378558, z: 1.0593792}
+    solid: 1
+  - key: SpeedDisplay
+    prefab: {fileID: 7030722161361749293, guid: 9663235c09401d1ef90930b60ca6d799, type: 3}
+    center: {x: 0, y: 1.1119962, z: 0}
+    size: {x: 1.5, y: 2.2239923, z: 0.5}
+    solid: 1
+  - key: ChampionsWall
+    prefab: {fileID: 5662126256094217918, guid: 6220a54fc4d0eb5928632631c412efc9, type: 3}
+    center: {x: 0, y: 1.2, z: -0.037}
+    size: {x: 3, y: 2.4, z: 0.426}
+    solid: 1
+  - key: FanShop
+    prefab: {fileID: 8362707101316352167, guid: 28c17eb2b66d096ab8468b956d082c6d, type: 3}
+    center: {x: 0, y: 1.2672985, z: -0.06338465}
+    size: {x: 3, y: 2.534597, z: 1.3732307}
+    solid: 1
+  - key: SmoothieBar
+    prefab: {fileID: 4947359579141229542, guid: 868c146b1938efa32961eb33e6063944, type: 3}
+    center: {x: 0, y: 1.15, z: -0.024999857}
+    size: {x: 2.56, y: 2.3, z: 1.4500003}
+    solid: 1
+  - key: IceBath
+    prefab: {fileID: 818550509387111359, guid: cb721797f7ebb7b7db28f17d62d32669, type: 3}
+    center: {x: 0, y: 0.47599998, z: -0.00999999}
+    size: {x: 2.47, y: 0.95199996, z: 1.48}
+    solid: 1
+  - key: ReactionWall
+    prefab: {fileID: 3234072353547304721, guid: d02dc207a8c59d20d9f1c73527325378, type: 3}
+    center: {x: 0, y: 1.125, z: -0.030000001}
+    size: {x: 2.5, y: 2.25, z: 0.44}
+    solid: 1
+  - key: PressWall
+    prefab: {fileID: 5211200853083644479, guid: 0ef918d431f8e9d158374707a839c351, type: 3}
+    center: {x: 0, y: 1.275, z: -0.11499995}
+    size: {x: 3.48, y: 2.55, z: 1.7700001}
+    solid: 1

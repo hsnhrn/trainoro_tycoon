@@ -751,6 +751,8 @@ namespace Trainoro.Simulation
                         res.Spectators = Spectators(club, 1f);
                         res.Tickets = res.Spectators * At(Settings.ticketPrice);
                         if (res.Tickets > 0) { ledger.Add(res.Tickets, "Match tickets", FinanceCategory.Tickets); money += res.Tickets; }
+                        int fans = club.FanShopMatchSales(res.Spectators); // SHOP-001
+                        if (fans > 0) { ledger.Add(fans, "Fan shop on match day", FinanceCategory.Shop); money += fans; }
                         if (won) SeasonVenuePoints += Math.Max(0f, Settings.venueWinReputation);
                     }
                     if (res.AwayId == Us)

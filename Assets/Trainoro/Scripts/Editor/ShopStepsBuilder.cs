@@ -11,16 +11,19 @@ namespace Trainoro.EditorTools
         static readonly string[][] Items =
         {
             new[] { "table_club", "table_mini", "barrier", "court_basket", "scorer_desk", "room.locker", "room.bench", "room.coatrail", "room.desk",
-                    "room.chairs", "room.doormat", "room.noticeboard", "room.plant" },
+                    "room.chairs", "room.doormat", "room.noticeboard", "room.plant", "table_old" },
             // The TV is part of the ready-made café, so it opens with it.
-            new[] { "table_training", "bench", "lounge", "room.sofa", "room.water", "room.cafecounter", "room.cafetable", "room.tv", "room.shower", "room.shelf" },
+            new[] { "table_training", "bench", "lounge", "room.sofa", "room.water", "room.cafecounter", "room.cafetable", "room.tv", "room.shower", "room.shelf", "room.rental" },
             // The whole ready-made gym opens at once.
             new[] { "table_competition", "ball_robot", "ball_basket", "room.gymmat", "room.bike", "room.dumbbells", "room.weightbench", "room.treadmill", "room.rower",
-                    "room.vending.drinks", "room.vending.snacks" },
+                    "room.vending.drinks", "room.vending.snacks", "court_camera" },
             new[] { "room.physiobed", "room.officedesk", "room.computer", "room.filing", "room.worktable.paper", "room.worktable.screen", "room.staffchair",
-                    "room.stafftable", "room.kitchenette", "room.infoscreen", "room.proshop" },
-            new[] { "room.comptable", "room.stand", "room.barrier", "room.umpire", "room.scorer", "room.teambench", "room.podium", "room.scoreboard", "room.trophies" },
-            new string[0], new string[0], new string[0], new string[0], // 9: everything marked crownOnly
+                    "room.stafftable", "room.kitchenette", "room.infoscreen", "room.proshop", "room.massagechair", "room.speeddisplay" },
+            new[] { "room.comptable", "room.stand", "room.barrier", "room.umpire", "room.scorer", "room.teambench", "room.podium", "room.scoreboard", "room.trophies", "room.championswall" },
+            new[] { "room.fanshop", "room.smoothiebar" },
+            new[] { "room.icebath", "room.reactionwall" },
+            new[] { "led_board", "room.presswall" },
+            new string[0], // 9: everything marked crownOnly
         };
 
         static readonly Dictionary<RoomType, int> Rooms = new Dictionary<RoomType, int>

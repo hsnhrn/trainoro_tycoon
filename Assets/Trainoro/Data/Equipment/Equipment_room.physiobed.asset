@@ -32,6 +32,7 @@ MonoBehaviour:
   waitingPlaces: 0
   addonSlot: 0
   trainingBonus: 0
+  sponsorBonus: 0
   roomRole: 13
   roomUnits: 1
   onWall: 0

@@ -13,6 +13,7 @@ MonoBehaviour:
   m_Name: EquipmentCatalog
   m_EditorClassIdentifier: Trainoro.Runtime::Trainoro.EquipmentCatalog
   items:
+  - {fileID: 11400000, guid: 221bdd1d8c3ec6f89b8d60a498bdbb64, type: 2}
   - {fileID: 11400000, guid: 93c3eb51d81475c919169c4a4e568988, type: 2}
   - {fileID: 11400000, guid: 32e1b2ffa03313213a9325f3897f0b88, type: 2}
   - {fileID: 11400000, guid: cac649cdf0300378bb0128dbb8238e58, type: 2}
@@ -23,6 +24,7 @@ MonoBehaviour:
   - {fileID: 11400000, guid: 7aec0d2b12158435e9afcb440331a409, type: 2}
   - {fileID: 11400000, guid: 2abccc7f969d85b488827e877028f0c7, type: 2}
   - {fileID: 11400000, guid: 633c78577d06c4cd4b05ca1e3d1686c2, type: 2}
+  - {fileID: 11400000, guid: 19c795b2665d715459b1e77fb3a3d4a7, type: 2}
   - {fileID: 11400000, guid: 52d80f2b19a9814efb66d8e38f80aac6, type: 2}
   - {fileID: 11400000, guid: 93be01d7d13e99b51abc8a10656e72aa, type: 2}
   - {fileID: 11400000, guid: 52bcbd050c00c953785fe1a9e118d327, type: 2}
@@ -59,6 +61,7 @@ MonoBehaviour:
   - {fileID: 11400000, guid: ab80d95b92fa235bf98af88c2fac825e, type: 2}
   - {fileID: 11400000, guid: 138b9e9792a260948b12c8458ba9344e, type: 2}
   - {fileID: 11400000, guid: a68d6d85bf2d9d13d82c4ecd8d6e1b68, type: 2}
+  - {fileID: 11400000, guid: f420a6341112df5eb93086df196f93ca, type: 2}
   - {fileID: 11400000, guid: 1a863e8b16941ee1bb7a14aa1e0f782c, type: 2}
   - {fileID: 11400000, guid: 284b10b7e0481e929881e5212b0168bd, type: 2}
   - {fileID: 11400000, guid: d6d44e10dd77d839998fc15e9269ba04, type: 2}
@@ -78,3 +81,12 @@ MonoBehaviour:
   - {fileID: 11400000, guid: 7f6aa1f79b1922e84bcfdc862a258def, type: 2}
   - {fileID: 11400000, guid: 3323ab9f3136efc97ae9674c7ab41a2b, type: 2}
   - {fileID: 11400000, guid: c6b78b63f76c637d79986c93cb2291fd, type: 2}
+  - {fileID: 11400000, guid: 0d5937a5e8a0554ef9a4fae9466bad08, type: 2}
+  - {fileID: 11400000, guid: b2e32d9fea0ddc28e9f0f5506fe327a8, type: 2}
+  - {fileID: 11400000, guid: ba40231a180bf212880ccbad6d2b092a, type: 2}
+  - {fileID: 11400000, guid: 752f7fb90b864d486888f79a8b0a0176, type: 2}
+  - {fileID: 11400000, guid: 93fc7b80452364a3e94173b3a2b1d54c, type: 2}
+  - {fileID: 11400000, guid: e066f77cd606d4adf8e5bb8fa4e7542d, type: 2}
+  - {fileID: 11400000, guid: 218e91e8b1c4f0610a2b4e1d9b04ead0, type: 2}
+  - {fileID: 11400000, guid: 5de81853d1c62182182e05c47c90480b, type: 2}
+  - {fileID: 11400000, guid: 5f2e283be97944e1a9730b5510200ac5, type: 2}

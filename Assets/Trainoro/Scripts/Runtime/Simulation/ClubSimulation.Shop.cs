@@ -11,6 +11,23 @@ namespace Trainoro.Simulation
         /// <summary>A new step (from, to). Not raised while a save loads.</summary>
         public event Action<int, int> ShopStepReached;
 
+        /// <summary>What a press wall (once per club) and the LED court boards (together, capped) add to what sponsors pay;
+        /// also tells the club whether it has a fan shop for its home matches.</summary>
+        float PressAndBoards()
+        {
+            float press = 0f, boards = 0f, max = 0f;
+            RoomSettings fans = null;
+            foreach (var f in _facilities)
+            {
+                if (f.WorkingItems(RoomRole.PressWall) > 0) press = Math.Max(press, f.RoomRules.pressWallSponsorBonus);
+                boards += f.LedBoardBonus;
+                max = Math.Max(max, f.RoomRules.ledBoardMaxSponsorBonus);
+                if (f.WorkingItems(RoomRole.FanShop) > 0) fans = f.RoomRules;
+            }
+            Club.FanShop = fans;
+            return Math.Max(0f, press) + Math.Min(Math.Max(0f, max), boards);
+        }
+
         int _newAbove = 1;
         bool _shopLoading;
         readonly HashSet<string> _seenInShop = new HashSet<string>();

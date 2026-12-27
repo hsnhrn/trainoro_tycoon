@@ -358,6 +358,7 @@ namespace Trainoro
             {
                 case AddonSlot.Robot: return (new Vector3(halfLength - 0.01f, 0.76f, 0f), 180f); // pivot = clamp at the table end edge (ART-004), aiming at the far end
                 case AddonSlot.Basket: return (new Vector3(halfLength * 0.45f, 0f, -(halfFootprintWidth + 0.4f)), 0f);
+                case AddonSlot.Camera: return (new Vector3(-halfLength * 0.6f, 0f, halfFootprintWidth + 0.35f), 165f); // the side away from the coach and the basket, filming the table
                 default: return (Vector3.zero, 0f);
             }
         }

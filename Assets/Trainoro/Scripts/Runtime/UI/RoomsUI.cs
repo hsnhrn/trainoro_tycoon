@@ -750,6 +750,15 @@ namespace Trainoro
             if (Here(RoomRole.TvScreen) > 0) parts.Add($"TV: +{r.tvCafeBoost * 100f:0} % café guests, members +{r.tvHappiness:0.#}");
             if (Here(RoomRole.Computer) > 0) parts.Add($"computers: office bonus ×{f.OfficeComputerFactor:0.##}");
             if (Here(RoomRole.InfoScreen) > 0) parts.Add($"info screen: +{r.infoScreenVisitorBoost * 100f:0} % visitors");
+            // SHOP-001
+            if (Here(RoomRole.RentalRack) > 0) parts.Add($"racket rental: up to {Here(RoomRole.RentalRack) * r.rentalPerRack:0} visitors a day × ${r.rentalSpend}");
+            if (Here(RoomRole.FanShop) > 0) parts.Add($"fan shop: up to {Here(RoomRole.FanShop) * r.fanShopBuyers:0} buyers a day × ${r.fanShopSpend}, more at home matches");
+            if (Here(RoomRole.SmoothieBar) > 0) parts.Add($"smoothies: up to {Here(RoomRole.SmoothieBar) * r.smoothieGuests:0} a day × ${r.smoothieSpend}");
+            if (Here(RoomRole.SpeedDisplay) > 0) parts.Add($"speed display: visitors +{r.speedDisplayHappiness:0.#}");
+            if (Here(RoomRole.ChampionsWall) > 0) parts.Add($"champions wall: members +{f.ChampionsPoints:0.#}");
+            if (Here(RoomRole.PressWall) > 0) parts.Add($"press wall: sponsors pay {r.pressWallSponsorBonus * 100f:0} % more");
+            if (Here(RoomRole.IceBath) > 0) parts.Add($"ice bath: the squad trains {r.iceBathTraining * 100f:0} % better");
+            if (Here(RoomRole.ReactionWall) > 0) parts.Add($"light wall: training quality +{r.reactionWallBonus * 100f:0} %");
             return string.Join(" · ", parts);
         }
 
@@ -774,7 +783,7 @@ namespace Trainoro
                     return $"{room.Units(RoomRole.CafeTable)} seats here · all cafés: {f.CafeSeats} seats → ~{guests} guests a day, ≈ ${guests * f.RoomRules.cafeSpendPerGuest:N0} a day (seats cost ${f.CafeUpkeep:N0}); members +{f.RoomRules.cafeHappiness:0} happiness";
                 }
                 case RoomType.Gym:
-                    return $"{room.Units(RoomRole.GymMachine)} machines here · training quality +{f.GymBonus * 100f:0} % (up to +{f.RoomRules.gymMaxBonus * 100f:0} %)";
+                    return $"{room.Units(RoomRole.GymMachine)} machines here · training quality +{f.GymBonus * 100f:0} % (up to +{(f.RoomRules.gymMaxBonus + f.ReactionWallBonus) * 100f:0} %)";
                 case RoomType.Physio:
                     return $"{room.Units(RoomRole.TreatmentBed)} beds here · league match bonus +{f.PhysioBonus:0.#} (up to +{f.RoomRules.physioMaxBonus:0.#})";
                 case RoomType.Office:

@@ -63,15 +63,15 @@ namespace Trainoro
             switch (d.roomRole)
             {
                 case RoomRole.Bench: case RoomRole.WaitingChairs: case RoomRole.LoungeSeat: case RoomRole.TeamBench:
-                case RoomRole.VipSeat:
+                case RoomRole.VipSeat: case RoomRole.MassageChair:
                     return ShopGroup.Seating;
                 case RoomRole.SpectatorStand: case RoomRole.ScorerTable: case RoomRole.UmpireChair: case RoomRole.Scoreboard:
-                case RoomRole.WinnersPodium:
+                case RoomRole.WinnersPodium: case RoomRole.SpeedDisplay: case RoomRole.PressWall:
                     return ShopGroup.MatchDay;
-                case RoomRole.GymMachine: case RoomRole.TreatmentBed:
+                case RoomRole.GymMachine: case RoomRole.TreatmentBed: case RoomRole.IceBath: case RoomRole.ReactionWall:
                     return ShopGroup.Sport;
                 case RoomRole.CafeCounter: case RoomRole.CafeTable: case RoomRole.VendingMachine: case RoomRole.WaterCooler:
-                case RoomRole.ProShop:
+                case RoomRole.ProShop: case RoomRole.RentalRack: case RoomRole.FanShop: case RoomRole.SmoothieBar:
                     return ShopGroup.CafeShop;
                 case RoomRole.ReceptionDesk: case RoomRole.Locker: case RoomRole.CoatRail: case RoomRole.Shower:
                 case RoomRole.OfficeDesk: case RoomRole.Computer: case RoomRole.StorageShelf: case RoomRole.DoorMat:

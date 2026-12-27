@@ -2870,3 +2870,49 @@ CLOSE	SCHLIESSEN
 Crown Bay	Crown Bay
 Level {0}	Stufe {0}
 showers	Duschen
+Second-hand table	Gebrauchte Platte
+Faded, taped and cheap: a start for a small budget. Members notice, and it wears out faster.	Verblasst, geklebt und billig: ein Anfang für wenig Geld. Mitglieder merken es, und sie nutzt sich schneller ab.
+Racket rental rack	Schlägerverleih
+Visitors without a racket rent one: $2 each, up to 12 a day. In the reception or on the hall floor.	Gäste ohne Schläger leihen einen: je 2 $, bis zu 12 am Tag. Im Empfang oder auf dem Hallenboden.
+Court video camera	Platzkamera
+Players see their own strokes right after the rally. +10 % training on its court.	Spieler sehen ihre Schläge direkt nach dem Ballwechsel. +10 % Training an dieser Platte.
+Massage chair	Massagesessel
+One waiting place that feels like a holiday: comfort for the hall.	Ein Warteplatz wie im Urlaub: Komfort für die Halle.
+Ball speed display	Ballgeschwindigkeits-Anzeige
+Shows how fast the ball flies: visitors +3 happiness. One counts.	Zeigt, wie schnell der Ball fliegt: Gäste +3 Zufriedenheit. Eine zählt.
+Champions wall	Meisterwand
+Your players and their cups: members +1 happiness, and more with every trophy the club wins (up to +4).	Deine Spieler und ihre Pokale: Mitglieder +1 Zufriedenheit, mehr mit jeder Trophäe des Vereins (bis +4).
+Fan shop	Fanshop
+Shirts, caps and scarves: up to 15 buyers a day × $10, and a quarter of the crowd at home matches.	Trikots, Kappen und Schals: bis zu 15 Käufer am Tag × 10 $, dazu ein Viertel der Zuschauer bei Heimspielen.
+Smoothie bar	Smoothie-Bar
+Fresh fruit after the game: up to 30 drinks a day × $5. In a café, a gym or on the hall floor.	Frisches Obst nach dem Spiel: bis zu 30 Getränke am Tag × 5 $. Im Café, im Fitnessraum oder auf dem Hallenboden.
+Ice bath	Eisbad
+The squad recovers faster: it trains 5 % better, and the bath counts like a treatment bed. For the physio room.	Der Kader erholt sich schneller: Er trainiert 5 % besser, und das Bad zählt wie eine Behandlungsliege. Für den Physioraum.
+Reaction light wall	Reaktionslichtwand
+Hit the light before it goes out: training quality +5 % on top of the gym machines. For the gym.	Triff das Licht, bevor es ausgeht: Trainingsqualität +5 % zusätzlich zu den Geräten. Für den Fitnessraum.
+LED court board	LED-Bande
+A barrier that is a screen: every sponsor pays 0.5 % more for each board, up to 5 %. Drag to build a line.	Eine Bande als Bildschirm: Jeder Sponsor zahlt je Bande 0,5 % mehr, bis zu 5 %. Ziehen, um eine Reihe zu bauen.
+Press wall	Pressewand
+Interviews in front of the sponsors' names: every sponsor pays 10 % more. One per club counts.	Interviews vor den Namen der Sponsoren: Jeder Sponsor zahlt 10 % mehr. Eine pro Verein zählt.
+a racket rental rack	einen Schlägerverleih
+a massage chair	einen Massagesessel
+a ball speed display	eine Ballgeschwindigkeits-Anzeige
+a champions wall	eine Meisterwand
+a fan shop	einen Fanshop
+a smoothie bar	eine Smoothie-Bar
+an ice bath	ein Eisbad
+a reaction light wall	eine Reaktionslichtwand
+a press wall	eine Pressewand
+champions wall	Meisterwand
+Fan shop on match day	Fanshop am Spieltag
+sponsors pay +{0} % each	Sponsoren zahlen je +{0} %
+up to +{0} %	bis +{0} %
+{0} waiting place	{0} Warteplatz
+racket rental: up to {0} visitors a day × ${1}	Schlägerverleih: bis zu {0} Gäste am Tag × {1} $
+fan shop: up to {0} buyers a day × ${1}, more at home matches	Fanshop: bis zu {0} Käufer am Tag × {1} $, mehr bei Heimspielen
+smoothies: up to {0} a day × ${1}	Smoothies: bis zu {0} am Tag × {1} $
+speed display: visitors +{0}	Geschwindigkeitsanzeige: Gäste +{0}
+champions wall: members +{0}	Meisterwand: Mitglieder +{0}
+press wall: sponsors pay {0} % more	Pressewand: Sponsoren zahlen {0} % mehr
+ice bath: the squad trains {0} % better	Eisbad: Der Kader trainiert {0} % besser
+light wall: training quality +{0} %	Lichtwand: Trainingsqualität +{0} %
