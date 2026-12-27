@@ -46,7 +46,21 @@ Build: switch to Android, Development Build, output `Builds/Android/` (git-ignor
 Prototype hall: ~700 primitive objects (static batching flag), 9 realtime lights (4 shadowed spots + sun + fill), see-through walls. Expected to need: baked lighting, merged meshes, fewer realtime lights for mobile.
 
 ## Measurements
-**PC, 2026-12-27 (PERF-001, editor, pictures + models of the project only, copy of the user's club):** start 122 MB. After visiting six other buildings in a row 225 MB before, 150 MB after the change; back home 217 → 127 MB. Half-size pictures: 83 → 70 MB in the editor, which keeps an extra copy; the phone should save more (estimated 30 MB). Phone not measured.
+**PC, 2026-12-27 (PERF-001, editor, pictures + models of the project only, copy of the user's club):** start 122 MB. After visiting six other buildings in a row 225 MB before, 150 MB after the change; back home 217 → 127 MB. Half-size pictures: 83 → 70 MB in the editor, which keeps an extra copy; the phone should save more (estimated 30 MB).
+
+**Phone, 2026-12-27 (PERF-001, SM-A376B, release builds before (KI-178) and after, copy of the user's club, five clubs visited in a row, one run each, `dumpsys meminfo`).** *Measured*, PSS / Graphics in MB:
+
+| Stop | Before | After |
+|---|---|---|
+| Home, start | 528 / 189 | 534 / 188 |
+| Central Warehouse | 610 / 218 | 619 / 218 |
+| Village Hall | 605 / 211 | 606 / 205 |
+| Silverbrook | 637 / 236 | 630 / 224 |
+| Crown Bay | 677 / 247 | 655 / 229 |
+| Kingsmead | 653 / 248 | 645 / 223 |
+| Home again | 645 / 240 | 627 / 206 |
+
+Graphics memory back home is 34 MB lower. The total is only 18 MB lower and still about 90 MB above the start; the total also differs between runs (Warehouse, same build: 581 to 623 MB), so its gain is not certain. Half-size pictures, the Low setting and frame rate were not measured in this check.
 
 | Date | Device | Build | Scene / scenario | FPS avg/min | CPU ms | GPU ms | Memory | Notes |
 |---|---|---|---|---|---|---|---|---|
