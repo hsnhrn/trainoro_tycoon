@@ -46,6 +46,8 @@ Build: switch to Android, Development Build, output `Builds/Android/` (git-ignor
 Prototype hall: ~700 primitive objects (static batching flag), 9 realtime lights (4 shadowed spots + sun + fill), see-through walls. Expected to need: baked lighting, merged meshes, fewer realtime lights for mobile.
 
 ## Measurements
+**PC, 2026-12-27 (PERF-001, editor, pictures + models of the project only, copy of the user's club):** start 122 MB. After visiting six other buildings in a row 225 MB before, 150 MB after the change; back home 217 → 127 MB. Half-size pictures: 83 → 70 MB in the editor, which keeps an extra copy; the phone should save more (estimated 30 MB). Phone not measured.
+
 | Date | Device | Build | Scene / scenario | FPS avg/min | CPU ms | GPU ms | Memory | Notes |
 |---|---|---|---|---|---|---|---|---|
 | 2026-12-26 | Samsung SM-A376B | Dev APK (ECO-006 + QA fixes), IL2CPP ARM64 | **Crown Bay, 19-min soak**, test save, default view, `-targetFps 60`, 1× speed, on USB | **59.9 median**; 1 of 230 samples below 58 (start left out) | 10.2 | 12.8 median (max 15.4) | Unity used 404–437 MB; PSS 663–700 MB | **Measured.** Draw calls 290 median (max 410). 4 hitches over 50 ms in 19 min; the hitch at every day change is gone. Battery 22.8 → 28.1 °C, skin 34.9 °C at the end, thermal status 0. No exceptions |

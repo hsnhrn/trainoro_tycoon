@@ -76,7 +76,8 @@ namespace Trainoro
             Present(_home, hall, _homeMin, _homeMax, _homeFocus);
             _site = null;
             _siteScene = default;
-            Unload(old);
+            if (Application.isPlaying && old.IsValid()) StartCoroutine(UnloadAndClean(old));
+            else Unload(old);
         }
 
         IEnumerator ShowSite(HallSiteCatalog.Site site, FacilityState hall)
@@ -119,7 +120,7 @@ namespace Trainoro
             Hide(old); // the previous site's walls and NavMesh must not mix with this one's bake
             Present(_site.view, hall, _site.focusBoundsMin, _site.focusBoundsMax, _site.focusPoint);
             _home.Release(); // KI-127: its rooms and furniture aren't needed until it is shown again
-            Unload(old); // after the new view is in use: nothing refers to the old site any more
+            yield return UnloadAndClean(old); // after the new view is in use: nothing refers to the old site any more
             yield return Fade(0f, null);
             Busy = false;
             ShowNext();
@@ -153,9 +154,15 @@ namespace Trainoro
             foreach (var r in scene.GetRootGameObjects()) r.SetActive(false);
         }
 
-        static void Unload(Scene scene)
+        static AsyncOperation Unload(Scene scene) =>
+            scene.IsValid() && scene.isLoaded ? SceneManager.UnloadSceneAsync(scene) : null;
+
+        /// <summary>PERF-001: unloading a scene leaves its pictures and models in memory until Unity is told to drop them
+        /// (six visits left about 95 MB behind).</summary>
+        static IEnumerator UnloadAndClean(Scene old)
         {
-            if (scene.IsValid() && scene.isLoaded) SceneManager.UnloadSceneAsync(scene);
+            yield return Unload(old);
+            yield return Resources.UnloadUnusedAssets();
         }
 
         // ---------------------------------------------------------------- Fade while the site loads

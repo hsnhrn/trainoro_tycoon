@@ -184,7 +184,7 @@ namespace Trainoro
                     // Low-res (mobile) sun-shadow edges from walls / doorway made jagged patches on backs and shoulders
                     // that looked like torn clothes (KI-049): people are lit, not shadowed.
                     r.receiveShadows = false;
-                    if (r is SkinnedMeshRenderer) body = r;
+                    if (r is SkinnedMeshRenderer skinned) { body = r; skinned.skinnedMotionVectors = false; } // PERF-001: no motion blur, so no second copy of the moved body
                 }
                 outfits = FindOutfits(ch.transform, ref body);
                 var hand = anim.isHuman ? anim.GetBoneTransform(HumanBodyBones.RightHand) : null;

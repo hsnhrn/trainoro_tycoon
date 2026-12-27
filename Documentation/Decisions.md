@@ -1098,3 +1098,9 @@ _2026-11-30_ · **Context:** the capsule people (DR-014) are replaced by the MPF
 - **Decision:** A coach at a table points, shows, approves and now and then calls out (seven lines, English and German). A coach without a table of their own joins a game that already has a coach, on the other side of the table; otherwise they talk to someone waiting, make a round of the hall, or rest a little. Hall staff with nobody to serve and repair workers without a job make the same rounds: pick up a stray ball nearby or talk to the people playing. A customer, a call or a table without a coach still comes first.
 - **Why:** with two coaches and one table in use, the second coach stood at the door again and again; a new hall has too few seats to rest on.
 - **Picture only:** no effect on money, happiness or skill.
+
+## DR-106: PERF-001 — phones with little memory start lighter
+- **Date:** 2026-12-27 · **Status:** accepted (user: "so the game also runs well on cheaper phones"; details by Claude)
+- **Decision:** Without a choice by the player, phones that report under 3,300 MB (sold with 3 GB) start on Low, under 4,500 MB (4 GB) on Medium, all others on High as before. Under 4,500 MB, and on Low everywhere, the 3D pictures load at half size (`QualitySettings.globalTextureMipmapLimit`); the interface has no smaller pictures and stays sharp. After every change of hall `Resources.UnloadUnusedAssets` runs behind the loading screen (going home has none), and also when Android reports low memory.
+- **Why:** half size saves about three quarters of each such picture and is hardly visible even close up. The limits are estimates from what phones usually report; not tried on such a phone.
+- **Left out:** removing the second copy of the landscape models: the phone build merges them, so they are not in it.

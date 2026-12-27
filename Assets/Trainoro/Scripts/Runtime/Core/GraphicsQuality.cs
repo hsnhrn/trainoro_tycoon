@@ -13,6 +13,8 @@ namespace Trainoro
     /// point/spot lights off. Measured savings on the SM-A376B: extra lights −1.5 ms GPU, shadows −0.8 ms CPU,
     /// render scale 0.6 −1.6 ms GPU (MobilePerformance.md). The asset is restored when this component is destroyed,
     /// so Play Mode never changes the project's settings.
+    /// PERF-001: phones with little memory start on a lower tier (the player can change it) and, like the Low tier, load the
+    /// 3D pictures at half size, a quarter of the memory. The UI has no smaller pictures (no mipmaps) and stays sharp.
     /// </summary>
     public class GraphicsQuality : MonoBehaviour
     {
@@ -23,6 +25,17 @@ namespace Trainoro
 
         UniversalRenderPipelineAsset _asset;
         float _baseScale, _baseShadowDistance;
+        int _baseMipLimit;
+
+        /// <summary>Phones sold with 4 GB report about 3,700 MB, with 3 GB about 2,800, with 6 GB about 5,500.</summary>
+        const int LittleMemoryMB = 4500, VeryLittleMemoryMB = 3300;
+
+        /// <summary>The tier of a player who never chose one.</summary>
+        public static QualityTier DefaultTier(int memoryMB) =>
+            memoryMB <= 0 || memoryMB >= LittleMemoryMB ? QualityTier.High : memoryMB >= VeryLittleMemoryMB ? QualityTier.Medium : QualityTier.Low;
+
+        /// <summary>Half-size 3D pictures: on Low, and on every tier when the phone has little memory.</summary>
+        public static bool HalfPictures(QualityTier tier, int memoryMB) => tier == QualityTier.Low || memoryMB > 0 && memoryMB < LittleMemoryMB;
         readonly List<(Light light, LightShadows shadows, bool enabled)> _lights = new List<(Light, LightShadows, bool)>();
 
         void Awake()
@@ -33,12 +46,25 @@ namespace Trainoro
                 _baseScale = _asset.renderScale;
                 _baseShadowDistance = _asset.shadowDistance;
             }
+            _baseMipLimit = QualitySettings.globalTextureMipmapLimit;
+            Application.lowMemory += OnLowMemory;
             foreach (var l in FindObjectsByType<Light>(FindObjectsInactive.Include, FindObjectsSortMode.None))
                 _lights.Add((l, l.shadows, l.enabled));
-            Apply((QualityTier)Mathf.Clamp(PlayerPrefs.GetInt(PrefKey, (int)QualityTier.High), 0, 2), save: false);
+            Apply((QualityTier)Mathf.Clamp(PlayerPrefs.GetInt(PrefKey, (int)DefaultTier(SystemInfo.systemMemorySize)), 0, 2), save: false);
         }
 
-        void OnDestroy() => Restore();
+        void OnDestroy()
+        {
+            Application.lowMemory -= OnLowMemory;
+            Restore();
+        }
+
+        /// <summary>PERF-001: the phone is about to close apps: give back what isn't used.</summary>
+        static void OnLowMemory()
+        {
+            Debug.Log("[Trainoro] The phone is low on memory: unused pictures and models are dropped.");
+            Resources.UnloadUnusedAssets();
+        }
 
         public void Set(QualityTier tier) => Apply(tier, save: true);
 
@@ -52,6 +78,7 @@ namespace Trainoro
                 _asset.renderScale = tier == QualityTier.High ? _baseScale : tier == QualityTier.Medium ? _baseScale - 0.1f : _baseScale - 0.2f;
                 _asset.shadowDistance = tier == QualityTier.Medium ? Mathf.Min(15f, _baseShadowDistance) : _baseShadowDistance;
             }
+            QualitySettings.globalTextureMipmapLimit = _baseMipLimit + (HalfPictures(tier, SystemInfo.systemMemorySize) ? 1 : 0);
             foreach (var (light, shadows, enabled) in _lights)
             {
                 if (light == null) continue;
@@ -64,6 +91,7 @@ namespace Trainoro
 
         void Restore()
         {
+            QualitySettings.globalTextureMipmapLimit = _baseMipLimit;
             if (_asset != null)
             {
                 _asset.renderScale = _baseScale;
