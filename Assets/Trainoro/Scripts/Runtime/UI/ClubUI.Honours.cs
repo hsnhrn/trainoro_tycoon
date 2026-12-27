@@ -22,8 +22,8 @@ namespace Trainoro
 
         void SubscribeHonours(bool on)
         {
-            if (on) { H.AmbitionDone += OnAmbition; H.Achieved += OnAchieved; H.TrophyWon += OnTrophy; H.Changed += MarkDirty; _sim.ShopStepReached += OnShopStep; _sim.Restored += ForgetShopStep; _sim.SeasonBook.Ready += OnReview; _sim.Stories.Changed += MarkDirty; _sim.Stories.News += Toast; _sim.Stories.Arrived += OnLetter; _sim.Youth.News += OnYouth; _sim.Youth.Changed += MarkDirty; }
-            else { H.AmbitionDone -= OnAmbition; H.Achieved -= OnAchieved; H.TrophyWon -= OnTrophy; H.Changed -= MarkDirty; _sim.ShopStepReached -= OnShopStep; _sim.Restored -= ForgetShopStep; _sim.SeasonBook.Ready -= OnReview; _sim.Stories.Changed -= MarkDirty; _sim.Stories.News -= Toast; _sim.Stories.Arrived -= OnLetter; _sim.Youth.News -= OnYouth; _sim.Youth.Changed -= MarkDirty; }
+            if (on) { H.AmbitionDone += OnAmbition; H.Achieved += OnAchieved; H.TrophyWon += OnTrophy; H.Changed += MarkDirty; _sim.ShopStepReached += OnShopStep; _sim.Restored += ForgetNews; _sim.SeasonBook.Ready += OnReview; _sim.Stories.Changed += MarkDirty; _sim.Stories.News += Toast; _sim.Stories.Arrived += OnLetter; _sim.Youth.News += OnYouth; _sim.Youth.Changed += MarkDirty; }
+            else { H.AmbitionDone -= OnAmbition; H.Achieved -= OnAchieved; H.TrophyWon -= OnTrophy; H.Changed -= MarkDirty; _sim.ShopStepReached -= OnShopStep; _sim.Restored -= ForgetNews; _sim.SeasonBook.Ready -= OnReview; _sim.Stories.Changed -= MarkDirty; _sim.Stories.News -= Toast; _sim.Stories.Arrived -= OnLetter; _sim.Youth.News -= OnYouth; _sim.Youth.Changed -= MarkDirty; }
         }
 
         void OnLetter(StoryCase c) => ClubAudio.Ui(Sfx.UiConfirm);
@@ -31,28 +31,25 @@ namespace Trainoro
         void OnAchieved(Achievement a) { ClubAudio.Ui(Sfx.UiGoal); Toast($"Achievement: {a.Title}  ·  {a.Text}"); }
         void OnTrophy(Trophy t) => Toast($"New trophy on the shelf: {t.Text}");
 
-        // REVIEW-001: the season's review comes up as soon as nothing else is open.
-        SeasonReview _review;
-        void OnReview(SeasonReview r) => _review = r;
+        /// <summary>UI-018: big news waits here until nothing else is open.</summary>
+        public readonly NewsDesk Desk = new NewsDesk();
+        void OnReview(SeasonReview r) => Desk.Post(NewsDesk.SeasonOver(_sim, r)); // REVIEW-001
+        void OnShopStep(int from, int to) => Desk.Post(new NewsItem { form = NewsForm.ShopStep, from = from, to = to }); // SHOP-001
+        void ForgetNews() => Desk.Clear();
 
-        // SHOP-001: the same for the shop's new step.
-        int _stepFrom, _stepTo;
-        void OnShopStep(int from, int to) { if (_stepTo == 0) _stepFrom = from; _stepTo = to; }
-        void ForgetShopStep() => _stepTo = 0;
+        /// <summary>Nothing may open over a window, the shop, EDIT HALL, a visit, the tutorial, a loading hall or a match the player plays in the hall.</summary>
+        bool NewsMayOpen => (_hud == null || (!_hud.OtherWindowOpen && !_hud.WindowOver() && !_hud.SettingsOpen && (_hud.build == null || !_hud.build.IsActive)))
+            && !IsOpen && !TutorialUI.Active && !GameBootstrap.Visiting && (ClubLifeDirector.Instance == null || !ClubLifeDirector.Instance.ManagerPlaying)
+            && !HallLoading;
 
-        void ShowReview()
+        /// <summary>The dark screen while another hall loads would hide the page.</summary>
+        bool HallLoading { get { if (_stage == null) _stage = FindAnyObjectByType<HallStage>(); return _stage != null && _stage.Busy; } }
+        HallStage _stage;
+
+        void ShowNews()
         {
-            if ((_review == null && _stepTo == 0) || SeasonReviewUI.IsOpen || ShopStepUI.IsOpen || (_hud != null && _hud.OtherWindowOpen) || IsOpen || TutorialUI.Active || GameBootstrap.Visiting || (_hud != null && (_hud.WindowOver() || _hud.SettingsOpen || (_hud.build != null && _hud.build.IsActive)))
-                || (ClubLifeDirector.Instance != null && ClubLifeDirector.Instance.ManagerPlaying)) return;
-            if (_review == null)
-            {
-                int to = _stepTo; _stepTo = 0;
-                ShopStepUI.ShowNew(FindAnyObjectByType<GameBootstrap>(), _stepFrom, to);
-                return;
-            }
-            var r = _review; _review = null;
-            SeasonReviewUI.Show(FindAnyObjectByType<GameBootstrap>(), r);
-            if (r.position <= 3 || r.change > 0) Celebrate.Big();
+            if (Desk.Waiting == 0 || !NewsMayOpen) return;
+            NewsDesk.Show(FindAnyObjectByType<GameBootstrap>(), Desk.Next());
         }
 
         /// <summary>The three rows under the goal box; the whole box opens the Honours tab.</summary>
@@ -139,7 +136,7 @@ namespace Trainoro
                 for (int i = book.Reviews.Count - 1; i >= Math.Max(0, book.Reviews.Count - 6); i--)
                 {
                     var r = book.Reviews[i];
-                    SmallButton(row, $"Season {r.season}", 140, ButtonDark, true, () => { Close(); SeasonReviewUI.Show(FindAnyObjectByType<GameBootstrap>(), r); });
+                    SmallButton(row, $"Season {r.season}", 140, ButtonDark, true, () => { Close(); NewspaperUI.Show(FindAnyObjectByType<GameBootstrap>(), NewsDesk.SeasonPage(_sim, r)); });
                 }
             }
 

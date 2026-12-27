@@ -1,15 +1,19 @@
-using TMPro;
 using Trainoro.Simulation;
 using UnityEngine;
 using UnityEngine.InputSystem;
 using UnityEngine.UI;
+using TMPro;
 using static Trainoro.UIKit;
 
 namespace Trainoro
 {
-    /// <summary>STORY-001: a letter with a choice. The club's clock stands still while it is read; closing it keeps the letter for later.</summary>
+    /// <summary>
+    /// STORY-001 / UI-018: a letter with a choice: a sheet of paper on a desk with a stamp and a picture of its topic, the choices
+    /// below it. The club's clock stands still while it is read; closing it keeps the letter for later.
+    /// </summary>
     public sealed class StoryUI : MonoBehaviour
     {
+        const float Width = 1290f, SheetHeight = 540f, ButtonHeight = 100f, Gap = 12f;
         static StoryUI _open;
         public static bool IsOpen => _open != null;
         public static int ClosedFrame { get; private set; } = -1;
@@ -17,6 +21,21 @@ namespace Trainoro
         GameBootstrap _boot;
         float _speedBefore;
         RectTransform _box;
+        Image _sheet;
+        TMP_Text _body;
+        Sprite _desk, _photo;
+
+        /// <summary>The picture of a letter's topic (Resources/UI/Scenes).</summary>
+        public static string Picture(string id) => id switch
+        {
+            "school" or "birthday" or "charity" => "letter_people",
+            "fee" or "roof" or "wallet" or "early" => "letter_things",
+            "wrist" => "letter_injury",
+            "advert" or "press" or "film" => "letter_press",
+            "tempt" or "mock" => "letter_rivals",
+            "quarrel" => "letter_quarrel",
+            _ => null,
+        };
 
         public static void Show(GameBootstrap boot)
         {
@@ -31,53 +50,83 @@ namespace Trainoro
         void Build()
         {
             EnsureEventSystem();
-            var root = SafeRoot(CreateCanvas("StoryCanvas", transform, 45));
-            var shade = Img("Shade", root, new Color(0f, 0f, 0f, 0.6f));
-            var srt = shade.rectTransform;
-            srt.anchorMin = Vector2.zero; srt.anchorMax = Vector2.one; srt.offsetMin = new Vector2(-400f, -200f); srt.offsetMax = new Vector2(400f, 200f);
-            var p = ArcadeKit.Window(Img("Panel", root, Color.white));
-            _box = p.rectTransform;
-            Place(_box, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(1120f, 0f));
-            VerticalPanel(p, 34, 16);
+            var canvas = CreateCanvas("StoryCanvas", transform, 45);
+            var back = Img("Back", canvas.transform, Color.black).rectTransform;
+            back.anchorMin = Vector2.zero; back.anchorMax = Vector2.one; back.offsetMin = back.offsetMax = Vector2.zero;
+            ArcadeKit.Cover(back, _desk = ArcadeKit.Scene("desk"));
 
             var s = _boot.Simulation.Stories;
-            var head = Row("Header", _box, 10);
-            Title(s.OpenKind.Title, head.transform);
-            Size(Btn("Close", head.transform, "X", 22, ButtonDark, Close, out _, Sfx.UiBack).gameObject, 60, 60);
-            Body(s.TextNow);
             var options = s.OptionsNow;
+            _box = NewRect("Letter", SafeRoot(canvas));
+            Place(_box, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(Width, SheetHeight + 3 * (ButtonHeight + Gap)));
+
+            _sheet = Skin(Img("Paper", _box, Color.white), "paper");
+            Place(_sheet.rectTransform, new Vector2(0.5f, 1f), new Vector2(0.5f, 1f), Vector2.zero, new Vector2(Width, SheetHeight));
+            _sheet.rectTransform.localRotation = Quaternion.Euler(0f, 0f, -0.8f);
+            var t = _sheet.transform;
+            const float L = 54f, photoW = 500f, photoH = 340f, top = 142f;
+            var title = Letter("Title", s.OpenKind.Title, 46, L, 40f, Width - 2f * L - 210f, 80f);
+            title.enableAutoSizing = true; title.fontSizeMin = 26f; title.fontSizeMax = 46f;
+            title.alignment = TextAlignmentOptions.Left; title.textWrappingMode = TextWrappingModes.NoWrap;
+            if (NewspaperUI.Serif() != null) title.font = NewspaperUI.Serif();
+
+            var frame = Img("Photo", t, new Color(1f, 1f, 1f, 1f)); // a photo with a white edge, held by the paper
+            At(frame.rectTransform, L, top, photoW, photoH);
+            frame.rectTransform.localRotation = Quaternion.Euler(0f, 0f, 2.2f);
+            var photo = ArcadeKit.Crop(frame.transform, _photo = ArcadeKit.Scene(Picture(s.Open.Id)), photoW - 20f, photoH - 20f);
+            photo.rectTransform.anchorMin = Vector2.zero; photo.rectTransform.anchorMax = Vector2.one;
+            photo.rectTransform.offsetMin = new Vector2(10f, 10f); photo.rectTransform.offsetMax = new Vector2(-10f, -10f);
+
+            var stamp = Img("Stamp", t, Color.white);
+            stamp.sprite = Frame("stamp"); stamp.raycastTarget = false;
+            Place(stamp.rectTransform, new Vector2(1f, 1f), new Vector2(1f, 1f), new Vector2(-126f, -32f), new Vector2(92f, 108f));
+            stamp.rectTransform.localRotation = Quaternion.Euler(0f, 0f, -4f);
+
+            float x = L + photoW + 40f;
+            _body = Letter("Text", s.TextNow, 36, x, top + 4f, Width - x - L, photoH);
+            _body.enableAutoSizing = true; _body.fontSizeMin = 20f; _body.fontSizeMax = 36f; _body.lineSpacing = 8f;
+            _body.alignment = TextAlignmentOptions.TopLeft;
+
+            var close = ArcadeKit.RoundClose(_box, Close);
+            Place((RectTransform)close.transform, new Vector2(1f, 1f), new Vector2(1f, 1f), new Vector2(14f, 6f), new Vector2(76f, 76f));
+
             for (int i = 0; i < options.Length; i++)
             {
                 int k = i;
                 var o = options[i];
                 bool can = o.Cost <= 0 || _boot.Simulation.Ledger.CanAfford(o.Cost);
-                var b = Btn("Option" + i, _box, "", 26, i == 0 ? ButtonBlue : ButtonDark, () => Choose(k), out var label, Sfx.UiConfirm);
-                b.gameObject.AddComponent<LayoutElement>().preferredHeight = 92f;
-                label.enableAutoSizing = false; label.fontSize = 26f;
+                var b = Btn("Option" + i, _box, "", 27, i == 0 ? ButtonBlue : ButtonDark, () => Choose(k), out var label, Sfx.UiConfirm);
+                PlaceButton(b, i, Width - 100f);
+                label.enableAutoSizing = false; label.fontSize = 27f;
                 string cost = o.Cost > 0 ? $"${o.Cost:N0}  ·  " : "";
-                label.text = $"{o.Label}\n<size=20><color=#{Hex(can ? Color.white * 0.82f : Negative)}>{(can ? "" : "Not enough money: ")}{cost}{o.Hint}</color></size>";
+                label.text = $"{o.Label}\n<size=20><color=#{Hex(can ? Color.white * 0.9f : Negative)}>{(can ? "" : "Not enough money: ")}{cost}{o.Hint}</color></size>";
                 b.interactable = can;
             }
+            Pop.In(_sheet, 0.3f, -14f);
         }
 
-        void Title(string text, Transform parent)
+        void PlaceButton(Button b, int row, float width) =>
+            Place((RectTransform)b.transform, new Vector2(0.5f, 1f), new Vector2(0.5f, 1f), new Vector2(0f, -SheetHeight - Gap - row * (ButtonHeight + Gap)), new Vector2(width, ButtonHeight));
+
+        TMP_Text Letter(string name, string text, int size, float x, float y, float w, float h)
         {
-            var t = SingleLine(Txt("Title", parent, 34, TextAnchor.MiddleLeft, FontStyle.Bold, Accent));
-            t.text = text;
-            var le = t.gameObject.AddComponent<LayoutElement>(); le.flexibleWidth = 1; le.preferredHeight = 60f;
+            var l = Txt(name, _sheet.transform, size, TextAnchor.UpperLeft, FontStyle.Normal, ArcadeKit.Ink);
+            l.text = text;
+            At(l.rectTransform, x, y, w, h);
+            return l;
         }
 
-        void Body(string text) => Txt("Text", _box, 27, TextAnchor.UpperLeft, FontStyle.Normal, Color.white).text = text;
+        static void At(RectTransform rt, float x, float y, float w, float h) => Place(rt, new Vector2(0f, 1f), new Vector2(0f, 1f), new Vector2(x, -y), new Vector2(w, h));
 
         void Choose(int i)
         {
             string result = _boot.Simulation.Stories.Answer(i);
             if (result == null) return;
             _boot.Save(); // no second try
-            for (int c = _box.childCount - 1; c >= 1; c--) { _box.GetChild(c).gameObject.SetActive(false); Destroy(_box.GetChild(c).gameObject); }
-            Body(result);
-            var ok = Btn("Done", _box, "CONTINUE", 28, Accent, Close, out _, Sfx.UiConfirm);
-            ok.gameObject.AddComponent<LayoutElement>().preferredHeight = 92f;
+            foreach (var b in _box.GetComponentsInChildren<Button>()) { b.gameObject.SetActive(false); Destroy(b.gameObject); }
+            _body.text = result;
+            Pop.In(_sheet, 0.3f, 8f);
+            PlaceButton(Btn("Done", _box, "CONTINUE", 32, Accent, Close, out _, Sfx.UiConfirm), 0, 420f);
         }
 
         void Update()
@@ -95,6 +144,6 @@ namespace Trainoro
             Destroy(gameObject);
         }
 
-        void OnDestroy() { if (_open == this) _open = null; }
+        void OnDestroy() { if (_open == this) _open = null; ArcadeKit.Drop(_desk); ArcadeKit.Drop(_photo); }
     }
 }

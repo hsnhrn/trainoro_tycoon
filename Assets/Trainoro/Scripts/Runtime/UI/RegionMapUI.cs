@@ -453,13 +453,14 @@ namespace Trainoro
             _dirty = true;
             var stage = c.NextStage; // ECO-006
             FacilityState hall; string reason;
+            int price = c.Price;
             bool ok = stage != null ? _sim.TryPayStage(c.Id, out hall, out reason) : _sim.TryBuyClub(c.Id, out hall, out reason);
             if (!ok) { ClubAudio.Ui(Sfx.UiError); _hud?.Toast(reason); return; }
             ClubAudio.Ui(Sfx.UiCash);
             if (hall == null) { _hud?.Toast($"{stage.title} paid: {stage.BenefitText}."); return; } // a stage before the last
             Close();
             _boot.EndVisit(hall);
-            _hud?.Toast($"{hall.DisplayName} is yours!");
+            if (_hud == null || _hud.club == null || !_hud.club.Desk.Post(NewsDesk.ClubBought(_sim, hall, c, price))) _hud?.Toast($"{hall.DisplayName} is yours!"); // UI-018
         }
 
         void OwnButtons(MapClub c, FacilityState hall)

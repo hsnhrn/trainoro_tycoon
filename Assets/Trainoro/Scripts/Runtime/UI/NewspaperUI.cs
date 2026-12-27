@@ -41,7 +41,7 @@ namespace Trainoro
         }
 
         /// <summary>The paper's serif letters, filled as they are needed (no asset that changes in the editor).</summary>
-        static TMP_FontAsset Serif()
+        internal static TMP_FontAsset Serif()
         {
             if (_serif != null) return _serif;
             var font = Resources.Load<Font>("UI/Fonts/NotoSerif-Bold");
@@ -75,7 +75,8 @@ namespace Trainoro
             Rule(t, L, 165f, W, 2f);
             Text(t, "Headline", p.headline, 74, TextAlignmentOptions.Center, true, L, 174f, W, 100f);
 
-            const float photoW = 720f, photoH = 400f, top = 288f;
+            int n = Mathf.Min(p.results.Count, 8), rows = n > 4 ? 2 : 1, per = (n + rows - 1) / rows; // two rows: the season edition
+            float photoW = 720f, photoH = rows == 2 ? 316f : 400f, top = 288f, line = top + photoH + 46f;
             var frame = Img("Photo", t, ink);
             At(frame.rectTransform, L, top, photoW, photoH);
             var photo = ArcadeKit.Crop(frame.transform, _photo = ArcadeKit.Scene(p.picture), photoW - 6f, photoH - 6f);
@@ -89,14 +90,14 @@ namespace Trainoro
             story.textWrappingMode = TextWrappingModes.Normal;
             story.enableAutoSizing = true; story.fontSizeMin = 18f; story.fontSizeMax = 30f; story.lineSpacing = 6f;
 
-            Rule(t, L, 734f, W, 2f);
-            int n = Mathf.Min(p.results.Count, 4);
+            for (int r = 0; r < rows; r++) Rule(t, L, line + r * 84f, W, 2f);
             for (int i = 0; i < n; i++)
             {
-                float cw = W / n, x = L + i * cw;
-                Text(t, "What", p.results[i].what, 20, TextAlignmentOptions.Center, false, x + 6f, 744f, cw - 12f, 30f);
-                Text(t, "Value", p.results[i].value, 34, TextAlignmentOptions.Center, true, x + 6f, 774f, cw - 12f, 50f);
-                if (i > 0) { var bar = Img("Bar", t, new Color(ink.r, ink.g, ink.b, 0.5f)); At(bar.rectTransform, x, 748f, 2f, 74f); }
+                int row = i / per, inRow = row == rows - 1 ? n - row * per : per;
+                float cw = W / inRow, x = L + i % per * cw, y = line + row * 84f;
+                Text(t, "What", p.results[i].what, 20, TextAlignmentOptions.Center, false, x + 6f, y + 8f, cw - 12f, 28f);
+                Text(t, "Value", p.results[i].value, 34, TextAlignmentOptions.Center, true, x + 6f, y + 34f, cw - 12f, 46f);
+                if (i % per > 0) { var bar = Img("Bar", t, new Color(ink.r, ink.g, ink.b, 0.5f)); At(bar.rectTransform, x, y + 10f, 2f, 64f); }
             }
             Pop.In(sheet, 0.45f, 200f);
 

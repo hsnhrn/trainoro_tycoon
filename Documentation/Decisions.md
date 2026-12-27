@@ -1128,3 +1128,12 @@ _2026-11-30_ · **Context:** the capsule people (DR-014) are replaced by the MPF
 - **Advice:** hints, letters and goals never name something locked; they say which upgrade opens it.
 - **Changed from the plan:** the TV opens at step 2, treadmill and rower at step 3, so that every ready-made room opens together with its room type. The ice bath also trains the squad 5 % better, because a treatment bed alone gives the same recovery for much less money.
 - **Rejected:** unlocks per hall (a new hall would start empty again), and hiding locked items (nothing to look forward to).
+
+## DR-111: UI-018 — arcade look, newspaper and picture scenes
+- **Date:** 2026-12-27 · **Status:** accepted (user: arcade look, 3D pictures with own players, scenes only for big moments, newspaper for club news, real letters. Details by Claude)
+- **Decision:** One place decides what news becomes: `NewsDesk`. Scenes and front pages wait in a list and come one at a time, the shop's news last; two shop steps at once are one window. `ClubUI.NewsMayOpen` holds the rule when something may open.
+- **Season review:** its window is gone; the season edition of the newspaper shows the same numbers (a test compares them). CLUB → Honours opens old seasons the same way.
+- **"Star player":** a player bought on the market who is stronger than everybody in the squad. Other signings stay a message.
+- **Pictures off:** scenes, front pages and banners become messages. NEW IN THE SHOP and letters stay, because the player chooses something there.
+- **Memory:** pictures are loaded when shown and dropped when closed; at most 1600 px wide, ASTC 6x6.
+- **Rejected:** a front page for every signing or win (too many interruptions), and text inside the pictures (German).

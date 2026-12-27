@@ -32,3 +32,18 @@ Runtime-built uGUI (`UIKit`) with **TextMeshPro** text since 2026-12-02 (DR-031)
 
 ## Start screen title (ART-030, DR-094)
 `TitleView`: "TABLE" and "TENNIS" pop in, the letters of TYCOON fall in and bounce (1.8 s), then a small wave every 4.5 s. Unscaled time, because the game clock is stopped there. 240 units high with CONTINUE, 150 in a new club, so that the name field stays above the phone keyboard.
+
+## Arcade look and news (UI-018, DR-111)
+`ArcadeKit`: blue windows with an orange edge, ribbons and 3D lettering (`Title3D`) for titles only, glossy buttons that sink, a pop of 0.2 s. Lists and numbers stay on plain dark blue; text contrast at least 4.5 : 1.
+
+| News | Shown as |
+|---|---|
+| Coached match won / lost | Picture scene, clock stopped |
+| Tournament won | Trophy scene, then front page |
+| Season end, new club, new best player | Front page of "The Daily Bounce" |
+| League win | Banner for 3.2 s, the game goes on; a message if a window is open |
+| New shop step | NEW IN THE SHOP with a delivery picture |
+| Letter | Paper on a desk, choices as buttons below |
+| Everything else | Message |
+
+SETTINGS → Pictures off: scenes, pages and banners become messages. In a new scene picture keep faces above 60 % of the height: lettering and button cover the rest.

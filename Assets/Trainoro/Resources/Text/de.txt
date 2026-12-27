@@ -2930,3 +2930,65 @@ THE DAILY BOUNCE	DER TÄGLICHE AUFSCHLAG
 Price: one ball	Preis: ein Ball
 CLUB NAME	VEREINSNAME
 START A NEW CLUB?	NEUEN VEREIN GRÜNDEN?
+NEXT TIME!	NÄCHSTES MAL!
+against {0}	gegen {0}
+Place {0}	Platz {0}
+Final place	Platz
+{0} spectators	{0} Zuschauer
+FRAME RATE, VIBRATION, PICTURES	BILDRATE, VIBRATION, BILDER
+Pictures: on	Bilder: an
+Pictures: off	Bilder: aus
+Pictures off: big news comes as short messages.	Bilder aus: große Neuigkeiten kommen als kurze Meldung.
+GRAND MASTERS WON!	GRAND MASTERS GEWONNEN!
+GRAND MASTERS!	GRAND MASTERS!
+TOURNAMENT WON!	TURNIER GEWONNEN!
+THE CUP COMES HOME!	DER POKAL IST UNSER!
+The whole team celebrates	Das ganze Team feiert
+{0} wins the final against {1}.	{0} gewinnt das Finale gegen {1}.
+The hall was so loud that the referee needed a second whistle.	Die Halle war so laut, dass der Schiedsrichter eine zweite Pfeife brauchte.
+The cup goes to {0}.	Der Pokal geht an {0}.
+Winner	Sieger
+In the final against	Im Finale gegen
+Spectators	Zuschauer
+Tickets and fee	Karten und Gebühr
+A DREAM COMES TRUE!	EIN TRAUM WIRD WAHR!
+{0} IS GROWING!	{0} WÄCHST!
+The keys change hands	Die Schlüsselübergabe
+The most beautiful hall of the region has a new owner.	Die schönste Halle der Region hat einen neuen Besitzer.
+People came from far away to see the key.	Von weit her kamen Leute, um den Schlüssel zu sehen.
+A new owner, the same tables, and a lot of new ideas.	Ein neuer Besitzer, dieselben Tische und viele neue Ideen.
+The first members came with cake.	Die ersten Mitglieder kamen mit Kuchen.
+{0} belongs to {1} from today.	{0} gehört ab heute zu {1}.
+New hall	Neue Halle
+Halls of the club	Hallen des Vereins
+A NEW STAR IS HERE!	EIN NEUER STAR IST DA!
+First day in the new hall	Der erste Tag in der neuen Halle
+{0} plays for {1} now.	{0} spielt jetzt für {1}.
+Nobody in the squad is stronger.	Niemand im Kader ist stärker.
+The first training was so full that the coach had to stand on a chair.	Das erste Training war so voll, dass der Trainer auf einem Stuhl stehen musste.
+New player	Neuer Spieler
+{0} league	Liga {0}
+The team after the last match	Das Team nach dem letzten Spiel
+{0} GOES UP!	{0} STEIGT AUF!
+{0} GOES DOWN	{0} STEIGT AB
+{0} IS CHAMPION!	{0} IST MEISTER!
+TOP THREE FOR {0}!	TOP 3 FÜR {0}!
+THE SEASON IS OVER	DIE SAISON IST VORBEI
+What a season: next year {0} plays one league higher.	Was für eine Saison: Nächstes Jahr spielt {0} eine Liga höher.
+It was not enough this time, but nobody hangs their head: {0} wants to come back.	Diesmal hat es nicht gereicht, aber niemand lässt den Kopf hängen: {0} will zurückkommen.
+Nobody was better this year.	Niemand war dieses Jahr besser.
+The whole hall is celebrating.	Die ganze Halle feiert.
+So close to the very top!	So nah an der Spitze!
+Next year they want even more.	Nächstes Jahr wollen sie noch mehr.
+Good days, bad days, and a lot of lost balls.	Gute Tage, schlechte Tage und viele verlorene Bälle.
+After a short rest, practice starts again.	Nach einer kurzen Pause beginnt das Training wieder.
+The surprise of the year: the win against {0}, who were the favourites.	Die Überraschung des Jahres: der Sieg gegen {0}, den Favoriten.
+New club record: {0}	Neuer Vereinsrekord: {0}
+{0} won, {1} lost	{0} gewonnen, {1} verloren
+Best player  ·  {0} won, {1} lost	Bester Spieler  ·  {0}:{1} Spiele
+Best match  ·  {0}–{1}	Bestes Spiel  ·  {0}–{1}
+Most improved  ·  skill +{0}	Größter Fortschritt  ·  Können +{0}
+Skill	Können
+Age	Alter
+Wage	Gehalt
+Relegated.	Abgestiegen.

@@ -92,4 +92,12 @@ def paper():
 def rule():
     """A line whose long edges stay soft when it is tilted."""
     im = new(8, 8); put(im, (255, 255, 255), mask(8, 8, 0, (0, 2, 8, 6))); save(im, 'rule', (1, 3, 1, 3))
-for f in (rule, window, window_calm, panel_fill, edge, button, card, ribbon, round_button, rays, tag, sticker, paper): f()
+def stamp():
+    """A postage stamp with a bat and a ball (no text)."""
+    w, h = 96, 112; im = new(w, h); m = mask(w, h, 0, (5, 5, w - 5, h - 5)); d = ImageDraw.Draw(m)
+    for i in range(9): x = (8 + i * 10) * K; [d.ellipse((x - 3 * K, y - 3 * K, x + 3 * K, y + 3 * K), fill=0) for y in (5 * K, (h - 5) * K)]
+    for i in range(10): y = (11 + i * 10) * K; [d.ellipse((x - 3 * K, y - 3 * K, x + 3 * K, y + 3 * K), fill=0) for x in (5 * K, (w - 5) * K)]
+    put(im, (0, 0, 0), m.filter(ImageFilter.GaussianBlur(3 * K)), .45); put(im, (252, 250, 244), m); put(im, grad(w, h, [(0, (64, 140, 240)), (1, (24, 70, 176))]), mask(w, h, 3, (14, 14, w - 14, h - 14)))
+    b = new(w, h); q = ImageDraw.Draw(b); q.rounded_rectangle((43 * K, 60 * K, 53 * K, 92 * K), 3 * K, fill=(214, 150, 84, 255)); q.ellipse((26 * K, 20 * K, 70 * K, 68 * K), fill=(236, 60, 40, 255)); q.rectangle((38 * K, 62 * K, 58 * K, 69 * K), fill=(214, 150, 84, 255))
+    im.alpha_composite(b.rotate(-28, Image.BICUBIC, center=(48 * K, 54 * K))); ImageDraw.Draw(im).ellipse((60 * K, 74 * K, 76 * K, 90 * K), fill=(255, 196, 60, 255)); save(im, 'stamp')
+for f in (stamp, rule, window, window_calm, panel_fill, edge, button, card, ribbon, round_button, rays, tag, sticker, paper): f()

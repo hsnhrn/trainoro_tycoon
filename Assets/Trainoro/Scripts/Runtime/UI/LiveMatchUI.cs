@@ -299,7 +299,9 @@ namespace Trainoro
             ClubAudio.Ui(_m.Won ? Sfx.MatchWon : Sfx.MatchLost);
             if (_m.Won) Celebrate.Win(); // FX-001
             Refresh();
+            if (!NewsDesk.PicturesOn) return;
             if (_m.Won) SceneUI.Show(_boot, "win", "VICTORY!", $"{_m.GamesUs} : {_m.GamesThem} against {_m.Opponent}", "CONTINUE", Close); // UI-018
+            else SceneUI.Show(_boot, "lose", "NEXT TIME!", $"{_m.GamesUs} : {_m.GamesThem} against {_m.Opponent}", "CONTINUE", Close, TitleLook.White);
         }
 
         void Close()

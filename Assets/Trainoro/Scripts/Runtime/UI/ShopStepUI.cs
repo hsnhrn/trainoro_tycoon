@@ -47,6 +47,7 @@ namespace Trainoro
         public static int ClosedFrame { get; private set; } = -1;
         GameBootstrap _boot;
         float _speedBefore = -1f;
+        Sprite _picture;
 
         static ShopStepUI New(GameBootstrap boot)
         {
@@ -65,8 +66,13 @@ namespace Trainoro
             w._speedBefore = boot.Clock.Speed;
             boot.Clock.SetSpeed(0f);
             var t = w.Window();
+            var strip = NewRect("Delivery", t); // UI-018: the van has been here
+            strip.gameObject.AddComponent<LayoutElement>().preferredHeight = 204f;
+            var pic = Img("Picture", strip, Color.white);
+            pic.sprite = w._picture = ArcadeKit.Scene("delivery"); pic.raycastTarget = false;
+            Place(pic.rectTransform, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(1176f, 204f));
             Line(t, $"STEP {to} OF {ShopSteps.Count}  ·  {ShopSteps.Name(to).ToUpperInvariant()}", 24, Muted, 34f);
-            Title3D.Create(t, "NEW IN THE SHOP", 64, TitleLook.Gold).gameObject.AddComponent<LayoutElement>().preferredHeight = 88f;
+            Title3D.Create(t, "NEW IN THE SHOP", 60, TitleLook.Gold).gameObject.AddComponent<LayoutElement>().preferredHeight = 74f;
             Pictures(t, news, 2 * PerRow);
             var row = Buttons(t);
             var close = Btn("Close", row, "LATER", 28, ButtonDark, w.Close, out _, Sfx.UiBack);
@@ -163,12 +169,13 @@ namespace Trainoro
             int shown = list.Count > most ? most - 1 : list.Count; // the last place says how many more
             int cells = list.Count > most ? most : list.Count, rows = (cells + PerRow - 1) / PerRow;
             var grid = NewRect("Pictures", t).gameObject.AddComponent<GridLayoutGroup>();
-            grid.cellSize = new Vector2(184f, 176f);
+            float high = rows > 1 && most > PerRow ? 152f : 176f; // under the delivery picture
+            grid.cellSize = new Vector2(184f, high);
             grid.spacing = new Vector2(12f, 12f);
             grid.childAlignment = TextAnchor.UpperCenter;
             grid.constraint = GridLayoutGroup.Constraint.FixedColumnCount;
             grid.constraintCount = PerRow;
-            grid.gameObject.AddComponent<LayoutElement>().preferredHeight = rows * 188f - 12f;
+            grid.gameObject.AddComponent<LayoutElement>().preferredHeight = rows * (high + 12f) - 12f;
             for (int i = 0; i < cells; i++)
             {
                 var cell = Skin(Img("Cell", grid.transform, Color.white), "card_arcade");
@@ -205,6 +212,6 @@ namespace Trainoro
             Destroy(gameObject);
         }
 
-        void OnDestroy() { if (_open == this) _open = null; }
+        void OnDestroy() { if (_open == this) _open = null; ArcadeKit.Drop(_picture); }
     }
 }

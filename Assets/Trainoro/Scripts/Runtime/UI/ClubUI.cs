@@ -258,6 +258,13 @@ namespace Trainoro
             string opp = lg.Rival(home ? m.AwayId : m.HomeId)?.Name ?? "?";
             int us = home ? m.HomeGames : m.AwayGames, them = home ? m.AwayGames : m.HomeGames;
             bool won = us > them;
+            if (won && !m.Live && NewsDesk.PicturesOn && NewsMayOpen) // UI-018: a picture instead of the message
+            {
+                Celebrate.Win();
+                BannerUI.Show("win", $"MATCH WON {us} : {them}", $"against {opp}{(money != 0 ? $"  ·  {(money > 0 ? "+" : "−")}${Math.Abs(money):N0}" : "")}  ·  Place {lg.Position(League.Us)}{(m.Spectators > 0 ? $"  ·  {m.Spectators} spectators" : "")}");
+                MarkDirty();
+                return;
+            }
             if (won && !m.Live) Celebrate.Win(); // FX-001 (a live match was celebrated already)
             else ClubAudio.Ui(won ? Sfx.UiConfirm : Sfx.UiBack);
             Toast($"{(won ? "Won" : "Lost")} {us}–{them} {(home ? "vs" : "at")} {opp}{(money != 0 ? $"  {(money > 0 ? "+" : "−")}${Math.Abs(money):N0}" : "")}  ·  {League.Ordinal(lg.Position(League.Us))} place{(m.Spectators > 0 ? $"  ·  {m.Spectators} spectators" : "")}");
@@ -281,6 +288,7 @@ namespace Trainoro
         void TournamentToast(TournamentResult t, int prize)
         {
             string cup = t.Grand ? "Grand Masters" : "Tournament";
+            if (t.WinnerClubId == League.Us && Desk.Post(NewsDesk.TournamentWon(_sim, t, prize))) { MarkDirty(); return; } // UI-018
             if (t.WinnerClubId == League.Us) { Celebrate.Big(); Toast($"{cup} won by {t.WinnerName}!  +${prize:N0}"); }
             else if (t.RunnerUpClubId == League.Us) Toast($"{cup}: {t.RunnerUpName} reached the final  +${prize:N0}");
             else Toast($"{cup} won by {t.WinnerName} ({_sim.League.Rival(t.WinnerClubId)?.Name})");
@@ -328,7 +336,7 @@ namespace Trainoro
             if (_sim == null) return; // KI-064: scripts reloaded during Play Mode
             UpdateCard();
             if (_goalDirty) { _goalDirty = false; RefreshGoal(); }
-            ShowReview();
+            ShowNews();
             // Hidden in build mode, while this window is open and when all goals are done.
             // Match polish: hidden too while you play a game (the opponent's words show at the top of the screen there).
             bool playing = (ClubLifeDirector.Instance != null && ClubLifeDirector.Instance.ManagerPlaying) || GameBootstrap.Visiting

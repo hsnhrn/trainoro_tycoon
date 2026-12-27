@@ -17,7 +17,7 @@ namespace Trainoro
         Sprite _picture;
         Action _then;
 
-        public static void Show(GameBootstrap boot, string picture, string title, string line, string button, Action then = null)
+        public static void Show(GameBootstrap boot, string picture, string title, string line, string button, Action then = null, TitleLook look = TitleLook.Gold)
         {
             if (_open != null || boot == null || boot.Simulation == null) return;
             _open = new GameObject("SceneUI").AddComponent<SceneUI>();
@@ -25,10 +25,10 @@ namespace Trainoro
             _open._then = then;
             _open._speedBefore = boot.Clock.Speed;
             boot.Clock.SetSpeed(0f);
-            _open.Build(picture, title, line, button);
+            _open.Build(picture, title, line, button, look);
         }
 
-        void Build(string picture, string title, string line, string button)
+        void Build(string picture, string title, string line, string button, TitleLook look)
         {
             EnsureEventSystem();
             var canvas = CreateCanvas("SceneCanvas", transform, 50);
@@ -37,7 +37,7 @@ namespace Trainoro
             ArcadeKit.Cover(back, _picture = ArcadeKit.Scene(picture));
             var root = SafeRoot(canvas);
 
-            var t = Title3D.Create(root, title, 118, TitleLook.Gold);
+            var t = Title3D.Create(root, title, 118, look);
             Place((RectTransform)t.transform, new Vector2(0.5f, 0f), new Vector2(0.5f, 0f), new Vector2(0f, 186f), new Vector2(1500f, 140f));
             Pop.In(t, 0.35f);
             var s = Title3D.Create(root, line, 44, TitleLook.White);

@@ -90,8 +90,8 @@ namespace Trainoro
         GameObject _settings;
         Image[] _soundImages, _musicImages;
         Image[] _qualityImages, _fpsImages;
-        TMP_Text _qualityHint, _tipsLabel, _buzzLabel;
-        Image _buzzImage;
+        TMP_Text _qualityHint, _tipsLabel, _buzzLabel, _picturesLabel;
+        Image _buzzImage, _picturesImage;
         Image _tipsImage;
         OrbitCameraController _orbit;
 
@@ -221,7 +221,7 @@ namespace Trainoro
         public bool PlaceReady => _shopUi != null && _shopUi.PlaceReady;
         public void ShowHallView() { if (_orbit != null) _orbit.GoHome(); }
         /// <summary>A window the tutorial has nothing to say about (SETTINGS, the map, kits, wardrobe, coaching).</summary>
-        public bool OtherWindowOpen => (_settings != null && _settings.activeSelf) || (region != null && region.IsOpen) || KitDesignerUI.IsOpen || WardrobeUI.IsOpen || CoachingUI.IsOpen || LiveMatchUI.IsOpen || StoryUI.IsOpen || SeasonReviewUI.IsOpen || HallLookUI.IsOpen || ShopStepUI.IsOpen || SceneUI.IsOpen || NewspaperUI.IsOpen;
+        public bool OtherWindowOpen => (_settings != null && _settings.activeSelf) || (region != null && region.IsOpen) || KitDesignerUI.IsOpen || WardrobeUI.IsOpen || CoachingUI.IsOpen || LiveMatchUI.IsOpen || StoryUI.IsOpen || HallLookUI.IsOpen || ShopStepUI.IsOpen || SceneUI.IsOpen || NewspaperUI.IsOpen;
 
         bool _windowWasOver;
         BuildUI _shopUi;
@@ -237,7 +237,6 @@ namespace Trainoro
         {
             if (LicencesUI.IsOpen || LicencesUI.ClosedFrame == Time.frameCount) return; // its Esc is its own
             if (HallLookUI.IsOpen || HallLookUI.ClosedFrame == Time.frameCount) return;
-            if (SeasonReviewUI.IsOpen || SeasonReviewUI.ClosedFrame == Time.frameCount) return;
             if (SceneUI.IsOpen || SceneUI.ClosedFrame == Time.frameCount || NewspaperUI.IsOpen || NewspaperUI.ClosedFrame == Time.frameCount) return; // UI-018
             if (ShopStepUI.IsOpen || ShopStepUI.ClosedFrame == Time.frameCount) return;
             if (StoryUI.IsOpen || StoryUI.ClosedFrame == Time.frameCount) return;
@@ -1143,6 +1142,8 @@ namespace Trainoro
                 for (int i = 0; i < _musicImages.Length; i++) _musicImages[i].color = ClubAudio.MusicLevel == i ? Accent : ButtonDark;
             _buzzLabel.text = Haptics.On ? "Vibration: on" : "Vibration: off";
             _buzzImage.color = Haptics.On ? Accent : ButtonDark;
+            _picturesLabel.text = NewsDesk.PicturesOn ? "Pictures: on" : "Pictures: off";
+            _picturesImage.color = NewsDesk.PicturesOn ? Accent : ButtonDark;
             _tipsLabel.text = _sim.Tutorial.TipsOff ? "Tips: off" : "Tips: on";
             _tipsImage.color = _sim.Tutorial.TipsOff ? ButtonDark : Accent;
             _qualityHint.text = quality != null ? GraphicsQuality.Describe(tier) : "Not available in this scene";
@@ -1181,21 +1182,24 @@ namespace Trainoro
             Separator(img.transform);
 
             var fl = Txt("FpsLabel", img.transform, 18, TextAnchor.MiddleLeft, FontStyle.Bold, Accent);
-            fl.text = "FRAME RATE AND VIBRATION";
+            fl.text = "FRAME RATE, VIBRATION, PICTURES";
             var fRow = Row("Fps", img.transform, 12);
             _fpsImages = new Image[FpsOptions.Length];
             for (int i = 0; i < FpsOptions.Length; i++)
             {
                 int fps = FpsOptions[i];
                 var b = Btn($"Fps_{fps}", fRow.transform, $"{fps} FPS", 20, ButtonDark, () => SetFps(fps), out _);
-                Size(b.gameObject, 200, 56);
+                Size(b.gameObject, 130, 56);
                 _fpsImages[i] = b.GetComponent<Image>();
             }
             var buzz = Btn("Vibration", fRow.transform, "", 20, ButtonDark, () => { Haptics.On = !Haptics.On; Haptics.Buzz(60); RefreshSettings(); }, out _buzzLabel); // FX-001
             _buzzImage = buzz.GetComponent<Image>();
-            Size(buzz.gameObject, 214, 56);
+            Size(buzz.gameObject, 190, 56);
+            var pics = Btn("Pictures", fRow.transform, "", 20, ButtonDark, () => { NewsDesk.PicturesOn = !NewsDesk.PicturesOn; RefreshSettings(); }, out _picturesLabel); // UI-018
+            _picturesImage = pics.GetComponent<Image>();
+            Size(pics.gameObject, 166, 56);
             var fh = Txt("FpsHint", img.transform, 15, TextAnchor.UpperLeft, FontStyle.Italic, Muted);
-            fh.text = "60 is smoother; 30 saves battery and keeps the phone cooler.";
+            fh.text = "60 is smoother; 30 saves battery and keeps the phone cooler.\nPictures off: big news comes as short messages.";
             Separator(img.transform);
 
             // AUD-001: master sound level (saved).

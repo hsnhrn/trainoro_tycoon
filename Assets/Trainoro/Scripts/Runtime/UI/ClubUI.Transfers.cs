@@ -249,7 +249,15 @@ namespace Trainoro
 
         void Buy(int playerId, string name, bool haggle)
         {
-            if (Market.TryBuy(playerId, haggle, _sim.Day, out string r)) { ClubAudio.Ui(Sfx.UiCash); Toast($"{name} joins your squad"); }
+            float best = 0f;
+            foreach (var p in C.Players) best = Mathf.Max(best, p.Skill);
+            if (Market.TryBuy(playerId, haggle, _sim.Day, out string r))
+            {
+                ClubAudio.Ui(Sfx.UiCash);
+                var who = C.Players[C.Players.Count - 1];
+                if (best > 0f && who.Name == name && who.Skill > best) Desk.Post(NewsDesk.StarSigned(_sim, who)); // UI-018: when the club window is closed
+                Toast($"{name} joins your squad");
+            }
             else { ClubAudio.Ui(Sfx.UiError); Toast(r); _dirty = true; }
         }
 
