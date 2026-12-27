@@ -66,7 +66,7 @@ namespace Trainoro
             boot.Clock.SetSpeed(0f);
             var t = w.Window();
             Line(t, $"STEP {to} OF {ShopSteps.Count}  ·  {ShopSteps.Name(to).ToUpperInvariant()}", 24, Muted, 34f);
-            Line(t, "NEW IN THE SHOP", 54, Gold, 70f);
+            Title3D.Create(t, "NEW IN THE SHOP", 64, TitleLook.Gold).gameObject.AddComponent<LayoutElement>().preferredHeight = 88f;
             Pictures(t, news, 2 * PerRow);
             var row = Buttons(t);
             var close = Btn("Close", row, "LATER", 28, ButtonDark, w.Close, out _, Sfx.UiBack);
@@ -84,9 +84,14 @@ namespace Trainoro
             var t = w.Window();
             if (icon != null)
             {
-                var img = Img("Picture", t, Color.white);
+                var box = NewRect("Picture", t);
+                box.gameObject.AddComponent<LayoutElement>().preferredHeight = 200f;
+                var rays = Img("Rays", box, Color.white); // UI-018: on the bright rays of the shop cards
+                rays.sprite = Frame("sunburst"); rays.raycastTarget = false;
+                Place(rays.rectTransform, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(456f, 200f));
+                var img = Img("Icon", box, Color.white);
                 img.sprite = icon; img.preserveAspect = true; img.raycastTarget = false;
-                img.gameObject.AddComponent<LayoutElement>().preferredHeight = 180f;
+                Place(img.rectTransform, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(400f, 180f));
             }
             Line(t, name, 40, Color.white, 54f);
             var sim = boot.Simulation;
@@ -132,7 +137,7 @@ namespace Trainoro
             var shade = Img("Shade", root, new Color(0f, 0f, 0f, 0.82f));
             var srt = shade.rectTransform;
             srt.anchorMin = Vector2.zero; srt.anchorMax = Vector2.one; srt.offsetMin = new Vector2(-400f, -200f); srt.offsetMax = new Vector2(400f, 200f);
-            var p = Panel(Img("Panel", root, new Color(PanelBg.r, PanelBg.g, PanelBg.b, 1f)));
+            var p = ArcadeKit.Window(Img("Panel", root, Color.white));
             Place(p.rectTransform, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(1240f, 0f));
             VerticalPanel(p, 32, 12);
             return p.transform;
@@ -166,7 +171,7 @@ namespace Trainoro
             grid.gameObject.AddComponent<LayoutElement>().preferredHeight = rows * 188f - 12f;
             for (int i = 0; i < cells; i++)
             {
-                var cell = Skin(Img("Cell", grid.transform, new Color(0.2f, 0.23f, 0.3f, 1f)), "card");
+                var cell = Skin(Img("Cell", grid.transform, Color.white), "card_arcade");
                 cell.raycastTarget = false;
                 bool more = i >= shown;
                 if (!more && list[i].icon != null)

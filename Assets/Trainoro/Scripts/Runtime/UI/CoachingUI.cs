@@ -38,7 +38,7 @@ namespace Trainoro
         TMP_Text _extraLabel;
         Action _extraAction;
 
-        static readonly Color OptionColor = new Color(0.16f, 0.2f, 0.28f, 1f);
+        static readonly Color OptionColor = new Color(0.14f, 0.28f, 0.62f, 1f);
         static readonly Color RightColor = new Color(0.2f, 0.55f, 0.28f, 1f);
         static readonly Color WrongColor = new Color(0.65f, 0.22f, 0.2f, 1f);
 
@@ -95,7 +95,7 @@ namespace Trainoro
             dim.rectTransform.offsetMin = dim.rectTransform.offsetMax = Vector2.zero;
             _root = dim.gameObject;
 
-            var panel = Panel(Img("Panel", dim.transform, PanelBg));
+            var panel = ArcadeKit.Window(Img("Panel", dim.transform, Color.white));
             _dim = dim; _panel = panel.rectTransform;
             Place(panel.rectTransform, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(1100f, 0f));
             VerticalPanel(panel, 28, 12);
@@ -105,7 +105,7 @@ namespace Trainoro
             for (int i = 0; i < 4; i++)
             {
                 int index = i;
-                var bg = Img($"Option{i}", panel.transform, OptionColor);
+                var bg = Skin(Img($"Option{i}", panel.transform, OptionColor), "card");
                 var btn = bg.gameObject.AddComponent<Button>();
                 btn.targetGraphic = bg;
                 btn.onClick.AddListener(() => Pick(index));
@@ -126,7 +126,7 @@ namespace Trainoro
                 _optionIcon[i] = icon;
             }
             // The hint: a row under the question, the fault's icon (question 2) and the text that leads to the answer.
-            var hint = Img("Hint", panel.transform, new Color(1f, 0.58f, 0.15f, 0.14f));
+            var hint = Skin(Img("Hint", panel.transform, new Color(1f, 0.58f, 0.15f, 0.2f)), "card");
             var hl = hint.gameObject.AddComponent<HorizontalLayoutGroup>();
             hl.padding = new RectOffset(14, 14, 8, 8); hl.spacing = 12f; hl.childAlignment = TextAnchor.MiddleLeft;
             hl.childControlWidth = hl.childControlHeight = true; hl.childForceExpandWidth = false; hl.childForceExpandHeight = false;

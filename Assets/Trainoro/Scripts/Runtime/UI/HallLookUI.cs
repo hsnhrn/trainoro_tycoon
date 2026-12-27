@@ -35,15 +35,14 @@ namespace Trainoro
         {
             EnsureEventSystem();
             var root = SafeRoot(CreateCanvas("HallLookCanvas", transform, 45));
-            var p = Panel(Img("Panel", root, new Color(PanelBg.r, PanelBg.g, PanelBg.b, 0.97f)));
+            var p = ArcadeKit.Window(Img("Panel", root, Color.white));
             var box = p.rectTransform;
             Place(box, new Vector2(1f, 0.5f), new Vector2(1f, 0.5f), new Vector2(-20f, 0f), new Vector2(760f, 0f));
             VerticalPanel(p, 28, 12);
 
             var head = Row("Header", box, 10);
-            var title = SingleLine(Txt("Title", head.transform, 32, TextAnchor.MiddleLeft, FontStyle.Bold, Accent));
-            title.text = "HALL LOOK";
-            var tle = title.gameObject.AddComponent<LayoutElement>(); tle.flexibleWidth = 1; tle.preferredHeight = 58f;
+            ArcadeKit.HeaderRibbon(head.transform, "HALL LOOK", 360, 84, 28, 24);
+            NewRect("Flex", head.transform).gameObject.AddComponent<LayoutElement>().flexibleWidth = 1;
             Size(Btn("Close", head.transform, "X", 22, ButtonDark, Close, out _, Sfx.UiBack).gameObject, 58, 58);
 
             _floorName = Txt("FloorName", box, 22, TextAnchor.MiddleLeft, FontStyle.Bold, Color.white);

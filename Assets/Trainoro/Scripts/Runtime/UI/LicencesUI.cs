@@ -29,7 +29,7 @@ namespace Trainoro
             var shade = Img("Shade", root, new Color(0f, 0f, 0f, 0.6f)); // blocks SETTINGS behind it
             var srt = shade.rectTransform;
             srt.anchorMin = Vector2.zero; srt.anchorMax = Vector2.one; srt.offsetMin = srt.offsetMax = Vector2.zero;
-            var img = Panel(Img("Panel", shade.transform, new Color(PanelBg.r, PanelBg.g, PanelBg.b, 1f)));
+            var img = ArcadeKit.Window(Img("Panel", shade.transform, Color.white));
             Place(img.rectTransform, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(1300, 820));
             var v = img.gameObject.AddComponent<VerticalLayoutGroup>();
             v.padding = new RectOffset(28, 28, 18, 22); v.spacing = 10;
@@ -37,9 +37,8 @@ namespace Trainoro
             v.childForceExpandWidth = true; v.childForceExpandHeight = false;
 
             var header = Row("Header", img.transform, 10);
-            var title = Txt("Title", header.transform, 28, TextAnchor.MiddleLeft, FontStyle.Bold, Color.white);
-            title.text = heading;
-            title.gameObject.AddComponent<LayoutElement>().flexibleWidth = 1;
+            ArcadeKit.HeaderRibbon(header.transform, heading, 420, 84, 28, 18);
+            NewRect("Flex", header.transform).gameObject.AddComponent<LayoutElement>().flexibleWidth = 1;
             Size(Btn("Close", header.transform, "X", 22, ButtonDark, Close, out _, Sfx.UiBack).gameObject, 56, 56);
             Separator(img.transform);
 

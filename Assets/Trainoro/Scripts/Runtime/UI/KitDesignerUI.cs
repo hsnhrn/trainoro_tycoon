@@ -92,7 +92,7 @@ namespace Trainoro
             dim.rectTransform.offsetMin = dim.rectTransform.offsetMax = Vector2.zero;
             _root = dim.gameObject;
 
-            var panel = Panel(Img("Panel", dim.transform, PanelBg));
+            var panel = ArcadeKit.Window(Img("Panel", dim.transform, Color.white));
             Place(panel.rectTransform, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(1320f, 860f));
             var h = panel.gameObject.AddComponent<HorizontalLayoutGroup>();
             h.padding = new RectOffset(24, 24, 20, 24);
@@ -120,9 +120,8 @@ namespace Trainoro
             right.gameObject.AddComponent<LayoutElement>().flexibleWidth = 1f;
 
             var head = Row("Head", right, 10);
-            var title = Txt("Title", head.transform, 30, TextAnchor.MiddleLeft, FontStyle.Bold, Color.white);
-            title.text = "CLUB KITS";
-            title.gameObject.AddComponent<LayoutElement>().flexibleWidth = 1f;
+            ArcadeKit.HeaderRibbon(head.transform, "CLUB KITS", 340, 84, 0, 20);
+            NewRect("Flex", head.transform).gameObject.AddComponent<LayoutElement>().flexibleWidth = 1;
             var close = Btn("Close", head.transform, "X", 24, ButtonDark, Close, out _, Sfx.UiBack);
             Size(close.gameObject, 56, 56);
             var sub = Txt("Sub", right, 17, TextAnchor.MiddleLeft, FontStyle.Normal, Muted);

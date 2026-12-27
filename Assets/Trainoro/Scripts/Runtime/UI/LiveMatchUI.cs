@@ -58,7 +58,7 @@ namespace Trainoro
             var root = SafeRoot(CreateCanvas("LiveMatchCanvas", transform, 45));
             var shade = Img("Shade", root, new Color(0f, 0f, 0f, 0.7f));
             Fill(shade.rectTransform, new Vector2(-400f, -200f), new Vector2(400f, 200f)); // also over a notch
-            var p = Panel(Img("Panel", root, new Color(PanelBg.r, PanelBg.g, PanelBg.b, 1f)));
+            var p = ArcadeKit.Window(Img("Panel", root, Color.white), true, false);
             Place(p.rectTransform, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(1640, 960));
             p.gameObject.AddComponent<FitWindow>(); // UI-016: very wide, low screens
             var t = p.transform;
@@ -76,13 +76,18 @@ namespace Trainoro
             _points = Label("Points", t, 84, TextAnchor.MiddleCenter, Color.white, 610, -78, 420, 104);
             _games = Label("Games", t, 26, TextAnchor.MiddleCenter, Gold, 520, -184, 600, 40);
 
+            var arena = Img("Arena", t, new Color(0.75f, 0.85f, 1f)); // UI-018: bright rays behind the table
+            arena.sprite = Frame("sunburst"); arena.raycastTarget = false;
+            Place(arena.rectTransform, new Vector2(0, 1), new Vector2(0, 1), new Vector2(120, -230), new Vector2(1400, 190));
+
             // The table from the side, with the ball going to and fro.
-            var table = Img("Table", t, new Color(0.10f, 0.30f, 0.55f));
+            var table = Img("Table", t, new Color(0.05f, 0.14f, 0.42f));
             Place(table.rectTransform, new Vector2(0, 1), new Vector2(0, 1), new Vector2(220, -350), new Vector2(1200, 18));
             foreach (float x in new[] { 330f, 1290f })
                 Place(Img("Leg", t, new Color(0.35f, 0.38f, 0.45f)).rectTransform, new Vector2(0, 1), new Vector2(0, 1), new Vector2(x, -368), new Vector2(18, 44));
             Place(Img("Net", t, new Color(0.9f, 0.92f, 0.95f)).rectTransform, new Vector2(0, 1), new Vector2(0, 1), new Vector2(816, -314), new Vector2(6, 36));
-            var ball = Skin(Img("Ball", t, Color.white), "bar_fill");
+            Place(Img("Edge", t, Color.white).rectTransform, new Vector2(0, 1), new Vector2(0, 1), new Vector2(220, -350), new Vector2(1200, 4));
+            var ball = Skin(Img("Ball", t, Orange), "bar_fill");
             Place(_ball = ball.rectTransform, new Vector2(0, 1), new Vector2(0.5f, 0.5f), new Vector2(260, -320), new Vector2(24, 24));
 
             _feed = Label("Feed", t, 28, TextAnchor.MiddleCenter, Color.white, 120, -424, 1400, 48);

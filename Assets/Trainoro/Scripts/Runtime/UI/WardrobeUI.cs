@@ -55,15 +55,14 @@ namespace Trainoro
             EnsureEventSystem();
             var canvas = CreateCanvas("WardrobeCanvas", transform, 38);
             var safe = SafeRoot(canvas);
-            var panel = Panel(Img("Panel", safe, PanelBg));
+            var panel = ArcadeKit.Window(Img("Panel", safe, Color.white));
             _root = panel.gameObject;
             Place(panel.rectTransform, new Vector2(1f, 0.5f), new Vector2(1f, 0.5f), new Vector2(-120f, 20f), new Vector2(560f, 0f));
             VerticalPanel(panel, 24, 14);
 
             var head = Row("Head", panel.transform, 10);
-            var title = Txt("Title", head.transform, 30, TextAnchor.MiddleLeft, FontStyle.Bold, Color.white);
-            title.text = "YOUR LOOK";
-            title.gameObject.AddComponent<LayoutElement>().flexibleWidth = 1f;
+            ArcadeKit.HeaderRibbon(head.transform, "YOUR LOOK", 330, 80, 24, 20);
+            NewRect("Flex", head.transform).gameObject.AddComponent<LayoutElement>().flexibleWidth = 1;
             var close = Btn("Close", head.transform, "X", 24, ButtonDark, Close, out _);
             Size(close.gameObject, 56, 56);
 

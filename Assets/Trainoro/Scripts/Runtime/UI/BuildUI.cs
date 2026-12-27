@@ -42,7 +42,6 @@ namespace Trainoro
         /// <summary>BUILD-010: the shop's tabs are what an item is (<see cref="ShopCatalog.Groups"/>); every item goes anywhere.</summary>
         static (ShopGroup cat, string title)[] Tabs => ShopCatalog.Groups;
 
-        static readonly Color CardBg = new Color(0.14f, 0.17f, 0.23f, 1f);
         static readonly Color PlaceGreen = new Color(0.18f, 0.62f, 0.3f);
         static readonly Color SellRed = new Color(0.7f, 0.2f, 0.18f);
 
@@ -278,11 +277,9 @@ namespace Trainoro
                 _refreshing = false;
                 _session = Session.Shop;
             }
-            bool opens = open && !_shopOpen;
             _shopOpen = open;
             if (!open) SeenNew();
             Refresh();
-            if (opens && _shop != null) Pop.In(_shop.transform); // UI-018
         }
 
         /// <summary>SHOP-001: the shop on the first tab with something new.</summary>
@@ -914,7 +911,7 @@ namespace Trainoro
             var img = Panel(Img("ActionBar", root, PanelBg));
             _bar = img.gameObject;
             var rt = img.rectTransform;
-            Place(rt, new Vector2(0.5f, 0), new Vector2(0.5f, 0), new Vector2(-90, 24), new Vector2(1420, 120)); // wider for the add-on buttons (BUILD-004)
+            Place(rt, new Vector2(0.5f, 0), new Vector2(0.5f, 0), new Vector2(-90, 24), new Vector2(1470, 120)); // wider for the add-on buttons (BUILD-004)
             var h = _bar.AddComponent<HorizontalLayoutGroup>();
             h.padding = new RectOffset(20, 16, 10, 10);
             h.spacing = 12;
@@ -925,6 +922,7 @@ namespace Trainoro
             _barText = Txt("Info", rt, 20, TextAnchor.MiddleLeft, FontStyle.Normal, Color.white);
             var le = _barText.gameObject.AddComponent<LayoutElement>();
             le.flexibleWidth = 1;
+            le.preferredWidth = 300; // the rest of the bar; a long text must not squeeze the buttons
             le.preferredHeight = 100;
             _barText.lineSpacing = 5f;
 
@@ -940,7 +938,7 @@ namespace Trainoro
                 {
                     if (_build.Selected != null && _build.Selected.AddonIn(def.addonSlot) == def) _build.SellAddonOfSelected(def.addonSlot);
                 }, 170, out var label);
-                label.fontSize = 19;
+                label.fontSizeMax = 20; label.fontSizeMin = 12; // two lines; long names get smaller
                 _addonButtons.Add((def, go, go.GetComponent<Image>(), label));
                 go.SetActive(false);
             }
@@ -973,13 +971,15 @@ namespace Trainoro
         static GameObject BarButton(Transform parent, string name, string label, Color color, System.Action onClick, float width, out TMP_Text text, Sfx? sound = Sfx.UiClick)
         {
             var b = Btn(name, parent, label, 22, color, onClick, out text, sound);
+            string icon = ArcadeKit.BarIcon(name);
+            if (icon != null) IconOn(b, text, icon, 28); // UI-018
             Size(b.gameObject, width, 88);
             return b.gameObject;
         }
 
         void BuildShopWindow(Transform root)
         {
-            var img = ArcadeKit.Window(Img("ShopWindow", root, PanelBg)); // UI-018
+            var img = ArcadeKit.Window(Img("ShopWindow", root, Color.white), false); // UI-018
             _shop = img.gameObject;
             var rt = img.rectTransform;
             Place(rt, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(0, -16), new Vector2(1600, 830));
@@ -991,10 +991,7 @@ namespace Trainoro
 
             // Header: title, colours, close
             var header = Row("Header", rt, 14);
-            var title = NewRect("Title", header.transform);
-            Size(title.gameObject, 330, 64);
-            var ribbon = ArcadeKit.Ribbon(title, "SHOP", 46).rectTransform;
-            Place(ribbon, new Vector2(0, 1), new Vector2(0, 1), new Vector2(-34, 32), new Vector2(350, 104));
+            ArcadeKit.HeaderRibbon(header.transform, "SHOP", 330, 104, 40, 20);
             _stepText = SingleLine(Txt("Step", header.transform, 24, TextAnchor.MiddleLeft, FontStyle.Bold, Gold)); // SHOP-001
             var stepLe = _stepText.gameObject.AddComponent<LayoutElement>(); stepLe.flexibleWidth = 1; stepLe.preferredWidth = 600; stepLe.preferredHeight = 64;
             var close = ArcadeKit.RoundClose(header.transform, () => SetShopOpen(false));

@@ -581,7 +581,7 @@ namespace Trainoro
             var row = Row("Pictures", box, 6);
             for (int i = 0; i < NextPictures; i++)
             {
-                var bg = Skin(Img("Item" + i, row.transform, new Color(0.26f, 0.29f, 0.36f)), "card", 0.6f);
+                var bg = Skin(Img("Item" + i, row.transform, new Color(0.3f, 0.55f, 0.95f)), "card", 0.6f);
                 bg.raycastTarget = false;
                 Size(bg.gameObject, 62, 54);
                 var pic = _nextPics[i] = Img("Icon", bg.transform, Color.white);
@@ -737,7 +737,7 @@ namespace Trainoro
 
             // UI-003: toasts on their own canvas, above the club / shop windows (they were hidden behind them).
             var toastRoot = SafeRoot(CreateCanvas("ToastCanvas", transform, 45));
-            _toastBg = Skin(Img("ToastBg", toastRoot, new Color(0.08f, 0.11f, 0.17f, 0.92f)), "toast"); // UI-003
+            _toastBg = Skin(Img("ToastBg", toastRoot, new Color(0.05f, 0.105f, 0.27f, 0.95f)), "toast"); // UI-003
             _toastBg.raycastTarget = false;
             Place(_toastBg.rectTransform, new Vector2(0.5f, 1f), new Vector2(0.5f, 1f), new Vector2(0, -240), new Vector2(1000, 60)); // below the goal widget and the alert bar
             _toastBg.enabled = false;
@@ -753,6 +753,10 @@ namespace Trainoro
             var bar = Img("TopBar", root, PanelBg).rectTransform;
             bar.anchorMin = new Vector2(0, 1); bar.anchorMax = new Vector2(1, 1);
             bar.pivot = new Vector2(0.5f, 1); bar.sizeDelta = new Vector2(0, 60); bar.anchoredPosition = Vector2.zero;
+            var line = Img("Line", bar, Accent); // UI-018
+            line.raycastTarget = false; line.gameObject.AddComponent<LayoutElement>().ignoreLayout = true;
+            line.rectTransform.anchorMin = Vector2.zero; line.rectTransform.anchorMax = new Vector2(1f, 0f);
+            line.rectTransform.offsetMin = new Vector2(0f, -4f); line.rectTransform.offsetMax = Vector2.zero;
             var h = bar.gameObject.AddComponent<HorizontalLayoutGroup>();
             h.padding = new RectOffset(24, 24, 8, 8); h.spacing = 16;
             h.childAlignment = TextAnchor.MiddleLeft;
@@ -799,7 +803,6 @@ namespace Trainoro
                 float s = Speeds[i];
                 var b = Btn($"Speed_{SpeedLabels[i]}", bar, SpeedLabels[i], 20, ButtonDark,
                     () => _clock.SetSpeed(s), out var speedLabel);
-                Skin(b.GetComponent<Image>(), "pill");
                 if (IconOn(b, null, SpeedIcons[i], 26) != null) speedLabel.gameObject.SetActive(false); // UI-003: pause / play / fast / faster
                 Size(b.gameObject, 56, 40);
                 _speedImages[i] = b.GetComponent<Image>();
@@ -878,7 +881,7 @@ namespace Trainoro
             Orbit(IconBtn("TurnClockwise", col, CameraIcons.Turn(true), () => { if (_orbit != null) _orbit.RotateBy(-_orbit.rotateStep); }));
             Orbit(IconBtn("Home", col, CameraIcons.Home(), () => { if (_orbit != null) _orbit.GoHome(); }));
             var run = Btn("Run", col, "RUN", 24, ButtonDark, () => { if (_walk != null) _walk.RunToggle = !_walk.RunToggle; }, out var runLbl);
-            Skin(run.GetComponent<Image>(), "circle");
+            Round(run);
             if (IconOn(run, null, "run", 40) != null) runLbl.gameObject.SetActive(false); // UI-003
             Size(run.gameObject, 76, 70);
             _runImage = run.GetComponent<Image>();
@@ -886,7 +889,7 @@ namespace Trainoro
             _runButton.SetActive(false);
             // CHAR-009: your own figure and clothes (walk mode only).
             var look = Btn("Look", col, "LOOK", 20, ButtonDark, WardrobeUI.Toggle, out _);
-            Skin(look.GetComponent<Image>(), "circle");
+            Round(look);
             Size(look.gameObject, 76, 70);
             _lookButton = look.gameObject;
             _lookButton.SetActive(false);
@@ -1074,10 +1077,13 @@ namespace Trainoro
         }
 
         /// <param name="fallback">Label shown when there is no icon (no UI kit).</param>
+        /// <summary>UI-018: a round glossy button.</summary>
+        static void Round(Button b) { var i = b.GetComponent<Image>(); i.sprite = Frame("round_gloss"); i.type = Image.Type.Simple; i.preserveAspect = true; }
+
         Button IconBtn(string name, Transform parent, Sprite icon, System.Action onClick, string fallback = "")
         {
             var btn = Btn(name, parent, icon == null ? fallback : "", 40, ButtonDark, onClick, out _);
-            Skin(btn.GetComponent<Image>(), "circle"); // UI-003: round camera buttons
+            Round(btn); // UI-003: round camera buttons
             var img = Img("Icon", btn.transform, Color.white);
             img.sprite = icon;
             img.preserveAspect = true;
@@ -1144,15 +1150,14 @@ namespace Trainoro
 
         void BuildSettings(Transform root)
         {
-            var img = Panel(Img("SettingsPanel", root, new Color(PanelBg.r, PanelBg.g, PanelBg.b, 1f)));
+            var img = ArcadeKit.Window(Img("SettingsPanel", root, Color.white));
             _settings = img.gameObject;
             Place(img.rectTransform, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(700, 0));
             VerticalPanel(img, 24, 10);
 
             var header = Row("Header", img.transform, 10);
-            var title = SingleLine(Txt("Title", header.transform, 28, TextAnchor.MiddleLeft, FontStyle.Bold, Color.white));
-            title.text = "SETTINGS";
-            title.gameObject.AddComponent<LayoutElement>().flexibleWidth = 1;
+            ArcadeKit.HeaderRibbon(header.transform, "SETTINGS", 260, 78, 24, 20);
+            NewRect("Flex", header.transform).gameObject.AddComponent<LayoutElement>().flexibleWidth = 1;
             Size(LanguageButton(header.transform, 18).gameObject, 110, 48);
             Size(Btn("Privacy", header.transform, "Privacy", 18, ButtonDark, LicencesUI.ShowPrivacy, out _).gameObject, 120, 48);
             Size(Btn("Licences", header.transform, "Licences", 18, ButtonDark, LicencesUI.Show, out _).gameObject, 140, 48);
@@ -1242,7 +1247,7 @@ namespace Trainoro
 
         void BuildPanel(Transform root)
         {
-            var panelImg = Panel(Img("HallPanel", root, PanelBg));
+            var panelImg = ArcadeKit.Window(Img("HallPanel", root, Color.white));
             _panel = panelImg.gameObject;
             var rt = panelImg.rectTransform;
             rt.anchorMin = rt.anchorMax = rt.pivot = new Vector2(0, 0);
@@ -1263,7 +1268,7 @@ namespace Trainoro
             _title = Txt("Title", header, 30, TextAnchor.MiddleLeft, FontStyle.Bold, Color.white);
             _title.gameObject.AddComponent<LayoutElement>().flexibleWidth = 1;
             var close = Btn("Close", header, "X", 20, ButtonDark, () => _panel.SetActive(false), out _, Sfx.UiBack);
-            Size(close.gameObject, 36, 36);
+            Size(close.gameObject, 44, 44);
 
             _subtitle = Txt("Subtitle", rt, 20, TextAnchor.UpperLeft, FontStyle.Bold, Accent);
             _desc = Txt("Description", rt, 15, TextAnchor.UpperLeft, FontStyle.Italic, Muted);

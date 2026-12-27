@@ -30,11 +30,26 @@ def window():
     put(im, grad(w, h, [(0, (38, 92, 196)), (.3, (27, 66, 152)), (.72, (17, 40, 104)), (1, (13, 30, 82))]), mask(w, h, 27, (14, 14, w - 14, h - 14)))
     put(im, (120, 178, 255), ImageChops.subtract(mask(w, h, 27, (14, 14, w - 14, h - 14)), mask(w, h, 27, (14, 16, w - 14, h - 12))), .55)
     save(im, 'window', (44, 44, 44, 44))
+def window_calm():
+    """The same frame for windows full of text and numbers: bright only at the top, then plain dark blue."""
+    w = h = 176; im = new(w, h)
+    put(im, NAVY, mask(w, h, 40)); put(im, grad(w, h, [(0, (255, 205, 84)), (.35, (255, 152, 32)), (1, (222, 88, 10))]), mask(w, h, 37, (3, 3, w - 3, h - 3)))
+    put(im, (255, 236, 170), ImageChops.subtract(mask(w, h, 36, (4, 4, w - 4, h - 4)), mask(w, h, 36, (4, 7, w - 4, h - 1))), .8); put(im, NAVY, mask(w, h, 29, (12, 12, w - 12, h - 12)))
+    put(im, grad(w, h, [(0, (36, 88, 190)), (.08, (34, 82, 178)), (.40, (17, 40, 98)), (1, (12, 28, 74))]), mask(w, h, 27, (14, 14, w - 14, h - 14)))
+    put(im, (120, 178, 255), ImageChops.subtract(mask(w, h, 27, (14, 14, w - 14, h - 14)), mask(w, h, 27, (14, 16, w - 14, h - 12))), .55); save(im, 'window_calm', (44, 44, 44, 72))
+def edge():
+    """A thin orange edge laid over the small panels of the hall view (their fill keeps its own colour)."""
+    w = h = 128; im = new(w, h); o = mask(w, h, 24)
+    put(im, NAVY, ImageChops.subtract(o, mask(w, h, 18, (6, 6, w - 6, h - 6)))); put(im, grad(w, h, [(0, (255, 196, 74)), (.4, (255, 150, 32)), (1, (226, 94, 12))]), ImageChops.subtract(mask(w, h, 23, (1, 1, w - 1, h - 1)), mask(w, h, 19, (5, 5, w - 5, h - 5))))
+    save(im, 'edge', (26, 26, 26, 26))
+def panel_fill():
+    """White, tinted in code, opaque; a touch lighter at the top."""
+    w = h = 128; im = new(w, h); put(im, grad(w, h, [(0, (255, 255, 255)), (.5, (222, 222, 226)), (1, (205, 205, 212))]), mask(w, h, 24)); save(im, 'panel_fill', (26, 26, 26, 26))
 def button():
     """White, tinted in code: glossy top, darker lower edge."""
     w, h = 96, 96; im = new(w, h); m = mask(w, h, 20)
-    put(im, (92, 92, 104), m); face = mask(w, h, 20, (0, 0, w, h - 7)); put(im, grad(w, h, [(0, (255, 255, 255)), (.45, (236, 236, 240)), (.93, (205, 205, 214))]), face)
-    put(im, (255, 255, 255), ImageChops.subtract(mask(w, h, 17, (3, 3, w - 3, h - 10)), mask(w, h, 17, (3, 5, w - 3, h - 8))), .9)
+    put(im, (30, 34, 58), m); put(im, (112, 112, 126), mask(w, h, 18, (2, 2, w - 2, h - 2))); face = mask(w, h, 18, (2, 2, w - 2, h - 9)); put(im, grad(w, h, [(0, (255, 255, 255)), (.45, (236, 236, 240)), (.93, (205, 205, 214))]), face)
+    put(im, (255, 255, 255), ImageChops.subtract(mask(w, h, 16, (4, 4, w - 4, h - 11)), mask(w, h, 16, (4, 6, w - 4, h - 9))), .9)
     save(im, 'button_gloss', (22, 26, 22, 24))
 def card():
     w = h = 112; im = new(w, h)
@@ -77,4 +92,4 @@ def paper():
 def rule():
     """A line whose long edges stay soft when it is tilted."""
     im = new(8, 8); put(im, (255, 255, 255), mask(8, 8, 0, (0, 2, 8, 6))); save(im, 'rule', (1, 3, 1, 3))
-for f in (rule, window, button, card, ribbon, round_button, rays, tag, sticker, paper): f()
+for f in (rule, window, window_calm, panel_fill, edge, button, card, ribbon, round_button, rays, tag, sticker, paper): f()

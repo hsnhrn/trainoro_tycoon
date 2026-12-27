@@ -33,7 +33,7 @@ namespace Trainoro
             var shade = Img("Shade", root, new Color(0f, 0f, 0f, 0.7f));
             var srt = shade.rectTransform;
             srt.anchorMin = Vector2.zero; srt.anchorMax = Vector2.one; srt.offsetMin = new Vector2(-400f, -200f); srt.offsetMax = new Vector2(400f, 200f);
-            var p = Panel(Img("Panel", root, new Color(PanelBg.r, PanelBg.g, PanelBg.b, 1f)));
+            var p = ArcadeKit.Window(Img("Panel", root, Color.white));
             Place(p.rectTransform, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(1240f, 0f));
             VerticalPanel(p, 32, 10);
             var t = p.transform;

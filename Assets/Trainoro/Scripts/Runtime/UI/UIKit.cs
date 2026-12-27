@@ -14,14 +14,14 @@ namespace Trainoro
     /// </summary>
     public static class UIKit
     {
-        public static readonly Color PanelBg = new Color(0.07f, 0.09f, 0.13f, 0.92f);
+        public static readonly Color PanelBg = new Color(0.06f, 0.125f, 0.32f, 0.98f);
         public static readonly Color Accent = new Color(1f, 0.58f, 0.15f);
         public static readonly Color Gold = new Color(1f, 0.84f, 0.35f);
         public static readonly Color Positive = new Color(0.45f, 0.9f, 0.5f);
-        public static readonly Color Negative = new Color(1f, 0.4f, 0.38f);
-        public static readonly Color Muted = new Color(0.7f, 0.74f, 0.8f);
+        public static readonly Color Negative = new Color(1f, 0.5f, 0.46f);
+        public static readonly Color Muted = new Color(0.75f, 0.82f, 0.93f);
         public static readonly Color ButtonBlue = new Color(0.18f, 0.45f, 0.88f);
-        public static readonly Color ButtonDark = new Color(0.2f, 0.23f, 0.3f);
+        public static readonly Color ButtonDark = new Color(0.25f, 0.34f, 0.58f);
         public static readonly Color Warning = new Color(1f, 0.85f, 0.3f);
         public static readonly Color Orange = new Color(1f, 0.55f, 0.2f);
 
@@ -59,12 +59,20 @@ namespace Trainoro
         /// <summary>A rounded panel with a soft drop shadow (the panel's own shape, offset down).</summary>
         public static Image Panel(Image img, bool shadow = true)
         {
-            Skin(img, "panel");
+            Skin(img, "panel_fill"); // UI-018
             if (shadow && img != null && img.GetComponent<Shadow>() == null && Frame("panel") != null)
             {
                 var sh = img.gameObject.AddComponent<Shadow>();
                 sh.effectColor = new Color(0f, 0f, 0f, 0.35f);
                 sh.effectDistance = new Vector2(0f, -6f);
+            }
+            if (img != null && Frame("edge") != null) // UI-018: the orange edge, over whatever colour the panel has
+            {
+                var edge = Skin(Img("Edge", img.transform, Color.white), "edge");
+                edge.raycastTarget = false; edge.fillCenter = false;
+                edge.gameObject.AddComponent<LayoutElement>().ignoreLayout = true;
+                edge.rectTransform.anchorMin = Vector2.zero; edge.rectTransform.anchorMax = Vector2.one;
+                edge.rectTransform.offsetMin = edge.rectTransform.offsetMax = Vector2.zero;
             }
             return img;
         }
@@ -255,7 +263,10 @@ namespace Trainoro
         public static Button Btn(string name, Transform parent, string label, int fontSize, Color color, Action onClick, out TMP_Text labelText,
                                  Sfx? sound = Sfx.UiClick)
         {
-            var img = Skin(Img(name, parent, color), "button"); // UI-003: rounded
+            bool close = label == "X";
+            var img = Img(name, parent, close ? ArcadeKit.CloseRed : color);
+            if (close) { img.sprite = Frame("round_gloss"); img.preserveAspect = true; } else Skin(img, "button_gloss"); // UI-018
+            img.gameObject.AddComponent<PressSink>();
             var btn = img.gameObject.AddComponent<Button>();
             btn.targetGraphic = img;
             btn.onClick.AddListener(() => { if (sound.HasValue) ClubAudio.Ui(sound.Value); onClick(); });

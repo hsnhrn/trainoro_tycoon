@@ -124,5 +124,23 @@
     "bottom": 3,
     "right": 1,
     "top": 3
+  },
+  "window_calm.png": {
+    "left": 44,
+    "bottom": 44,
+    "right": 44,
+    "top": 72
+  },
+  "edge.png": {
+    "left": 26,
+    "bottom": 26,
+    "right": 26,
+    "top": 26
+  },
+  "panel_fill.png": {
+    "left": 26,
+    "bottom": 26,
+    "right": 26,
+    "top": 26
   }
 }

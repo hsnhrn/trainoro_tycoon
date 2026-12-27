@@ -13,33 +13,49 @@ namespace Trainoro
     public static class ArcadeKit
     {
         public static readonly Color TabBlue = new Color(0.17f, 0.42f, 0.86f);
-        public static readonly Color CloseRed = new Color(0.95f, 0.25f, 0.2f);
+        public static readonly Color CloseRed = new Color(0.9f, 0.2f, 0.17f);
         public static readonly Color Ink = new Color(0.1f, 0.09f, 0.08f);
         public static readonly Color Navy = new Color(0.03f, 0.07f, 0.2f);
         /// <summary>Small text on the blue cards (contrast at least 4.5 : 1).</summary>
         public static readonly Color OnBlue = new Color(0.86f, 0.92f, 1f), WarnOnBlue = new Color(1f, 0.76f, 0.7f);
 
         /// <summary>The blue window with the orange edge.</summary>
-        public static Image Window(Image img) { img.color = Color.white; return Skin(img, "window"); }
+        public static Image Window(Image img, bool calm = true, bool pop = true)
+        {
+            img.color = Color.white;
+            if (pop) img.gameObject.AddComponent<Pop>();
+            return Skin(img, calm ? "window_calm" : "window");
+        }
 
-        /// <summary>Glossy, with a darker lower edge; sinks a little while it is pressed.</summary>
+        /// <summary>
+        /// The window's name on a ribbon at the left end of its header row. The ribbon reaches out over the window's edge:
+        /// <paramref name="left"/> and <paramref name="top"/> are the window's paddings.
+        /// </summary>
+        public static Title3D HeaderRibbon(Transform header, string title, float width, float height, float left, float top)
+        {
+            var place = NewRect("Title", header);
+            Size(place.gameObject, width, height * 0.62f);
+            place.GetComponent<LayoutElement>().minWidth = width;
+            var img = Ribbon(place, title, Mathf.RoundToInt(height * 0.44f));
+            img.pixelsPerUnitMultiplier = 88f / height;
+            Place(img.rectTransform, new Vector2(0, 1), new Vector2(0, 1), new Vector2(6f - left, top - 2f), new Vector2(width + left - 6f, height));
+            var rt = (RectTransform)img.transform.GetChild(0);
+            rt.offsetMin = new Vector2(height * 0.46f, height * 0.16f); rt.offsetMax = new Vector2(-height * 0.46f, -height * 0.02f);
+            return img.GetComponentInChildren<Title3D>();
+        }
+
+        /// <summary>Gives a button another colour.</summary>
         public static Button Gloss(Button b, Color color)
         {
             var img = b.GetComponent<Image>();
             img.color = color;
-            Skin(img, "button_gloss");
-            if (b.GetComponent<PressSink>() == null) b.gameObject.AddComponent<PressSink>();
             return b;
         }
 
         /// <summary>The round red close button.</summary>
         public static Button RoundClose(Transform parent, System.Action onClick)
         {
-            var b = Btn("Close", parent, "X", 30, CloseRed, onClick, out _, Sfx.UiBack);
-            var img = b.GetComponent<Image>();
-            img.sprite = Frame("round_gloss"); img.type = Image.Type.Simple;
-            b.gameObject.AddComponent<PressSink>();
-            return b;
+            return Btn("Close", parent, "X", 30, CloseRed, onClick, out _, Sfx.UiBack);
         }
 
         /// <summary>An orange ribbon with the window's name in lettering.</summary>
@@ -52,6 +68,13 @@ namespace Trainoro
             rt.anchorMin = Vector2.zero; rt.anchorMax = Vector2.one; rt.offsetMin = new Vector2(48f, 16f); rt.offsetMax = new Vector2(-48f, -2f);
             return img;
         }
+
+        /// <summary>The icon on a button of the EDIT HALL and ROOMS bars.</summary>
+        public static string BarIcon(string name) => name switch
+        {
+            "Rotate" => "rotate", "Cancel" => "cancel", "DoneLine" => "confirm", "Sell" => "sell",
+            "Remove" => "close", "Demolish" => "close", _ => null,
+        };
 
         /// <summary>A picture that fills its parent and keeps its shape (cut at the edges).</summary>
         public static Image Cover(Transform parent, Sprite sprite)
@@ -141,24 +164,26 @@ namespace Trainoro
     public sealed class Pop : MonoBehaviour
     {
         const float Seconds = 0.2f;
-        float _time, _length, _spin, _end;
+        float _time, _length = Seconds, _spin, _end;
 
         public static void In(Component c, float seconds = Seconds, float spin = 0f)
         {
             var p = c.GetComponent<Pop>();
             if (p == null) { p = c.gameObject.AddComponent<Pop>(); p._end = c.transform.localEulerAngles.z; }
-            p._time = 0f; p._length = seconds; p._spin = spin; p.enabled = true;
+            p._time = 0f; p._length = seconds; p._spin = spin;
             p.Show();
         }
 
         /// <summary>Size at time t (0…1): from 0.8 a little over 1 and back.</summary>
         public static float SizeAt(float t) { t = Mathf.Clamp01(t) - 1f; return 0.8f + 0.2f * (1f + t * t * (2.7f * t + 1.7f)); }
 
+        void OnEnable() { _time = 0f; Show(); }
+
         void Update()
         {
+            if (_time >= _length) return;
             _time += Mathf.Min(Time.unscaledDeltaTime, 0.05f);
             Show();
-            if (_time >= _length) enabled = false;
         }
 
         void Show()
@@ -168,6 +193,5 @@ namespace Trainoro
             transform.localRotation = Quaternion.Euler(0f, 0f, _end + _spin * (1f - t) * (1f - t));
         }
 
-        void OnDisable() { transform.localScale = Vector3.one; transform.localRotation = Quaternion.Euler(0f, 0f, _end); }
     }
 }

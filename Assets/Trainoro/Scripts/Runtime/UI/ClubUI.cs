@@ -405,11 +405,10 @@ namespace Trainoro
             srt.anchorMin = Vector2.zero; srt.anchorMax = Vector2.one; srt.offsetMin = srt.offsetMax = Vector2.zero;
 
             // Upper half of the screen: the phone keyboard covers the lower half.
-            var panel = Panel(Img("Panel", shade.transform, new Color(PanelBg.r, PanelBg.g, PanelBg.b, 1f)));
+            var panel = ArcadeKit.Window(Img("Panel", shade.transform, Color.white));
             Place(panel.rectTransform, new Vector2(0.5f, 1f), new Vector2(0.5f, 1f), new Vector2(0f, -90f), new Vector2(720, 0));
             VerticalPanel(panel, 30, 14);
-            var title = SingleLine(Txt("Title", panel.transform, 30, TextAnchor.MiddleLeft, FontStyle.Bold, Color.white));
-            title.text = "Club name";
+            ArcadeKit.HeaderRibbon(Row("Header", panel.transform, 0).transform, "CLUB NAME", 360, 80, 30, 26);
             Txt("Body", panel.transform, 20, TextAnchor.UpperLeft, FontStyle.Normal, Muted).text =
                 $"Shown in the top bar, on the sign by the car park and in the league table ({ClubNames.MinLength}–{ClubNames.MaxLength} characters).";
 
@@ -654,7 +653,7 @@ namespace Trainoro
             BuildAmbitionRows(rt, head.gameObject); // GOAL-002
         }
 
-        static readonly Color AlertRed = new Color(0.45f, 0.1f, 0.1f, 0.95f), AlertMatch = new Color(0.70f, 0.36f, 0.04f, 0.97f), AlertLetter = new Color(0.10f, 0.32f, 0.62f, 0.97f);
+        static readonly Color AlertRed = new Color(0.66f, 0.14f, 0.14f, 1f), AlertMatch = new Color(0.80f, 0.38f, 0.04f, 1f), AlertLetter = new Color(0.10f, 0.32f, 0.62f, 0.97f);
         Image _alertBg;
 
         /// <summary>KI-175: how far the goal and alert bars reach down from the top (0: neither shows); messages go below.</summary>
@@ -781,28 +780,24 @@ namespace Trainoro
         void BuildWindow(Transform root)
         {
             // Opaque: with linear colour space the 92 % panel colour lets the bright hall show through behind dense lists.
-            var img = Panel(Img("ClubWindow", root, new Color(PanelBg.r, PanelBg.g, PanelBg.b, 1f)));
+            var img = ArcadeKit.Window(Img("ClubWindow", root, Color.white));
             _window = img.gameObject;
             _windowGroup = _window.AddComponent<CanvasGroup>();
             var rt = img.rectTransform;
-            Place(rt, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(0, -20), new Vector2(1240, 820));
+            Place(rt, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(0, -22), new Vector2(1330, 836));
             var v = _window.AddComponent<VerticalLayoutGroup>();
-            v.padding = new RectOffset(24, 24, 18, 22); v.spacing = 12;
+            v.padding = new RectOffset(32, 32, 24, 26); v.spacing = 12;
             v.childControlWidth = v.childControlHeight = true;
             v.childForceExpandWidth = true; v.childForceExpandHeight = false;
 
             var header = Row("Header", rt, 12);
-            var title = SingleLine(Txt("Title", header.transform, 30, TextAnchor.MiddleLeft, FontStyle.Bold, Color.white));
-            title.text = "CLUB";
-            Size(title.gameObject, 110, 44);
-            title.GetComponent<LayoutElement>().minWidth = 110; // was squeezed to "CLU/B" by the subtitle
+            ArcadeKit.HeaderRibbon(header.transform, "CLUB", 190, 84, 32, 24);
             _tabImages = new Image[TabNames.Length];
             _tabLabels = new TMP_Text[TabNames.Length];
             for (int i = 0; i < TabNames.Length; i++)
             {
                 var t = (Tab)i;
                 var b = Btn($"Tab_{TabNames[i]}", header.transform, TabNames[i], 18, ButtonDark, () => { _tab = t; _clubPage = -1; _division = -1; _programFor = NoPicker; _dirty = true; }, out var tabLabel);
-                Skin(b.GetComponent<Image>(), "pill"); // UI-003: rounded tabs
                 // 8 tabs (SYS-004 / DR-035 / LOC-001): each as wide as its label (UI-003: "Reputation" was shrunk in a 100-px tab).
                 _tabLabels[i] = tabLabel;
                 _tabImages[i] = b.GetComponent<Image>();

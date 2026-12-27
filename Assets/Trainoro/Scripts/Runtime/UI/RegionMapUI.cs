@@ -162,7 +162,7 @@ namespace Trainoro
 
         void BuildWindow(Transform root)
         {
-            var img = Img("RegionMap", root, new Color(0.07f, 0.09f, 0.13f, 1f));
+            var img = Img("RegionMap", root, new Color(0.05f, 0.12f, 0.32f, 1f));
             _window = img.gameObject;
             var rt = img.rectTransform;
             rt.anchorMin = Vector2.zero; rt.anchorMax = Vector2.one; rt.offsetMin = rt.offsetMax = Vector2.zero;
@@ -171,15 +171,12 @@ namespace Trainoro
             var brt = (RectTransform)bar.transform;
             brt.anchorMin = new Vector2(0, 1); brt.anchorMax = new Vector2(1, 1); brt.pivot = new Vector2(0.5f, 1);
             brt.sizeDelta = new Vector2(-40, 56); brt.anchoredPosition = new Vector2(0, -8);
-            var title = SingleLine(Txt("Title", bar.transform, 30, TextAnchor.MiddleLeft, FontStyle.Bold, Color.white));
-            title.text = "REGION";
-            Size(title.gameObject, 150, 48);
+            ArcadeKit.HeaderRibbon(bar.transform, "REGION", 210, 76, 14, 12);
             _filterImages = new Image[Filters.Length];
             for (int i = 0; i < Filters.Length; i++)
             {
                 int f = i;
                 var b = Btn("Filter_" + Filters[i], bar.transform, Filters[i], 18, ButtonDark, () => { _filter = f; _dirty = true; }, out var lbl);
-                Skin(b.GetComponent<Image>(), "pill");
                 Size(b.gameObject, Mathf.Clamp(lbl.GetPreferredValues(Loc.T(Filters[i])).x + 34f, 80f, 170f), 48);
                 _filterImages[i] = b.GetComponent<Image>();
             }
@@ -213,7 +210,7 @@ namespace Trainoro
             Size(Btn("In", zoom, "+", 28, ButtonDark, () => Zoom(1.25f), out _).gameObject, 64, 64);
             Size(Btn("Out", zoom, "−", 28, ButtonDark, () => Zoom(0.8f), out _).gameObject, 64, 64);
 
-            var cardBg = Panel(Img("Card", rt, new Color(0.11f, 0.14f, 0.2f, 1f)), false);
+            var cardBg = ArcadeKit.Window(Img("Card", rt, Color.white), true, false);
             var crt = cardBg.rectTransform;
             crt.anchorMin = new Vector2(1, 0); crt.anchorMax = new Vector2(1, 1); crt.pivot = new Vector2(1, 0.5f);
             crt.sizeDelta = new Vector2(CardWidth, -88); crt.anchoredPosition = new Vector2(-18, -28);
@@ -482,12 +479,12 @@ namespace Trainoro
             if (hall.Tenure == HallTenure.Rented)
             {
                 bool given = hall.NoticeEndDay >= 0;
-                Button("Sell", given ? "NOTICE GIVEN" : asked ? "CONFIRM NOTICE" : "GIVE NOTICE", asked ? Negative * 0.85f : ButtonDark, !given, () => Sell(c, hall));
+                Button("Sell", given ? "NOTICE GIVEN" : asked ? "CONFIRM NOTICE" : "GIVE NOTICE", asked ? ArcadeKit.CloseRed * 0.9f : ButtonDark, !given, () => Sell(c, hall));
             }
             else
             {
                 int value = _sim.SaleValue(hall);
-                Button("Sell", asked ? (last ? $"END THE GAME: SELL FOR ${value:N0}" : $"CONFIRM SALE  ${value:N0}") : $"SELL  ${value:N0}", asked ? Negative * 0.85f : ButtonDark, true, () => Sell(c, hall));
+                Button("Sell", asked ? (last ? $"END THE GAME: SELL FOR ${value:N0}" : $"CONFIRM SALE  ${value:N0}") : $"SELL  ${value:N0}", asked ? ArcadeKit.CloseRed * 0.9f : ButtonDark, true, () => Sell(c, hall));
             }
             if (last)
                 Line(asked ? "<b>This is your only club. Leaving it is GAME OVER:</b> you start again from the beginning with a new club. Your money is kept."

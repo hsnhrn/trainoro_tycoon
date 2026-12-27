@@ -59,7 +59,7 @@ namespace Trainoro
             var srt = shade.rectTransform;
             srt.anchorMin = Vector2.zero; srt.anchorMax = Vector2.one; srt.offsetMin = srt.offsetMax = Vector2.zero; // blocks the hall behind it
 
-            var panel = Panel(Img("Panel", shade.transform, new Color(PanelBg.r, PanelBg.g, PanelBg.b, 1f)));
+            var panel = ArcadeKit.Window(Img("Panel", shade.transform, Color.white));
             bool fresh = !_boot.LoadedSave;
             if (fresh) // top of the screen: the phone keyboard covers the lower half while the name is typed
                 Place(panel.rectTransform, new Vector2(0.5f, 1f), new Vector2(0.5f, 1f), new Vector2(0f, -40f), new Vector2(760, 0));
@@ -150,12 +150,10 @@ namespace Trainoro
             _over = shade.gameObject;
             var srt = shade.rectTransform;
             srt.anchorMin = Vector2.zero; srt.anchorMax = Vector2.one; srt.offsetMin = srt.offsetMax = Vector2.zero;
-            var panel = Panel(Img("Panel", shade.transform, new Color(PanelBg.r, PanelBg.g, PanelBg.b, 1f)));
+            var panel = ArcadeKit.Window(Img("Panel", shade.transform, Color.white));
             Place(panel.rectTransform, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(820, 0));
             VerticalPanel(panel, 36, 14);
-            var title = SingleLine(Txt("Title", panel.transform, 60, TextAnchor.MiddleCenter, FontStyle.Bold, Negative));
-            title.text = "GAME OVER";
-            Size(title.gameObject, 740, 76);
+            Size(Title3D.Create(panel.transform, "GAME OVER", 72, TitleLook.Gold).gameObject, 740, 92);
             Txt("Sub", panel.transform, 22, TextAnchor.MiddleCenter, FontStyle.Italic, Muted).text = r.bankrupt ? $"{r.clubName} is bankrupt: the bank sold your last club." : $"{r.clubName} has no club left to run.";
             Separator(panel.transform);
             var divs = _boot.Simulation.League.Settings.divisions;
@@ -178,11 +176,10 @@ namespace Trainoro
             var srt = shade.rectTransform;
             srt.anchorMin = Vector2.zero; srt.anchorMax = Vector2.one; srt.offsetMin = srt.offsetMax = Vector2.zero;
 
-            var panel = Panel(Img("Panel", shade.transform, new Color(PanelBg.r, PanelBg.g, PanelBg.b, 1f)));
+            var panel = ArcadeKit.Window(Img("Panel", shade.transform, Color.white));
             Place(panel.rectTransform, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(700, 0));
             VerticalPanel(panel, 30, 14);
-            var title = SingleLine(Txt("Title", panel.transform, 30, TextAnchor.MiddleLeft, FontStyle.Bold, Color.white));
-            title.text = "Start a new club?";
+            ArcadeKit.HeaderRibbon(Row("Header", panel.transform, 0).transform, "START A NEW CLUB?", 480, 80, 30, 26);
             _confirmBody = Txt("Body", panel.transform, 20, TextAnchor.UpperLeft, FontStyle.Normal, Muted);
 
             var row = Row("Buttons", panel.transform, 16);
@@ -190,7 +187,7 @@ namespace Trainoro
             NewRect("Spacer", row.transform).gameObject.AddComponent<LayoutElement>().flexibleWidth = 1;
             var cancel = Btn("Cancel", row.transform, "Cancel", 22, ButtonDark, HideConfirm, out _, Sfx.UiBack);
             Size(cancel.gameObject, 180, 64);
-            var ok = Btn("ConfirmNewGame", row.transform, "New game", 22, Negative * 0.85f, () => _boot.StartNewGame(), out _, Sfx.UiConfirm);
+            var ok = Btn("ConfirmNewGame", row.transform, "New game", 22, ArcadeKit.CloseRed * 0.9f, () => _boot.StartNewGame(), out _, Sfx.UiConfirm);
             Size(ok.gameObject, 200, 64);
         }
 

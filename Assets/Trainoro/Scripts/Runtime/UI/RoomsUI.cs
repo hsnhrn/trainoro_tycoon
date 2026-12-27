@@ -32,8 +32,8 @@ namespace Trainoro
             (Tool.Finish, "Floor & walls"), (Tool.Furniture, "Furniture"), (Tool.Plate, "Name plate"),
         };
 
-        static readonly Color CardBg = new Color(0.14f, 0.17f, 0.23f, 1f);
-        static readonly Color PickedBg = new Color(0.22f, 0.32f, 0.5f, 1f);
+        static readonly Color CardBg = new Color(0.12f, 0.24f, 0.54f, 1f);
+        static readonly Color PickedBg = new Color(0.20f, 0.42f, 0.86f, 1f);
         static readonly Color BuildGreen = new Color(0.18f, 0.62f, 0.3f);
         static readonly Color DemolishRed = new Color(0.7f, 0.2f, 0.18f);
 
@@ -1028,21 +1028,23 @@ namespace Trainoro
             _barText = Txt("Info", brt, 20, TextAnchor.MiddleLeft, FontStyle.Normal, Color.white);
             var le = _barText.gameObject.AddComponent<LayoutElement>();
             le.flexibleWidth = 1;
+            le.preferredWidth = 300; // the rest of the bar; a long text must not squeeze the buttons
             le.preferredHeight = 100;
             _barText.lineSpacing = 5f;
 
-            _moveBtn = BarButton(brt, "Move", "Move", ButtonBlue, StartMove, 130, out _);
-            _rotateBtn = BarButton(brt, "Rotate", "Rotate", ButtonBlue, () => { if (_tool == Tool.Build && _mode == Mode.Template) TemplateRotate(); else Rotate(); }, 130, out _);
+            _moveBtn = BarButton(brt, "Move", "Move", ButtonBlue, StartMove, 146, out _);
+            _rotateBtn = BarButton(brt, "Rotate", "Rotate", ButtonBlue, () => { if (_tool == Tool.Build && _mode == Mode.Template) TemplateRotate(); else Rotate(); }, 150, out _);
             _replaceBtn = BarButton(brt, "Replace", "Replace", ButtonDark, ReplaceItem, 200, out _replaceLabel, null); // MAINT-008
             _replaceLabel.fontSize = 18;
-            _sellBtn = BarButton(brt, "Sell", "Sell", DemolishRed, SellItem, 120, out _, null);
-            _removeBtn = BarButton(brt, "Remove", "Remove", DemolishRed, RemoveOpening, 150, out _, null);
-            _demolishBtn = BarButton(brt, "Demolish", "Demolish", DemolishRed, Demolish, 160, out _, null);
+            _sellBtn = BarButton(brt, "Sell", "Sell", DemolishRed, SellItem, 130, out _, null);
+            _removeBtn = BarButton(brt, "Remove", "Remove", DemolishRed, RemoveOpening, 160, out _, null);
+            _demolishBtn = BarButton(brt, "Demolish", "Demolish", DemolishRed, Demolish, 172, out _, null);
             var build = Btn("Build", brt, "Build", 24, BuildGreen, Confirm, out _buildLabel, null);
             Size(build.gameObject, 170, 88);
+            IconOn(build, _buildLabel, "confirm", 28);
             _buildBtn = build.gameObject;
             _buildImage = build.GetComponent<Image>();
-            _cancelBtn = BarButton(brt, "Cancel", "Cancel", ButtonDark, Cancel, 140, out _, Sfx.UiBack);
+            _cancelBtn = BarButton(brt, "Cancel", "Cancel", ButtonDark, Cancel, 150, out _, Sfx.UiBack);
 
             _outline = new RectOutline("RoomOutline");
             _selection = new RectOutline("RoomSelection");
@@ -1052,6 +1054,8 @@ namespace Trainoro
         static GameObject BarButton(Transform parent, string name, string label, Color color, System.Action onClick, float width, out TMP_Text text, Sfx? sound = Sfx.UiClick)
         {
             var b = Btn(name, parent, label, 22, color, onClick, out text, sound);
+            string icon = ArcadeKit.BarIcon(name);
+            if (icon != null) IconOn(b, text, icon, 28); // UI-018
             Size(b.gameObject, width, 88);
             return b.gameObject;
         }
