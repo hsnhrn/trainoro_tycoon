@@ -60,6 +60,9 @@ namespace Trainoro
             if (hall == null) return;
             if (Busy) { _next = hall; return; } // shown as soon as the site being loaded is up
             if (hall == Hall && View != null) return;
+            // KI-177: walking ends with the hall. The home hall comes without a loading screen, so walk mode didn't notice and
+            // left the manager standing at the old hall's coordinates, out on the road.
+            if (WalkModeController.Instance != null) WalkModeController.Instance.Exit();
             var site = SiteFor(hall);
             if (site == null || !Application.CanStreamedLevelBeLoaded(site.sceneName)) { ShowHome(hall); return; }
             StartCoroutine(ShowSite(site, hall));
