@@ -68,6 +68,9 @@ namespace Trainoro
 
         public void Set(QualityTier tier) => Apply(tier, save: true);
 
+        /// <summary>For measurements: not saved as the player's choice.</summary>
+        public void Try(QualityTier tier) => Apply(tier, save: false);
+
         void Apply(QualityTier tier, bool save)
         {
             Tier = tier;

@@ -10,7 +10,7 @@ namespace Trainoro
     /// "[DevStats]" line (read with `adb logcat -s Unity`). Launch argument <c>-targetFps N</c> overrides the frame
     /// cap for measurements (e.g. <c>adb shell am start ... -e unity "-targetFps 60"</c>). Cost experiments (dev builds
     /// only): <c>-exp noAddLights</c> (point/spot lights off), <c>-exp noShadows</c>, <c>-exp noGlass</c> (transparent
-    /// shell off), <c>-exp scale60</c> (render scale 0.6). Not created in the editor or in release builds.
+    /// shell off), <c>-exp scale60</c> (render scale 0.6), <c>-exp low|medium|high</c> (graphics tier, not saved). Not created in the editor or in release builds.
     /// </summary>
     public sealed class DevStats : MonoBehaviour
     {
@@ -76,6 +76,9 @@ namespace Trainoro
                     case "census":
                         Invoke(nameof(LogCensus), 45f); // people are in by then
                         break;
+                    case "low": SetTier(QualityTier.Low); break;
+                    case "medium": SetTier(QualityTier.Medium); break;
+                    case "high": SetTier(QualityTier.High); break;
                     case "noAddLights":
                         foreach (var l in FindObjectsByType<Light>(FindObjectsSortMode.None))
                             if (l.type != LightType.Directional) l.enabled = false;
@@ -94,6 +97,30 @@ namespace Trainoro
                 }
             }
             Debug.Log("[DevStats] experiments: " + string.Join(",", _experiments));
+        }
+
+        /// <summary>A graphics tier for this run only; the player's saved choice stays.</summary>
+        static void SetTier(QualityTier tier)
+        {
+            var q = FindFirstObjectByType<GraphicsQuality>();
+            if (q != null) q.Try(tier);
+            Debug.Log($"[DevStats] tier {tier} found={q != null} mipLimit={QualitySettings.globalTextureMipmapLimit} memory={SystemInfo.systemMemorySize}");
+        }
+
+        /// <summary>PERF-001: a census whenever <c>devstats_census.txt</c> is pushed next to the save (its text names the census).</summary>
+        void CensusOnRequest()
+        {
+            string file = System.IO.Path.Combine(Application.persistentDataPath, "devstats_census.txt");
+            if (!System.IO.File.Exists(file)) return;
+            try
+            {
+                string name = System.IO.File.ReadAllText(file).Trim();
+                System.IO.File.Delete(file);
+                Debug.Log("[Census] BEGIN " + name);
+                LogCensus();
+                Debug.Log("[Census] END " + name);
+            }
+            catch (System.Exception ex) { Debug.LogWarning("[DevStats] census: " + ex.Message); }
         }
 
         void LogCensus() { foreach (var l in DevCensus.Lines()) Debug.Log("[Census] " + l); }
@@ -156,6 +183,7 @@ namespace Trainoro
                .Append(" usedMB=").Append(_usedMemory.LastValue / (1024 * 1024))
                .Append(" gcMB=").Append(_gcMemory.LastValue / (1024 * 1024));
             Debug.Log(_sb.ToString());
+            CensusOnRequest();
             _timer = 0f; _frames = 0; _worst = 0f;
             _cpuMain = _cpuRender = _gpu = 0; _timingSamples = 0;
         }

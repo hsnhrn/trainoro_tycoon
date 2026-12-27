@@ -60,7 +60,22 @@ Prototype hall: ~700 primitive objects (static batching flag), 9 realtime lights
 | Kingsmead | 653 / 248 | 645 / 223 |
 | Home again | 645 / 240 | 627 / 206 |
 
-Graphics memory back home is 34 MB lower. The total is only 18 MB lower and still about 90 MB above the start; the total also differs between runs (Warehouse, same build: 581 to 623 MB), so its gain is not certain. Half-size pictures, the Low setting and frame rate were not measured in this check.
+Graphics memory back home is 34 MB lower. The total is only 18 MB lower and still about 90 MB above the start; the total also differs between runs (Warehouse, same build: 581 to 623 MB), so its gain is not certain. Half-size pictures and the Low setting: see the next check.
+
+**Where the rest goes (same day, SM-A376B).** *Measured*:
+- Release build, only staying at home: 529 → 548 MB in the first minute (people arrive), then flat.
+- Release build, the same club (Central Warehouse) visited five times: home 535 → 570, 574, 573, 574, 574 MB. It levels off, so no leak that grows with every visit.
+- Dev build census (`devstats_census.txt`), home before and after Warehouse, Silverbrook and Crown Bay: Unity memory in use 196 → 201 MB, but reserved 321 → 377 MB. So about 56 MB is memory Unity keeps after loading a big building, mostly empty. Script memory 19 → 29 MB, graphics 141 → 156 MB. Of the pictures, ten shirt pattern masks (`KitPatterns`, 9.4 MB) stay loaded once visitors' shirts have used them.
+
+**Graphics settings (dev build, one run each, 60 fps cap, `-exp high|low|medium`).** *Measured*; Graphics from `dumpsys`, used = Unity's own count:
+
+| Setting | Place | Graphics MB | Used MB | fps | GPU ms | Draws | Shadow casters |
+|---|---|---|---|---|---|---|---|
+| High | home / Crown Bay | 189 / 231 | 357 / 411 | 59.9 / 59.9 | 12.2 / 12.9 | 190 / 226 | 50 / 80 |
+| Medium | home / Crown Bay | 185 / 225 | 351 / 405 | 59.9 / 59.9 | 12.1 / 13.8 | 179 / 197 | 35 / 46 |
+| Low | home / Crown Bay | 156 / 189 | 320 / 365 | 59.9 / 59.9 | 11.8 / 11.9 | 142 / 162 | 0 / 0 |
+
+Low saves 33 to 42 MB of graphics memory; whole app 589 → 573 MB at home and 663 → 650 MB in Crown Bay (varies between runs). Medium saves only 4 to 6 MB here, because this phone (5,398 MB reported) keeps full-size pictures on Medium; a phone below 4,500 MB gets half size there too (not measured). GPU times hardly differ under the 60 fps cap, where the phone may lower its clock. Not tried on a 3 or 4 GB phone.
 
 | Date | Device | Build | Scene / scenario | FPS avg/min | CPU ms | GPU ms | Memory | Notes |
 |---|---|---|---|---|---|---|---|---|
