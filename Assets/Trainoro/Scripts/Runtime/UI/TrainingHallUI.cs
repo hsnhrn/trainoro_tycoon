@@ -379,6 +379,20 @@ namespace Trainoro
 
         string MenuArrow() => _hallBtnLabel.font != null && _hallBtnLabel.font.HasCharacter('\u25BC') ? "  \u25BC" : "  +";
 
+        /// <summary>The hall button: a long name ("Crown Bay Table Tennis Palace") takes two smaller lines instead of being cut.</summary>
+        void ShowHallName(string text)
+        {
+            bool two = text.Length > TwoLineName;
+            if (two) text = text.Replace("  ", "\u00A0"); // the arrow stays with the last word
+            if (_hallBtnLabel.text == text) return;
+            _hallBtnLabel.textWrappingMode = two ? TextWrappingModes.Normal : TextWrappingModes.NoWrap;
+            _hallBtnLabel.fontSizeMax = two ? 16f : 20f;
+            _hallBtnLabel.fontSizeMin = 12f;
+            _hallBtnLabel.text = text;
+        }
+
+        const int TwoLineName = 18;
+
         void BuildHallMenu()
         {
             for (int i = _hallMenu.transform.childCount - 1; i >= 0; i--) Destroy(_hallMenu.transform.GetChild(i).gameObject);
@@ -490,7 +504,7 @@ namespace Trainoro
             _rep.text = $"Rep <b>{rep:0}</b> <size=16>{Club.ReputationTitle(rep)}</size>";
 
             if (F == null) { _net.text = ""; return; }
-            if (_hallBtnLabel != null) _hallBtnLabel.text = _sim.Facilities.Count > 1 ? F.DisplayName + MenuArrow() : F.DisplayName;
+            if (_hallBtnLabel != null) ShowHallName(_sim.Facilities.Count > 1 ? F.DisplayName + MenuArrow() : F.DisplayName);
 
             var cur = F.Current;
             var run = _sim.RunningDayOf(F); // KI-147: this hall's own wages and head office share
@@ -816,6 +830,7 @@ namespace Trainoro
             // LOC-001: the shown hall's name; with several halls it opens the hall list.
             var hallBtn = Btn("OpenHall", bar, "Training Hall", 20, ButtonBlue, OnHallButton, out _hallBtnLabel);
             SingleLine(_hallBtnLabel);
+            _hallBtnLabel.lineSpacing = -20f;
             IconOn(hallBtn, _hallBtnLabel, "hall", 24);
             Size(hallBtn.gameObject, 220, 40);
             _hallButton = hallBtn.gameObject;

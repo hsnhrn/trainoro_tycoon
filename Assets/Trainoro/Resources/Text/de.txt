@@ -1937,7 +1937,7 @@ Welcome! Build your own table tennis club, from one table to an academy.\n<b>Fir
 Your club's name	Name deines Vereins
 NEW GAME	NEUES SPIEL
 START	START
-<b>{0}</b>: day {1}  ·  <color=#{2}>{3}</color>  ·  reputation {4} ({5})  ·  {6} member{7}	<b>{0}</b>: Tag {1}  ·  <color=#{2}>{3}</color>  ·  Ansehen {4} ({5})  ·  {6} Mitglied{7?er:}
+<b>{0}</b>: day {1}  ·  <color=#{2}>{3}</color>\nreputation {4} ({5})  ·  {6} member{7}	<b>{0}</b>: Tag {1}  ·  <color=#{2}>{3}</color>\nAnsehen {4} ({5})  ·  {6} Mitglied{7?er:}
 Enter a club name ({0}–{1} characters).	Gib einen Vereinsnamen ein ({0}–{1} Zeichen).
 GAME OVER	GAME OVER
 {0} is bankrupt: the bank sold your last club.	{0} ist pleite: die Bank hat deinen letzten Verein verkauft.

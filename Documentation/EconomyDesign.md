@@ -178,7 +178,7 @@ Day reached, simulated (`BalanceRuns`), **not playtested**:
 | Careless | before | 520 | 530 | 1,630 | 2,670 | 3,800 |
 | | now | 590 | 610 | 1,700 | 2,790 | 3,940 (+4 %) |
 
-The careless player reaches level 5 13 % later, over the 10 % aimed for; left so, because the gap closes later on. The simulated casual player buys rental rack, speed display, champions wall, fan shop and smoothie bar. The other new items are not simulated: the press wall found no place in its small home hall. *Calculated:* with about $1,000 sponsor money a day the press wall brings about $200 a day and pays back in about 175 days.
+The careless player reaches level 5 13 % later, over the 10 % aimed for; left so, because the gap closes later on. The simulated casual player buys rental rack, speed display, champions wall, fan shop and smoothie bar. The other new items are not simulated: the press wall found no place in its small home hall. *Calculated:* with about $1,000 sponsor money a day the press wall brings about $200 a day and pays back in about 175 days. *Measured* in a Crown Bay test club with $600 a day of basic sponsor money: press wall +$120 a day (about 290 days), ten LED boards +$120 a day (about 170 days); a second press wall and boards beyond ten add nothing. The fan shop sold $84 at a home match with 30 spectators (all seats taken).
 
 ## Known balance issues
 - No reason to wait: income only grows; no failure risk → needs wages, reputation, satisfaction.

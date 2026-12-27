@@ -537,9 +537,9 @@ namespace Trainoro
             // DR-045: opened for a room, what its name plate needs comes first.
             var forRoom = _forRoom != 0 ? f.FindRoom(_forRoom) : null;
             var rules = f.RoomRules;
-            // SHOP-001: what can be bought first, then the locked ones in the order they open.
-            int Order(int step, bool crown) => (f.Sells(step, crown, out _) ? 0 : 100) + step;
-            var sorted = _cards.OrderBy(c => Order(c.Step, c.def.crownOnly)).ToList(); // stable
+            // SHOP-001: what is new first, then what else can be bought, then the locked ones in the order they open.
+            int Order(int step, bool crown, bool isNew) => !f.Sells(step, crown, out _) ? 100 + step : isNew ? step - 100 : step;
+            var sorted = _cards.OrderBy(c => Order(c.Step, c.def.crownOnly, IsNew(c))).ToList(); // stable
             for (int k = 0; k < sorted.Count; k++) sorted[k].go.transform.SetSiblingIndex(k);
             RefreshStep(f);
             if (forRoom != null && rules != null)
@@ -585,7 +585,7 @@ namespace Trainoro
             if (rooms && _readyTab)
             {
                 int at = _cards.Count;
-                foreach (var c in _tplCards.OrderBy(c => Order(RoomTemplates.StepOf(c.t, rules), rules.Find(c.t.purpose)?.crownOnly ?? false))) c.go.transform.SetSiblingIndex(at++);
+                foreach (var c in _tplCards.OrderBy(c => Order(RoomTemplates.StepOf(c.t, rules), rules.Find(c.t.purpose)?.crownOnly ?? false, IsNew(c.t)))) c.go.transform.SetSiblingIndex(at++);
             }
             foreach (var c in _tplCards)
             {
