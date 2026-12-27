@@ -2852,3 +2852,21 @@ I've nowhere to work. This hall needs level {0} for a {1}.	Ich habe keinen Arbei
 Second club	Zweiter Verein
 National club	Nationaler Verein
 International club	Internationaler Verein
+NEW IN THE SHOP	NEU IM SHOP
+STEP {0} OF {1}  ·  {2}	STUFE {0} VON {1}  ·  {2}
+Step {0} of {1}  ·  {2} of {3} unlocked  ·  next: {4}	Stufe {0} von {1}  ·  {2} von {3} freigeschaltet  ·  als Nächstes: {4}
+Step {0} of {1}  ·  {2} of {3} unlocked	Stufe {0} von {1}  ·  {2} von {3} freigeschaltet
+OPEN SHOP	SHOP ÖFFNEN
+LATER	SPÄTER
+Comes with it	Das kommt dazu
+SHOW THE UPGRADE	ZUM AUSBAU
+OPEN REGION	REGION ÖFFNEN
+NEW	NEU
+New in the shop	Neu im Shop
++{0} more	+{0} weitere
+Unlocks {0} things in the shop	Schaltet {0} Dinge im Shop frei
+Floor colours	Bodenfarben
+CLOSE	SCHLIESSEN
+Crown Bay	Crown Bay
+Level {0}	Stufe {0}
+showers	Duschen

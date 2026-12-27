@@ -22,8 +22,8 @@ namespace Trainoro
 
         void SubscribeHonours(bool on)
         {
-            if (on) { H.AmbitionDone += OnAmbition; H.Achieved += OnAchieved; H.TrophyWon += OnTrophy; H.Changed += MarkDirty; _sim.SeasonBook.Ready += OnReview; _sim.Stories.Changed += MarkDirty; _sim.Stories.News += Toast; _sim.Stories.Arrived += OnLetter; _sim.Youth.News += OnYouth; _sim.Youth.Changed += MarkDirty; }
-            else { H.AmbitionDone -= OnAmbition; H.Achieved -= OnAchieved; H.TrophyWon -= OnTrophy; H.Changed -= MarkDirty; _sim.SeasonBook.Ready -= OnReview; _sim.Stories.Changed -= MarkDirty; _sim.Stories.News -= Toast; _sim.Stories.Arrived -= OnLetter; _sim.Youth.News -= OnYouth; _sim.Youth.Changed -= MarkDirty; }
+            if (on) { H.AmbitionDone += OnAmbition; H.Achieved += OnAchieved; H.TrophyWon += OnTrophy; H.Changed += MarkDirty; _sim.ShopStepReached += OnShopStep; _sim.Restored += ForgetShopStep; _sim.SeasonBook.Ready += OnReview; _sim.Stories.Changed += MarkDirty; _sim.Stories.News += Toast; _sim.Stories.Arrived += OnLetter; _sim.Youth.News += OnYouth; _sim.Youth.Changed += MarkDirty; }
+            else { H.AmbitionDone -= OnAmbition; H.Achieved -= OnAchieved; H.TrophyWon -= OnTrophy; H.Changed -= MarkDirty; _sim.ShopStepReached -= OnShopStep; _sim.Restored -= ForgetShopStep; _sim.SeasonBook.Ready -= OnReview; _sim.Stories.Changed -= MarkDirty; _sim.Stories.News -= Toast; _sim.Stories.Arrived -= OnLetter; _sim.Youth.News -= OnYouth; _sim.Youth.Changed -= MarkDirty; }
         }
 
         void OnLetter(StoryCase c) => ClubAudio.Ui(Sfx.UiConfirm);
@@ -35,10 +35,21 @@ namespace Trainoro
         SeasonReview _review;
         void OnReview(SeasonReview r) => _review = r;
 
+        // SHOP-001: the same for the shop's new step.
+        int _stepFrom, _stepTo;
+        void OnShopStep(int from, int to) { if (_stepTo == 0) _stepFrom = from; _stepTo = to; }
+        void ForgetShopStep() => _stepTo = 0;
+
         void ShowReview()
         {
-            if (_review == null || IsOpen || TutorialUI.Active || GameBootstrap.Visiting || (_hud != null && (_hud.WindowOver() || _hud.SettingsOpen || (_hud.build != null && _hud.build.IsActive)))
+            if ((_review == null && _stepTo == 0) || SeasonReviewUI.IsOpen || ShopStepUI.IsOpen || (_hud != null && _hud.OtherWindowOpen) || IsOpen || TutorialUI.Active || GameBootstrap.Visiting || (_hud != null && (_hud.WindowOver() || _hud.SettingsOpen || (_hud.build != null && _hud.build.IsActive)))
                 || (ClubLifeDirector.Instance != null && ClubLifeDirector.Instance.ManagerPlaying)) return;
+            if (_review == null)
+            {
+                int to = _stepTo; _stepTo = 0;
+                ShopStepUI.ShowNew(FindAnyObjectByType<GameBootstrap>(), _stepFrom, to);
+                return;
+            }
             var r = _review; _review = null;
             SeasonReviewUI.Show(FindAnyObjectByType<GameBootstrap>(), r);
             if (r.position <= 3 || r.change > 0) Celebrate.Big();

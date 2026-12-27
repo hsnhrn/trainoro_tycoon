@@ -1,3 +1,4 @@
+using System.Linq;
 using Trainoro.Simulation;
 using UnityEngine;
 using UnityEngine.UI;
@@ -153,16 +154,17 @@ namespace Trainoro
             var head = Txt("ReadyMade", _content, 24, TextAnchor.MiddleLeft, FontStyle.Bold, Color.white);
             head.text = "Ready-made rooms";
             head.gameObject.AddComponent<LayoutElement>().preferredHeight = 40;
-            foreach (var t in r.Templates)
+            foreach (var t in r.Templates.OrderBy(t => (RoomTemplates.CanSell(f, t, out _) ? 0 : 100) + RoomTemplates.StepOf(t, r))) // SHOP-001: locked ones last
             {
                 var tt = t;
                 string why = TemplateLock(f, t);
                 var def = r.Find(t.purpose);
-                if (def != null && def.crownOnly && !f.IsCrown) continue; // REGION-001: listed only where it can be built
+                bool open = RoomTemplates.CanSell(f, t, out string need);
                 string what = t.purpose == RoomType.Room ? "walls and a door: you choose the rest" : TemplateContents(r, t, def);
                 var card = Card($"<b>{t.displayName}</b>  <color=#{Hex(Gold)}>~${RoomTemplates.ListPrice(t, r):N0}</color>  <color=#{Hex(Muted)}>{t.width}×{t.depth} m</color>\n" +
-                                $"<size=18><color=#{Hex(Muted)}>{what}</color>{(why != null ? $"\n<color=#{Hex(Negative)}>{why}</color>" : "")}</size>",
-                                _mode == Mode.Template && _template == t, why != null, () => PickTemplate(tt));
+                                $"<size=18><color=#{Hex(Muted)}>{what}</color>{(why != null ? $"\n<color=#{Hex(open ? Negative : Gold)}>{why}</color>" : "")}</size>",
+                                _mode == Mode.Template && _template == t, why != null,
+                                () => { if (open) PickTemplate(tt); else ShowLocked(ShopEntry.RoomId(tt), tt.displayName, TemplateIcon(tt), RoomTemplates.StepOf(tt, r), need); });
                 var icon = TemplateIcon(t);
                 if (icon != null)
                 {
@@ -175,6 +177,9 @@ namespace Trainoro
                 }
             }
         }
+
+        void ShowLocked(string id, string name, Sprite icon, int step, string need) =>
+            ShopStepUI.ShowLocked(FindAnyObjectByType<GameBootstrap>(), id, name, icon, step, need);
 
         /// <summary>Why the club can't have this ready-made room now (null: it can, money aside).</summary>
         public static string TemplateLock(FacilityState f, RoomTemplate t)

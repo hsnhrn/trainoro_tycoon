@@ -1,3 +1,4 @@
+using System.Linq;
 using System.Collections.Generic;
 using Trainoro.Simulation;
 using TMPro;
@@ -919,10 +920,14 @@ namespace Trainoro
                     {
                         int index = i;
                         var fl = rules.Floor(i);
-                        if (fl.crownOnly && !f.IsCrown) continue; // REGION-001
                         bool current = _selected.Floor == i;
                         int price = f.FloorPrice(_selected, i);
                         string cost = current ? $"<color=#{Hex(Positive)}>current</color>" : price > 0 ? $"<color=#{Hex(Gold)}>${price:N0}</color> (${fl.pricePerM2}/m²)" : "free";
+                        if (!current && !f.Sells(fl.unlockStep, fl.crownOnly, out string need)) // SHOP-001, REGION-001
+                        {
+                            Card($"<b>{fl.name}</b>  <color=#{Hex(Gold)}>{need}</color>", false, true, () => ShowLocked("floor." + index, fl.name, null, fl.unlockStep, need));
+                            continue;
+                        }
                         Card($"<b>{fl.name}</b>  {cost}", current, !current && price > _sim.Ledger.Money, () => SetFinish(index, _selected.Wall));
                     }
                     Label("Walls (free)");
@@ -957,7 +962,7 @@ namespace Trainoro
                     else
                     {
                         PlateCard(rules.Find(RoomType.Room), picked, "No name plate", "Not used for anything yet.");
-                        foreach (var d in rules.Purposes()) if (!d.crownOnly || f.IsCrown) PlateCard(d, picked);
+                        foreach (var d in rules.Purposes().OrderBy(d => (f.Sells(d.unlockStep, d.crownOnly, out _) ? 0 : 100) + d.unlockStep)) PlateCard(d, picked); // SHOP-001: locked ones last
                     }
                     Label("Own name (optional)");
                     _nameInput = InputField("Name", _content, 480, 60, 22, "e.g. Ladies changing", ClubNames.MaxLength);
@@ -984,10 +989,11 @@ namespace Trainoro
             if (d == null) return;
             var type = d.type;
             bool ok = _hall.State.CanSetRoomPlate(_selected.Id, type, null, out string why) || type == _selected.Purpose;
-            string lockText = ok ? "" : $"\n<color=#{Hex(Negative)}>{why}</color>";
+            bool open = ok || _hall.State.Sells(d.unlockStep, d.crownOnly, out _); // SHOP-001
+            string lockText = ok ? "" : $"\n<color=#{Hex(open ? Negative : Gold)}>{why}</color>";
             string need = d.requiredRole != RoomRole.None ? $"\nNeeds: {RoomLayout.RoleName(d.requiredRole)}" + (type == RoomType.Reception ? " and a street door" : "") : "";
             Card($"<b>{title ?? d.displayName}</b>\n<size=18><color=#{Hex(Muted)}>{description ?? d.description}{need}</color></size>{lockText}",
-                 picked == type, !ok, ok ? () => { _platePurpose = type; _platePicked = true; } : (System.Action)null);
+                 picked == type, !ok, ok ? () => { _platePurpose = type; _platePicked = true; } : open ? (System.Action)null : () => ShowLocked("room." + type, d.displayName, null, d.unlockStep, why));
         }
 
         void Label(string text)

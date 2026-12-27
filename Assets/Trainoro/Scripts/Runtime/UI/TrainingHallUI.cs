@@ -221,7 +221,7 @@ namespace Trainoro
         public bool PlaceReady => _shopUi != null && _shopUi.PlaceReady;
         public void ShowHallView() { if (_orbit != null) _orbit.GoHome(); }
         /// <summary>A window the tutorial has nothing to say about (SETTINGS, the map, kits, wardrobe, coaching).</summary>
-        public bool OtherWindowOpen => (_settings != null && _settings.activeSelf) || (region != null && region.IsOpen) || KitDesignerUI.IsOpen || WardrobeUI.IsOpen || CoachingUI.IsOpen || LiveMatchUI.IsOpen || StoryUI.IsOpen || SeasonReviewUI.IsOpen || HallLookUI.IsOpen;
+        public bool OtherWindowOpen => (_settings != null && _settings.activeSelf) || (region != null && region.IsOpen) || KitDesignerUI.IsOpen || WardrobeUI.IsOpen || CoachingUI.IsOpen || LiveMatchUI.IsOpen || StoryUI.IsOpen || SeasonReviewUI.IsOpen || HallLookUI.IsOpen || ShopStepUI.IsOpen;
 
         bool _windowWasOver;
         BuildUI _shopUi;
@@ -238,6 +238,7 @@ namespace Trainoro
             if (LicencesUI.IsOpen || LicencesUI.ClosedFrame == Time.frameCount) return; // its Esc is its own
             if (HallLookUI.IsOpen || HallLookUI.ClosedFrame == Time.frameCount) return;
             if (SeasonReviewUI.IsOpen || SeasonReviewUI.ClosedFrame == Time.frameCount) return;
+            if (ShopStepUI.IsOpen || ShopStepUI.ClosedFrame == Time.frameCount) return;
             if (StoryUI.IsOpen || StoryUI.ClosedFrame == Time.frameCount) return;
             if (LiveMatchUI.IsOpen || LiveMatchUI.ClosedFrame == Time.frameCount) return; // MATCH-005: it also holds the clock
             var kb = Keyboard.current;
@@ -524,6 +525,7 @@ namespace Trainoro
             {
                 _nextTitle.text = "MAX LEVEL";
                 _nextBody.text = "This hall is fully upgraded.";
+                _nextItems.SetActive(false);
                 _upgradeBtn.interactable = false;
                 _upgradeLabel.text = "Fully upgraded";
                 _buildBar.SetActive(false);
@@ -533,11 +535,11 @@ namespace Trainoro
             var nx = F.Next;
             _nextTitle.text = F.IsUpgrading ? $"UNDER CONSTRUCTION: {nx.title}" : $"NEXT: {nx.title}";
             _nextBody.text =
-                $"{nx.unlocks}\n" +
                 $"Members / table {cur.membersPerTable} → {nx.membersPerTable}    Fair fee ${cur.feePerMemberPerDay} → ${nx.feePerMemberPerDay}\n" +
                 $"Upkeep ${F.UpkeepFor(cur)} → ${F.UpkeepFor(nx)}    Quality ×{cur.trainingQuality:0.00} → ×{nx.trainingQuality:0.00}\n" +
                 $"Construction time: {nx.constructionDays} day{(nx.constructionDays == 1 ? "" : "s")}";
 
+            RefreshNextItems(F.Level + 1);
             bool can = F.CanUpgrade(_sim.Ledger, out string reason);
             _upgradeBtn.interactable = can;
             _upgradeLabel.text = F.IsUpgrading
@@ -545,6 +547,59 @@ namespace Trainoro
                 : can ? $"Upgrade   ${nx.upgradeCost:N0}"
                       : $"Upgrade   ${nx.upgradeCost:N0}   <size=16>({reason})</size>";
             _buildBar.SetActive(F.IsUpgrading);
+        }
+
+        // SHOP-001: pictures of what the next level opens in the shop.
+        const int NextPictures = 7;
+        GameObject _nextItems;
+        TMP_Text _nextItemsText;
+        readonly Image[] _nextPics = new Image[NextPictures];
+        int _nextItemsFor = -1;
+
+        void BuildNextItems(Transform parent)
+        {
+            var box = NewRect("NextItems", parent);
+            _nextItems = box.gameObject;
+            var v = _nextItems.AddComponent<VerticalLayoutGroup>();
+            v.spacing = 4; v.childControlWidth = v.childControlHeight = true; v.childForceExpandWidth = true; v.childForceExpandHeight = false;
+            _nextItemsText = Txt("Text", box, 18, TextAnchor.MiddleLeft, FontStyle.Bold, Gold);
+            var row = Row("Pictures", box, 6);
+            for (int i = 0; i < NextPictures; i++)
+            {
+                var bg = Skin(Img("Item" + i, row.transform, new Color(0.26f, 0.29f, 0.36f)), "card", 0.6f);
+                bg.raycastTarget = false;
+                Size(bg.gameObject, 62, 54);
+                var pic = _nextPics[i] = Img("Icon", bg.transform, Color.white);
+                pic.preserveAspect = true; pic.raycastTarget = false;
+                pic.rectTransform.anchorMin = Vector2.zero; pic.rectTransform.anchorMax = Vector2.one;
+                pic.rectTransform.offsetMin = new Vector2(4, 4); pic.rectTransform.offsetMax = new Vector2(-4, -4);
+            }
+        }
+
+        void RefreshNextItems(int step)
+        {
+            bool on = step > _sim.ShopStep;
+            if (_nextItems.activeSelf != on) _nextItems.SetActive(on);
+            if (!on || _nextItemsFor == step) return;
+            _nextItemsFor = step;
+            var list = ShopEntry.All(FindAnyObjectByType<GameBootstrap>()?.catalog, F.RoomRules).FindAll(e => e.step == step);
+            _nextItemsText.text = $"Unlocks {list.Count} things in the shop";
+            var pics = list.FindAll(e => e.icon != null);
+            for (int i = 0; i < NextPictures; i++)
+            {
+                bool has = i < pics.Count;
+                _nextPics[i].transform.parent.gameObject.SetActive(has);
+                if (has) _nextPics[i].sprite = pics[i].icon;
+            }
+        }
+
+        ScrollRect _bodyScroll;
+        /// <summary>SHOP-001: the panel's end with the upgrade (from a locked shop card).</summary>
+        public void ScrollToUpgrade()
+        {
+            if (_bodyScroll == null) return;
+            Canvas.ForceUpdateCanvases();
+            _bodyScroll.verticalNormalizedPosition = 0f;
         }
 
         void RefreshHappiness()
@@ -1213,6 +1268,7 @@ namespace Trainoro
             _body.gameObject.AddComponent<ContentSizeFitter>().verticalFit = ContentSizeFitter.FitMode.PreferredSize;
             var scroll = viewport.gameObject.AddComponent<ScrollRect>();
             scroll.content = _body; scroll.viewport = viewport;
+            _bodyScroll = scroll;
             scroll.horizontal = false;
             scroll.movementType = ScrollRect.MovementType.Clamped;
             scroll.scrollSensitivity = 30f;
@@ -1274,6 +1330,7 @@ namespace Trainoro
             Separator(rt);
 
             _nextTitle = Txt("NextTitle", rt, 19, TextAnchor.UpperLeft, FontStyle.Bold, Color.white);
+            BuildNextItems(rt);
             _nextBody = Txt("NextBody", rt, 16, TextAnchor.UpperLeft, FontStyle.Normal, Muted);
             _nextBody.lineSpacing = 15f;
 

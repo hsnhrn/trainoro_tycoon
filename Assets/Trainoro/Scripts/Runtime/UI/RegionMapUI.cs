@@ -395,6 +395,13 @@ namespace Trainoro
                 Pair("Staff", $"{staff} staff, {b.Coaches.Count} coach{(b.Coaches.Count == 1 ? "" : "es")} (wages ${wages:N0} a day)");
             }
             Pair("Price", $"<b><color=#{Hex(Gold)}>${c.Price:N0}</color></b>");
+            // SHOP-001: what owning it would open in the shop.
+            int step = ShopSteps.After(_sim, c);
+            if (step <= _sim.ShopStep) return;
+            var news = ShopEntry.All(_boot).FindAll(e => e.step > _sim.ShopStep && e.step <= step);
+            if (news.Count == 0) return;
+            news.Sort((a, b) => b.step.CompareTo(a.step));
+            Pair("New in the shop", $"<color=#{Hex(Positive)}>{string.Join(", ", news.GetRange(0, Math.Min(4, news.Count)).ConvertAll(e => Loc.T(e.name)))}{(news.Count > 4 ? $" +{news.Count - 4}" : "")}</color>");
         }
 
         static string RoomList(FacilityState hall)

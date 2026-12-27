@@ -82,14 +82,17 @@ namespace Trainoro
             _floorName.text = $"Floor: {FacilityState.FloorNames[_choice]}";
             for (int i = 0; i < _swatch.Length; i++) _swatch[i].enabled = i == _choice;
             bool other = _choice != _hall.FloorColour;
-            _paintText.text = other ? $"PAINT THE FLOOR  ${_hall.PaintPrice:N0}" : "This is your floor";
-            _paint.interactable = other && money.CanAfford(_hall.PaintPrice);
+            bool paint = _hall.Unlocked(FacilityState.PaintStep); // SHOP-001
+            _paintText.text = other && !paint ? ShopSteps.Need(FacilityState.PaintStep) : other ? $"PAINT THE FLOOR  ${_hall.PaintPrice:N0}" : "This is your floor";
+            _paint.interactable = other && paint && money.CanAfford(_hall.PaintPrice);
             for (int i = 0; i < 4; i++)
             {
                 bool has = _hall.Has((HallExtra)i);
                 int price = _hall.ExtraPrice((HallExtra)i);
-                _buyText[i].text = has ? "In place" : $"${price:N0}";
-                _buy[i].interactable = !has && money.CanAfford(price);
+                int step = FacilityState.ExtraStep((HallExtra)i); // SHOP-001
+                bool open = has || _hall.Unlocked(step);
+                _buyText[i].text = has ? "In place" : !open ? $"Level {step}" : $"${price:N0}";
+                _buy[i].interactable = !has && open && money.CanAfford(price);
             }
         }
 

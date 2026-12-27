@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using System.Linq;
 using Trainoro.Simulation;
 using TMPro;
 using UnityEngine;
@@ -32,6 +33,9 @@ namespace Trainoro
             public CanvasGroup group;
             public Image icon;
             public TMP_Text name, lookLabel, price, stats, lockText;
+            public GameObject padlock, badge; // SHOP-001
+            /// <summary>The first look opens the card.</summary>
+            public int Step { get { int s = int.MaxValue; foreach (var d in looks) s = Mathf.Min(s, d.unlockStep); return s; } }
             public readonly List<Image> swatches = new List<Image>();
         }
 
@@ -69,8 +73,15 @@ namespace Trainoro
         int _undoKey = -1;
         readonly List<Card> _cards = new List<Card>();
         /// <summary>ROOM-008: SHOP → Ready-made rooms (a tab after the equipment ones): one card per ready-made room.</summary>
-        readonly List<(RoomTemplate t, GameObject go, CanvasGroup group, TMP_Text price, TMP_Text stats, TMP_Text lockText)> _tplCards =
-            new List<(RoomTemplate, GameObject, CanvasGroup, TMP_Text, TMP_Text, TMP_Text)>();
+        readonly List<(RoomTemplate t, GameObject go, CanvasGroup group, TMP_Text price, TMP_Text stats, TMP_Text lockText, Image icon, GameObject padlock, GameObject badge)> _tplCards =
+            new List<(RoomTemplate, GameObject, CanvasGroup, TMP_Text, TMP_Text, TMP_Text, Image, GameObject, GameObject)>();
+        // SHOP-001: "Step 2 of 9…" in the header, a dot on tabs with new things, and what is shown as NEW right now.
+        TMP_Text _stepText;
+        readonly List<GameObject> _tabDots = new List<GameObject>();
+        GameObject _readyDot;
+        readonly HashSet<string> _newShown = new HashSet<string>();
+        int _stepTextFor = -1;
+        ScrollRect _cardScroll;
         bool _readyTab;
         Image _readyTabImage;
         /// <summary>BUILD-004: one button per court add-on (shown for a selected table): buy it, or sell it when fitted.</summary>
@@ -268,7 +279,36 @@ namespace Trainoro
                 _session = Session.Shop;
             }
             _shopOpen = open;
+            if (!open) SeenNew();
             Refresh();
+        }
+
+        /// <summary>SHOP-001: the shop on the first tab with something new.</summary>
+        public void OpenShopNew()
+        {
+            SetShopOpen(true);
+            if (!_shopOpen) return;
+            foreach (var g in Tabs)
+                foreach (var c in _cards) if (ShopCatalog.GroupOf(c.looks[0]) == g.cat && IsNew(c)) { SelectTab(g.cat); return; }
+            foreach (var c in _tplCards) if (IsNew(c.t)) { SelectReadyTab(); return; }
+        }
+
+        bool IsNew(Card c) { foreach (var d in c.looks) if (_sim.IsNewInShop(d.id, d.unlockStep)) return true; return false; }
+        bool IsNew(RoomTemplate t) => _sim.IsNewInShop(ShopEntry.RoomId(t), RoomTemplates.StepOf(t, _hall.State.RoomRules));
+
+        /// <summary>What was shown with a NEW badge has been looked at.</summary>
+        void SeenNew()
+        {
+            foreach (var id in _newShown) _sim.MarkSeenInShop(id);
+            _newShown.Clear();
+        }
+
+        GameBootstrap _boot;
+        void ShowLocked(string id, string name, Sprite icon, int step, string need)
+        {
+            if (_boot == null) _boot = FindAnyObjectByType<GameBootstrap>();
+            ClubAudio.Ui(Sfx.UiClick);
+            ShopStepUI.ShowLocked(_boot, id, name, icon, step, need);
         }
 
         /// <summary>DR-045: the shop on Room furniture for a room (its needs first); back to that room in ROOMS afterwards.</summary>
@@ -361,6 +401,8 @@ namespace Trainoro
         void PickCard(EquipmentDefinition def, int colorIndex)
         {
             int c = Mathf.Max(0, colorIndex);
+            if (!_hall.State.Sells(def.unlockStep, def.crownOnly, out string need)) { ShowLocked(def.id, def.displayName, def.IconFor(c), def.unlockStep, need); return; } // SHOP-001
+            SeenNew();
             _boughtThisPick = false; // a new pick starts at Cancel
             if (def.IsAddon)
             {
@@ -407,14 +449,18 @@ namespace Trainoro
 
         void SelectTab(ShopGroup cat)
         {
+            SeenNew();
             _tab = cat;
             _readyTab = false;
+            if (_cardScroll != null) _cardScroll.verticalNormalizedPosition = 1f;
             RefreshCards();
         }
 
         void SelectReadyTab()
         {
+            SeenNew();
             _readyTab = true;
+            if (_cardScroll != null) _cardScroll.verticalNormalizedPosition = 1f;
             RefreshCards();
         }
 
@@ -422,8 +468,11 @@ namespace Trainoro
         void PickTemplate(RoomTemplate t)
         {
             if (_roomsUi == null || !_roomsUi.Available) return;
+            if (!RoomTemplates.CanSell(_hall.State, t, out string need)) // SHOP-001
+            { ShowLocked(ShopEntry.RoomId(t), t.displayName, RoomsUI.TemplateIcon(t), RoomTemplates.StepOf(t, _hall.State.RoomRules), need); return; }
             string why = RoomsUI.TemplateLock(_hall.State, t);
             if (why != null) { OnNotice(why); return; }
+            SeenNew();
             _shopOpen = false;
             _returnTo = Session.None;
             _returnRoom = _forRoom = 0;
@@ -488,17 +537,21 @@ namespace Trainoro
             // DR-045: opened for a room, what its name plate needs comes first.
             var forRoom = _forRoom != 0 ? f.FindRoom(_forRoom) : null;
             var rules = f.RoomRules;
-            for (int k = 0; k < _cards.Count; k++) _cards[k].go.transform.SetSiblingIndex(k);
+            // SHOP-001: what can be bought first, then the locked ones in the order they open.
+            int Order(int step, bool crown) => (f.Sells(step, crown, out _) ? 0 : 100) + step;
+            var sorted = _cards.OrderBy(c => Order(c.Step, c.def.crownOnly)).ToList(); // stable
+            for (int k = 0; k < sorted.Count; k++) sorted[k].go.transform.SetSiblingIndex(k);
+            RefreshStep(f);
             if (forRoom != null && rules != null)
             {
                 int first = 0;
-                foreach (var c in _cards)
+                foreach (var c in sorted)
                     if (RoomsUI.Suits(rules, forRoom.Purpose, c.def)) c.go.transform.SetSiblingIndex(first++);
             }
             foreach (var c in _cards)
             {
                 var d = c.def;
-                bool visible = !_readyTab && ShopCatalog.GroupOf(c.looks[0]) == _tab && (!d.crownOnly || f.IsCrown); // REGION-001
+                bool visible = !_readyTab && ShopCatalog.GroupOf(c.looks[0]) == _tab;
                 c.go.SetActive(visible);
                 if (!visible) continue;
                 int colour = Mathf.Max(0, c.colorIndex);
@@ -507,7 +560,11 @@ namespace Trainoro
                 bool can = d.IsAddon ? f.CanFitAddonSomewhere(d, _sim.Ledger, out reason)
                          : _roomsUi != null && _roomsUi.Available ? f.CanBuyRoomItem(d, _sim.Ledger, out reason)
                          : f.CanBuy(d, _sim.Ledger, out reason, colour);
-                c.group.alpha = can ? 1f : 0.55f;
+                bool open = f.Sells(d.unlockStep, d.crownOnly, out string need);
+                bool isNew = open && IsNew(c);
+                if (isNew) foreach (var x in c.looks) _newShown.Add(x.id);
+                c.group.alpha = can || !open ? 1f : 0.55f;
+                Lock(c.icon, c.padlock, c.badge, c.lockText, open, isNew);
                 c.price.text = $"${d.PriceFor(colour):N0}";
                 c.stats.text = CardStats(d, f);
                 if (forRoom != null && RoomsUI.Suits(rules, forRoom.Purpose, d))
@@ -515,7 +572,7 @@ namespace Trainoro
                     string title = f.LayoutOf(forRoom.Id)?.Title(forRoom) ?? "room";
                     c.stats.text = $"<color=#{Hex(Positive)}>For {title}</color>  " + c.stats.text;
                 }
-                c.lockText.text = can ? "" : reason;
+                c.lockText.text = !open ? need : can ? "" : reason;
             }
             for (int i = 0; i < Tabs.Length; i++)
                 _tabImages[i].color = !_readyTab && Tabs[i].cat == _tab ? Accent : ButtonDark;
@@ -525,19 +582,83 @@ namespace Trainoro
                 _readyTabImage.gameObject.SetActive(rooms);
                 _readyTabImage.color = _readyTab ? Accent : ButtonDark;
             }
+            if (rooms && _readyTab)
+            {
+                int at = _cards.Count;
+                foreach (var c in _tplCards.OrderBy(c => Order(RoomTemplates.StepOf(c.t, rules), rules.Find(c.t.purpose)?.crownOnly ?? false))) c.go.transform.SetSiblingIndex(at++);
+            }
             foreach (var c in _tplCards)
             {
-                bool visible = _readyTab && rooms && (f.IsCrown || !(rules.Find(c.t.purpose)?.crownOnly ?? false)); // REGION-001
+                bool visible = _readyTab && rooms;
                 c.go.SetActive(visible);
                 if (!visible) continue;
                 string why = RoomsUI.TemplateLock(f, c.t);
                 int price = RoomTemplates.ListPrice(c.t, rules);
                 bool can = why == null && _sim.Ledger.CanAfford(price);
-                c.group.alpha = can ? 1f : 0.55f;
+                bool open = RoomTemplates.CanSell(f, c.t, out _), isNew = open && IsNew(c.t); // SHOP-001
+                if (isNew) _newShown.Add(ShopEntry.RoomId(c.t));
+                c.icon.color = c.icon.sprite != null ? Color.white : new Color(1, 1, 1, 0.08f);
+                Lock(c.icon, c.padlock, c.badge, c.lockText, open, isNew);
+                c.group.alpha = can || !open ? 1f : 0.55f;
                 c.price.text = $"~${price:N0}";
                 c.stats.text = $"{c.t.width}×{c.t.depth} m · " + RoomsUI.TemplateContents(rules, c.t, rules.Find(c.t.purpose));
                 c.lockText.text = why ?? (can ? "" : $"Need ${price - _sim.Ledger.Money:N0} more");
             }
+        }
+
+        /// <summary>SHOP-001: a locked card is dark with a padlock and says in gold what opens it.</summary>
+        static void Lock(Image icon, GameObject padlock, GameObject badge, TMP_Text text, bool open, bool isNew)
+        {
+            if (!open) icon.color = new Color(0.32f, 0.34f, 0.4f, icon.color.a);
+            SetActive(padlock, !open);
+            SetActive(badge, isNew);
+            text.color = open ? Negative : Gold;
+        }
+
+        static (GameObject padlock, GameObject badge) BuildLock(Image iconBg)
+        {
+            var disc = Skin(Img("Padlock", iconBg.transform, new Color(0.05f, 0.07f, 0.1f, 0.85f)), "circle");
+            disc.raycastTarget = false;
+            Place(disc.rectTransform, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(84, 84));
+            var key = Img("Icon", disc.transform, Gold);
+            key.sprite = Icon("lock"); key.preserveAspect = true; key.raycastTarget = false;
+            Place(key.rectTransform, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(50, 50));
+            var badge = Skin(Img("New", iconBg.transform, Accent), "pill", 0.6f);
+            badge.raycastTarget = false;
+            Place(badge.rectTransform, new Vector2(1, 1), new Vector2(1, 1), new Vector2(-8, -8), new Vector2(86, 36));
+            var t = SingleLine(Txt("Text", badge.transform, 20, TextAnchor.MiddleCenter, FontStyle.Bold, Color.white));
+            t.text = "NEW";
+            t.rectTransform.anchorMin = Vector2.zero; t.rectTransform.anchorMax = Vector2.one; t.rectTransform.offsetMin = t.rectTransform.offsetMax = Vector2.zero;
+            return (disc.gameObject, badge.gameObject);
+        }
+
+        static GameObject Dot(Transform tab)
+        {
+            var d = Skin(Img("NewDot", tab, Gold), "circle");
+            d.raycastTarget = false;
+            Place(d.rectTransform, new Vector2(1, 1), new Vector2(0.5f, 0.5f), new Vector2(-14, -12), new Vector2(18, 18));
+            return d.gameObject;
+        }
+
+        /// <summary>SHOP-001: "Step 2 of 9 · 24 of 75 unlocked · next: Training Center", and the dots on the tabs.</summary>
+        void RefreshStep(FacilityState f)
+        {
+            if (_stepTextFor != _sim.ShopStep)
+            {
+                _stepTextFor = _sim.ShopStep;
+                int all = 0, open = 0;
+                foreach (var e in ShopEntry.All(_catalog, f.RoomRules)) { all++; if (e.step <= _sim.ShopStep) open++; }
+                _stepText.text = $"Step {_sim.ShopStep} of {ShopSteps.Count}  ·  {open} of {all} unlocked" + (_sim.ShopStep < ShopSteps.Count ? $"  ·  next: {ShopSteps.Name(_sim.ShopStep + 1)}" : "");
+            }
+            for (int i = 0; i < Tabs.Length; i++)
+            {
+                bool dot = false;
+                foreach (var c in _cards) if (!dot && ShopCatalog.GroupOf(c.looks[0]) == Tabs[i].cat) dot = IsNew(c);
+                SetActive(_tabDots[i], dot);
+            }
+            bool ready = false;
+            foreach (var c in _tplCards) ready |= IsNew(c.t);
+            SetActive(_readyDot, ready);
         }
 
         static string CardStats(EquipmentDefinition d, FacilityState f)
@@ -819,8 +940,8 @@ namespace Trainoro
             var title = Txt("Title", header.transform, 34, TextAnchor.MiddleLeft, FontStyle.Bold, Color.white);
             title.text = "Shop";
             Size(title.gameObject, 160, 64);
-            var spacer = NewRect("Spacer", header.transform);
-            spacer.gameObject.AddComponent<LayoutElement>().flexibleWidth = 1;
+            _stepText = SingleLine(Txt("Step", header.transform, 24, TextAnchor.MiddleLeft, FontStyle.Bold, Gold)); // SHOP-001
+            var stepLe = _stepText.gameObject.AddComponent<LayoutElement>(); stepLe.flexibleWidth = 1; stepLe.preferredWidth = 600; stepLe.preferredHeight = 64;
             var close = Btn("Close", header.transform, "X", 26, ButtonDark, () => SetShopOpen(false), out _, Sfx.UiBack);
             Size(close.gameObject, 72, 64);
 
@@ -838,11 +959,13 @@ namespace Trainoro
                 var t = Btn($"Tab_{label}", tabs.transform, label, 22, ButtonDark, () => SelectTab(c), out _);
                 Skin(t.GetComponent<Image>(), "pill", 0.75f); // UI-003: rounded tabs
                 _tabImages.Add(t.GetComponent<Image>());
+                _tabDots.Add(Dot(t.transform));
             }
             var ready = Btn("Tab_Ready-made rooms", tabs.transform, "Ready-made rooms", 22, ButtonDark, SelectReadyTab, out var readyLbl);
             Skin(ready.GetComponent<Image>(), "pill", 0.75f);
             IconOn(ready, readyLbl, "template", 26); // UI-003
             _readyTabImage = ready.GetComponent<Image>();
+            _readyDot = Dot(ready.transform);
 
             // Scrollable card grid
             var viewport = NewRect("Viewport", rt);
@@ -863,6 +986,7 @@ namespace Trainoro
             scroll.horizontal = false;
             scroll.viewport = viewport;
             scroll.movementType = ScrollRect.MovementType.Clamped;
+            _cardScroll = scroll;
 
             // BUILD-010: one catalogue (the hall's equipment and the room furniture), each item once: a family of looks
             // (Separator / Court barrier…) is one card.
@@ -888,7 +1012,7 @@ namespace Trainoro
                     if (t.purpose != RoomType.Room) _tplCards.Add(BuildTemplateCard(content, t));
         }
 
-        (RoomTemplate, GameObject, CanvasGroup, TMP_Text, TMP_Text, TMP_Text) BuildTemplateCard(Transform parent, RoomTemplate t)
+        (RoomTemplate, GameObject, CanvasGroup, TMP_Text, TMP_Text, TMP_Text, Image, GameObject, GameObject) BuildTemplateCard(Transform parent, RoomTemplate t)
         {
             var bg = Skin(Img($"Card_template.{t.id}", parent, CardBg), "card"); // UI-003
             var go = bg.gameObject;
@@ -918,7 +1042,8 @@ namespace Trainoro
             var stats = Txt("Stats", go.transform, 18, TextAnchor.UpperLeft, FontStyle.Normal, Muted);
             var lockText = Txt("Lock", go.transform, 18, TextAnchor.UpperLeft, FontStyle.Bold, Negative);
             foreach (var x in new[] { name, price, stats, lockText }) x.raycastTarget = false;
-            return (t, go, group, price, stats, lockText);
+            var (padlock, badge) = BuildLock(iconBg);
+            return (t, go, group, price, stats, lockText, icon, padlock, badge);
         }
 
         void BuildCard(Transform parent, Card card)
@@ -977,6 +1102,7 @@ namespace Trainoro
             foreach (var t in new[] { name, price, stats, lockText }) t.raycastTarget = false;
             card.go = go; card.group = group; card.icon = icon; card.name = name;
             card.price = price; card.stats = stats; card.lockText = lockText;
+            (card.padlock, card.badge) = BuildLock(iconBg);
             ShowCard(card);
         }
 
