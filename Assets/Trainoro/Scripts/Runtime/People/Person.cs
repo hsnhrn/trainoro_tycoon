@@ -145,7 +145,7 @@ namespace Trainoro
         /// <summary>CAM-003: the manager already talked to this person this visit (one counted chat each).</summary>
         public bool Chatted { get; set; }
         /// <summary>Metres per second the figure is walking right now (path or player).</summary>
-        float WalkingSpeed => _awayPhase != 0 ? AwaySpeed : _stepping ? StepSpeed * _speedFactor : PlayerDriven ? _drivenVelocity.magnitude : _agent.velocity.magnitude;
+        float WalkingSpeed => WalksOver ? GlideWalk : _awayPhase != 0 ? AwaySpeed : _stepping ? StepSpeed * _speedFactor : PlayerDriven ? _drivenVelocity.magnitude : _agent.velocity.magnitude;
         /// <summary>This figure wears the coach look (track jacket); the director prefers it for coaches.</summary>
         public bool IsCoachBody => _character != null && _character.coach;
         /// <summary>Coach type this body is dressed for (meaningful only when <see cref="IsCoachBody"/>).</summary>
@@ -341,8 +341,10 @@ namespace Trainoro
             _stepping = _stepRelease = _steppedIn = false;
             _agent.enabled = true;
             _agent.Warp(at);
+            EndGlide();
+            _nearFor = 0f;
             if (Heard) ClubAudio.Play(Sfx.DoorOpen, at); // AUD-001 / DR-029 (rarely: nobody can tap them before they exist)
-            _visual.localPosition = Vector3.zero;
+            PlaceFigure(Vector3.zero);
             _face = false;
             _bubble.enabled = false;
             Current = State.Waiting;
@@ -436,7 +438,8 @@ namespace Trainoro
             _stepping = _stepRelease = _steppedIn = false;
             if (!_agent.enabled) _agent.enabled = true;
             _agent.Warp(spot);
-            _visual.localPosition = Vector3.zero;
+            EndGlide();
+            PlaceFigure(Vector3.zero);
             Destination = spot;
             Current = State.Waiting;
         }
@@ -468,6 +471,8 @@ namespace Trainoro
 
         void ArrivedAtErrand(Person _)
         {
+            // KI-178: gave up on the way (no way in): never put down there from the other end of the hall.
+            if (!IsAt(transform.position, _errand.approach, GlideFarthest)) { FinishErrand(); return; }
             _errandPhase = ErrandPhase.Doing;
             _errandLeft = _errand.seconds;
             _errandDressed = false;
@@ -482,9 +487,11 @@ namespace Trainoro
             if (_errand.standOn)
             {
                 _agent.enabled = false; // like sitting: off the NavMesh so others pass; GetUp puts the agent back
+                var (wasAt, wasTurned) = (transform.position, transform.rotation);
                 transform.position = _errand.spot;
                 if (_errand.facing.sqrMagnitude > 0.001f) transform.rotation = Quaternion.LookRotation(new Vector3(_errand.facing.x, 0f, _errand.facing.z), Vector3.up);
-                _visual.localPosition = new Vector3(0f, _errand.lift, 0f);
+                GlideFrom(wasAt, wasTurned, _errand.lift - _figureAt.y);
+                PlaceFigure(new Vector3(0f, _errand.lift, 0f));
                 Current = State.Waiting;
                 return;
             }
@@ -516,8 +523,8 @@ namespace Trainoro
         void Walk(Vector3 target, Action<Person> onArrived, bool leaving)
         {
             _stepping = _stepRelease = _steppedIn = false; // sent off mid-step: back onto the NavMesh from here
-            if (!_agent.enabled) { _agent.enabled = true; _agent.Warp(transform.position); }
-            _visual.localPosition = Vector3.zero;
+            BackOnFloor();
+            PlaceFigure(Vector3.zero);
             _face = false;
             Destination = target;
             _onArrived = onArrived;
@@ -533,12 +540,14 @@ namespace Trainoro
         public void Sit(Vector3 seat, Vector3 facing, float lift = 0f)
         {
             _agent.enabled = false;
+            var (wasAt, wasTurned) = (transform.position, transform.rotation);
             transform.position = seat;
             if (facing.sqrMagnitude > 0.001f) transform.rotation = Quaternion.LookRotation(facing, Vector3.up);
-            _visual.localPosition = new Vector3(0, lift, 0);
+            GlideFrom(wasAt, wasTurned, lift - _figureAt.y);
+            PlaceFigure(new Vector3(0, lift, 0));
             if (!IsCharacter)
             {
-                _visual.localPosition = new Vector3(0, 0.02f + lift, 0);
+                PlaceFigure(new Vector3(0, 0.02f + lift, 0));
                 _visual.localScale = new Vector3(1f, 0.78f, 1f); // knees bent: shorter
             }
             Current = State.Sitting;
@@ -554,12 +563,77 @@ namespace Trainoro
         void GetUp()
         {
             _visual.localScale = Vector3.one;
-            _visual.localPosition = Vector3.zero;
-            if (!_agent.enabled && !_despawning) { _agent.enabled = true; _agent.Warp(transform.position); }
+            if (!_despawning) BackOnFloor();
+            PlaceFigure(Vector3.zero);
             Current = State.Waiting;
         }
 
         bool _despawning;
+
+        // KI-178: sitting down, getting up and stepping onto a machine move the person at once (the seat is off the walkable
+        // floor); the figure follows over a moment, so it doesn't jump half a metre in one frame.
+        const float GlideSeconds = 0.35f, GlideFarthest = 3.5f, GlideStep = 1f, GlideWalk = 1.6f; // further than a step: walks over
+        Vector3 _figureAt, _glide;
+        Quaternion _glideTurn = Quaternion.identity;
+        float _glideLeft, _glideTotal = GlideSeconds;
+        bool WalksOver => _glideTotal > GlideSeconds && _glideLeft > GlideSeconds;
+
+        /// <summary>Puts the figure at <paramref name="local"/> on the person (e.g. raised on a high seat).</summary>
+        void PlaceFigure(Vector3 local)
+        {
+            _figureAt = local;
+            ShowGlide();
+        }
+
+        /// <summary>After the person was moved at once: the figure starts from where it was seen and catches up.
+        /// <paramref name="up"/>: how much higher the figure will be placed than now (a high seat, the stand).</summary>
+        void GlideFrom(Vector3 wasAt, Quaternion wasTurned, float up = 0f)
+        {
+            float k = GlideShare(_glideLeft, _glideTotal);
+            var off = wasAt - transform.position; off.y = 0f;
+            off += _glide * k; off.y -= up;
+            float way = new Vector2(off.x, off.z).magnitude;
+            bool far = way > GlideFarthest; // a real move to another place
+            _glide = far ? Vector3.zero : off;
+            _glideTurn = Quaternion.Inverse(transform.rotation) * (way > GlideStep ? Quaternion.LookRotation(new Vector3(-off.x, 0f, -off.z)) // walks over: faces the way
+                : wasTurned * Quaternion.Slerp(Quaternion.identity, _glideTurn, k));
+            _glideLeft = _glideTotal = far ? 0f : way > GlideStep ? Mathf.Max(GlideSeconds + 0.1f, way / GlideWalk) : GlideSeconds;
+            ShowGlide();
+        }
+
+        void EndGlide()
+        {
+            _glideLeft = 0f;
+            ShowGlide();
+        }
+
+        /// <summary>How much of the way the figure still has to go (1 to 0, soft at both ends).</summary>
+        public static float GlideShare(float secondsLeft, float total)
+        {
+            if (total <= 0f || secondsLeft <= 0f) return 0f;
+            float k = Mathf.Clamp01(secondsLeft / total);
+            return total > GlideSeconds ? k : Mathf.SmoothStep(0f, 1f, k); // walking over: at one speed
+        }
+
+        void ShowGlide()
+        {
+            float k = GlideShare(_glideLeft, _glideTotal);
+            _visual.localPosition = k > 0f ? _figureAt + transform.InverseTransformVector(_glide * k) : _figureAt;
+            _visual.localRotation = k > 0f ? Quaternion.Slerp(Quaternion.identity, _glideTurn, WalksOver ? 1f : _glideLeft / GlideSeconds) : Quaternion.identity;
+        }
+
+        /// <summary>Back onto the walkable floor beside the seat or machine.</summary>
+        void BackOnFloor()
+        {
+            if (_agent.enabled) return;
+            var wasAt = transform.position;
+            // First to the floor, then the agent: switched on beside the floor it would move there a frame later.
+            if (NavMesh.SamplePosition(wasAt, out var floor, 3f, NavMesh.AllAreas)) transform.position = floor.position;
+            _agent.enabled = true;
+            if (!_agent.isOnNavMesh) _agent.Warp(NavMesh.SamplePosition(wasAt, out var hit, 3f, NavMesh.AllAreas) ? hit.position : wasAt);
+            if (_agent.isOnNavMesh) transform.position = _agent.nextPosition; // now, not at the next frame's walk
+            GlideFrom(wasAt, transform.rotation, -_figureAt.y);
+        }
 
         int _react;
         float _reactUntil;
@@ -637,10 +711,27 @@ namespace Trainoro
             return false;
         }
 
-        // KI-118: someone walking who hasn't moved for a while (pressed against a player who stands still at a table, or
-        // two people facing off in a narrow gap) stops avoiding people for a moment and slips past.
-        const float StuckSeconds = 2f, GhostSeconds = 2f;
-        float _stuckFor, _ghostUntil;
+        // KI-178: a few cm short of the goal with someone standing in the way, people pushed and turned on the spot for up to
+        // half a minute. No nearer for a second: that is close enough.
+        const float HeldUpSeconds = 1f;
+        float _nearFor, _nearBest;
+
+        bool NearButHeldUp(float within)
+        {
+            if (_agent.isStopped || !IsAt(transform.position, Destination, within)) { _nearFor = 0f; _nearBest = float.MaxValue; return false; }
+            float left = Vector3.Distance(transform.position, Destination);
+            if (left < _nearBest - 0.03f) { _nearBest = left; _nearFor = 0f; return false; }
+            _nearFor += Time.deltaTime;
+            if (_nearFor < HeldUpSeconds) return false;
+            _nearFor = 0f;
+            return true;
+        }
+
+        // KI-118: someone walking who gets nowhere (pressed against a player who stands still at a table, or two people
+        // facing off in a narrow gap) stops avoiding people for a moment and slips past.
+        const float BackSeconds = 0.6f, GhostSeconds = 2f;
+        float _backFor, _checkAt = -1f, _ghostUntil = -99f;
+        Vector3 _checkFrom;
         bool _ghost;
 
         void Unstick(float now)
@@ -648,17 +739,35 @@ namespace Trainoro
             if (_ghost && now >= _ghostUntil)
             {
                 _ghost = false;
-                _agent.obstacleAvoidanceType = ObstacleAvoidanceType.LowQualityObstacleAvoidance;
             }
             bool trying = !_agent.isStopped && !_agent.pathPending && _agent.hasPath
                           && _agent.remainingDistance > _agent.stoppingDistance + 0.4f;
-            if (!trying || _agent.velocity.sqrMagnitude > 0.01f) { _stuckFor = 0f; return; }
-            _stuckFor += Time.deltaTime;
-            if (_stuckFor < StuckSeconds || _ghost) return;
-            _stuckFor = 0f;
+            if (!trying || _ghost || _speedFactor <= 0f) { _backFor = 0f; _checkAt = -1f; return; }
+            // KI-178: in a door or a gap in the separators people gave way by walking back, again and again.
+            var ahead = _agent.steeringTarget - transform.position; ahead.y = 0f;
+            _backFor = Vector3.Dot(_agent.velocity, ahead.normalized) < -0.1f ? _backFor + Time.deltaTime : 0f;
+            bool held = false;
+            if (_checkAt < 0f) { _checkAt = now; _checkFrom = transform.position; }
+            else if (now - _checkAt >= HeldUpSeconds)
+            {
+                held = IsAt(transform.position, _checkFrom, 0.2f);
+                _checkAt = now; _checkFrom = transform.position;
+            }
+            if (!held && _backFor < BackSeconds) return;
+            _backFor = 0f; _checkAt = -1f;
+            // Slipping past didn't help either: caught on a corner of the floor, not by people. A step along the route frees them.
+            if (held && now - _ghostUntil < 2f * HeldUpSeconds && ahead.sqrMagnitude > 0.0025f
+                && NavMesh.SamplePosition(transform.position + Vector3.ClampMagnitude(ahead, 0.5f), out var free, 0.3f, NavMesh.AllAreas))
+            {
+                var wasAt = transform.position;
+                _agent.Warp(free.position);
+                transform.position = free.position;
+                GlideFrom(wasAt, transform.rotation);
+                _agent.SetDestination(Destination);
+                return;
+            }
             _ghost = true;
             _ghostUntil = now + GhostSeconds;
-            _agent.obstacleAvoidanceType = ObstacleAvoidanceType.NoObstacleAvoidance;
         }
         Vector3 _playHome;
         bool _returning;
@@ -1501,7 +1610,7 @@ namespace Trainoro
             _onArrived = null;
             _stepping = _stepRelease = _steppedIn = false;
             _visual.localScale = Vector3.one;
-            _visual.localPosition = Vector3.zero;
+            PlaceFigure(Vector3.zero);
             _bubble.enabled = false;
             if (_agent.enabled && _agent.isOnNavMesh) _agent.isStopped = true;
             gameObject.SetActive(false);
@@ -1525,11 +1634,19 @@ namespace Trainoro
             }
             if (Current == State.Playing && onMesh && !PlayerDriven) KeepPlace();
             else if (onMesh && !PlayerDriven && !_stepping) Unstick(t); // KI-118
+            if (onMesh)
+            {
+                // KI-178: whoever stands doesn't dodge (they slid up to 2 m aside with still legs); walkers go round them.
+                bool stands = !PlayerDriven && _agent.isStopped && Current != State.Walking && Current != State.Leaving;
+                var avoid = _ghost || stands ? ObstacleAvoidanceType.NoObstacleAvoidance : ObstacleAvoidanceType.LowQualityObstacleAvoidance;
+                if (_agent.obstacleAvoidanceType != avoid) _agent.obstacleAvoidanceType = avoid;
+            }
+            if (_glideLeft > 0f) { _glideLeft -= Time.deltaTime; ShowGlide(); }
             if (IsCharacter) Animate(onMesh, moving);
             else if (Current != State.Sitting)
             {
                 float bob = moving ? Mathf.Abs(Mathf.Sin((t + _bobPhase) * 9f)) * 0.06f : 0f;
-                _visual.localPosition = new Vector3(0, bob, 0);
+                PlaceFigure(new Vector3(0, bob, 0));
             }
             if (moving)
             {
@@ -1567,7 +1684,7 @@ namespace Trainoro
             // Leaving people only need to reach the doorway (several aim at the same point and would jostle forever).
             float arriveWithin = Current == State.Leaving ? 0.8f : Mathf.Max(0.12f, _agent.stoppingDistance);
             if ((Current == State.Walking || Current == State.Leaving) && onMesh && !_agent.pathPending
-                && _agent.remainingDistance <= arriveWithin && ReallyThere(arriveWithin, t))
+                && (_agent.remainingDistance <= arriveWithin && ReallyThere(arriveWithin, t) || NearButHeldUp(arriveWithin + NearEnough)))
             {
                 var cb = _onArrived;
                 _onArrived = null;
@@ -1584,6 +1701,7 @@ namespace Trainoro
             if (_actClip && _errandPhase == ErrandPhase.Doing) want = _act.state; // ANIM-003 room activity
             else if (_errandPhase == ErrandPhase.Doing && _errand.changing && HasState(_errand.sit ? CharacterKit.ChangeShoes : CharacterKit.Locker))
                 want = _errand.sit ? CharacterKit.ChangeShoes : CharacterKit.Locker; // changing room (ANIM-001)
+            else if (WalksOver) want = CharacterKit.Walk; // KI-178: up the stand to the seat
             else if (Current == State.Sitting) want = Time.time < _reactUntil && HasState(_react) ? _react : CharacterKit.Sit; // MATCH-001 clap / cheer
             else if (!moving && Gesturing()) want = _gesture; // TECH-007
             else if (Current == State.Playing && !_returning && !(moving && _awayPhase != 0)) want = _bat.gameObject.activeSelf ? _play : CharacterKit.Talk;
@@ -1764,8 +1882,10 @@ namespace Trainoro
             if (!_actClip) return false;
             _agent.enabled = false; // like sitting: off the NavMesh so others pass; GetUp puts the agent back
             _face = false;
+            var (wasAt, wasTurned) = (transform.position, transform.rotation);
             transform.SetPositionAndRotation(a.pos, a.rot);
-            _visual.localPosition = Vector3.zero;
+            GlideFrom(wasAt, wasTurned);
+            PlaceFigure(Vector3.zero);
             _visual.localScale = Vector3.one;
             _batBeforeActivity = _bat.gameObject.activeSelf; // hands are busy
             _bat.gameObject.SetActive(false);
@@ -1807,7 +1927,12 @@ namespace Trainoro
             {
                 _bat.gameObject.SetActive(_batBeforeActivity);
                 // Step off where they came from (the use point is inside the machine's footprint).
-                if (_errand != null) transform.position = _errand.approach;
+                if (_errand != null)
+                {
+                    var wasAt = transform.position;
+                    transform.position = _errand.approach;
+                    GlideFrom(wasAt, transform.rotation);
+                }
             }
             _act = null;
             _actClip = false;

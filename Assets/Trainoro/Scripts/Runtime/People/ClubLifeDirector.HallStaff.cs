@@ -1,6 +1,7 @@
 using System.Collections.Generic;
 using Trainoro.Simulation;
 using UnityEngine;
+using UnityEngine.AI;
 
 namespace Trainoro
 {
@@ -92,10 +93,14 @@ namespace Trainoro
             }
             if (parts.Length < 2 || !System.Enum.TryParse(parts[1], out StaffJob job)) return;
             var lp = t.localPosition;
+            var stand = root.TransformPoint(new Vector3(lp.x, 0f, lp.z));
+            // KI-178: a place cut off by the furniture round it: from the nearest point one can walk to.
+            if (_path != null && !Reachable(stand) && _path.status == NavMeshPathStatus.PathPartial && _path.corners.Length > 0
+                && Person.IsAt(_path.corners[_path.corners.Length - 1], stand, 3f)) stand = _path.corners[_path.corners.Length - 1];
             _staffSpots.Add(new StaffWorkSpot
             {
                 job = job,
-                approach = root.TransformPoint(new Vector3(lp.x, 0f, lp.z)),
+                approach = stand,
                 activity = new Person.Activity { state = act.state, pos = root.TransformPoint(act.rootPos), rot = root.rotation * act.rootRot, prop = act.prop },
             });
         }

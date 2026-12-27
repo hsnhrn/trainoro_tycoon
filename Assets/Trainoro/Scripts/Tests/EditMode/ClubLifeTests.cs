@@ -8,6 +8,25 @@ namespace Trainoro.Tests
     public class ClubLifeTests
     {
         [Test]
+        public void GlideShare_StartsWhereTheFigureWas_AndEndsAtTheSeat() // KI-178
+        {
+            foreach (float total in new[] { 0.35f, 1.2f })
+            {
+                Assert.AreEqual(1f, Person.GlideShare(total, total), 1e-4f, "starts where it was seen");
+                Assert.AreEqual(0f, Person.GlideShare(0f, total), 1e-4f, "ends in place");
+                float last = 1f;
+                for (float left = total; left > 0f; left -= 1f / 60f)
+                {
+                    float k = Person.GlideShare(left, total);
+                    Assert.LessOrEqual(k, last + 1e-4f, "never back"); Assert.Less(last - k, 0.1f, "no jump");
+                    last = k;
+                }
+            }
+            Assert.AreEqual(0f, Person.GlideShare(0.3f, 0f), "nothing to glide");
+            Assert.AreEqual(0.5f, Person.GlideShare(0.6f, 1.2f), 1e-4f, "a walk over keeps one speed");
+        }
+
+        [Test]
         public void PlaceBlock_LeavesABlockerThatIsAlreadyThere_Alone() // KI-176
         {
             var go = new UnityEngine.GameObject("block");
