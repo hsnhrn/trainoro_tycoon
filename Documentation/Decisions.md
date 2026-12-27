@@ -1137,3 +1137,9 @@ _2026-11-30_ · **Context:** the capsule people (DR-014) are replaced by the MPF
 - **Pictures off:** scenes, front pages and banners become messages. NEW IN THE SHOP and letters stay, because the player chooses something there.
 - **Memory:** pictures are loaded when shown and dropped when closed; at most 1600 px wide, ASTC 6x6.
 - **Rejected:** a front page for every signing or win (too many interruptions), and text inside the pictures (German).
+
+## DR-112: PERF-002 — fixed drawing order from the inside out
+- **Date:** 2026-12-27 · **Status:** accepted (Claude; technical)
+- **Decision:** `DrawOrder` gives the solid parts of the building sorting order 1 and the ground outside order 2; people, tables and furniture stay at 0 and are drawn first. Set when a hall is shown (`HallStage`), so halls built later get it too. Glass keeps its order.
+- **Why:** with equal distance Unity sorts by numbers that change with every added asset; the same scene cost 15 to 21 ms of graphics time depending on the build.
+- **Rejected:** a separate depth pass (more draw calls), a lower resolution (looks worse and hides the cause).

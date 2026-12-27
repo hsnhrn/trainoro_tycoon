@@ -16,7 +16,7 @@ namespace Trainoro
     {
         const float Interval = 5f;
 
-        ProfilerRecorder _drawCalls, _batches, _setPass, _shadowCasters, _usedMemory, _gcMemory;
+        ProfilerRecorder _drawCalls, _batches, _setPass, _shadowCasters, _usedMemory, _gcMemory, _uiBatch;
         float _timer, _worst;
         int _frames, _timingSamples, _forcedFps;
         double _cpuMain, _cpuRender, _gpu;
@@ -41,6 +41,7 @@ namespace Trainoro
             _shadowCasters = ProfilerRecorder.StartNew(ProfilerCategory.Render, "Shadow Casters Count");
             _usedMemory = ProfilerRecorder.StartNew(ProfilerCategory.Memory, "Total Used Memory");
             _gcMemory = ProfilerRecorder.StartNew(ProfilerCategory.Memory, "GC Used Memory");
+            _uiBatch = ProfilerRecorder.StartNew(ProfilerCategory.Gui, "UGUI.Rendering.UpdateBatches", 300);
             Debug.Log($"[DevStats] device={SystemInfo.deviceModel} gpu={SystemInfo.graphicsDeviceName} api={SystemInfo.graphicsDeviceType} " +
                       $"screen={Screen.width}x{Screen.height} targetFps={Application.targetFrameRate} quality={QualitySettings.names[QualitySettings.GetQualityLevel()]}");
             // Options come from the command line or, more reliably on Android, from <persistentDataPath>/devstats_args.txt
@@ -123,11 +124,74 @@ namespace Trainoro
             catch (System.Exception ex) { Debug.LogWarning("[DevStats] census: " + ex.Message); }
         }
 
+        /// <summary>
+        /// UI-018: hides or shows parts of the UI while the game runs. <c>devstats_ui.txt</c>: one "hide NAME" or "show NAME" per line
+        /// (NAME = the object's name; <c>*</c> = every canvas).
+        /// </summary>
+        void UiOnRequest()
+        {
+            string file = System.IO.Path.Combine(Application.persistentDataPath, "devstats_ui.txt");
+            if (!System.IO.File.Exists(file)) return;
+            try
+            {
+                var lines = System.IO.File.ReadAllLines(file);
+                System.IO.File.Delete(file);
+                foreach (var line in lines)
+                {
+                    string l = line.Trim();
+                    if (l.Length < 6) continue;
+                    if (l.StartsWith("order ")) { SetOrder(l.Substring(6)); continue; }
+                    bool show = l.StartsWith("show");
+                    string name = l.Substring(5);
+                    int n = 0;
+                    if (name == "*") foreach (var c in FindObjectsByType<Canvas>(FindObjectsInactive.Include, FindObjectsSortMode.None)) n += Hide(c, show);
+                    else
+                        foreach (var g in FindObjectsByType<UnityEngine.UI.Graphic>(FindObjectsInactive.Include, FindObjectsSortMode.None))
+                            if (g.name == name) n += Hide(g, show);
+                    Debug.Log($"[DevStats] ui {l}: {n}");
+                }
+            }
+            catch (System.Exception ex) { Debug.LogWarning("[DevStats] ui: " + ex.Message); }
+        }
+
+        /// <summary>"order N TEXT": opaque renderers whose path contains TEXT get sorting order N (higher = drawn later).</summary>
+        static void SetOrder(string what)
+        {
+            int gap = what.IndexOf(' '), order = int.Parse(what.Substring(0, gap)), n = 0;
+            string text = what.Substring(gap + 1);
+            foreach (var r in FindObjectsByType<Renderer>(FindObjectsSortMode.None))
+            {
+                if (r.sharedMaterial == null || r.sharedMaterial.renderQueue > 2500) continue;
+                string path = "";
+                for (var t = r.transform; t != null; t = t.parent) path = t.name + "/" + path;
+                if (path.Contains(text)) { r.sortingOrder = order; n++; }
+            }
+            Debug.Log($"[DevStats] order {what}: {n}");
+        }
+
+        readonly System.Collections.Generic.HashSet<Behaviour> _hidden = new System.Collections.Generic.HashSet<Behaviour>();
+
+        /// <summary>"show" only brings back what "hide" took away; what the game itself had switched off stays off.</summary>
+        int Hide(Behaviour b, bool show)
+        {
+            if (show ? !_hidden.Remove(b) : !b.enabled || !_hidden.Add(b)) return 0;
+            b.enabled = show;
+            return 1;
+        }
+
         void LogCensus() { foreach (var l in DevCensus.Lines()) Debug.Log("[Census] " + l); }
 
         void OnDisable()
         {
-            _drawCalls.Dispose(); _batches.Dispose(); _setPass.Dispose(); _shadowCasters.Dispose(); _usedMemory.Dispose(); _gcMemory.Dispose();
+            _drawCalls.Dispose(); _batches.Dispose(); _setPass.Dispose(); _shadowCasters.Dispose(); _usedMemory.Dispose(); _gcMemory.Dispose(); _uiBatch.Dispose();
+        }
+
+        static string AverageMs(ProfilerRecorder r)
+        {
+            if (!r.Valid || r.Count == 0) return "-";
+            double sum = 0;
+            for (int i = 0; i < r.Count; i++) sum += r.GetSample(i).Value;
+            return (sum / r.Count / 1e6).ToString("0.00");
         }
 
         int _dayFrames = -1;
@@ -180,10 +244,12 @@ namespace Trainoro
                .Append(" cpuMainMs=").Append(_timingSamples > 0 ? (_cpuMain / _timingSamples).ToString("0.0") : "-")
                .Append(" cpuRenderMs=").Append(_timingSamples > 0 ? (_cpuRender / _timingSamples).ToString("0.0") : "-")
                .Append(" gpuMs=").Append(_timingSamples > 0 ? (_gpu / _timingSamples).ToString("0.0") : "-")
+               .Append(" uiBatchMs=").Append(AverageMs(_uiBatch))
                .Append(" usedMB=").Append(_usedMemory.LastValue / (1024 * 1024))
                .Append(" gcMB=").Append(_gcMemory.LastValue / (1024 * 1024));
             Debug.Log(_sb.ToString());
             CensusOnRequest();
+            UiOnRequest();
             _timer = 0f; _frames = 0; _worst = 0f;
             _cpuMain = _cpuRender = _gpu = 0; _timingSamples = 0;
         }

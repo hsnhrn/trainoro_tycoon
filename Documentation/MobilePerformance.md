@@ -1,5 +1,5 @@
 # Mobile Performance
-_Last updated: 2026-12-25_
+_Last updated: 2026-12-27_
 
 ## Targets
 30 FPS sustained on a mid-range Android device (default); 60 FPS optional on capable devices; no thermal throttling within 20 min.
@@ -91,3 +91,17 @@ Low saves 33 to 42 MB of graphics memory; whole app 589 → 573 MB at home and 6
 
 **APK size note (2026-12-02):** the dev APK grew 59.8 → **75.0 MB** with TextMeshPro (DR-031). User assets only +1.4 MB (font atlas 1.0 MB + font file 0.3 MB); the rest is IL2CPP code (`libil2cpp.so` 68.6 MB uncompressed / 18.9 MB in the APK) in a **development build without managed stripping**. Release-size check (managed stripping Medium/High, release build, AAB) is still to do before the beta (ReleaseChecklist).
 
+## Drawing order (PERF-002, 2026-12-27, measured, SM-A376B, Crown Bay test club, 60 fps setting, game frozen at the same moment)
+Dev builds, hall view with the hall panel open:
+
+| Build | GPU ms | FPS |
+|---|---|---|
+| Before UI-018 | 16.8-17.0 | 57.8-58.5 |
+| UI-018 menus (part B) | 14.7-14.9 | 59.9 |
+| UI-018 complete, two builds | 19.5-19.8 | 50.5-51.2 |
+| UI-018 complete without the 14 pictures, which are not even loaded here | 16.7 | 58.8 |
+| Order switched live in one session: as built / ground last / ground and building last / both first | 21.1 / 13.8 / **12.9** / 19.5 | 47.4 / 59.8 / 59.8 / 51.0 |
+
+Release builds: before the fix 56.1-57.2 fps, shop open 52.2-52.9; with the fix 59.9 and 59.4-59.5, in the running game 59.9-60.0 and 59.5-59.9; before UI-018 59.9 and 59.5. The fixed version shows somewhat more single uneven frames than the old one (99 % of frames within 25 ms, old 17-24 ms). Interface cost (complete UI-018): about 0.3 ms GPU, open shop about 1.5 ms more. Memory with the shop open: graphics 265 MB, total 687 MB (before UI-018: 259 and 672). A scene, letter or page adds about 1-3 MB of graphics memory and 10-20 MB in total, mostly given back when closed.
+
+**When the frame rate changes after adding assets:** compare dev builds with the game paused at the same moment. `devstats_ui.txt` next to the save (dev builds) takes lines like `hide NAME`, `show NAME`, `hide *` and `order 2 /Landscape/`.

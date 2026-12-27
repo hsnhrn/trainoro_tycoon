@@ -41,6 +41,7 @@ namespace Trainoro
             _home = home;
             _catalog = catalog;
             View = home;
+            if (home != null) DrawOrder.Apply(home.transform); // PERF-002
             _orbit = FindFirstObjectByType<OrbitCameraController>();
             if (_orbit != null) { _homeMin = _orbit.focusBoundsMin; _homeMax = _orbit.focusBoundsMax; _homeFocus = _orbit.focusPoint; }
             BuildFade();
@@ -137,6 +138,7 @@ namespace Trainoro
         {
             if (view.State != hall) view.Bind(hall);
             bool moved = view != View;
+            if (moved) DrawOrder.Apply(view.transform); // PERF-002
             View = view;
             if (_orbit != null && moved)
             {
