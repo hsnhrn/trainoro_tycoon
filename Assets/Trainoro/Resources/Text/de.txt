@@ -935,8 +935,13 @@ Violet	Violett
 Sand	Sand
 Floor colour ({0})	Bodenfarbe ({0})
 The area is full: everyone interested has joined. Open a hall elsewhere (REGION).	Die Gegend ist ausgeschöpft: alle Interessierten sind dabei. Eröffne anderswo eine Halle (REGION).
-Rating limits members to {0}. Next: {1} (+{2}%)	Die Bewertung begrenzt die Mitglieder auf {0}. Als Nächstes: {1} (+{2} %)
-Rating limits members to {0}.	Die Bewertung begrenzt die Mitglieder auf {0}.
+Room for {0}, but the club rating only draws {1}. Next: {2} (+{3}%)	Platz für {0}, aber die Vereinsbewertung zieht nur {1} an. Als Nächstes: {2} (+{3} %)
+Room for {0}, but the club rating only draws {1}.	Platz für {0}, aber die Vereinsbewertung zieht nur {1} an.
+Your club coaches look after {0} of {1} members: hire one more (CLUB → Staff)	Deine Vereinstrainer betreuen {0} von {1} Mitgliedern: Stelle noch einen ein (VEREIN → Personal)
+You have enough club coaches. Better ones come with more reputation	Du hast genug Vereinstrainer. Bessere kommen mit mehr Ruf
+You have enough club coaches, but with few stars: replace one with a {0}-star coach (CLUB → Staff)	Du hast genug Vereinstrainer, aber mit wenigen Sternen: Ersetze einen durch einen {0}-Sterne-Trainer (VEREIN → Personal)
+Not needed now: your club coaches already cover everyone	Gerade nicht nötig: Deine Vereinstrainer betreuen schon alle
+<color=#{0}>Not needed yet: the other club coaches cover all {1} members</color>	<color=#{0}>Noch nicht nötig: Die anderen betreuen alle {1} Mitglieder</color>
 Nobody joins an unhappy club: {0}	Niemand tritt einem unzufriedenen Verein bei: {0}
 Nobody joins an unhappy club: raise member happiness above 50.	Niemand tritt einem unzufriedenen Verein bei: bring die Zufriedenheit über 50.
 The fee scares newcomers off: fair is ${0}.	Der Beitrag schreckt Neue ab: fair sind ${0}.

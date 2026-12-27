@@ -87,7 +87,78 @@ namespace Trainoro.Tests
             for (int d = 0; d < 40; d++) sim.AdvanceDay();
             Assert.LessOrEqual(hall.Members, hall.RatedMemberLimit, "members drift down to what the club draws");
             Assert.Greater(hall.RatingHints().Count, 0);
-            if (hall.Members >= hall.RatedMemberLimit) StringAssert.Contains("Rating limits members", hall.JoinHint());
+            if (hall.Members >= hall.RatedMemberLimit) StringAssert.Contains("the club rating only draws", hall.JoinHint());
+        }
+
+        // ------------------------------------------------ HAP-008: more coaches, or better ones?
+
+        /// <summary>A small hall with these club coaches (stars) and this reputation.</summary>
+        ClubSimulation WithCoaches(float reputation, out FacilityState hall, params int[] stars)
+        {
+            var sim = new ClubSimulation(100000, _data.Find, new ClubSettings(), 5u);
+            var h = _data.Facility(1, 10, 1);
+            sim.AddFacility(h);
+            sim.EnsureStarted();
+            var save = UnityEngine.JsonUtility.FromJson<SaveData>(UnityEngine.JsonUtility.ToJson(sim.CreateSaveData()));
+            save.club.reputation = reputation;
+            save.club.coaches.Clear();
+            for (int i = 0; i < stars.Length; i++)
+                save.club.coaches.Add(new CoachSaveData { id = 900 + i, name = "Coach " + i, role = 0, stars = stars[i], wage = 28, contractEndDay = 400, homeHallId = h.Id });
+            sim.Restore(save);
+            hall = sim.MainFacility;
+            return sim;
+        }
+
+        static string CoachText(FacilityState hall, out int place)
+        {
+            var hints = hall.RatingHints();
+            place = hints.FindIndex(h => h.part == RatingPart.Coaches);
+            return place < 0 ? null : hints[place].text;
+        }
+
+        static Coach Candidate(ClubSimulation sim)
+        {
+            foreach (var c in sim.Club.CoachCandidates) if (c.Role == CoachRole.Club) return c;
+            return null;
+        }
+
+        [Test]
+        public void NoCoach_SaysHire()
+        {
+            var sim = WithCoaches(0f, out var hall);
+            StringAssert.StartsWith("Hire club coaches", CoachText(hall, out _));
+            Assert.IsFalse(sim.Club.AddsNothing(Candidate(sim), hall));
+        }
+
+        [Test]
+        public void EnoughCoaches_NoBetterOnTheMarket_IsNeverTheNextStep()
+        {
+            var sim = WithCoaches(0f, out var hall, 1, 1);
+            Assert.LessOrEqual(hall.AdmissionLimit, sim.Club.Settings.clubCoach.capacity, "one coach covers this hall");
+            StringAssert.Contains("more reputation", CoachText(hall, out int place));
+            Assert.Greater(place, 0);
+            Assert.AreEqual(hall.RatingHints().Count - 1, place, "last: nothing the player can do today");
+            Assert.IsFalse(sim.Club.IsSpare(sim.Club.Coaches[0], hall), "the first is needed");
+            Assert.IsTrue(sim.Club.IsSpare(sim.Club.Coaches[1], hall), "the second changes nothing");
+            Assert.IsTrue(sim.Club.AddsNothing(Candidate(sim), hall), "a third one-star coach neither");
+        }
+
+        [Test]
+        public void BetterCoachOnTheMarket_SaysReplace()
+        {
+            var sim = WithCoaches(60f, out var hall, 1);
+            Assert.Greater(sim.Club.MaxCandidateStars, 1);
+            StringAssert.Contains($"replace one with a {sim.Club.MaxCandidateStars}-star coach", CoachText(hall, out _));
+        }
+
+        [Test]
+        public void TooFewCoachesForTheHall_SaysOneMore()
+        {
+            var sim = WithCoaches(0f, out var hall, 1);
+            sim.Club.Settings.clubCoach.capacity = 2;
+            sim.AdvanceDay();
+            StringAssert.Contains($"look after 2 of {hall.AdmissionLimit} members: hire one more", CoachText(hall, out _));
+            Assert.IsFalse(sim.Club.AddsNothing(Candidate(sim), hall));
         }
     }
 }

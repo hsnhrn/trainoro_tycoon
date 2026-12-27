@@ -68,8 +68,8 @@ namespace Trainoro.Simulation
             {
                 var hints = HintsFor(b);
                 return hints.Count > 0
-                    ? $"Rating limits members to {rated}. Next: {hints[0].text} (+{hints[0].points:0}%)"
-                    : $"Rating limits members to {rated}.";
+                    ? $"Room for {AdmissionLimit}, but the club rating only draws {rated}. Next: {hints[0].text} (+{hints[0].points:0}%)"
+                    : $"Room for {AdmissionLimit}, but the club rating only draws {rated}.";
             }
             if (MemberHappiness < Rules.joinThreshold)
             {

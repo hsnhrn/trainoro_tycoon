@@ -931,7 +931,8 @@ namespace Trainoro
                 Stars(row, c.Stars);
                 Cell(row, $"${c.Wage}/day", 100, 17, FontStyle.Normal, Color.white);
                 bool can = C.CanHire(c, hall, _sim.Ledger, out string reason);
-                Cell(row, can ? C.Role(c.Role).description : reason, 300, 15, FontStyle.Normal, can ? Muted : Warning);
+                bool spare = can && C.AddsNothing(c, hall); // HAP-008
+                Cell(row, !can ? reason : spare ? "Not needed now: your club coaches already cover everyone" : C.Role(c.Role).description, 300, 15, FontStyle.Normal, can && !spare ? Muted : Warning);
                 Flex(row);
                 int id = c.Id;
                 SmallButton(row, $"Hire  ${C.CoachSigningFee(c):N0}", 170, ButtonBlue, can, () =>
@@ -1094,6 +1095,7 @@ namespace Trainoro
                 foreach (var p in C.Players) if (p.CoachId == c.Id) n++;
                 return $"Training {n}/{C.Settings.performanceCoach.capacity} players (×{(C.Settings.coachFactorBase + C.Settings.coachFactorPerStar * c.Stars) * office:0.0} speed)" + tail;
             }
+            if (C.IsSpare(c, hall)) return $"<color=#{Hex(Warning)}>Not needed yet: the other club coaches cover all {Math.Max(hall.AdmissionLimit, hall.Members)} members</color>";
             return $"Covers {C.Settings.clubCoach.capacity} members · all here: +{C.CoachingBonus(hall.Id, hall.Members):0} happiness" + tail;
         }
 

@@ -145,4 +145,5 @@ _Last updated: 2026-11-27 · P0 = MVP-critical · P1 = MVP-nice / vertical slice
 | SHOP-001 | Shop locked at the start, opened by hall upgrades and new clubs up to Crown Bay; 12 new items (user) | M7 | P1 | done 2026-12-27 (DR-110); checked on the phone |
 | UI-018 | Arcade look for all menus, newspaper, picture scenes, letters on a desk (user) | M7 | P1 | done 2026-12-27 (DR-111), checked on the phone; new store pictures done (ART-031) |
 | PERF-002 | Draw people and furniture first, then the building, then the ground outside (KI-185) | M7 | P1 | done 2026-12-27 (DR-112), measured on the phone |
+| HAP-008 | Member hint: more coaches or better ones, spare coaches marked (KI-187) | M7 | P1 | done 2026-12-28, checked on the PC |
 | UI-017 | New items first in the shop; long hall names on two lines; start screen club line (user) | M7 | P2 | done 2026-12-27; checked on the phone |

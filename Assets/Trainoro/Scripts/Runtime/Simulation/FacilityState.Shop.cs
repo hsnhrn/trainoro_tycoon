@@ -29,6 +29,7 @@ namespace Trainoro.Simulation
         {
             switch (p)
             {
+                case RatingPart.Coaches: return CoachHint();
                 case RatingPart.Comfort: return Locked("bench", "benches") ?? (Locked("ball_basket", null) != null ? "Add benches (SHOP)" : null);
                 case RatingPart.Lounge: return Locked("room.sofa", "the sofa and water cooler");
                 case RatingPart.Showers: return Locked("room.shower", "showers");
@@ -38,6 +39,20 @@ namespace Trainoro.Simulation
                 default: return null;
             }
         }
+
+        /// <summary>HAP-008: more coaches, or better ones? Null = no club coach yet (the plain text fits).</summary>
+        string CoachHint()
+        {
+            var e = Effects;
+            if (e.coachPlaces <= 0) return null;
+            if (e.coachPlaces < AdmissionLimit) return $"Your club coaches look after {e.coachPlaces} of {AdmissionLimit} members: hire one more (CLUB → Staff)";
+            return BetterCoachesLater
+                ? "You have enough club coaches. Better ones come with more reputation"
+                : $"You have enough club coaches, but with few stars: replace one with a {e.coachMarketStars}-star coach (CLUB → Staff)";
+        }
+
+        /// <summary>Enough club coaches, and the market has none with more stars: nothing to do about it today.</summary>
+        bool BetterCoachesLater => Effects.coachPlaces > 0 && Effects.coachPlaces >= AdmissionLimit && Effects.coachMarketStars <= Effects.coachLowStars;
 
         string Locked(string itemId, string what)
         {
@@ -55,6 +70,13 @@ namespace Trainoro.Simulation
                 string text = HintText(list[i].part);
                 if (text == null) continue;
                 var h = list[i]; h.text = text; list[i] = h;
+            }
+            int coaches = BetterCoachesLater ? list.FindIndex(h => h.part == RatingPart.Coaches) : -1;
+            if (coaches >= 0) // "Next" must be something the player can do now
+            {
+                var later = list[coaches];
+                list.RemoveAt(coaches);
+                list.Add(later);
             }
             return list;
         }

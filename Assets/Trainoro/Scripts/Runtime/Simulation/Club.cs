@@ -84,6 +84,9 @@ namespace Trainoro.Simulation
         public float staffVisitorBonus, staffJoinBonus, staffCafeBonus, cleanCapacity, cleanHappiness;
         /// <summary>HAP-007: share 0–1 of the coaching a full house (the admission limit) would get from the hall's club coaches.</summary>
         public float coachCover;
+        /// <summary>HAP-008: members the hall's club coaches can look after, the fewest stars among those a full house
+        /// needs, and the best stars on the market: they tell "hire more" from "hire better".</summary>
+        public int coachPlaces, coachLowStars, coachMarketStars;
 
         public static ClubEffects Neutral => new ClubEffects { joinMultiplier = 1f, visitorMultiplier = 1f, priceMultiplier = 1f };
 
@@ -92,7 +95,8 @@ namespace Trainoro.Simulation
             Mathf.Approximately(priceMultiplier, o.priceMultiplier) && Mathf.Approximately(coachingBonus, o.coachingBonus)
             && Mathf.Approximately(staffVisitorBonus, o.staffVisitorBonus) && Mathf.Approximately(staffJoinBonus, o.staffJoinBonus)
             && Mathf.Approximately(staffCafeBonus, o.staffCafeBonus) && Mathf.Approximately(cleanCapacity, o.cleanCapacity)
-            && Mathf.Approximately(cleanHappiness, o.cleanHappiness) && Mathf.Approximately(coachCover, o.coachCover);
+            && Mathf.Approximately(cleanHappiness, o.cleanHappiness) && Mathf.Approximately(coachCover, o.coachCover)
+            && coachPlaces == o.coachPlaces && coachLowStars == o.coachLowStars && coachMarketStars == o.coachMarketStars;
     }
 
     /// <summary>Points behind the reputation target, for the UI and tests.</summary>
@@ -477,7 +481,39 @@ namespace Trainoro.Simulation
             e.cleanHappiness = clean > 0 ? Math.Max(0f, st.cleanHallHappiness) : 0f;
             float max = Settings.maxCoachingBonus;
             e.coachCover = max > 0f ? Mathf.Clamp01(CoachingBonus(hall.Id, Math.Max(1, hall.AdmissionLimit)) / max) : 0f; // HAP-007
+            int each = Math.Max(1, Settings.clubCoach.capacity), full = Math.Max(1, hall.AdmissionLimit);
+            var here = ClubCoachesAt(hall.Id);
+            e.coachPlaces = here.Count * each;
+            int needed = Math.Min(here.Count, (full + each - 1) / each);
+            e.coachLowStars = needed > 0 ? here[needed - 1].Stars : 0;
+            e.coachMarketStars = MaxCandidateStars;
             return e;
+        }
+
+        /// <summary>The club coaches working at a hall (null = all), most stars first.</summary>
+        List<Coach> ClubCoachesAt(string hallId)
+        {
+            var list = new List<Coach>();
+            foreach (var c in _coaches) if (c.Role == CoachRole.Club && WorksAt(c, hallId)) list.Add(c);
+            list.Sort((a, b) => a.Stars != b.Stars ? b.Stars.CompareTo(a.Stars) : a.Id.CompareTo(b.Id));
+            return list;
+        }
+
+        /// <summary>HAP-008: hiring this club coach would change nothing: coaches at least as good already cover a full house.</summary>
+        public bool AddsNothing(Coach candidate, FacilityState hall)
+        {
+            if (candidate == null || hall == null || candidate.Role != CoachRole.Club) return false;
+            int asGood = 0;
+            foreach (var c in ClubCoachesAt(hall.Id)) if (c.Stars >= candidate.Stars) asGood++;
+            return asGood * Math.Max(1, Settings.clubCoach.capacity) >= Math.Max(1, Math.Max(hall.AdmissionLimit, hall.Members));
+        }
+
+        /// <summary>HAP-008: a club coach nobody needs: better (or earlier) ones already look after a full house.</summary>
+        public bool IsSpare(Coach coach, FacilityState hall)
+        {
+            if (coach == null || hall == null || coach.Role != CoachRole.Club) return false;
+            int rank = ClubCoachesAt(hall.Id).IndexOf(coach);
+            return rank > 0 && rank * Math.Max(1, Settings.clubCoach.capacity) >= Math.Max(hall.AdmissionLimit, hall.Members);
         }
 
         /// <summary>Reputation and club-coach effects for a facility with <paramref name="members"/> members.</summary>
@@ -500,10 +536,8 @@ namespace Trainoro.Simulation
         /// <summary>Same, counting only club coaches working at <paramref name="hallId"/> (null = all), each × their hall's office.</summary>
         public float CoachingBonus(string hallId, int members)
         {
-            var clubCoaches = new List<Coach>();
-            foreach (var c in _coaches) if (c.Role == CoachRole.Club && WorksAt(c, hallId)) clubCoaches.Add(c);
+            var clubCoaches = ClubCoachesAt(hallId);
             if (clubCoaches.Count == 0) return 0f;
-            clubCoaches.Sort((a, b) => b.Stars.CompareTo(a.Stars));
             float max = Settings.maxCoachingBonus;
             if (members <= 0) return Mathf.Min(max, clubCoaches[0].Stars / 5f * max * OfficeFactor(HallOf(clubCoaches[0])));
             int remaining = members;

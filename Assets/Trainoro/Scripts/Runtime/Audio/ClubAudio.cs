@@ -1,5 +1,6 @@
 using System.Collections.Generic;
 using UnityEngine;
+using UnityEngine.SceneManagement;
 
 namespace Trainoro
 {
@@ -50,6 +51,17 @@ namespace Trainoro
 
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.AfterSceneLoad)]
         static void Boot()
+        {
+            Ensure();
+            SceneManager.sceneLoaded -= OnSceneLoaded; // the editor may keep the old subscription
+            SceneManager.sceneLoaded += OnSceneLoaded;
+        }
+
+        /// <summary>KI-186: "New game" reloads the scene, which takes the sound player with it: make a new one.</summary>
+        static void OnSceneLoaded(Scene scene, LoadSceneMode mode) => Ensure();
+
+        /// <summary>Makes the sound player if there is none.</summary>
+        public static void Ensure()
         {
             if (Instance == null) new GameObject("ClubAudio").AddComponent<ClubAudio>();
         }
