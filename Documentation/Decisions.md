@@ -1104,3 +1104,8 @@ _2026-11-30_ · **Context:** the capsule people (DR-014) are replaced by the MPF
 - **Decision:** Without a choice by the player, phones that report under 3,300 MB (sold with 3 GB) start on Low, under 4,500 MB (4 GB) on Medium, all others on High as before. Under 4,500 MB, and on Low everywhere, the 3D pictures load at half size (`QualitySettings.globalTextureMipmapLimit`); the interface has no smaller pictures and stays sharp. After every change of hall `Resources.UnloadUnusedAssets` runs behind the loading screen (going home has none), and also when Android reports low memory.
 - **Why:** half size saves about three quarters of each such picture and is hardly visible even close up. The limits are estimates from what phones usually report; not tried on such a phone.
 - **Left out:** removing the second copy of the landscape models: the phone build merges them, so they are not in it.
+
+## DR-107: KI-179 — a live match survives an interruption
+- **Date:** 2026-12-27 · **Status:** accepted (user: "yes make both improvements"; details by Claude)
+- **Decision:** The save holds a match in the middle: teams, score, finished games, tactic, time-out, form and luck. The message at the top then says "MATCH PAUSED at 1 : 3 …"; a tap goes on. If the manager never comes back, the team finishes it from that score on the match day. A saved match that can't be true is ignored and a new one starts. No new save version: older saves simply have none.
+- **Also:** no points are played while the game is on screen without the focus (notification panel, split screen, a full-screen call). A small call banner doesn't take the focus, so the match plays on under it.

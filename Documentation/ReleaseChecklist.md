@@ -70,7 +70,7 @@ Google Play will not accept the game, or the papers would be wrong, until these 
 | A second, weaker phone | OPEN | Only one phone tested. OWNER: can you borrow another? |
 | Release build on the phone | DONE on one phone | SM-A376B, 2026-12-26: Crown Bay 59.8 fps, 652 MB PSS, no errors; save, leave, return and restart work. Short test (minutes); the AAB itself was not installed |
 | Safe area, other screen shapes | OPEN | Safe area is in the code (`SafeAreaFitter.cs`). Tablets and foldables not tested. Games must handle foldables from Aug 2027 [G2] |
-| Phone call, other app, low battery | OPEN | No test found in `Testing.md` |
+| Phone call, other app, low battery | DONE on one phone | SM-A376B, 2026-12-27, release build: see `Testing.md`. Battery saver tested by switching it on, not with a nearly empty battery |
 
 ## Store page
 | Item | Status | What Google asks for |

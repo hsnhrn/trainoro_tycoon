@@ -509,6 +509,7 @@ Hall panel	Hallenfenster
 CLUB	VEREIN
 Progress	Fortschritt
 <b>{0} {1}</b> {2} {3}. <b>Tap to coach your team live.</b>	<b>{0} {1}</b> {2} {3}. <b>Tippe, um live zu coachen.</b>
+<b>MATCH PAUSED</b> at {0} : {1} against {2}. <b>Tap to go on.</b>	<b>SPIEL UNTERBROCHEN</b> bei {0} : {1} gegen {2}. <b>Tippe, um weiterzuspielen.</b>
 DERBY	DERBY
 MATCH	SPIEL
 TOMORROW	MORGEN
@@ -1256,6 +1257,7 @@ Perfect	Perfekt
 HIT	SCHLAG
 HIT (Space)	SCHLAG (Leertaste)
 Pick a tactic for each opponent: their style is under their name.	Wähle für jeden Gegner eine Taktik: sein Stil steht unter dem Namen.
+The match goes on where you left it.	Das Spiel geht dort weiter, wo du aufgehört hast.
 skill {0}  ·  {1}	Können {0}  ·  {1}
 Games {0} : {1}  ·  first to {2}	Spiele {0} : {1}  ·  Sieg bei {2}
 Defend tires out attackers  ·  Target the backhand unsettles defenders  ·  Attack surprises all-rounders	Abwehr ermüdet Angreifer  ·  Auf die Rückhand stört Abwehrspieler  ·  Angriff überrascht Allrounder

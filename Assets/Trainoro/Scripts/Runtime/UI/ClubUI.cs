@@ -706,6 +706,13 @@ namespace Trainoro
                 _alertWanted = true;
                 _alertBg.color = AlertMatch;
                 int opp = home ? next.away : next.home;
+                var running = _sim.League.RunningMatch;
+                if (running != null) // KI-179: the game was closed in the middle of it
+                {
+                    _alertText.text = $"<b>MATCH PAUSED</b> at {running.GamesUs} : {running.GamesThem} against {running.Opponent}. <b>Tap to go on.</b>";
+                    _alertAction = PlayLive;
+                    return;
+                }
                 _alertText.text = $"<b>{(opp == _sim.League.ArchRivalId ? "DERBY" : "MATCH")} {(left <= 1 ? "TOMORROW" : $"IN {left} DAYS")}</b> {(home ? "vs" : "at")} {_sim.League.Rival(opp)?.Name}. <b>Tap to coach your team live.</b>";
                 _alertAction = PlayLive;
                 return;

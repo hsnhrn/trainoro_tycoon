@@ -156,6 +156,89 @@ namespace Trainoro.Tests
             Assert.IsTrue(m.GamesUs == m.Need ^ m.GamesThem == m.Need);
         }
 
+        static void Reload(ClubSimulation sim) =>
+            sim.Restore(UnityEngine.JsonUtility.FromJson<SaveData>(UnityEngine.JsonUtility.ToJson(sim.CreateSaveData())));
+
+        [Test]
+        public void AMatchLeftInTheMiddle_GoesOnAsIfNothingHappened([Values(0, 1, 7, 19, 33, 60)] int points)
+        {
+            LiveMatch Play(bool leave)
+            {
+                var sim = Club(30);
+                ToLiveDay(sim);
+                var m = sim.League.BeginLive(sim.Club);
+                m.SetTactic(MatchTactic.Defend);
+                m.TakeTimeout();
+                for (int i = 0; i < points; i++) { if (m.KeyPoint) m.SkipKeyPoint(); m.PlayPoint(); }
+                Assert.IsFalse(m.Over, "the test needs a running match");
+                if (!leave) return m;
+                var before = m;
+                Reload(sim);
+                m = sim.League.BeginLive(sim.Club);
+                Assert.AreNotSame(before, m);
+                Assert.AreSame(m, sim.League.RunningMatch);
+                Assert.AreEqual((before.PointsUs, before.PointsThem, before.GamesUs, before.GamesThem), (m.PointsUs, m.PointsThem, m.GamesUs, m.GamesThem));
+                Assert.AreEqual(before.KeyPoint, m.KeyPoint);
+                Assert.AreEqual(before.WinChance, m.WinChance, 1e-4f);
+                Assert.AreEqual((before.Us.Name, before.Them.Name, before.Opponent, before.Tactic, before.TimeoutUsed), (m.Us.Name, m.Them.Name, m.Opponent, m.Tactic, m.TimeoutUsed));
+                Assert.AreEqual(before.History, m.History);
+                return m;
+            }
+            var a = Play(false); var b = Play(true);
+            a.Finish(); b.Finish();
+            Assert.AreEqual(a.Games, b.Games);
+            Assert.AreEqual(a.History, b.History);
+        }
+
+        [Test]
+        public void AMatchNeverFinished_IsFinishedByTheTeam_OnTheMatchDay()
+        {
+            var sim = Club(30);
+            ToLiveDay(sim);
+            var m = sim.League.BeginLive(sim.Club);
+            while (m.GameNumber < 3) m.PlayPoint();
+            string begun = m.Games;
+            Reload(sim);
+            Assert.IsTrue(sim.League.CanPlayLive(sim.Day, sim.Club));
+            int round = sim.League.RoundsPlayed;
+            while (sim.League.RoundsPlayed == round) sim.AdvanceDay();
+            var r = sim.League.Results.Last(x => x.Involves(League.Us));
+            StringAssert.StartsWith(begun, r.Games);
+            Assert.IsNull(sim.League.RunningMatch);
+            Assert.IsFalse(sim.League.LiveDone);
+        }
+
+        [Test]
+        public void AFinishedMatch_IsNoLongerRunning_AndADamagedOneIsIgnored()
+        {
+            var sim = Club(30);
+            ToLiveDay(sim);
+            var m = sim.League.BeginLive(sim.Club);
+            m.PlayPoint();
+            string json = UnityEngine.JsonUtility.ToJson(sim.CreateSaveData());
+            var damages = new System.Action<LiveMatchSaveData>[]
+            {
+                d => d.pointsUs = 11, d => d.pointsThem = -1, d => d.tactic = 9, d => d.rngState = 0, d => d.form = float.NaN, d => d.ours.Clear(),
+                d => d.ours[0].style = 8, d => d.games.Add(new LiveGameSaveData { pointsUs = 4, pointsThem = 5 }), d => d.round += 1, d => d.season += 1,
+            };
+            for (int i = 0; i < damages.Length; i++)
+            {
+                var save = UnityEngine.JsonUtility.FromJson<SaveData>(json);
+                damages[i](save.league.liveMatch);
+                sim.Restore(save);
+                Assert.IsNull(sim.League.RunningMatch, "damage " + i);
+                Assert.IsNotNull(sim.League.BeginLive(sim.Club), "a new match starts instead");
+            }
+            sim.Restore(UnityEngine.JsonUtility.FromJson<SaveData>(json));
+            m = sim.League.RunningMatch;
+            m.Finish();
+            sim.League.KeepLive(m);
+            Assert.IsNull(sim.League.RunningMatch);
+            Reload(sim);
+            Assert.IsNull(sim.League.RunningMatch);
+            Assert.IsTrue(sim.League.LiveDone);
+        }
+
         [Test]
         public void MissingPlayers_LoseTheirGames()
         {

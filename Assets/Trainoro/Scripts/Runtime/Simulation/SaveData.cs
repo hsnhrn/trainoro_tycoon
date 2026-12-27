@@ -162,9 +162,27 @@ namespace Trainoro.Simulation
         /// <summary>MATCH-005 (no version bump): the team's tactic, and the coming match when it was already played live.</summary>
         public int tactic, liveRound, liveSeason;
         public string liveGames;
+        /// <summary>KI-179 (no version bump): the match being played live when the game was left (season 0: none).</summary>
+        public LiveMatchSaveData liveMatch;
         /// <summary>REGION-001: Crown Bay's last Grand Masters.</summary>
         public TournamentSaveData lastGrandMasters;
     }
+
+    /// <summary>KI-179: a live match in the middle, so that Android closing the game doesn't start it again.</summary>
+    [Serializable]
+    public class LiveMatchSaveData
+    {
+        public int season, round, pointsUs, pointsThem, tactic;
+        public bool home, timeoutUsed, keyDone;
+        public string opponent;
+        public float bonus, form, boost;
+        public uint rngState;
+        public List<LiveFighterSaveData> ours = new List<LiveFighterSaveData>(), theirs = new List<LiveFighterSaveData>();
+        public List<LiveGameSaveData> games = new List<LiveGameSaveData>();
+    }
+
+    [Serializable] public class LiveFighterSaveData { public string name; public float skill; public int style; }
+    [Serializable] public class LiveGameSaveData { public string us, them; public int pointsUs, pointsThem; }
 
     [Serializable]
     public class RivalSaveData

@@ -41,13 +41,15 @@ namespace Trainoro
             if (_open != null || boot == null || boot.Simulation == null) return;
             var sim = boot.Simulation;
             if (!sim.LeagueEnabled || !sim.League.CanPlayLive(sim.Day, sim.Club)) return;
-            var m = sim.League.PlayLive(sim.Club);
+            bool goesOn = sim.League.RunningMatch != null;
+            var m = sim.League.BeginLive(sim.Club);
             if (m == null) return;
             _open = new GameObject("LiveMatchUI").AddComponent<LiveMatchUI>();
             _open._m = m; _open._boot = boot; _open._hud = hud;
             _open._speedBefore = boot.Clock.Speed;
             boot.Clock.SetSpeed(0f);
             _open.Build(sim.Club.Name);
+            if (goesOn) _open.GoOn();
         }
 
         void Build(string club)
@@ -139,6 +141,21 @@ namespace Trainoro
             Refresh();
         }
 
+        /// <summary>KI-179: back in a match that was left in the middle.</summary>
+        void GoOn()
+        {
+            foreach (var g in _m.History) LogGame(g);
+            _wait = 2f;
+            _say = "The match goes on where you left it.";
+            Refresh();
+        }
+
+        void LogGame((string us, string them, int pointsUs, int pointsThem) g)
+        {
+            if (_log.Length > 0) _log.Append("   ");
+            _log.Append($"<color=#{Hex(g.pointsUs > g.pointsThem ? Positive : Negative)}>{g.pointsUs}–{g.pointsThem}</color>\u00a0{g.us.Replace(' ', '\u00a0')}");
+        }
+
         static void Fill(RectTransform rt, Vector2 min, Vector2 max) { rt.anchorMin = Vector2.zero; rt.anchorMax = Vector2.one; rt.offsetMin = min; rt.offsetMax = max; }
 
         /// <summary>A one-line label at a fixed place, from the panel's top left corner.</summary>
@@ -188,7 +205,9 @@ namespace Trainoro
             var kb = Keyboard.current;
             if (kb != null && kb.escapeKey.wasPressedThisFrame) { Close(); return; }
             if (_result) return;
-            float dt = Time.unscaledDeltaTime;
+            // KI-179: nobody misses a point behind the notification panel or a call. (In the editor another window may have the focus.)
+            if (!Application.isFocused && !Application.isEditor) return;
+            float dt = Mathf.Min(Time.unscaledDeltaTime, 0.1f); // the first frame after an interruption counts all of it
             if (_keyPlay)
             {
                 _barTime += dt;
@@ -241,8 +260,7 @@ namespace Trainoro
                 var g = _m.LastGame;
                 bool ours = g.pointsUs > g.pointsThem;
                 _say = $"Game {(ours ? "won" : "lost")}: {g.us} {g.pointsUs}–{g.pointsThem} {g.them}";
-                if (_log.Length > 0) _log.Append("   ");
-                _log.Append($"<color=#{Hex(ours ? Positive : Negative)}>{g.pointsUs}–{g.pointsThem}</color>\u00a0{g.us.Replace(' ', '\u00a0')}");
+                LogGame(g);
                 ClubAudio.Ui(ours ? Sfx.MatchGameWon : Sfx.MatchGameLost);
                 if (_m.Over) { ShowResult(); return; }
                 _wait = GamePause;

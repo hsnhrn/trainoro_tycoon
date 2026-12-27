@@ -94,12 +94,77 @@ namespace Trainoro.Simulation
             NextGame();
         }
 
+        /// <summary>KI-179: goes on where a saved match was left.</summary>
+        LiveMatch(League league, LiveMatchSaveData d)
+        {
+            _league = league; Home = d.home; Opponent = d.opponent; _bonus = d.bonus; Tactic = (MatchTactic)d.tactic;
+            Ours = d.ours.ConvertAll(Load); Theirs = d.theirs.ConvertAll(Load);
+            Need = league.Settings.teamSize * league.Settings.teamSize / 2 + 1;
+            foreach (var g in d.games) AddGame((g.us, g.them, g.pointsUs, g.pointsThem));
+            _rng = new SimRandom(d.rngState);
+            SetPair();
+            PointsUs = d.pointsUs; PointsThem = d.pointsThem; TimeoutUsed = d.timeoutUsed;
+            _form = d.form; _boost = d.boost; _keyDone = d.keyDone;
+            UpdateChance();
+        }
+
+        static Fighter Load(LiveFighterSaveData f) => new Fighter { Name = f.name, Skill = f.skill, Style = (PlayStyle)f.style };
+        static LiveFighterSaveData Save(Fighter f) => new LiveFighterSaveData { name = f.Name, skill = f.Skill, style = (int)f.Style };
+
+        internal LiveMatchSaveData Save() => new LiveMatchSaveData
+        {
+            home = Home, opponent = Opponent, bonus = _bonus, tactic = (int)Tactic, ours = Ours.ConvertAll(Save), theirs = Theirs.ConvertAll(Save),
+            games = _history.ConvertAll(g => new LiveGameSaveData { us = g.us, them = g.them, pointsUs = g.pointsUs, pointsThem = g.pointsThem }),
+            pointsUs = PointsUs, pointsThem = PointsThem, timeoutUsed = TimeoutUsed, form = _form, boost = _boost, keyDone = _keyDone, rngState = _rng.State,
+        };
+
+        /// <summary>The saved match, or null when there is none or it can't be true (a damaged save).</summary>
+        internal static LiveMatch From(League league, LiveMatchSaveData d)
+        {
+            if (d == null || d.ours == null || d.theirs == null || d.games == null || d.rngState == 0) return null;
+            int size = league.Settings.teamSize, need = size * size / 2 + 1;
+            if (d.ours.Count == 0 || d.ours.Count > size || d.theirs.Count > size) return null;
+            if (!Enum.IsDefined(typeof(MatchTactic), d.tactic) || !Fine(d.bonus) || !Fine(d.form) || !Fine(d.boost)) return null;
+            foreach (var l in new[] { d.ours, d.theirs })
+                foreach (var f in l) if (f == null || !Fine(f.skill) || !Enum.IsDefined(typeof(PlayStyle), f.style)) return null;
+            int us = 0, them = 0;
+            foreach (var g in d.games)
+            {
+                if (g == null || !Ended(g.pointsUs, g.pointsThem)) return null;
+                if (g.pointsUs > g.pointsThem) us++; else them++;
+            }
+            if (us >= need || them >= need) return null;
+            if (d.pointsUs < 0 || d.pointsThem < 0 || Ended(d.pointsUs, d.pointsThem)) return null;
+            return new LiveMatch(league, d);
+        }
+
+        static bool Fine(float f) => !float.IsNaN(f) && !float.IsInfinity(f);
+        static bool Ended(int a, int b) => Math.Max(a, b) >= 11 && Math.Abs(a - b) >= 2;
+
+        readonly List<(string us, string them, int pointsUs, int pointsThem)> _history = new List<(string, string, int, int)>();
+        /// <summary>The games played so far, in order.</summary>
+        public IReadOnlyList<(string us, string them, int pointsUs, int pointsThem)> History => _history;
+
+        void AddGame((string us, string them, int pointsUs, int pointsThem) g)
+        {
+            LastGame = g;
+            _history.Add(g);
+            bool ours = g.pointsUs > g.pointsThem;
+            if (ours) GamesUs++; else GamesThem++;
+            _games.Append(ours == Home ? 'H' : 'A');
+        }
+
+        void SetPair()
+        {
+            var (h, a) = MatchDayModel.Pairing(GameNumber, _league.Settings.teamSize);
+            _pair = Home ? (h, a) : (a, h);
+        }
+
         static Fighter At(List<Fighter> l, int i) => i < l.Count ? l[i] : null;
 
         void NextGame()
         {
-            var (h, a) = MatchDayModel.Pairing(GameNumber, _league.Settings.teamSize);
-            _pair = Home ? (h, a) : (a, h);
+            SetPair();
             PointsUs = PointsThem = 0;
             _boost = 0f; _keyDone = false;
             _form = Noise() - Noise();
@@ -144,12 +209,9 @@ namespace Trainoro.Simulation
             if (Over) return false;
             bool won = Us != null && (Them == null || _rng.NextFloat() < chance);
             if (won) PointsUs++; else PointsThem++;
-            GameJustEnded = Math.Max(PointsUs, PointsThem) >= 11 && Math.Abs(PointsUs - PointsThem) >= 2;
+            GameJustEnded = Ended(PointsUs, PointsThem);
             if (!GameJustEnded) return won;
-            LastGame = (Us?.Name ?? "Nobody", Them?.Name ?? "Nobody", PointsUs, PointsThem);
-            bool game = PointsUs > PointsThem;
-            if (game) GamesUs++; else GamesThem++;
-            _games.Append(game == Home ? 'H' : 'A');
+            AddGame((Us?.Name ?? "Nobody", Them?.Name ?? "Nobody", PointsUs, PointsThem));
             if (!Over) NextGame();
             return won;
         }
