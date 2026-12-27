@@ -159,7 +159,7 @@ namespace Trainoro.Simulation
             new TutorialStep
             {
                 Id = "rooms", Title = "Build rooms", When = s => s.MainFacility != null && s.MainFacility.Level >= 2,
-                Text = "A café, a gym or showers bring more members. Press EDIT HALL, then ROOMS, and pick a ready-made room.",
+                Text = "A café or showers bring more members. Press EDIT HALL, then ROOMS, and pick a ready-made room.",
                 Targets = new[] { new TutorialTarget("BuildCanvas/RoomsButton", null), new TutorialTarget("BuildCanvas/EditButton", null) },
             },
             new TutorialStep

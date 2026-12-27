@@ -405,7 +405,7 @@ namespace Trainoro.EditorTools
                 def.displayName = displayName;
                 def.description = description;
                 def.price = price;
-                def.minHallLevel = minLevel;
+                def.unlockStep = minLevel;
                 onCreate?.Invoke(def);
                 AssetDatabase.CreateAsset(def, path);
             }

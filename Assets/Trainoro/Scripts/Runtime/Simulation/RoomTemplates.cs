@@ -113,6 +113,17 @@ namespace Trainoro.Simulation
                    + Math.Max(r.doorPrice, r.hallDoorPrice) + FurniturePrice(t, r);
         }
 
+        /// <summary>SHOP-001: a ready-made room opens when its type, its floor and everything in it are unlocked.</summary>
+        public static int StepOf(RoomTemplate t, RoomSettings r)
+        {
+            int step = Math.Max(r.Floor(t.floor).unlockStep, t.purpose == RoomType.Room ? 1 : r.Find(t.purpose)?.unlockStep ?? 1);
+            foreach (var it in t.items) { var d = r.FindItem(it.id); if (d != null) step = Math.Max(step, d.unlockStep); }
+            return step;
+        }
+
+        public static bool CanSell(FacilityState f, RoomTemplate t, out string reason) =>
+            f.Sells(StepOf(t, f.RoomRules), t.purpose != RoomType.Room && (f.RoomRules.Find(t.purpose)?.crownOnly ?? false), out reason);
+
         public static int FurniturePrice(RoomTemplate t, RoomSettings r)
         {
             int sum = 0;
@@ -132,12 +143,11 @@ namespace Trainoro.Simulation
                 for (int j = y; j < y + d; j++)
                     if (zone.RoomAt(i, j) != null || plot.IsHallCell(i, j)) { p.Reason = "Needs free floor: another room or the hall is in the way"; return p; }
             var def = f.RoomRules.Find(t.purpose);
+            if (!CanSell(f, t, out p.Reason)) return p; // SHOP-001, REGION-001
             if (t.purpose != RoomType.Room && def != null)
             {
-                if (def.crownOnly && !f.IsCrown) { p.Reason = FacilityState.CrownOnly; return p; } // REGION-001
                 if (def.maxCount > 0 && f.RoomCount(t.purpose) >= def.maxCount)
                 { p.Reason = def.maxCount == 1 ? $"The club has a {def.displayName.ToLowerInvariant()} already" : $"At most {def.maxCount} of these"; return p; }
-                if (f.Level < def.minHallLevel) { p.Reason = $"Requires hall level {def.minHallLevel}"; return p; }
                 if (t.purpose == RoomType.Reception) { p.Reason = "Build a reception by hand: it needs a street door"; return p; }
             }
             var segs = new List<(int x, int y, bool vertical)>();

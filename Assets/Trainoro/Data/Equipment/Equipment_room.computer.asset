@@ -14,8 +14,8 @@ MonoBehaviour:
   m_EditorClassIdentifier: Trainoro.Runtime::Trainoro.EquipmentDefinition
   id: room.computer
   displayName: Computer workstation
-  description: 'Coaches plan better sessions: the office bonus is 25 % bigger per computer
-    (up to 2). Works in an office.'
+  description: 'Coaches plan better sessions: the office bonus is 25 % bigger per
+    computer (up to 2). Works in an office.'
   category: 4
   price: 900
   sellRefund: 0.5
@@ -23,7 +23,7 @@ MonoBehaviour:
   zoneOptimal: {x: 0, y: 0}
   zoneMedium: {x: 0, y: 0}
   zoneSmall: {x: 0, y: 0}
-  minHallLevel: 1
+  unlockStep: 4
   crownOnly: 0
   capacityFactor: 1
   quality: 1

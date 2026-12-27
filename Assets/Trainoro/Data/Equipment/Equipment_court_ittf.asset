@@ -16,9 +16,34 @@ MonoBehaviour:
   displayName: Table court
   description: "ITTF table with net, surround barriers and scorer's desk (9 \xD7
     5 m)."
+  category: 0
   price: 600
   sellRefund: 0.5
   footprint: {x: 18, y: 10}
-  minHallLevel: 1
-  isTable: 1
+  zoneOptimal: {x: 0, y: 0}
+  zoneMedium: {x: 0, y: 0}
+  zoneSmall: {x: 0, y: 0}
+  unlockStep: 9
+  crownOnly: 0
+  capacityFactor: 1
+  quality: 1
+  durability: 1
+  lifeDays: 0
+  comfort: 0
+  waitingPlaces: 0
+  addonSlot: 0
+  trainingBonus: 0
+  roomRole: 0
+  roomUnits: 0
+  onWall: 0
+  staffAisle: {x: 0, y: 0}
+  heightRange: {x: 0, y: 0}
+  seatForward: 0
+  seatAlongOffset: 0
+  seatLength: 0
+  icon: {fileID: 0}
   prefab: {fileID: 6735791019946860629, guid: 8abe4587434d6856db0938f0665f2694, type: 3}
+  colorOptions: []
+  colorNames: []
+  colorPriceFactors: []
+  colorIcons: []

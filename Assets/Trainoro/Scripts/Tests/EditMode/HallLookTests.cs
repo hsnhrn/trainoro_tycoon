@@ -15,6 +15,7 @@ namespace Trainoro.Tests
         {
             var sim = new ClubSimulation(money, _data.Find, new ClubSettings(), 5u);
             sim.AddFacility(_data.Facility(3, 20, 3));
+            sim.MainFacility.IgnoreShopLock = true; // SHOP-001: the steps have their own tests
             sim.EnsureStarted();
             return sim;
         }

@@ -52,8 +52,9 @@ namespace Trainoro
         [Tooltip("Tables only: smallest (orange) play area. Less is too cramped (red) and cannot be placed. " +
                  "Nothing physical may be inside it and small zones may not overlap.")]
         public Vector2Int zoneSmall;
-        [Min(1), Tooltip("Hall level needed to buy this item.")]
-        public int minHallLevel = 1;
+        [FormerlySerializedAs("minHallLevel")]
+        [Range(1, ShopSteps.Count), Tooltip("SHOP-001: the club's step that unlocks it (1–5 hall levels, 6 second club, 7 National, 8 International, 9 Crown Bay).")]
+        public int unlockStep = 1;
         [Tooltip("REGION-001: only Crown Bay (the Grand hall) can have it.")]
         public bool crownOnly;
 

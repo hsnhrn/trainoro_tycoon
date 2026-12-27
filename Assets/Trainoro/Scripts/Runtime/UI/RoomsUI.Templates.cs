@@ -179,12 +179,11 @@ namespace Trainoro
         /// <summary>Why the club can't have this ready-made room now (null: it can, money aside).</summary>
         public static string TemplateLock(FacilityState f, RoomTemplate t)
         {
+            if (!RoomTemplates.CanSell(f, t, out string locked)) return locked; // SHOP-001, REGION-001
             var def = f.RoomRules.Find(t.purpose);
             if (t.purpose == RoomType.Room || def == null) return null;
-            if (def.crownOnly && !f.IsCrown) return FacilityState.CrownOnly; // REGION-001
             if (def.maxCount > 0 && f.RoomCount(t.purpose) >= def.maxCount)
                 return def.maxCount == 1 ? $"The club has a {def.displayName.ToLowerInvariant()} already" : $"At most {def.maxCount} of these";
-            if (f.Level < def.minHallLevel) return $"Requires hall level {def.minHallLevel}";
             return null;
         }
 

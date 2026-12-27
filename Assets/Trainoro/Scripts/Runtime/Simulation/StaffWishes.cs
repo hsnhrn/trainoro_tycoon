@@ -24,7 +24,9 @@ namespace Trainoro.Simulation
                 }
                 if (room == null)
                 {
-                    wishes.Add($"I've nowhere to work. I need a working {StaffSettings.RoomName(purpose.Value)} here.");
+                    int step = hall.RoomRules.Find(purpose.Value)?.unlockStep ?? 1;
+                    wishes.Add(hall.Unlocked(step) ? $"I've nowhere to work. I need a working {StaffSettings.RoomName(purpose.Value)} here."
+                        : $"I've nowhere to work. This hall needs level {step} for a {StaffSettings.RoomName(purpose.Value)}.");
                 }
                 else
                 {
@@ -43,13 +45,14 @@ namespace Trainoro.Simulation
                     }
                     if (!place) wishes.Add($"There's no space behind or in front of the {thing ?? "counter"} for me to stand.");
                     string who = job == StaffJob.Physio ? "patients" : job == StaffJob.Cafe ? "guests" : "visitors";
-                    if (!chair) wishes.Add($"A staff chair here would let me sit down between {who}.");
-                    if (!desk)
+                    if (!chair && hall.Unlocked("room.staffchair")) wishes.Add($"A staff chair here would let me sit down between {who}.");
+                    if (!desk && (hall.Unlocked("room.worktable.paper") || hall.Unlocked("room.officedesk"))) // SHOP-001: only what the shop sells
                         wishes.Add(job == StaffJob.Physio ? "An office table here would let me keep the treatment notes."
                                  : job == StaffJob.Reception ? "An office table here would let me do the bookings."
                                  : "An office table here would let me do the paperwork.");
                 }
             }
+            if (!hall.HasWorkingRoom(RoomType.StaffRoom) && !hall.Unlocked(RoomType.StaffRoom)) return wishes;
             if (!hall.HasWorkingRoom(RoomType.StaffRoom))
                 wishes.Add("A staff room would give us somewhere to rest (staff work 10 % better).");
             else if (!StaffSettings.StaffKitchen(hall)) // STAFF-004

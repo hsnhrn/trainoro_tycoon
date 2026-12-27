@@ -22,7 +22,7 @@ MonoBehaviour:
   zoneOptimal: {x: 10, y: 6}
   zoneMedium: {x: 9, y: 5}
   zoneSmall: {x: 8, y: 4}
-  minHallLevel: 1
+  unlockStep: 1
   crownOnly: 0
   capacityFactor: 0.5
   quality: 0.9

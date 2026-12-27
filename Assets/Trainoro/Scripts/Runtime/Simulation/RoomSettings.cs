@@ -22,6 +22,8 @@ namespace Trainoro.Simulation
         public int pricePerM2;
         [Tooltip("REGION-001: only Crown Bay can lay it.")]
         public bool crownOnly;
+        [Tooltip("SHOP-001: the club's step that unlocks it.")]
+        public int unlockStep = 1;
     }
 
     /// <summary>Price, size limits, upkeep and capacity of one room type.</summary>
@@ -36,7 +38,8 @@ namespace Trainoro.Simulation
         public int minArea = 9;
         [Tooltip("0 = as many as fit.")]
         public int maxCount;
-        public int minHallLevel = 1;
+        [UnityEngine.Serialization.FormerlySerializedAs("minHallLevel"), Tooltip("SHOP-001: the club's step that unlocks it.")]
+        public int unlockStep = 1;
         public int basePrice = 500;
         public int pricePerM2 = 40;
         [Tooltip("Daily upkeep per m² once built.")]
@@ -368,9 +371,9 @@ namespace Trainoro.Simulation
             new FloorFinish { name = "Sports vinyl", pricePerM2 = 30 },
             new FloorFinish { name = "Wood", pricePerM2 = 40 },
             new FloorFinish { name = "Carpet", pricePerM2 = 20 },
-            new FloorFinish { name = "Marble", pricePerM2 = 150, crownOnly = true }, // REGION-001
-            new FloorFinish { name = "Black and gold", pricePerM2 = 260, crownOnly = true },
-            new FloorFinish { name = "LED court", pricePerM2 = 450, crownOnly = true },
+            new FloorFinish { name = "Marble", pricePerM2 = 150, crownOnly = true, unlockStep = ShopSteps.Crown }, // REGION-001
+            new FloorFinish { name = "Black and gold", pricePerM2 = 260, crownOnly = true, unlockStep = ShopSteps.Crown },
+            new FloorFinish { name = "LED court", pricePerM2 = 450, crownOnly = true, unlockStep = ShopSteps.Crown },
         };
 
         public RoomTypeDef Find(RoomType type)
@@ -424,16 +427,16 @@ namespace Trainoro.Simulation
             new RoomTypeDef { type = RoomType.StaffRoom, displayName = "Staff room", description = "Needs a staff chair or a staff table. The hall staff take their breaks here: reception, café, physio and cleaners all work 10 % better, 15 % with a staff kitchen. Sofas are rest places too.",
                               minSide = 3, minArea = 9, maxCount = 1, requiredRole = RoomRole.StaffChair, capacityRole = RoomRole.StaffChair, unitName = "rest places" },
             // REGION-001: only at Crown Bay
-            new RoomTypeDef { type = RoomType.Academy, displayName = "Star academy", crownOnly = true, maxCount = 1, basePrice = 0,
+            new RoomTypeDef { type = RoomType.Academy, displayName = "Star academy", crownOnly = true, unlockStep = ShopSteps.Crown, maxCount = 1, basePrice = 0,
                               description = "Needs an academy desk. A young star with rare potential comes for a trial every week, and the squad trains 25 % better while this is your main club.",
                               requiredRole = RoomRole.AcademyDesk, capacityRole = RoomRole.AcademyDesk, unitName = "desks" },
-            new RoomTypeDef { type = RoomType.Spa, displayName = "VIP lounge & spa", crownOnly = true, maxCount = 1, basePrice = 0,
+            new RoomTypeDef { type = RoomType.Spa, displayName = "VIP lounge & spa", crownOnly = true, unlockStep = ShopSteps.Crown, maxCount = 1, basePrice = 0,
                               description = "Needs a hot tub or sauna; the table tennis bar and ball chairs add places. Every place serves VIP members, who pay three times the normal fee.",
                               requiredRole = RoomRole.SpaPool, capacityRole = RoomRole.VipSeat, unitName = "lounge places" },
-            new RoomTypeDef { type = RoomType.TvStudio, displayName = "TV studio", crownOnly = true, maxCount = 1, basePrice = 0,
+            new RoomTypeDef { type = RoomType.TvStudio, displayName = "TV studio", crownOnly = true, unlockStep = ShopSteps.Crown, maxCount = 1, basePrice = 0,
                               description = "Needs a studio desk; without a TV camera it earns half. The club's own show pays every day, more in a higher division, and sponsors pay 25 % more.",
                               requiredRole = RoomRole.StudioDesk, capacityRole = RoomRole.StudioCamera, unitName = "cameras" },
-            new RoomTypeDef { type = RoomType.RobotLab, displayName = "Robot lab", crownOnly = true, maxCount = 1, basePrice = 0,
+            new RoomTypeDef { type = RoomType.RobotLab, displayName = "Robot lab", crownOnly = true, unlockStep = ShopSteps.Crown, maxCount = 1, basePrice = 0,
                               description = "Needs a robot dock. Every dock is home to a humanoid robot that plays table tennis in the hall, against another robot or your members.",
                               requiredRole = RoomRole.RobotDock, capacityRole = RoomRole.RobotDock, unitName = "robots" },
         };

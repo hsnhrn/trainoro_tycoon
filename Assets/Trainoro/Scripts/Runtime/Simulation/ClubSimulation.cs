@@ -7,7 +7,7 @@ namespace Trainoro.Simulation
     /// Root of the club simulation: day counter, ledger, facilities and the club (staff, squad, reputation, goals).
     /// Advanced one day at a time by whoever owns time (the bootstrap at runtime, tests directly).
     /// </summary>
-    public sealed class ClubSimulation
+    public sealed partial class ClubSimulation
     {
         public int Day { get; private set; } = 1;
         public Ledger Ledger { get; }
@@ -126,6 +126,8 @@ namespace Trainoro.Simulation
                 if (home != null) home.HallId = facility.Id;
             }
             if (facility.RoomRules.catalogLookup == null) facility.RoomRules.catalogLookup = _equipmentLookup; // BUILD-010: hall items in rooms
+            facility.ClubStep = ShopStep;
+            facility.LevelCompleted += _ => UpdateShopStep();
             facility.Changed += CheckGoals;
             facility.SetEffects(Club.EffectsFor(facility.Members));
         }
@@ -359,6 +361,7 @@ namespace Trainoro.Simulation
 
         void RefreshEffectsNow()
         {
+            UpdateShopStep(); // SHOP-001
             foreach (var f in _facilities) Club.SyncMaintenance(f); // MAINT-007: market-hired maintenance staff
             float visitors = StageBonus(ClubStageBenefit.Visitors), joins = StageBonus(ClubStageBenefit.Joins); // ECO-006
             foreach (var f in _facilities)
@@ -766,6 +769,7 @@ namespace Trainoro.Simulation
                 stories = Stories.ToSaveData(),
                 seasonBook = SeasonBook.ToSaveData(),
                 youth = Youth.ToSaveData(),
+                shop = ShopToSaveData(),
                 finance = Ledger.Finance.ToSaveData(),
                 history = History.ToSaveData(),
             };
@@ -806,6 +810,7 @@ namespace Trainoro.Simulation
         {
             Day = Math.Max(1, data.day);
             Ledger.Restore(data.money);
+            RestoreShop(data.shop);
             Tutorial.Restore(data.tutorial, Day);
 
             GameOver = Bankrupt = _lowTold = false;
@@ -848,6 +853,7 @@ namespace Trainoro.Simulation
             Stories.Restore(data.stories);
             SeasonBook.Restore(data.seasonBook);
             Youth.Restore(data.youth);
+            ShopRestored(data.shop);
         }
 
         /// <summary>FIN-001: each hall's own money and trend days. Older saves only have the main hall's trends; the rest starts now.</summary>

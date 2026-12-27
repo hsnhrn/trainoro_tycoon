@@ -15,6 +15,10 @@ namespace Trainoro.Simulation
             "Six posters on the side walls", "Colourful flags across the hall", "New lamps: a bright, friendly hall", "Fans sit above the hall and cheer. Home matches: +1 skill",
         };
         static readonly int[] ExtraPrices = { 350, 300, 900, 1800 };
+        /// <summary>SHOP-001: the club's step that unlocks each extra, and the floor paint.</summary>
+        static readonly int[] ExtraSteps = { 1, 2, 4, 5 };
+        public const int PaintStep = 2;
+        public static int ExtraStep(HallExtra e) => ExtraSteps[(int)e];
         /// <summary>Points on the happiness targets of members and visitors.</summary>
         static readonly float[] ExtraPoints = { 1f, 1f, 2f, 1f };
         public const float GalleryHomeBonus = 1f;
@@ -47,7 +51,7 @@ namespace Trainoro.Simulation
 
         public bool TryBuyExtra(HallExtra e, Ledger ledger)
         {
-            if (Has(e) || ledger == null || !ledger.TrySpend(ExtraPrice(e), $"{ExtraNames[(int)e]} ({DisplayName})", FinanceCategory.Construction, Id)) return false;
+            if (Has(e) || !Unlocked(ExtraStep(e)) || ledger == null || !ledger.TrySpend(ExtraPrice(e), $"{ExtraNames[(int)e]} ({DisplayName})", FinanceCategory.Construction, Id)) return false;
             _extras |= 1 << (int)e;
             Changed?.Invoke();
             return true;
@@ -55,7 +59,7 @@ namespace Trainoro.Simulation
 
         public bool TryPaintFloor(int colour, Ledger ledger)
         {
-            if (colour < 0 || colour >= FloorColours.Length || colour == FloorColour || ledger == null) return false;
+            if (colour < 0 || colour >= FloorColours.Length || colour == FloorColour || !Unlocked(PaintStep) || ledger == null) return false;
             if (!ledger.TrySpend(PaintPrice, $"Floor colour ({DisplayName})", FinanceCategory.Construction, Id)) return false;
             FloorColour = colour;
             Changed?.Invoke();

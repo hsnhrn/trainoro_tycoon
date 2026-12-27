@@ -44,6 +44,16 @@ namespace Trainoro.Simulation
         public SeasonBookSaveData seasonBook = new SeasonBookSaveData();
         /// <summary>YOUTH-001 (no version bump): the youth group; not open in older saves.</summary>
         public YouthSaveData youth = new YouthSaveData();
+        /// <summary>SHOP-001 (no version bump): the shop's step; 0 in older saves (worked out from the halls).</summary>
+        public ShopSaveData shop = new ShopSaveData();
+    }
+
+    /// <summary>SHOP-001: the highest step reached, the step before the last rise, and what of it was already looked at.</summary>
+    [Serializable]
+    public class ShopSaveData
+    {
+        public int step, newAbove;
+        public List<string> seen = new List<string>();
     }
 
     [Serializable]

@@ -234,6 +234,7 @@ namespace Trainoro.Tests
                 {
                     var t = h.RoomRules.FindTemplate(_rooms.Peek());
                     if (t == null) _rooms.Dequeue();
+                    else if (!RoomTemplates.CanSell(h, t, out _)) _rooms.Enqueue(_rooms.Dequeue()); // SHOP-001: another one next time
                     else if (Can(RoomTemplates.ListPrice(t, h.RoomRules)))
                     {
                         var purse = new Ledger(100000000);
@@ -248,7 +249,7 @@ namespace Trainoro.Tests
                 if (h.Level >= 2 && _floor.Count > 0)
                 {
                     var d = Find(_floor.Peek());
-                    if (d != null && d.minHallLevel > h.Level) _floor.Enqueue(_floor.Dequeue());
+                    if (d != null && !h.Unlocked(d)) _floor.Enqueue(_floor.Dequeue());
                     else if (d == null) _floor.Dequeue();
                     else if (Can(d.price * 2))
                     {

@@ -781,7 +781,7 @@ namespace Trainoro.Simulation
 
 
         /// <summary>The biggest cause of lost member happiness and what to do (None when nothing stands out).</summary>
-        public HappinessProblem DiagnoseMembers() => Happiness.Diagnose(EvaluateHappiness(), MemberFee, Rules);
+        public HappinessProblem DiagnoseMembers() => ProblemOf(EvaluateHappiness());
 
         /// <summary>Members left yesterday, or happiness is low (&lt; 55) and still falling: worth an alert.</summary>
         public bool MembersAtRisk
@@ -921,8 +921,7 @@ namespace Trainoro.Simulation
         {
             if (def == null) { reason = "No item"; return false; }
             if (def.onWall) { reason = "Hangs on a wall: put it in a room"; return false; } // BUILD-010: everything else may stand here
-            if (def.crownOnly && !IsCrown) { reason = CrownOnly; return false; } // REGION-001
-            if (Level < def.minHallLevel) { reason = $"Requires hall level {def.minHallLevel}"; return false; }
+            if (!Sells(def.unlockStep, def.crownOnly, out reason)) return false; // SHOP-001, REGION-001
             int price = def.PriceFor(colorIndex);
             if (ledger == null || !ledger.CanAfford(price))
             {
@@ -940,8 +939,7 @@ namespace Trainoro.Simulation
         public bool CanBuyRoomItem(EquipmentDefinition def, Ledger ledger, out string reason)
         {
             if (def == null || def.IsAddon) { reason = "Not an item for a room"; return false; } // BUILD-010: any other item
-            if (def.crownOnly && !IsCrown) { reason = CrownOnly; return false; } // REGION-001
-            if (Level < def.minHallLevel) { reason = $"Requires hall level {def.minHallLevel}"; return false; }
+            if (!Sells(def.unlockStep, def.crownOnly, out reason)) return false; // SHOP-001, REGION-001
             if (ledger == null || !ledger.CanAfford(def.price)) { reason = $"Need ${def.price - (ledger?.Money ?? 0):N0} more"; return false; }
             reason = null;
             return true;
@@ -969,8 +967,7 @@ namespace Trainoro.Simulation
             bought = skipped = 0;
             reason = null;
             if (def == null || def.isTable) { reason = "Only separators and furniture can be placed in a line"; return false; }
-            if (def.crownOnly && !IsCrown) { reason = CrownOnly; return false; } // REGION-001
-            if (Level < def.minHallLevel) { reason = $"Requires hall level {def.minHallLevel}"; return false; }
+            if (!Sells(def.unlockStep, def.crownOnly, out reason)) return false; // SHOP-001, REGION-001
             foreach (var c in cells)
             {
                 if (!ledger.CanAfford(def.PriceFor(colorIndex))) { reason = "Not enough money for the whole line"; break; }
@@ -1019,8 +1016,7 @@ namespace Trainoro.Simulation
             if (item == null || !item.Definition.isTable) { reason = "Select a table"; return false; }
             if (addon == null || !addon.IsAddon) { reason = "No add-on"; return false; }
             if (item.AddonIn(addon.addonSlot) != null) { reason = $"This table already has a {item.AddonIn(addon.addonSlot).displayName.ToLowerInvariant()}"; return false; }
-            if (addon.crownOnly && !IsCrown) { reason = CrownOnly; return false; } // REGION-001
-            if (Level < addon.minHallLevel) { reason = $"Requires hall level {addon.minHallLevel}"; return false; }
+            if (!Sells(addon.unlockStep, addon.crownOnly, out reason)) return false; // SHOP-001, REGION-001
             if (ledger == null || !ledger.CanAfford(addon.price)) { reason = $"Need ${addon.price - (ledger?.Money ?? 0):N0} more"; return false; }
             reason = null;
             return true;
@@ -1030,8 +1026,7 @@ namespace Trainoro.Simulation
         public bool CanFitAddonSomewhere(EquipmentDefinition addon, Ledger ledger, out string reason)
         {
             if (addon == null || !addon.IsAddon) { reason = "No add-on"; return false; }
-            if (addon.crownOnly && !IsCrown) { reason = CrownOnly; return false; } // REGION-001
-            if (Level < addon.minHallLevel) { reason = $"Requires hall level {addon.minHallLevel}"; return false; }
+            if (!Sells(addon.unlockStep, addon.crownOnly, out reason)) return false; // SHOP-001, REGION-001
             if (ledger == null || !ledger.CanAfford(addon.price)) { reason = $"Need ${addon.price - (ledger?.Money ?? 0):N0} more"; return false; }
             bool anyTable = false;
             foreach (var item in TrainingTables()) // BUILD-010: tables in training rooms too
@@ -1918,8 +1913,7 @@ namespace Trainoro.Simulation
             var def = RoomRules.Find(purpose);
             if (def == null || (def.shell && purpose != RoomType.Room && purpose != RoomType.Corridor)) { reason = "Unknown purpose"; return false; }
             if (purpose == RoomType.Reception && LayoutOf(roomId).Plot.inHall) { reason = "The reception needs a street door: build it on the plot"; return false; }
-            if (def.crownOnly && !IsCrown) { reason = CrownOnly; return false; } // REGION-001
-            if (Level < def.minHallLevel) { reason = $"Requires hall level {def.minHallLevel}"; return false; }
+            if (!Sells(def.unlockStep, def.crownOnly, out reason)) return false; // SHOP-001, REGION-001
             if (def.maxCount > 0 && room.Purpose != purpose && RoomCount(purpose) >= def.maxCount)
             { reason = def.maxCount == 1 ? $"The club has a {def.displayName.ToLowerInvariant()} already" : $"At most {def.maxCount} of these"; return false; }
             if (!string.IsNullOrWhiteSpace(name) && ClubNames.Clean(name) == null) { reason = $"Names need {ClubNames.MinLength}–{ClubNames.MaxLength} characters"; return false; }
@@ -1945,7 +1939,7 @@ namespace Trainoro.Simulation
             floor = Math.Max(0, Math.Min(floor, floors - 1));
             wall = Math.Max(0, Math.Min(wall, Math.Max(1, RoomRules.wallColours) - 1));
             int price = FloorPrice(room, floor);
-            if (floor != room.Floor && RoomRules.Floor(floor).crownOnly && !IsCrown) { reason = CrownOnly; return false; } // REGION-001
+            if (floor != room.Floor && !Sells(RoomRules.Floor(floor).unlockStep, RoomRules.Floor(floor).crownOnly, out reason)) return false; // SHOP-001, REGION-001
             if (price > 0 && (ledger == null || !ledger.CanAfford(price))) { reason = $"Need ${price - (ledger?.Money ?? 0):N0} more"; return false; }
             if (price > 0) ledger.TrySpend(price, $"New floor: {RoomRules.Floor(floor).name.ToLowerInvariant()} ({DisplayName})", FinanceCategory.Construction, Id);
             LayoutOf(roomId).SetFinish(room, floor, wall);
@@ -1959,8 +1953,7 @@ namespace Trainoro.Simulation
             var room = FindRoom(roomId);
             if (room == null) { reason = "No such room"; return false; }
             if (def == null || def.IsAddon) { reason = "Not an item for a room"; return false; } // BUILD-010: any other item
-            if (def.crownOnly && !IsCrown) { reason = CrownOnly; return false; } // REGION-001
-            if (Level < def.minHallLevel) { reason = $"Requires hall level {def.minHallLevel}"; return false; }
+            if (!Sells(def.unlockStep, def.crownOnly, out reason)) return false; // SHOP-001, REGION-001
             reason = LayoutOf(roomId).WhyNot(room, def, x, y, rotation); // KI-087: names what is in the way
             if (reason != null) return false;
             int price = def.PriceFor(colour);

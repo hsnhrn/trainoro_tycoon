@@ -1,0 +1,75 @@
+using System;
+
+namespace Trainoro.Simulation
+{
+    /// <summary>SHOP-001 (DR-110): what the shop may sell to this hall. The club's step is shared by all its halls.</summary>
+    public sealed partial class FacilityState
+    {
+        /// <summary>The club's step, passed on by the simulation (1 for a hall without a club: its own level counts).</summary>
+        internal int ClubStep { get; set; } = 1;
+        /// <summary>Furnishing a computer club or drawing shop pictures: nothing is locked.</summary>
+        public bool IgnoreShopLock { get; set; }
+
+        public int ShopStep => Math.Max(ClubStep, ShopSteps.Of(this));
+        public bool Unlocked(int step) => IgnoreShopLock || ShopStep >= step;
+        public bool Unlocked(EquipmentDefinition def) => def != null && Unlocked(def.unlockStep);
+        /// <summary>By id; an item this game's catalogue does not have counts as locked.</summary>
+        public bool Unlocked(string itemId) => Unlocked(RoomRules.FindItem(itemId));
+        public bool Unlocked(RoomType purpose) { var d = RoomRules.Find(purpose); return d != null && Unlocked(d.unlockStep); }
+
+        /// <summary>The one check behind every way to buy: the club's step, and Crown Bay's own things only there.</summary>
+        internal bool Sells(int step, bool crownOnly, out string reason)
+        {
+            reason = crownOnly && !IsCrown ? CrownOnly : Unlocked(step) ? null : ShopSteps.Need(step);
+            return reason == null;
+        }
+
+        /// <summary>A rating hint that never sends the player to something locked.</summary>
+        string HintText(RatingPart p)
+        {
+            switch (p)
+            {
+                case RatingPart.Comfort: return Locked("bench", "benches") ?? (Locked("ball_basket", null) != null ? "Add benches (SHOP)" : null);
+                case RatingPart.Lounge: return Locked("room.sofa", "the sofa and water cooler");
+                case RatingPart.Showers: return Locked("room.shower", "showers");
+                case RatingPart.Cafe:
+                    var cafe = RoomRules.Find(RoomType.Cafe);
+                    return cafe != null && !Unlocked(cafe.unlockStep) ? UnlockHint(cafe.unlockStep, "the café") : null;
+                default: return null;
+            }
+        }
+
+        string Locked(string itemId, string what)
+        {
+            var d = RoomRules.FindItem(itemId);
+            return d == null || Unlocked(d.unlockStep) ? null : UnlockHint(d.unlockStep, what);
+        }
+
+        static string UnlockHint(int step, string what) => $"Upgrade the hall to level {step} to unlock {what}";
+
+        System.Collections.Generic.List<RatingHint> HintsFor(in HappinessBreakdown b)
+        {
+            var list = ClubRating.Hints(RatingInputsFor(b), RatingRules);
+            for (int i = 0; i < list.Count; i++)
+            {
+                string text = HintText(list[i].part);
+                if (text == null) continue;
+                var h = list[i]; h.text = text; list[i] = h;
+            }
+            return list;
+        }
+
+        HappinessProblem ProblemOf(in HappinessBreakdown b)
+        {
+            var p = Happiness.Diagnose(b, MemberFee, Rules);
+            if (p.cause == HappinessCause.Comfort)
+                p.advice = Locked("bench", "benches") ?? (Locked("ball_basket", null) != null ? "Too few benches for the tables (SHOP)" : p.advice);
+            else if (p.cause == HappinessCause.CourtTime && b.overflow > b.waitingPlaces && Locked("bench", null) != null)
+            {
+                int n = b.overflow - b.waitingPlaces;
+                p.advice = $"{n} waiting member{(n == 1 ? " has" : "s have")} nowhere to wait: add waiting chairs, or lower the admission limit";
+            }
+            return p;
+        }
+    }
+}

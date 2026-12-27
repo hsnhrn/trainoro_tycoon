@@ -197,7 +197,7 @@ MonoBehaviour:
       minSide: 2
       minArea: 4
       maxCount: 0
-      minHallLevel: 1
+      unlockStep: 1
       basePrice: 0
       pricePerM2: 20
       upkeepPerM2: 0.05
@@ -216,7 +216,7 @@ MonoBehaviour:
       minSide: 3
       minArea: 9
       maxCount: 0
-      minHallLevel: 1
+      unlockStep: 1
       basePrice: 600
       pricePerM2: 45
       upkeepPerM2: 0.2
@@ -236,7 +236,7 @@ MonoBehaviour:
       minSide: 3
       minArea: 9
       maxCount: 1
-      minHallLevel: 1
+      unlockStep: 1
       basePrice: 500
       pricePerM2: 40
       upkeepPerM2: 0.2
@@ -255,7 +255,7 @@ MonoBehaviour:
       minSide: 3
       minArea: 9
       maxCount: 0
-      minHallLevel: 1
+      unlockStep: 1
       basePrice: 500
       pricePerM2: 40
       upkeepPerM2: 0.2
@@ -275,7 +275,7 @@ MonoBehaviour:
       minSide: 3
       minArea: 9
       maxCount: 0
-      minHallLevel: 1
+      unlockStep: 2
       basePrice: 500
       pricePerM2: 40
       upkeepPerM2: 0.2
@@ -295,7 +295,7 @@ MonoBehaviour:
       minSide: 3
       minArea: 9
       maxCount: 0
-      minHallLevel: 1
+      unlockStep: 3
       basePrice: 500
       pricePerM2: 40
       upkeepPerM2: 0.2
@@ -314,7 +314,7 @@ MonoBehaviour:
       minSide: 3
       minArea: 9
       maxCount: 0
-      minHallLevel: 1
+      unlockStep: 4
       basePrice: 500
       pricePerM2: 40
       upkeepPerM2: 0.2
@@ -328,12 +328,12 @@ MonoBehaviour:
       crownOnly: 0
     - type: 6
       displayName: Office
-      description: Needs an office desk. The coaches of this club plan their
-        sessions here and do more.
+      description: Needs an office desk. The coaches of this club plan their sessions
+        here and do more.
       minSide: 3
       minArea: 9
       maxCount: 0
-      minHallLevel: 1
+      unlockStep: 4
       basePrice: 500
       pricePerM2: 40
       upkeepPerM2: 0.2
@@ -352,7 +352,7 @@ MonoBehaviour:
       minSide: 3
       minArea: 9
       maxCount: 0
-      minHallLevel: 1
+      unlockStep: 2
       basePrice: 500
       pricePerM2: 40
       upkeepPerM2: 0.2
@@ -372,7 +372,7 @@ MonoBehaviour:
       minSide: 8
       minArea: 96
       maxCount: 1
-      minHallLevel: 1
+      unlockStep: 5
       basePrice: 4000
       pricePerM2: 60
       upkeepPerM2: 0.3
@@ -391,7 +391,7 @@ MonoBehaviour:
       minSide: 3
       minArea: 9
       maxCount: 0
-      minHallLevel: 1
+      unlockStep: 2
       basePrice: 500
       pricePerM2: 40
       upkeepPerM2: 0.2
@@ -411,7 +411,7 @@ MonoBehaviour:
       minSide: 3
       minArea: 9
       maxCount: 1
-      minHallLevel: 1
+      unlockStep: 4
       basePrice: 500
       pricePerM2: 40
       upkeepPerM2: 0.2
@@ -468,6 +468,15 @@ MonoBehaviour:
     venueOfficialsBonus: 1
     trophyHappiness: 1
     ledWallVisitorBoost: 0.05
+    vipPerPlace: 4
+    vipFeeFactor: 3
+    vipJoinRate: 0.06
+    vipHappiness: 75
+    tvPayByDivision: f4010000dc050000a00f000010270000
+    tvSponsorBonus: 0.25
+    academyTalents: 2
+    academyPotential: {x: 85, y: 98}
+    academyTrainingBonus: 0.25
     furniture:
     - {fileID: 11400000, guid: 93be01d7d13e99b51abc8a10656e72aa, type: 2}
     - {fileID: 11400000, guid: 52bcbd050c00c953785fe1a9e118d327, type: 2}
@@ -527,27 +536,35 @@ MonoBehaviour:
     - name: Concrete
       pricePerM2: 0
       crownOnly: 0
+      unlockStep: 1
     - name: Tiles
       pricePerM2: 25
       crownOnly: 0
+      unlockStep: 1
     - name: Sports vinyl
       pricePerM2: 30
       crownOnly: 0
+      unlockStep: 3
     - name: Wood
       pricePerM2: 40
       crownOnly: 0
+      unlockStep: 2
     - name: Carpet
       pricePerM2: 20
       crownOnly: 0
+      unlockStep: 4
     - name: Marble
       pricePerM2: 150
       crownOnly: 1
+      unlockStep: 9
     - name: Black and gold
       pricePerM2: 260
       crownOnly: 1
+      unlockStep: 9
     - name: LED court
       pricePerM2: 450
       crownOnly: 1
+      unlockStep: 9
     wallColours: 8
     doorPrice: 300
     streetDoorPrice: 900

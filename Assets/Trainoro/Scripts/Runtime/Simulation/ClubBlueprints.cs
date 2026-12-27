@@ -103,6 +103,7 @@ namespace Trainoro.Simulation
             var purse = new Ledger(1000000000);
             EquipmentDefinition Item(string id) => lookup?.Invoke(id) ?? f.RoomRules.FindItem(id);
             f.SetClubLevel(b.Level);
+            f.IgnoreShopLock = true; // SHOP-001: the computer's clubs are not bound to the player's shop
             foreach (var id in b.Rooms) BuildRoom(f, f.RoomRules.FindTemplate(id), purse, lookup);
             foreach (var lay in f.RoomLayouts)
                 foreach (var r in lay.Rooms)
@@ -112,6 +113,7 @@ namespace Trainoro.Simulation
             Addons(f, Item("ball_robot"), b.Robots);
             Addons(f, Item("court_basket"), b.Baskets);
             foreach (var id in b.Floor) { var d = Item(id); if (d != null && !d.onWall) AgainstWall(f, d); }
+            f.IgnoreShopLock = false;
             f.OpenAsClub(b.Full, b.Competitive, b.Happiness);
         }
 

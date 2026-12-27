@@ -51,7 +51,7 @@ namespace Trainoro.Simulation
         public int RatedMemberLimit => ClubRating.MemberLimit(AdmissionLimit, Rating, RatingRules);
 
         /// <summary>What to add for a higher rating, most points first.</summary>
-        public List<RatingHint> RatingHints() => ClubRating.Hints(RatingInputsFor(EvaluateHappiness()), RatingRules);
+        public List<RatingHint> RatingHints() => HintsFor(EvaluateHappiness());
 
         /// <summary>
         /// Why members aren't coming (null when the hall is full or still filling): the rating cap, a full locality,
@@ -66,14 +66,14 @@ namespace Trainoro.Simulation
                 return "The area is full: everyone interested has joined. Open a hall elsewhere (REGION).";
             if (Members >= rated)
             {
-                var hints = ClubRating.Hints(RatingInputsFor(b), RatingRules);
+                var hints = HintsFor(b);
                 return hints.Count > 0
                     ? $"Rating limits members to {rated}. Next: {hints[0].text} (+{hints[0].points:0}%)"
                     : $"Rating limits members to {rated}.";
             }
             if (MemberHappiness < Rules.joinThreshold)
             {
-                var p = Happiness.Diagnose(b, MemberFee, Rules);
+                var p = ProblemOf(b);
                 return p.cause != HappinessCause.None && !string.IsNullOrEmpty(p.advice)
                     ? $"Nobody joins an unhappy club: {p.advice}"
                     : "Nobody joins an unhappy club: raise member happiness above 50.";
@@ -91,7 +91,7 @@ namespace Trainoro.Simulation
         {
             var b = EvaluateHappiness();
             int rated = ClubRating.MemberLimit(AdmissionLimit, RatingFrom(b), RatingRules);
-            var hints = ClubRating.Hints(RatingInputsFor(b), RatingRules);
+            var hints = HintsFor(b);
             return hints.Count > 0 ? $"The club only draws {rated}. Next: {hints[0].text} (+{hints[0].points:0}%)" : $"The club only draws {rated}.";
         }
 

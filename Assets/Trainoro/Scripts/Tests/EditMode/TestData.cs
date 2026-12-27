@@ -159,7 +159,7 @@ namespace Trainoro.Tests
             d.displayName = id;
             d.price = price;
             d.footprint = footprint;
-            d.minHallLevel = minLevel;
+            d.unlockStep = minLevel;
             d.category = category;
             d.sellRefund = 0.5f;
             return d;

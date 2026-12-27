@@ -2406,7 +2406,7 @@ You have the money for a better hall. It allows better tables and higher prices.
 A sponsor is interested	Ein Sponsor hat Interesse
 Sponsors pay you every day. Compare the offers in CLUB, Sponsors. An offer goes away after some days.	Sponsoren zahlen dir jeden Tag. Vergleiche die Angebote unter VEREIN, Sponsoren. Ein Angebot verschwindet nach einigen Tagen.
 Build rooms	Baue Räume
-A café, a gym or showers bring more members. Press EDIT HALL, then ROOMS, and pick a ready-made room.	Ein Café, ein Fitnessraum oder Duschen bringen mehr Mitglieder. Drücke EINRICHTEN, dann RÄUME, und wähle einen fertigen Raum.
+A café or showers bring more members. Press EDIT HALL, then ROOMS, and pick a ready-made room.	Ein Café oder Duschen bringen mehr Mitglieder. Drücke EINRICHTEN, dann RÄUME, und wähle einen fertigen Raum.
 Buy another club	Kaufe noch einen Verein
 You can buy a second club. Open REGION: the map shows every club, its price and what it earns. Keep some money for wages.	Du kannst einen zweiten Verein kaufen. Öffne REGION: die Karte zeigt jeden Verein, seinen Preis und Verdienst. Behalte etwas Geld für Gehälter.
 Crown Bay is waiting	Crown Bay wartet
@@ -2835,3 +2835,20 @@ Meet the ball in front!	Triff den Ball vor dem Körper!
 Back to the middle!	Zurück zur Mitte!
 Loose wrist!	Lockeres Handgelenk!
 Once more, same ball!	Noch mal, gleicher Ball!
+Own a second club	Besitze einen zweiten Verein
+Own a National club	Besitze einen nationalen Verein
+Own an International club	Besitze einen internationalen Verein
+Upgrade the hall to level {0} to unlock benches	Baue die Halle auf Stufe {0} aus: dann gibt es Bänke
+Upgrade the hall to level {0} to unlock the sofa and water cooler	Baue die Halle auf Stufe {0} aus: dann gibt es Sofa und Wasserspender
+Upgrade the hall to level {0} to unlock showers	Baue die Halle auf Stufe {0} aus: dann gibt es Duschen
+Upgrade the hall to level {0} to unlock the café	Baue die Halle auf Stufe {0} aus: dann gibt es das Café
+Add benches (SHOP)	Stelle Bänke auf (SHOP)
+Too few benches for the tables (SHOP)	Zu wenige Bänke für die Tische (SHOP)
+{0} waiting member{1} nowhere to wait: add waiting chairs, or lower the admission limit	{0} wartende Mitglieder ohne Warteplatz{1?:}: stelle Wartestühle auf oder senke die Aufnahmegrenze
+benches: hall level 2	Bänke: ab Hallenstufe 2
+add benches	Bänke aufstellen
+from hall level 2	ab Hallenstufe 2
+I've nowhere to work. This hall needs level {0} for a {1}.	Ich habe keinen Arbeitsplatz. Dafür braucht die Halle Stufe {0}: {1}.
+Second club	Zweiter Verein
+National club	Nationaler Verein
+International club	Internationaler Verein
