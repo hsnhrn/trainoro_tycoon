@@ -935,6 +935,15 @@ Violet	Violett
 Sand	Sand
 Floor colour ({0})	Bodenfarbe ({0})
 The area is full: everyone interested has joined. Open a hall elsewhere (REGION).	Die Gegend ist ausgeschöpft: alle Interessierten sind dabei. Eröffne anderswo eine Halle (REGION).
+No table can be played on.	Kein Tisch ist bespielbar.
+1 table is out of use.	1 Tisch ist außer Betrieb.
+{0} tables are out of use.	{0} Tische sind außer Betrieb.
+A table is worn down to {0}%.	Ein Tisch ist auf {0} % abgenutzt.
+The net is worn through: buy a new one in the hall panel.	Das Netz ist durchgescheuert: Kaufe ein neues im Hallenfenster.
+It is old and repairs no longer last: replace it in walk mode.	Er ist alt und Reparaturen halten nicht mehr: Ersetze ihn beim Herumlaufen.
+Your maintenance staff are on it. You can help in walk mode: FIX is free.	Dein Wartungspersonal kümmert sich darum. Du kannst beim Herumlaufen helfen: REPARIEREN ist gratis.
+Below 50% a table is out of use. Press FIX in walk mode (free) or hire maintenance staff.	Unter 50 % ist ein Tisch außer Betrieb. Drücke beim Herumlaufen REPARIEREN (gratis) oder stelle Wartungspersonal ein.
+Below 50% a table is out of use. Press FIX in walk mode (free) or hire more maintenance staff.	Unter 50 % ist ein Tisch außer Betrieb. Drücke beim Herumlaufen REPARIEREN (gratis) oder stelle mehr Wartungspersonal ein.
 Room for {0}, but the club rating only draws {1}. Next: {2} (+{3}%)	Platz für {0}, aber die Vereinsbewertung zieht nur {1} an. Als Nächstes: {2} (+{3} %)
 Room for {0}, but the club rating only draws {1}.	Platz für {0}, aber die Vereinsbewertung zieht nur {1} an.
 Your club coaches look after {0} of {1} members: hire one more (CLUB → Staff)	Deine Vereinstrainer betreuen {0} von {1} Mitgliedern: Stelle noch einen ein (VEREIN → Personal)

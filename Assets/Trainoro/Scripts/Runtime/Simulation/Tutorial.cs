@@ -218,7 +218,9 @@ namespace Trainoro.Simulation
         public TutorialStep DueHint(ClubSimulation sim)
         {
             if (TipsOff || !Finished || sim == null || sim.GameOver) return null;
-            foreach (var h in Hints) if (!_seen.Contains(h.Id) && h.When(sim)) return h;
+            // MAINT-010: worn or broken tables come first; no tip may cover that alert (or say "upgrade the hall" instead).
+            bool tables = sim.MainFacility != null && sim.MainFacility.TableTrouble.level != TableLevel.Fine;
+            foreach (var h in Hints) if (!_seen.Contains(h.Id) && (!tables || h.Id == "worn") && h.When(sim)) return h;
             return null;
         }
 

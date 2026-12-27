@@ -59,6 +59,8 @@ namespace Trainoro.Simulation
         /// </summary>
         public string JoinHint()
         {
+            var tables = TableTrouble; // MAINT-010: before any other advice
+            if (tables.Urgent) return $"{tables.title} {tables.advice}";
             var b = EvaluateHappiness();
             int rated = ClubRating.MemberLimit(AdmissionLimit, RatingFrom(b), RatingRules);
             if (Members >= AdmissionLimit) return null;

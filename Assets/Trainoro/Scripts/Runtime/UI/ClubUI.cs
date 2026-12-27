@@ -698,6 +698,34 @@ namespace Trainoro
             _alertShown = false;
         }
 
+        /// <summary>MAINT-010: worn (orange) or broken (red) tables; a tap shows the table.</summary>
+        void TableAlert(TableTrouble t, FacilityState hall)
+        {
+            _alertWanted = true;
+            _alertBg.color = t.Urgent ? AlertRed : AlertMatch;
+            string where = _sim.Facilities.Count > 1 ? $"{hall.DisplayName}: " : "";
+            _alertText.text = $"<b>{where}{t.title}</b> {t.advice}";
+            _alertAction = () => { Close(); StartCoroutine(ShowTable(hall, t.table)); };
+        }
+
+        /// <summary>Goes to the table's hall if needed and glides the camera to it.</summary>
+        System.Collections.IEnumerator ShowTable(FacilityState hall, PlacedItem table)
+        {
+            var stage = FindAnyObjectByType<HallStage>();
+            if (stage != null && stage.Hall != hall)
+            {
+                if (_hud != null) _hud.ShowHall(hall);
+                float until = Time.unscaledTime + 20f;
+                yield return null;
+                while ((stage.Busy || stage.Hall != hall) && Time.unscaledTime < until) yield return null;
+                yield return null;
+            }
+            var walk = WalkModeController.Instance;
+            var cam = FindAnyObjectByType<OrbitCameraController>();
+            if ((walk != null && walk.Active) || cam == null || life == null || !life.ItemCentre(table, out var at)) yield break;
+            cam.GlideTo(at + Vector3.up * 0.8f, 8f);
+        }
+
         /// <summary>
         /// Alert bar: "members are leaving" with the main cause and fix, tap opens the hall panel (HAP-003); otherwise a
         /// sponsor about to leave, tap opens the Sponsors tab (SPON-001).
@@ -705,6 +733,8 @@ namespace Trainoro
         void RefreshAlert()
         {
             _alertBg.color = AlertRed;
+            var tables = TableTrouble.Worst(_sim.Facilities, out var tableHall); // MAINT-010
+            if (tables.level == TableLevel.NoneLeft && tableHall == _sim.MainFacility) { TableAlert(tables, tableHall); return; }
             if (_sim.LeagueEnabled && _sim.League.CanPlayLive(_sim.Day, C)) // MATCH-005: only on the last days before a match
             {
                 var next = _sim.League.NextOpponentPairing().Value;
@@ -734,6 +764,7 @@ namespace Trainoro
                 _alertAction = () => { Close(); StoryUI.Show(FindAnyObjectByType<GameBootstrap>()); };
                 return;
             }
+            if (tables.level != TableLevel.Fine) { TableAlert(tables, tableHall); return; }
             var hall = _sim.MainFacility;
             if (hall != null && hall.LastDayRatingLeft > 0 && hall.LastDayRatingLeft >= hall.LastDayLeft - hall.LastDayRatingLeft)
             {
