@@ -2285,6 +2285,49 @@ namespace Trainoro.Tests
             Assert.AreEqual(0f, items.Find(old.Id).Age);
         }
 
+        // ---------------------------------------------------------------- KI-168: undo keeps the building progress
+
+        [Test]
+        public void Ki168_UndoAndRedo_KeepTheBuildingDaysThatPassed()
+        {
+            var f = Hall();
+            var sim = Sim(f);
+            var h = new EditHistory();
+            h.Begin(f, sim.Ledger, _data.Find);
+            int id = Box(f, sim.Ledger, 4, 14, 4, 4).Id; h.Flush();   // built while editing
+            Assert.IsFalse(f.FindRoom(id).IsBuilt);
+            Box(f, sim.Ledger, 10, 14, 4, 4); h.Flush();              // a second room, undone later
+            int steps = h.UndoCount;
+            for (int i = 0; i < 60 && !f.FindRoom(id).IsBuilt; i++) { sim.AdvanceDay(); h.Flush(); }
+            Assert.AreEqual(steps, h.UndoCount, "days are not steps");
+            Assert.IsTrue(f.FindRoom(id).IsBuilt);
+
+            Assert.IsTrue(h.Undo(out _, out string why), why);
+            Assert.AreNotEqual(new GridRect(10, 14, 4, 4), f.Rooms.RoomAt(10, 14)?.Rect, "the second room is gone");
+            Assert.IsTrue(f.FindRoom(id).IsBuilt, "the first room stays finished");
+            Assert.IsTrue(h.Redo(out _, out why), why);
+            Assert.IsTrue(f.FindRoom(id).IsBuilt, "and after redo");
+            Assert.AreEqual(new GridRect(10, 14, 4, 4), f.Rooms.RoomAt(10, 14).Rect);
+            Assert.IsTrue(f.Rooms.RoomAt(10, 14).IsBuilt, "the second one was finished too");
+            h.End();
+        }
+
+        [Test]
+        public void Ki168_ARoomThatIsUndone_IsNotBuiltWhileItIsGone()
+        {
+            var f = Hall();
+            var sim = Sim(f);
+            var h = new EditHistory();
+            h.Begin(f, sim.Ledger, _data.Find);
+            int days = Box(f, sim.Ledger, 4, 14, 4, 4).DaysLeft; h.Flush();
+            Assert.Greater(days, 0);
+            Assert.IsTrue(h.Undo(out _, out string why), why);
+            for (int i = 0; i < days + 1; i++) { sim.AdvanceDay(); h.Flush(); }
+            Assert.IsTrue(h.Redo(out _, out why), why);
+            Assert.AreEqual(days, f.Rooms.RoomAt(4, 14).DaysLeft);
+            h.End();
+        }
+
         // ---------------------------------------------------------------- KI-065: hall equipment opens / closes a room
 
         [Test]

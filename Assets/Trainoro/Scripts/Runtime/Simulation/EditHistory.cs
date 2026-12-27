@@ -161,6 +161,7 @@ namespace Trainoro.Simulation
             int net = -step.Net;
             if (net < 0 && !_ledger.CanAfford(-net)) { reason = $"Not enough money to undo (needs ${-net:N0})"; return false; }
             _undo.RemoveAt(_undo.Count - 1);
+            step.after = _facility.CaptureLayout(); // KI-168: the same layout, with the building days and wear of today
             Apply(step.before, step, -1, "Undo");
             _redo.Add(step);
             money = net;
@@ -178,6 +179,7 @@ namespace Trainoro.Simulation
             int net = step.Net;
             if (net < 0 && !_ledger.CanAfford(-net)) { reason = $"Not enough money (needs ${-net:N0})"; return false; }
             _redo.RemoveAt(_redo.Count - 1);
+            step.before = _facility.CaptureLayout(); // KI-168
             Apply(step.after, step, 1, "Redo");
             _undo.Add(step);
             money = -net;

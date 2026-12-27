@@ -9,6 +9,7 @@ _Last updated: 2026-12-26 (CAM-005 the manager walks freely round the tables; MA
 - **By hand on the phone** (user side): pinch zoom with two fingers on the map (Android does not let it be simulated); say if any text is still too small.
 
 ## Done
+- 2026-12-27 **KI-168 loading and undo keep what was started** (user): a save now holds the started part of a member who joins, leaves or moves up; undo and redo keep the building days of rooms. EditMode 751 (741 passed, 10 long reports skipped); the new tests fail without the fix. Also checked on the PC: 354 furniture moves while people walk, in three halls: no errors, nobody stuck (KI-031). **Open:** not in the build on the phone yet.
 - 2026-12-26 **STAFF-007 nobody just stands about** (user, DR-105): coaches point, show and call out, a second coach joins a game, idle staff pick up stray balls and talk to players. EditMode 745 (735 passed, 10 long reports skipped). *Measured* on the PC over 60 s: both coaches of the user's new club stood still 1 % of the time; in Crown Bay all staff 0 to 18 %, never longer than 4.3 s. Seen on the phone (2026-12-27, release build, copy of the user's club): both coaches at a table, calling out, joining a second game, picking up balls; *measured* 59.9 fps (p99 25 ms). Crown Bay with its large staff: *measured* 59.9 fps (p99 17 ms, worst 25).
 - 2026-12-27 **KI-178 long movement check in all halls** (user): the halls with people in all 12 buildings, 5 to 10 minutes of play each, on the PC. Sliding, going back and forth in gaps, turning on the spot, jumps to seats and one physio crossing the hall in a jump fixed. *Measured* last run, 10 min each in the two busiest halls: nobody stuck, sliding or going back and forth; 28 small jumps (0.3 to 0.7 m) left. EditMode 747 (737 passed, 10 long reports skipped). The release build is installed on the phone with the user's own saves (checksums equal). **Open:** not yet seen on the phone, frame rate with it not measured.
 - 2026-12-27 **KI-177 stuck on the road after switching halls** (user): every hall change now ends walk mode. Repeated on the PC with a copy of the user's save, stuck before and free after; EditMode 746 (736 passed, 10 long reports skipped). The release build with it is installed on the phone with the user's own saves (checksums equal). **Open:** the user walks the same way once on the phone.
@@ -1047,7 +1048,6 @@ _Cleaned up 2026-12-26. Release work and its blockers are in `ReleaseChecklist.m
 
 **Open for the developer**
 - **Release:** app icon, store pictures, privacy text in the game, the INTERNET permission, a test of the release build on the phone (`ReleaseChecklist.md`).
-- **Small bugs:** KI-168.
 - **Not yet tested in play:** KI-155 (hall sold while it loads), KI-065 (moving a bench away from a blocked door), KI-064 (editor only).
 - **Look at on the phone:** the green floor plate in EDIT HALL (KI-024), construction sites and the badminton wing (CON-001, SITE-001), draw calls at the other sites (LOC-001).
 - **Watch:** memory, about 420 MB in Unity (KI-127); people getting stuck in long sessions (KI-031).

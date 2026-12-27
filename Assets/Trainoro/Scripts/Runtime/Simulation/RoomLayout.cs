@@ -2166,6 +2166,14 @@ namespace Trainoro.Simulation
             bool any = false;
             foreach (var w in _walls.Values) if (w.DaysLeft > 0) { w.DaysLeft--; any = true; }
             if (!any) return null;
+            var done = RoomDaysFromWalls();
+            Bump();
+            return done;
+        }
+
+        /// <summary>Rooms under construction take as long as their slowest wall; returns those that are finished now.</summary>
+        List<Room> RoomDaysFromWalls()
+        {
             List<Room> done = null;
             foreach (var r in _rooms)
             {
@@ -2175,8 +2183,26 @@ namespace Trainoro.Simulation
                 r.DaysLeft = days;
                 if (days <= 0) (done ?? (done = new List<Room>())).Add(r);
             }
-            Bump();
             return done;
+        }
+
+        /// <summary>KI-168: the building days left of every wall, for <see cref="KeepWallDays"/>.</summary>
+        internal Dictionary<int, int> WallDays()
+        {
+            var days = new Dictionary<int, int>();
+            foreach (var kv in _walls) days[kv.Key] = kv.Value.DaysLeft;
+            return days;
+        }
+
+        /// <summary>KI-168: after an undo: walls that stood before it too are never less finished than they were.</summary>
+        internal void KeepWallDays(Dictionary<int, int> before)
+        {
+            bool any = false;
+            foreach (var kv in _walls)
+                if (before.TryGetValue(kv.Key, out int days) && days < kv.Value.DaysLeft) { kv.Value.DaysLeft = days; any = true; }
+            if (!any) return;
+            RoomDaysFromWalls();
+            Bump();
         }
 
         // ---------------------------------------------------------------- Save

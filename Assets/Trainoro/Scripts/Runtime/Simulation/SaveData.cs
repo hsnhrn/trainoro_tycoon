@@ -342,6 +342,8 @@ namespace Trainoro.Simulation
         public List<SidePlotSaveData> sidePlots = new List<SidePlotSaveData>();
         /// <summary>DECOR-001: floor colour and extras (bits of HallExtra); 0 in older saves: as built.</summary>
         public int floorColour, extras;
+        /// <summary>KI-168: the started part of the next member (or ball) that leaves, joins, moves up or is used; 0 in older saves.</summary>
+        public float priceChurnCarry, priceJoinCarry, casualUpCarry, regularUpCarry, vipCarry, ballCarry;
     }
 
     [Serializable]

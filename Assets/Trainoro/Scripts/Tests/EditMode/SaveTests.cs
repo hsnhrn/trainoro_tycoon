@@ -155,6 +155,51 @@ namespace Trainoro.Tests
             Assert.IsFalse(SaveService.TryFromJson("", out _, out _));
         }
 
+        /// <summary>KI-168: a club loaded again every morning goes the same way as one that is never loaded.</summary>
+        [Test]
+        public void Ki168_LoadingEveryDay_ChangesNoMembersOrBalls()
+        {
+            ClubSimulation Club(out FacilityState h)
+            {
+                var s = new ClubSimulation(100000, _data.Find, new ClubSettings(), 5u);
+                h = _data.Facility(3, 20, 3);
+                s.AddFacility(h);
+                return s;
+            }
+            var sim = Club(out var hall);
+            hall.SetMemberFee(hall.FairMemberFee * 3 / 2); // too dear: people leave and join in parts of a member
+            var loaded = Club(out var loadedHall);
+            loaded.Restore(sim.CreateSaveData());
+            bool parts = false;
+            for (int day = 0; day < 40; day++)
+            {
+                Assert.IsTrue(SaveService.TryFromJson(SaveService.ToJson(loaded.CreateSaveData()), out var data, out string error), error);
+                parts |= data.facilities[0].priceChurnCarry > 0f && data.facilities[0].ballCarry > 0f;
+                loaded = Club(out loadedHall);
+                loaded.Restore(data);
+                sim.AdvanceDay();
+                loaded.AdvanceDay();
+                FacilitySaveData a = hall.ToSaveData(), b = loadedHall.ToSaveData();
+                Assert.AreEqual((a.members, a.casualMembers, a.competitiveMembers, a.balls), (b.members, b.casualMembers, b.competitiveMembers, b.balls), $"day {day}");
+            }
+            Assert.IsTrue(parts, "the test had parts of members and balls to lose");
+        }
+
+        [Test]
+        public void Ki168_DamagedRunningTotals_AreCut()
+        {
+            var sim = NewClub(out var hall);
+            var data = sim.CreateSaveData();
+            data.facilities[0].priceChurnCarry = 1e9f;
+            data.facilities[0].ballCarry = float.NaN;
+            data.facilities[0].vipCarry = -0.5f;
+            sim.Restore(data);
+            var again = hall.ToSaveData();
+            Assert.AreEqual(1f, again.priceChurnCarry);
+            Assert.AreEqual(0f, again.ballCarry);
+            Assert.AreEqual(-0.5f, again.vipCarry);
+        }
+
         [Test]
         public void Restore_UnknownFacility_IsSkipped_AndValuesAreClamped()
         {

@@ -2148,6 +2148,9 @@ namespace Trainoro.Simulation
                 value = Value,
                 boughtLevel = BoughtLevel,
                 noticeEndDay = NoticeEndDay,
+                priceChurnCarry = _priceChurnCarry, priceJoinCarry = _priceJoinCarry, // KI-168
+                casualUpCarry = _casualUpCarry, regularUpCarry = _regularUpCarry,
+                vipCarry = _vipCarry, ballCarry = _ballCarry,
             };
             data.floorColour = FloorColour; data.extras = _extras; // DECOR-001
             if (Rooms != null) { data.hasRooms = true; data.rooms = Rooms.ToSaveData(); }
@@ -2211,7 +2214,10 @@ namespace Trainoro.Simulation
                     if (p != null && p != Rooms && s.rooms != null) p.Restore(s.rooms, warnings, Id);
                 }
 
-            VipMembers = Math.Max(0, data.vipMembers); _vipCarry = 0f; // REGION-001; the next day trims it to the places
+            VipMembers = Math.Max(0, data.vipMembers); // REGION-001; the next day trims it to the places
+            _priceChurnCarry = Carry(data.priceChurnCarry); _priceJoinCarry = Carry(data.priceJoinCarry); // KI-168
+            _casualUpCarry = Carry(data.casualUpCarry); _regularUpCarry = Carry(data.regularUpCarry);
+            _vipCarry = Carry(data.vipCarry); _ballCarry = Carry(data.ballCarry);
             _admissionLimit = data.admissionLimit < 0 ? -1 : data.admissionLimit;
             Balls = data.balls >= 0 ? data.balls : Math.Max(0, Upkeep.startBalls); // SYS-003: older saves: the starting stock
             Nets = data.nets >= 0 ? data.nets : Math.Max(0, Upkeep.startNets);
@@ -2266,6 +2272,9 @@ namespace Trainoro.Simulation
             // KI-153: a rebuilt room gets the old wear from the snapshot: items that are still there keep today's (a paid replacement too).
             var wear = new Dictionary<(RoomLayout, int, int), PlacedItem>();
             foreach (var lay in RoomLayouts) foreach (var r in lay.Rooms) foreach (var i in r.Furniture.Items) wear[(lay, r.Id, i.Id)] = i;
+            // KI-168: the same for the building days: what still stands keeps today's progress.
+            var progress = new Dictionary<RoomLayout, Dictionary<int, int>>();
+            foreach (var lay in RoomLayouts) progress[lay] = lay.WallDays();
             if (Rooms != null && s.Rooms != null && now.RoomsKey != s.RoomsKey) Rooms.Restore(s.Rooms, warnings, Id);
             if (HallRooms != null && s.HallRooms != null && now.HallRoomsKey != s.HallRoomsKey) HallRooms.Restore(s.HallRooms, warnings, Id);
             if (s.SidePlots != null && now.SidePlotsKey != s.SidePlotsKey)
@@ -2274,6 +2283,7 @@ namespace Trainoro.Simulation
                     var plot = p == null ? null : PlotOn((PlotSide)p.side);
                     if (plot != null && plot != Rooms && p.rooms != null) plot.Restore(p.rooms, warnings, Id);
                 }
+            foreach (var lay in RoomLayouts) lay.KeepWallDays(progress[lay]);
             foreach (var lay in RoomLayouts)
                 foreach (var r in lay.Rooms)
                     foreach (var i in r.Furniture.Items)
@@ -2306,6 +2316,9 @@ namespace Trainoro.Simulation
             }
             Changed?.Invoke();
         }
+
+        /// <summary>KI-168: a saved running total is less than one whole member or ball; a damaged one starts again at 0.</summary>
+        static float Carry(float v) => float.IsNaN(v) || float.IsInfinity(v) ? 0f : Math.Max(-1f, Math.Min(1f, v));
 
         static int RoundPrice(float v) => (int)Math.Round(v, MidpointRounding.AwayFromZero);
         static int Clamp(int v, int min, int max) => v < min ? min : v > max ? max : v;
