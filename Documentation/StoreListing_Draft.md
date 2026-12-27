@@ -61,6 +61,8 @@ One player. Works offline. No ads and no in-app purchases.
 <!-- description end -->
 
 ## Screenshots to take
+Eight are ready in `ArtSource/StorePage/export/` (hall, match day, youth, walk mode, coaching, map, shop, league). The list below was the first plan.
+
 Landscape, 1920 × 1080 (16:9), from a release build, without test money or debug text.
 
 1. **A busy hall** from above, with several tables in play. Best picture, goes first.
@@ -75,7 +77,7 @@ Landscape, 1920 × 1080 (16:9), from a release build, without test money or debu
 From April 2027 Google also wants at least 3 foldable screenshots: one 1:1, one 4:3 and one 16:10. See `ReleaseChecklist.md`, source G2.
 
 ## Also needed
-- Icon 512 × 512: drafts (player in the hall, coins, crown, plain) in `ArtSource/AppIcon/export/`. **Owner:** choose. Feature graphic 1024 × 500: does not exist yet.
+- Icon 512 × 512: drafts (player in the hall, coins, crown, plain) in `ArtSource/AppIcon/export/`. **Owner:** choose. Feature graphic 1024 × 500: `ArtSource/StorePage/export/`.
 - Category: Simulation or Sports. **Owner:** choose.
 - Contact email and privacy policy link. **Owner.**
 

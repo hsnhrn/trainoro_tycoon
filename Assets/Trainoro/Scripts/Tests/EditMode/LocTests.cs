@@ -177,9 +177,17 @@ namespace Trainoro.Tests
         {
             Assert.AreEqual(-240f, ClubUI.MessageY(-240f, 0f));
             Assert.AreEqual(-270f, ClubUI.MessageY(-240f, 260f));
-            var low = ClubLifeDirector.BelowBars(new Vector3(0.4f, 0.95f, 3f));
-            Assert.AreEqual(0.73f, low.y, 1e-4f); Assert.Less(low.z, 3f);
-            Assert.AreEqual(new Vector3(0.4f, 0.5f, 3f), ClubLifeDirector.BelowBars(new Vector3(0.4f, 0.5f, 3f)));
+            const float half = 1.3f, view = 2.5f;
+            var low = ClubLifeDirector.BelowBars(new Vector3(0.4f, 0.95f, 3f), half, view, out float near);
+            Assert.AreEqual(ClubLifeDirector.SpeechTop, low.y, 1e-4f); Assert.Less(low.z, 3f); Assert.Less(near, 0.6f, "close up the letters don't fill the screen");
+            var far = ClubLifeDirector.BelowBars(new Vector3(0.4f, 0.5f, 9f), half, view, out float full);
+            Assert.AreEqual(1f, full); Assert.AreEqual(0.5f, far.y, 1e-4f); Assert.AreEqual(0.4f, far.x, 1e-4f);
+            foreach (float x in new[] { 0.02f, 0.98f })
+            {
+                var side = ClubLifeDirector.BelowBars(new Vector3(x, 0.95f, 2f), half, view, out float k);
+                float w = half * k / (view * side.z);
+                Assert.GreaterOrEqual(side.x - w, 0.049f); Assert.LessOrEqual(side.x + w, 0.881f);
+            }
         }
     }
 }

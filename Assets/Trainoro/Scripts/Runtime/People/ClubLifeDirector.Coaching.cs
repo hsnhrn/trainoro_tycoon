@@ -81,10 +81,24 @@ namespace Trainoro
             s.text.gameObject.SetActive(true);
         }
 
-        /// <summary>KI-175: close up in walk mode a line over someone's head was behind the goal and alert bars; it stays below them.</summary>
-        internal static Vector3 BelowBars(Vector3 viewport) => viewport.z > 0f && viewport.y > 0.73f
-            ? new Vector3(viewport.x, 0.73f, viewport.z * 0.88f) : viewport; // a little nearer: in front of the head
-
+        /// <summary>
+        /// KI-175: close up in walk mode a line over someone's head was behind the goal and alert bars, and huge. It stays
+        /// below the bars, a little nearer than the head, never larger than from <see cref="SpeechFull"/> metres, and with its
+        /// whole width (<paramref name="halfWidth"/>: metres at full size, <paramref name="viewWidth"/>: metres the view shows
+        /// at 1 m) left of the side buttons.
+        /// </summary>
+        internal static Vector3 BelowBars(Vector3 viewport, float halfWidth, float viewWidth, out float scale)
+        {
+            scale = 1f;
+            if (viewport.z <= 0f) return viewport;
+            var at = viewport;
+            if (at.y > SpeechTop) { at.y = SpeechTop; at.z *= 0.88f; }
+            scale = Mathf.Min(1f, at.z / SpeechFull);
+            float half = halfWidth * scale / Mathf.Max(0.01f, viewWidth * at.z);
+            if (at.x > 0f && at.x < 1f && half < 0.4f) at.x = Mathf.Clamp(at.x, 0.05f + half, 0.88f - half);
+            return at;
+        }
+        internal const float SpeechTop = 0.70f, SpeechFull = 5.5f;
 
         void UpdateSpeech()
         {
@@ -94,9 +108,12 @@ namespace Trainoro
                 bool on = s.who != null && s.until > Time.time && s.who.Current != Person.State.Pooled;
                 if (s.text.gameObject.activeSelf != on) s.text.gameObject.SetActive(on);
                 if (!on) continue;
+                float scale = 1f;
                 var at = s.who.transform.position + Vector3.up * 3.1f; // above the mood icon and the ?/! marker
                 if (cam != null && WalkModeController.Instance != null && WalkModeController.Instance.Active)
-                    at = cam.ViewportToWorldPoint(BelowBars(cam.WorldToViewportPoint(at)));
+                    at = cam.ViewportToWorldPoint(BelowBars(cam.WorldToViewportPoint(at), s.text.rectTransform.sizeDelta.x * 0.5f,
+                        2f * Mathf.Tan(cam.fieldOfView * 0.5f * Mathf.Deg2Rad) * cam.aspect, out scale));
+                s.text.transform.localScale = Vector3.one * scale;
                 s.text.transform.position = at;
                 if (cam != null) s.text.transform.rotation = cam.transform.rotation;
             }
