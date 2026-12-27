@@ -705,6 +705,9 @@ namespace Trainoro
             _money.enableAutoSizing = true; _money.fontSizeMin = 20; _money.fontSizeMax = 30;
             Size(_money.gameObject, 200, 44);
             _net = Txt("Net", bar, 20, TextAnchor.MiddleLeft, FontStyle.Normal, Positive);
+            _net.textWrappingMode = TextWrappingModes.NoWrap; // UI-016: the bar is tighter on squarer screens
+            _net.overflowMode = TextOverflowModes.Overflow;
+            _net.enableAutoSizing = true; _net.fontSizeMin = 14; _net.fontSizeMax = 20;
             Size(_net.gameObject, 160, 44);
 
             IconIn(bar, "calendar", 24, Color.white);

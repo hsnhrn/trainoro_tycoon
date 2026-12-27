@@ -1109,3 +1109,9 @@ _2026-11-30_ · **Context:** the capsule people (DR-014) are replaced by the MPF
 - **Date:** 2026-12-27 · **Status:** accepted (user: "yes make both improvements"; details by Claude)
 - **Decision:** The save holds a match in the middle: teams, score, finished games, tactic, time-out, form and luck. The message at the top then says "MATCH PAUSED at 1 : 3 …"; a tap goes on. If the manager never comes back, the team finishes it from that score on the match day. A saved match that can't be true is ignored and a new one starts. No new save version: older saves simply have none.
 - **Also:** no points are played while the game is on screen without the focus (notification panel, split screen, a full-screen call). A small call banner doesn't take the focus, so the match plays on under it.
+
+## DR-108: UI-016 — one layout for every screen shape
+- **Date:** 2026-12-27 · **Status:** accepted (user: "yes, start the check on the computer"; details by Claude)
+- **Decision:** No separate tablet layout. The canvas is never narrower than 1,920 units (`ScreenFitScaler`), so squarer screens show the same layout with more height; on phones nothing changes. The live match window gets smaller where it doesn't fit (`FitWindow`), and the region map can't be zoomed out further than its window.
+- **Text size:** about 1.13 pixels per unit on a 2176×1812 foldable against 1.10 on the SM-A376B, so texts should be about as large in the hand (calculated, not seen on a device).
+- **Not covered:** folding while playing on a real device, split screen, touch hints (the PC shows the keyboard ones).

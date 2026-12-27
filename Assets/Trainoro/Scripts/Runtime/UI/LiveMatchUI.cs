@@ -60,6 +60,7 @@ namespace Trainoro
             Fill(shade.rectTransform, new Vector2(-400f, -200f), new Vector2(400f, 200f)); // also over a notch
             var p = Panel(Img("Panel", root, new Color(PanelBg.r, PanelBg.g, PanelBg.b, 1f)));
             Place(p.rectTransform, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(1640, 960));
+            p.gameObject.AddComponent<FitWindow>(); // UI-016: very wide, low screens
             var t = p.transform;
 
             var title = Label("Title", t, 26, TextAnchor.MiddleLeft, Muted, 36, -18, 1200, 56);

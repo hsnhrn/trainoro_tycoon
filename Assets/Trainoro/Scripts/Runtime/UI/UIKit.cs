@@ -120,7 +120,7 @@ namespace Trainoro
             var canvas = go.AddComponent<Canvas>();
             canvas.renderMode = RenderMode.ScreenSpaceOverlay;
             canvas.sortingOrder = sortingOrder;
-            var scaler = go.AddComponent<CanvasScaler>();
+            var scaler = go.AddComponent<ScreenFitScaler>(); // UI-016: tablets and foldables
             scaler.uiScaleMode = CanvasScaler.ScaleMode.ScaleWithScreenSize;
             scaler.referenceResolution = new Vector2(1920, 1080);
             scaler.matchWidthOrHeight = 0.5f;

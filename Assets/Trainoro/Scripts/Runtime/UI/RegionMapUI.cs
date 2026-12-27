@@ -104,6 +104,7 @@ namespace Trainoro
             if (mouse != null && Mathf.Abs(mouse.scroll.ReadValue().y) > 0.01f && RectTransformUtility.RectangleContainsScreenPoint(_viewport, mouse.position.ReadValue()))
                 Zoom(mouse.scroll.ReadValue().y > 0f ? 1.1f : 1f / 1.1f);
             Pinch();
+            if (_zoom < LowestZoom(_viewport.rect.size) - 0.001f) Zoom(1f); // first shown, or the device was unfolded
             var ptr = PointerInput.Current;
             if (_dirty && !(ptr.active && (ptr.isDown || ptr.releasedThisFrame))) { _dirty = false; Refresh(); }
         }
@@ -120,9 +121,12 @@ namespace Trainoro
             _pinch = d;
         }
 
+        /// <summary>UI-016: the map always fills its window, also on squarer screens.</summary>
+        public static float LowestZoom(Vector2 view) => Mathf.Min(MaxZoom, Mathf.Max(MinZoom, view.x / MapWidth, view.y / MapHeight));
+
         void Zoom(float by)
         {
-            float z = Mathf.Clamp(_zoom * by, MinZoom, MaxZoom);
+            float z = Mathf.Clamp(_zoom * by, LowestZoom(_viewport.rect.size), MaxZoom);
             if (Mathf.Approximately(z, _zoom)) return;
             var centre = MapPointAtCentre();
             _zoom = z;
