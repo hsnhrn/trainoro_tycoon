@@ -478,26 +478,26 @@ MonoBehaviour:
     academyPotential: {x: 85, y: 98}
     academyTrainingBonus: 0.25
     rentalPerRack: 12
-    rentalShare: 0.4
-    rentalSpend: 2
+    rentalShare: 0.5
+    rentalSpend: 4
     speedDisplayHappiness: 3
     championsHappiness: 1
     championsPerTrophy: 0.15
     championsMaxHappiness: 4
-    fanShopBuyers: 15
-    fanShopShare: 0.08
-    fanShopSpend: 10
+    fanShopBuyers: 20
+    fanShopShare: 0.12
+    fanShopSpend: 12
     fanShopUpkeep: 10
     fanShopMatchShare: 0.25
-    smoothieGuests: 30
-    smoothieShare: 0.12
-    smoothieSpend: 5
+    smoothieGuests: 35
+    smoothieShare: 0.2
+    smoothieSpend: 6
     smoothieUpkeep: 8
     iceBathMatchBonus: 1
     iceBathTraining: 0.05
     reactionWallBonus: 0.05
-    pressWallSponsorBonus: 0.1
-    ledBoardMaxSponsorBonus: 0.05
+    pressWallSponsorBonus: 0.2
+    ledBoardMaxSponsorBonus: 0.2
     furniture:
     - {fileID: 11400000, guid: 93be01d7d13e99b51abc8a10656e72aa, type: 2}
     - {fileID: 11400000, guid: 52bcbd050c00c953785fe1a9e118d327, type: 2}

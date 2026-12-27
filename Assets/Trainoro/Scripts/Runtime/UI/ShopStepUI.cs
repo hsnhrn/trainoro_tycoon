@@ -86,11 +86,18 @@ namespace Trainoro
             {
                 var img = Img("Picture", t, Color.white);
                 img.sprite = icon; img.preserveAspect = true; img.raycastTarget = false;
-                img.gameObject.AddComponent<LayoutElement>().preferredHeight = 200f;
+                img.gameObject.AddComponent<LayoutElement>().preferredHeight = 180f;
             }
             Line(t, name, 40, Color.white, 54f);
-            Line(t, need, 28, Gold, 40f);
             var sim = boot.Simulation;
+            string what = sim.EquipmentLookup?.Invoke(id)?.description;
+            if (!string.IsNullOrEmpty(what))
+            {
+                var l = Txt("What", t, 24, TextAnchor.MiddleCenter, FontStyle.Normal, Color.white);
+                l.text = what;
+                l.gameObject.AddComponent<LayoutElement>().preferredHeight = 68f;
+            }
+            Line(t, need, 28, Gold, 40f);
             var also = ShopEntry.All(boot).Where(e => e.step == step && e.id != id).ToList();
             if (step > sim.ShopStep && also.Count > 0)
             {

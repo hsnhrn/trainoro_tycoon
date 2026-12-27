@@ -93,8 +93,8 @@ namespace Trainoro.Tests
             Assert.AreEqual(0, f.ShopIncome(100, 100));
             Floor(sim, "room.rental");
             Assert.AreEqual(0, f.ShopIncome(100, 0), "members bring their own");
-            Assert.AreEqual(4 * 2, f.ShopIncome(0, 10));
-            Assert.AreEqual(12 * 2, f.ShopIncome(100, 500));
+            Assert.AreEqual(5 * 4, f.ShopIncome(0, 10));
+            Assert.AreEqual(12 * 4, f.ShopIncome(100, 500));
         }
 
         [Test]
@@ -167,11 +167,11 @@ namespace Trainoro.Tests
             Assert.AreEqual(0, sim.Club.FanShopMatchSales(100), "no shop");
             int upkeep = f.ItemUpkeep;
             Floor(sim, "room.fanshop");
-            Assert.AreEqual(8 * 10, f.ShopIncome(80, 20));
-            Assert.AreEqual(15 * 10, f.ShopIncome(5000, 0), "one shop serves 15");
+            Assert.AreEqual(12 * 12, f.ShopIncome(80, 20));
+            Assert.AreEqual(20 * 12, f.ShopIncome(5000, 0), "one shop serves 20");
             Assert.AreEqual(upkeep + 10, f.ItemUpkeep);
             sim.AdvanceDay();
-            Assert.AreEqual(25 * 10, sim.Club.FanShopMatchSales(100));
+            Assert.AreEqual(25 * 12, sim.Club.FanShopMatchSales(100));
             Assert.AreEqual(0, sim.Club.FanShopMatchSales(0));
         }
 
@@ -181,8 +181,8 @@ namespace Trainoro.Tests
             var sim = Club(); var f = sim.MainFacility;
             Assert.AreEqual(0, f.CafeIncome(100, 0));
             Floor(sim, "room.smoothiebar");
-            Assert.AreEqual(12 * 5, f.CafeIncome(100, 0));
-            Assert.AreEqual(30 * 5, f.CafeIncome(5000, 0));
+            Assert.AreEqual(20 * 6, f.CafeIncome(100, 0));
+            Assert.AreEqual(35 * 6, f.CafeIncome(5000, 0));
             for (int i = 0; i < 3; i++) Floor(sim, "table_club");
             for (int d = 0; d < 25; d++) sim.AdvanceDay();
             sim.AdvanceDay();
@@ -220,13 +220,13 @@ namespace Trainoro.Tests
             Assert.AreEqual(1f, sim.Club.Sponsors.PayFactor, 1e-4f);
             for (int i = 0; i < 4; i++) Floor(sim, "led_board");
             sim.AdvanceDay();
-            Assert.AreEqual(1.02f, sim.Club.Sponsors.PayFactor, 1e-4f);
+            Assert.AreEqual(1.08f, sim.Club.Sponsors.PayFactor, 1e-4f);
             for (int i = 0; i < 12; i++) Floor(sim, "led_board");
             sim.AdvanceDay();
-            Assert.AreEqual(1.05f, sim.Club.Sponsors.PayFactor, 1e-4f, "at most 5 %");
+            Assert.AreEqual(1.20f, sim.Club.Sponsors.PayFactor, 1e-4f, "at most 20 %");
             Floor(sim, "room.presswall"); Floor(sim, "room.presswall");
             sim.AdvanceDay();
-            Assert.AreEqual(1.15f, sim.Club.Sponsors.PayFactor, 1e-4f, "one press wall counts");
+            Assert.AreEqual(1.40f, sim.Club.Sponsors.PayFactor, 1e-4f, "one press wall counts");
             Assert.IsTrue(RoomSettings.CountsAs(Find("led_board"), RoomRole.CourtBarrier), "also a barrier round a tournament court");
         }
 
@@ -234,7 +234,7 @@ namespace Trainoro.Tests
         public void EachNewItem_HasAModelAPictureAndAPrice()
         {
             foreach (var (id, step, price) in new[] { ("table_old", 1, 250), ("room.rental", 2, 350), ("court_camera", 3, 1500), ("room.massagechair", 4, 1800), ("room.speeddisplay", 4, 2500),
-                ("room.championswall", 5, 4000), ("room.fanshop", 6, 9000), ("room.smoothiebar", 6, 12000), ("room.icebath", 7, 18000), ("room.reactionwall", 7, 22000), ("led_board", 8, 3000), ("room.presswall", 8, 45000) })
+                ("room.championswall", 5, 4000), ("room.fanshop", 6, 9000), ("room.smoothiebar", 6, 12000), ("room.icebath", 7, 18000), ("room.reactionwall", 7, 22000), ("led_board", 8, 2000), ("room.presswall", 8, 35000) })
             {
                 var d = Find(id);
                 Assert.IsNotNull(d, id); Assert.IsNotNull(d.prefab, id); Assert.IsNotNull(d.icon, id);

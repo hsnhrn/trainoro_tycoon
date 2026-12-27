@@ -14,10 +14,10 @@ MonoBehaviour:
   m_EditorClassIdentifier: Trainoro.Runtime::Trainoro.EquipmentDefinition
   id: led_board
   displayName: LED court board
-  description: 'A barrier that is a screen: every sponsor pays 0.5 % more for each
-    board, up to 5 %. Drag to build a line.'
+  description: 'A barrier that is a screen: every sponsor pays 2 % more for each
+    board, up to 20 %. Drag to build a line.'
   category: 2
-  price: 3000
+  price: 2000
   sellRefund: 0.5
   footprint: {x: 3, y: 1}
   zoneOptimal: {x: 0, y: 0}
@@ -33,7 +33,7 @@ MonoBehaviour:
   waitingPlaces: 0
   addonSlot: 0
   trainingBonus: 0
-  sponsorBonus: 0.005
+  sponsorBonus: 0.02
   roomRole: 27
   roomUnits: 0
   onWall: 0

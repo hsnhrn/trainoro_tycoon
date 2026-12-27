@@ -1133,6 +1133,7 @@ namespace Trainoro
             foreach (var s in _seats) if (s.taken != null || s.coach != null) keep.Add(s);
             _seats.Clear();
             _seats.AddRange(keep);
+            var lost = new List<Seat>(keep); // KI-184: people on a seat that isn't there any more
             foreach (var (room, item) in TrainingGridItems())
             {
                 if (item.Definition.waitingPlaces <= 0) continue; // benches, lounge (HAP-006); BUILD-010: also in training rooms
@@ -1143,13 +1144,36 @@ namespace Trainoro
                 {
                     var sit = GridToWorld(room, p);
                     bool occupied = false;
-                    foreach (var k in keep) if ((k.sit - sit).sqrMagnitude < 0.05f) occupied = true;
+                    foreach (var k in keep)
+                        if ((k.sit - sit).sqrMagnitude < 0.05f && Vector3.Dot(k.facing, facing) > 0.9f) { occupied = true; lost.Remove(k); }
                     if (occupied) continue;
                     var approach = Snap(sit + facing * 0.45f);
                     if (Reachable(approach)) _seats.Add(new Seat { sit = sit, approach = approach, facing = facing });
                 }
             }
+            foreach (var s in lost) _seats.Remove(s);
+            foreach (var s in lost) LeaveLostSeat(s);
             RefreshHallVisitSpots(layout);
+        }
+
+        /// <summary>
+        /// KI-184: the bench was sold, moved or turned with someone on it (or on the way to it): they get up and look for
+        /// another seat, else wait standing, else go home. A resting coach finds something else to do.
+        /// </summary>
+        void LeaveLostSeat(Seat seat)
+        {
+            if (seat.coach != null)
+            {
+                foreach (var w in _walkers) if (w.restSeat == seat) { EndIdle(w); w.until = 0f; }
+                seat.coach = null;
+            }
+            var pair = seat.taken;
+            if (pair == null || pair.leaving) return; // (both seats of a pair are often lost together: done with the first)
+            ReleaseSeats(pair);
+            if (pair == _mpInvite) { _mpInvitee?.StandUp(); return; } // TECH-011b: waits beside you for the next table
+            if (!Gone(pair.a, pair)) pair.a.StandUp();
+            if (!Gone(pair.b, pair)) pair.b.StandUp();
+            if (Gone(pair.a, pair) || Gone(pair.b, pair) || (!GoToSeats(pair) && !GoToStanding(pair))) SendHome(pair);
         }
 
         /// <summary>

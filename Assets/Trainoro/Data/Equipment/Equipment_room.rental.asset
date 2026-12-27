@@ -14,7 +14,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: Trainoro.Runtime::Trainoro.EquipmentDefinition
   id: room.rental
   displayName: Racket rental rack
-  description: 'Visitors without a racket rent one: $2 each, up to 12 a day. In the
+  description: 'Visitors without a racket rent one: $4 each, up to 12 a day. In the
     reception or on the hall floor.'
   category: 4
   price: 350

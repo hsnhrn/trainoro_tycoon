@@ -673,10 +673,30 @@ namespace Trainoro
             var parts = new List<string>();
             if (d.comfort > 0) parts.Add($"comfort +{d.comfort:0.#}");
             if (d.waitingPlaces > 0) parts.Add($"{d.waitingPlaces} waiting place{(d.waitingPlaces == 1 ? "" : "s")}");
+            string does = EffectText(d, f);
+            if (does != null) parts.Add(does);
             string works = WorksText(d, f.RoomRules);
             if (works != null) parts.Add(works);
             if (d.onWall) parts.Add("hangs on a room's wall");
             return parts.Count > 0 ? $"{size}\n{string.Join(" · ", parts)}" : size;
+        }
+
+        /// <summary>SHOP-001: what one of the new club items does, in a few words; null for the others.</summary>
+        static string EffectText(EquipmentDefinition d, FacilityState f)
+        {
+            var r = f.RoomRules;
+            switch (d.roomRole)
+            {
+                case RoomRole.RentalRack: return $"${r.rentalSpend} from every visitor who rents";
+                case RoomRole.FanShop: return $"up to {r.fanShopBuyers:0} buyers a day × ${r.fanShopSpend}";
+                case RoomRole.SmoothieBar: return $"up to {r.smoothieGuests:0} drinks a day × ${r.smoothieSpend}";
+                case RoomRole.SpeedDisplay: return $"visitors +{r.speedDisplayHappiness:0.#} happiness";
+                case RoomRole.ChampionsWall: return $"members +{r.championsHappiness:0.#} to +{r.championsMaxHappiness:0.#} happiness";
+                case RoomRole.IceBath: return $"squad trains {r.iceBathTraining * 100f:0} % better";
+                case RoomRole.ReactionWall: return $"training quality +{r.reactionWallBonus * 100f:0} %";
+                case RoomRole.PressWall: return $"sponsors pay +{r.pressWallSponsorBonus * 100f:0} %";
+                default: return null;
+            }
         }
 
         /// <summary>BUILD-010: where a club item has its effect ("works in: café, reception, hall floor"); null if anywhere.</summary>

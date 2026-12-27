@@ -14,10 +14,10 @@ MonoBehaviour:
   m_EditorClassIdentifier: Trainoro.Runtime::Trainoro.EquipmentDefinition
   id: room.presswall
   displayName: Press wall
-  description: 'Interviews in front of the sponsors'' names: every sponsor pays 10
+  description: 'Interviews in front of the sponsors'' names: every sponsor pays 20
     % more. One per club counts.'
   category: 4
-  price: 45000
+  price: 35000
   sellRefund: 0.5
   footprint: {x: 7, y: 4}
   zoneOptimal: {x: 0, y: 0}

@@ -1121,3 +1121,10 @@ _2026-11-30_ · **Context:** the capsule people (DR-014) are replaced by the MPF
 - **Decision:** Saved names of players, coaches, youth and opponents stay; the figure is picked to fit. A fitting body matters more than the coach type's own clothes, so a male club coach wears the tracksuit figure. Alex and Sam fit both. If no fitting figure is free, any free one is used.
 - **Hall staff:** reception and physio have only a woman's figure, cleaner and café only a man's (CHAR-008). There the first name is changed, also once when an older save is loaded; the last name, stars and wage stay.
 - **Later, if wanted:** a second figure for each of these four jobs, then the name rule can go.
+
+## DR-110: SHOP-001 — nine steps open the shop
+- **Date:** 2026-12-27 · **Status:** accepted (user: everything listed but locked, opened by upgrades and new halls up to Crown Bay; unlocks for the whole club; existing clubs keep what they own; 12 new items. Details by Claude)
+- **Decision:** One number per item, room, floor and hall look (`unlockStep`), one check (`FacilityState.Unlocked`). Steps 1-5 are the best hall level of any own hall, 6 a second club, 7 National, 8 International, 9 Crown Bay. The highest step reached is saved and never falls, also after selling a hall. Moving, selling, repairing and replacing owned things is never locked. Computer clubs ignore the lock.
+- **Advice:** hints, letters and goals never name something locked; they say which upgrade opens it.
+- **Changed from the plan:** the TV opens at step 2, treadmill and rower at step 3, so that every ready-made room opens together with its room type. The ice bath also trains the squad 5 % better, because a treatment bed alone gives the same recovery for much less money.
+- **Rejected:** unlocks per hall (a new hall would start empty again), and hiding locked items (nothing to look forward to).

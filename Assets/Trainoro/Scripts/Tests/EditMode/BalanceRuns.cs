@@ -62,7 +62,8 @@ namespace Trainoro.Tests
             readonly List<Vector2Int> _courts; readonly int _turn;
             readonly HashSet<string> _built = new HashSet<string>(), _done = new HashSet<string>();
             readonly Queue<string> _rooms = new Queue<string>(new[] { "cafe", "gym", "showers", "storage", "staffroom", "physio", "office", "tournament" });
-            readonly Queue<string> _floor = new Queue<string>(new[] { "bench", "bench", "room.water", "room.vending.drinks", "room.proshop", "room.plant", "lounge", "room.vending.snacks", "room.scoreboard" });
+            readonly Queue<string> _floor = new Queue<string>(new[] { "bench", "bench", "room.water", "room.vending.drinks", "room.proshop", "room.plant", "lounge", "room.vending.snacks", "room.scoreboard",
+                "room.rental", "room.speeddisplay", "room.championswall", "room.fanshop", "room.smoothiebar", "room.presswall" });
             readonly Queue<double> _last = new Queue<double>();
             double _operating; int _division;
             public long Invested;
@@ -256,6 +257,7 @@ namespace Trainoro.Tests
                         int n = h.Layout.Items.Count;
                         Private<object>("AgainstWall", h, d);
                         if (h.Layout.Items.Count > n) L.TrySpend(d.price, d.displayName, FinanceCategory.Equipment);
+                        if (d.unlockStep > 1) Mark(h.Layout.Items.Count > n ? $"item: {d.displayName} (${d.price:N0})" : $"no place for {d.displayName}");
                         _floor.Dequeue();
                     }
                 }

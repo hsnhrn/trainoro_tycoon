@@ -14,7 +14,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: Trainoro.Runtime::Trainoro.EquipmentDefinition
   id: room.smoothiebar
   displayName: Smoothie bar
-  description: "Fresh fruit after the game: up to 30 drinks a day \xD7 $5. In a caf\xE9,
+  description: "Fresh fruit after the game: up to 35 drinks a day \xD7 $6. In a caf\xE9,
     a gym or on the hall floor."
   category: 4
   price: 12000

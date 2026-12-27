@@ -16,15 +16,15 @@ namespace Trainoro.EditorTools
 
         static readonly (string model, string id, string name, RoomRole role, int units, int price, float comfort, string description)[] ShopRoomItems =
         {
-            ("RentalRack", "room.rental", "Racket rental rack", RoomRole.RentalRack, 0, 350, 0f, "Visitors without a racket rent one: $2 each, up to 12 a day. In the reception or on the hall floor."),
+            ("RentalRack", "room.rental", "Racket rental rack", RoomRole.RentalRack, 0, 350, 0f, "Visitors without a racket rent one: $4 each, up to 12 a day. In the reception or on the hall floor."),
             ("MassageChair", "room.massagechair", "Massage chair", RoomRole.MassageChair, 0, 1800, 2f, "One waiting place that feels like a holiday: comfort for the hall."),
             ("SpeedDisplay", "room.speeddisplay", "Ball speed display", RoomRole.SpeedDisplay, 0, 2500, 0f, "Shows how fast the ball flies: visitors +3 happiness. One counts."),
             ("ChampionsWall", "room.championswall", "Champions wall", RoomRole.ChampionsWall, 0, 4000, 0f, "Your players and their cups: members +1 happiness, and more with every trophy the club wins (up to +4)."),
-            ("FanShop", "room.fanshop", "Fan shop", RoomRole.FanShop, 0, 9000, 0f, "Shirts, caps and scarves: up to 15 buyers a day × $10, and a quarter of the crowd at home matches."),
-            ("SmoothieBar", "room.smoothiebar", "Smoothie bar", RoomRole.SmoothieBar, 0, 12000, 1f, "Fresh fruit after the game: up to 30 drinks a day × $5. In a café, a gym or on the hall floor."),
+            ("FanShop", "room.fanshop", "Fan shop", RoomRole.FanShop, 0, 9000, 0f, "Shirts, caps and scarves: up to 20 buyers a day × $12, and a quarter of the crowd at home matches."),
+            ("SmoothieBar", "room.smoothiebar", "Smoothie bar", RoomRole.SmoothieBar, 0, 12000, 1f, "Fresh fruit after the game: up to 35 drinks a day × $6. In a café, a gym or on the hall floor."),
             ("IceBath", "room.icebath", "Ice bath", RoomRole.IceBath, 0, 18000, 0f, "The squad recovers faster: it trains 5 % better, and the bath counts like a treatment bed. For the physio room."),
             ("ReactionWall", "room.reactionwall", "Reaction light wall", RoomRole.ReactionWall, 0, 22000, 0f, "Hit the light before it goes out: training quality +5 % on top of the gym machines. For the gym."),
-            ("PressWall", "room.presswall", "Press wall", RoomRole.PressWall, 0, 45000, 0f, "Interviews in front of the sponsors' names: every sponsor pays 10 % more. One per club counts."),
+            ("PressWall", "room.presswall", "Press wall", RoomRole.PressWall, 0, 35000, 0f, "Interviews in front of the sponsors' names: every sponsor pays 20 % more. One per club counts."),
         };
 
         [MenuItem("Trainoro/Shop/Build New Items")]
@@ -73,8 +73,8 @@ namespace Trainoro.EditorTools
             }, castShadows: false);
             var film = Addon(Equip("court_camera", "Court video camera", "Players see their own strokes right after the rally. +10 % training on its court.", 1500, new Vector2Int(1, 1), 3,
                 EquipmentCategory.Addon, camera), AddonSlot.Camera, 0.10f, 0.5f);
-            var led = Equip("led_board", "LED court board", "A barrier that is a screen: every sponsor pays 0.5 % more for each board, up to 5 %. Drag to build a line.", 3000, new Vector2Int(3, 1), 8,
-                EquipmentCategory.Separator, board, d => d.sponsorBonus = 0.005f);
+            var led = Equip("led_board", "LED court board", "A barrier that is a screen: every sponsor pays 2 % more for each board, up to 20 %. Drag to build a line.", 2000, new Vector2Int(3, 1), 8,
+                EquipmentCategory.Separator, board, d => d.sponsorBonus = 0.02f);
             led.roomRole = RoomRole.CourtBarrier; // counts round a tournament court
             foreach (var d in new[] { table, film, led })
             {

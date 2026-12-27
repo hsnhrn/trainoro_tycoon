@@ -14,7 +14,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: Trainoro.Runtime::Trainoro.EquipmentDefinition
   id: room.fanshop
   displayName: Fan shop
-  description: "Shirts, caps and scarves: up to 15 buyers a day \xD7 $10, and a quarter
+  description: "Shirts, caps and scarves: up to 20 buyers a day \xD7 $12, and a quarter
     of the crowd at home matches."
   category: 4
   price: 9000

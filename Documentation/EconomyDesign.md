@@ -137,6 +137,49 @@ Warning below 14 days of money (from day 10), the bank sells after 30 counted da
 - Simulated in Unity (`Play_Casual`, 2026-12-26), **not playtested**. The pace comparison with buying at once is from a plain .NET run with the rules before MAINT-009.
 - After MAINT-009 the simulated player first went bankrupt on day 520: it repaired in list order, and as old items can now always be repaired, barriers used up its daily work and all tables stayed broken. It now repairs tables first, then the most worn, as a person would. The game itself warns about worn and broken tables.
 
+## SHOP-001: the shop opens in steps (2026-12-27, DR-110)
+| Step | Reached by | New items |
+|---|---|---|
+| 1 | start | Second-hand table |
+| 2 | hall level 2 | Racket rental rack |
+| 3 | hall level 3 | Court video camera |
+| 4 | hall level 4 | Massage chair, ball speed display |
+| 5 | hall level 5 | Champions wall |
+| 6 | a second club | Fan shop, smoothie bar |
+| 7 | a National club | Ice bath, reaction light wall |
+| 8 | an International club | LED court boards, press wall |
+| 9 | Crown Bay | its own items, rooms and floors |
+
+The step of every older item is in `ShopStepsBuilder.cs`. The "Min level" columns above are from before SHOP-001.
+
+| Item | Price | Effect |
+|---|---|---|
+| Second-hand table | $250 | quality 0.8, wears faster |
+| Racket rental rack | $350 | half the visitors rent at $4, up to 12 a day per rack |
+| Court video camera | $1,500 | +10 % training on its court |
+| Massage chair | $1,800 | comfort +2, one waiting place |
+| Ball speed display | $2,500 | visitors +3 happiness, one counts |
+| Champions wall | $4,000 | members +1, +0.15 per trophy, up to +4 |
+| Fan shop | $9,000 | up to 20 buyers a day at $12 (12 % of the day's people), and a quarter of the crowd at home matches |
+| Smoothie bar | $12,000 | up to 35 drinks a day at $6 (20 % of the day's people) |
+| Ice bath | $18,000 | squad trains 5 % better; counts like a treatment bed |
+| Reaction light wall | $22,000 | training quality +5 % on top of the gym machines |
+| LED court board | $2,000 each | sponsors +2 % each, up to +20 % |
+| Press wall | $35,000 | sponsors +20 %, once per club |
+
+Day reached, simulated (`BalanceRuns`), **not playtested**:
+
+| Player | | Level 5 | First further club | First National | First International | Crown Bay |
+|---|---|---|---|---|---|---|
+| Casual | before | 400 | 420 | 1,690 | 2,750 | 3,920 |
+| | now | 390 | 400 | 1,580 | 2,590 | 3,760 (-4 %) |
+| Keen | before | 320 | 320 | 1,146 | 1,889 | 2,981 |
+| | now | 330 | 353 | 1,156 | 1,915 | 3,014 (+1 %) |
+| Careless | before | 520 | 530 | 1,630 | 2,670 | 3,800 |
+| | now | 590 | 610 | 1,700 | 2,790 | 3,940 (+4 %) |
+
+The careless player reaches level 5 13 % later, over the 10 % aimed for; left so, because the gap closes later on. The simulated casual player buys rental rack, speed display, champions wall, fan shop and smoothie bar. The other new items are not simulated: the press wall found no place in its small home hall. *Calculated:* with about $1,000 sponsor money a day the press wall brings about $200 a day and pays back in about 175 days.
+
 ## Known balance issues
 - No reason to wait: income only grows; no failure risk → needs wages, reputation, satisfaction.
 - ~~Members join regardless of price/quality~~ → M3a happiness (space, separators, comfort, value). Reputation still to come (M4).
@@ -162,6 +205,7 @@ Every change: update this table, run EditMode balance simulation (M1+), note rea
 ## Change log
 | Date | Change | Reason |
 |---|---|---|
+| 2026-12-27 | The shop opens in nine steps; 12 new items (SHOP-001) | DR-110: upgrading the hall offered little |
 | 2026-12-26 | Crown Bay is paid in six stages with small benefits (ECO-006) | DR-092: about 680 days with nothing to buy |
 | 2026-12-26 | Low-money warning, bankruptcy after 30 days in debt (ECO-004) | DR-089: debt had no end and no warning |
 | 2026-12-26 | Head office: a share of each club's own income, by rank (ECO-003) | DR-088: small clubs lost money in a big empire |

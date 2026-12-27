@@ -198,8 +198,8 @@ namespace Trainoro.Simulation
         [Header("Items the shop's steps unlock (SHOP-001)")]
         [Tooltip("Racket rental: visitors a rack serves in a day, the share of the day's visitors who rent, what they pay.")]
         public float rentalPerRack = 12f;
-        [Range(0f, 1f)] public float rentalShare = 0.4f;
-        public int rentalSpend = 2;
+        [Range(0f, 1f)] public float rentalShare = 0.5f;
+        public int rentalSpend = 4;
         [Tooltip("Visitor-target points with a ball speed display (one counts).")]
         public float speedDisplayHappiness = 3f;
         [Tooltip("Member-target points with a champions wall (one counts), plus this per trophy the club has won, up to the maximum.")]
@@ -207,16 +207,16 @@ namespace Trainoro.Simulation
         public float championsPerTrophy = 0.15f;
         public float championsMaxHappiness = 4f;
         [Tooltip("Fan shop: buyers a shop serves in a day, the share of the day's people who buy, what they spend, its daily cost.")]
-        public float fanShopBuyers = 15f;
-        [Range(0f, 1f)] public float fanShopShare = 0.08f;
-        public int fanShopSpend = 10;
+        public float fanShopBuyers = 20f;
+        [Range(0f, 1f)] public float fanShopShare = 0.12f;
+        public int fanShopSpend = 12;
         public float fanShopUpkeep = 10f;
         [Range(0f, 1f), Tooltip("Share of the spectators of a home match who buy in the club's fan shop.")]
         public float fanShopMatchShare = 0.25f;
         [Tooltip("Smoothie bar: guests a bar serves in a day, the share of the day's people who drink one, what they spend, its daily cost.")]
-        public float smoothieGuests = 30f;
-        [Range(0f, 1f)] public float smoothieShare = 0.12f;
-        public int smoothieSpend = 5;
+        public float smoothieGuests = 35f;
+        [Range(0f, 1f)] public float smoothieShare = 0.2f;
+        public int smoothieSpend = 6;
         public float smoothieUpkeep = 8f;
         [Tooltip("Ice bath: league match bonus like a treatment bed (within physioMaxBonus), and the squad trains this much better (once per club).")]
         public float iceBathMatchBonus = 1f;
@@ -224,9 +224,9 @@ namespace Trainoro.Simulation
         [Tooltip("Training quality + this with a reaction light wall in a working gym, on top of gymMaxBonus (one counts).")]
         public float reactionWallBonus = 0.05f;
         [Tooltip("Sponsors pay this much more with a press wall (once per club).")]
-        public float pressWallSponsorBonus = 0.1f;
+        public float pressWallSponsorBonus = 0.2f;
         [Tooltip("The most the club's LED court boards together add to what sponsors pay.")]
-        public float ledBoardMaxSponsorBonus = 0.05f;
+        public float ledBoardMaxSponsorBonus = 0.2f;
 
         [Header("Room items, floors, doors and windows (ROOM-002)")]
         [Tooltip("Furniture the player can put in rooms (EquipmentDefinitions of category Room).")]
