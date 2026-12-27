@@ -8,6 +8,26 @@ namespace Trainoro.Tests
     public class ClubLifeTests
     {
         [Test]
+        public void PlaceBlock_LeavesABlockerThatIsAlreadyThere_Alone() // KI-176
+        {
+            var go = new UnityEngine.GameObject("block");
+            try
+            {
+                var o = go.AddComponent<UnityEngine.AI.NavMeshObstacle>();
+                var at = new UnityEngine.Vector3(3f, 0.5f, 2f); var turn = UnityEngine.Quaternion.Euler(0f, 90f, 0f); var size = new UnityEngine.Vector3(1.2f, 1f, 3f);
+                Assert.IsTrue(ClubLifeDirector.PlaceBlock(o, at, turn, size), "first time");
+                Assert.IsFalse(ClubLifeDirector.PlaceBlock(o, at + new UnityEngine.Vector3(0.005f, 0f, 0f), turn, size), "same place");
+                Assert.IsTrue(ClubLifeDirector.PlaceBlock(o, at + UnityEngine.Vector3.right * 0.5f, turn, size), "table moved");
+                Assert.IsTrue(ClubLifeDirector.PlaceBlock(o, at + UnityEngine.Vector3.right * 0.5f, UnityEngine.Quaternion.identity, size), "table turned");
+                Assert.IsTrue(ClubLifeDirector.PlaceBlock(o, at + UnityEngine.Vector3.right * 0.5f, UnityEngine.Quaternion.identity, size * 1.1f), "more room");
+                o.enabled = false;
+                Assert.IsTrue(ClubLifeDirector.PlaceBlock(o, at + UnityEngine.Vector3.right * 0.5f, UnityEngine.Quaternion.identity, size * 1.1f), "was switched off");
+                Assert.IsTrue(o.enabled);
+            }
+            finally { UnityEngine.Object.DestroyImmediate(go); }
+        }
+
+        [Test]
         public void DesiredPairs_FollowFill_AndHappiness_AndCanExceedTables()
         {
             Assert.AreEqual(0, ClubLifeModel.DesiredPairs(0, 10, 10, 0, 80f));      // no tables

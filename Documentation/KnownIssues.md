@@ -1,8 +1,9 @@
 # Known Issues
-_Last updated: 2026-12-26_
+_Last updated: 2026-12-27_
 
 | ID | Issue | Severity | Status | Notes |
 |---|---|---|---|---|
+| KI-176 | Crown Bay (user): people walk about three steps, stand still for one, and so on | Medium | fixed 2026-12-27 (EditMode 746: 736 passed, 10 long reports skipped; measured in Play Mode on the PC; not yet seen on the phone) | Cause: the table check every 2 s wrote the position of all play-lane blockers anew though nothing had moved; the walking map was cut again and about half of the walkers lost their route, 0.2 to 0.3 s each in a big hall. `ClubLifeDirector.PlaceBlock` now leaves a blocker in place alone. Stops for a lost route: 288 in 886 s of walking before, 2 in 738 s after. People still slow down for each other; the finer Unity avoidance setting was tried and made no real difference |
 | KI-175 | Walk mode: what a member says (yellow text over the head) was hidden behind the goal and alert bars; pop-up messages touched the alert bar | Low | fixed 2026-12-27 (EditMode 745: 735 passed, 10 long reports skipped; seen on the phone) | Speech stays below the bars close up and messages move down when the bars need the room. First phone check: speech was huge and cut off close up; it now keeps a readable size and its whole width on the screen |
 | KI-174 | Back from another app after half an hour, the money was paid but the message "While you were away" was never seen | Medium | fixed 2026-12-26 (test; seen on the phone) | The phone's game clock jumps by the whole time away, so the message was over before its first frame. Messages now have their own clock |
 | KI-173 | Hall panel: in a very well equipped club the "Club items" text ran over its label; "trophies" and "decoration" stayed English in the German game | Low | fixed 2026-12-26 (test measures the row in both languages) | At most three parts are shown, then "3 other items"; the German label is "Extras" |

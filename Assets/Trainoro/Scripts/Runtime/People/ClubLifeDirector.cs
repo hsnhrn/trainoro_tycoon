@@ -969,10 +969,7 @@ namespace Trainoro
                 slot.lane.carving = true;
                 slot.lane.carveOnlyStationary = true;
             }
-            slot.lane.enabled = true;
-            slot.lane.transform.SetPositionAndRotation(slot.centre + Vector3.up * 0.5f, Quaternion.LookRotation(axis.normalized, Vector3.up));
-            slot.lane.center = Vector3.zero;
-            slot.lane.size = new Vector3(LaneWidth, 1f, half * 2f);
+            PlaceBlock(slot.lane, slot.centre + Vector3.up * 0.5f, Quaternion.LookRotation(axis.normalized, Vector3.up), new Vector3(LaneWidth, 1f, half * 2f));
 
             // Beside each spot: blocks from the lane's end to 0.5 m behind the player, leaving a 0.2 m pocket for the
             // player's own position (the carve grows 0.25 m each way). Walkers have to go round behind the player.
@@ -996,12 +993,26 @@ namespace Trainoro
                 float to = k < 2 ? toA : toB;
                 var side = Vector3.Cross(Vector3.up, dir) * ((k & 1) == 0 ? 1f : -1f);
                 float lat = SpotPocketHalf + 0.25f + SideBlockWidth * 0.5f;
-                o.enabled = true;
-                o.transform.SetPositionAndRotation(slot.centre + dir * ((from + to) * 0.5f) + side * lat + Vector3.up * 0.5f,
-                                                   Quaternion.LookRotation(dir, Vector3.up));
-                o.center = Vector3.zero;
-                o.size = new Vector3(SideBlockWidth, 1f, Mathf.Max(0.1f, to - from));
+                PlaceBlock(o, slot.centre + dir * ((from + to) * 0.5f) + side * lat + Vector3.up * 0.5f,
+                           Quaternion.LookRotation(dir, Vector3.up), new Vector3(SideBlockWidth, 1f, Mathf.Max(0.1f, to - from)));
             }
+        }
+
+        /// <summary>
+        /// KI-176: puts a blocker in its place, but leaves one that is already there (within 2 cm) alone. Every write cuts the
+        /// walking map anew, and everyone whose route crosses that part stands still until it has been searched again.
+        /// </summary>
+        /// <returns>True when something was changed.</returns>
+        public static bool PlaceBlock(NavMeshObstacle o, Vector3 at, Quaternion turn, Vector3 size)
+        {
+            const float near = 0.02f * 0.02f;
+            var t = o.transform;
+            if (o.enabled && (t.position - at).sqrMagnitude < near && (o.size - size).sqrMagnitude < near && Quaternion.Angle(t.rotation, turn) < 0.5f) return false;
+            t.SetPositionAndRotation(at, turn);
+            o.center = Vector3.zero;
+            o.size = size;
+            o.enabled = true;
+            return true;
         }
 
         /// <summary>KI-157: how far the side blocks reach behind this spot: less when another table's player or something solid stands close behind.</summary>
