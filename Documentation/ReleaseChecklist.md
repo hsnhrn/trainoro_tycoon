@@ -78,7 +78,7 @@ Google Play will not accept the game, or the papers would be wrong, until these 
 | Texts | OWNER | Title 30, short text 80, full text 4,000 characters [G6]. Draft: `StoreListing_Draft.md` |
 | Icon | DONE | `ArtSource/AppIcon/export/icon_store_player_512.png`, 512 × 512, under 1024 KB [G16] |
 | Feature graphic | DONE | `ArtSource/StorePage/export/feature_graphic_1024x500.png` |
-| Phone screenshots | DONE | Eight (the most Google allows) at 1920 × 1080 with captions, from the release build: `ArtSource/StorePage/export/screenshot_*.png`. OWNER: look at them |
+| Phone screenshots | DONE | Eight (the most Google allows) at 1920 × 1080 with captions in the arcade look, retaken 2026-12-27 from the game on the computer in the phone's graphics setting and shape: `ArtSource/StorePage/export/screenshot_*.png`. OWNER: look at them |
 | Foldable screenshots | OPEN | At least 3, required from April 2027 [G2] |
 | Price | OWNER | Free or paid. No purchases or ads are built in |
 | Contact email | OWNER | Shown to players in the store [G6] |

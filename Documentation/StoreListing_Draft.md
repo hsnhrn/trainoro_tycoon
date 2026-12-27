@@ -61,7 +61,7 @@ One player. Works offline. No ads and no in-app purchases.
 <!-- description end -->
 
 ## Screenshots to take
-Eight are ready in `ArtSource/StorePage/export/` (hall, match day, youth, walk mode, coaching, map, shop, league). The list below was the first plan.
+Eight are ready in `ArtSource/StorePage/export/` (hall, trophy, shop, EDIT HALL, live match, walk mode, newspaper, map; new look, 2026-12-27). The list below was the first plan.
 
 Landscape, 1920 × 1080 (16:9), from a release build, without test money or debug text.
 

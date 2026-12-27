@@ -1,0 +1,83 @@
+// Temporary editor tool: copy to Assets/Trainoro/Scripts/Editor/TmpShots.cs, run -executeMethod Trainoro.EditorTools.TmpShots.Run in batch mode
+// (no -nographics) with SHOT_DIR set and XDG_CONFIG_HOME pointing to a folder with a copy of a test save, then delete it from Assets.
+// Last round only: trophy, edit, shop and paper came from earlier rounds with other steps in Build().
+using System; using System.Collections.Generic; using System.IO; using System.Linq; using System.Reflection;
+using UnityEditor; using UnityEditor.SceneManagement; using UnityEngine; using UnityEngine.UI; using TMPro;
+using Trainoro.Simulation;
+namespace Trainoro.EditorTools
+{
+    /// <summary>TEMPORARY: store pictures, the phone's graphics setting and shape; the hall and the interface drawn as on the phone.</summary>
+    public static class TmpShots
+    {
+        static string Dir => Environment.GetEnvironmentVariable("SHOT_DIR");
+        const int W = 2340, H = 1080; const BindingFlags F = BindingFlags.Instance | BindingFlags.Static | BindingFlags.Public | BindingFlags.NonPublic;
+        public static void Run() { EditorSceneManager.OpenScene("Assets/Trainoro/Scenes/TrainingHall.unity"); SessionState.SetBool("tmpshots", true); EditorApplication.EnterPlaymode(); }
+        [InitializeOnLoadMethod] static void Init() { if (SessionState.GetBool("tmpshots", false)) EditorApplication.update += Tick; }
+        static T One<T>() where T : UnityEngine.Object => UnityEngine.Object.FindAnyObjectByType<T>();
+        static void Shut(Type t) { foreach (var o in UnityEngine.Object.FindObjectsByType(t, FindObjectsSortMode.None)) { var m = t.GetMethods(F).FirstOrDefault(x => x.Name == "Close" && x.GetParameters().Length == 0); m?.Invoke(m.IsStatic ? null : o, null); } }
+        static void Click(string name)
+        {
+            var b = UnityEngine.Object.FindObjectsByType<Button>(FindObjectsSortMode.None).FirstOrDefault(x => x.isActiveAndEnabled && (x.name == name || (x.GetComponentInChildren<TMP_Text>() != null && x.GetComponentInChildren<TMP_Text>().text == name)));
+            if (b == null) throw new Exception("no button " + name); b.onClick.Invoke();
+        }
+        static List<(string n, float wait, Action open, Action shut)> _s; static int _i; static double _wait; static bool _started, _opened; static RenderTexture _hall, _all; static Camera _ui; static RawImage _back;
+        static void Build()
+        {
+            var boot = One<GameBootstrap>(); var hud = One<TrainingHallUI>(); var club = One<ClubUI>(); var map = One<RegionMapUI>(); var sim = boot.Simulation; Action no = () => { };
+            _s = new List<(string, float, Action, Action)>(); void S(string n, float w, Action o, Action c) => _s.Add((n, w, o, c));
+            var orb = One<OrbitCameraController>();
+            S("-", 34f, () => { Click("CONTINUE"); sim.Tutorial.Finish(); sim.Tutorial.SetTips(false); hud.HidePanel(); boot.Clock.SetSpeed(1f); }, no);
+            for (int h = 0; h < 5; h++) S("hall_" + h, 4f, no, no);
+            S("-", 1f, () => boot.Clock.SetSpeed(0f), no);
+            S("match_0", 1.2f, () => LiveMatchUI.Show(boot, hud), no);
+            S("match_1", 1.6f, () => { var u = One<LiveMatchUI>(); var m = (LiveMatch)typeof(LiveMatchUI).GetField("_m", F).GetValue(u); for (int k = 0; k < 13; k++) m.PlayPoint(); Click("Attack"); }, no);
+            S("match_2", 1.4f, no, () => Shut(typeof(LiveMatchUI)));
+            S("shop_cafe", 0.9f, () => { Click("ShopButton"); Click("Tab_Café & shop"); }, no);
+            S("shop_decor", 0.9f, () => Click("Tab_Decor & screens"), () => One<BuildUI>().SetShopOpen(false));
+            S("map_0", 1.2f, () => map.Open(sim.MapClubs.Where(c => !c.Ours && c.Definition.tier == ClubTier.International).OrderBy(c => c.Price).First().Definition.id), () => map.Close());
+            S("map_1", 1.2f, () => map.Open(sim.MapClubs.Where(c => !c.Ours && c.Definition.tier == ClubTier.National).OrderBy(c => c.Price).First().Definition.id), () => map.Close());
+            var tr = new TournamentResult { WinnerName = "Lara Andersen", RunnerUpName = "Ines Garcia", WinnerClubId = League.Us, Hosted = true, Spectators = 60, HostingIncome = 4600 };
+            S("-", 1f, () => NewsDesk.Show(boot, NewsDesk.TournamentWon(sim, tr, 9000)), () => Shut(typeof(SceneUI)));
+            S("paper", 1.8f, no, () => Shut(typeof(NewspaperUI)));
+            S("-", 1f, () => boot.Clock.SetSpeed(1f), no);
+            var tables = UnityEngine.Object.FindObjectsByType<PlacedItemView>(FindObjectsSortMode.InstanceID).Where(v => v.Hall.State.Layout.Items.Any(i => i.Id == v.ItemId && i.Definition.isTable)).ToArray();
+            for (int n = 0; n < 24 && tables.Length > 0; n++)
+            {
+                var t = tables[n % tables.Length].transform; float yaw = t.eulerAngles.y + new[] { 60f, 120f, -60f, -120f }[(n + n / tables.Length) % 4]; var at = t.position - Quaternion.Euler(0, yaw, 0) * Vector3.forward * 2.9f - Quaternion.Euler(0, yaw, 0) * Vector3.right * 0.9f;
+                S("walk_" + n.ToString("00"), 1.3f, () => { WalkModeController.Instance.Exit(); orb.JumpTo(at); orb.yaw = yaw; var w = WalkModeController.Instance.Enter(); if (w != null) throw new Exception(w); ((GameObject)typeof(ClubUI).GetField("_alert", F).GetValue(club)).transform.localScale = Vector3.zero;
+                    foreach (var x in UnityEngine.Object.FindObjectsByType<TMP_Text>(FindObjectsSortMode.None)) if (x.text.StartsWith("Left thumb")) x.transform.localScale = Vector3.zero; }, no);
+            }
+        }
+        static void Tick()
+        {
+            if (!EditorApplication.isPlaying || Time.frameCount < 5 || Camera.main == null) return;
+            if (!_started)
+            {
+                _started = true; TouchOn(); Application.runInBackground = true; QualitySettings.SetQualityLevel(0, true); Loc.Choose(false); Application.targetFrameRate = 60;
+                _hall = new RenderTexture(W, H, 24, RenderTextureFormat.ARGB32, RenderTextureReadWrite.sRGB); _all = new RenderTexture(W, H, 24, RenderTextureFormat.ARGB32, RenderTextureReadWrite.sRGB);
+                _ui = new GameObject("StoreUi").AddComponent<Camera>(); _ui.transform.position = new Vector3(0, -500, 0); _ui.cullingMask = 1 << 31; _ui.clearFlags = CameraClearFlags.SolidColor; _ui.backgroundColor = Color.black; _ui.targetTexture = _all; _ui.enabled = false; _ui.nearClipPlane = 0.05f; _ui.orthographic = true;
+                var c = new GameObject("StoreBack").AddComponent<Canvas>(); c.renderMode = RenderMode.ScreenSpaceCamera; c.worldCamera = _ui; c.planeDistance = 20f; c.sortingOrder = -100; _back = new GameObject("P").AddComponent<RawImage>(); _back.transform.SetParent(c.transform, false); _back.texture = _hall;
+                var r = _back.rectTransform; r.anchorMin = Vector2.zero; r.anchorMax = Vector2.one; r.offsetMin = r.offsetMax = Vector2.zero;
+                _wait = Time.realtimeSinceStartupAsDouble + 5; return;
+            }
+            Camera.main.targetTexture = _hall;
+            foreach (var c in UnityEngine.Object.FindObjectsByType<Canvas>(FindObjectsSortMode.None))
+                if (c.isRootCanvas && c.renderMode == RenderMode.ScreenSpaceOverlay) { c.renderMode = RenderMode.ScreenSpaceCamera; c.worldCamera = _ui; c.planeDistance = 10f - c.sortingOrder * 0.04f; }
+            if (Time.realtimeSinceStartupAsDouble < _wait) return;
+            if (_s == null) { Build(); }
+            if (_i >= _s.Count) { Debug.Log("[Shots] done"); EditorApplication.Exit(0); return; }
+            var s = _s[_i];
+            if (!_opened) { Try(s.n, s.open); _opened = true; _wait = Time.realtimeSinceStartupAsDouble + s.wait; return; }
+            if (s.n != "-") Shot(s.n);
+            Try(s.n + " close", s.shut); _i++; _opened = false; _wait = Time.realtimeSinceStartupAsDouble + 0.4;
+        }
+        static void TouchOn() { foreach (var f in typeof(PointerInput).GetFields(F)) if (f.FieldType == typeof(bool) && f.Name.ToLowerInvariant().Contains("touch")) { f.SetValue(null, true); Debug.Log("[Shots] touch " + f.Name); } var p = typeof(PointerInput).GetProperty("TouchMode", F); if (p != null && p.CanWrite) p.SetValue(null, true); }
+        static void Try(string n, Action a) { try { a(); } catch (Exception e) { Debug.LogError("[Shots] " + n + ": " + (e.InnerException ?? e)); } }
+        static void Shot(string name)
+        {
+            foreach (var g in UnityEngine.Object.FindObjectsByType<Canvas>(FindObjectsSortMode.None)) if (g.isRootCanvas && g.worldCamera == _ui) foreach (var t in g.GetComponentsInChildren<Transform>(true)) if (t.gameObject.layer != 31) t.gameObject.layer = 31;
+            Canvas.ForceUpdateCanvases(); Camera.main.Render(); _ui.Render(); RenderTexture.active = _all;
+            var x = new Texture2D(W, H, TextureFormat.RGB24, false); x.ReadPixels(new Rect(0, 0, W, H), 0, 0); File.WriteAllBytes(Dir + "/store_" + name + ".png", x.EncodeToPNG()); RenderTexture.active = null; UnityEngine.Object.Destroy(x);
+        }
+    }
+}
