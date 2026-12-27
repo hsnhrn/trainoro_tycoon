@@ -12,13 +12,24 @@ namespace Trainoro.EditorTools
     public class UIKitImporter : AssetPostprocessor
     {
         const string Root = "Assets/Trainoro/Resources/UI/Kit/";
+        const string Scenes = "Assets/Trainoro/Resources/UI/Scenes/";
 
         [System.Serializable] class Border { public float left, bottom, right, top; }
 
         void OnPreprocessTexture()
         {
-            if (!assetPath.StartsWith(Root)) return;
             var ti = (TextureImporter)assetImporter;
+            if (assetPath.StartsWith(Scenes)) // UI-018: large pictures, loaded when shown; compressed
+            {
+                ti.textureType = TextureImporterType.Sprite;
+                ti.spriteImportMode = SpriteImportMode.Single;
+                ti.mipmapEnabled = false;
+                ti.wrapMode = TextureWrapMode.Clamp;
+                ti.npotScale = TextureImporterNPOTScale.None;
+                ti.SetPlatformTextureSettings(new TextureImporterPlatformSettings { name = "Android", overridden = true, maxTextureSize = 2048, format = TextureImporterFormat.ASTC_6x6 });
+                return;
+            }
+            if (!assetPath.StartsWith(Root)) return;
             ti.textureType = TextureImporterType.Sprite;
             ti.spriteImportMode = SpriteImportMode.Single;
             ti.mipmapEnabled = false;

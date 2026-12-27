@@ -278,9 +278,11 @@ namespace Trainoro
                 _refreshing = false;
                 _session = Session.Shop;
             }
+            bool opens = open && !_shopOpen;
             _shopOpen = open;
             if (!open) SeenNew();
             Refresh();
+            if (opens && _shop != null) Pop.In(_shop.transform); // UI-018
         }
 
         /// <summary>SHOP-001: the shop on the first tab with something new.</summary>
@@ -575,12 +577,12 @@ namespace Trainoro
                 c.lockText.text = !open ? need : can ? "" : reason;
             }
             for (int i = 0; i < Tabs.Length; i++)
-                _tabImages[i].color = !_readyTab && Tabs[i].cat == _tab ? Accent : ButtonDark;
+                _tabImages[i].color = !_readyTab && Tabs[i].cat == _tab ? Accent : ArcadeKit.TabBlue;
             bool rooms = _roomsUi != null && _roomsUi.Available;
             if (_readyTabImage != null)
             {
                 _readyTabImage.gameObject.SetActive(rooms);
-                _readyTabImage.color = _readyTab ? Accent : ButtonDark;
+                _readyTabImage.color = _readyTab ? Accent : ArcadeKit.TabBlue;
             }
             if (rooms && _readyTab)
             {
@@ -612,7 +614,10 @@ namespace Trainoro
             if (!open) icon.color = new Color(0.32f, 0.34f, 0.4f, icon.color.a);
             SetActive(padlock, !open);
             SetActive(badge, isNew);
-            text.color = open ? Negative : Gold;
+            text.color = open ? ArcadeKit.WarnOnBlue : Gold;
+            var bg = icon.transform.parent.GetComponent<Image>(); // UI-018: a locked card is dark, its picture has no bright rays
+            bg.color = open ? Color.white : new Color(0.3f, 0.34f, 0.46f);
+            bg.transform.parent.GetComponent<Image>().color = open ? Color.white : new Color(0.55f, 0.58f, 0.7f);
         }
 
         static (GameObject padlock, GameObject badge) BuildLock(Image iconBg)
@@ -623,13 +628,42 @@ namespace Trainoro
             var key = Img("Icon", disc.transform, Gold);
             key.sprite = Icon("lock"); key.preserveAspect = true; key.raycastTarget = false;
             Place(key.rectTransform, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(50, 50));
-            var badge = Skin(Img("New", iconBg.transform, Accent), "pill", 0.6f);
-            badge.raycastTarget = false;
-            Place(badge.rectTransform, new Vector2(1, 1), new Vector2(1, 1), new Vector2(-8, -8), new Vector2(86, 36));
-            var t = SingleLine(Txt("Text", badge.transform, 20, TextAnchor.MiddleCenter, FontStyle.Bold, Color.white));
+            var badge = Img("New", iconBg.transform, Color.white); // UI-018: a tilted sticker
+            badge.sprite = Frame("sticker"); badge.raycastTarget = false;
+            Place(badge.rectTransform, new Vector2(1, 1), new Vector2(0.5f, 0.5f), new Vector2(-50, -48), new Vector2(100, 100));
+            badge.rectTransform.localRotation = Quaternion.Euler(0f, 0f, -14f);
+            var t = SingleLine(Txt("Text", badge.transform, 26, TextAnchor.MiddleCenter, FontStyle.Bold, Color.white));
             t.text = "NEW";
-            t.rectTransform.anchorMin = Vector2.zero; t.rectTransform.anchorMax = Vector2.one; t.rectTransform.offsetMin = t.rectTransform.offsetMax = Vector2.zero;
+            t.rectTransform.anchorMin = Vector2.zero; t.rectTransform.anchorMax = Vector2.one; t.rectTransform.offsetMin = new Vector2(12, 0); t.rectTransform.offsetMax = new Vector2(-12, 0);
             return (disc.gameObject, badge.gameObject);
+        }
+
+        /// <summary>UI-018: the price on a gold tag in the picture's lower left corner.</summary>
+        static TMP_Text PriceTag(Image iconBg)
+        {
+            var tag = Skin(Img("Tag", iconBg.transform, Color.white), "tag");
+            tag.raycastTarget = false;
+            Place(tag.rectTransform, Vector2.zero, Vector2.zero, new Vector2(8, 8), new Vector2(196, 56));
+            var price = SingleLine(Txt("Price", tag.transform, 30, TextAnchor.MiddleCenter, FontStyle.Bold, ArcadeKit.Navy));
+            price.rectTransform.anchorMin = Vector2.zero; price.rectTransform.anchorMax = Vector2.one;
+            price.rectTransform.offsetMin = new Vector2(38, 2); price.rectTransform.offsetMax = new Vector2(-12, 0);
+            return price;
+        }
+
+        static string TabIcon(ShopGroup g)
+        {
+            switch (g)
+            {
+                case ShopGroup.Tables: return "play_tt";
+                case ShopGroup.Barriers: return "hall";
+                case ShopGroup.Seating: return "visitor";
+                case ShopGroup.MatchDay: return "trophy";
+                case ShopGroup.Sport: return "run";
+                case ShopGroup.CafeShop: return "shop";
+                case ShopGroup.ClubRooms: return "rooms";
+                case ShopGroup.Decor: return "paint";
+                default: return "plus";
+            }
         }
 
         static GameObject Dot(Transform tab)
@@ -945,44 +979,46 @@ namespace Trainoro
 
         void BuildShopWindow(Transform root)
         {
-            var img = Panel(Img("ShopWindow", root, PanelBg));
+            var img = ArcadeKit.Window(Img("ShopWindow", root, PanelBg)); // UI-018
             _shop = img.gameObject;
             var rt = img.rectTransform;
-            Place(rt, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(0, -10), new Vector2(1560, 800));
+            Place(rt, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(0, -16), new Vector2(1600, 830));
             var v = _shop.AddComponent<VerticalLayoutGroup>();
-            v.padding = new RectOffset(24, 24, 18, 24);
-            v.spacing = 14;
+            v.padding = new RectOffset(40, 40, 20, 30);
+            v.spacing = 12;
             v.childControlWidth = v.childControlHeight = true;
             v.childForceExpandWidth = true; v.childForceExpandHeight = false;
 
             // Header: title, colours, close
             var header = Row("Header", rt, 14);
-            var title = Txt("Title", header.transform, 34, TextAnchor.MiddleLeft, FontStyle.Bold, Color.white);
-            title.text = "Shop";
-            Size(title.gameObject, 160, 64);
+            var title = NewRect("Title", header.transform);
+            Size(title.gameObject, 330, 64);
+            var ribbon = ArcadeKit.Ribbon(title, "SHOP", 46).rectTransform;
+            Place(ribbon, new Vector2(0, 1), new Vector2(0, 1), new Vector2(-34, 32), new Vector2(350, 104));
             _stepText = SingleLine(Txt("Step", header.transform, 24, TextAnchor.MiddleLeft, FontStyle.Bold, Gold)); // SHOP-001
             var stepLe = _stepText.gameObject.AddComponent<LayoutElement>(); stepLe.flexibleWidth = 1; stepLe.preferredWidth = 600; stepLe.preferredHeight = 64;
-            var close = Btn("Close", header.transform, "X", 26, ButtonDark, () => SetShopOpen(false), out _, Sfx.UiBack);
-            Size(close.gameObject, 72, 64);
+            var close = ArcadeKit.RoundClose(header.transform, () => SetShopOpen(false));
+            Size(close.gameObject, 72, 72);
 
             // Tabs (BUILD-010: what an item is; two rows)
             var tabs = NewRect("Tabs", rt);
             var tabGrid = tabs.gameObject.AddComponent<GridLayoutGroup>();
-            tabGrid.cellSize = new Vector2(292, 56);
+            tabGrid.cellSize = new Vector2(296, 58);
             tabGrid.spacing = new Vector2(10, 10);
             tabGrid.constraint = GridLayoutGroup.Constraint.FixedColumnCount;
             tabGrid.constraintCount = 5;
-            tabs.gameObject.AddComponent<LayoutElement>().preferredHeight = 56 * 2 + 10;
+            tabs.gameObject.AddComponent<LayoutElement>().preferredHeight = 58 * 2 + 10;
             foreach (var (cat, label) in Tabs)
             {
                 var c = cat;
-                var t = Btn($"Tab_{label}", tabs.transform, label, 22, ButtonDark, () => SelectTab(c), out _);
-                Skin(t.GetComponent<Image>(), "pill", 0.75f); // UI-003: rounded tabs
+                var t = Btn($"Tab_{label}", tabs.transform, label, 22, ButtonDark, () => SelectTab(c), out var tabLbl);
+                ArcadeKit.Gloss(t, ArcadeKit.TabBlue); // UI-018
+                IconOn(t, tabLbl, TabIcon(c), 30);
                 _tabImages.Add(t.GetComponent<Image>());
                 _tabDots.Add(Dot(t.transform));
             }
             var ready = Btn("Tab_Ready-made rooms", tabs.transform, "Ready-made rooms", 22, ButtonDark, SelectReadyTab, out var readyLbl);
-            Skin(ready.GetComponent<Image>(), "pill", 0.75f);
+            ArcadeKit.Gloss(ready, ArcadeKit.TabBlue);
             IconOn(ready, readyLbl, "template", 26); // UI-003
             _readyTabImage = ready.GetComponent<Image>();
             _readyDot = Dot(ready.transform);
@@ -996,7 +1032,7 @@ namespace Trainoro
             content.anchorMin = new Vector2(0, 1); content.anchorMax = new Vector2(1, 1); content.pivot = new Vector2(0.5f, 1);
             content.offsetMin = content.offsetMax = Vector2.zero;
             var grid = content.gameObject.AddComponent<GridLayoutGroup>();
-            grid.cellSize = new Vector2(480, 400);
+            grid.cellSize = new Vector2(494, 404);
             grid.spacing = new Vector2(18, 18);
             grid.constraint = GridLayoutGroup.Constraint.FixedColumnCount;
             grid.constraintCount = 3;
@@ -1034,7 +1070,7 @@ namespace Trainoro
 
         (RoomTemplate, GameObject, CanvasGroup, TMP_Text, TMP_Text, TMP_Text, Image, GameObject, GameObject) BuildTemplateCard(Transform parent, RoomTemplate t)
         {
-            var bg = Skin(Img($"Card_template.{t.id}", parent, CardBg), "card"); // UI-003
+            var bg = Skin(Img($"Card_template.{t.id}", parent, Color.white), "card_arcade"); // UI-018
             var go = bg.gameObject;
             var button = go.AddComponent<Button>();
             button.targetGraphic = bg;
@@ -1045,12 +1081,13 @@ namespace Trainoro
             v.spacing = 6;
             v.childControlWidth = v.childControlHeight = true;
             v.childForceExpandWidth = true; v.childForceExpandHeight = false;
-            var iconBg = Img("IconBg", go.transform, new Color(0.26f, 0.29f, 0.36f));
-            iconBg.gameObject.AddComponent<LayoutElement>().preferredHeight = 200;
+            var iconBg = Img("IconBg", go.transform, Color.white);
+            iconBg.sprite = Frame("sunburst"); // UI-018
+            iconBg.gameObject.AddComponent<LayoutElement>().preferredHeight = 206;
             iconBg.raycastTarget = false;
             var icon = Img("Icon", iconBg.transform, Color.white);
             var irt = icon.rectTransform;
-            irt.anchorMin = Vector2.zero; irt.anchorMax = Vector2.one; irt.offsetMin = new Vector2(6, 6); irt.offsetMax = new Vector2(-6, -6);
+            irt.anchorMin = Vector2.zero; irt.anchorMax = Vector2.one; irt.offsetMin = new Vector2(70, 6); irt.offsetMax = new Vector2(-6, -6);
             icon.preserveAspect = true;
             icon.raycastTarget = false;
             var sprite = RoomsUI.TemplateIcon(t);
@@ -1058,8 +1095,8 @@ namespace Trainoro
             else icon.color = new Color(1, 1, 1, 0.08f);
             var name = Txt("Name", go.transform, 26, TextAnchor.MiddleLeft, FontStyle.Bold, Color.white);
             name.text = t.displayName;
-            var price = Txt("Price", go.transform, 28, TextAnchor.MiddleLeft, FontStyle.Bold, Gold);
-            var stats = Txt("Stats", go.transform, 18, TextAnchor.UpperLeft, FontStyle.Normal, Muted);
+            var price = PriceTag(iconBg);
+            var stats = Txt("Stats", go.transform, 20, TextAnchor.UpperLeft, FontStyle.Normal, ArcadeKit.OnBlue);
             var lockText = Txt("Lock", go.transform, 18, TextAnchor.UpperLeft, FontStyle.Bold, Negative);
             foreach (var x in new[] { name, price, stats, lockText }) x.raycastTarget = false;
             var (padlock, badge) = BuildLock(iconBg);
@@ -1069,7 +1106,7 @@ namespace Trainoro
         void BuildCard(Transform parent, Card card)
         {
             var d = card.looks[0];
-            var bg = Skin(Img($"Card_{d.id}", parent, CardBg), "card"); // UI-003
+            var bg = Skin(Img($"Card_{d.id}", parent, Color.white), "card_arcade"); // UI-018
             var go = bg.gameObject;
             var button = go.AddComponent<Button>();
             button.targetGraphic = bg;
@@ -1081,12 +1118,13 @@ namespace Trainoro
             v.childControlWidth = v.childControlHeight = true;
             v.childForceExpandWidth = true; v.childForceExpandHeight = false;
 
-            var iconBg = Img("IconBg", go.transform, new Color(0.26f, 0.29f, 0.36f));
-            iconBg.gameObject.AddComponent<LayoutElement>().preferredHeight = 170;
+            var iconBg = Img("IconBg", go.transform, Color.white);
+            iconBg.sprite = Frame("sunburst"); // UI-018
+            iconBg.gameObject.AddComponent<LayoutElement>().preferredHeight = 206;
             iconBg.raycastTarget = false;
             var icon = Img("Icon", iconBg.transform, Color.white);
             var irt = icon.rectTransform;
-            irt.anchorMin = Vector2.zero; irt.anchorMax = Vector2.one; irt.offsetMin = new Vector2(6, 6); irt.offsetMax = new Vector2(-6, -6);
+            irt.anchorMin = Vector2.zero; irt.anchorMax = Vector2.one; irt.offsetMin = new Vector2(70, 6); irt.offsetMax = new Vector2(-6, -6);
             icon.preserveAspect = true;
             icon.raycastTarget = false;
 
@@ -1116,8 +1154,8 @@ namespace Trainoro
                     card.swatches.Add(sw.GetComponent<Image>());
                 }
             }
-            var price = Txt("Price", go.transform, 28, TextAnchor.MiddleLeft, FontStyle.Bold, Gold);
-            var stats = Txt("Stats", go.transform, 18, TextAnchor.UpperLeft, FontStyle.Normal, Muted);
+            var price = PriceTag(iconBg);
+            var stats = Txt("Stats", go.transform, 20, TextAnchor.UpperLeft, FontStyle.Normal, ArcadeKit.OnBlue);
             var lockText = Txt("Lock", go.transform, 18, TextAnchor.UpperLeft, FontStyle.Bold, Negative);
             foreach (var t in new[] { name, price, stats, lockText }) t.raycastTarget = false;
             card.go = go; card.group = group; card.icon = icon; card.name = name;

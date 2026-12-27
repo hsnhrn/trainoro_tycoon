@@ -82,5 +82,47 @@
     "bottom": 18,
     "right": 18,
     "top": 18
+  },
+  "window.png": {
+    "left": 44,
+    "bottom": 44,
+    "right": 44,
+    "top": 44
+  },
+  "button_gloss.png": {
+    "left": 22,
+    "bottom": 26,
+    "right": 22,
+    "top": 24
+  },
+  "card_arcade.png": {
+    "left": 26,
+    "bottom": 28,
+    "right": 26,
+    "top": 26
+  },
+  "ribbon.png": {
+    "left": 80,
+    "bottom": 0,
+    "right": 80,
+    "top": 0
+  },
+  "tag.png": {
+    "left": 46,
+    "bottom": 0,
+    "right": 16,
+    "top": 0
+  },
+  "paper.png": {
+    "left": 30,
+    "bottom": 30,
+    "right": 30,
+    "top": 30
+  },
+  "rule.png": {
+    "left": 1,
+    "bottom": 3,
+    "right": 1,
+    "top": 3
   }
 }

@@ -2924,3 +2924,7 @@ members +{0} to +{1} happiness	Mitglieder +{0} bis +{1} Zufriedenheit
 squad trains {0} % better	Kader trainiert {0} % besser
 training quality +{0} %	Trainingsqualität +{0} %
 sponsors pay +{0} %	Sponsoren zahlen +{0} %
+VICTORY!	SIEG!
+{0} : {1} against {2}	{0} : {1} gegen {2}
+THE DAILY BOUNCE	DER TÄGLICHE AUFSCHLAG
+Price: one ball	Preis: ein Ball
