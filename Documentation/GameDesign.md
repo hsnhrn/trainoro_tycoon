@@ -37,6 +37,7 @@ Management/tycoon players and table tennis fans · Android first, iOS later, opt
 | Competitions, leagues, tournaments | Long-term goals, prize money | Post-MVP |
 | Sponsors | Income source | Post-MVP |
 | Multiple facilities / expansion | Late game | Post-MVP |
+| Your own game at a table (PLAY-001) | Swipe matches to 5 against five kinds of opponent; happiness and stars, no money | Yes (exists) |
 | First-person walking mode | Immersion | Deferred (post-launch) |
 
 ### 5.1 Space & happiness (M3a, DR-013)

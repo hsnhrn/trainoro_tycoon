@@ -362,7 +362,6 @@ namespace Trainoro
         {
             ManagerPlayUI.Ensure();
             _yaw = _manager.transform.eulerAngles.y;
-            _turnYawTo = null;
             Busy = Job.None;
         }
 
@@ -660,27 +659,10 @@ namespace Trainoro
             if (_stickId >= 0 || _lookId >= 0) PointerInput.ClaimWorldPointer();
         }
 
-        float? _turnYawTo;
         float _playView; // 0: walking, 1: playing
-
-        /// <summary>Match polish: turns the camera smoothly to look from the manager towards <paramref name="at"/>.</summary>
-        public void TurnCameraTowards(Vector3 at)
-        {
-            if (_manager == null) return;
-            var d = at - _manager.transform.position; d.y = 0f;
-            if (d.sqrMagnitude > 0.001f) _turnYawTo = Quaternion.LookRotation(d, Vector3.up).eulerAngles.y;
-        }
-
-        /// <summary>Match polish: turns the camera smoothly to look along <paramref name="dir"/>.</summary>
-        public void TurnCameraAlong(Vector3 dir)
-        {
-            dir.y = 0f;
-            if (dir.sqrMagnitude > 0.001f) _turnYawTo = Quaternion.LookRotation(dir, Vector3.up).eulerAngles.y;
-        }
 
         void Look(float yawDegrees, float pitchDegrees)
         {
-            if (yawDegrees != 0f) _turnYawTo = null; // the player looks around: their choice wins
             _yaw += yawDegrees;
             _pitch = ThirdPersonMath.ClampPitch(_pitch - pitchDegrees, minPitch, maxPitch);
         }
@@ -689,11 +671,6 @@ namespace Trainoro
         void Place(float t)
         {
             if (_manager == null) return;
-            if (_turnYawTo.HasValue) // match polish: the camera swings round after changing ends
-            {
-                _yaw = Mathf.MoveTowardsAngle(_yaw, _turnYawTo.Value, 120f * Time.unscaledDeltaTime);
-                if (Mathf.Abs(Mathf.DeltaAngle(_yaw, _turnYawTo.Value)) < 0.5f) _turnYawTo = null;
-            }
             bool playing = Playing;
             _playView = t >= 1f ? (playing ? 1f : 0f) : Mathf.MoveTowards(_playView, playing ? 1f : 0f, 1.5f * Time.unscaledDeltaTime);
             float k = Mathf.SmoothStep(0f, 1f, _playView); // PLAY-001: glides between the walking and the playing view

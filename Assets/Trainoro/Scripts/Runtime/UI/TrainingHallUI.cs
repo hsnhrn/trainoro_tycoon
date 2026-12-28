@@ -1008,7 +1008,7 @@ namespace Trainoro
                     _playLabel.text = key >= 2 ? d.MpInviteButton + "  ·  CANCEL" : key == 1 ? $"{p} with {who.DisplayName}" : $"{p} here";
                 }
             }
-            if (playing && _walkHint != null && _walkHint.text.Length > 0) _walkHint.text = ""; // the keys hint would cover the stroke buttons
+            if (playing && _walkHint != null && _walkHint.text.Length > 0) _walkHint.text = ""; // the keys hint would cover the game's display
             if (playing) on = false;
             if (WardrobeUI.IsOpen) on = false; // CHAR-009: no job buttons while choosing clothes
             var target = on && busy == WalkModeController.Job.None ? _walk.TalkTarget : null;

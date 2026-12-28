@@ -160,10 +160,8 @@ You're already playing.	Du spielst schon.
 You can't play here.	Hier kannst du nicht spielen.
 They can't play just now.	Gerade nicht möglich.
 No game near you to join.	Kein Spiel in deiner Nähe.
-You took {0}'s place. {1} serves first: read the ball, pick a stroke on time.	Du spielst für {0}. {1} schlägt zuerst auf: lies den Ball und wähle rechtzeitig einen Schlag.
 No game or free table near you.	Kein Spiel und kein freier Tisch in deiner Nähe.
 Nobody is free for a game right now.	Gerade hat niemand Zeit für ein Spiel.
-{0} is ready. They serve first: read the ball, pick a stroke on time.	{0} ist bereit und schlägt zuerst auf: lies den Ball und wähle rechtzeitig einen Schlag.
 {0} comes over for a game with you. Wait at the table.	{0} kommt zu einem Spiel mit dir. Warte am Tisch.
 GO TO THE TABLE	GEH ZUM TISCH
 WAIT AT NEXT TABLE	WARTE AM NÄCHSTEN TISCH
@@ -178,36 +176,23 @@ That table is free next: let's wait there.	Der Tisch wird als nächster frei: wa
 Show me, then.	Dann zeig es mir.
 Show {0}: play {1} good shots of {2}.	Zeig es {0}: spiele {1} gute Schläge von {2}.
 Game {0}{1}	Satz {0}{1}
-: the decider	: der entscheidende
 {0}: hit the ball as the ring closes.	{0}: triff den Ball, wenn sich der Ring schließt.
 Serve	Aufschlag
 Fault serve. {0}	Fehlerhafter Aufschlag. {0}
-Perfect serve!	Perfekter Aufschlag!
-Good serve.	Guter Aufschlag.
 Backhand 	Rückhand 
 Forehand 	Vorhand 
-Perfect! 	Perfekt! 
-Good. 	Gut. 
 Ah, now I see it!	Ah, jetzt sehe ich es!
 {0}: {1} % → {2} % (shown by you)	{0}: {1} % → {2} % (von dir gezeigt)
 You showed {0} how: {1} {2} % → {3} %.	Du hast es {0} gezeigt: {1} {2} % → {3} %.
 Hm, I didn't quite see it.	Hm, ich habe es nicht ganz gesehen.
 Only {0} good of {1}: {2} didn't see the fix this time.	Nur {0} von {1} gut: {2} hat es diesmal nicht erkannt.
 Let: someone walked through. The point is played again.	Wiederholung: Jemand ist durchgelaufen. Der Punkt wird neu gespielt.
-{0} missed: your point.	{0} verfehlt: dein Punkt.
 MATCH POINT	MATCHBALL
-GAME POINT	SATZBALL
-Deuce: 2 clear points to win	Verlängerung: 2 Punkte Vorsprung zum Sieg
 Game {0} to {1}  {2}   ·   games {3}-{4}	Satz {0} bis {1}  {2}   ·   Sätze {3}-{4}
-Good game. Next one's mine!	Gutes Spiel. Das nächste gewinne ich!
-Yes! One more?	Ja! Noch eins?
-You won the match {0}-{1}!	Du hast das Match {0}-{1} gewonnen!
-{0} won the match {1}-{2}	{0} hat das Match {1}-{2} gewonnen
 Games: {0}.  {1}REMATCH or STOP PLAYING.	Sätze: {0}.  {1}REVANCHE oder AUFHÖREN.
 Well played! Rematch sometime?	Gut gespielt! Irgendwann Revanche?
 I beat the boss!	Ich habe den Chef geschlagen!
 Shake hands first.	Erst die Hand geben.
-Rematch: game 1	Revanche: Satz 1
 Your serve first.	Du schlägst zuerst auf.
 {0} serves first.	{0} schlägt zuerst auf.
 You're on!	Abgemacht!
@@ -215,7 +200,6 @@ Visitors	Gäste
 Guest	Gast
 Score	Spielstand
 Towel	Handtuch
-Change ends	Seitenwechsel
 {0} has a question for you: tap them (or TALK in walk mode).	{0} hat eine Frage an dich: antippen (oder REDEN beim Herumlaufen).
 {0} asks	{0} fragt
 Thanks, I'll try that!	Danke, das probiere ich!
@@ -1323,41 +1307,11 @@ machines are	Geräte sind
 Target	Ziel
 Strokes	Schläge
 Serves	Aufschläge
-STOP PLAYING	AUFHÖREN
-STOP PLAYING (P)	AUFHÖREN (P)
 REMATCH	REVANCHE
 REMATCH (R)	REVANCHE (R)
-You  {0} : {1}  {2}	Du  {0} : {1}  {2}
-Match over  ·  {0}	Match vorbei  ·  {0}
 Game {0} of {1}  ·  games {2}-{3}  ·  {4}	Satz {0} von {1}  ·  Sätze {2}-{3}  ·  {4}
 <color=#FFC940>● your serve</color>	<color=#FFC940>● dein Aufschlag</color>
 {0} serves	{0} schlägt auf
-Your serve: pick one	Dein Aufschlag: wähle einen
-Hit the toss as the ring closes	Triff den Ball, wenn sich der Ring schließt
-Get ready: the toss goes up…	Achtung: der Ball wird geworfen…
-PUSH	SCHUPF
-FLICK	FLIP
-LOOP	TOPSPIN
-BLOCK	BLOCK
-DRIVE	KONTER
-SMASH	SCHMETTERN
-A high ball: hit it down with a smash. Pushing, blocking or flicking it pops it up long.	Ein hoher Ball: schmettere ihn. Schupf, Block oder Flip geht zu weit.
-Short backspin leaves no room to loop over the table: it catches the net. Push or flick it.	Kurzer Unterschnitt lässt über dem Tisch keinen Platz für einen Topspin: Netz. Schupfe oder flippe ihn.
-Backspin pulls a flat stroke down into the net. Push it (open blade) or flick it.	Unterschnitt zieht einen geraden Schlag ins Netz. Schupfe (offenes Blatt) oder flippe.
-Long backspin pulls a flat stroke into the net: lift it with a loop, or push it back.	Langer Unterschnitt zieht einen geraden Schlag ins Netz: zieh einen Topspin oder schupfe zurück.
-A fast ball: block it or counter it. Pushing it, flicking it or smashing it sends it long.	Ein schneller Ball: blocke oder kontere. Schupf, Flip oder Schmettern geht zu weit.
-Topspin kicks off an open blade: a push or flick goes long. Block it (closed blade) or counter.	Topspin springt vom offenen Blatt weg: Schupf oder Flip geht zu weit. Blocke (geschlossenes Blatt) oder kontere.
-Sidespin kicks a passive block off the side: play through the ball (push, flick or loop) against the spin.	Seitschnitt lenkt einen passiven Block zur Seite ab: spiel aktiv (Schupf, Flip oder Topspin) gegen den Schnitt.
-Not high enough to smash: the sidespin ball flies long. Push, flick or loop it.	Zu flach zum Schmettern: der Seitschnittball geht zu weit. Schupf, Flip oder Topspin.
-A slow float has no pace to block: it drops into the net. Attack it.	Ein langsamer leerer Ball hat kein Tempo zum Blocken: er fällt ins Netz. Greif ihn an.
-No spin: a push floats up high and long. Attack the float with a drive or a flick.	Kein Schnitt: ein Schupf steigt hoch und geht zu weit. Greif mit Konter oder Flip an.
-A long float is too deep to flick: drive or loop it.	Ein langer leerer Ball ist zu tief für einen Flip: Konter oder Topspin.
-Not high enough to smash: drive or loop the float instead.	Zu flach zum Schmettern: Konter oder Topspin.
-Too late: no stroke chosen before the ball arrived.	Zu spät: kein Schlag gewählt, bevor der Ball da war.
-Right stroke, but too early: met on the rise, it flew off the side.	Richtiger Schlag, aber zu früh: im Steigen getroffen, ging er seitlich weg.
-Right stroke, but late: met behind the body, it went long.	Richtiger Schlag, aber zu spät: hinter dem Körper getroffen, ging er zu weit.
-Too early: the ball must be falling when you hit it.	Zu früh: der Ball muss fallen, wenn du ihn triffst.
-Too late: the ball dropped past the bat.	Zu spät: der Ball ist am Schläger vorbeigefallen.
 {0}{1} · {2} · to your {3}	{0}{1} · {2} · auf deine {3}
 Home	Heim
 Match tomorrow	Spiel morgen
@@ -3026,7 +2980,7 @@ You took {0}'s place. You serve first.	Du spielst für {0}. Du schlägst zuerst 
 {0} is ready. You serve first.	{0} ist bereit. Du schlägst zuerst auf.
 CHOP!	SCHNITT!
 PERFECT CHOP!	PERFEKTER SCHNITT!
-Swipe down for a chop: slow, with backspin	Wische nach unten für einen Schnittball: langsam, mit Unterschnitt
+Swipe down for a chop: slow, with backspin	Nach unten wischen: langsamer Schnittball
 The Friendly One	Der Freundliche
 The Wall	Die Wand
 The Smasher	Der Schmetterer
@@ -3050,3 +3004,6 @@ Rally {0}	Ballwechsel {0}
 YOUR OPPONENTS	DEINE GEGNER
 Beat the one above first.	Besiege zuerst den Gegner darüber.
 Win: 1 star. Win by 3 points or more: 2. Lose one point at most: 3.	Sieg: 1 Stern. Sieg mit 3 oder mehr Punkten Vorsprung: 2. Höchstens ein Punkt verloren: 3.
+HOW TO PLAY	SO GEHT'S
+Swipe left or right to aim, fast to hit hard	Seitlich wischen zielt, schnell wischen schlägt hart
+Good timing lights the flames: 6 make a power shot	Gutes Timing gibt Flammen: 6 ergeben einen Feuerball

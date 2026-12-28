@@ -467,7 +467,6 @@ namespace Trainoro
             var manager = _mpManager;
             var replaced = _mpReplaced;
             ResetMoments(); // TECH-013
-            ClearTowels();
             _mpChallenger = null; // TECH-014
             _mpTable = null; _mpPair = null; _mpManager = null; _mpReplaced = null;
             _mpDemo = false; _mpStopAt = -1f;

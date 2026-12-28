@@ -23,6 +23,7 @@ namespace Trainoro
         readonly List<HallRound> _rounds = new List<HallRound>();
         /// <summary>The longest a round may take, the walk included (s).</summary>
         const float RoundLimit = 45f;
+        const float PickSeconds = 2.0f; // the whole clip
         /// <summary>Match_PickUpBall: the hand has the ball this long after the clip starts (s).</summary>
         const float BallInHand = 1f;
 

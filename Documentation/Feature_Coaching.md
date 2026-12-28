@@ -124,27 +124,22 @@ One check per player per visit. If the pair leaves anyway (hall closes, broken t
 ## The ball's path (TECH-010)
 - Seen from above, a planned rally ball flies straight from the hitter's bat to where the receiver's bat was at the hit. It bounces on that line at the shot's length (short / long from the planner), keeps 85 % of its speed through the bounce (`FlightPath`), and clips the edge if it is aimed at the very side. Error balls keep the app's physics.
 
-## You play (TECH-006)
-- **PLAY (P)** in walk mode near a game: you take the nearer player's place; they watch from the side. **STOP PLAYING (P)** hands it back.
-- **Read:** while a ball comes to you the game runs at 0.5× and the top panel says what it is (serve name · length · spin · side).
-- **Choose + time:** 6 strokes (1–6). The press is the timing tap against a ring closing on your bat: ±60 ms perfect, ±120 ms good, earlier = wide, later or no press = long (game time). The stroke must suit the ball (`ManagerRally.Answer`): short backspin → push / flick; long backspin → loop / push; topspin or fast → block / loop / drive; sidespin → push / flick / loop / drive; float → drive / loop (short: flick); high → smash / loop / drive. A wrong one fails with a coach's reason.
-- **Buttons** carry ART-016 icons (the bat's angle and path; the serve's spin).
-- **Serve:** pick 1 of 4 (1–4), then HIT (Space) on the toss; off time is a fault serve.
-- **Show by playing:** in a CHECK's fix question, SHOW BY PLAYING (P): 3 good shots of 5 lower the fault by `fixedReduce` ("shown by you").
-- The opponent's replies come from the session planner (reply table, their level and faults); your balls never miss at random.
+## You play (PLAY-001, replaces TECH-006 and TECH-012)
+- **PLAY (P)** in walk mode near a game: you take the nearer player's place; they watch from the side. **STOP (P)** hands it back.
+- **One swipe per ball**, once it has bounced on your side (the ball glows). Sideways aims, fast hits harder, down is a chop, a tap goes to the middle. Your figure moves and picks forehand or backhand alone. Normal speed, no stroke or serve buttons. On a PC: drag, or arrow keys / Space.
+- **Match:** first to 5, at 4 : 4 the next point decides, the serve changes every point. A win takes about a minute.
+- **Timing** (`SwipeRally.Judge`): perfect, good, too early, too late. Badly timed balls are soft; against every opponent but the Friendly One they can be errors.
+- **Opponents** (`Opponents`, `PlaySettings.styles`): Friendly, Wall, Smasher, Trickster, Champion; a win unlocks the next one. 1 star for a win, 2 by three points or more, 3 for losing one point at most. Saved per club (`managerStars`), shown in CLUB → Reputation.
+- **They raise their game** from the second point you win in a row, until you lose one; after two lost points in a row your time windows are wider.
+- **Extras:** 6 flames make a power shot; an orange star on their half gives 3 flames, the golden one (once a match) a double point; a rally of 8 or more won gives 2 flames.
+- **First time:** a HOW TO PLAY card before the first serve and a help line for the first balls, until you have won your first star.
+- **After the match:** handshake, stars, REMATCH (R). The hall's happiness rises by `matchHappiness`, won or lost. No money.
+- **Show by playing:** in a CHECK's fix question, SHOW BY PLAYING (P): 3 good shots of 5 lower the fault by `fixedReduce`. No flames or stars there.
+- Code: rules `SwipeRally`, reading the finger `SwipeReader`, numbers `PlaySettings`, ball and figures `ClubLifeDirector.SwipePlay`, display `ManagerPlayUI`, score `TableMatch`.
 
 ## Playing a member at a free table (TECH-011)
 **Inviting a waiting member:** PLAY within 2.2 m of a member waiting for a table (bench, standing spot, or at their table while the partner is changing) shows "PLAY with <name>". Their partner goes home; the next free table is theirs and yours (`FreeTable()` gives nobody else one meanwhile); they walk to its far end and the game starts when you are within 3.5 m of it. PLAY again cancels (they go home); 4 min without a table also cancels.
 
-PLAY with no game in reach but an empty table nearby: a member comes in from the hall door to the far end and plays you there (a new pair of you + them; you are the pair's member until STOP, as when you take a place). Their serve first, once they are in place. STOP or the end of their visit sends them home. Robot, broken, reserved, match, checked and coached tables are not used.
-
-## Your game as a real match (TECH-012)
-- `TableMatch` (plain C#, `TableMatchTests`): games to 11 with 2 clear points, best of 3; two serves each, one each from 10-10; the other player serves the first point of the next game. The opponent serves first; a rematch starts with the other server.
-- At your table the server of the next point comes from the match (`NextServe`), so the serve buttons appear exactly on your serves.
-- Banners: GAME POINT / MATCH POINT (with the opponent's name when it is theirs), deuce, "Game 1 to you 11-7 · games 1-0", a 4-s break with nobody serving, "Game 2 / the decider", the result. The score panel shows the game, the games score and who serves.
-- End: result banner, the games ("12-10, 0-11, 11-4"), **REMATCH (R)** or STOP PLAYING. A finished match adds `TechniqueSettings.matchHappiness` (1) to the hall's manager boost, won or lost; the opponent reacts. Watchers cheer when you win.
-- Sounds: AUD-008 (game point, game won / lost, match won / lost, cheer).
-- A "show by playing" demonstration is no match (it keeps its 5 shots).
-- Not done: changing ends (players keep their sides).
+PLAY with no game in reach but an empty table nearby: a member comes in from the hall door to the far end and plays you there (a new pair of you + them; you are the pair's member until STOP, as when you take a place). You serve first, once they are in place. STOP or the end of their visit sends them home. Robot, broken, reserved, match, checked and coached tables are not used.
 
 ## Still to do

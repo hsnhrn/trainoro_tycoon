@@ -15,11 +15,12 @@ namespace Trainoro
     {
         static ManagerPlayUI _instance;
         /// <summary>The help line shows until this many of your hits went over.</summary>
-        const int HelpHits = 4, ChopHelpHits = 10;
+        const int HelpHits = 4;
         const float WordSeconds = 0.75f;
 
         GameObject _root, _bannerBox, _helpBox, _rematch, _lineBox, _flameBox, _card, _starRow;
         readonly Image[] _flames = new Image[6], _cardStars = new Image[Opponents.MaxStars], _wonStars = new Image[Opponents.MaxStars];
+        GameObject _how;
         TMP_Text _cardName, _cardAbout, _rally;
         int _shownFlames = -1, _shownStars = -1, _shownRally = -1;
         static readonly Color Unlit = new Color(1f, 1f, 1f, 0.18f), Fire = new Color(1f, 0.5f, 0.12f);
@@ -86,6 +87,17 @@ namespace Trainoro
             _word.raycastTarget = false;
             Place(_word.rectTransform, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(500f, 60f), new Vector2(620f, 110f));
 
+            // Once, before the first serve of somebody who hasn't won yet: how it works. The serve swipe takes it away.
+            var how = Panel(Img("HowToPlay", root, PanelBg));
+            how.raycastTarget = false;
+            Place(how.rectTransform, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(0f, -10f), new Vector2(860f, 380f));
+            _how = how.gameObject;
+            HowLine(how.transform, 0, "HOW TO PLAY", 36, Gold);
+            HowLine(how.transform, 1, "Swipe when the ball bounces on your side", 28, Color.white);
+            HowLine(how.transform, 2, "Swipe left or right to aim, fast to hit hard", 28, Color.white);
+            HowLine(how.transform, 3, "Swipe down for a chop: slow, with backspin", 28, Color.white);
+            HowLine(how.transform, 4, "Good timing lights the flames: 6 make a power shot", 28, Color.white);
+
             _helpBox = Box(root, "Help", 0f, 60f, 860f, 72f, 32, out _help);
             _bannerBox = Box(root, "Banner", 1f, -385f, 760f, 92f, 42, out _banner);
             _lineBox = Box(root, "Line", 1f, -489f, 860f, 56f, 23, out _line);
@@ -99,6 +111,13 @@ namespace Trainoro
             Place((RectTransform)re.transform, new Vector2(0.5f, 0f), new Vector2(0.5f, 0f), new Vector2(0f, 60f), new Vector2(380f, 92f));
             _rematch = re.gameObject;
             _root.SetActive(false);
+        }
+
+        static void HowLine(Transform parent, int row, string text, int size, Color color)
+        {
+            var t = Txt("Line" + row, parent, size, TextAnchor.MiddleCenter, row == 0 ? FontStyle.Bold : FontStyle.Normal, color);
+            Band(t, 0.79f - row * 0.18f, 0.95f - row * 0.18f);
+            t.text = text;
         }
 
         static Image IconAt(Transform parent, string icon, Vector2 at, float size)
@@ -185,12 +204,13 @@ namespace Trainoro
             ShowExtras(d, m, over);
 
             bool serve = d.MpCanServe;
-            string help = serve ? "Swipe to serve: up, left or right" : d.MpHits < HelpHits && !over ? "Swipe when the ball bounces on your side"
+            string help = serve ? "Swipe to serve: up, left or right" : d.MpNewcomer && d.MpHits < HelpHits && !over ? "Swipe when the ball bounces on your side"
                 : over ? null
                 : d.MpBonus == BonusTarget.Double ? "Aim at the golden star: this point counts double"
                 : d.MpBonus == BonusTarget.Flames ? "Aim at the star: more flames"
                 : d.MpPowerReady ? "POWER SHOT ready: hit the next ball well!"
-                : d.MpChops == 0 && d.MpHits < ChopHelpHits && !over ? "Swipe down for a chop: slow, with backspin" : null;
+                : null;
+            Show(_how, serve && d.MpNewcomer && m != null && m.You + m.Them == 0);
             Show(_helpBox, help != null);
             if (help != null) { Say(_help, help); _help.color = d.MpSwipeNow ? Gold : Color.white; }
 

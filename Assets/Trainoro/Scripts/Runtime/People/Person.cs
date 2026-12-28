@@ -1545,25 +1545,19 @@ namespace Trainoro
         const float AwaySpeed = 1.25f;
 
         /// <summary>TECH-013b: walking to (or back from) a match moment away from the playing spot, or doing it.</summary>
-        bool _awayOneWay;
         public bool IsAway => _awayPhase != 0;
-        /// <summary>Seconds since the clip at the far end started (-1: not there yet, or not away).</summary>
-        /// <summary>The clip of the current away moment (0: none), e.g. to tell the towel wipe from the ball pick-up.</summary>
-        public int AwayState => _awayPhase != 0 ? _awayState : 0;
-        public float AwayClipTime => _awayPhase == 2 ? _awaySeconds - (_awayUntil - Time.time) : _awayPhase == 3 ? 99f : -1f;
 
         /// <summary>
         /// TECH-013b: while playing (the manager included), walks straight along <paramref name="path"/> (off the NavMesh,
         /// at a walking pace), turns to <paramref name="lookAt"/>, plays <paramref name="state"/> for
         /// <paramref name="seconds"/>, walks the path back to where it started and faces <paramref name="homeLook"/>.
         /// </summary>
-        public void GoAway(IList<Vector3> path, Vector3 lookAt, int state, float seconds, Vector3 homeLook, bool oneWay = false)
+        public void GoAway(IList<Vector3> path, Vector3 lookAt, int state, float seconds, Vector3 homeLook)
         {
             if (path == null || path.Count == 0 || Current == State.Pooled) return;
             _awayPath.Clear();
             for (int i = 0; i < path.Count; i++) _awayPath.Add(path[i]);
-            _awayOneWay = oneWay; // match polish: changing ends: the last way point is the new playing spot
-            _awayHome = oneWay ? path[path.Count - 1] : transform.position;
+            _awayHome = transform.position;
             _awayLook = lookAt; _awayHomeLook = homeLook;
             _awayState = state; _awaySeconds = seconds;
             _awayIndex = 0; _awayPhase = 1;
@@ -1576,7 +1570,6 @@ namespace Trainoro
         {
             if (_awayPhase == 0) return;
             _awayPhase = 0;
-            if (_awayOneWay) _playHome = _awayHome; // halfway to the other end: that end is theirs now (walks on to it)
             Gesture(0, 0f);
             _agent.enabled = true;
             _agent.Warp(transform.position);
@@ -1589,7 +1582,7 @@ namespace Trainoro
             {
                 if (Time.time < _awayUntil) return false;
                 _awayPhase = 3;
-                _awayIndex = _awayOneWay ? -1 : _awayPath.Count - 2; // back through the way points, then home (one way: there)
+                _awayIndex = _awayPath.Count - 2; // back through the way points, then home
                 return false;
             }
             var target = _awayPhase == 1 ? _awayPath[_awayIndex] : _awayIndex >= 0 ? _awayPath[_awayIndex] : _awayHome;
@@ -1620,7 +1613,6 @@ namespace Trainoro
             if (home.sqrMagnitude > 0.001f) _faceRotation = Quaternion.LookRotation(home, Vector3.up);
             _face = true;
             _awayPhase = 0;
-            if (_awayOneWay) _playHome = transform.position; // the new end is home now
             _agent.enabled = true;
             _agent.Warp(transform.position);
             if (_agent.isOnNavMesh) _agent.isStopped = true;

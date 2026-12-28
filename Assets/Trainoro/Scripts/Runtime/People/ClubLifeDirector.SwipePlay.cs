@@ -81,8 +81,8 @@ namespace Trainoro
         public bool MpSwipeNow => MpBallComing && _mpTable != null && _mpTable.rallyT >= _mpTable.bounceU;
         /// <summary>Hits of yours that went over in this game (the help text goes after a few).</summary>
         public int MpHits => _mpHits;
-        /// <summary>Chops you played in this game (the help text tells about them until the first one).</summary>
-        public int MpChops { get; private set; }
+        /// <summary>You haven't beaten anybody yet: the display explains the game.</summary>
+        public bool MpNewcomer => _sim != null && _sim.Club.ManagerStarsTotal == 0;
         /// <summary>KI-104: players at your table show no mood icon while you play (seen close, it covered the game).</summary>
         public bool MpAtTable(Person p) => _mpPair != null && p != null && (p == _mpPair.a || p == _mpPair.b || p == _mpManager);
         /// <summary>You are playing on this table (its repair sign would cover your opponent).</summary>
@@ -102,7 +102,7 @@ namespace Trainoro
             MpStars = 0; _mpRematchWanted = false;
             _mpMatch = new TableMatch(youServe, 1, Play.pointsToWin, true);
             _mpRally = new SwipeRally(Play, TechRng.NextUInt(), _mpKind, true);
-            MpYou = MpThem = 0; _mpHits = 0; MpChops = 0;
+            MpYou = MpThem = 0; _mpHits = 0;
             _mpBannerUntil = _mpMatchSfxAt = _mpReactAt = _mpCalmUntil = -1f;
             _mpBanner = null; _mpCheer = false; MpWord = null;
             NoBall();
@@ -329,7 +329,7 @@ namespace Trainoro
                 Word(timing == HitTiming.Perfect ? "PERFECT!" : timing == HitTiming.Good ? "GOOD!" : timing == HitTiming.Early ? "TOO EARLY" : "TOO LATE", good);
                 if (good) { ClubAudio.Ui(timing == HitTiming.Perfect ? Sfx.PlayPerfect : Sfx.PlayGood); Haptics.Buzz(timing == HitTiming.Perfect ? 25 : 12); }
                 _mpHits++;
-                if (ball.chop) { MpChops++; Word(timing == HitTiming.Perfect ? "PERFECT CHOP!" : "CHOP!", true); }
+                if (ball.chop) Word(timing == HitTiming.Perfect ? "PERFECT CHOP!" : "CHOP!", true);
                 if (ball.power) { Word("POWER SHOT!", true); ClubAudio.Play(Sfx.HitSmash, at); Haptics.Buzz(60); }
                 else if (ball.hit == BonusTarget.Double) Word("DOUBLE POINT!", true);
                 else if (ball.hit == BonusTarget.Flames) Word("ON TARGET!", true);
@@ -535,7 +535,7 @@ namespace Trainoro
             else { MpThem++; _mpThemSfxAt = Time.time + 0.35f; } // after your miss sound, not on top of it
             if (_mpMatch == null) { if (you) MaybeClap(); return; }
             MatchPoint(you, worth);
-            if (_mpMatch.Over) QueueMoments(false, true); // the handshake
+            if (_mpMatch.Over) _mpShakePending = true;
         }
 
         void MaybeClap() { if (MpYou % 3 == 0 || TechRng.NextFloat() < 0.2f) WatchersClap(); }
@@ -632,7 +632,7 @@ namespace Trainoro
         void ResetMoments()
         {
             _mpReactAt = _mpCalmUntil = -1f;
-            ResetAwayMoments(false); // TECH-013b
+            ResetAwayMoments(); // TECH-013b
             _mpManager?.Gesture(0, 0f);
             if (_mpPair == null) return;
             MpOther?.Gesture(0, 0f);
