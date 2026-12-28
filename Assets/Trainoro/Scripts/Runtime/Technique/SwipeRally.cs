@@ -75,7 +75,10 @@ namespace Trainoro
         public int Hits { get; private set; }
         public int LostInRow { get; private set; }
         float Help => LostInRow >= _s.helpAfterLost ? _s.helpFactor : 1f;
-        float Window => Help * _them.window;
+        public int WonInRow { get; private set; }
+        /// <summary>0 … 1: how much they raise their game after your points in a row (not while you show a member their fix).</summary>
+        public float Push => _extras ? Mathf.Clamp01((WonInRow - 1) / (float)Mathf.Max(1, _s.pushAfterWon - 1)) : 0f;
+        float Window => Help * _them.window * Mathf.Lerp(1f, _s.pushWindow, Push);
         /// <summary>Seconds after the ball reached the bat in which a swipe still gets it.</summary>
         public float LateLimit => _s.lateLimit * Help;
 
@@ -108,7 +111,7 @@ namespace Trainoro
             return new RallyBall { target = _rng.Range(-0.6f, 0.6f) * _s.aimWidth, seconds = _s.serveFlight * Pace(), reached = true };
         }
 
-        float Pace() => _them.pace * (1f + _rng.Range(-_them.paceRange, _them.paceRange));
+        float Pace() => _them.pace * Mathf.Lerp(1f, _s.pushPace, Push) * (1f + _rng.Range(-_them.paceRange, _them.paceRange));
 
         void Begin()
         {
@@ -143,7 +146,7 @@ namespace Trainoro
                 }
                 else if (--_bonusLeft <= 0) Bonus = BonusTarget.None;
             }
-            if (soft && _rng.NextFloat() < (_theirHard ? _them.punishHard : _them.punish))
+            if (soft && _rng.NextFloat() < (_theirHard ? _them.punishHard : _them.punish) + _s.pushPunish * Push)
             {
                 b.outcome = timing == HitTiming.Early ? ShotOutcome.Net : ShotOutcome.Long; // the harder ones make you time it well
                 return b;
@@ -167,8 +170,8 @@ namespace Trainoro
         {
             _lastSoft = b.soft; _lastChop = b.chop;
             float right = -b.target, way = Mathf.Abs(right - _themAt) / (_s.aimWidth * 1.5f); // 1: from one side to the other
-            float miss = (_s.missBase + _s.missWay * way * way + extra + _s.missPerHit * Hits) * share * _them.miss;
-            if (b.power) miss = Mathf.Max(miss, _s.missPower * _them.power);
+            float miss = (_s.missBase + _s.missWay * way * way + extra + _s.missPerHit * Hits) * share * _them.miss * Mathf.Lerp(1f, _s.pushMiss, Push);
+            if (b.power) miss = Mathf.Max(miss, _s.missPower * _them.power * Mathf.Lerp(1f, _s.pushPower, Push));
             _theirNext = ShotOutcome.In;
             if (_rng.NextFloat() < miss)
             {
@@ -209,6 +212,7 @@ namespace Trainoro
         public int Point(bool yours, out bool longRally)
         {
             LostInRow = yours ? 0 : LostInRow + 1;
+            WonInRow = yours ? WonInRow + 1 : 0;
             longRally = _extras && yours && Length >= _s.rallyLong;
             if (longRally) AddFlames(_s.flamesLongRally);
             int worth = yours && DoublePoint ? 2 : 1;

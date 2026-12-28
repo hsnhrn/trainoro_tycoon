@@ -27,7 +27,12 @@ namespace Trainoro
         public float lateLimit = 0.24f;
         [Tooltip("After this many lost points in a row the windows get wider by the factor.")]
         public int helpAfterLost = 2;
-        public float helpFactor = 1.35f;
+        public float helpFactor = 1.5f;
+
+        [Header("They raise their game when you win points in a row")]
+        [Tooltip("From the second point in a row, full effect after this many. Then: times their chance to miss, times your windows, times the flight time of their balls, this much more chance that a badly timed swipe is an error, and times the chance that your power shot isn't returned.")]
+        public int pushAfterWon = 2;
+        public float pushMiss = 0.25f, pushWindow = 0.6f, pushPace = 0.85f, pushPunish = 0.6f, pushPower = 0.5f;
 
         [Header("Swipe (share of the screen height)")]
         [Tooltip("The finger must move this far within the reading time to count as a swipe.")]
@@ -79,10 +84,10 @@ namespace Trainoro
         public OpponentStyle[] styles =
         {
             new OpponentStyle(),
-            new OpponentStyle { miss = 0.55f, attack = 0.2f, pace = 1.03f, punish = 0.1f, power = 0.7f },
+            new OpponentStyle { miss = 0.6f, attack = 0.2f, pace = 1.03f, punish = 0.1f, power = 0.7f },
             new OpponentStyle { miss = 0.7f, attack = 4.5f, pace = 0.95f, punishHard = 0.45f, window = 0.95f },
             new OpponentStyle { miss = 0.6f, attack = 1.5f, pace = 0.97f, paceRange = 0.2f, feint = 0.55f, punishHard = 0.5f, punish = 0.33f, window = 0.9f },
-            new OpponentStyle { miss = 0.1f, attack = 3f, pace = 0.92f, paceRange = 0.1f, feint = 0.25f, punishHard = 0.55f, punish = 0.45f, window = 0.85f, power = 0.42f },
+            new OpponentStyle { miss = 0.13f, attack = 3f, pace = 0.92f, paceRange = 0.1f, feint = 0.25f, punishHard = 0.55f, punish = 0.45f, window = 0.85f, power = 0.5f },
         };
 
         public OpponentStyle Style(OpponentKind k) => styles != null && (int)k < styles.Length ? styles[(int)k] : new OpponentStyle();

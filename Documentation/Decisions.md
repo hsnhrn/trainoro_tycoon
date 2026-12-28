@@ -1148,6 +1148,7 @@ _2026-11-30_ · **Context:** the capsule people (DR-014) are replaced by the MPF
 - **Date:** 2026-12-29 · **Status:** built, not yet judged by the user
 - **Decision:** five kinds of opponent instead of a difficulty setting; a kind is drawn for each match (the newest unbeaten one three times in four), not tied to a member. Stars unlock opponents and give no money. Numbers in `PlaySettings.styles`, rules in `SwipeRally` and `Opponents`; the best stars are saved as `managerStars` (older saves start at 0).
 - **Changed from the plan:** a badly timed swipe can be an error against every opponent but the friendly one, mostly at a hard ball. Without this a well-timed player won every match, also against the champion (simulated).
+- **They raise their game** (user won every point, 2026-12-29): from the second point in a row, until you lose one. This costs good players points without making the first opponent hard for beginners. Rejected: making the friendly one harder for everybody. Numbers: `push…` in `PlaySettings`.
 - **Kept forgiving:** a badly timed swipe or a chop doesn't use up the flames; losing the golden point costs only one.
 
 ## DR-113: PLAY-001 — swipe rally instead of stroke buttons

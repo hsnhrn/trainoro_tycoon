@@ -206,15 +206,15 @@ namespace Trainoro.Tests
             return m.YouWon;
         }
 
-        static float Wins(OpponentKind kind, float scatter, float forget, float skill, out float time, out float stars)
+        static float Wins(OpponentKind kind, float scatter, float forget, float skill, out float time, out float stars, out float lost)
         {
             var rng = new SimRandom(5);
-            int won = 0; time = 0f; stars = 0f;
+            int won = 0; time = 0f; stars = lost = 0f;
             const int n = 1000;
             for (int i = 0; i < n; i++)
             {
                 if (PlayMatch(new SwipeRally(S, rng.NextUInt(), kind, true), rng, scatter, forget, skill, out float s, out var m)) won++;
-                time += s / n; stars += Opponents.StarsFor(m.You, m.Them) / (float)n;
+                time += s / n; stars += Opponents.StarsFor(m.You, m.Them) / (float)n; lost += m.Them / (float)n;
             }
             return won / (float)n;
         }
@@ -227,17 +227,32 @@ namespace Trainoro.Tests
                 for (int who = 0; who < 3; who++)
                 {
                     float scatter = new[] { 0.16f, 0.12f, 0.08f }[who], forget = new[] { 0.1f, 0.05f, 0.02f }[who], skill = new[] { 0.2f, 0.45f, 0.75f }[who];
-                    win[who, k] = Wins((OpponentKind)k, scatter, forget, skill, out float t, out float stars);
-                    TestContext.WriteLine($"{(OpponentKind)k} {new[] { "beginner", "average", "good" }[who]}: won {win[who, k]:P0}, {t:0} s, {stars:0.0} stars");
+                    win[who, k] = Wins((OpponentKind)k, scatter, forget, skill, out float t, out float stars, out float lost);
+                    TestContext.WriteLine($"{(OpponentKind)k} {new[] { "beginner", "average", "good" }[who]}: won {win[who, k]:P0}, {t:0} s, {stars:0.0} stars, {lost:0.0} points lost");
+                    if (k == 0 && who == 2) Assert.That(lost, Is.InRange(1f, 2f), "no walkover, even for a good player");
                     Assert.That(t, Is.InRange(20f, 130f));
                 }
-            Assert.That(win[0, 0], Is.InRange(0.6f, 0.8f), "a beginner beats the friendly one mostly");
+            Assert.That(win[0, 0], Is.InRange(0.55f, 0.8f), "a beginner beats the friendly one mostly");
             Assert.That(win[2, 4], Is.InRange(0.4f, 0.65f), "the champion is a match for a good player");
             for (int who = 0; who < 3; who++)
             {
                 for (int k = 1; k < 4; k++) { Assert.LessOrEqual(win[who, k], win[who, 0]); if (who == 0) Assert.Less(win[0, k], win[0, 0] - 0.1f); } // the good player wins all of these
                 for (int k = 0; k < 4; k++) Assert.Less(win[who, 4], win[who, k]);
             }
+        }
+
+        [Test]
+        public void TheyRaiseTheirGame_WhenYouWinPointsInARow()
+        {
+            var g = new SwipeRally(S, 2, OpponentKind.Friendly, true);
+            Assert.AreEqual(HitTiming.Good, g.Judge(S.bestMoment - 0.18f));
+            g.Point(true); Assert.AreEqual(0f, g.Push, "one point is no run");
+            g.Point(true); Assert.AreEqual(1f, g.Push);
+            Assert.AreEqual(HitTiming.Early, g.Judge(S.bestMoment - 0.18f));
+            g.Point(false); Assert.AreEqual(0f, g.Push);
+            var demo = new SwipeRally(S, 2);
+            demo.Point(true); demo.Point(true); demo.Point(true);
+            Assert.AreEqual(0f, demo.Push, "not while you show a member their fix");
         }
 
         [Test]
