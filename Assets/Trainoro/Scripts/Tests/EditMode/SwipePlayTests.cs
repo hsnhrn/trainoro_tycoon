@@ -57,6 +57,14 @@ namespace Trainoro.Tests
         }
 
         [Test]
+        public void TheBodyStaysAtTheTable_WhenTheClipStepsFarBack()
+        {
+            Assert.AreEqual(0f, Person.LineShift(-0.1f)); // a normal stroke is left as it is
+            Assert.AreEqual(0f, Person.LineShift(0.2f));
+            Assert.AreEqual(-0.15f, -1f + Person.LineShift(-1f), 0.001f); // the chop: only a small step back
+        }
+
+        [Test]
         public void ASwipeDownIsAChop()
         {
             var r = new SwipeReader(S);

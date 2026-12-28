@@ -3,6 +3,7 @@ _Last updated: 2026-12-27_
 
 | ID | Issue | Severity | Status | Notes |
 |---|---|---|---|---|
+| KI-190 | Your own game: a chop put the player about a metre behind the table in an instant | Medium | fixed 2026-12-28 | The chop clips are a defender's: the bat meets the ball 1 m further back than in a drive. In your own game the figure is moved forward by what the clip takes the hips back, except for 15 cm (`Person.HoldLine`); the ball's contact point moves with it. Other games in the hall are unchanged. |
 | KI-189 | Your own game: the opponent's serve had no swing, the ball flew off by itself | Medium | fixed 2026-12-28 | They were still in the gesture of the last point (1.4 s) when the serve began (after 1.1 s), so the serve clip started too late. A serve now ends the gesture; theirs starts 0.6 s into the clip, so the toss is seen. |
 | KI-188 | A club could lose all its members to broken tables while the game advised a hall upgrade | High | fixed 2026-12-28 | User's club: both tables below 50 % on day 71, room for 0, all 10 members gone on day 72. The hall panel, the alert and a tip said "upgrade the hall". Now MAINT-010. |
 | KI-187 | The hint "Hire club coaches for a full house" stayed although enough coaches were hired | Medium | fixed 2026-12-28 | One club coach covers 25 members, stars set how much it counts (1 star = a fifth). With 20 places a second 1-star coach changed nothing, and the market had no better ones at low reputation, so the first hint could not be followed (HAP-008). |

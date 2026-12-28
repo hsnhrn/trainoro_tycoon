@@ -620,7 +620,7 @@ namespace Trainoro
         void ShowGlide()
         {
             float k = GlideShare(_glideLeft, _glideTotal);
-            _visual.localPosition = (k > 0f ? _figureAt + transform.InverseTransformVector(_glide * k) : _figureAt) + _sideOffset;
+            _visual.localPosition = (k > 0f ? _figureAt + transform.InverseTransformVector(_glide * k) : _figureAt) + _sideOffset + Vector3.forward * _lineShift;
             _visual.localRotation = k > 0f ? Quaternion.Slerp(Quaternion.identity, _glideTurn, WalksOver ? 1f : _glideLeft / GlideSeconds) : Quaternion.identity;
         }
 
@@ -642,6 +642,7 @@ namespace Trainoro
         {
             _side = _sideTo = 0f; _sideT = 1f;
             _sideOffset = Vector3.zero;
+            _holdLine = false; _lineShift = 0f;
             if (_visual != null) ShowGlide();
         }
 
@@ -655,8 +656,34 @@ namespace Trainoro
             ShowGlide();
         }
 
+        // The chop clips are a defender's, played a metre behind the table. In your own game the body stays at the table: the
+        // figure is moved forward by what the clip takes the hips back, but for a small step.
+        const float ChopStepBack = 0.15f;
+        bool _holdLine;
+        float _lineShift;
+
+        /// <summary>How far forward to move a figure whose hips the clip has at <paramref name="hips"/> (m, 0 = its place).</summary>
+        public static float LineShift(float hips) => Mathf.Max(0f, -hips - ChopStepBack);
+
+        void HoldLine()
+        {
+            if (!_holdLine) return;
+            var hips = _anim != null ? _anim.GetBoneTransform(HumanBodyBones.Hips) : null;
+            if (hips == null) return;
+            float shift = LineShift(_visual.InverseTransformPoint(hips.position).z);
+            if (Mathf.Abs(shift - _lineShift) < 0.001f) return;
+            _lineShift = shift;
+            ShowGlide();
+        }
+
         /// <summary>Where the bat meets the ball in this stroke, from this many metres beside their place.</summary>
-        public Vector3 ContactFrom(StrokeKind k, float right) => transform.TransformPoint(Contact(StateFor(k)) + new Vector3(right, 0f, 0f));
+        public Vector3 ContactFrom(StrokeKind k, float right)
+        {
+            int state = StateFor(k);
+            var at = Contact(state);
+            _contactHips.TryGetValue((_anim != null ? _anim.avatar : null, state), out float hips);
+            return transform.TransformPoint(at + new Vector3(right, 0f, LineShift(hips)));
+        }
 
         int _timedStroke;
         float _timedStart, _timedOffset;
@@ -666,6 +693,7 @@ namespace Trainoro
         {
             float swing = _kit.contactTime * RallyModel.StrokeSeconds;
             _timedStroke = StateFor(k);
+            _holdLine = true;
             _timedStart = Time.time + Mathf.Max(0f, seconds - swing);
             _timedOffset = Mathf.Clamp(swing - seconds, 0f, swing);
         }
@@ -1207,6 +1235,8 @@ namespace Trainoro
         public Vector3 ServeContact => transform.TransformPoint(Contact(_serveState) + new Vector3(_side, 0f, 0f));
 
         static readonly Dictionary<(Avatar, int), Vector3> _contacts = new Dictionary<(Avatar, int), Vector3>();
+        /// <summary>How far in front of (behind: negative) their place the hips are at a stroke's contact.</summary>
+        static readonly Dictionary<(Avatar, int), float> _contactHips = new Dictionary<(Avatar, int), float>();
 
         static Vector3 DefaultContact(int state) =>
             CharacterKit.IsServeState(state) ? RallyModel.ServeContact : state == CharacterKit.Backhand ? RallyModel.Contact(Stroke.Backhand)
@@ -1226,7 +1256,9 @@ namespace Trainoro
             _anim.cullingMode = AnimatorCullingMode.AlwaysAnimate;
             _anim.Play(state, 0, CharacterKit.IsServeState(state) ? RallyModel.ServeHitAt / RallyModel.ServeSeconds : _kit.contactTime);
             _anim.Update(0f);
-            var made = transform.InverseTransformPoint(blade.bounds.center) - _sideOffset;
+            var made = transform.InverseTransformPoint(blade.bounds.center) - _sideOffset - Vector3.forward * _lineShift;
+            var hips = _anim.GetBoneTransform(HumanBodyBones.Hips);
+            if (hips != null) _contactHips[(_anim.avatar, state)] = _visual.InverseTransformPoint(hips.position).z;
             _anim.Play(now.shortNameHash, 0, now.normalizedTime);
             _anim.Update(0f);
             _anim.cullingMode = culling;
@@ -2161,6 +2193,7 @@ namespace Trainoro
 
         void LateUpdate()
         {
+            HoldLine(); // PLAY-001
             ApplyFaultPose(); // TECH-003: before the grip, so the fingers follow a turned hand
             // KI-078: after the animation, the fingers close round the handle while the bat is in hand.
             if (_grip != null && _bat.gameObject.activeSelf) _grip.Apply();
