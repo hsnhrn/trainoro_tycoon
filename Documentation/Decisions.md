@@ -1143,3 +1143,10 @@ _2026-11-30_ · **Context:** the capsule people (DR-014) are replaced by the MPF
 - **Decision:** `DrawOrder` gives the solid parts of the building sorting order 1 and the ground outside order 2; people, tables and furniture stay at 0 and are drawn first. Set when a hall is shown (`HallStage`), so halls built later get it too. Glass keeps its order.
 - **Why:** with equal distance Unity sorts by numbers that change with every added asset; the same scene cost 15 to 21 ms of graphics time depending on the build.
 - **Rejected:** a separate depth pass (more draw calls), a lower resolution (looks worse and hides the cause).
+
+## DR-113: PLAY-001 — swipe rally instead of stroke buttons
+- **Date:** 2026-12-28 · **Status:** accepted (user chose controls, features, match length and reward); part A built
+- **Decision:** your own game is played with one swipe per ball. Your ball always goes over when you swipe in time; aim, speed and timing decide how hard it is to return. Normal speed throughout, first to 5, at 4 : 4 the next point decides. Replaces the six strokes, four serves, ring and slow motion of TECH-006 and the best of 3 to 11 of TECH-012. Numbers in `PlaySettings`, rules in `SwipeRally`, reading the finger in `SwipeReader`.
+- **Side steps:** only the figure moves, the person keeps their place on the walking map, so nobody counts as pushed away and the camera stays still.
+- **Why:** reading spin and picking one of six strokes under time pressure was too technical for a tycoon game (user).
+- **Rejected:** keeping the old way as an expert mode (two systems to maintain), a timing ring (one more thing to read).

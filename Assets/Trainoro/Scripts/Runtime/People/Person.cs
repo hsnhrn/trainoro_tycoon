@@ -620,8 +620,54 @@ namespace Trainoro
         void ShowGlide()
         {
             float k = GlideShare(_glideLeft, _glideTotal);
-            _visual.localPosition = k > 0f ? _figureAt + transform.InverseTransformVector(_glide * k) : _figureAt;
+            _visual.localPosition = (k > 0f ? _figureAt + transform.InverseTransformVector(_glide * k) : _figureAt) + _sideOffset;
             _visual.localRotation = k > 0f ? Quaternion.Slerp(Quaternion.identity, _glideTurn, WalksOver ? 1f : _glideLeft / GlideSeconds) : Quaternion.identity;
+        }
+
+        // PLAY-001: side steps to the ball in your own game. Only the figure moves: the person keeps their place on the walking
+        // map, so nobody counts as pushed away and the camera behind you stays still.
+        float _side, _sideFrom, _sideTo, _sideT = 1f, _sideSeconds = 1f;
+        Vector3 _sideOffset;
+
+        /// <summary>Steps to <paramref name="right"/> metres beside their place, there after <paramref name="seconds"/>.</summary>
+        public void SideStep(float right, float seconds)
+        {
+            _sideFrom = _side; _sideTo = right; _sideT = 0f; _sideSeconds = Mathf.Max(0.05f, seconds);
+        }
+
+        /// <summary>Metres beside their place (their right is positive) they are at or stepping to.</summary>
+        public float Side => _sideTo;
+
+        void NoSideStep()
+        {
+            _side = _sideTo = 0f; _sideT = 1f;
+            _sideOffset = Vector3.zero;
+            if (_visual != null) ShowGlide();
+        }
+
+        void StepAside(float dt)
+        {
+            if (_sideT >= 1f) return;
+            _sideT = Mathf.Min(1f, _sideT + dt / _sideSeconds);
+            _side = Mathf.Lerp(_sideFrom, _sideTo, Mathf.SmoothStep(0f, 1f, _sideT));
+            float hop = Mathf.Abs(_sideTo - _sideFrom) > 0.12f ? 0.035f * Mathf.Sin(_sideT * Mathf.PI) : 0f; // feet leave the floor
+            _sideOffset = new Vector3(_side, hop, 0f);
+            ShowGlide();
+        }
+
+        /// <summary>Where the bat meets the ball in this stroke, from this many metres beside their place.</summary>
+        public Vector3 ContactFrom(StrokeKind k, float right) => transform.TransformPoint(Contact(StateFor(k)) + new Vector3(right, 0f, 0f));
+
+        int _timedStroke;
+        float _timedStart, _timedOffset;
+
+        /// <summary>PLAY-001: plays this stroke so that the bat meets the ball in <paramref name="seconds"/>.</summary>
+        public void StrokeIn(StrokeKind k, float seconds)
+        {
+            float swing = _kit.contactTime * RallyModel.StrokeSeconds;
+            _timedStroke = StateFor(k);
+            _timedStart = Time.time + Mathf.Max(0f, seconds - swing);
+            _timedOffset = Mathf.Clamp(swing - seconds, 0f, swing);
         }
 
         /// <summary>Back onto the walkable floor beside the seat or machine.</summary>
@@ -818,16 +864,19 @@ namespace Trainoro
 
         public bool VariesStrokes => _varied;
         /// <summary>ANIM-005: the serve's own clip when this body has it (else the pendulum serve).</summary>
-        public void BeginServe(string serveId = null)
+        /// <param name="from">PLAY-001: seconds into the serve to start at (skips the steps to the corner).</param>
+        public void BeginServe(string serveId = null, float from = 0f)
         {
+            _timedStroke = 0;
             int own = CharacterKit.ServeState(serveId);
             _serveState = IsCharacter && HasState(own) ? own : CharacterKit.Serve;
             _play = _serveState; _varied = false;
+            if (from > 0f) _restartAt = from;
         }
         int _serveState = CharacterKit.Serve;
         /// <summary>The serve being played is the high-toss serve (the game throws the ball higher).</summary>
         public bool HighToss => _serveState == CharacterKit.HighTossServe;
-        public void BeginReady() { _play = CharacterKit.Ready; _varied = false; }
+        public void BeginReady() { _play = CharacterKit.Ready; _varied = false; _timedStroke = 0; }
 
         /// <summary>From now on: mixed strokes. A server first finishes the serve; anyone else starts a stroke now.</summary>
         public void BeginStrokes(bool smashes)
@@ -1150,11 +1199,11 @@ namespace Trainoro
         }
 
         /// <summary>World point where the bat meets the ball in the current stroke.</summary>
-        public Vector3 StrokeContact => transform.TransformPoint(Contact(IsStroke(_play) ? _play : CharacterKit.Play));
+        public Vector3 StrokeContact => transform.TransformPoint(Contact(IsStroke(_play) ? _play : CharacterKit.Play) + new Vector3(_side, 0f, 0f));
         /// <summary>World point where the bat will meet the ball in the queued (or current) stroke.</summary>
-        public Vector3 NextContact => transform.TransformPoint(Contact(_queued != 0 ? _queued : IsStroke(_play) ? _play : CharacterKit.Play));
+        public Vector3 NextContact => transform.TransformPoint(Contact(_queued != 0 ? _queued : IsStroke(_play) ? _play : CharacterKit.Play) + new Vector3(_side, 0f, 0f));
         /// <summary>World point where the bat meets the tossed ball.</summary>
-        public Vector3 ServeContact => transform.TransformPoint(Contact(_serveState));
+        public Vector3 ServeContact => transform.TransformPoint(Contact(_serveState) + new Vector3(_side, 0f, 0f));
 
         static readonly Dictionary<(Avatar, int), Vector3> _contacts = new Dictionary<(Avatar, int), Vector3>();
 
@@ -1176,7 +1225,7 @@ namespace Trainoro
             _anim.cullingMode = AnimatorCullingMode.AlwaysAnimate;
             _anim.Play(state, 0, CharacterKit.IsServeState(state) ? RallyModel.ServeHitAt / RallyModel.ServeSeconds : _kit.contactTime);
             _anim.Update(0f);
-            var made = transform.InverseTransformPoint(blade.bounds.center);
+            var made = transform.InverseTransformPoint(blade.bounds.center) - _sideOffset;
             _anim.Play(now.shortNameHash, 0, now.normalizedTime);
             _anim.Update(0f);
             _anim.cullingMode = culling;
@@ -1194,9 +1243,18 @@ namespace Trainoro
             }
         }
 
+        float _restartAt = -1f; // PLAY-001: the stroke starts (again) at this second of its clip
+
         /// <summary>Picks the next stroke when the running clip has come back to the ready pose.</summary>
         void NextStroke()
         {
+            if (_timedStroke != 0 && Time.time >= _timedStart) // PLAY-001
+            {
+                _play = _timedStroke; _timedStroke = 0;
+                _restartAt = _timedOffset;
+                _readyAt = float.MaxValue;
+                return;
+            }
             if (!_varied || Time.time < _readyAt) return;
             _readyAt = float.MaxValue; // until the next hit (the same stroke again just loops on)
             PickStroke();
@@ -1589,6 +1647,7 @@ namespace Trainoro
             _face = false;
             _queued = 0; _varied = false; _play = CharacterKit.Play;
             _returning = false;
+            _timedStroke = 0; NoSideStep(); // PLAY-001
             CancelAway(); // TECH-013b
             if (_agent.enabled && _agent.isOnNavMesh) { _agent.ResetPath(); _agent.isStopped = true; }
             _drivenVelocity = Vector3.zero;
@@ -1612,6 +1671,7 @@ namespace Trainoro
             _onArrived = null;
             _stepping = _stepRelease = _steppedIn = false;
             _visual.localScale = Vector3.one;
+            NoSideStep(); // PLAY-001
             PlaceFigure(Vector3.zero);
             _bubble.enabled = false;
             if (_agent.enabled && _agent.isOnNavMesh) _agent.isStopped = true;
@@ -1643,6 +1703,7 @@ namespace Trainoro
                 var avoid = _ghost || stands ? ObstacleAvoidanceType.NoObstacleAvoidance : ObstacleAvoidanceType.LowQualityObstacleAvoidance;
                 if (_agent.obstacleAvoidanceType != avoid) _agent.obstacleAvoidanceType = avoid;
             }
+            StepAside(Time.deltaTime); // PLAY-001
             if (_glideLeft > 0f) { _glideLeft -= Time.deltaTime; ShowGlide(); }
             if (IsCharacter) Animate(onMesh, moving);
             else if (Current != State.Sitting)
@@ -1714,6 +1775,11 @@ namespace Trainoro
             else want = CharacterKit.Idle;
             if (want == CharacterKit.Walk)
                 _anim.SetFloat(CharacterKit.WalkSpeed, Mathf.Clamp(WalkingSpeed / _kit.walkClipSpeed, 0.3f, 2f));
+            if (_restartAt >= 0f)
+            {
+                float at = _restartAt; _restartAt = -1f;
+                if (Current == State.Playing && want == _play) { _anim.CrossFadeInFixedTime(want, 0.1f, 0, at); _animState = want; return; }
+            }
             if (want == _animState) return;
             // a fresh figure snaps into its pose; changes blend
             if (_animState == -1) _anim.Play(want, 0, UnityEngine.Random.value);

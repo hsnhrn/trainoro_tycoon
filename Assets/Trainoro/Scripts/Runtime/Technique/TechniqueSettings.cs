@@ -7,6 +7,9 @@ namespace Trainoro
     [Serializable]
     public class TechniqueSettings
     {
+        [Header("Your own game (PLAY-001)")]
+        public PlaySettings play = new PlaySettings();
+
         [Header("Session (TECH-002)")]
         [Tooltip("Share of a visit: warm-up, main drill(s), serve & receive, practice game.")]
         public float warmupShare = 0.15f, drillShare = 0.45f, serveReceiveShare = 0.20f;

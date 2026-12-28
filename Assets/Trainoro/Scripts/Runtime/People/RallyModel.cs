@@ -77,12 +77,12 @@ namespace Trainoro
         }
 
         /// <summary>A missed ball <paramref name="t"/> seconds past the player: it drops to the floor and rolls out.</summary>
-        public static Vector3 Missed(Vector3 from, Vector3 direction, float floor, float t)
+        public static Vector3 Missed(Vector3 from, Vector3 direction, float floor, float t, float speed = 1.6f)
         {
             const float ballRadius = 0.035f;
             float fall = Mathf.Sqrt(2f * Mathf.Max(0.01f, from.y - floor - ballRadius) / 9.81f);
             var flat = new Vector3(direction.x, 0f, direction.z).normalized;
-            float along = t < fall ? 1.6f * t : 1.6f * fall + 0.5f * (1f - Mathf.Exp(-2f * (t - fall)));
+            float along = t < fall ? speed * t : speed * fall + 0.5f * (1f - Mathf.Exp(-2f * (t - fall)));
             var p = from + flat * along;
             p.y = t < fall ? from.y - 0.5f * 9.81f * t * t : floor + ballRadius;
             return p;

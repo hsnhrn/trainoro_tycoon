@@ -12,6 +12,10 @@ namespace Trainoro
         public const int PointsToWin = 11;
         public int GamesToWin { get; }
         public bool FirstServerYou { get; }
+        /// <summary>PLAY-001: points for a game, and whether the next point decides when both need one (no 2 clear points;
+        /// then the serve changes with every point).</summary>
+        public int PointsTo { get; }
+        public bool NextPointDecides { get; }
 
         public int You { get; private set; }
         public int Them { get; private set; }
@@ -27,8 +31,10 @@ namespace Trainoro
 
         readonly System.Text.StringBuilder _history = new System.Text.StringBuilder();
 
-        public TableMatch(bool firstServerYou, int gamesToWin = 2)
+        public TableMatch(bool firstServerYou, int gamesToWin = 2, int pointsTo = PointsToWin, bool nextPointDecides = false)
         {
+            PointsTo = pointsTo < 1 ? 1 : pointsTo;
+            NextPointDecides = nextPointDecides;
             FirstServerYou = firstServerYou;
             GamesToWin = gamesToWin < 1 ? 1 : gamesToWin;
         }
@@ -39,7 +45,7 @@ namespace Trainoro
             get
             {
                 int p = You + Them;
-                bool first = p < 2 * (PointsToWin - 1) ? (p / 2) % 2 == 0 : p % 2 == 0;
+                bool first = !NextPointDecides && p < 2 * (PointsTo - 1) ? (p / 2) % 2 == 0 : p % 2 == 0;
                 bool gameFirstYou = Game % 2 == 0 ? FirstServerYou : !FirstServerYou;
                 return first ? gameFirstYou : !gameFirstYou;
             }
@@ -51,8 +57,8 @@ namespace Trainoro
             get
             {
                 if (Over) return 0;
-                if (You >= PointsToWin - 1 && You > Them) return 1;
-                if (Them >= PointsToWin - 1 && Them > You) return -1;
+                if (You >= PointsTo - 1 && You > Them) return 1;
+                if (Them >= PointsTo - 1 && Them > You) return -1;
                 return 0;
             }
         }
@@ -61,13 +67,13 @@ namespace Trainoro
         public bool MatchPoint => GamePoint > 0 ? GamesYou == GamesToWin - 1 : GamePoint < 0 && GamesThem == GamesToWin - 1;
 
         /// <summary>10-10 or later and level.</summary>
-        public bool Deuce => You >= PointsToWin - 1 && You == Them;
+        public bool Deuce => You >= PointsTo - 1 && You == Them;
 
         public Result Point(bool youWon)
         {
             if (Over) return YouWon ? Result.MatchWon : Result.MatchLost;
             if (youWon) You++; else Them++;
-            bool done = (You >= PointsToWin || Them >= PointsToWin) && System.Math.Abs(You - Them) >= 2;
+            bool done = (You >= PointsTo || Them >= PointsTo) && (NextPointDecides || System.Math.Abs(You - Them) >= 2);
             if (!done) return Result.Point;
             if (_history.Length > 0) _history.Append(", ");
             _history.Append(You).Append('-').Append(Them);

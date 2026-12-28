@@ -575,7 +575,7 @@ namespace Trainoro
         void Mark(FacilityState f)
         {
             _marked.Clear();
-            foreach (var i in f.AllItems()) if (i.Condition < MarkBelow || f.IsCalled(i) || CalledJob(i)) _marked.Add(i);
+            foreach (var i in f.AllItems()) if ((i.Condition < MarkBelow || f.IsCalled(i) || CalledJob(i)) && !_director.MpPlaysOn(i)) _marked.Add(i);
             for (int n = 0; n < _marked.Count; n++)
             {
                 while (_markers.Count <= n) _markers.Add(MakeMarker());

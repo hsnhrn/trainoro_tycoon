@@ -1,0 +1,548 @@
+using Trainoro.Simulation;
+using UnityEngine;
+
+namespace Trainoro
+{
+    /// <summary>
+    /// PLAY-001: your own game at a table, the ball by ball part. You swipe: the direction aims, a fast swipe hits harder; your
+    /// figure goes to the ball and picks forehand or backhand alone. <see cref="SwipeRally"/> holds the rules, this shows them.
+    /// The game always runs at normal speed; a ball is hard because it is fast, not because you must read it.
+    /// </summary>
+    public partial class ClubLifeDirector
+    {
+        const string MpServeClip = "srv_fh_pendulum_no_spin";
+        /// <summary>The serve starts this far into its clip: the two steps to the corner are skipped.</summary>
+        const float MpServeFrom = 0.95f;
+
+        SwipeRally _mpRally;
+        // The ball in the air.
+        bool _mpIncoming, _mpReached;
+        float _mpFlight = 0.95f, _mpPassSpeed = 1.6f, _mpRight;
+        Vector3 _mpTo, _mpToWant;
+        // Your swipe at it (seconds after the ball reached the bat; negative: before).
+        Swipe _mpSwipe;
+        float? _mpSwipeError;
+        bool _mpServeReady, _mpServing;
+        // The match (null: showing a member their fix, no match) and its moments.
+        TableMatch _mpMatch;
+        float _mpBannerUntil = -1f, _mpMatchSfxAt = -1f, _mpReactAt = -1f, _mpCalmUntil = -1f;
+        Sfx _mpMatchSfx;
+        bool _mpCheer, _mpReactYou;
+        string _mpBanner;
+        int _mpHits;
+
+        PlaySettings Play => Tech.play;
+        public PlaySettings PlayRules => Play;
+
+        public int MpYou { get; private set; }
+        public int MpThem { get; private set; }
+        public TableMatch MpMatch => _mpMatch;
+        public bool MpMatchOver => _mpMatch != null && _mpMatch.Over;
+        public string MpOpponent => _mpTable == null ? null : MpOther.DisplayName;
+        /// <summary>"MATCH POINT", "You won 5-3!" (null when nothing to announce), and whether it is good news for you.</summary>
+        public string MpBanner => _mpBanner != null && (Time.time < _mpBannerUntil || MpMatchOver) ? _mpBanner : null;
+        public bool MpBannerGood { get; private set; }
+        /// <summary>A line about the game (who serves first, your record).</summary>
+        public string MpFeedback { get; private set; }
+        public bool MpFeedbackGood { get; private set; }
+        /// <summary><see cref="MpFeedback"/> is to be shown: the result, the end of a demonstration, or a let.</summary>
+        public bool MpShowFeedback => MpMatchOver || _mpStopAt > 0f || Time.time < _mpLetUntil;
+        float _mpLetUntil = -1f;
+        /// <summary>The word for your last hit ("PERFECT!"), when it was said, and whether it is a good one.</summary>
+        public string MpWord { get; private set; }
+        public float MpWordAt { get; private set; } = -9f;
+        public bool MpWordGood { get; private set; }
+        /// <summary>Your serve: the game waits for a swipe.</summary>
+        public bool MpCanServe => _mpTable != null && _mpStopAt < 0f && !_mpServeReady && !_mpServing && _mpTable.phase == RallyPhase.None
+            && _mpTable.aServed == _mpIsA && _mpPair.arrivedA && _mpPair.arrivedB && !MpMatchOver && !MpReacting && !MomentsBusy;
+        /// <summary>A ball is coming to you and you haven't swiped yet.</summary>
+        public bool MpBallComing => _mpIncoming && !_mpSwipeError.HasValue;
+        /// <summary>The ball has bounced on your half: swipe now.</summary>
+        public bool MpSwipeNow => MpBallComing && _mpTable != null && _mpTable.rallyT >= _mpTable.bounceU;
+        /// <summary>Hits of yours that went over in this game (the help text goes after a few).</summary>
+        public int MpHits => _mpHits;
+        /// <summary>KI-104: players at your table show no mood icon while you play (seen close, it covered the game).</summary>
+        public bool MpAtTable(Person p) => _mpPair != null && p != null && (p == _mpPair.a || p == _mpPair.b || p == _mpManager);
+        /// <summary>You are playing on this table (its repair sign would cover your opponent).</summary>
+        public bool MpPlaysOn(PlacedItem i) => _mpTable != null && i != null && _mpTable.item == i;
+        /// <summary>"Showing Ravi: 2 of 3 good (4 shots left)"; null when not a demonstration.</summary>
+        public string MpDemoText => !_mpDemo ? null
+            : $"Showing {_mpDemoPerson.DisplayName}: {_mpDemoGood} of {SwipeRally.DemoGood} good shots ({SwipeRally.DemoShots - _mpDemoShots} left)";
+
+        void Feedback(string text, bool good) { MpFeedback = text; MpFeedbackGood = good; }
+        void Word(string text, bool good) { MpWord = text; MpWordGood = good; MpWordAt = Time.time; }
+
+        // ---------------------------------------------------------------- Start and end
+
+        void BeginGame(bool youServe)
+        {
+            _mpMatch = new TableMatch(youServe, 1, Play.pointsToWin, true);
+            _mpRally = new SwipeRally(Play, TechRng.NextUInt());
+            MpYou = MpThem = 0; _mpHits = 0;
+            _mpBannerUntil = _mpMatchSfxAt = _mpReactAt = _mpCalmUntil = -1f;
+            _mpBanner = null; _mpCheer = false; MpWord = null;
+            NoBall();
+            _mpServeReady = false;
+        }
+
+        void EndGame(TableSlot t)
+        {
+            NoBall();
+            _mpServeReady = false;
+            _mpMatch = null; _mpBannerUntil = _mpMatchSfxAt = -1f; _mpBanner = null; MpWord = null;
+            ShowBallFx(null);
+        }
+
+        void NoBall() { _mpIncoming = _mpServing = false; _mpSwipeError = null; }
+
+        /// <summary>After the match, play another one at the same table (the other player serves first).</summary>
+        public void MpRematch()
+        {
+            if (!MpMatchOver || _mpTable == null) return;
+            if (MomentsBusy) { Feedback("Shake hands first.", true); return; } // TECH-013b
+            bool youServe = !_mpMatch.FirstServerYou;
+            ResetMoments(); // out of the celebration, back to ready
+            BeginGame(youServe);
+            _mpManager?.BeginReady(); MpOther?.BeginReady();
+            _mpTable.aServed = youServe == _mpIsA;
+            Feedback(youServe ? "Your serve first." : $"{MpOpponent} serves first.", true);
+            if (MpOther != null) Say(MpOther, "You're on!", 3f);
+        }
+
+        // ---------------------------------------------------------------- Frame
+
+        void UpdateManagerPlay()
+        {
+            UpdateInvite(); // TECH-011b
+            if (_mpTable == null) return;
+            var walk = WalkModeController.Instance;
+            var t = _mpTable;
+            if (_mpPair == null || t.pair != _mpPair || _mpPair.leaving || _mpManager == null || !_mpManager.PlayerDriven
+                || _mpManager.Current == Person.State.Pooled || walk == null || !walk.Active)
+            { StopManagerPlay(); return; }
+            if (_mpPair.playUntil > 0f && _mpPair.playUntil < Time.time + 10f) _mpPair.playUntil = Time.time + 10f; // they play on with you
+            if (_mpStopAt > 0f && Time.time >= _mpStopAt) { StopManagerPlay(); return; }
+            if (_mpClapAt > 0f && Time.time >= _mpClapAt) { _mpClapAt = -1f; ClubAudio.Ui(Sfx.WatchClap); }
+            if (_mpThemSfxAt > 0f && Time.time >= _mpThemSfxAt) { _mpThemSfxAt = -1f; ClubAudio.Ui(Sfx.PlayPointThem); }
+            if (_mpMatchSfxAt > 0f && Time.time >= _mpMatchSfxAt) // after the point's own jingle
+            {
+                _mpMatchSfxAt = -1f;
+                ClubAudio.Ui(_mpMatchSfx);
+                if (_mpCheer) { _mpCheer = false; WatchersClap(); _mpClapAt = -1f; ClubAudio.Ui(Sfx.MatchCheer); }
+            }
+            if (_mpReactAt > 0f && Time.time >= _mpReactAt) React(); // TECH-013
+            UpdateMoments(t); // TECH-013b
+            ShowBallFx(t);
+        }
+
+        /// <summary>The game waits at "None" until you swipe your serve (theirs goes ahead).</summary>
+        bool MpReadyToServe(bool aServes) => _mpStopAt < 0f && !MpMatchOver && !MpReacting && !MomentsBusy && (aServes != _mpIsA || _mpServeReady);
+
+        /// <summary>TECH-013: the players are still reacting to the last point.</summary>
+        bool MpReacting => _mpReactAt > 0f || Time.time < _mpCalmUntil;
+
+        // ---------------------------------------------------------------- Your swipe
+
+        /// <summary>
+        /// A swipe (or tap), meant <paramref name="age"/> seconds ago. <paramref name="refined"/>: the same swipe, its direction
+        /// and speed read more exactly.
+        /// </summary>
+        public void MpSwipe(Swipe s, float age, bool refined)
+        {
+            var t = _mpTable;
+            if (t == null) return;
+            if (refined)
+            {
+                if (_mpServeReady || _mpServing || _mpSwipeError.HasValue) _mpSwipe = s;
+                return;
+            }
+            if (MpCanServe) { _mpSwipe = s; _mpServeReady = true; return; }
+            if (!MpBallComing) return;
+            _mpSwipe = s;
+            float left = (1f - t.rallyT) * _mpFlight;
+            _mpSwipeError = -left - age;
+            if (left <= 0f) return; // late: hit in the next frame
+            bool forehand = SwipeRally.Forehand(_mpRight), hard = s.power > 0.6f;
+            var kind = hard ? (forehand ? StrokeKind.FhTopspin : StrokeKind.BhTopspin) : forehand ? StrokeKind.FhDrive : StrokeKind.BhDrive;
+            _mpManager.StrokeIn(kind, left);
+            _mpToWant = Meet(t, _mpManager, kind, _mpRight, out float step);
+            _mpManager.SideStep(step, Mathf.Max(0.1f, left * 0.8f));
+        }
+
+        // ---------------------------------------------------------------- The ball
+
+        /// <summary>Where <paramref name="p"/>'s bat meets a ball that comes <paramref name="right"/> m to the right of their
+        /// middle line, and the side step that takes them there.</summary>
+        Vector3 Meet(TableSlot t, Person p, StrokeKind kind, float right, out float step)
+        {
+            FrameFor(t, p == _mpPair.a).Local(p.ContactFrom(kind, 0f), out float x, out _, out _);
+            step = Mathf.Clamp(right - x, -0.65f, 0.65f);
+            return p.ContactFrom(kind, step);
+        }
+
+        void MpPlanServe(TableSlot t, bool aServes)
+        {
+            NoBall();
+            _mpServeReady = false;
+            _mpServing = aServes == _mpIsA;
+            t.shot = new Shot { byA = aServes, kind = StrokeKind.Serve, serveId = MpServeClip, landX = 76f, landY = 205f, outcome = ShotOutcome.In };
+            _mpManager.SideStep(0f, 0.3f); MpOther.SideStep(0f, 0.3f);
+        }
+
+        /// <summary>The bat has met the tossed ball.</summary>
+        void MpServeHit(TableSlot t)
+        {
+            bool yours = t.towardsB == _mpIsA;
+            Launch(t, yours ? _mpRally.ServeByYou(_mpSwipe) : _mpRally.ServeByThem(), t.shot);
+            _mpServing = false;
+            if (_mpTrail != null) _mpTrail.Clear();
+        }
+
+        /// <summary>The ball leaves the bat (from t.hitFrom): where it goes, how fast, and the receiver on the way to it.</summary>
+        void Launch(TableSlot t, in RallyBall ball, Shot shot)
+        {
+            t.shot = shot;
+            t.rallyT = 0f;
+            _mpFlight = ball.seconds;
+            _mpReached = ball.reached;
+            var receiver = shot.byA ? _mpPair.b : _mpPair.a;
+            _mpRight = -ball.target; // they stand opposite: your left is their right
+            bool forehand = SwipeRally.Forehand(_mpRight);
+            var kind = forehand ? StrokeKind.FhDrive : StrokeKind.BhDrive;
+            _mpTo = _mpToWant = t.lineTo = Meet(t, receiver, kind, _mpRight, out float step);
+            t.newFlight = false;
+            t.bounceU = 1f; // until the first frame of the flight works it out
+            _mpIncoming = receiver == _mpManager;
+            _mpSwipeError = null;
+            if (!_mpReached) // stretches for it, but the ball is too far away
+            {
+                float gap = Mathf.Max(0.35f, Mathf.Abs(step - receiver.Side) * 0.5f);
+                step -= Mathf.Sign(step - receiver.Side) * gap;
+            }
+            receiver.SideStep(step, ball.seconds * 0.75f);
+            if (!_mpIncoming) receiver.StrokeIn(kind, ball.seconds);
+        }
+
+        /// <summary>One frame of the ball between the bats.</summary>
+        void MpFly(TableSlot t, float speed)
+        {
+            float before = t.rallyT;
+            t.rallyT += Time.deltaTime * speed / Mathf.Max(0.1f, _mpFlight);
+            var receiver = t.towardsB ? _mpPair.b : _mpPair.a;
+            bool past = false; // the ball is on its way past the bat
+            if (t.rallyT >= 1f)
+            {
+                past = _mpIncoming ? !_mpSwipeError.HasValue : !_mpReached;
+                float late = (t.rallyT - 1f) * _mpFlight;
+                if (!past) { MpStrike(t, receiver, before >= 1f ? t.ball.transform.position : _mpTo); return; }
+                if (late > (_mpIncoming ? _mpRally.LateLimit : 0.12f)) { MpPassed(t); return; }
+            }
+            _mpTo = Vector3.MoveTowards(_mpTo, _mpToWant, 2.5f * Time.deltaTime);
+            float u = Mathf.Min(1f, t.rallyT);
+            var pos = PlannedFlight(t, t.shot, t.hitFrom, _mpTo, u);
+            var along = _mpTo - t.land; along.y = 0f;
+            _mpPassSpeed = Mathf.Clamp(0.6f * along.magnitude / Mathf.Max(0.05f, (1f - t.bounceU) * _mpFlight), 1f, 4f);
+            if (past)
+            {
+                float s = (t.rallyT - 1f) * _mpFlight;
+                pos += along.normalized * (_mpPassSpeed * s) + Vector3.down * (0.5f * 9.81f * s * s);
+            }
+            if (before < t.bounceU && t.rallyT >= t.bounceU) ClubAudio.Play(PlannedBounce(t), t.land);
+            else if (t.shot.IsServe && before < RallyModel.ServeBounceAt && t.rallyT >= RallyModel.ServeBounceAt) ClubAudio.Play(Sfx.BallTable, pos);
+            var was = t.ball.transform.position;
+            t.ball.transform.position = pos;
+            float floor = t.centre.y;
+            var blocker = Blocker(t);
+            if (InTheWay(t, pos, floor) != null
+                || blocker != null && new Vector2(blocker.transform.position.x - pos.x, blocker.transform.position.z - pos.z).sqrMagnitude < 0.36f)
+                Block(t, pos, pos - was);
+        }
+
+        /// <summary>The receiver's bat meets the ball at <paramref name="at"/>.</summary>
+        void MpStrike(TableSlot t, Person striker, Vector3 at)
+        {
+            bool you = striker == _mpManager;
+            t.towardsB = !t.towardsB;
+            t.serve = false;
+            t.hitFrom = at;
+            striker.Swing();
+            striker.SideStep(striker.Side * 0.5f, 0.45f); // half the way back to the middle
+            RallyBall ball;
+            if (you)
+            {
+                var timing = _mpRally.Judge(_mpSwipeError ?? 0f);
+                ball = _mpRally.ByYou(_mpSwipe, timing);
+                bool good = timing == HitTiming.Perfect || timing == HitTiming.Good;
+                Word(timing == HitTiming.Perfect ? "PERFECT!" : timing == HitTiming.Good ? "GOOD!" : timing == HitTiming.Early ? "TOO EARLY" : "TOO LATE", good);
+                if (good) { ClubAudio.Ui(timing == HitTiming.Perfect ? Sfx.PlayPerfect : Sfx.PlayGood); Haptics.Buzz(timing == HitTiming.Perfect ? 25 : 12); }
+                _mpHits++;
+                if (_mpDemo) MpDemoShot(good);
+            }
+            else ball = _mpRally.ByThem();
+            bool forehand = SwipeRally.Forehand(_mpRight);
+            var shot = new Shot
+            {
+                byA = striker == _mpPair.a, landX = 76f, landY = TechRng.Range(198f, 218f), outcome = ball.outcome,
+                kind = ball.hard ? StrokeKind.FhSmash : ball.soft ? (forehand ? StrokeKind.FhPush : StrokeKind.BhPush)
+                    : forehand ? StrokeKind.FhDrive : StrokeKind.BhDrive, // for its sound and its arc
+            };
+            ClubAudio.Play(StrokeSounds.Contact(shot.kind), at);
+            if (shot.outcome != ShotOutcome.In)
+            {
+                NoBall();
+                RallyPlanner.MissLanding(ref shot);
+                t.shot = shot;
+                StartError(t, shot, at); // the point is yours
+                return;
+            }
+            Launch(t, ball, shot);
+        }
+
+        /// <summary>Nobody got the ball: it flies past the receiver.</summary>
+        void MpPassed(TableSlot t)
+        {
+            bool yours = !_mpIncoming;
+            t.phase = RallyPhase.Missed; t.phaseT = 0f;
+            t.missFrom = t.ball.transform.position;
+            if (yours) Word("WINNER!", true);
+            else
+            {
+                Word("MISSED", false);
+                ClubAudio.Ui(Sfx.PlayMiss);
+            }
+            bool demo = _mpDemo && !yours;
+            MpPoint(yours);
+            if (demo) MpDemoShot(false);
+        }
+
+        /// <summary>Someone walked into your game: no point to anyone, the same server serves again.</summary>
+        void MpLet()
+        {
+            NoBall();
+            _mpServeReady = false;
+            _mpManager.SideStep(0f, 0.5f); MpOther.SideStep(0f, 0.5f);
+            _mpLetUntil = Time.time + 2.5f;
+            Feedback("Let: someone walked through. The point is played again.", false);
+        }
+
+        // ---------------------------------------------------------------- Ball glow and trail
+
+        SpriteRenderer _mpGlow;
+        TrailRenderer _mpTrail;
+        static Sprite _glowSprite;
+
+        /// <summary>The ball glows from the bounce on your half until you swipe; a short trail shows where it flies.</summary>
+        void ShowBallFx(TableSlot t)
+        {
+            bool on = t != null && t.ball != null;
+            if (!on)
+            {
+                if (_mpGlow != null) Destroy(_mpGlow.gameObject);
+                if (_mpTrail != null) Destroy(_mpTrail.gameObject);
+                _mpGlow = null; _mpTrail = null;
+                return;
+            }
+            var ball = t.ball.transform;
+            if (_mpGlow == null) MakeBallFx();
+            _mpTrail.transform.position = _mpGlow.transform.position = ball.position;
+            bool fly = t.phase == RallyPhase.Rally;
+            if (_mpTrail.emitting != fly) { if (fly) _mpTrail.Clear(); _mpTrail.emitting = fly; }
+            bool now = MpSwipeNow;
+            if (_mpGlow.enabled != now) _mpGlow.enabled = now;
+            if (!now) return;
+            var cam = Camera.main;
+            if (cam != null) _mpGlow.transform.rotation = cam.transform.rotation;
+            _mpGlow.transform.localScale = Vector3.one * (0.42f + 0.06f * Mathf.Sin(Time.time * 30f));
+        }
+
+        void MakeBallFx()
+        {
+            if (_glowSprite == null) _glowSprite = SoftCircle();
+            var go = new GameObject("BallGlow");
+            go.transform.SetParent(_peopleRoot, false);
+            _mpGlow = go.AddComponent<SpriteRenderer>();
+            _mpGlow.sprite = _glowSprite;
+            _mpGlow.color = new Color(1f, 0.85f, 0.2f, 0.95f);
+            _mpGlow.enabled = false;
+            var trail = new GameObject("BallTrail");
+            trail.transform.SetParent(_peopleRoot, false);
+            _mpTrail = trail.AddComponent<TrailRenderer>();
+            _mpTrail.sharedMaterial = _mpGlow.sharedMaterial;
+            _mpTrail.time = 0.16f;
+            _mpTrail.startWidth = 0.06f; _mpTrail.endWidth = 0f;
+            _mpTrail.startColor = new Color(1f, 1f, 1f, 0.55f); _mpTrail.endColor = new Color(1f, 1f, 1f, 0f);
+            _mpTrail.minVertexDistance = 0.03f;
+            _mpTrail.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
+            _mpTrail.emitting = false;
+        }
+
+        /// <summary>A round glow, 1 unit wide, made once.</summary>
+        static Sprite SoftCircle()
+        {
+            const int n = 64;
+            var tex = new Texture2D(n, n, TextureFormat.RGBA32, false) { wrapMode = TextureWrapMode.Clamp };
+            var px = new Color32[n * n];
+            for (int y = 0; y < n; y++)
+                for (int x = 0; x < n; x++)
+                {
+                    float d = new Vector2(x + 0.5f - n / 2f, y + 0.5f - n / 2f).magnitude / (n / 2f), a = Mathf.Clamp01(1f - d);
+                    px[y * n + x] = new Color32(255, 255, 255, (byte)(a * a * 255));
+                }
+            tex.SetPixels32(px);
+            tex.Apply();
+            return Sprite.Create(tex, new Rect(0, 0, n, n), new Vector2(0.5f, 0.5f), n);
+        }
+
+        // ---------------------------------------------------------------- Points
+
+        void MpPoint(bool you)
+        {
+            NoBall();
+            _mpRally.Point(you);
+            _mpReactYou = you; _mpReactAt = Time.time + 0.5f; // TECH-013: once the ball has gone
+            if (you) { MpYou++; ClubAudio.Ui(Sfx.PlayPointYou); }
+            else { MpThem++; _mpThemSfxAt = Time.time + 0.35f; } // after your miss sound, not on top of it
+            if (_mpMatch == null) { if (you) MaybeClap(); return; }
+            MatchPoint(you);
+            if (_mpMatch.Over) QueueMoments(false, true); // the handshake
+        }
+
+        void MaybeClap() { if (MpYou % 3 == 0 || TechRng.NextFloat() < 0.2f) WatchersClap(); }
+
+        /// <summary>The point counts in the match.</summary>
+        void MatchPoint(bool you)
+        {
+            var m = _mpMatch;
+            var r = m.Point(you);
+            MpYou = m.You; MpThem = m.Them;
+            float after = you ? 0.6f : 0.95f; // after the point's own jingle
+            if (r == TableMatch.Result.Point)
+            {
+                if (m.Deuce) { Banner("NEXT POINT WINS!", true, 1.7f); MatchSfx(Sfx.MatchGamePoint, after); }
+                else if (m.GamePoint != 0)
+                {
+                    bool mine = m.GamePoint > 0;
+                    Banner(mine ? "MATCH POINT" : $"MATCH POINT {MpOpponent}", mine, 1.7f);
+                    MatchSfx(Sfx.MatchGamePoint, after);
+                }
+                else if (you) MaybeClap();
+                return;
+            }
+            bool won = m.YouWon;
+            var them = MpOther;
+            Banner(won ? $"You won {m.You}-{m.Them}!" : $"{MpOpponent} won {m.Them}-{m.You}", won, 0f);
+            Feedback(MatchRecorded(won, them), won); // TECH-014
+            MatchSfx(won ? Sfx.MatchWon : Sfx.MatchLost, after);
+            _mpCheer = won;
+            if (won) Celebrate.Win(); // FX-001
+            _hall?.State?.AddManagerBoost(Tech.matchHappiness); // a full match with the boss: the hall talks about it
+            if (them == null) return;
+            them.ShowMood(SpriteFor(won ? Mood.Neutral : Mood.Happy), 5f);
+            Say(them, won ? "Well played! Rematch sometime?" : "I beat the boss!", 4f);
+        }
+
+        void Banner(string text, bool good, float seconds)
+        {
+            _mpBanner = text;
+            MpBannerGood = good;
+            _mpBannerUntil = Time.time + seconds;
+        }
+
+        void MatchSfx(Sfx id, float delay)
+        {
+            _mpMatchSfx = id;
+            _mpMatchSfxAt = Time.time + delay;
+        }
+
+        /// <summary>TECH-013: after a point the winner pumps a fist and the loser drops their head; when the match ends,
+        /// the winner celebrates and the loser stands, hands on hips.</summary>
+        void React()
+        {
+            _mpReactAt = -1f;
+            if (_mpPair == null || _mpManager == null) return;
+            var them = _mpIsA ? _mpPair.b : _mpPair.a;
+            _mpManager.SideStep(0f, 0.5f); them?.SideStep(0f, 0.5f);
+            var winner = _mpReactYou ? _mpManager : them;
+            var loser = _mpReactYou ? them : _mpManager;
+            bool end = _mpMatch != null && _mpMatch.Over;
+            if (end)
+            {
+                winner?.Gesture(CharacterKit.WinCelebrate, CharacterKit.MatchEndSeconds, CharacterKit.Listen, 60f);
+                loser?.Gesture(CharacterKit.LossStand, CharacterKit.MatchEndSeconds, CharacterKit.Listen, 60f);
+                _mpCalmUntil = Time.time + CharacterKit.MatchEndSeconds + 0.2f; // then the handshake
+                return;
+            }
+            winner?.Gesture(CharacterKit.FistPump, CharacterKit.FistPumpSeconds);
+            loser?.Gesture(CharacterKit.Frustrated, CharacterKit.FrustratedSeconds);
+            _mpCalmUntil = Time.time + 1.1f; // the next serve may come while they still shake their head
+        }
+
+        /// <summary>TECH-013: stops the match moments (a new match, or you stop playing).</summary>
+        void ResetMoments()
+        {
+            _mpReactAt = _mpCalmUntil = -1f;
+            ResetAwayMoments(false); // TECH-013b
+            _mpManager?.Gesture(0, 0f);
+            if (_mpPair == null) return;
+            MpOther?.Gesture(0, 0f);
+            MpOther?.SideStep(0f, 0.3f);
+        }
+
+        void MpDemoShot(bool good)
+        {
+            _mpDemoShots++;
+            if (good) _mpDemoGood++;
+            bool done = _mpDemoGood >= SwipeRally.DemoGood || _mpDemoShots - _mpDemoGood > SwipeRally.DemoShots - SwipeRally.DemoGood;
+            if (!done) return;
+            var p = _mpDemoPerson;
+            var part = _mpDemoFor;
+            var def = TechniqueFaults.Get(_mpDemoFault);
+            var hall = _hall != null ? _hall.State : null;
+            bool here = p != null && part != null && p.Technique == part && p.Current != Person.State.Pooled;
+            if (_mpDemoGood >= SwipeRally.DemoGood && here)
+            {
+                float before = part.faults.Strength(_mpDemoFault);
+                float now = WorkOnFault(part, _mpDemoFault, Tech.fixedReduce);
+                hall?.AddManagerBoost(Tech.rightAnswerHappiness);
+                p.ShowMood(SpriteFor(Mood.Happy), 4f);
+                Say(p, "Ah, now I see it!", 4f);
+                Coached(part, _mpDemoFault, $"{def.title}: {Mathf.RoundToInt(before * 100f)} % → {Mathf.RoundToInt(now * 100f)} % (shown by you)");
+                Feedback($"You showed {p.DisplayName} how: {def.title.ToLowerInvariant()} {Mathf.RoundToInt(before * 100f)} % → {Mathf.RoundToInt(now * 100f)} %.", true);
+            }
+            else if (here)
+            {
+                Say(p, "Hm, I didn't quite see it.", 4f);
+                Feedback($"Only {_mpDemoGood} good of {_mpDemoShots}: {p.DisplayName} didn't see the fix this time.", false);
+            }
+            _mpDemo = false;
+            _mpStopAt = Time.time + 1.5f; // let the ball land, then hand the bat back
+        }
+
+        /// <summary>The next point's server: the match decides at your table, otherwise they take turns.</summary>
+        void NextServe(TableSlot t)
+        {
+            if (t == _mpTable && _mpMatch != null) t.aServed = _mpMatch.YouServe == _mpIsA;
+            else t.aServed = !t.aServed;
+        }
+
+        const float WatchRange = 7f;
+        float _mpClapAt = -1f, _mpThemSfxAt = -1f;
+
+        /// <summary>AUD-007: members standing near your table clap your point (seen and heard, after the jingle).</summary>
+        void WatchersClap()
+        {
+            if (_mpTable == null) return;
+            var centre = _mpTable.centre;
+            int n = 0;
+            foreach (var p in _pool)
+            {
+                if (p.Current != Person.State.Waiting || p.PlayerDriven || p == _mpPair.a || p == _mpPair.b) continue;
+                var d = p.transform.position - centre; d.y = 0f;
+                if (d.sqrMagnitude > WatchRange * WatchRange) continue;
+                p.Gesture(CharacterKit.Clap, 1.6f);
+                n++;
+            }
+            if (n > 0) _mpClapAt = Time.time + 0.45f;
+        }
+    }
+}

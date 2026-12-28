@@ -41,7 +41,7 @@ namespace Trainoro
         /// <summary>Called with each point (after <see cref="MatchPoint"/>): what happens before the next serve.</summary>
         void QueueMoments(bool towel, bool matchOver, bool changeEnds = false)
         {
-            _mpPickPending = !matchOver;
+            // PLAY-001: nobody fetches the ball between points (a short game).
             if (towel && _mpMatch != null) _mpTowelPending = true;
             if (changeEnds && _mpMatch != null && !matchOver) _mpEndsPending = true;
             if (matchOver) _mpShakePending = true;

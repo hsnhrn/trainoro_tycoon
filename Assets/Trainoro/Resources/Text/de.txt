@@ -3006,3 +3006,21 @@ Skill	Können
 Age	Alter
 Wage	Gehalt
 Relegated.	Abgestiegen.
+You	Du
+STOP	AUFHÖREN
+STOP (P)	AUFHÖREN (P)
+First to {0}	Bis {0} Punkte
+PERFECT!	PERFEKT!
+GOOD!	GUT!
+TOO EARLY	ZU FRÜH
+TOO LATE	ZU SPÄT
+WINNER!	PUNKT!
+MISSED	VERFEHLT
+NEXT POINT WINS!	NÄCHSTER PUNKT GEWINNT!
+MATCH POINT {0}	MATCHBALL {0}
+You won {0}-{1}!	Du hast {0}-{1} gewonnen!
+{0} won {1}-{2}	{0} hat {1}-{2} gewonnen
+Swipe to serve: up, left or right	Wische zum Aufschlag: hoch, links oder rechts
+Swipe when the ball bounces on your side	Wische, wenn der Ball auf deiner Seite aufspringt
+You took {0}'s place. You serve first.	Du spielst für {0}. Du schlägst zuerst auf.
+{0} is ready. You serve first.	{0} ist bereit. Du schlägst zuerst auf.

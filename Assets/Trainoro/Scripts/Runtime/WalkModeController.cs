@@ -40,6 +40,12 @@ namespace Trainoro
         [Tooltip("Radius of the camera's own collision sphere (keeps it off walls).")]
         public float cameraRadius = 0.2f;
 
+        [Header("Camera while you play (PLAY-001): still, behind and above your end of the table)")]
+        public float playPitch = 36f;
+        public float playDistance = 3.6f, playPivotHeight = 1.3f;
+        [Tooltip("The view turns round a point this far (m) in front of you, over the table.")]
+        public float playAhead = 0.9f;
+
         [Header("Touch stick")]
         [Tooltip("Share of the screen width (from the left) where a thumb starts the stick.")]
         public float stickArea = 0.45f;
@@ -274,7 +280,8 @@ namespace Trainoro
             var kb = Keyboard.current;
             Vector2 move = Vector2.zero;
             bool run = RunToggle;
-            if (PointerInput.TouchMode) HandleTouch(ref move);
+            if (Playing) { _stickId = _lookId = -1; _looking = false; PointerInput.ClaimWorldPointer(); } // PLAY-001: the finger swipes at the ball
+            else if (PointerInput.TouchMode) HandleTouch(ref move);
             else HandleMouse();
             HandleKeyboard(ref move, ref run);
             if (ScriptedInput.HasValue) move = ScriptedInput.Value;
@@ -355,7 +362,7 @@ namespace Trainoro
         {
             ManagerPlayUI.Ensure();
             _yaw = _manager.transform.eulerAngles.y;
-            _pitch = Mathf.Max(_pitch, 14f);
+            _turnYawTo = null;
             Busy = Job.None;
         }
 
@@ -654,6 +661,7 @@ namespace Trainoro
         }
 
         float? _turnYawTo;
+        float _playView; // 0: walking, 1: playing
 
         /// <summary>Match polish: turns the camera smoothly to look from the manager towards <paramref name="at"/>.</summary>
         public void TurnCameraTowards(Vector3 at)
@@ -686,10 +694,15 @@ namespace Trainoro
                 _yaw = Mathf.MoveTowardsAngle(_yaw, _turnYawTo.Value, 120f * Time.unscaledDeltaTime);
                 if (Mathf.Abs(Mathf.DeltaAngle(_yaw, _turnYawTo.Value)) < 0.5f) _turnYawTo = null;
             }
-            var want = ThirdPersonMath.Pivot(_manager.transform.position, _yaw, pivotHeight, shoulder);
+            bool playing = Playing;
+            _playView = t >= 1f ? (playing ? 1f : 0f) : Mathf.MoveTowards(_playView, playing ? 1f : 0f, 1.5f * Time.unscaledDeltaTime);
+            float k = Mathf.SmoothStep(0f, 1f, _playView); // PLAY-001: glides between the walking and the playing view
+            float pitch = Mathf.Lerp(_pitch, playPitch, k), far = Mathf.Lerp(_distance, playDistance, k);
+            var want = ThirdPersonMath.Pivot(_manager.transform.position, _yaw, Mathf.Lerp(pivotHeight, playPivotHeight, k), Mathf.Lerp(shoulder, 0f, k))
+                       + ThirdPersonMath.MoveDirection(Vector2.up, _yaw) * (playAhead * k);
             _pivot = Vector3.Lerp(_pivot, want, t);
-            float dist = ThirdPersonMath.Unblocked(_distance, Blocker(_pivot, _yaw, _pitch, _distance), 0.1f, 0.5f);
-            var pose = ThirdPersonMath.Follow(_pivot, _yaw, _pitch, dist);
+            float dist = ThirdPersonMath.Unblocked(far, Blocker(_pivot, _yaw, pitch, far), 0.1f, 0.5f);
+            var pose = ThirdPersonMath.Follow(_pivot, _yaw, pitch, dist);
             transform.SetPositionAndRotation(pose.position, pose.rotation);
         }
 

@@ -773,7 +773,6 @@ namespace Trainoro
         {
             if (Instance == this) Instance = null;
             if (_sim != null) _sim.League.MatchPlayed -= FansSawMatch;
-            if (_mpTable != null) Time.timeScale = 1f; // TECH-006: never leave the game in slow motion
             _focusMarker?.Destroy();
             SubscribeLayout(null);
             WatchRooms(null);
@@ -2209,7 +2208,7 @@ namespace Trainoro
 
         void AnimateTable(TableSlot t, float speed)
         {
-            if (t == _mpTable && speed > 0f) speed = 1f; // TECH-006: your game runs at real pace (slowed while you read)
+            if (t == _mpTable && speed > 0f) speed = 1f; // PLAY-001: your game runs at real pace
             bool playing = t.pair != null && t.pair.playUntil > 0f && t.pair.arrivedA && t.pair.arrivedB;
             if (!playing || t.paused) { t.phase = RallyPhase.None; if (!playing) t.aServed = true; if (t.ball != null && t.ball.activeSelf) t.ball.SetActive(false); return; }
             if (t.ball == null) t.ball = MakeBall();
@@ -2226,7 +2225,7 @@ namespace Trainoro
             }
             if (t.phase == RallyPhase.None && outOfPlace) return;
             // ANIM-002: a rally starts with a serve and ends with a missed ball; then the other player serves.
-            if (t.phase == RallyPhase.None && t == _mpTable && !MpReadyToServe(t.aServed)) return; // TECH-006: pick your serve
+            if (t.phase == RallyPhase.None && t == _mpTable && !MpReadyToServe(t.aServed)) return; // PLAY-001: your serve waits for the swipe
             if (t.phase == RallyPhase.None)
             {
                 if (!drill && t.pair.a.HasStrokes && t.pair.b.HasStrokes) StartServe(t, t.aServed);
@@ -2241,6 +2240,7 @@ namespace Trainoro
             if (t.phase == RallyPhase.Missed) { AnimateMiss(t); return; }
             if (t.phase == RallyPhase.Blocked) { AnimateBlocked(t); return; }
             if (t.phase == RallyPhase.Error) { AnimateError(t, speed); return; }
+            if (t == _mpTable) { MpFly(t, speed); return; } // PLAY-001: your own game
             bool planned = !drill && t.planner != null && t.plannedFor == t.pair;
             // The robot feeds no lobs; partners swap during a drill.
             if (drill && !t.pair.Hitter.VariesStrokes && t.pair.Hitter.HasStrokes) t.pair.Hitter.BeginStrokes(false);
@@ -2375,7 +2375,7 @@ namespace Trainoro
 
         void StartServe(TableSlot t, bool aServes)
         {
-            if (t == _mpTable && !MpReadyToServe(aServes)) // TECH-006: your serve waits until you pick one
+            if (t == _mpTable && !MpReadyToServe(aServes)) // PLAY-001: your serve waits for the swipe
             {
                 t.aServed = aServes; t.phase = RallyPhase.None;
                 t.pair.a.BeginReady(); t.pair.b.BeginReady();
@@ -2383,10 +2383,12 @@ namespace Trainoro
             }
             t.hitsLeft = t == _matchSlot ? RallyModel.MatchLength(UnityEngine.Random.value) : RallyModel.Length(UnityEngine.Random.value); // KI-102
             bool planned = EnsureSession(t);
-            if (planned) aServes = PlanServe(t, aServes); // TECH-002
+            bool yours = t == _mpTable;
+            if (yours) MpPlanServe(t, aServes); // PLAY-001
+            else if (planned) aServes = PlanServe(t, aServes); // TECH-002
             t.towardsB = aServes;
-            t.phase = RallyPhase.Serve; t.phaseT = 0f;
-            (aServes ? t.pair.a : t.pair.b).BeginServe(planned ? t.shot.serveId : null); // TECH-004: the serve's own clip
+            t.phase = RallyPhase.Serve; t.phaseT = yours ? MpServeFrom : 0f;
+            (aServes ? t.pair.a : t.pair.b).BeginServe(planned || yours ? t.shot.serveId : null, t.phaseT); // TECH-004: the serve's own clip
             (aServes ? t.pair.b : t.pair.a).BeginReady();
         }
 
@@ -2421,7 +2423,7 @@ namespace Trainoro
             t.rallyT = 0f; t.hitFrom = hit; t.newFlight = true;
             t.ball.transform.position = hit;
             if (IsHeard(t.itemId)) ClubAudio.Play(Sfx.BallBat, hit);
-            if (t == _mpTable) MpServeHit(t, server); // TECH-006: your serve's timing, or their serve coming to you
+            if (t == _mpTable) { MpServeHit(t); return; } // PLAY-001
             if (t.planner != null && t.plannedFor == t.pair && t.shot.outcome != ShotOutcome.In) StartError(t, t.shot, hit); // TECH-002
         }
 
@@ -2459,7 +2461,7 @@ namespace Trainoro
             float before = t.phaseT;
             t.phaseT += Time.deltaTime;
             var way = t.towardsB ? t.spotB - t.spotA : t.spotA - t.spotB;
-            var pos = RallyModel.Missed(t.missFrom, way, t.centre.y, t.phaseT);
+            var pos = RallyModel.Missed(t.missFrom, way, t.centre.y, t.phaseT, t == _mpTable ? _mpPassSpeed : 1.6f);
             pos = KeepInCourt(t, pos, before);
             t.ball.transform.position = pos;
             if (before < 0.45f && t.phaseT >= 0.45f)
