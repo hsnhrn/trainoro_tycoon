@@ -1920,7 +1920,7 @@ namespace Trainoro
             int active = 0;
             foreach (var pr in _pairs) if (pr.squad && !pr.leaving) active++;
             for (int i = _pairs.Count - 1; i >= 0 && active > wanted; i--) // squad shrank: end sessions
-                if (_pairs[i].squad && !_pairs[i].leaving) { SendHome(_pairs[i]); active--; }
+                if (_pairs[i].squad && !_pairs[i].leaving && _pairs[i] != _mpPair) { SendHome(_pairs[i]); active--; } // KI-191: not your own game
             if (active >= wanted || Time.time < _nextSquadSpawn) return;
             _nextSquadSpawn = Time.time + spawnInterval * 2f / Mathf.Max(0.01f, speed);
             int coachesShown = 0;
@@ -2672,10 +2672,11 @@ namespace Trainoro
             }
         }
 
+        /// <summary>Who shows the day's quits and sign-ups; never the pair in your own game, which would end it (KI-191).</summary>
         Pair FindPair(bool visitors)
         {
             foreach (var pair in _pairs)
-                if (!pair.leaving && !pair.squad && pair.a.IsVisitor == visitors && !pair.a.Quitting && !pair.a.Joining) return pair;
+                if (!pair.leaving && !pair.squad && pair != _mpPair && pair.a.IsVisitor == visitors && !pair.a.Quitting && !pair.a.Joining) return pair;
             return null;
         }
 
