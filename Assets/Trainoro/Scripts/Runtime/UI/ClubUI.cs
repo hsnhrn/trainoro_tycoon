@@ -1594,6 +1594,23 @@ namespace Trainoro
             int played = C.ManagerWins + C.ManagerLosses;
             Note(played == 0 ? "Your matches: none yet. In walk mode, PLAY a member (or say yes when one asks you)."
                 : $"Your matches: {played} played, {C.ManagerWins} won, {C.ManagerLosses} lost.");
+            Gap(6);
+            Heading("YOUR OPPONENTS"); // PLAY-001
+            int open = Opponents.Unlocked(C.ManagerStars);
+            for (int i = 0; i < Opponents.Count; i++)
+            {
+                var row = NewRow(36f);
+                bool known = i < open;
+                Cell(row, Opponents.Name((OpponentKind)i), 260, 17, FontStyle.Bold, known ? Color.white : Muted);
+                for (int k = 0; k < Opponents.MaxStars; k++)
+                {
+                    var star = Img("Star", row.transform, k < C.ManagerStars(i) ? Gold : new Color(1f, 1f, 1f, 0.18f));
+                    star.sprite = Icon("star"); star.preserveAspect = true; star.raycastTarget = false;
+                    Size(star.gameObject, 26, 26);
+                }
+                Cell(row, known ? Opponents.About((OpponentKind)i) : "Beat the one above first.", 560, 15, FontStyle.Normal, Muted);
+            }
+            Note("Win: 1 star. Win by 3 points or more: 2. Lose one point at most: 3.");
         }
 
         void ReputationPoints(ReputationBreakdown b, bool ours)

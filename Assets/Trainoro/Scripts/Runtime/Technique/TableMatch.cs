@@ -45,6 +45,7 @@ namespace Trainoro
             get
             {
                 int p = You + Them;
+                if (NextPointDecides) p = _played; // a point may count double
                 bool first = !NextPointDecides && p < 2 * (PointsTo - 1) ? (p / 2) % 2 == 0 : p % 2 == 0;
                 bool gameFirstYou = Game % 2 == 0 ? FirstServerYou : !FirstServerYou;
                 return first ? gameFirstYou : !gameFirstYou;
@@ -69,10 +70,14 @@ namespace Trainoro
         /// <summary>10-10 or later and level.</summary>
         public bool Deuce => You >= PointsTo - 1 && You == Them;
 
-        public Result Point(bool youWon)
+        int _played;
+
+        /// <param name="worth">PLAY-001: 2 for a point that counts double.</param>
+        public Result Point(bool youWon, int worth = 1)
         {
             if (Over) return YouWon ? Result.MatchWon : Result.MatchLost;
-            if (youWon) You++; else Them++;
+            _played++;
+            if (youWon) You = NextPointDecides ? System.Math.Min(PointsTo, You + worth) : You + 1; else Them++;
             bool done = (You >= PointsTo || Them >= PointsTo) && (NextPointDecides || System.Math.Abs(You - Them) >= 2);
             if (!done) return Result.Point;
             if (_history.Length > 0) _history.Append(", ");

@@ -88,6 +88,7 @@ namespace Trainoro.Tests
             original.Club.RecordManagerMatch(true);
             original.Club.RecordManagerMatch(true);
             original.Club.RecordManagerMatch(false);
+            original.Club.RecordManagerStars(0, 3); original.Club.RecordManagerStars(0, 1); original.Club.RecordManagerStars(1, 2);
             string json = SaveService.ToJson(original.CreateSaveData());
 
             Assert.IsTrue(SaveService.TryFromJson(json, out var data, out string error), error);
@@ -95,13 +96,16 @@ namespace Trainoro.Tests
             loaded.Restore(data);
             Assert.AreEqual(2, loaded.Club.ManagerWins);
             Assert.AreEqual(1, loaded.Club.ManagerLosses);
+            Assert.AreEqual(3, loaded.Club.ManagerStars(0)); Assert.AreEqual(2, loaded.Club.ManagerStars(1)); // PLAY-001: the best ones
+            Assert.AreEqual(5, loaded.Club.ManagerStarsTotal);
 
             // Older saves have no record: it starts at 0-0.
-            Assert.IsTrue(SaveService.TryFromJson(json.Replace("\"managerWins\"", "\"oldW\"").Replace("\"managerLosses\"", "\"oldL\""), out var old, out error), error);
+            Assert.IsTrue(SaveService.TryFromJson(json.Replace("\"managerWins\"", "\"oldW\"").Replace("\"managerLosses\"", "\"oldL\"").Replace("\"managerStars\"", "\"oldS\""), out var old, out error), error);
             var fresh = NewClub(out _);
             fresh.Restore(old);
             Assert.AreEqual(0, fresh.Club.ManagerWins);
             Assert.AreEqual(0, fresh.Club.ManagerLosses);
+            Assert.AreEqual(0, fresh.Club.ManagerStarsTotal);
         }
 
         [Test]

@@ -6,6 +6,9 @@ namespace Trainoro
     /// <summary>How well a hit was timed.</summary>
     public enum HitTiming { Perfect, Good, Early, Late }
 
+    /// <summary>The star on their half: hit it for flames, or for a point that counts double.</summary>
+    public enum BonusTarget { None, Flames, Double }
+
     /// <summary>PLAY-001: one ball of your game, from bat to bat.</summary>
     public struct RallyBall
     {
@@ -16,13 +19,20 @@ namespace Trainoro
         public bool hard, soft, chop;
         /// <summary>The receiver gets to it (yours: whether they reach it; theirs: always, you move alone).</summary>
         public bool reached;
-        /// <summary>Where the hitter's ball goes: in, or an error of theirs.</summary>
+        /// <summary>Where the hitter's ball goes: in, or an error.</summary>
         public ShotOutcome outcome;
+        /// <summary>Your power shot: a ball on fire.</summary>
+        public bool power;
+        /// <summary>You hit this target with it.</summary>
+        public BonusTarget hit;
+        /// <summary>Theirs: until the bounce it looks as if it goes to <see cref="shown"/>, then it changes side.</summary>
+        public bool feint;
+        public float shown;
     }
 
     /// <summary>
-    /// PLAY-001: the rules of your own game at a table. Your ball always goes over when you swipe in time; aim, speed and
-    /// timing decide how hard it is for them. Their misses come from the way they have to the ball. Plain C#, seeded.
+    /// PLAY-001: the rules of your own game at a table. Your ball goes over when you swipe in time (badly timed ones
+    /// can fail against the harder opponents); aim, speed and timing decide how hard it is for them. Their misses come from the way they have to the ball. Plain C#, seeded.
     /// </summary>
     public sealed class SwipeRally
     {
@@ -33,17 +43,39 @@ namespace Trainoro
 
         readonly PlaySettings _s;
         readonly SimRandom _rng;
+        readonly OpponentStyle _them;
+        readonly bool _extras;
+        bool _doubleUsed;
+        int _bonusLeft, _yours;
         float _themAt; // their place: metres to THEIR right of the middle line
         bool _lastSoft, _lastChop, _theirHard;
         int _chops; // yours in a row
         ShotOutcome _theirNext = ShotOutcome.In;
 
-        public SwipeRally(PlaySettings s, uint seed) { _s = s; _rng = new SimRandom(seed); }
+        /// <param name="extras">Flames, power shot and targets (off while you show a member their fix).</param>
+        public SwipeRally(PlaySettings s, uint seed, OpponentKind them = OpponentKind.Friendly, bool extras = false)
+        {
+            _s = s; _rng = new SimRandom(seed); _them = s.Style(them); _extras = extras;
+        }
+
+        /// <summary>Flames collected; when full, the next good swipe is a power shot.</summary>
+        public int Flames { get; private set; }
+        public bool PowerReady => _extras && Flames >= _s.flamesFull;
+        /// <summary>The target on their half now, and its side (your view: −1 left, 1 right).</summary>
+        public BonusTarget Bonus { get; private set; }
+        public int BonusSide { get; private set; } = 1;
+        /// <summary>You hit the golden target: this point counts double if you win it.</summary>
+        public bool DoublePoint { get; private set; }
+        /// <summary>All hits of this rally (<see cref="Hits"/> is its pace: a chop takes some off).</summary>
+        public int Length { get; private set; }
+
+        void AddFlames(int n) { if (_extras) Flames = Mathf.Min(_s.flamesFull, Flames + n); }
 
         /// <summary>Hits of this rally, the serve included.</summary>
         public int Hits { get; private set; }
         public int LostInRow { get; private set; }
         float Help => LostInRow >= _s.helpAfterLost ? _s.helpFactor : 1f;
+        float Window => Help * _them.window;
         /// <summary>Seconds after the ball reached the bat in which a swipe still gets it.</summary>
         public float LateLimit => _s.lateLimit * Help;
 
@@ -53,8 +85,8 @@ namespace Trainoro
         public HitTiming Judge(float error)
         {
             float e = error - _s.bestMoment;
-            if (Mathf.Abs(e) <= _s.perfectWindow * Help) return HitTiming.Perfect;
-            if (Mathf.Abs(e) <= _s.goodWindow * Help) return HitTiming.Good;
+            if (Mathf.Abs(e) <= _s.perfectWindow * Window) return HitTiming.Perfect;
+            if (Mathf.Abs(e) <= _s.goodWindow * Window) return HitTiming.Good;
             return e < 0f ? HitTiming.Early : HitTiming.Late;
         }
 
@@ -73,14 +105,19 @@ namespace Trainoro
         public RallyBall ServeByThem()
         {
             Begin();
-            return new RallyBall { target = _rng.Range(-0.6f, 0.6f) * _s.aimWidth, seconds = _s.serveFlight, reached = true };
+            return new RallyBall { target = _rng.Range(-0.6f, 0.6f) * _s.aimWidth, seconds = _s.serveFlight * Pace(), reached = true };
         }
 
-        void Begin() { Hits = 1; _themAt = 0f; _lastSoft = _lastChop = _theirHard = false; _chops = 0; _theirNext = ShotOutcome.In; }
+        float Pace() => _them.pace * (1f + _rng.Range(-_them.paceRange, _them.paceRange));
+
+        void Begin()
+        {
+            Hits = Length = 1; Bonus = BonusTarget.None; DoublePoint = false; _themAt = 0f; _lastSoft = _lastChop = _theirHard = false; _chops = 0; _theirNext = ShotOutcome.In;
+        }
 
         public RallyBall ByYou(Swipe s, HitTiming timing)
         {
-            Hits++;
+            Hits++; Length++;
             bool soft = timing == HitTiming.Early || timing == HitTiming.Late;
             bool chop = s.chop && !soft;
             float power = soft || chop ? 0f : s.power;
@@ -89,6 +126,28 @@ namespace Trainoro
                 target = s.aim * _s.aimWidth * (soft ? 0.6f : 1f), soft = soft, hard = power > 0.6f, reached = true,
                 seconds = Flight * (soft ? _s.softShare : Mathf.Lerp(1f, _s.hardShare, power)),
             };
+            if (PowerReady && !soft && !chop)
+            {
+                b.power = b.hard = true;
+                b.seconds = _s.smashFlight;
+                Flames = 0;
+            }
+            else if (!soft) AddFlames(timing == HitTiming.Perfect ? _s.flamesPerfect : _s.flamesGood);
+            if (Bonus != BonusTarget.None)
+            {
+                if (!soft && s.aim * BonusSide >= _s.targetAim)
+                {
+                    b.hit = Bonus;
+                    if (Bonus == BonusTarget.Double) DoublePoint = true; else AddFlames(_s.flamesTarget);
+                    Bonus = BonusTarget.None;
+                }
+                else if (--_bonusLeft <= 0) Bonus = BonusTarget.None;
+            }
+            if (soft && _rng.NextFloat() < (_theirHard ? _them.punishHard : _them.punish))
+            {
+                b.outcome = timing == HitTiming.Early ? ShotOutcome.Net : ShotOutcome.Long; // the harder ones make you time it well
+                return b;
+            }
             float spin = 0f;
             _chops = chop ? _chops + 1 : 0;
             if (chop)
@@ -108,11 +167,12 @@ namespace Trainoro
         {
             _lastSoft = b.soft; _lastChop = b.chop;
             float right = -b.target, way = Mathf.Abs(right - _themAt) / (_s.aimWidth * 1.5f); // 1: from one side to the other
-            float miss = (_s.missBase + _s.missWay * way * way + extra + _s.missPerHit * Hits) * share;
+            float miss = (_s.missBase + _s.missWay * way * way + extra + _s.missPerHit * Hits) * share * _them.miss;
+            if (b.power) miss = Mathf.Max(miss, _s.missPower * _them.power);
             _theirNext = ShotOutcome.In;
             if (_rng.NextFloat() < miss)
             {
-                if (way > 0.4f && _rng.NextFloat() < 0.75f) b.reached = false; // too far: it goes past them
+                if ((way > 0.4f || b.power) && _rng.NextFloat() < 0.75f) b.reached = false; // too far: it goes past them
                 else _theirNext = b.chop ? ShotOutcome.Net : _rng.NextFloat() < 0.5f ? ShotOutcome.Net : ShotOutcome.Long;
             }
             _themAt = right * 0.5f; // halfway back to the middle until your next ball
@@ -120,16 +180,43 @@ namespace Trainoro
 
         public RallyBall ByThem()
         {
-            Hits++;
-            bool hard = _theirNext == ShotOutcome.In && _rng.NextFloat() < (_lastChop ? _s.attackChop : _lastSoft ? _s.attackSoft : _s.attack);
+            Hits++; Length++;
+            bool hard = _theirNext == ShotOutcome.In && _rng.NextFloat() < (_lastChop ? _s.attackChop : _lastSoft ? _s.attackSoft : _s.attack) * _them.attack;
             _theirHard = hard;
-            return new RallyBall
+            var b = new RallyBall
             {
                 target = _rng.Range(-1f, 1f) * _s.aimWidth, hard = hard, reached = true, outcome = _theirNext,
-                seconds = Flight * (hard ? _s.hardShare : 1f),
+                seconds = Mathf.Max(_s.smashFlight, Flight * (hard ? _s.hardShare : 1f) * Pace()),
             };
+            if (b.outcome != ShotOutcome.In) return b;
+            if (_them.feint > 0f && _rng.NextFloat() < _them.feint)
+            {
+                b.feint = true;
+                b.shown = b.target - Mathf.Sign(b.target) * _s.aimWidth; // it looks like the middle or the other side
+            }
+            if (_extras && Bonus == BonusTarget.None && _rng.NextFloat() < _s.targetChance)
+            {
+                bool gold = !_doubleUsed && _yours <= _s.pointsToWin - 2 && _rng.NextFloat() < _s.doubleShare;
+                Bonus = gold ? BonusTarget.Double : BonusTarget.Flames;
+                if (gold) _doubleUsed = true;
+                BonusSide = _rng.NextFloat() < 0.5f ? -1 : 1;
+                _bonusLeft = _s.targetHits;
+            }
+            return b;
         }
 
-        public void Point(bool yours) => LostInRow = yours ? 0 : LostInRow + 1;
+        /// <summary>The rally is over. Returns how many points it is worth, and whether it was a long one you won (more flames).</summary>
+        public int Point(bool yours, out bool longRally)
+        {
+            LostInRow = yours ? 0 : LostInRow + 1;
+            longRally = _extras && yours && Length >= _s.rallyLong;
+            if (longRally) AddFlames(_s.flamesLongRally);
+            int worth = yours && DoublePoint ? 2 : 1;
+            if (yours) _yours += worth;
+            Bonus = BonusTarget.None; DoublePoint = false;
+            return worth;
+        }
+
+        public void Point(bool yours) => Point(yours, out _);
     }
 }

@@ -3027,3 +3027,26 @@ You took {0}'s place. You serve first.	Du spielst für {0}. Du schlägst zuerst 
 CHOP!	SCHNITT!
 PERFECT CHOP!	PERFEKTER SCHNITT!
 Swipe down for a chop: slow, with backspin	Wische nach unten für einen Schnittball: langsam, mit Unterschnitt
+The Friendly One	Der Freundliche
+The Wall	Die Wand
+The Smasher	Der Schmetterer
+The Trickster	Der Trickser
+The Champion	Der Champion
+Gets nearly everything back. Aim wide!	Bringt fast alles zurück. Ziele weit nach außen!
+Hits hard, but misses more.	Schlägt hart, macht aber mehr Fehler.
+The ball changes side and speed.	Der Ball wechselt Seite und Tempo.
+Fast, clever and hard to beat.	Schnell, klug und schwer zu schlagen.
+Plays easy balls. Good to warm up.	Spielt leichte Bälle. Gut zum Aufwärmen.
+POWER SHOT!	FEUERBALL!
+DOUBLE POINT!	DOPPELPUNKT!
+ON TARGET!	GETROFFEN!
+LONG RALLY!	LANGER BALLWECHSEL!
+New opponent: {0} wants to play you!	Neuer Gegner: {0} will gegen dich spielen!
+Aim at the golden star: this point counts double	Ziele auf den goldenen Stern: Punkt zählt doppelt
+Aim at the star: more flames	Ziele auf den Stern: mehr Flammen
+POWER SHOT ready: hit the next ball well!	FEUERBALL bereit: Triff den nächsten Ball gut!
+This point: x2	Dieser Punkt: x2
+Rally {0}	Ballwechsel {0}
+YOUR OPPONENTS	DEINE GEGNER
+Beat the one above first.	Besiege zuerst den Gegner darüber.
+Win: 1 star. Win by 3 points or more: 2. Lose one point at most: 3.	Sieg: 1 Stern. Sieg mit 3 oder mehr Punkten Vorsprung: 2. Höchstens ein Punkt verloren: 3.

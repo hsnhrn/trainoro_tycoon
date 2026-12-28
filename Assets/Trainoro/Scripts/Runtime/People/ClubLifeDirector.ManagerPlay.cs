@@ -448,6 +448,7 @@ namespace Trainoro
             var why = StartManagerPlay(manager, manager != null ? manager.transform.position : Vector3.zero, 99f, p);
             if (why != null) return why;
             _mpMatch = null; // TECH-012: a demonstration is no match
+            _mpRally = new SwipeRally(Play, TechRng.NextUInt()); // easy balls, no flames
             _mpDemo = true;
             _mpDemoFor = p.Technique;
             _mpDemoPerson = p;

@@ -55,5 +55,52 @@ namespace Trainoro
         public float softMissShare = 0.35f;
         [Tooltip("Chance that they hit hard: normally / after a soft ball of yours.")]
         public float attack = 0.12f, attackSoft = 0.55f;
+
+        [Header("Power shot (flames)")]
+        public int flamesFull = 6;
+        public int flamesGood = 1, flamesPerfect = 2, flamesTarget = 3, flamesLongRally = 2;
+        [Tooltip("Chance that a power shot isn't returned, against anybody.")]
+        public float missPower = 0.85f;
+
+        [Header("Long rally (hits, the serve included)")]
+        public int rallyShown = 4;
+        public int rallyClap = 6, rallyCheer = 10, rallyLong = 8;
+
+        [Header("Bonus targets")]
+        [Tooltip("Chance with each ball of theirs that a star appears on their half, for this many hits of yours.")]
+        public float targetChance = 0.22f;
+        public int targetHits = 2;
+        [Tooltip("How far to the side (share of a full sideways swipe) you must aim to hit it.")]
+        public float targetAim = 0.35f;
+        [Tooltip("Share of the stars that are the golden x2 (once a match).")]
+        public float doubleShare = 0.25f;
+
+        [Header("Kinds of opponent (OpponentKind order)")]
+        public OpponentStyle[] styles =
+        {
+            new OpponentStyle(),
+            new OpponentStyle { miss = 0.55f, attack = 0.2f, pace = 1.03f, punish = 0.1f, power = 0.7f },
+            new OpponentStyle { miss = 0.7f, attack = 4.5f, pace = 0.95f, punishHard = 0.45f, window = 0.95f },
+            new OpponentStyle { miss = 0.6f, attack = 1.5f, pace = 0.97f, paceRange = 0.2f, feint = 0.55f, punishHard = 0.5f, punish = 0.33f, window = 0.9f },
+            new OpponentStyle { miss = 0.1f, attack = 3f, pace = 0.92f, paceRange = 0.1f, feint = 0.25f, punishHard = 0.55f, punish = 0.45f, window = 0.85f, power = 0.42f },
+        };
+
+        public OpponentStyle Style(OpponentKind k) => styles != null && (int)k < styles.Length ? styles[(int)k] : new OpponentStyle();
+    }
+
+    /// <summary>How a kind of opponent differs from the friendly one.</summary>
+    [Serializable]
+    public class OpponentStyle
+    {
+        [Tooltip("Times the chance to miss / to hit hard, and times the flight time of their balls.")]
+        public float miss = 1f, attack = 1f, pace = 1f;
+        [Tooltip("Their balls are up to this share slower or faster, at random.")]
+        public float paceRange;
+        [Tooltip("Chance that a ball changes its side at the bounce.")]
+        public float feint;
+        [Tooltip("Chance that your badly timed swipe (too early, too late) makes an error: at a hard ball of theirs / at any other.")]
+        public float punishHard, punish;
+        [Tooltip("Times your time windows, and times the chance that your power shot isn't returned.")]
+        public float window = 1f, power = 1f;
     }
 }

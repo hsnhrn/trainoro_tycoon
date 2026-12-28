@@ -35,6 +35,21 @@ namespace Trainoro
         bool _mpCheer, _mpReactYou;
         string _mpBanner;
         int _mpHits;
+        OpponentKind _mpKind;
+        bool _mpRematchWanted;
+        bool _mpFire;    // your power shot is in the air
+        float? _mpTurn;  // a trick ball: where it really goes (as _mpRight), from the bounce on
+
+        /// <summary>How your opponent plays, and your stars: the best against them, and from this match (0 until you win).</summary>
+        public OpponentKind MpKind => _mpKind;
+        public int MpBestStars => _sim != null ? _sim.Club.ManagerStars((int)_mpKind) : 0;
+        public int MpStars { get; private set; }
+        public int MpFlames => _mpRally != null ? _mpRally.Flames : 0;
+        public bool MpPowerReady => _mpRally != null && _mpRally.PowerReady;
+        public BonusTarget MpBonus => _mpMatch != null && _mpRally != null ? _mpRally.Bonus : BonusTarget.None;
+        public bool MpDoublePoint => _mpMatch != null && _mpRally != null && _mpRally.DoublePoint;
+        /// <summary>Hits of the rally being played (0 between the points).</summary>
+        public int MpRallyLength => _mpMatch != null && _mpTable != null && _mpTable.phase == RallyPhase.Rally ? _mpRally.Length : 0;
 
         PlaySettings Play => Tech.play;
         public PlaySettings PlayRules => Play;
@@ -81,10 +96,12 @@ namespace Trainoro
 
         // ---------------------------------------------------------------- Start and end
 
-        void BeginGame(bool youServe)
+        void BeginGame(bool youServe, bool sameOpponent = false)
         {
+            if (!sameOpponent) _mpKind = _sim == null ? OpponentKind.Friendly : Opponents.Pick(TechRng, _sim.Club.ManagerStars);
+            MpStars = 0; _mpRematchWanted = false;
             _mpMatch = new TableMatch(youServe, 1, Play.pointsToWin, true);
-            _mpRally = new SwipeRally(Play, TechRng.NextUInt());
+            _mpRally = new SwipeRally(Play, TechRng.NextUInt(), _mpKind, true);
             MpYou = MpThem = 0; _mpHits = 0; MpChops = 0;
             _mpBannerUntil = _mpMatchSfxAt = _mpReactAt = _mpCalmUntil = -1f;
             _mpBanner = null; _mpCheer = false; MpWord = null;
@@ -98,18 +115,20 @@ namespace Trainoro
             _mpServeReady = false;
             _mpMatch = null; _mpBannerUntil = _mpMatchSfxAt = -1f; _mpBanner = null; MpWord = null;
             ShowBallFx(null);
+            ShowBonus(null);
         }
 
-        void NoBall() { _mpIncoming = _mpServing = false; _mpSwipeError = null; }
+        void NoBall() { _mpIncoming = _mpServing = _mpFire = false; _mpSwipeError = null; _mpTurn = null; }
 
         /// <summary>After the match, play another one at the same table (the other player serves first).</summary>
         public void MpRematch()
         {
             if (!MpMatchOver || _mpTable == null) return;
-            if (MomentsBusy) { Feedback("Shake hands first.", true); return; } // TECH-013b
+            if (MomentsBusy) { _mpRematchWanted = true; Feedback("Shake hands first.", true); return; } // TECH-013b: starts right after
+            _mpRematchWanted = false;
             bool youServe = !_mpMatch.FirstServerYou;
             ResetMoments(); // out of the celebration, back to ready
-            BeginGame(youServe);
+            BeginGame(youServe, true);
             _mpManager?.BeginReady(); MpOther?.BeginReady();
             _mpTable.aServed = youServe == _mpIsA;
             Feedback(youServe ? "Your serve first." : $"{MpOpponent} serves first.", true);
@@ -140,6 +159,8 @@ namespace Trainoro
             if (_mpReactAt > 0f && Time.time >= _mpReactAt) React(); // TECH-013
             UpdateMoments(t); // TECH-013b
             ShowBallFx(t);
+            ShowBonus(t);
+            if (_mpRematchWanted && !MomentsBusy) MpRematch();
         }
 
         /// <summary>The game waits at "None" until you swipe your serve (theirs goes ahead).</summary>
@@ -215,10 +236,17 @@ namespace Trainoro
             _mpFlight = ball.seconds;
             _mpReached = ball.reached;
             var receiver = shot.byA ? _mpPair.b : _mpPair.a;
-            _mpRight = -ball.target; // they stand opposite: your left is their right
+            _mpFire = ball.power;
+            _mpRight = -(ball.feint ? ball.shown : ball.target); // they stand opposite: your left is their right
+            _mpTurn = ball.feint ? -ball.target : (float?)null;
             bool forehand = SwipeRally.Forehand(_mpRight);
             var kind = forehand ? StrokeKind.FhDrive : StrokeKind.BhDrive;
             _mpTo = _mpToWant = t.lineTo = Meet(t, receiver, kind, _mpRight, out float step);
+            if (ball.hit != BonusTarget.None) // it lands on the star
+            {
+                t.lineTo = t.hitFrom + (_mpBonusAt - t.hitFrom) * 1.4f;
+                t.shot.landY = BonusY * 100f;
+            }
             t.newFlight = false;
             t.bounceU = 1f; // until the first frame of the flight works it out
             _mpIncoming = receiver == _mpManager;
@@ -262,7 +290,17 @@ namespace Trainoro
                 float s = (t.rallyT - 1f) * _mpFlight;
                 pos += along.normalized * (_mpPassSpeed * s) + Vector3.down * (0.5f * 9.81f * s * s);
             }
-            if (before < t.bounceU && t.rallyT >= t.bounceU) ClubAudio.Play(PlannedBounce(t), t.land);
+            if (before < t.bounceU && t.rallyT >= t.bounceU)
+            {
+                ClubAudio.Play(PlannedBounce(t), t.land);
+                if (_mpTurn.HasValue && !_mpSwipeError.HasValue) // a trick: it jumps to the other side, and you after it
+                {
+                    _mpRight = _mpTurn.Value;
+                    _mpToWant = Meet(t, receiver, SwipeRally.Forehand(_mpRight) ? StrokeKind.FhDrive : StrokeKind.BhDrive, _mpRight, out float to);
+                    receiver.SideStep(to, Mathf.Max(0.15f, (1f - t.rallyT) * _mpFlight));
+                }
+                _mpTurn = null;
+            }
             else if (t.shot.IsServe && before < RallyModel.ServeBounceAt && t.rallyT >= RallyModel.ServeBounceAt) ClubAudio.Play(Sfx.BallTable, pos);
             var was = t.ball.transform.position;
             t.ball.transform.position = pos;
@@ -292,9 +330,14 @@ namespace Trainoro
                 if (good) { ClubAudio.Ui(timing == HitTiming.Perfect ? Sfx.PlayPerfect : Sfx.PlayGood); Haptics.Buzz(timing == HitTiming.Perfect ? 25 : 12); }
                 _mpHits++;
                 if (ball.chop) { MpChops++; Word(timing == HitTiming.Perfect ? "PERFECT CHOP!" : "CHOP!", true); }
+                if (ball.power) { Word("POWER SHOT!", true); ClubAudio.Play(Sfx.HitSmash, at); Haptics.Buzz(60); }
+                else if (ball.hit == BonusTarget.Double) Word("DOUBLE POINT!", true);
+                else if (ball.hit == BonusTarget.Flames) Word("ON TARGET!", true);
+                if (ball.hit != BonusTarget.None) ClubAudio.Ui(Sfx.UiGoal);
                 if (_mpDemo) MpDemoShot(good);
             }
             else ball = _mpRally.ByThem();
+            if (_mpMatch != null && ball.outcome == ShotOutcome.In) CheerRally(_mpRally.Length);
             bool forehand = SwipeRally.Forehand(_mpRight);
             var shot = new Shot
             {
@@ -309,7 +352,8 @@ namespace Trainoro
                 NoBall();
                 RallyPlanner.MissLanding(ref shot);
                 t.shot = shot;
-                StartError(t, shot, at); // the point is yours
+                if (you) ClubAudio.Ui(Sfx.PlayMiss);
+                StartError(t, shot, at); // the point goes to the other side
                 return;
             }
             Launch(t, ball, shot);
@@ -364,7 +408,16 @@ namespace Trainoro
             _mpTrail.transform.position = _mpGlow.transform.position = ball.position;
             bool fly = t.phase == RallyPhase.Rally;
             if (_mpTrail.emitting != fly) { if (fly) _mpTrail.Clear(); _mpTrail.emitting = fly; }
-            bool now = MpSwipeNow;
+            if (_mpTrailFire != _mpFire)
+            {
+                _mpTrailFire = _mpFire;
+                _mpTrail.time = _mpFire ? 0.32f : 0.16f;
+                _mpTrail.startWidth = _mpFire ? 0.24f : 0.06f;
+                _mpTrail.startColor = _mpFire ? new Color(1f, 0.62f, 0.1f, 0.95f) : new Color(1f, 1f, 1f, 0.55f);
+                _mpTrail.endColor = _mpFire ? new Color(1f, 0.1f, 0f, 0f) : new Color(1f, 1f, 1f, 0f);
+            }
+            bool now = MpSwipeNow || _mpFire;
+            if (now) _mpGlow.color = _mpFire || MpPowerReady ? new Color(1f, 0.4f, 0.05f, 1f) : new Color(1f, 0.85f, 0.2f, 0.95f);
             if (_mpGlow.enabled != now) _mpGlow.enabled = now;
             if (!now) return;
             var cam = Camera.main;
@@ -388,9 +441,69 @@ namespace Trainoro
             _mpTrail.time = 0.16f;
             _mpTrail.startWidth = 0.06f; _mpTrail.endWidth = 0f;
             _mpTrail.startColor = new Color(1f, 1f, 1f, 0.55f); _mpTrail.endColor = new Color(1f, 1f, 1f, 0f);
+            _mpTrailFire = false;
             _mpTrail.minVertexDistance = 0.03f;
             _mpTrail.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
             _mpTrail.emitting = false;
+        }
+
+        bool _mpTrailFire;
+
+        // The star on their half.
+        const float BonusX = 0.42f, BonusY = 2.08f; // m from the middle line / from your end of the table
+        SpriteRenderer _mpBonus;
+        TMPro.TextMeshPro _mpBonusText;
+        Vector3 _mpBonusAt;
+
+        /// <summary>Shows the target of the rally flat on their half (null: takes it away).</summary>
+        void ShowBonus(TableSlot t)
+        {
+            var kind = t != null ? MpBonus : BonusTarget.None;
+            if (t == null)
+            {
+                if (_mpBonus != null) Destroy(_mpBonus.gameObject);
+                _mpBonus = null; _mpBonusText = null;
+                return;
+            }
+            if (kind == BonusTarget.None)
+            {
+                if (_mpBonus != null && _mpBonus.gameObject.activeSelf) _mpBonus.gameObject.SetActive(false);
+                return;
+            }
+            if (_mpBonus == null) MakeBonus();
+            var f = FrameFor(t, _mpIsA);
+            _mpBonusAt = f.World(BonusX * _mpRally.BonusSide, BonusY, 0f);
+            var tr = _mpBonus.transform;
+            if (!_mpBonus.gameObject.activeSelf)
+            {
+                _mpBonus.gameObject.SetActive(true);
+                bool gold = kind == BonusTarget.Double;
+                _mpBonus.color = gold ? new Color(1f, 0.82f, 0.15f) : new Color(1f, 0.45f, 0.12f);
+                _mpBonusText.gameObject.SetActive(gold);
+            }
+            tr.SetPositionAndRotation(_mpBonusAt + Vector3.up * 0.012f, Quaternion.LookRotation(Vector3.down, f.along));
+            tr.localScale = Vector3.one * (0.36f + 0.03f * Mathf.Sin(Time.time * 7f)); // the icon is 1.28 m wide at scale 1
+            var cam = Camera.main;
+            if (cam != null && _mpBonusText.gameObject.activeSelf)
+                _mpBonusText.transform.SetPositionAndRotation(_mpBonusAt + Vector3.up * 0.2f, cam.transform.rotation);
+        }
+
+        void MakeBonus()
+        {
+            var go = new GameObject("BonusTarget");
+            go.transform.SetParent(_peopleRoot, false);
+            _mpBonus = go.AddComponent<SpriteRenderer>();
+            _mpBonus.sprite = UIKit.Icon("star");
+            var text = new GameObject("Text");
+            text.transform.SetParent(go.transform, false);
+            _mpBonusText = text.AddComponent<TMPro.TextMeshPro>();
+            _mpBonusText.rectTransform.sizeDelta = new Vector2(3f, 1f);
+            _mpBonusText.alignment = TMPro.TextAlignmentOptions.Center;
+            _mpBonusText.fontSize = 6f; _mpBonusText.fontStyle = TMPro.FontStyles.Bold;
+            _mpBonusText.outlineWidth = 0.25f; _mpBonusText.outlineColor = new Color32(20, 24, 60, 255);
+            _mpBonusText.color = Color.white;
+            _mpBonusText.text = "x2";
+            go.SetActive(false); // last: a text made on a hidden object has no material yet
         }
 
         /// <summary>A round glow, 1 unit wide, made once.</summary>
@@ -415,22 +528,23 @@ namespace Trainoro
         void MpPoint(bool you)
         {
             NoBall();
-            _mpRally.Point(you);
+            int worth = _mpRally.Point(you, out bool longRally);
+            if (longRally) Word("LONG RALLY!", true);
             _mpReactYou = you; _mpReactAt = Time.time + 0.5f; // TECH-013: once the ball has gone
             if (you) { MpYou++; ClubAudio.Ui(Sfx.PlayPointYou); }
             else { MpThem++; _mpThemSfxAt = Time.time + 0.35f; } // after your miss sound, not on top of it
             if (_mpMatch == null) { if (you) MaybeClap(); return; }
-            MatchPoint(you);
+            MatchPoint(you, worth);
             if (_mpMatch.Over) QueueMoments(false, true); // the handshake
         }
 
         void MaybeClap() { if (MpYou % 3 == 0 || TechRng.NextFloat() < 0.2f) WatchersClap(); }
 
         /// <summary>The point counts in the match.</summary>
-        void MatchPoint(bool you)
+        void MatchPoint(bool you, int worth)
         {
             var m = _mpMatch;
-            var r = m.Point(you);
+            var r = m.Point(you, worth);
             MpYou = m.You; MpThem = m.Them;
             float after = you ? 0.6f : 0.95f; // after the point's own jingle
             if (r == TableMatch.Result.Point)
@@ -448,7 +562,8 @@ namespace Trainoro
             bool won = m.YouWon;
             var them = MpOther;
             Banner(won ? $"You won {m.You}-{m.Them}!" : $"{MpOpponent} won {m.Them}-{m.You}", won, 0f);
-            Feedback(MatchRecorded(won, them), won); // TECH-014
+            string record = MatchRecorded(won, them); // TECH-014
+            Feedback(MatchStars(m) ?? record, won);
             MatchSfx(won ? Sfx.MatchWon : Sfx.MatchLost, after);
             _mpCheer = won;
             if (won) Celebrate.Win(); // FX-001
@@ -456,6 +571,25 @@ namespace Trainoro
             if (them == null) return;
             them.ShowMood(SpriteFor(won ? Mood.Neutral : Mood.Happy), 5f);
             Say(them, won ? "Well played! Rematch sometime?" : "I beat the boss!", 4f);
+        }
+
+        /// <summary>The stars of a match you won, and who is unlocked by it (null: nobody).</summary>
+        string MatchStars(TableMatch m)
+        {
+            MpStars = Opponents.StarsFor(m.You, m.Them);
+            var club = _sim != null ? _sim.Club : null;
+            if (club == null || MpStars == 0) return null;
+            int before = Opponents.Unlocked(club.ManagerStars);
+            club.RecordManagerStars((int)_mpKind, MpStars);
+            int now = Opponents.Unlocked(club.ManagerStars);
+            return now > before ? $"New opponent: {Opponents.Name((OpponentKind)(now - 1))} wants to play you!" : null;
+        }
+
+        /// <summary>People nearby clap at a rally of 6 and cheer at 10.</summary>
+        void CheerRally(int hits)
+        {
+            if (hits == Play.rallyClap) WatchersClap();
+            else if (hits == Play.rallyCheer && WatchersClap()) ClubAudio.Ui(Sfx.MatchCheer);
         }
 
         void Banner(string text, bool good, float seconds)
@@ -546,9 +680,9 @@ namespace Trainoro
         float _mpClapAt = -1f, _mpThemSfxAt = -1f;
 
         /// <summary>AUD-007: members standing near your table clap your point (seen and heard, after the jingle).</summary>
-        void WatchersClap()
+        bool WatchersClap()
         {
-            if (_mpTable == null) return;
+            if (_mpTable == null) return false;
             var centre = _mpTable.centre;
             int n = 0;
             foreach (var p in _pool)
@@ -560,6 +694,7 @@ namespace Trainoro
                 n++;
             }
             if (n > 0) _mpClapAt = Time.time + 0.45f;
+            return n > 0;
         }
     }
 }

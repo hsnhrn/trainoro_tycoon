@@ -137,6 +137,8 @@ namespace Trainoro.Simulation
         public int goalIndex;
         /// <summary>TECH-014: the manager's own match record (0 in older saves).</summary>
         public int managerWins, managerLosses;
+        /// <summary>PLAY-001: the best stars per kind of opponent, in OpponentKind order (none in older saves).</summary>
+        public int[] managerStars;
         /// <summary>CHAR-009: the manager's look (body prefab name, outfit 0 street / 1–3 sport, kit colour); empty in older saves.</summary>
         public string managerBody;
         public int managerOutfit, managerKit;

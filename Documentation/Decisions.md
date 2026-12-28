@@ -1144,6 +1144,12 @@ _2026-11-30_ · **Context:** the capsule people (DR-014) are replaced by the MPF
 - **Why:** with equal distance Unity sorts by numbers that change with every added asset; the same scene cost 15 to 21 ms of graphics time depending on the build.
 - **Rejected:** a separate depth pass (more draw calls), a lower resolution (looks worse and hides the cause).
 
+## DR-114: PLAY-001 part B — opponents, power shot, targets and stars
+- **Date:** 2026-12-29 · **Status:** built, not yet judged by the user
+- **Decision:** five kinds of opponent instead of a difficulty setting; a kind is drawn for each match (the newest unbeaten one three times in four), not tied to a member. Stars unlock opponents and give no money. Numbers in `PlaySettings.styles`, rules in `SwipeRally` and `Opponents`; the best stars are saved as `managerStars` (older saves start at 0).
+- **Changed from the plan:** a badly timed swipe can be an error against every opponent but the friendly one, mostly at a hard ball. Without this a well-timed player won every match, also against the champion (simulated).
+- **Kept forgiving:** a badly timed swipe or a chop doesn't use up the flames; losing the golden point costs only one.
+
 ## DR-113: PLAY-001 — swipe rally instead of stroke buttons
 - **Date:** 2026-12-28 · **Status:** accepted (user chose controls, features, match length and reward); part A built
 - **Decision:** your own game is played with one swipe per ball. Your ball always goes over when you swipe in time; aim, speed and timing decide how hard it is to return. Normal speed throughout, first to 5, at 4 : 4 the next point decides. Replaces the six strokes, four serves, ring and slow motion of TECH-006 and the best of 3 to 11 of TECH-012. Numbers in `PlaySettings`, rules in `SwipeRally`, reading the finger in `SwipeReader`.

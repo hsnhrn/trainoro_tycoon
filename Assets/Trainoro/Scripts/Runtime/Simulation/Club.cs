@@ -198,6 +198,14 @@ namespace Trainoro.Simulation
         public int ManagerWins { get; private set; }
         public int ManagerLosses { get; private set; }
         public void RecordManagerMatch(bool won) { if (won) ManagerWins++; else ManagerLosses++; }
+        readonly int[] _managerStars = new int[Opponents.Count];
+        /// <summary>PLAY-001: the most stars won against a kind of opponent (0 to 3; saved).</summary>
+        public int ManagerStars(int kind) => kind >= 0 && kind < _managerStars.Length ? _managerStars[kind] : 0;
+        public int ManagerStarsTotal { get { int n = 0; foreach (int s in _managerStars) n += s; return n; } }
+        public void RecordManagerStars(int kind, int stars)
+        {
+            if (kind >= 0 && kind < _managerStars.Length) _managerStars[kind] = Math.Max(_managerStars[kind], Mathf.Clamp(stars, 0, Opponents.MaxStars));
+        }
 
         /// <summary>CHAR-009: the manager's walk-mode look (body, outfit, kit colour).</summary>
         public ManagerLook Look { get; private set; } = ManagerLook.Default;
@@ -1205,6 +1213,7 @@ namespace Trainoro.Simulation
                 goalIndex = GoalIndex,
                 managerWins = ManagerWins,
                 managerLosses = ManagerLosses,
+                managerStars = (int[])_managerStars.Clone(),
                 managerBody = Look.Body, managerOutfit = Look.Outfit, managerKit = Look.Kit, // CHAR-009
             };
             foreach (var c in _coaches) d.coaches.Add(Save(c));
@@ -1227,6 +1236,8 @@ namespace Trainoro.Simulation
             Rng.Restore(d.rngState);
             GoalIndex = Math.Max(0, d.goalIndex);
             ManagerWins = Math.Max(0, d.managerWins); ManagerLosses = Math.Max(0, d.managerLosses); // TECH-014 (0 in older saves)
+            Array.Clear(_managerStars, 0, _managerStars.Length);
+            for (int i = 0; d.managerStars != null && i < d.managerStars.Length; i++) RecordManagerStars(i, d.managerStars[i]);
             Look = new ManagerLook(d.managerBody, d.managerOutfit, d.managerKit); // CHAR-009 (default in older saves)
             int maxId = 0;
             void Track(int id) { if (id > maxId) maxId = id; }

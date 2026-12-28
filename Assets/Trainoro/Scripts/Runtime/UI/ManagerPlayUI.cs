@@ -18,7 +18,11 @@ namespace Trainoro
         const int HelpHits = 4, ChopHelpHits = 10;
         const float WordSeconds = 0.75f;
 
-        GameObject _root, _bannerBox, _helpBox, _rematch, _lineBox;
+        GameObject _root, _bannerBox, _helpBox, _rematch, _lineBox, _flameBox, _card, _starRow;
+        readonly Image[] _flames = new Image[6], _cardStars = new Image[Opponents.MaxStars], _wonStars = new Image[Opponents.MaxStars];
+        TMP_Text _cardName, _cardAbout, _rally;
+        int _shownFlames = -1, _shownStars = -1, _shownRally = -1;
+        static readonly Color Unlit = new Color(1f, 1f, 1f, 0.18f), Fire = new Color(1f, 0.5f, 0.12f);
         TMP_Text _you, _points, _them, _serve, _word, _help, _banner, _line;
         SwipeReader _reader;
         float _wordAt = -9f;
@@ -50,6 +54,33 @@ namespace Trainoro
             Stretch(_serve.rectTransform, 10f);
             _serve.rectTransform.offsetMin = new Vector2(10f, 8f);
 
+            // Under it the flames of the power shot, and until the first point who you play.
+            var flames = Panel(Img("Flames", root, PanelBg));
+            flames.raycastTarget = false;
+            Place(flames.rectTransform, new Vector2(0f, 1f), new Vector2(0f, 1f), new Vector2(24f, -240f), new Vector2(480f, 62f));
+            _flameBox = flames.gameObject;
+            for (int i = 0; i < _flames.Length; i++) _flames[i] = IconAt(flames.transform, "flame", new Vector2((i - 2.5f) * 72f, 0f), 46f);
+
+            var card = Panel(Img("Opponent", root, PanelBg));
+            card.raycastTarget = false;
+            Place(card.rectTransform, new Vector2(0f, 1f), new Vector2(0f, 1f), new Vector2(24f, -310f), new Vector2(480f, 156f));
+            _card = card.gameObject;
+            _cardName = Txt("Name", card.transform, 30, TextAnchor.MiddleCenter, FontStyle.Bold, Gold);
+            Band(_cardName, 0.64f, 0.98f);
+            _cardAbout = Txt("About", card.transform, 22, TextAnchor.MiddleCenter, FontStyle.Normal, Color.white);
+            Band(_cardAbout, 0.38f, 0.66f);
+            for (int i = 0; i < _cardStars.Length; i++) _cardStars[i] = IconAt(card.transform, "star", new Vector2((i - 1) * 54f, -47f), 44f);
+
+            var stars = NewRect("Stars", root);
+            Place(stars, new Vector2(0.5f, 1f), new Vector2(0.5f, 1f), new Vector2(0f, -560f), new Vector2(460f, 140f));
+            _starRow = stars.gameObject;
+            for (int i = 0; i < _wonStars.Length; i++) _wonStars[i] = IconAt(stars, "star", new Vector2((i - 1) * 146f, i == 1 ? 8f : -6f), i == 1 ? 140f : 118f);
+
+            _rally = Txt("Rally", root, 46, TextAnchor.MiddleCenter, FontStyle.Bold, Color.white);
+            _rally.outlineWidth = 0.22f; _rally.outlineColor = new Color32(20, 24, 60, 255);
+            _rally.raycastTarget = false;
+            Place(_rally.rectTransform, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(500f, -30f), new Vector2(620f, 70f));
+
             _word = Txt("Word", root, 74, TextAnchor.MiddleCenter, FontStyle.Bold, Gold);
             _word.outlineWidth = 0.22f; _word.outlineColor = new Color32(20, 24, 60, 255);
             _word.raycastTarget = false;
@@ -68,6 +99,26 @@ namespace Trainoro
             Place((RectTransform)re.transform, new Vector2(0.5f, 0f), new Vector2(0.5f, 0f), new Vector2(0f, 60f), new Vector2(380f, 92f));
             _rematch = re.gameObject;
             _root.SetActive(false);
+        }
+
+        static Image IconAt(Transform parent, string icon, Vector2 at, float size)
+        {
+            var img = Img("Icon", parent, Unlit);
+            img.sprite = Icon(icon); img.preserveAspect = true; img.raycastTarget = false;
+            var c = new Vector2(0.5f, 0.5f);
+            var rt = img.rectTransform;
+            rt.anchorMin = rt.anchorMax = rt.pivot = c;
+            rt.anchoredPosition = at; rt.sizeDelta = Vector2.one * size;
+            return img;
+        }
+
+        static void Band(TMP_Text t, float from, float to)
+        {
+            t.raycastTarget = false;
+            var rt = t.rectTransform;
+            rt.anchorMin = new Vector2(0f, from); rt.anchorMax = new Vector2(1f, to);
+            rt.offsetMin = new Vector2(14f, 0f); rt.offsetMax = new Vector2(-14f, 0f);
+            SingleLine(t);
         }
 
         static TMP_Text Part(Transform parent, string name, float from, float to, int size, Color color)
@@ -108,7 +159,7 @@ namespace Trainoro
         {
             var d = ClubLifeDirector.Instance;
             bool on = d != null && d.ManagerPlaying;
-            if (_root.activeSelf != on) { _root.SetActive(on); _reader = null; _shownYou = -1; }
+            if (_root.activeSelf != on) { _root.SetActive(on); _reader = null; _shownYou = _shownFlames = _shownStars = _shownRally = -1; }
             if (!on) return;
             if (_reader == null) _reader = new SwipeReader(d.PlayRules);
 
@@ -131,8 +182,14 @@ namespace Trainoro
             if (line) Say(_line, d.MpFeedback ?? "");
             Show(_rematch, over);
 
+            ShowExtras(d, m, over);
+
             bool serve = d.MpCanServe;
             string help = serve ? "Swipe to serve: up, left or right" : d.MpHits < HelpHits && !over ? "Swipe when the ball bounces on your side"
+                : over ? null
+                : d.MpBonus == BonusTarget.Double ? "Aim at the golden star: this point counts double"
+                : d.MpBonus == BonusTarget.Flames ? "Aim at the star: more flames"
+                : d.MpPowerReady ? "POWER SHOT ready: hit the next ball well!"
                 : d.MpChops == 0 && d.MpHits < ChopHelpHits && !over ? "Swipe down for a chop: slow, with backspin" : null;
             Show(_helpBox, help != null);
             if (help != null) { Say(_help, help); _help.color = d.MpSwipeNow ? Gold : Color.white; }
@@ -148,6 +205,50 @@ namespace Trainoro
                 _word.alpha = Mathf.Clamp01((WordSeconds - age) / 0.25f);
             }
             ReadHits(d, over);
+        }
+
+        void ShowExtras(ClubLifeDirector d, TableMatch m, bool over)
+        {
+            bool match = m != null;
+            Show(_flameBox, match && !over);
+            if (match && !over)
+            {
+                int full = d.PlayRules.flamesFull, lit = Mathf.CeilToInt(d.MpFlames * _flames.Length / (float)Mathf.Max(1, full));
+                if (lit != _shownFlames)
+                {
+                    for (int i = 0; i < _flames.Length; i++) _flames[i].color = i < lit ? Fire : Unlit;
+                    _shownFlames = lit;
+                }
+                float size = d.MpPowerReady ? 1.08f + 0.12f * Mathf.Sin(Time.time * 9f) : 1f;
+                foreach (var f in _flames) f.rectTransform.localScale = Vector3.one * size;
+            }
+            bool card = match && !over && m.You + m.Them == 0;
+            Show(_card, card);
+            if (card)
+            {
+                Say(_cardName, Opponents.Name(d.MpKind)); Say(_cardAbout, Opponents.About(d.MpKind));
+                Light(_cardStars, d.MpBestStars);
+            }
+            bool won = over && d.MpStars > 0;
+            if (won && !_starRow.activeSelf)
+            {
+                Light(_wonStars, d.MpStars);
+                _starRow.SetActive(true);
+                foreach (var s in _wonStars) Pop.In(s, 0.5f);
+            }
+            else if (!won) Show(_starRow, false);
+
+            int hits = d.MpRallyLength;
+            bool rally = hits >= d.PlayRules.rallyShown;
+            Show(_rally.gameObject, rally || d.MpDoublePoint);
+            if (d.MpDoublePoint) Say(_rally, "This point: x2");
+            else if (rally && hits != _shownRally) { Say(_rally, $"Rally {hits}"); _rally.color = hits >= d.PlayRules.rallyLong ? Gold : Color.white; }
+            _shownRally = d.MpDoublePoint ? -1 : hits;
+        }
+
+        static void Light(Image[] row, int stars)
+        {
+            for (int i = 0; i < row.Length; i++) { var c = i < stars ? Gold : Unlit; if (row[i].color != c) row[i].color = c; }
         }
 
         void ReadHits(ClubLifeDirector d, bool over)
