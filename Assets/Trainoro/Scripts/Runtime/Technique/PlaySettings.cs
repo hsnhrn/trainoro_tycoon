@@ -38,6 +38,15 @@ namespace Trainoro
         [Tooltip("How far to the side (m, from the table's middle line, at the other player) a full sideways swipe goes.")]
         public float aimWidth = 0.55f;
 
+        [Header("Chop (swipe down)")]
+        [Tooltip("Flight time of a chop, as a share of the rally's, and how many hits' worth of speed it takes out of the rally.")]
+        public float chopShare = 1.3f;
+        public int chopCalms = 5;
+        [Tooltip("Chance that they put a chop into the net: normally / when you chopped a hard ball of theirs. Each further chop in a row: times the share.")]
+        public float missChop = 0.08f, missChopHard = 0.28f, chopAgainShare = 0.4f;
+        [Tooltip("Chance that they hit hard after a chop.")]
+        public float attackChop = 0.03f;
+
         [Header("Opponent (friendly)")]
         [Tooltip("Chance to miss: always, plus for the way to the ball, for a hard hit, for a perfect hit, per hit of the rally.")]
         public float missBase = 0.05f;

@@ -3,6 +3,7 @@ _Last updated: 2026-12-27_
 
 | ID | Issue | Severity | Status | Notes |
 |---|---|---|---|---|
+| KI-189 | Your own game: the opponent's serve had no swing, the ball flew off by itself | Medium | fixed 2026-12-28 | They were still in the gesture of the last point (1.4 s) when the serve began (after 1.1 s), so the serve clip started too late. A serve now ends the gesture; theirs starts 0.6 s into the clip, so the toss is seen. |
 | KI-188 | A club could lose all its members to broken tables while the game advised a hall upgrade | High | fixed 2026-12-28 | User's club: both tables below 50 % on day 71, room for 0, all 10 members gone on day 72. The hall panel, the alert and a tip said "upgrade the hall". Now MAINT-010. |
 | KI-187 | The hint "Hire club coaches for a full house" stayed although enough coaches were hired | Medium | fixed 2026-12-28 | One club coach covers 25 members, stars set how much it counts (1 star = a fifth). With 20 places a second 1-star coach changed nothing, and the market had no better ones at low reputation, so the first hint could not be followed (HAP-008). |
 | KI-186 | No sound and no music after "New game" until the app was restarted | High | fixed 2026-12-28 | "New game" (also after GAME OVER) reloads the scene; the sound player was only made once at the app start and was destroyed with the old scene. Seen in the phone's audio log: sound for 8 s, then silence. Older bug, not from UI-018. |

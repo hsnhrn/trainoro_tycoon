@@ -9,6 +9,8 @@ namespace Trainoro
         public float aim;
         /// <summary>0 (soft) … 1 (as hard as it goes).</summary>
         public float power;
+        /// <summary>Swiped down: a chop, slow and with backspin.</summary>
+        public bool chop;
     }
 
     /// <summary>
@@ -49,12 +51,12 @@ namespace Trainoro
             if (!_done && far >= _s.swipeTravel)
             {
                 _done = true; _hitAt = now; Age = 0f;
-                Last = Make(way, far / seconds, 0f);
+                Last = Make(way, far / seconds, 0f, way.y < -0.5f * far);
                 read = Read.Hit;
             }
             else if (_done && now - _hitAt <= _s.swipeRefineSeconds && far >= _s.swipeTravel)
             {
-                Last = Make(way, far / seconds, Last.power);
+                Last = Make(way, far / seconds, Last.power, Last.chop); // chop or drive is settled: the swing has begun
                 read = Read.Refined;
             }
             if (!down)
@@ -65,10 +67,11 @@ namespace Trainoro
             return read;
         }
 
-        Swipe Make(Vector2 way, float speed, float atLeast) => new Swipe
+        Swipe Make(Vector2 way, float speed, float atLeast, bool chop) => new Swipe
         {
             aim = Mathf.Clamp(way.x / way.magnitude * 1.3f, -1f, 1f), // about 50° to the side is as wide as it goes
             power = Mathf.Max(atLeast, Mathf.InverseLerp(_s.slowSwipe, _s.fastSwipe, speed)),
+            chop = chop,
         };
 
         void Add(float now, Vector2 p)

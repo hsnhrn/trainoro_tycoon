@@ -2387,7 +2387,7 @@ namespace Trainoro
             if (yours) MpPlanServe(t, aServes); // PLAY-001
             else if (planned) aServes = PlanServe(t, aServes); // TECH-002
             t.towardsB = aServes;
-            t.phase = RallyPhase.Serve; t.phaseT = yours ? MpServeFrom : 0f;
+            t.phase = RallyPhase.Serve; t.phaseT = yours ? (aServes == _mpIsA ? MpServeFrom : MpTheirServeFrom) : 0f;
             (aServes ? t.pair.a : t.pair.b).BeginServe(planned || yours ? t.shot.serveId : null, t.phaseT); // TECH-004: the serve's own clip
             (aServes ? t.pair.b : t.pair.a).BeginReady();
         }

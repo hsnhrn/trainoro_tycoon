@@ -15,7 +15,7 @@ namespace Trainoro
     {
         static ManagerPlayUI _instance;
         /// <summary>The help line shows until this many of your hits went over.</summary>
-        const int HelpHits = 4;
+        const int HelpHits = 4, ChopHelpHits = 10;
         const float WordSeconds = 0.75f;
 
         GameObject _root, _bannerBox, _helpBox, _rematch, _lineBox;
@@ -132,7 +132,8 @@ namespace Trainoro
             Show(_rematch, over);
 
             bool serve = d.MpCanServe;
-            string help = serve ? "Swipe to serve: up, left or right" : d.MpHits < HelpHits && !over ? "Swipe when the ball bounces on your side" : null;
+            string help = serve ? "Swipe to serve: up, left or right" : d.MpHits < HelpHits && !over ? "Swipe when the ball bounces on your side"
+                : d.MpChops == 0 && d.MpHits < ChopHelpHits && !over ? "Swipe down for a chop: slow, with backspin" : null;
             Show(_helpBox, help != null);
             if (help != null) { Say(_help, help); _help.color = d.MpSwipeNow ? Gold : Color.white; }
 
@@ -160,8 +161,8 @@ namespace Trainoro
             if (kb == null || IsTyping()) return;
             if (over) { if (kb.rKey.wasPressedThisFrame) d.MpRematch(); return; }
             bool left = kb.leftArrowKey.wasPressedThisFrame, right = kb.rightArrowKey.wasPressedThisFrame;
-            if (left || right || kb.upArrowKey.wasPressedThisFrame || kb.spaceKey.wasPressedThisFrame)
-                d.MpSwipe(new Swipe { aim = left ? -1f : right ? 1f : 0f, power = kb.spaceKey.wasPressedThisFrame ? 0f : 0.5f }, 0f, false);
+            if (left || right || kb.upArrowKey.wasPressedThisFrame || kb.downArrowKey.wasPressedThisFrame || kb.spaceKey.wasPressedThisFrame)
+                d.MpSwipe(new Swipe { aim = left ? -1f : right ? 1f : 0f, power = kb.spaceKey.wasPressedThisFrame ? 0f : 0.5f, chop = kb.downArrowKey.wasPressedThisFrame }, 0f, false);
         }
     }
 }

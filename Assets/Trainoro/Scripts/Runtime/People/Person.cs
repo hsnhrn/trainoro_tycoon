@@ -868,6 +868,7 @@ namespace Trainoro
         public void BeginServe(string serveId = null, float from = 0f)
         {
             _timedStroke = 0;
+            if (from > 0f) _gesture = _gestureNext = 0; // still cheering or shaking their head: the serve comes first
             int own = CharacterKit.ServeState(serveId);
             _serveState = IsCharacter && HasState(own) ? own : CharacterKit.Serve;
             _play = _serveState; _varied = false;
@@ -1778,7 +1779,7 @@ namespace Trainoro
             if (_restartAt >= 0f)
             {
                 float at = _restartAt; _restartAt = -1f;
-                if (Current == State.Playing && want == _play) { _anim.CrossFadeInFixedTime(want, 0.1f, 0, at); _animState = want; return; }
+                if (Current == State.Playing && want == _play) { _anim.CrossFadeInFixedTime(want, CharacterKit.IsServeState(want) ? 0.25f : 0.1f, 0, at); _animState = want; return; }
             }
             if (want == _animState) return;
             // a fresh figure snaps into its pose; changes blend

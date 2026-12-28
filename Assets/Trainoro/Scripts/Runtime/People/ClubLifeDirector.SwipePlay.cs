@@ -13,6 +13,11 @@ namespace Trainoro
         const string MpServeClip = "srv_fh_pendulum_no_spin";
         /// <summary>The serve starts this far into its clip: the two steps to the corner are skipped.</summary>
         const float MpServeFrom = 0.95f;
+        /// <summary>Theirs shows more of it, so you see it coming.</summary>
+        const float MpTheirServeFrom = 0.6f;
+
+        /// <summary>How fast (m/s) the ball's end point moves to where the chosen stroke meets it.</summary>
+        const float ToBatSpeed = 4f;
 
         SwipeRally _mpRally;
         // The ball in the air.
@@ -61,6 +66,8 @@ namespace Trainoro
         public bool MpSwipeNow => MpBallComing && _mpTable != null && _mpTable.rallyT >= _mpTable.bounceU;
         /// <summary>Hits of yours that went over in this game (the help text goes after a few).</summary>
         public int MpHits => _mpHits;
+        /// <summary>Chops you played in this game (the help text tells about them until the first one).</summary>
+        public int MpChops { get; private set; }
         /// <summary>KI-104: players at your table show no mood icon while you play (seen close, it covered the game).</summary>
         public bool MpAtTable(Person p) => _mpPair != null && p != null && (p == _mpPair.a || p == _mpPair.b || p == _mpManager);
         /// <summary>You are playing on this table (its repair sign would cover your opponent).</summary>
@@ -78,7 +85,7 @@ namespace Trainoro
         {
             _mpMatch = new TableMatch(youServe, 1, Play.pointsToWin, true);
             _mpRally = new SwipeRally(Play, TechRng.NextUInt());
-            MpYou = MpThem = 0; _mpHits = 0;
+            MpYou = MpThem = 0; _mpHits = 0; MpChops = 0;
             _mpBannerUntil = _mpMatchSfxAt = _mpReactAt = _mpCalmUntil = -1f;
             _mpBanner = null; _mpCheer = false; MpWord = null;
             NoBall();
@@ -161,11 +168,13 @@ namespace Trainoro
             _mpSwipe = s;
             float left = (1f - t.rallyT) * _mpFlight;
             _mpSwipeError = -left - age;
-            if (left <= 0f) return; // late: hit in the next frame
+            if (left <= 0f) { left = 0f; _mpTo = t.ball.transform.position; } // late: they reach for the ball behind them
             bool forehand = SwipeRally.Forehand(_mpRight), hard = s.power > 0.6f;
-            var kind = hard ? (forehand ? StrokeKind.FhTopspin : StrokeKind.BhTopspin) : forehand ? StrokeKind.FhDrive : StrokeKind.BhDrive;
-            _mpManager.StrokeIn(kind, left);
+            var kind = s.chop ? (forehand ? StrokeKind.FhChop : StrokeKind.BhChop) : hard ? (forehand ? StrokeKind.FhTopspin : StrokeKind.BhTopspin) : forehand ? StrokeKind.FhDrive : StrokeKind.BhDrive;
             _mpToWant = Meet(t, _mpManager, kind, _mpRight, out float step);
+            // Each stroke meets the ball at its own place (a chop further back): the ball flies on to it.
+            left = Mathf.Max(left, Vector3.Distance(_mpTo, _mpToWant) / ToBatSpeed);
+            _mpManager.StrokeIn(kind, left);
             _mpManager.SideStep(step, Mathf.Max(0.1f, left * 0.8f));
         }
 
@@ -234,10 +243,16 @@ namespace Trainoro
             {
                 past = _mpIncoming ? !_mpSwipeError.HasValue : !_mpReached;
                 float late = (t.rallyT - 1f) * _mpFlight;
-                if (!past) { MpStrike(t, receiver, before >= 1f ? t.ball.transform.position : _mpTo); return; }
+                if (!past)
+                {
+                    _mpTo = Vector3.MoveTowards(_mpTo, _mpToWant, ToBatSpeed * Time.deltaTime * speed);
+                    t.ball.transform.position = _mpTo;
+                    if ((_mpTo - _mpToWant).sqrMagnitude < 0.0016f) MpStrike(t, receiver, _mpToWant);
+                    return;
+                }
                 if (late > (_mpIncoming ? _mpRally.LateLimit : 0.12f)) { MpPassed(t); return; }
             }
-            _mpTo = Vector3.MoveTowards(_mpTo, _mpToWant, 2.5f * Time.deltaTime);
+            _mpTo = Vector3.MoveTowards(_mpTo, _mpToWant, ToBatSpeed * Time.deltaTime * speed);
             float u = Mathf.Min(1f, t.rallyT);
             var pos = PlannedFlight(t, t.shot, t.hitFrom, _mpTo, u);
             var along = _mpTo - t.land; along.y = 0f;
@@ -276,6 +291,7 @@ namespace Trainoro
                 Word(timing == HitTiming.Perfect ? "PERFECT!" : timing == HitTiming.Good ? "GOOD!" : timing == HitTiming.Early ? "TOO EARLY" : "TOO LATE", good);
                 if (good) { ClubAudio.Ui(timing == HitTiming.Perfect ? Sfx.PlayPerfect : Sfx.PlayGood); Haptics.Buzz(timing == HitTiming.Perfect ? 25 : 12); }
                 _mpHits++;
+                if (ball.chop) { MpChops++; Word(timing == HitTiming.Perfect ? "PERFECT CHOP!" : "CHOP!", true); }
                 if (_mpDemo) MpDemoShot(good);
             }
             else ball = _mpRally.ByThem();
@@ -283,7 +299,8 @@ namespace Trainoro
             var shot = new Shot
             {
                 byA = striker == _mpPair.a, landX = 76f, landY = TechRng.Range(198f, 218f), outcome = ball.outcome,
-                kind = ball.hard ? StrokeKind.FhSmash : ball.soft ? (forehand ? StrokeKind.FhPush : StrokeKind.BhPush)
+                spin = ball.chop ? BallSpin.Backspin : BallSpin.None,
+                kind = ball.chop ? (forehand ? StrokeKind.FhChop : StrokeKind.BhChop) : ball.hard ? StrokeKind.FhSmash : ball.soft ? (forehand ? StrokeKind.FhPush : StrokeKind.BhPush)
                     : forehand ? StrokeKind.FhDrive : StrokeKind.BhDrive, // for its sound and its arc
             };
             ClubAudio.Play(StrokeSounds.Contact(shot.kind), at);

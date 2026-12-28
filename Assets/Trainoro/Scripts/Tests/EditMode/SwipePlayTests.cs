@@ -57,6 +57,42 @@ namespace Trainoro.Tests
         }
 
         [Test]
+        public void ASwipeDownIsAChop()
+        {
+            var r = new SwipeReader(S);
+            Drag(r, Vector2.down, 3f, 12, out _);
+            Assert.IsTrue(r.Last.chop);
+            Drag(r, new Vector2(0.6f, -1f), 3f, 12, out _);
+            Assert.IsTrue(r.Last.chop); Assert.Greater(r.Last.aim, 0.5f);
+            Drag(r, new Vector2(1f, -0.3f), 3f, 12, out _); // a sideways swipe that dips a little
+            Assert.IsFalse(r.Last.chop);
+        }
+
+        [Test]
+        public void AChopSlowsTheRally_AndStopsAttacks_ButChoppingAlwaysIsNoTrick()
+        {
+            var chop = new Swipe { chop = true };
+            var g = new SwipeRally(S, 3);
+            g.ServeByThem();
+            for (int i = 0; i < 12; i++) g.ByThem();
+            float before = g.Flight;
+            Assert.Greater(g.ByYou(chop, HitTiming.Good).seconds, before * 1.2f);
+            Assert.Greater(g.Flight, before);
+            Assert.IsFalse(g.ByYou(chop, HitTiming.Late).chop, "badly timed: only a soft ball");
+            int hard = 0;
+            for (int i = 0; i < 2000; i++) { g.ServeByThem(); g.ByYou(chop, HitTiming.Good); if (g.ByThem().hard) hard++; }
+            Assert.Less(hard, 120);
+            // Chopping every ball wins less per ball than playing to the sides.
+            int won = 0, balls = 0;
+            for (int i = 0; i < 2000; i++)
+            {
+                g.ServeByThem();
+                for (int k = 0; k < 6; k++) { balls++; var b = g.ByYou(chop, HitTiming.Good); if (!b.reached || g.ByThem().outcome != ShotOutcome.In) { won++; break; } }
+            }
+            Assert.Less(won / (float)balls, WinShare(1f, 0f, HitTiming.Good));
+        }
+
+        [Test]
         public void Timing_AndMoreTimeAfterTwoLostPoints()
         {
             var g = new SwipeRally(S, 1);

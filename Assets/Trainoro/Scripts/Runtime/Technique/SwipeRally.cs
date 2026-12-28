@@ -13,7 +13,7 @@ namespace Trainoro
         public float target;
         /// <summary>Seconds from bat to bat.</summary>
         public float seconds;
-        public bool hard, soft;
+        public bool hard, soft, chop;
         /// <summary>The receiver gets to it (yours: whether they reach it; theirs: always, you move alone).</summary>
         public bool reached;
         /// <summary>Where the hitter's ball goes: in, or an error of theirs.</summary>
@@ -34,7 +34,8 @@ namespace Trainoro
         readonly PlaySettings _s;
         readonly SimRandom _rng;
         float _themAt; // their place: metres to THEIR right of the middle line
-        bool _lastSoft;
+        bool _lastSoft, _lastChop, _theirHard;
+        int _chops; // yours in a row
         ShotOutcome _theirNext = ShotOutcome.In;
 
         public SwipeRally(PlaySettings s, uint seed) { _s = s; _rng = new SimRandom(seed); }
@@ -75,33 +76,44 @@ namespace Trainoro
             return new RallyBall { target = _rng.Range(-0.6f, 0.6f) * _s.aimWidth, seconds = _s.serveFlight, reached = true };
         }
 
-        void Begin() { Hits = 1; _themAt = 0f; _lastSoft = false; _theirNext = ShotOutcome.In; }
+        void Begin() { Hits = 1; _themAt = 0f; _lastSoft = _lastChop = _theirHard = false; _chops = 0; _theirNext = ShotOutcome.In; }
 
         public RallyBall ByYou(Swipe s, HitTiming timing)
         {
             Hits++;
             bool soft = timing == HitTiming.Early || timing == HitTiming.Late;
-            float power = soft ? 0f : s.power;
+            bool chop = s.chop && !soft;
+            float power = soft || chop ? 0f : s.power;
             var b = new RallyBall
             {
                 target = s.aim * _s.aimWidth * (soft ? 0.6f : 1f), soft = soft, hard = power > 0.6f, reached = true,
                 seconds = Flight * (soft ? _s.softShare : Mathf.Lerp(1f, _s.hardShare, power)),
             };
-            Answer(ref b, _s.missHard * power + (timing == HitTiming.Perfect ? _s.missPerfect : 0f), soft ? _s.softMissShare : 1f);
+            float spin = 0f;
+            _chops = chop ? _chops + 1 : 0;
+            if (chop)
+            {
+                // Slow and full of backspin: it takes the pace out of the rally, and a hard ball chopped back is hard to lift.
+                b.chop = true;
+                b.seconds = Flight * _s.chopShare;
+                spin = (_theirHard ? _s.missChopHard : _s.missChop) * Mathf.Pow(_s.chopAgainShare, _chops - 1);
+                Hits = Mathf.Max(1, Hits - _s.chopCalms);
+            }
+            Answer(ref b, spin + _s.missHard * power + (timing == HitTiming.Perfect ? _s.missPerfect : 0f), soft ? _s.softMissShare : 1f);
             return b;
         }
 
         /// <summary>Do they get this ball back? The further from their place, the less likely.</summary>
         void Answer(ref RallyBall b, float extra, float share)
         {
-            _lastSoft = b.soft;
+            _lastSoft = b.soft; _lastChop = b.chop;
             float right = -b.target, way = Mathf.Abs(right - _themAt) / (_s.aimWidth * 1.5f); // 1: from one side to the other
             float miss = (_s.missBase + _s.missWay * way * way + extra + _s.missPerHit * Hits) * share;
             _theirNext = ShotOutcome.In;
             if (_rng.NextFloat() < miss)
             {
                 if (way > 0.4f && _rng.NextFloat() < 0.75f) b.reached = false; // too far: it goes past them
-                else _theirNext = _rng.NextFloat() < 0.5f ? ShotOutcome.Net : ShotOutcome.Long;
+                else _theirNext = b.chop ? ShotOutcome.Net : _rng.NextFloat() < 0.5f ? ShotOutcome.Net : ShotOutcome.Long;
             }
             _themAt = right * 0.5f; // halfway back to the middle until your next ball
         }
@@ -109,7 +121,8 @@ namespace Trainoro
         public RallyBall ByThem()
         {
             Hits++;
-            bool hard = _theirNext == ShotOutcome.In && _rng.NextFloat() < (_lastSoft ? _s.attackSoft : _s.attack);
+            bool hard = _theirNext == ShotOutcome.In && _rng.NextFloat() < (_lastChop ? _s.attackChop : _lastSoft ? _s.attackSoft : _s.attack);
+            _theirHard = hard;
             return new RallyBall
             {
                 target = _rng.Range(-1f, 1f) * _s.aimWidth, hard = hard, reached = true, outcome = _theirNext,
