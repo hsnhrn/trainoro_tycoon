@@ -27,3 +27,15 @@ im = np.asarray(Image.open(ROOT + '/Assets/Trainoro/Art/Textures/Look/T_SportsFl
 # paving: 2 x 2 m, large light slabs (1 x 0.5 m, every other row moved by half)
 N = 512; g = np.arange(N) / N * 2; X, Y = np.meshgrid(g, g); row = np.floor(Y / .5).astype(int); XX = (X + (row % 2) * .5) % 2; col = np.floor(XX).astype(int); shade = rng.normal(0, .016, (4, 2))[row % 4, col]
 r = np.ones((N, N, 3)) * c(.70, .705, .70) + (shade + noise(N, 1.2) * .16 + noise(N, 14) * .5)[..., None]; j = (np.minimum(XX % 1, 1 - XX % 1) < .006) | (np.minimum(Y % .5, .5 - Y % .5) < .006); r[j] = c(.52, .53, .54); save(r, np.ones((N, N)), 'T_CityPaving.png')
+# ---- step 2: the rooms' floors, 2 x 2 m each
+N = 512; g = np.arange(N) / N * 2; X, Y = np.meshgrid(g, g); one = np.ones((N, N)); far = noise(N, 22) * .9
+def chips(r, n, cols, lo, hi):
+    for _ in range(n):
+        x, y, s, q, t = rng.random() * 2, rng.random() * 2, rng.uniform(lo, hi), rng.uniform(.5, 1), rng.random() * np.pi; dx, dy = (X - x + 1) % 2 - 1, (Y - y + 1) % 2 - 1; u, v = dx * np.cos(t) + dy * np.sin(t), (dy * np.cos(t) - dx * np.sin(t)) / q; r[abs(u) + abs(v) * .8 + .35 * np.hypot(u, v) < s] = cols[rng.integers(len(cols))]
+    return r
+r = one[..., None] * c(.835, .82, .79); r = chips(r, 520, [c(.70, .68, .65), c(.74, .72, .68), c(.62, .61, .60), c(.90, .885, .86), c(.80, .62, .48), c(.55, .62, .72)], .006, .018) + noise(N, 1)[..., None] * .05
+r[(np.minimum(X % 1, 1 - X % 1) < .004) | (np.minimum(Y % 1, 1 - Y % 1) < .004)] = c(.72, .70, .67); save(r, one, 'T_CityTerrazzo.png')
+row = np.floor(X / .125).astype(int); off = np.array([0, .7, .3, 1.1, .5, 1.4, .9, .2, 1.2, .4, .8, 1.5, .1, 1.0, .6, 1.3])[row]; YY = (Y + off) % 2; tone = rng.normal(0, .035, (16, 2))[row, np.floor(YY).astype(int)]; grain = np.asarray(Image.fromarray((np.tile(rng.random((N, N)), (3, 3)) * 255).astype('uint8')).filter(ImageFilter.BoxBlur(1)).resize((3 * N, 3 * N)), float)[N:2 * N, N:2 * N] / 255 - .5
+long = np.stack([np.convolve(np.tile(grain[:, i], 3), np.ones(41) / 41, 'same')[N:2 * N] for i in range(N)], 1); r = one[..., None] * c(.72, .55, .37) + (tone + long * .9)[..., None] * c(1, .92, .8); r[(np.minimum(X % .125, .125 - X % .125) < .0025) | (np.minimum(YY % 1, 1 - YY % 1) < .0025)] *= .72; save(r, one, 'T_CityPlanks.png')
+r = one[..., None] * c(.66, .655, .64) + (far * .28 + noise(N, 5) * .12 + noise(N, 1) * .05)[..., None]; r[(np.minimum(X % 2, 2 - X % 2) < .003) | (np.minimum(Y % 2, 2 - Y % 2) < .003)] *= .86; save(r, one, 'T_CityScreed.png')
+r = one[..., None] * c(.21, .27, .38) + (noise(N, .8) * .16 + .012 * np.sign(np.sin(X * np.pi * 32) * np.sin(Y * np.pi * 32)))[..., None]; save(r, one, 'T_CityCarpet.png')

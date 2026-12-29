@@ -89,6 +89,21 @@ namespace Trainoro.EditorTools
             EditorUtility.SetDirty(m);
         }
 
+        /// <summary>
+        /// CITY-001 step 2: every piece of furniture and the rooms' materials again, with new shop pictures: the hall's
+        /// equipment, the room kit, the shop items and Crown Bay's items (in this order: the kit starts the lists afresh).
+        /// </summary>
+        [MenuItem("Trainoro/City Look/Build Furniture And Rooms")]
+        public static void BuildCityRooms()
+        {
+            UpdateEquipment();
+            BuildRoomKit();
+            BuildShopItems();
+            BuildCrownKit();
+            RenderTemplateIcons();
+            AssetDatabase.SaveAssets();
+        }
+
         /// <summary>The shared colour material and the first hall's pictures (on the materials it already used).</summary>
         static void CityMaterials()
         {

@@ -3,6 +3,7 @@ _Last updated: 2026-12-29_
 
 | ID | Issue | Severity | Status | Notes |
 |---|---|---|---|---|
+| KI-201 | Where two rooms form an inner corner on the outside, the wall tops and ends flickered in stripes (two faces in one plane) | Low | fixed 2026-12-29 | Older than the new look. Tops and ends now lie 4 mm back; seen before and after in Play Mode on the PC |
 | KI-200 | The scout's message could stay hidden every week: the match alert uses the same place for two days, and both come every 7 days | Medium | fixed 2026-12-29 | Found in the phone test, before the user had the version. The message now stays for four days |
 | KI-199 | A very short tap on a ready-made room in the shop also counted as a tap on the ground: its outline jumped away from the good first place | Low | fixed 2026-12-29 | Found in the phone test (simulated taps; a normal finger tap was right). The tap that picks the room is ignored on the ground |
 | KI-198 | A ready-made room can shut the reception's street door without a warning | High | fixed 2026-12-29 | **Fix:** such a place is refused with the reason, and a room that stops another one is undone with the money back. Found by the simulated clubs (PACE-002), 4 of 4 beginners at Club Hall size: a shower room at 4,1 leaves the reception with "Needs a door to the street on an outside wall" and takes its rating points (5 %). The plan checks only the new room, not the rooms that worked before. `RoomTemplates.Plan` / `TryBuild` |

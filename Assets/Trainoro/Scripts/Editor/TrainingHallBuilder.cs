@@ -414,7 +414,7 @@ namespace Trainoro.EditorTools
 
         /// <summary>Sets comfort the first time (0 = never tuned); keeps later tuning.</summary>
         const string ModelFolder = "Assets/Trainoro/Art/Models/Equipment";
-        static readonly string[] ModelMaterialKeys = { "TableTop", "White", "Metal", "Rubber", "Net", "Wood", "LoungeFabric", "Screen", "Barrier", "Ball", "Banner" };
+        static readonly string[] ModelMaterialKeys = { "City", "TableTop", "White", "Metal", "Rubber", "Net", "Wood", "LoungeFabric", "Screen", "Barrier", "Ball", "Banner" };
 
         /// <summary>
         /// Instantiates the Blender model (one child mesh per material, named &lt;Model&gt;_&lt;Material&gt;) under

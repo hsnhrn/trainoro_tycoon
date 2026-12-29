@@ -16,7 +16,7 @@ namespace Trainoro.EditorTools
         const string RoomFurnitureFolder = "Assets/Trainoro/Art/Models/RoomFurniture";
 
         /// <summary>ART-007 material suffixes: the shared ART-003 palette plus three new flat colours (Blender's linear values).</summary>
-        static readonly string[] RoomFurnitureMaterialKeys = { "CafeFabric", "GymMat", "ShowerTile", "LoungeFabric", "Screen", "White", "Rubber", "Metal", "Glass", "Wood", "Accent", "Water",
+        static readonly string[] RoomFurnitureMaterialKeys = { "City", "Plant", "CafeFabric", "GymMat", "ShowerTile", "LoungeFabric", "Screen", "White", "Rubber", "Metal", "Glass", "Wood", "Accent", "Water",
                                                                 "Seat", "Barrier", "Gold", // ART-012
                                                                 "TableTop", "Net", "TableFrame", // ART-015 tournament table
                                                                 "CupTeal", "DumbbellRubber", "DumbbellSteel", // ART-014 held props
@@ -467,7 +467,7 @@ namespace Trainoro.EditorTools
             var keys = new List<string>(models);
             foreach (var key in keys)
             {
-                string src = $"{source}/{key}.fbx", dst = $"{folder}/{key}.fbx";
+                string src = ModelSource(source, System.IO.Path.GetFileName(folder), key), dst = $"{folder}/{key}.fbx";
                 if (!System.IO.File.Exists(src)) continue;
                 if (!System.IO.File.Exists(dst) || System.IO.File.GetLastWriteTimeUtc(dst) < System.IO.File.GetLastWriteTimeUtc(src))
                     System.IO.File.Copy(src, dst, true);

@@ -39,7 +39,7 @@ namespace Trainoro.EditorTools
             { "ReceptionDesk", "WaitingChairs", "TrophyCabinet", "PlantPot", "LockerBank", "ChangingBench" };
 
         static readonly string[] AnnexMaterialKeys =
-            { "LoungeFabric", "Locker", "Trophy", "Signs", "Plant", "Screen", "White", "Banner", "Rubber", "Wall", "Metal", "Glass", "Wood" };
+            { "City", "LoungeFabric", "Locker", "Trophy", "Signs", "Plant", "Screen", "White", "Banner", "Rubber", "Wall", "Metal", "Glass", "Wood" };
 
         static readonly string[] AnnexTextures = { "T_AnnexFloor.png", "T_Signs.png", "T_Plant.png" };
 
@@ -133,9 +133,16 @@ namespace Trainoro.EditorTools
                 if (File.Exists(dst) && File.GetLastWriteTimeUtc(dst) >= File.GetLastWriteTimeUtc(src)) return;
                 File.Copy(src, dst, true);
             }
-            foreach (var m in AnnexModels) Copy($"{AnnexSource}/export/{m}.fbx", $"{AnnexModelFolder}/{m}.fbx");
+            foreach (var m in AnnexModels) Copy(ModelSource($"{AnnexSource}/export", "Annex", m), $"{AnnexModelFolder}/{m}.fbx");
             foreach (var t in AnnexTextures) Copy($"{AnnexSource}/export/textures/{t}", $"{AnnexTextureFolder}/{t}");
             AssetDatabase.Refresh();
+        }
+
+        /// <summary>CITY-001: the futuristic model of a piece of furniture if there is one (same name and size), else the earlier one.</summary>
+        static string ModelSource(string earlier, string folder, string model)
+        {
+            string city = $"ArtSource/Concepts/FutureCity/export/{folder}/{model}.fbx";
+            return File.Exists(city) ? city : $"{earlier}/{model}.fbx";
         }
 
         /// <summary>New ART-003 materials (created once, then only their textures are refreshed).</summary>

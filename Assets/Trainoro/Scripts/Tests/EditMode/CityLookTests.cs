@@ -131,6 +131,76 @@ namespace Trainoro.Tests
             Assert.LessOrEqual(tris, limit);
         }
 
+        /// <summary>Width, height, depth of every room prop as before the new furniture (m): footprints, seats and free floor hang on them.</summary>
+        static readonly (string key, float w, float h, float d)[] PropSizes =
+        {
+            ("LockerBank", 1.200f, 1.900f, 0.534f), ("ChangingBench", 1.600f, 0.450f, 0.400f), ("CoatRail", 1.600f, 0.130f, 0.206f), ("ReceptionDesk", 2.200f, 1.155f, 0.800f),
+            ("WaitingChairs", 1.700f, 0.835f, 0.520f), ("NoticeBoard", 1.200f, 0.900f, 0.098f), ("PlantPot", 0.837f, 1.191f, 0.823f), ("DoorMat", 1.800f, 0.009f, 1.000f),
+            ("CafeCounter", 2.000f, 2.000f, 2.000f), ("CafeTable", 1.499f, 0.750f, 1.470f), ("ExerciseBike", 0.500f, 1.150f, 1.000f), ("WeightBench", 1.400f, 1.248f, 1.300f),
+            ("GymMat", 0.900f, 0.033f, 1.800f), ("TreatmentBed", 1.900f, 0.677f, 0.700f), ("OfficeDesk", 1.400f, 1.150f, 1.249f), ("StorageShelf", 1.000f, 2.000f, 0.420f),
+            ("ShowerStall", 0.900f, 2.100f, 0.900f), ("VendingDrinks", 0.900f, 1.850f, 0.800f), ("VendingSnacks", 0.900f, 1.850f, 0.800f), ("LoungeSofa", 2.000f, 0.850f, 0.900f),
+            ("WallTv", 1.250f, 0.720f, 0.072f), ("ComputerDesk", 1.200f, 1.150f, 1.200f), ("InfoScreen", 0.620f, 1.060f, 0.067f), ("FilingCabinet", 0.470f, 1.320f, 0.639f),
+            ("ProShopRack", 1.200f, 1.800f, 0.500f), ("Treadmill", 0.800f, 1.443f, 1.800f), ("Rower", 2.200f, 0.603f, 0.550f), ("DumbbellRack", 1.300f, 0.896f, 0.500f),
+            ("WaterCooler", 0.330f, 1.400f, 0.330f), ("Scoreboard", 1.600f, 2.200f, 0.450f), ("UmpireChair", 0.700f, 1.700f, 0.887f), ("StaffChair", 0.440f, 0.860f, 0.475f),
+            ("StaffKitchen", 2.400f, 2.100f, 0.652f), ("StaffTable", 1.440f, 0.840f, 1.440f), ("OfficeTableScreen", 1.400f, 1.175f, 1.250f), ("OfficeTablePaper", 1.400f, 1.160f, 1.250f),
+            ("CompetitionTable", 2.740f, 0.926f, 1.855f), ("SpectatorStand", 3.000f, 1.400f, 2.100f), ("CourtBarrier", 2.000f, 0.697f, 0.060f), ("ScorerTable", 1.200f, 0.997f, 0.500f),
+            ("TeamBench", 2.000f, 0.850f, 0.450f), ("WinnersPodium", 1.800f, 0.400f, 0.600f), ("TrophyCabinet", 1.200f, 1.900f, 0.450f), ("TableBar", 2.740f, 1.350f, 1.588f),
+            ("BallChair", 1.039f, 1.250f, 0.871f), ("TableCoffee", 1.370f, 0.507f, 0.826f), ("HotTub", 2.134f, 1.168f, 2.134f), ("Sauna", 2.000f, 2.150f, 1.603f),
+            ("StudioDesk", 3.000f, 2.400f, 1.980f), ("StudioCamera", 0.724f, 1.559f, 0.831f), ("LedWall", 4.000f, 2.490f, 0.440f), ("RobotDock", 1.000f, 2.060f, 0.900f),
+            ("BatSculpture", 1.500f, 2.480f, 1.200f), ("AcademyStation", 2.100f, 2.000f, 1.073f), ("RentalRack", 1.400f, 1.610f, 0.500f), ("MassageChair", 0.924f, 1.238f, 1.059f),
+            ("SpeedDisplay", 1.500f, 2.224f, 0.500f), ("ChampionsWall", 3.000f, 2.400f, 0.426f), ("FanShop", 3.000f, 2.535f, 1.373f), ("SmoothieBar", 2.560f, 2.300f, 1.450f),
+            ("IceBath", 2.470f, 0.952f, 1.480f), ("ReactionWall", 2.500f, 2.250f, 0.440f), ("PressWall", 3.480f, 2.550f, 1.770f), ("Canopy_Entrance", 2.800f, 2.900f, 1.500f),
+        };
+
+        static RoomKit Kit => AssetDatabase.LoadAssetAtPath<RoomKit>("Assets/Trainoro/Data/RoomKit.asset");
+
+        [Test]
+        public void EveryPieceOfFurniture_KeepsItsSize()
+        {
+            Assert.AreEqual(PropSizes.Length, Kit.props.Count);
+            foreach (var (key, w, h, d) in PropSizes)
+            {
+                var p = Kit.Find(key);
+                Assert.IsNotNull(p, key);
+                Assert.AreEqual(w, p.size.x, 0.003f, key + " width"); Assert.AreEqual(h, p.size.y, 0.003f, key + " height"); Assert.AreEqual(d, p.size.z, 0.003f, key + " depth");
+                var rs = p.prefab.GetComponentsInChildren<MeshRenderer>(true).Where(r => r.name != "Picture").ToArray();
+                Assert.LessOrEqual(rs.Length, 6, key + ": parts");
+                foreach (var r in rs)
+                {
+                    Assert.IsNotNull(r.sharedMaterial, r.name);
+                    Assert.IsTrue(r.GetComponent<MeshFilter>().sharedMesh.isReadable, r.name + " can be merged");
+                    if (r.name.EndsWith("_City")) Assert.AreSame(Kit.city, r.sharedMaterial, r.name);
+                }
+            }
+        }
+
+        [Serializable] class Moving { public MovingModel[] models; }
+        [Serializable] class MovingModel { public string model; public MovingPart[] parts; }
+        [Serializable] class MovingPart { public string node, parent; public float[] pivot_m; }
+
+        [Test]
+        public void MovingParts_StayAtTheirPivots()
+        {
+            var data = JsonUtility.FromJson<Moving>(Resources.Load<TextAsset>("RoomProps/moving_parts").text);
+            Assert.IsNotEmpty(data.models);
+            foreach (var m in data.models)
+            {
+                var p = Kit.Find(m.model);
+                Assert.IsNotNull(p, m.model);
+                var body = p.prefab.transform.GetChild(0);
+                foreach (var part in m.parts)
+                {
+                    var t = p.prefab.GetComponentsInChildren<Transform>(true).Single(x => x.name == part.node);
+                    Assert.AreEqual(part.parent, t.parent.name, part.node);
+                    var at = t.position - p.prefab.transform.position - body.localPosition;
+                    Assert.Less((at - new Vector3(part.pivot_m[0], part.pivot_m[1], part.pivot_m[2])).magnitude, 0.003f, part.node + " at " + at);
+                    var r = t.GetComponentsInChildren<MeshRenderer>(true);
+                    Assert.IsNotEmpty(r, part.node);
+                    foreach (var x in r) Assert.Less(Quaternion.Angle(x.transform.localRotation, Quaternion.identity), 0.1f, x.name + " is not turned");
+                }
+            }
+        }
+
         [Test]
         public void Wave_StandsAboveTheHighestRoom_AndTheWingsDoNotTouch()
         {

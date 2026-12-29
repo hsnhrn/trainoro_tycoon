@@ -1,7 +1,7 @@
 # Decision Records
 
 ## DR-119: CITY-001 — futuristic city look, built as new surfaces on the same game
-- **Date:** 2026-12-29 · **Status:** plan approved by the user; step 1 (first hall) built, not yet judged by the user
+- **Date:** 2026-12-29 · **Status:** plan approved by the user; step 1 (first hall) built; step 2 (furniture and rooms) built, not yet judged by the user
 - **User's choices:** every place futuristic and grander from village to Crown Bay; accents orange and blue with a little turquoise; furniture changes its look only; tables, nets, bats, robots and people stay realistic. **The hall floor is one even colour**, because tables can stand anywhere: no coloured fields.
 - **Walls stay straight at ground level**, since rooms can be attached on all four sides. The curves sit above the rooms and belong to the roof, so they disappear with it when the camera looks in.
 - **One shared material "City":** a 64 x 64 picture with 64 plain colours (plus shine and glow). A face picks its colour by its UV position (`CityColour`, same order as `PALETTE` in `gamekit.py`, checked by a test). So a car, a lamp or a door ring adds no materials of its own.
@@ -9,6 +9,9 @@
 - **Same names:** the 18 new models replace the old files (cars, lamp, bench, bike rack, hedge, sign, canopy, glass link, trees, separator).
 - **Step by step:** `RoomsView.cityMaterial` is only set in the first hall; without it a place keeps its old look.
 - **Baked light** calculated again with unchanged lamps, sun and settings (two pictures of 256 x 256, as before).
+- **Furniture and rooms (step 2):** shared by all twelve places, so every place gets them at once, also where the building is still the old one. `RoomKit.city` switches the rooms' new details (rounded frames, skirting with a line in the room's accent, white wall tops); openings, colliders and wall positions are unchanged.
+- **Furniture keeps its measurements** (`furnkit.py` fits each model into the old box; `CityLookTests` checks 64 items and the pivots of the gym machines). Models with moving parts are stored y-up, because Blender's baked axes turn nested parts wrongly. Parts that already fitted the style are taken from the earlier models.
+- **Rebuild furniture:** Blender with `export_furniture.py -- --write`, then **Trainoro -> City Look -> Build Furniture And Rooms**.
 - **Rebuild:** `python3 make_textures.py`, Blender with `export_street.py -- --write`, then **Trainoro -> City Look -> Build First Hall (then Bake Lighting)**.
 
 ## DR-001: Unity 6 + URP + Input System

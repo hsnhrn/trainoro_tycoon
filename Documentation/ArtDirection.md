@@ -2,8 +2,10 @@
 _Last updated: 2026-12-29 (CITY-001)_
 
 ## Visual target since CITY-001 (DR-119)
-A playful, futuristic but believable city: curved white buildings, tall glass, planted roofs, sleek cars. White, grey, charcoal and beige carry the picture; orange and blue are the accents, turquoise is rare. Tables, nets, bats and people stay realistic. Colours come from the shared picture `Art/Textures/City/T_City.png` (`CityColour`). First hall done; the other places follow in steps 2 to 4 and until then use the older targets below.
+A playful, futuristic but believable city: curved white buildings, tall glass, planted roofs, sleek cars. White, grey, charcoal and beige carry the picture; orange and blue are the accents, turquoise is rare. Tables, nets, bats and people stay realistic. Colours come from the shared picture `Art/Textures/City/T_City.png` (`CityColour`). First hall, furniture and rooms done; the other buildings follow in steps 3 and 4 and until then use the older targets below.
 - Hall floor: one even colour, only a thin line along the walls.
+- Rooms: smooth walls in the colour the player picks, white wall tops, rounded door and window frames (white with an orange rim), dark skirting with a line: orange for guests, blue for training and work, turquoise for water and health, gold at Crown Bay.
+- Furniture: round corners, white bodies, wood tops, seats in blue with one orange among them. Same measurements as before.
 - Limits (triangles): car 2,500, tree 500, street object 600, furniture 1,500, roof with wave 6,000, house or tower 800.
 
 ## Visual target

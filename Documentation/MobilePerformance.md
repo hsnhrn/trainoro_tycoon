@@ -136,6 +136,20 @@ New release, warm phone, no sharpness step: small hall 59.9 (270 / 641 MB; befor
 
 The 57.6 is one pause of 0.2 s when a new day began; not compared with the old version. Release download 107.0 MB (before 105.5). Not measured: a long run on a warm phone.
 
+## Futuristic look, furniture and rooms (CITY-001 step 2, 2026-12-29, measured, SM-A376B, 60 fps setting, dev builds, about 26 s each, battery 25-27 °C)
+| Run | FPS | GPU ms | CPU main ms | Draw calls | Graphics / total MB |
+|---|---|---|---|---|---|
+| Small hall, step 1 | 59.3-59.9 | 13.3-13.5 | 8.5-9.8 | 226-242 | 274 / 721 |
+| Small hall, step 2 | 59.9 | 13.1-13.4 | 9.1-9.7 | 209-221 | 273 / 733 |
+| Crown Bay, step 1 | 59.9 | 12.9-14.3 | 10.0-11.3 | 307-370 | 333 / 868 |
+| Crown Bay, step 2 | 59.9 | 13.0-13.7 | 10.0-11.1 | 278-341 | 322 / 829 |
+| Crown Bay with full rooms and sponsors, step 1 | 59.7-59.9 | 13.9-16.1 | 10.5-13.5 | 352-399 | 334 / 869 |
+| The same, step 2 | 59.5-59.9 | 13.6-15.6 | 10.6-12.8 | 326-369 | 319 / 830 |
+| First hall with full rooms, step 1 | 59.9 | 13.0-14.0 | 10.2-10.7 | 441-471 | 304 / 773 |
+| The same, step 2 | 59.9 | 13.4-13.9 | 10.5-10.7 | 417-446 | 289 / 751 |
+
+Fewer draw calls because the furniture shares one material. The new version ran second, on a phone 1 °C warmer. Release download 105.9 MB (step 1 107.0, before CITY-001 105.5). Not measured: a long run on a warm phone, the camera close to a full room.
+
 ## Drawing order (PERF-002, 2026-12-27, measured, SM-A376B, Crown Bay test club, 60 fps setting, game frozen at the same moment)
 Dev builds, hall view with the hall panel open:
 

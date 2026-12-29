@@ -196,7 +196,10 @@ namespace Trainoro
         Material Facade => facadeOverride != null ? facadeOverride : kit != null ? kit.facade : null;
         /// <summary>A mesh set whose façade faces get the plinth strip (ART-008), if this hall has one.</summary>
         RoomMeshes Meshes() => Look(new RoomMeshes().TwoMetreTiles(hallWallMaterial, hallWainscotMaterial).WithPlinth(Facade, facadePlinthMaterial, facadePlinthHeight));
-        RoomMeshes Look(RoomMeshes m) => City ? m.City(cityMaterial, Facade, HallFront, hallWainscotMaterial, hallWainscotTop) : m;
+        RoomMeshes Look(RoomMeshes m) => City ? m.City(cityMaterial, Facade, HallFront, hallWainscotMaterial, hallWainscotTop)
+                                       : RoomCity != null ? m.City(RoomCity, null, null, null, 1f) : m;
+        /// <summary>CITY-001 step 2: the colour picture of the rooms' own details (every place; the hall's outside follows <see cref="cityMaterial"/>).</summary>
+        Material RoomCity => kit != null ? kit.city : null;
         /// <summary>The hall's own outside (CITY-001: glass), else the rooms' façade.</summary>
         Material HallFront => hallFrontMaterial != null ? hallFrontMaterial : Facade;
         Material Roof => roofOverride != null ? roofOverride : kit != null ? kit.roof : null;
@@ -927,7 +930,8 @@ namespace Trainoro
                     if (y1 <= sp.y0) continue;
                     var min = Vector3.Min(W(sp.s0, sp.y0, 0f), W(sp.s1, y1, -PartitionT / 2f));
                     var max = Vector3.Max(W(sp.s0, sp.y0, 0f), W(sp.s1, y1, -PartitionT / 2f));
-                    inside.Box(wall, min, max, sp.y0 > 0.01f);
+                    if (RoomCity == null) inside.Box(wall, min, max, sp.y0 > 0.01f);
+                    else HalfPartition(inside, wall, room, W, sp, y1, inward, alongX);
                     if (first && sp.y0 < 0.01f)
                         Collider(colliders, Vector3.Min(W(sp.s0, 0f, PartitionT / 2f), W(sp.s1, y1, -PartitionT / 2f)),
                                  Vector3.Max(W(sp.s0, 0f, PartitionT / 2f), W(sp.s1, y1, -PartitionT / 2f)));
@@ -961,7 +965,7 @@ namespace Trainoro
                     float y1 = sp.cap < 0f ? h : Mathf.Min(sp.cap, h);
                     // Plot: on the hall wall's line, just behind it. Hall floor: the line is the hall wall's inner face, so in front of it.
                     float off = _hallPass ? -0.02f : 0.005f;
-                    if (y1 > sp.y0) inside.Quad(wall, W(sp.s0, sp.y0, off), W(sp.s1, sp.y0, off), W(sp.s1, y1, off), W(sp.s0, y1, off), inward);
+                    if (y1 > sp.y0) InnerFace(inside, wall, room, W, sp.s0, sp.s1, sp.y0, y1, off, inward);
                 }
                 return;
             }
@@ -994,6 +998,8 @@ namespace Trainoro
                 if (u > u0 && u < u1) gapsOut.Add(new Gap { c = u, w = len - 2f * OpeningInset, top = StreetDoorTop });
             }
             var outer = -inward;
+            // Two rooms at an inner corner: their thick walls share a corner square, so one run's top and every run's ends lie a hair back.
+            float topBack = alongX ? Hair : 0f;
             void Wall3(RoomMeshes m, float top, Material inner, Material face, bool glass)
             {
                 foreach (var sp in Spans(u0, u1, gapsOut))
@@ -1001,14 +1007,16 @@ namespace Trainoro
                     float y1 = sp.cap < 0f ? top : Mathf.Min(sp.cap, top);
                     if (y1 <= sp.y0) continue;
                     float s0 = sp.s0, s1 = sp.s1, y0 = sp.y0;
-                    m.Quad(inner, W(s0, y0, 0f), W(s1, y0, 0f), W(s1, y1, 0f), W(s0, y1, 0f), inward);
+                    InnerFace(m, inner, room, W, s0, s1, y0, y1, 0f, inward);
                     m.Quad(face, W(s0, y0, OuterT), W(s1, y0, OuterT), W(s1, y1, OuterT), W(s0, y1, OuterT), outer);
-                    m.Quad(face, W(s0, y1, 0f), W(s1, y1, 0f), W(s1, y1, OuterT), W(s0, y1, OuterT), Vector3.up); // top or sill
+                    float yt = sp.cap < 0f ? y1 - topBack : y1;
+                    m.Quad(face, W(s0, yt, 0f), W(s1, yt, 0f), W(s1, yt, OuterT), W(s0, yt, OuterT), Vector3.up); // top or sill
                     if (y0 > 0.01f) m.Quad(face, W(s0, y0, 0f), W(s1, y0, 0f), W(s1, y0, OuterT), W(s0, y0, OuterT), Vector3.down); // lintel soffit
                 }
                 // Ends of the run: close the wall's thickness (corners and door jambs read as solid).
-                m.Quad(face, W(u0, 0f, 0f), W(u0, 0f, OuterT), W(u0, top, OuterT), W(u0, top, 0f), alongX ? Vector3.left : Vector3.back);
-                m.Quad(face, W(u1, 0f, OuterT), W(u1, 0f, 0f), W(u1, top, 0f), W(u1, top, OuterT), alongX ? Vector3.right : Vector3.forward);
+                float e0 = u0 + Hair, e1 = u1 - Hair;
+                m.Quad(face, W(e0, 0f, 0f), W(e0, 0f, OuterT), W(e0, top, OuterT), W(e0, top, 0f), alongX ? Vector3.left : Vector3.back);
+                m.Quad(face, W(e1, 0f, OuterT), W(e1, 0f, 0f), W(e1, top, 0f), W(e1, top, OuterT), alongX ? Vector3.right : Vector3.forward);
                 foreach (var gp in gapsOut)
                 {
                     float d0 = gp.c - gp.w / 2f, d1 = gp.c + gp.w / 2f;
@@ -1081,9 +1089,10 @@ namespace Trainoro
             {
                 float y1 = sp.cap < 0f ? h : Mathf.Min(sp.cap, h);
                 if (y1 <= sp.y0) continue;
-                m.Quad(wall, W(sp.s0, sp.y0, t), W(sp.s1, sp.y0, t), W(sp.s1, y1, t), W(sp.s0, y1, t), inward);
+                InnerFace(m, wall, room, W, sp.s0, sp.s1, sp.y0, y1, t, inward);
                 m.Quad(outer, W(sp.s0, sp.y0, 0f), W(sp.s1, sp.y0, 0f), W(sp.s1, y1, 0f), W(sp.s0, y1, 0f), -inward);
-                m.Quad(outer, W(sp.s0, y1, t), W(sp.s1, y1, t), W(sp.s1, y1, 0f), W(sp.s0, y1, 0f), Vector3.up);
+                m.Colour = CityColour.White;
+                m.Quad(RoomCity != null ? RoomCity : outer, W(sp.s0, y1, t), W(sp.s1, y1, t), W(sp.s1, y1, 0f), W(sp.s0, y1, 0f), Vector3.up);
                 if (sp.y0 > 0.01f) m.Quad(outer, W(sp.s0, sp.y0, 0f), W(sp.s1, sp.y0, 0f), W(sp.s1, sp.y0, t), W(sp.s0, sp.y0, t), Vector3.down);
             }
             // Ends (corners) and jambs.
@@ -1172,10 +1181,63 @@ namespace Trainoro
             if (runOpen) yield return new Span { s0 = runS0, s1 = u1, y0 = 0f, cap = -1f };
         }
 
+        const float SkirtingTop = 0.1f, SkirtingLine = 0.03f;
+        /// <summary>How far a wall's top or end lies behind the wall it meets: two faces in one plane flicker.</summary>
+        const float Hair = 0.004f;
+
+        /// <summary>CITY-001: the accent colour of a room's skirting line: orange where guests meet, blue where people train and work,
+        /// turquoise for water and health, gold at Crown Bay.</summary>
+        internal static CityColour AccentOf(RoomType purpose)
+        {
+            switch (purpose)
+            {
+                case RoomType.Gym: case RoomType.TournamentHall: case RoomType.Changing: case RoomType.Office: return CityColour.Blue;
+                case RoomType.Showers: case RoomType.Physio: return CityColour.Teal;
+                case RoomType.Spa: case RoomType.TvStudio: case RoomType.Academy: case RoomType.RobotLab: return CityColour.Gold;
+                default: return CityColour.Orange;
+            }
+        }
+
+        /// <summary>A wall's face towards the room; one that stands on the floor gets a dark skirting with a line in the room's accent.</summary>
+        void InnerFace(RoomMeshes m, Material wall, Room room, Func<float, float, float, Vector3> W, float s0, float s1, float y0, float y1, float off, Vector3 inward)
+        {
+            float line = SkirtingTop + SkirtingLine;
+            if (RoomCity != null && y0 < 0.01f && y1 > line)
+            {
+                m.Colour = CityColour.Charcoal;
+                m.Quad(RoomCity, W(s0, y0, off), W(s1, y0, off), W(s1, SkirtingTop, off), W(s0, SkirtingTop, off), inward);
+                m.Colour = AccentOf(room.Purpose);
+                m.Quad(RoomCity, W(s0, SkirtingTop, off), W(s1, SkirtingTop, off), W(s1, line, off), W(s0, line, off), inward);
+                y0 = line;
+            }
+            m.Quad(wall, W(s0, y0, off), W(s1, y0, off), W(s1, y1, off), W(s0, y1, off), inward);
+        }
+
+        /// <summary>A room's half of the wall to its neighbour: its face, a white cap, the ends and, over an opening, the underside.</summary>
+        void HalfPartition(RoomMeshes m, Material wall, Room room, Func<float, float, float, Vector3> W, Span sp, float y1, Vector3 inward, bool alongX)
+        {
+            float half = -PartitionT / 2f, s0 = sp.s0, s1 = sp.s1, y0 = sp.y0;
+            InnerFace(m, wall, room, W, s0, s1, y0, y1, half, inward);
+            m.Colour = CityColour.White;
+            float cap = y1 - Hair, e0 = s0 + Hair, e1 = s1 - Hair;
+            m.Quad(RoomCity, W(s0, cap, 0f), W(s1, cap, 0f), W(s1, cap, half), W(s0, cap, half), Vector3.up);
+            m.Quad(RoomCity, W(e0, y0, 0f), W(e0, y0, half), W(e0, cap, half), W(e0, cap, 0f), alongX ? Vector3.left : Vector3.back);
+            m.Quad(RoomCity, W(e1, y0, half), W(e1, y0, 0f), W(e1, cap, 0f), W(e1, cap, half), alongX ? Vector3.right : Vector3.forward);
+            if (y0 > 0.01f) m.Quad(RoomCity, W(s0, y0, 0f), W(s1, y0, 0f), W(s1, y0, half), W(s0, y0, half), Vector3.down);
+        }
+
         /// <summary>A thin frame (jambs, head, and a sill for windows) around a gap, spanning the wall from <paramref name="out0"/>
         /// to <paramref name="out1"/> (metres outward of the wall line).</summary>
         void FrameAround(RoomMeshes m, Func<float, float, float, Vector3> W, Gap gp, float top, float out0, float out1)
         {
+            if (RoomCity != null)
+            {
+                // CITY-001: rounded corners at the top (a window: all four); the hole and the way through stay as they are.
+                bool door = gp.bottom <= 0.01f;
+                m.RoundFrame(RoomCity, W, gp.c - gp.w / 2f, gp.c + gp.w / 2f, gp.bottom, top, FrameW, 0f, door ? Mathf.Min(0.28f, gp.w * 0.25f) : 0.2f,
+                             out0, out1, CityColour.White, CityColour.Orange, door);
+                return;
+            }
             var mat = Frame;
             if (mat == null) return;
             float d0 = gp.c - gp.w / 2f, d1 = gp.c + gp.w / 2f;
@@ -1834,7 +1896,14 @@ namespace Trainoro
             {
                 var a = at - axis * (w / 2f) - Vector3.up * (hgt / 2f) - faceDir * (canopy != null ? 0.04f : 0.01f);
                 var b = at + axis * (w / 2f) + Vector3.up * (hgt / 2f);
-                plateMesh.Box(kit.plate, Vector3.Min(a, b), Vector3.Max(a, b), true);
+                plateMesh.Colour = CityColour.Navy;
+                plateMesh.Box(RoomCity != null ? RoomCity : kit.plate, Vector3.Min(a, b), Vector3.Max(a, b), true);
+                if (RoomCity != null) // a line in the room's accent under the name
+                {
+                    b.y = a.y; a.y -= 0.025f;
+                    plateMesh.Colour = AccentOf(room.Purpose);
+                    plateMesh.Box(RoomCity, Vector3.Min(a, b), Vector3.Max(a, b), true);
+                }
             }
             var go = new GameObject("NamePlate_" + room.Id);
             go.transform.SetParent(root, false);

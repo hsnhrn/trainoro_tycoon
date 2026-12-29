@@ -69,4 +69,5 @@ _Last updated: 2026-11-27_
 | Liberation Sans (F-001) | TMP Essential Resources | Liberation fonts project (Red Hat) | SIL OFL 1.1 | Yes: licence text (SETTINGS → Licences) | 2026-12-02 | backup font |
 | Hall posters and floor texture (DECOR-001) | — (own script, `ArtSource/ClubItems/posters/make_posters.py`) | Own | Own work | No | 2026-12-26 | Resources/Decor |
 | City models and textures (CITY-001, 18 models) | — (own scripts, `ArtSource/Concepts/FutureCity/scripts`) | Own | Own work | No | 2026-12-29 | Art/Models/Environment, Art/Models/Equipment/Barrier, Art/Textures/City |
+| City furniture and floor textures (CITY-001 step 2, about 65 models, 4 floors) | — (own scripts, `ArtSource/Concepts/FutureCity/scripts`: `furnkit.py`, `export_furniture.py`, `make_textures.py`; earlier own models reused in part) | Own | Own work | No | 2026-12-29 | Art/Models/{Annex, RoomFurniture, ClubItems, ShopItems, TournamentHall, CrownBay, Equipment}, Art/Textures/City |
 | Look textures (GFX-001) | — (own script, `ArtSource/Look/scripts/make_textures.py`) | Own | Own work | No | 2026-12-29 | Art/Textures/Look |

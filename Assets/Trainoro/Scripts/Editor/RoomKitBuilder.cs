@@ -79,6 +79,7 @@ namespace Trainoro.EditorTools
 
             // Materials: the annex's wall, the site's façade and roof; floors tile at 2 m with metre UVs.
             kit.interiorWall = _mats["Wall"];
+            kit.city = _mats["City"]; // CITY-001
             kit.facade = _mats["Facade"];
             kit.roof = _mats["Roof"];
             kit.metal = _mats["Metal"];
@@ -87,11 +88,11 @@ namespace Trainoro.EditorTools
             // Floor finishes in RoomSettings.floors order: Concrete, Tiles, Sports vinyl, Wood, Carpet.
             kit.floorFinishes = new List<Material>
             {
-                RoomFloor("Room_Floor_Concrete", new Color(0.78f, 0.77f, 0.75f), "Assets/Trainoro/Art/Textures/Environment/T_Pavement.png", 0.5f, 0.15f),
-                RoomFloor("Room_Floor_Tiles", Color.white),
-                RoomFloor("Room_Floor_Vinyl", Color.white, "Assets/Trainoro/Art/Textures/Hall/T_SportsFloor.png", 0.5f, 0.3f),
-                RoomFloor("Room_Floor_Wood", new Color(0.62f, 0.45f, 0.28f), null, 1f, 0.45f),
-                RoomFloor("Room_Floor_Carpet", new Color(0.27f, 0.32f, 0.42f), null, 1f, 0.03f),
+                CityFloor("Room_Floor_Concrete", "T_CityScreed", 0.4f),
+                CityFloor("Room_Floor_Tiles", "T_CityTerrazzo", 0.5f),
+                CityFloor("Room_Floor_Vinyl", "T_CityFloor", 0.35f),
+                CityFloor("Room_Floor_Wood", "T_CityPlanks", 0.4f),
+                CityFloor("Room_Floor_Carpet", "T_CityCarpet", 0.03f),
             };
             ImportCrownTextures();
             CrownFloors(kit); // REGION-001: marble, black and gold, LED court
@@ -171,6 +172,16 @@ namespace Trainoro.EditorTools
             Debug.Log($"[Trainoro] Room kit: {kit.props.Count} props.");
             RenderTemplateIcons(); // ROOM-008: ready-made room pictures
             return kit;
+        }
+
+        /// <summary>CITY-001: a room floor with one of our own 2 x 2 m pictures (one even colour, no patches).</summary>
+        static Material CityFloor(string name, string picture, float smoothness)
+        {
+            CityTex(picture, picture == "T_CityFloor" ? 1024 : 512);
+            var m = RoomFloor(name, Color.white, $"{CityTextures}/{picture}.png", 0.5f, smoothness);
+            m.SetTexture("_BumpMap", null); // the relief of the earlier slabs
+            m.DisableKeyword("_NORMALMAP");
+            return m;
         }
 
         /// <summary>A floor material on metre UVs: <paramref name="texture"/> (default: the annex floor) repeating every 1 ÷ scale m.</summary>

@@ -26,6 +26,8 @@ namespace Trainoro
         }
 
         public Material interiorWall;
+        [Tooltip("CITY-001: the shared colour picture for wall caps, skirting, door and window frames and name plates (none = the plain look).")]
+        public Material city;
         public Material facade;
         public Material roof;
         public Material metal;
