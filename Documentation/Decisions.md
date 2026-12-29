@@ -1144,6 +1144,14 @@ _2026-11-30_ · **Context:** the capsule people (DR-014) are replaced by the MPF
 - **Why:** with equal distance Unity sorts by numbers that change with every added asset; the same scene cost 15 to 21 ms of graphics time depending on the build.
 - **Rejected:** a separate depth pass (more draw calls), a lower resolution (looks worse and hides the cause).
 
+## DR-115: PLAY-002 — training with a squad player as short drills, once a day
+- **Date:** 2026-12-29 · **Status:** built (user chose: short drills, once a day per player, start from CLUB and in walk mode, walk to the table automatically); not yet judged by the user
+- **Decision:** a session is one of three drills with 1 to 3 stars. A star is worth 0.65 of the player's normal training days (`Club.SessionGain`), so coach, program and hall quality still count; never past the potential. Also +1 morale per star, −2 freshness. No money. STOP before the end costs nothing and leaves the day free.
+- **Changed from the plan:** 0.65 instead of 1 training day per star, −2 freshness instead of −4: with the planned numbers three stars every day made a player improve 4 times as fast (goal: 3 at most) and −4 would have worn them out. *Simulated*, 90 days: 1.5 / 2.3 / 3.0 times as fast with 1 / 2 / 3 stars a day, freshness 54 instead of 85. The goals of the drills are higher too (10 / 20 / 30 hits, 5 / 8 / 12 stars, 9 / 12 / 14 balls), because the first ones were too easy. *Simulated* stars for beginner / average / good player: rally 0.7 / 1.5 / 2.7, targets 1.0 / 1.9 / 2.8, hard balls 1.1 / 1.8 / 2.5; 25 to 40 s each.
+- **Players at their potential** gain mood only; the card says so.
+- **Match days:** training is allowed; the hall already shows line-up players training during a match.
+- **Centre line:** 10 mm instead of the real 3 mm, on purpose: 3 mm is about half a pixel on the phone.
+
 ## DR-114: PLAY-001 part B — opponents, power shot, targets and stars
 - **Date:** 2026-12-29 · **Status:** built, not yet judged by the user
 - **Decision:** five kinds of opponent instead of a difficulty setting; a kind is drawn for each match (the newest unbeaten one three times in four), not tied to a member. Stars unlock opponents and give no money. Numbers in `PlaySettings.styles`, rules in `SwipeRally` and `Opponents`; the best stars are saved as `managerStars` (older saves start at 0).

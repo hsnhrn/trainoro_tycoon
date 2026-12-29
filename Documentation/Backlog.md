@@ -148,4 +148,5 @@ _Last updated: 2026-11-27 · P0 = MVP-critical · P1 = MVP-nice / vertical slice
 | HAP-008 | Member hint: more coaches or better ones, spare coaches marked (KI-187) | M7 | P1 | done 2026-12-28, checked on the PC |
 | MAINT-010 | Warnings for worn and broken tables, tap shows the table (KI-188) | M7 | P1 | done 2026-12-28, checked on the PC |
 | PLAY-001 | Swipe rally: a new, easier way to play at a table (replaces the strokes and the ring of TECH-006 / TECH-012) | M7 | P1 | part A done 2026-12-28 (user: "really good"), chop added; parts B and C done 2026-12-29, checked on the phone (small hall and Crown Bay); the user still has to judge the Champion |
+| PLAY-002 | Centre lines, ball after the bounce, walking to the table together; training with squad players (user) | M7 | P1 | done 2026-12-29, checked on the PC; phone check open |
 | UI-017 | New items first in the shop; long hall names on two lines; start screen club line (user) | M7 | P2 | done 2026-12-27; checked on the phone |

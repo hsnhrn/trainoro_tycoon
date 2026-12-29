@@ -137,6 +137,16 @@ One check per player per visit. If the pair leaves anyway (hall closes, broken t
 - **Show by playing:** in a CHECK's fix question, SHOW BY PLAYING (P): 3 good shots of 5 lower the fault by `fixedReduce`. No flames or stars there.
 - Code: rules `SwipeRally`, reading the finger `SwipeReader`, numbers `PlaySettings`, ball and figures `ClubLifeDirector.SwipePlay`, display `ManagerPlayUI`, score `TableMatch`.
 
+## Going to the table together (PLAY-002)
+- After a yes (PLAY, TALK to the one who asked, TRAIN) the manager walks to the table alone. Moving the stick takes over; WALK THERE lets them walk again; CANCEL calls it off. All tables busy: you both wait beside the one marked NEXT. Blocked for 3 s: walking stops and a message says so.
+- Code: `WalkModeController.WalkAlong`, `ClubLifeDirector.MpWalkGoal`.
+
+## Training with a squad player (PLAY-002)
+- **Start:** CLUB → Squad → Train together (goes to the first hall in walk mode), or TRAIN (T) next to a squad player. Already training at a table: you take their partner's place. Otherwise they come to a free table; someone changing or in another room finishes that first.
+- **Drills:** long rally (best of 3 tries), targets (15 balls, a star every time), hard balls (15 attacks). You always serve. The better the player, the faster their balls.
+- **Result:** 1 to 3 stars, skill per star, mood, a little freshness; once a day per player. Not possible below 20 freshness. STOP before the end changes nothing.
+- Code: rules `SquadDrill`, numbers `PlaySettings.drill…` and `ClubSettings.managerTraining`, hall `ClubLifeDirector.SquadTraining`, display `ManagerPlayUI`, club `Club.TrainWith`.
+
 ## Playing a member at a free table (TECH-011)
 **Inviting a waiting member:** PLAY within 2.2 m of a member waiting for a table (bench, standing spot, or at their table while the partner is changing) shows "PLAY with <name>". Their partner goes home; the next free table is theirs and yours (`FreeTable()` gives nobody else one meanwhile); they walk to its far end and the game starts when you are within 3.5 m of it. PLAY again cancels (they go home); 4 min without a table also cancels.
 
