@@ -205,6 +205,24 @@ Simulated beginners in the real rules (`EarlyGameRuns`, explicit; `Logs/Balance/
 
 - Still slow: 40 members and skill 40 are not reached in 120 days. Longest wait for something new: 15 to 38 days, all of it after day 40.
 
+## PACE-002: days 40 to 150 (2026-12-29, findings only; nothing in the game changed)
+Simulated clubs that follow the tutorial and the goals, with an extra habit from day 40 (`EarlyGameRuns.Mid`, explicit; `Logs/Balance/mid_*.txt`), 4 clubs per habit, 150 days, **not playtested**. The user's own club fits the picture: day 116, reputation 17, 32 members, best player 26, no sponsor.
+
+| Habit from day 40 | League wins from day 80 (of 36) | Best player, day 150 | Members | Money per day, day 151 |
+|---|---|---|---|---|
+| Goals only | 6 | 22-28 | 35-40 | $413-438 |
+| Replaces the weakest player with a better scouted one | 24 | 34-37 | 35-40 | $416-434 |
+| Hires more coaches and cleaners, as the hall panel advises | 6 | 22-28 | 39 | $336-398 |
+| Both | 26 | 34-40 | 39 | $352-364 |
+| Buys ready-made rooms (showers, changing room, café) | 6 | 22-28 | 34-36 | $246-311 |
+
+- **The first squad can't win.** Most starting players have a potential below 40; rivals in the lowest division average about 22. Nothing in the game says that weak players should be replaced, and it is the strongest and cheapest lever found.
+- **Training one star a day** adds 1-2 skill points by day 150 and no wins.
+- **Money without a use:** clubs that wait for the Sports Centre ($30,000) hold $25,000-29,000 around day 150. More staff brings about 4 members and costs about what they pay. Rooms delay the Training Center from day 76-83 to day 107-144.
+- **Goals stand still:** the longest wait is 29-68 days with goals only. "Sign your first sponsor" never came for one of four clubs that kept losing, and blocks everything behind it. The three running goals start only after all 22 goals.
+- "Grow to 40 members" needs level 4 in practice (rating 65-76 %, 48 admitted at level 3). "Train a player to skill 40": one of 36 clubs had such a player by day 150.
+- **Two faults with ready-made rooms:** KI-197 and KI-198.
+
 ## Known balance issues
 - No reason to wait: income only grows; no failure risk → needs wages, reputation, satisfaction.
 - ~~Members join regardless of price/quality~~ → M3a happiness (space, separators, comfort, value). Reputation still to come (M4).
