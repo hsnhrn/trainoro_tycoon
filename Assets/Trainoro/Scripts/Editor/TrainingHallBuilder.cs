@@ -194,11 +194,7 @@ namespace Trainoro.EditorTools
                 if (!TryBuildFromModel(t, "Table_Mini")) BuildTable(t, MiniTableLength, MiniTableWidth, TableStyle.Training);
                 AddObstacle(t.gameObject, new Vector3(0, TableHeight / 2f, 0), new Vector3(MiniTableLength, TableHeight, MiniTableWidth));
             });
-            var barrier = SavePrefab("Barrier", t =>
-            {
-                if (!TryBuildFromModel(t, "Barrier")) Barrier(t, "Panel", Vector3.zero, 0f);
-                AddObstacle(t.gameObject, new Vector3(0, BarrierHeight / 2f, 0), new Vector3(BarrierLength, BarrierHeight, 0.1f));
-            }, castShadows: false); // thin panels: shadows cost a lot on mobile (16 per court) for little visual gain
+            var barrier = BarrierPrefab();
             var desk = SavePrefab("ScorerDesk", t =>
             {
                 if (!TryBuildFromModel(t, "ScorerDesk", yaw: 0f))
@@ -865,6 +861,15 @@ namespace Trainoro.EditorTools
                 Box($"Post_{(s > 0 ? "L" : "R")}", net, new Vector3(0, top + NetHeight / 2, s * netZ), new Vector3(postSize, NetHeight + 0.01f, postSize), "Metal", false);
                 Box($"Clamp_{(s > 0 ? "L" : "R")}", net, new Vector3(0, top - 0.02f, s * (hw + 0.04f)), new Vector3(0.05f, 0.06f, 0.1f), "Metal", false);
             }
+        }
+
+        static GameObject BarrierPrefab()
+        {
+            return SavePrefab("Barrier", t =>
+            {
+                if (!TryBuildFromModel(t, "Barrier")) Barrier(t, "Panel", Vector3.zero, 0f);
+                AddObstacle(t.gameObject, new Vector3(0, BarrierHeight / 2f, 0), new Vector3(BarrierLength, BarrierHeight, 0.1f));
+            }, castShadows: false); // thin panels: shadows cost a lot on mobile (16 per court) for little visual gain
         }
 
         static void Barrier(Transform parent, string name, Vector3 pos, float yRot)

@@ -164,21 +164,7 @@ namespace Trainoro.EditorTools
             GenerateIcons(furniture); // ROOM-003: shop pictures (the hall's shop sells them for the hall floor)
             SyncCatalog(); // BUILD-010: one catalogue, the families' shared data
 
-            // The entrance canopy (ART-005, front = +Z at yaw 0).
-            if (HasModel("Canopy_Entrance"))
-            {
-                MakeReadable($"{EnvModelFolder}/Canopy_Entrance.fbx");
-                var root = new GameObject("Canopy_Entrance");
-                try
-                {
-                    var inst = PlaceModel("Canopy_Entrance", root.transform, Vector3.zero, 0f);
-                    // Pivot on the floor at the canopy's back edge centre.
-                    var b = Measure(root);
-                    inst.transform.localPosition -= new Vector3(b.center.x, 0f, b.min.z);
-                    kit.props.Add(SaveRoomProp(root, "Canopy_Entrance", false));
-                }
-                finally { Object.DestroyImmediate(root); }
-            }
+            BuildCanopy(kit);
 
             EditorUtility.SetDirty(kit);
             AssetDatabase.SaveAssets();
@@ -242,6 +228,27 @@ namespace Trainoro.EditorTools
                 }
             }
             return b;
+        }
+
+        /// <summary>The entrance ring over a street door (replaces the one the kit has).</summary>
+        static void BuildCanopy(RoomKit kit)
+        {
+            // The entrance canopy (ART-005, front = +Z at yaw 0).
+            if (HasModel("Canopy_Entrance"))
+            {
+                MakeReadable($"{EnvModelFolder}/Canopy_Entrance.fbx");
+                var root = new GameObject("Canopy_Entrance");
+                try
+                {
+                    var inst = PlaceModel("Canopy_Entrance", root.transform, Vector3.zero, 0f);
+                    // Pivot on the floor at the canopy's back edge centre.
+                    var b = Measure(root);
+                    inst.transform.localPosition -= new Vector3(b.center.x, 0f, b.min.z);
+                    kit.props.RemoveAll(p => p.key == "Canopy_Entrance");
+                    kit.props.Add(SaveRoomProp(root, "Canopy_Entrance", false));
+                }
+                finally { Object.DestroyImmediate(root); }
+            }
         }
 
         static RoomKit.Prop SaveRoomProp(GameObject root, string key, bool solid)

@@ -56,6 +56,7 @@ namespace Trainoro.EditorTools
                 models[m] = go;
             }
             ApplyHallTextures();
+            CityHallFloor(root);
 
             var shell = root.Find("Shell");
             var lighting = root.Find("Lighting");
@@ -90,6 +91,8 @@ namespace Trainoro.EditorTools
             Wall(SouthWalls, new Vector3(-hx, 0, -hz), Vector3.right, Vector3.forward);
             Wall(EastWalls, new Vector3(hx, 0, -hz), Vector3.forward, Vector3.left);
             Wall(WestWalls, new Vector3(-hx, 0, -hz), Vector3.forward, Vector3.right);
+
+            CityWallRibs(kit.transform); // CITY-001
 
             // Inside corners: centre the trim's footprint 3.5 cm in from both walls.
             var corner = models["Wall_Corner"];
@@ -159,6 +162,7 @@ namespace Trainoro.EditorTools
             Tex("Wall", "T_Wall_Block.png", Vector2.one);
             Tex("Wainscot", "T_Wainscot.png", Vector2.one);
             Tex("SportsFloor", "T_SportsFloor.png", new Vector2(SportsFloorLength / 2f / 4f, SportsFloorWidth / 2f / 4f));
+            CityMaterials(); // CITY-001: the futuristic pictures on the same materials
         }
 
         static void Place(GameObject model, Transform parent, Vector3 pos, Quaternion rot, string name)

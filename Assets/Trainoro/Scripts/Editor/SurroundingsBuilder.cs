@@ -41,16 +41,16 @@ namespace Trainoro.EditorTools
             ["Roof"] = () => Mat("Roof", new Color(0.24f, 0.25f, 0.27f), 0.1f),
             ["Bark"] = () => Mat("Bark", new Color(0.3f, 0.22f, 0.15f), 0.1f),
             ["Leaves"] = () => Mat("Leaves", new Color(0.19f, 0.37f, 0.14f), 0.05f),
-            ["CarRed"] = () => Mat("CarRed", new Color(0.6f, 0.07f, 0.06f), 0.7f, 0.4f),
-            ["CarBlue"] = () => Mat("CarBlue", new Color(0.08f, 0.2f, 0.5f), 0.7f, 0.4f),
-            ["CarSilver"] = () => Mat("CarSilver", new Color(0.7f, 0.72f, 0.75f), 0.7f, 0.6f),
+            ["CarRed"] = () => Mat("CarRed", new Color(0.88f, 0.32f, 0.05f), 0.75f, 0.1f),
+            ["CarBlue"] = () => Mat("CarBlue", new Color(0.05f, 0.22f, 0.66f), 0.75f, 0.1f),
+            ["CarSilver"] = () => Mat("CarSilver", new Color(0.88f, 0.89f, 0.9f), 0.75f, 0.05f),
             ["CarGlass"] = () => Mat("CarGlass", new Color(0.06f, 0.08f, 0.1f), 0.9f),
             // ART-021 luxury cars: bright chrome trim and four deep paints.
             ["CarChrome"] = () => Mat("CarChrome", new Color(0.82f, 0.84f, 0.87f), 0.9f, 1f),
             ["CarBlack"] = () => Mat("CarBlack", new Color(0.025f, 0.025f, 0.03f), 0.85f, 0.4f),
             ["CarPearl"] = () => Mat("CarPearl", new Color(0.86f, 0.85f, 0.8f), 0.8f, 0.3f),
             ["CarGraphite"] = () => Mat("CarGraphite", new Color(0.2f, 0.21f, 0.23f), 0.8f, 0.6f),
-            ["CarDeepGreen"] = () => Mat("CarDeepGreen", new Color(0.03f, 0.16f, 0.1f), 0.85f, 0.45f),
+            ["CarDeepGreen"] = () => Mat("CarDeepGreen", new Color(0.05f, 0.45f, 0.44f), 0.85f, 0.2f),
             ["CourtGreen"] = () => Mat("CourtGreen", new Color(0.12f, 0.42f, 0.3f), 0.35f),
             ["LampHead"] = () => Mat("LampHead", new Color(0.95f, 0.95f, 0.9f), 0.5f, 0f, false, new Color(1f, 0.95f, 0.85f) * 1.2f),
         };
@@ -62,6 +62,7 @@ namespace Trainoro.EditorTools
             LoadMaterials();
             foreach (var kv in SiteMaterials()) if (!_mats.ContainsKey(kv.Key)) _mats[kv.Key] = kv.Value();
             ApplySiteTextures();
+            CityMaterials(); // CITY-001
             AssetDatabase.SaveAssets();
             var root = GameObject.Find(RootName);
             if (root == null) { Debug.LogError($"[Trainoro] No '{RootName}' in the open scene."); return; }
@@ -85,6 +86,7 @@ namespace Trainoro.EditorTools
             BuildNeighbourWing(Child("Neighbour", sur), facade);
             BuildCarPark(Child("CarPark", sur));
             WidenCamera();
+            CityRooms(root.transform);
             ReopenHallWallIfBuiltAtRuntime(root.transform);
 
             EditorSceneManager.MarkSceneDirty(root.scene);
@@ -322,7 +324,7 @@ namespace Trainoro.EditorTools
             cap.Quad(P(start, along, normal, 0f, height, FacadeT), P(start, along, normal, length, height, FacadeT),
                      P(start, along, normal, length, height, 0f), P(start, along, normal, 0f, height, 0f), Vector3.up);
             // Stubs and caps stay enabled in the scene so the lighting bake covers them; FacadeCutaway switches them at runtime.
-            panel.cap = cap.Save(parent, name + "_Cap", "Facade", castShadows: false);
+            panel.cap = cap.Save(parent, name + "_Cap", _cityWing ? "CityTop" : "Facade", castShadows: false);
             if (stub)
             {
                 var s = new MeshBuild();
@@ -334,7 +336,7 @@ namespace Trainoro.EditorTools
                     s.Quad(P(start, along, normal, u0, StubHeight, FacadeT), P(start, along, normal, u1, StubHeight, FacadeT),
                            P(start, along, normal, u1, StubHeight, 0f), P(start, along, normal, u0, StubHeight, 0f), Vector3.up);
                 }
-                panel.stub = s.Save(parent, name + "_Stub", "Facade", castShadows: false);
+                panel.stub = s.Save(parent, name + "_Stub", _cityWing ? "CityGlassFront" : "Facade", castShadows: false);
             }
             return panel;
         }
@@ -364,8 +366,12 @@ namespace Trainoro.EditorTools
             return m.Save(parent, name, "Roof", castShadows: true);
         }
 
+        /// <summary>CITY-001: <see cref="Side"/> gives its stubs and caps the first hall's new materials (the sites still use their own façade).</summary>
+        static bool _cityWing;
+
         static void BuildFacades(FacadeCutaway facade)
         {
+            _cityWing = true;
             var t = facade.transform;
             const float o = FacadeT;
             float hx = HallLength / 2f, hz = HallWidth / 2f, h = HallHeight;
@@ -381,8 +387,8 @@ namespace Trainoro.EditorTools
             var hallDoor = new List<Opening> { new Opening { u0 = hz + o - HallDoorWidth / 2f, u1 = hz + o + HallDoorWidth / 2f, top = HallDoorTop } };
             club.panels.Add(Side(t, clubWalls, "Hall_West", new Vector3(-hx - o, 0f, hz + o), Vector3.back, HallWidth + 2 * o, Vector3.left, 0f, h, true, hallDoor));
 
-            club.closedWalls.Add(clubWalls.Save(t, "Club_Walls", "Facade", castShadows: true));
-            club.roofs.Add(Roof(t, "Roof_Hall", -hx - o, hx + o, -hz - o, hz + o, h + RoofLift));
+            club.closedWalls.Add(clubWalls.Save(t, "Club_Walls", "CityGlassFront", castShadows: true));
+            CityRoof(club, t, "Hall", new Rect(-hx - o, -hz - o, HallLength + 2f * o, HallWidth + 2f * o), h + RoofLift, 5.55f, 0f, CityColour.Orange);
             facade.wings.Add(club);
 
             // Neighbour wing.
@@ -395,10 +401,11 @@ namespace Trainoro.EditorTools
             nb.panels.Add(Side(t, nbWalls, "Neighbour_East", new Vector3(NXMax + o, 0f, NZMin - o), Vector3.forward, nw, Vector3.right, 0f, NHeight, true, null));
             nb.panels.Add(Side(t, nbWalls, "Neighbour_South", new Vector3(NXMin - o, 0f, NZMin - o), Vector3.right, nl, Vector3.back, 0f, NHeight, true, null));
             nb.panels.Add(Side(t, nbWalls, "Neighbour_West", new Vector3(NXMin - o, 0f, NZMax + o), Vector3.back, nw, Vector3.left, 0f, NHeight, true, nDoor));
-            nb.closedWalls.Add(nbWalls.Save(t, "Neighbour_Walls", "Facade", castShadows: true));
-            nb.roofs.Add(Roof(t, "Roof_Neighbour", NXMin - o, NXMax + o, NZMin - o, NZMax + o, NHeight + RoofLift));
+            nb.closedWalls.Add(nbWalls.Save(t, "Neighbour_Walls", "CityGlassFront", castShadows: true));
+            CityRoof(nb, t, "Neighbour", Rect.MinMaxRect(NXMin - o, NZMin - o, NXMax + o, NZMax + o), NHeight + RoofLift, 6.45f, 2.2f, CityColour.Blue);
             facade.wings.Add(nb);
 
+            _cityWing = false;
             foreach (var r in t.GetComponentsInChildren<MeshRenderer>(true)) Static(r, 0.12f);
             EditorUtility.SetDirty(facade);
         }
@@ -618,7 +625,7 @@ namespace Trainoro.EditorTools
 
         /// <summary>Material suffixes the ART-005 models use (child <c>&lt;Model&gt;_&lt;Material&gt;</c>); CarPaint takes the car's paint.</summary>
         static readonly string[] EnvMaterialKeys =
-            { "CarPaint", "CarGlass", "CarChrome", "LampHead", "CourtGreen", "Metal", "White", "Net", "Wood", "Glass", "Roof", "Bark", "Leaves", "Rubber",
+            { "City", "CarPaint", "CarGlass", "CarChrome", "LampHead", "CourtGreen", "Metal", "White", "Net", "Wood", "Glass", "Roof", "Bark", "Leaves", "Rubber",
               // ART-006 site models (the Land_* materials exist only while a site is built)
               "Wall", "Land_Window", "Land_RoofSlate", "Land_RoofTile", "Land_AwningB", "Land_Awning", "Land_Barn", "Land_Concrete",
               "Land_Paving", "Land_Water" }; // REGION-001 Crown Bay
@@ -763,7 +770,7 @@ namespace Trainoro.EditorTools
             string n = m.name;
             // ART-005 pass: thin metal poles, lamp heads and benches too (two cascades each; trees, cars, roofs keep theirs).
             return n.Contains("Glass") || n == "Grass" || n == "Asphalt" || n == "Pavement" || n == "White" || n == "CourtGreen"
-                || n == "Metal" || n == "LampHead" || n == "Wood";
+                || n == "Metal" || n == "LampHead" || n == "Wood" || n == "City";
         }
 
         static void Static(MeshRenderer r, float lightmapScale)

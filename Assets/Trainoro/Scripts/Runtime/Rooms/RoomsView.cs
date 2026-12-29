@@ -47,6 +47,13 @@ namespace Trainoro
         [Tooltip("Optional: the windows' look from inside the hall (else the glass). Sites: a light pane.")]
         public Material hallWindowInsideMaterial;
 
+        [Header("CITY-001: the futuristic look (empty: the old one)")]
+        [Tooltip("The shared colour material (CityLook). Round frames, the ring round hall doors and white wall tops use it.")]
+        public Material cityMaterial;
+        [Tooltip("The outside of the hall's own walls (else the façade of the rooms).")]
+        public Material hallFrontMaterial;
+        bool City => cityMaterial != null;
+
         /// <summary>DR-048: a window or vent hole in a runtime hall wall.</summary>
         [Serializable]
         public struct HallWallOpening
@@ -188,7 +195,10 @@ namespace Trainoro
 
         Material Facade => facadeOverride != null ? facadeOverride : kit != null ? kit.facade : null;
         /// <summary>A mesh set whose façade faces get the plinth strip (ART-008), if this hall has one.</summary>
-        RoomMeshes Meshes() => new RoomMeshes().TwoMetreTiles(hallWallMaterial, hallWainscotMaterial).WithPlinth(Facade, facadePlinthMaterial, facadePlinthHeight);
+        RoomMeshes Meshes() => Look(new RoomMeshes().TwoMetreTiles(hallWallMaterial, hallWainscotMaterial).WithPlinth(Facade, facadePlinthMaterial, facadePlinthHeight));
+        RoomMeshes Look(RoomMeshes m) => City ? m.City(cityMaterial, Facade, HallFront, hallWainscotMaterial, hallWainscotTop) : m;
+        /// <summary>The hall's own outside (CITY-001: glass), else the rooms' façade.</summary>
+        Material HallFront => hallFrontMaterial != null ? hallFrontMaterial : Facade;
         Material Roof => roofOverride != null ? roofOverride : kit != null ? kit.roof : null;
         Material Wall => wallOverride != null ? wallOverride : kit != null ? kit.interiorWall : null;
         Material WallOf(Room r) => kit != null && kit.wallColours != null && kit.wallColours.Count > 0 ? kit.WallColour(r.Wall) : Wall;
@@ -232,7 +242,7 @@ namespace Trainoro
                 foyer = Child("Foyer", root),
                 facadeRoot = Child("Facade", root),
                 root = root,
-                inside = Meshes(), closed = Meshes(), roofs = new RoomMeshes(),
+                inside = Meshes(), closed = Meshes(), roofs = Look(new RoomMeshes()),
                 space = _facade != null ? _facade.transform : transform,
             };
             _visits = Child("RoomSpots", root); // ROOM-006: café seats, gym, physio, office, showers
@@ -380,6 +390,7 @@ namespace Trainoro
                             var c0 = P(cx, cy); var c1 = P(cx + 1, cy + 1);
                             b.roofs.Quad(Roof, new Vector3(c0.x - w0, y, c0.y - s0), new Vector3(c1.x + e0, y, c0.y - s0),
                                          new Vector3(c1.x + e0, y, c1.y + n0), new Vector3(c0.x - w0, y, c1.y + n0), Vector3.up);
+                            if (City) RoofEdge(b.roofs, room, plot, owner, cx, cy, y);
                         }
                     NamePlate(rooms, room, rect, doors, b.inside, b.closed, b.closedTexts, b.root);
                 }
@@ -391,7 +402,7 @@ namespace Trainoro
             LooseWalls(rooms, owner, doors, windows, b.inside, b.colliders, b.root);
 
             var hallStub = Meshes();
-            var hallDetail = new RoomMeshes().TwoMetreTiles(hallWallMaterial, hallWainscotMaterial); // reveals and frames: hidden while the camera is outside this wall
+            var hallDetail = Look(new RoomMeshes().TwoMetreTiles(hallWallMaterial, hallWainscotMaterial)); // reveals and frames: hidden while the camera is outside this wall
             bool ownWall = BuildsHallWall(plot.side);
             if (ownWall) BuildHallWall(rooms, plot, doors, owner, b.inside, b.closed, hallStub, hallDetail, b.colliders);
 
@@ -465,6 +476,29 @@ namespace Trainoro
             if (!b.hasArea) { b.area = area; b.hasArea = true; }
             else b.area = Rect.MinMaxRect(Mathf.Min(b.area.xMin, area.xMin), Mathf.Min(b.area.yMin, area.yMin),
                                           Mathf.Max(b.area.xMax, area.xMax), Mathf.Max(b.area.yMax, area.yMax));
+        }
+
+        /// <summary>CITY-001: a white edge round a room's planted roof (square metre <paramref name="cx"/>, <paramref name="cy"/>), with an
+        /// orange line at its foot. Not towards another room or the hall.</summary>
+        void RoofEdge(RoomMeshes m, Room room, RoomPlot plot, Room[,] owner, int cx, int cy, float y)
+        {
+            const float up = 0.2f, down = 0.12f, lip = 0.1f, line = 0.05f;
+            bool Free(int x, int z) => !room.Contains(x, z) && !plot.IsHallCell(x, z) && (x < 0 || z < 0 || x >= plot.width || z >= plot.depth || owner[x, z] == null);
+            var a = P(cx, cy); var c = P(cx + 1, cy + 1);
+            bool w = Free(cx - 1, cy), e = Free(cx + 1, cy), s = Free(cx, cy - 1), n = Free(cx, cy + 1);
+            void Bar(float x0, float x1, float z0, float z1)
+            {
+                m.Colour = CityColour.White;
+                m.Box(cityMaterial, new Vector3(x0, y - down, z0), new Vector3(x1, y + up, z1), true);
+                m.Colour = CityColour.Orange;
+                m.Box(cityMaterial, new Vector3(x0 + 0.03f, y - down - line, z0 + 0.03f), new Vector3(x1 - 0.03f, y - down, z1 - 0.03f), true);
+            }
+            const float o = OuterT + lip;
+            float zs = a.y - (s ? o : 0f), zn = c.y + (n ? o : 0f);
+            if (w) Bar(a.x - o, a.x, zs, zn);
+            if (e) Bar(c.x, c.x + o, zs, zn);
+            if (s) Bar(a.x, c.x, a.y - o, a.y);
+            if (n) Bar(a.x, c.x, c.y, c.y + o);
         }
 
         // ---------------------------------------------------------------- The hall's wall (ROOM-003, DR-048)
@@ -576,7 +610,7 @@ namespace Trainoro
             {
                 Reveal(v, hallWallMaterial);
                 float a = v.c - v.w / 2f, c = v.c + v.w / 2f;
-                detail.Quad(Facade, W(a, v.bottom, t), W(c, v.bottom, t), W(c, v.top, t), W(a, v.top, t), n); // back of the hole
+                detail.Quad(HallFront, W(a, v.bottom, t), W(c, v.bottom, t), W(c, v.top, t), W(a, v.top, t), n); // back of the hole
             }
             var glass = hallGlassMaterial != null ? hallGlassMaterial : kit.glass;
             var frame = hallWindowFrameMaterial != null ? hallWindowFrameMaterial : Frame;
@@ -586,7 +620,19 @@ namespace Trainoro
                 float a = g.c - g.w / 2f, c = g.c + g.w / 2f, mid = t * 0.5f;
                 // KI-075: a window standing on the wainscot gets its sill ledge (the first hall's baked one ran the whole wall,
                 // across the doors of the rooms built against it; HallWallOpener strips it).
-                if (frame != null && Mathf.Abs(g.bottom - hallWainscotTop) < 0.01f)
+                if (City)
+                {
+                    // CITY-001: a white frame with a round opening and an orange edge, one slim bar in the middle.
+                    foreach (var m in new[] { closed, detail })
+                    {
+                        m.RoundFrame(cityMaterial, W, a, c, g.bottom, g.top, 0.07f, 0f, 0.42f, mid - 0.06f, mid + 0.06f, CityColour.White, CityColour.Orange);
+                        m.Colour = CityColour.Charcoal;
+                        var b0 = W(g.c - 0.02f, g.bottom + 0.07f, mid - 0.02f); var b1 = W(g.c + 0.02f, g.top - 0.07f, mid + 0.02f);
+                        m.Box(cityMaterial, Vector3.Min(b0, b1), Vector3.Max(b0, b1));
+                        m.Colour = CityColour.White;
+                    }
+                }
+                else if (frame != null && Mathf.Abs(g.bottom - hallWainscotTop) < 0.01f)
                 {
                     var la = W(a, g.bottom - SillLedgeH, -SillLedgeDepth); var lb = W(c, g.bottom, 0f);
                     detail.Box(frame, Vector3.Min(la, lb), Vector3.Max(la, lb), true);
@@ -594,7 +640,7 @@ namespace Trainoro
                 // Glass: seen from the hall (always) and from outside (with the façade, while the wing is closed).
                 detail.Quad(hallWindowInsideMaterial != null ? hallWindowInsideMaterial : glass, W(a, g.bottom, mid), W(c, g.bottom, mid), W(c, g.top, mid), W(a, g.top, mid), n);
                 closed.Quad(glass, W(a, g.bottom, mid), W(c, g.bottom, mid), W(c, g.top, mid), W(a, g.top, mid), -n);
-                if (frame != null)
+                if (frame != null && !City)
                 {
                     // Solid bars with the façade (closed wing) and with the hall-side detail (shown from the hall side only).
                     void Bar(float s0, float y0, float s1, float y1)
@@ -611,7 +657,15 @@ namespace Trainoro
                 }
             }
             // Door frames (through the wall) on the hall side.
-            foreach (var gp in doorGaps) FrameAround(detail, W, gp, gp.top, -0.01f, t + 0.01f);
+            foreach (var gp in doorGaps)
+                if (!City) FrameAround(detail, W, gp, gp.top, -0.01f, t + 0.01f);
+                else
+                {
+                    // CITY-001: the orange ring with a line of light. The door itself (hole, collider) stays as it is.
+                    float d0 = gp.c - gp.w / 2f, d1 = gp.c + gp.w / 2f;
+                    detail.RoundFrame(cityMaterial, W, d0, d1, 0f, gp.top, 0.02f, 0.2f, 0.45f, -0.07f, t + 0.01f, CityColour.Orange, CityColour.Orange, true, 7);
+                    detail.RoundFrame(cityMaterial, W, d0, d1, 0f, gp.top, 0.05f, -0.02f, 0.43f, -0.03f, 0.02f, CityColour.Glow, CityColour.Glow, true, 7);
+                }
 
             // Façade face (to the parapet top, past the corners like the other façades) and the low stub where no room is in front.
             float f0 = z0 - t, f1 = z1 + t;
@@ -619,7 +673,7 @@ namespace Trainoro
             foreach (var sp in Spans(f0, f1, outerGaps))
             {
                 float top = sp.cap < 0f ? hallParapetTop : Mathf.Min(sp.cap, hallParapetTop);
-                if (top > sp.y0) closed.Quad(Facade, W(sp.s0, sp.y0, t), W(sp.s1, sp.y0, t), W(sp.s1, top, t), W(sp.s0, top, t), -n);
+                if (top > sp.y0) closed.Quad(HallFront, W(sp.s0, sp.y0, t), W(sp.s1, sp.y0, t), W(sp.s1, top, t), W(sp.s0, top, t), -n);
             }
             float runStart = f0;
             bool open = true;
@@ -636,8 +690,8 @@ namespace Trainoro
             if (open && f1 > runStart) StubRun(runStart, f1);
             void StubRun(float a, float c)
             {
-                stub.Quad(Facade, W(a, 0f, t), W(c, 0f, t), W(c, StubH, t), W(a, StubH, t), -n);
-                stub.Quad(Facade, W(a, StubH, 0f), W(c, StubH, 0f), W(c, StubH, t), W(a, StubH, t), Vector3.up);
+                stub.Quad(HallFront, W(a, 0f, t), W(c, 0f, t), W(c, StubH, t), W(a, StubH, t), -n);
+                stub.Quad(City ? cityMaterial : Facade, W(a, StubH, 0f), W(c, StubH, 0f), W(c, StubH, t), W(a, StubH, t), Vector3.up);
             }
 
             // Colliders: the wall between the hall doors.

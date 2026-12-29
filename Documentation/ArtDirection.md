@@ -1,5 +1,10 @@
 # Art Direction
-_Last updated: 2026-12-29 (GFX-001)_
+_Last updated: 2026-12-29 (CITY-001)_
+
+## Visual target since CITY-001 (DR-119)
+A playful, futuristic but believable city: curved white buildings, tall glass, planted roofs, sleek cars. White, grey, charcoal and beige carry the picture; orange and blue are the accents, turquoise is rare. Tables, nets, bats and people stay realistic. Colours come from the shared picture `Art/Textures/City/T_City.png` (`CityColour`). First hall done; the other places follow in steps 2 to 4 and until then use the older targets below.
+- Hall floor: one even colour, only a thin line along the walls.
+- Limits (triangles): car 2,500, tree 500, street object 600, furniture 1,500, roof with wave 6,000, house or tower 800.
 
 ## Visual target
 Realistic but clean sports-facility look, readable from an isometric management camera (~15–25 m away) and believable up close (future first-person). Natural daylight plus bright, even sports lighting.

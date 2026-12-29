@@ -128,8 +128,9 @@ namespace Trainoro.EditorTools
                 else if (m.name.StartsWith("TableTop") && m.name != "TableTop_Old") { m.SetFloat("_Smoothness", 0.3f); EditorUtility.SetDirty(m); }
             }
             var floor = AssetDatabase.LoadAssetAtPath<Material>("Assets/Trainoro/Materials/SportsFloor.mat");
-            floor.SetTexture("_BaseMap", Tex("T_SportsFloorShine", false));
+            floor.SetTexture("_BaseMap", AssetDatabase.LoadAssetAtPath<Texture2D>("Assets/Trainoro/Art/Textures/City/T_CityFloor.png")); // CITY-001: blue
             floor.SetTextureScale("_BaseMap", new Vector2(2.5f, 1.5f)); // 4 m
+            floor.SetColor("_BaseColor", Color.white);
             floor.SetFloat("_SmoothnessTextureChannel", 1f);
             floor.EnableKeyword("_SMOOTHNESS_TEXTURE_ALBEDO_CHANNEL_A");
             floor.SetFloat("_Smoothness", 0.64f);

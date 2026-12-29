@@ -1,0 +1,5 @@
+# big pictures and working files: made again by the scripts
+work/
+renders/*.png
+renders/*.done
+__pycache__/

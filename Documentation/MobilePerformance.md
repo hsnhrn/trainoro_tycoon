@@ -124,6 +124,18 @@ New release, warm phone, no sharpness step: small hall 59.9 (270 / 641 MB; befor
 
 **Cost of single effects on the warm phone (40-41 °C, dev build, fixed sharpness, 15-20 s each).** GPU rises about 1 ms per run while people come in. Everything on 14.0-15.5 ms; without sun shadows 12.8-13.5; without edge smoothing 12.9-13.2; without extra lights 13.2-13.6; scale 0.7 13.3-13.6; without post-processing 13.3-14.2. Hard shadows, no relief, no reflection picture, no HDR: no saving.
 
+## Futuristic look, first hall (CITY-001 step 1, 2026-12-29, measured, SM-A376B, 60 fps setting, dev builds, about 26 s each, cool phone: battery 24-26 °C)
+| Run | FPS | GPU ms | CPU main ms | Draw calls | Graphics / total MB |
+|---|---|---|---|---|---|
+| Small hall, before | 59.4-59.9 | 13.2-13.8 | 9.7-9.9 | 218-235 | 273 / 746 |
+| Small hall, new | 59.9 | 13.0-14.2 | 9.5-10.4 | 227-247 | 275 / 782 |
+| Crown Bay, before | 59.8-59.9 | 12.9-13.8 | 10.1-11.1 | 306-364 | 328 / 848 |
+| Crown Bay, new | 59.9 | 12.8-14.9 | 10.1-11.9 | 317-374 | 313 / 852 |
+| First hall with rooms on all sides and sponsors, new | 59.9 | 13.1-14.2 | 10.6-11.0 | 432-468 | 297 / 806 |
+| The same, zoomed out, new | 59.9, once 57.6 | 12.8-13.0 | 11.1-11.7 | 491-503 | - |
+
+The 57.6 is one pause of 0.2 s when a new day began; not compared with the old version. Release download 107.0 MB (before 105.5). Not measured: a long run on a warm phone.
+
 ## Drawing order (PERF-002, 2026-12-27, measured, SM-A376B, Crown Bay test club, 60 fps setting, game frozen at the same moment)
 Dev builds, hall view with the hall panel open:
 

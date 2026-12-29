@@ -84,7 +84,7 @@ namespace Trainoro
         {
             if (_floors.Count == 0)
                 foreach (var r in _hall.GetComponentsInChildren<MeshRenderer>(true))
-                    if (r.name == "HallFloor" || r.name.StartsWith("FloorTile_")) { _floors.Add(r); _floorOriginal.Add(r.sharedMaterial); }
+                    if (r.name == "HallFloor" || r.name == "BaseFloor" || r.name.StartsWith("FloorTile_")) { _floors.Add(r); _floorOriginal.Add(r.sharedMaterial); }
             Material painted = null;
             if (colour > 0 && _floors.Count > 0 && _floorOriginal[0] != null)
             {
