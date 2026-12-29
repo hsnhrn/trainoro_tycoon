@@ -111,7 +111,18 @@ One run of 10 to 15 s each. Dev builds use more memory than release builds.
 | - walking | 59.9 | 13.2-13.4 | 313 / 846 |
 
 **Heat, 2x smoothing, dev build:** started warm after two hours of tests on USB (surface 38.6 °C, battery 29.9 °C). In the 4.5 min until the screen switched off: median **56.1 fps** (lowest 50.3), GPU 17.7 ms; surface up to 41.8 °C, thermal status 2. The 2026-12-26 soak held 59.9 fps but stayed much cooler (34.9 °C at the end), so the two do not compare directly; the old version was never measured warm. Automatic sharpness (DR-118) was added after this.
-**Not measured yet:** the release build of GFX-001, automatic sharpness, old and new version at the same temperature.
+**Release builds one after the other, same Crown Bay save and view, on USB, 24 s samples (2026-12-29, measured):**
+
+| Run | Surface °C | FPS | Graphics / total MB |
+|---|---|---|---|
+| Old, 6 min, cool start | 30.8 → 36.1 | 59.7-59.9 | 260 / 650 |
+| New, 6.5 min, straight after | 36.3 → 40.2 | 57.2-59.9, median 59.75 | 305 / 713 |
+| Old again, 2 min | 39.8 → 40.3 | 59.3-59.9 | 260 / 631 |
+
+Automatic sharpness stepped 0.80 → 0.75 → 0.70 within a minute and to its lowest, 0.65, after about 3.5 min; from then on 59.7-59.9 except one sample of 57.2. Screenshot at 0.65: hardly different. The old version needs no such help at 40 °C. How much hotter the new version makes the phone was not separated from USB charging and the warm start.
+New release, warm phone, no sharpness step: small hall 59.9 (270 / 641 MB; before 205 / 561), walking there 59.8, walking in Crown Bay 59.9.
+
+**Cost of single effects on the warm phone (40-41 °C, dev build, fixed sharpness, 15-20 s each).** GPU rises about 1 ms per run while people come in. Everything on 14.0-15.5 ms; without sun shadows 12.8-13.5; without edge smoothing 12.9-13.2; without extra lights 13.2-13.6; scale 0.7 13.3-13.6; without post-processing 13.3-14.2. Hard shadows, no relief, no reflection picture, no HDR: no saving.
 
 ## Drawing order (PERF-002, 2026-12-27, measured, SM-A376B, Crown Bay test club, 60 fps setting, game frozen at the same moment)
 Dev builds, hall view with the hall panel open:
