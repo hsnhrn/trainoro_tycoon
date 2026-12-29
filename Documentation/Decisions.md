@@ -1145,7 +1145,7 @@ _2026-11-30_ · **Context:** the capsule people (DR-014) are replaced by the MPF
 - **Rejected:** a separate depth pass (more draw calls), a lower resolution (looks worse and hides the cause).
 
 ## DR-118: GFX-001 — better graphics within the phone's budget
-- **Date:** 2026-12-29 · **Status:** built, checked on the PC; measured on the phone, costs reduced, installed; not yet judged by the user
+- **Date:** 2026-12-29 · **Status:** built, checked on the PC; measured on the phone, costs reduced, installed; accepted by the user ("much better than before", 2026-12-29)
 - **Decision:** improve what fills the picture instead of rebuilding halls or models. ACES colours, light bloom and vignette, 2x edge smoothing (4x until measured on the phone), soft sun shadows; a sky with clouds and haze; relief and shine for floors, walls and paving; one reflection picture per hall; contact shadows; a ceiling for every hall; leaves for the trees.
 - **Ceiling:** the user wanted nothing hanging in the camera's way (2026-11-30). It is only drawn for a camera inside the hall and under the roof (`HallInterior`), so the view from above stays open.
 - **Contact shadows instead of screen-space ambient occlusion:** SSAO needs an extra depth pass over the whole scene. The patches are two draws per hall (`ContactShadows`).

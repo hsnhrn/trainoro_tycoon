@@ -239,6 +239,23 @@ Simulated clubs that follow the tutorial and the goals, with an extra habit from
 
 - Still open: $25,000-30,000 pile up before the $30,000 hall in most clubs (a use for money, point 4 of the proposals); 40 members still need level 4. The squad was not followed before day 40 in these runs.
 
+## ECO-007: a use for the money before the $30,000 hall (2026-12-29, findings only, nothing changed yet)
+*Simulated* (`EarlyGameRuns.Money`, explicit; `Logs/Balance/money_*.txt`), 4 clubs each, 240 days, first hall with 4 tables, scout's tip followed; not playtested. Changes from day 40 on.
+
+| Way to play | Hall level 4 (day) | Longest time without a purchase of $300+ between level 3 and 4 | Money per day, day 120 / 240 |
+|---|---|---|---|
+| As today | 140-153 | 24-49 days | $342-352 / $630-639 |
+| Better tables (one step up per hall level) | 136-146 | 18-40 | $501-510 / $888-901 |
+| $30,000 club (Willow Green Bats) first | 208-230 | 34-49 | $342-352 / $560-642 |
+| Upgrade paid in stages | 141-155 | 13-15 | $363-373 / $595-696 |
+| Stages and better tables | 133-148 | 11 | $527-536 / $952-960 |
+| Ready-made showers, changing room, café | 178-200 | 21-37 | $226-323 / $607-691 |
+| The same rooms and better tables | 167-179 | 16-28 | $232-476 / $917-998 |
+
+- **Better tables are the best buy and nothing in the game says so:** the net cost of four competition tables at level 3 is $3,400 and they bring about $150 a day (higher fair fee), so about 3 weeks. Neither the hall panel's advice nor a goal names them.
+- **Stages tried** (same $30,000 in total): sports floor $3,000 (training +10 %), bright lamps $4,500 (visitors +15 %), spectator stand $6,000 (sponsors +15 %), new front $7,500 (joining +20 %), rest $9,000. They bring about $20-55 a day: a reason to be pleased, not a new income.
+- **The same gap comes back before the $100,000 hall:** $36,000-51,000 on day 240 as today, $81,000-98,000 with better tables and stages.
+
 ## Known balance issues
 - No reason to wait: income only grows; no failure risk → needs wages, reputation, satisfaction.
 - ~~Members join regardless of price/quality~~ → M3a happiness (space, separators, comfort, value). Reputation still to come (M4).

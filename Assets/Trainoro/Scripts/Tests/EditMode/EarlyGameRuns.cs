@@ -20,7 +20,7 @@ namespace Trainoro.Tests
         public enum Kind { Guided, Reader, Casual, Spender, Greedy }
         const int Days = 120;
         /// <summary>PACE-002: what a club starts doing on day 40, on top of the goals.</summary>
-        [Flags] public enum Habit { None = 0, Scout = 1, Rooms = 2, Drills = 4, Tables = 8, All = 15, Staff = 16, ScoutStaff = 17, Everything = 31, Tip = 32 }
+        [Flags] public enum Habit { None = 0, Scout = 1, Rooms = 2, Drills = 4, Tables = 8, All = 15, Staff = 16, ScoutStaff = 17, Everything = 31, Tip = 32, Better = 64, Club = 128, Stages = 256 }
         const int MidDays = 150, MidFrom = 40;
 
         static HallSiteCatalog Sites => AssetDatabase.LoadAssetAtPath<HallSiteCatalog>("Assets/Trainoro/Data/HallSites.asset");
@@ -45,10 +45,10 @@ namespace Trainoro.Tests
             FacilityState Home => Sim.MainFacility;
             Ledger L => Sim.Ledger;
 
-            public Beginner(Kind kind, uint seed)
+            public Beginner(Kind kind, uint seed, FacilityDefinition rules = null)
             {
                 _kind = kind;
-                var def = RealHall;
+                var def = rules ?? RealHall;
                 Sim = new ClubSimulation(1000, Find, new ClubSettings(), seed);
                 Sim.HallFactory = (id, size, town) => Sites.Find(Sim.Locality(town).SiteId, size).CreateEmptyState(id, def);
                 var hall = Sites.Find("suburb", HallSize.Medium).CreateEmptyState("training_hall_1", def);
@@ -137,6 +137,66 @@ namespace Trainoro.Tests
                         if (r.Purpose.ToString().Equals(id, StringComparison.OrdinalIgnoreCase)) Did($"{id} {(z.Status(r).Works ? "works" : "BROKEN: " + string.Join("; ", z.Status(r).Problems))}, draws {Home.RatedMemberLimit}, rating {Home.Rating:0.00}");
                 if ((Habits & Habit.Tables) != 0 && Home.RoomForTable && Home.Members >= Home.RatedMemberLimit) Table();
             }
+
+            /// <summary>ECO-007: stands in for a hall upgrade paid in stages: a club no beginner buys gets the stages, the hall's own
+            /// upgrade costs only the rest. Benefits as in Crown Bay's stages.</summary>
+            public static readonly (string title, int price, ClubStageBenefit benefit, float amount)[] HallStages =
+            {
+                ("Sports floor", 3000, ClubStageBenefit.Training, 0.1f), ("Bright lamps", 4500, ClubStageBenefit.Visitors, 0.15f),
+                ("Spectator stand", 6000, ClubStageBenefit.Sponsors, 0.15f), ("New front", 7500, ClubStageBenefit.Joins, 0.2f),
+            };
+            const string StageClub = "vesper2";
+            public void AddStages()
+            {
+                var d = Sim.MapClubById(StageClub).Definition;
+                d.stages = HallStages.Select(x => new ClubStage { title = x.title, price = x.price, benefit = x.benefit, amount = x.amount }).Append(new ClubStage { title = "Rest", price = 9000 }).ToArray();
+                d.price = 30000;
+            }
+            public int NetAll => Sim.Facilities.Sum(f => f.NetPerDay) - Sim.Club.DailyWages;
+            public readonly List<(int day, int cost, string what)> Big = new List<(int, int, string)>();
+            int _swapped;
+
+            void SpendLate()
+            {
+                if ((Habits & Habit.Better) != 0) // one table a day against the best the shop sells
+                {
+                    var best = Find(Home.Unlocked(Find("table_competition")) ? "table_competition" : "table_training");
+                    var old = Home.AllItems().FirstOrDefault(i => i.Definition.isTable && i.Definition.quality < best.quality - 0.01f);
+                    if (old != null && Can(best.price))
+                    {
+                        int x = old.X, y = old.Y, rot = old.Rotation;
+                        if (Home.TrySell(old.Id, L, out int back) && Home.TryBuy(best, x, y, rot, L, out _, out _)) Did($"better table {++_swapped} ${best.price - back}");
+                    }
+                }
+                if ((Habits & Habit.Club) != 0 && Sim.Facilities.Count < 2 && Home.Level >= 3)
+                {
+                    var c = Sim.MapClubById("willow");
+                    if (Can(c.Price) && Sim.TryBuyClub(c.Id, out _, out _)) Did($"BOUGHT {c.Name} ${c.Definition.price}");
+                }
+                if ((Habits & Habit.Stages) != 0 && Home.Level == 3 && !Home.IsUpgrading)
+                {
+                    var c = Sim.MapClubById(StageClub);
+                    if (c.StagesPaid < HallStages.Length && Can(c.NextPrice)) { string t = c.NextStage.title; int cost = c.NextPrice; if (Sim.TryPayStage(c.Id, out _, out _)) Did($"STAGE {t} ${cost}"); }
+                }
+            }
+
+            public void RunLong(int days)
+            {
+                Watch();
+                if ((Habits & Habit.Stages) != 0) AddStages();
+                for (int i = 0; i < days && !Sim.GameOver; i++)
+                {
+                    Sim.AdvanceDay();
+                    int before = L.Money;
+                    if ((Habits & Habit.Stages) == 0 || Home.Level != 3 || Sim.MapClubById(StageClub).StagesPaid == HallStages.Length) Act(); else { Hold = true; Act(); Hold = false; }
+                    if (Sim.Day >= MidFrom) { MidGame(); SpendLate(); }
+                    if (before - L.Money >= 300) Big.Add((Sim.Day, before - L.Money, ""));
+                    if (Sim.Day % 20 == 0) At[Sim.Day] = $"${L.Money} {NetAll}/d m{Home.Members} L{Home.Level} t{Home.Tables} rep{Sim.Club.Reputation:0} fee{Home.MemberFee} halls{Sim.Facilities.Count}";
+                    Row();
+                }
+            }
+            /// <summary>No hall upgrade while its stages are not all paid.</summary>
+            public bool Hold;
 
             readonly Dictionary<string, int> _roomCheck = new Dictionary<string, int>();
 
@@ -296,7 +356,7 @@ namespace Trainoro.Tests
                 if (goal.StartsWith("Add a sofa")) { int n = L.Money; Item(Home.EvaluateHappiness().loungeSofas > 0 ? "room.water" : "room.sofa"); if (L.Money < n) Did($"lounge ${n - L.Money}"); }
                 bool saving = goal.StartsWith("Upgrade");
                 if (Sim.CurrentGoal == null || (goal.StartsWith("Upgrade") || Sim.Club.GoalsDone >= 13))
-                    if (!Home.IsUpgrading && !Home.IsMaxLevel && Can(Home.Next.upgradeCost) && Home.TryUpgrade(L)) Did($"UPGRADE to level {Home.Level + 1}");
+                    if (!Hold && !((Habits & Habit.Club) != 0 && Sim.Facilities.Count < 2 && Home.Level == 3) && !Home.IsUpgrading && !Home.IsMaxLevel && Can(Home.Next.upgradeCost) && Home.TryUpgrade(L)) Did($"UPGRADE to level {Home.Level + 1}");
                 if (Home.Members >= Home.Capacity * 0.95f && (!saving || _kind == Kind.Spender)) Table();
                 if (Home.Members >= 20 && !saving) { Coach(CoachRole.Club); Staff(StaffJob.Maintenance); }
             }
@@ -338,6 +398,28 @@ namespace Trainoro.Tests
                 log.AppendLine("   did: " + string.Join(", ", b.First.Where(k => !k.Key.StartsWith("GOAL") && k.Value >= MidFrom && !k.Key.StartsWith("scouted")).Select(k => $"{k.Value} {k.Key}")));
             }
             Report("mid_" + habit, log + "\n" + first);
+        }
+
+        /// <summary>ECO-007: what the money saved up before the $30,000 hall could be used for.</summary>
+        [Test] public void Money([Values(Habit.Tip, Habit.Tip | Habit.Better, Habit.Tip | Habit.Club, Habit.Tip | Habit.Stages, Habit.Tip | Habit.Stages | Habit.Better, Habit.Tip | Habit.Rooms, Habit.Tip | Habit.Rooms | Habit.Better)] Habit habit)
+        {
+            const int until = 240;
+            var log = new StringBuilder(); string first = null;
+            var rules = UnityEngine.Object.Instantiate(RealHall);
+            if ((habit & Habit.Stages) != 0) rules.levels[3].upgradeCost -= Beginner.HallStages.Sum(x => x.price);
+            foreach (uint seed in new[] { 101u, 202u, 303u, 404u })
+            {
+                var b = new Beginner(Kind.Guided, seed, rules) { Habits = habit };
+                b.RunLong(until);
+                first ??= b.Log.ToString();
+                int l3 = b.First.Where(k => k.Key == "UPGRADE to level 3").Select(k => k.Value).FirstOrDefault(), l4 = b.First.Where(k => k.Key == "UPGRADE to level 4").Select(k => k.Value).DefaultIfEmpty(until).First();
+                var days = b.Big.Select(x => x.day).Where(d => d > l3 && d <= l4).Prepend(l3).Append(l4).ToList();
+                log.AppendLine($"seed {seed}: level 3 day {l3}, level 4 day {l4}, longest without a purchase of $300 between them {days.Zip(days.Skip(1), (x, y) => y - x).Max()} days, purchases {days.Count - 2}; {b.Pace()}; over {b.Sim.GameOver}");
+                foreach (var kv in b.At.Where(k => k.Key >= 80)) log.AppendLine($"   day {kv.Key}: {kv.Value}");
+                log.AppendLine("   did: " + string.Join(", ", b.First.Where(k => k.Value >= MidFrom && (k.Key.StartsWith("UPGR") || k.Key.StartsWith("BOUGHT") || k.Key.StartsWith("STAGE") || k.Key.StartsWith("better") || k.Key.StartsWith("room"))).Select(k => $"{k.Value} {k.Key}")));
+            }
+            UnityEngine.Object.DestroyImmediate(rules);
+            Report("money_" + habit.ToString().Replace(", ", "_"), log + "\n" + first);
         }
 
         /// <summary>Every goal's day over several clubs.</summary>
