@@ -90,6 +90,16 @@ namespace Trainoro
             new OpponentStyle { miss = 0.13f, attack = 3f, pace = 0.92f, paceRange = 0.1f, feint = 0.25f, punishHard = 0.55f, punish = 0.45f, window = 0.85f, power = 0.5f },
         };
 
+        [Header("Training with a squad player (balls or tries; results for 1, 2, 3 stars)")]
+        public DrillRules drillRally = new DrillRules(3, 10, 20, 30);
+        public DrillRules drillTargets = new DrillRules(15, 5, 8, 12), drillHard = new DrillRules(15, 9, 12, 14);
+        [Tooltip("Times the flight time of their balls: a player with skill 0 / 100.")]
+        public float drillPaceWeak = 1.1f, drillPaceStrong = 0.85f;
+        [Tooltip("Chance that a badly timed swipe is an error in a drill.")]
+        public float drillPunish = 0.5f;
+
+        public DrillRules Drill(DrillKind k) => k == DrillKind.Targets ? drillTargets : k == DrillKind.HardBalls ? drillHard : drillRally;
+
         public OpponentStyle Style(OpponentKind k) => styles != null && (int)k < styles.Length ? styles[(int)k] : new OpponentStyle();
     }
 

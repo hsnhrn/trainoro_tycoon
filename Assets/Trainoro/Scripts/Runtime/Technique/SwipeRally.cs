@@ -58,6 +58,13 @@ namespace Trainoro
             _s = s; _rng = new SimRandom(seed); _them = s.Style(them); _extras = extras;
         }
 
+        /// <summary>PLAY-002: the balls of a drill with a squad player.</summary>
+        public SwipeRally(PlaySettings s, uint seed, OpponentStyle them, DrillKind drill)
+        {
+            _s = s; _rng = new SimRandom(seed); _them = them; _drill = drill;
+        }
+        readonly DrillKind _drill;
+
         /// <summary>Flames collected; when full, the next good swipe is a power shot.</summary>
         public int Flames { get; private set; }
         public bool PowerReady => _extras && Flames >= _s.flamesFull;
@@ -185,6 +192,7 @@ namespace Trainoro
         {
             Hits++; Length++;
             bool hard = _theirNext == ShotOutcome.In && _rng.NextFloat() < (_lastChop ? _s.attackChop : _lastSoft ? _s.attackSoft : _s.attack) * _them.attack;
+            if (_drill == DrillKind.HardBalls) hard = true;
             _theirHard = hard;
             var b = new RallyBall
             {
@@ -196,6 +204,11 @@ namespace Trainoro
             {
                 b.feint = true;
                 b.shown = b.target - Mathf.Sign(b.target) * _s.aimWidth; // it looks like the middle or the other side
+            }
+            if (_drill == DrillKind.Targets) // always a star, on either side
+            {
+                Bonus = BonusTarget.Flames; _bonusLeft = 1;
+                BonusSide = _rng.NextFloat() < 0.5f ? -1 : 1;
             }
             if (_extras && Bonus == BonusTarget.None && _rng.NextFloat() < _s.targetChance)
             {

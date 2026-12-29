@@ -344,6 +344,9 @@ namespace Trainoro.Simulation
         public bool TryReleasePlayer(int playerId) => Club.TryRelease(playerId);
         /// <summary>PLAYER-002: talk to a squad player (+morale, once in 14 days).</summary>
         public bool TryTalkToPlayer(int playerId, out string reason) => Club.TryTalk(playerId, Day, out reason);
+        /// <summary>PLAY-002: the manager finished a training session with a squad player.</summary>
+        public bool TryTrainWithPlayer(int playerId, int stars, out float gained, out string reason) =>
+            Club.TrainWith(playerId, Day, stars, MainFacility?.TrainingQuality ?? 1f, out gained, out reason);
         public bool TrySignSponsor(int offerId, out string reason) => Club.TrySignSponsor(offerId, Day, Ledger, out reason);
         public void DeclineSponsor(int offerId) => Club.DeclineSponsor(offerId);
         void OnClubChanged()

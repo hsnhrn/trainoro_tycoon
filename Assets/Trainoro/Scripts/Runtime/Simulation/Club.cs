@@ -52,6 +52,8 @@ namespace Trainoro.Simulation
         /// <summary>Day the player retires (−1: not retiring).</summary>
         public int RetireDay { get; internal set; } = -1;
         public int LastTalkDay { get; internal set; } = -9999;
+        /// <summary>PLAY-002: the last day the manager trained with this player.</summary>
+        public int LastSessionDay { get; internal set; } = -9999;
         /// <summary>League matches benched in a row; the last league match day played (−1 none).</summary>
         public int BenchRun { get; internal set; }
         public int LastPlayedDay { get; internal set; } = -1;
@@ -991,6 +993,38 @@ namespace Trainoro.Simulation
             return true;
         }
 
+        /// <summary>PLAY-002: whether the manager can train with this player today, and why not.</summary>
+        public bool CanTrainWith(ClubPlayer p, int day, out string reason)
+        {
+            reason = p == null || !_players.Contains(p) ? "Unknown player"
+                : p.LastSessionDay >= day ? $"{p.Name} trained with you today: again tomorrow"
+                : p.Freshness < Settings.managerTraining.minFreshness ? $"{p.Name} is too tired to train with you: a rest helps" : null;
+            return reason == null;
+        }
+
+        /// <summary>PLAY-002: the skill points <paramref name="stars"/> stars bring now (never past the potential).</summary>
+        public float SessionGain(ClubPlayer p, int stars, float hallQuality) =>
+            Mathf.Clamp(DailyGain(p, hallQuality) * Settings.managerTraining.daysPerStar * stars, 0f, Mathf.Max(0f, p.Potential - p.Skill));
+
+        /// <summary>PLAY-002: a finished session with <paramref name="stars"/> 0–3. <paramref name="gained"/>: skill points.</summary>
+        internal bool TrainWith(int playerId, int day, int stars, float hallQuality, out float gained, out string reason)
+        {
+            gained = 0f;
+            var p = InSquad(playerId);
+            if (!CanTrainWith(p, day, out reason)) return false;
+            var t = Settings.managerTraining;
+            stars = Mathf.Clamp(stars, 0, 3);
+            float before = p.Skill;
+            p.Skill += SessionGain(p, stars, hallQuality);
+            gained = p.Skill - before;
+            p.Morale = Mathf.Clamp(p.Morale + t.moralePerStar * stars, 0f, 100f);
+            p.Freshness = TrainingPrograms.Clamp(p.Freshness - t.freshness);
+            p.LastSessionDay = day;
+            CheckPlayerQuit(p, day);
+            Changed?.Invoke();
+            return true;
+        }
+
         /// <summary>After our league match: the lineup played (win / loss mood), the others sat on the bench.</summary>
         internal void AfterLeagueMatch(List<ClubPlayer> lineup, bool won, int day)
         {
@@ -1292,7 +1326,7 @@ namespace Trainoro.Simulation
             id = p.Id, name = p.Name, age = p.Age, skill = p.Skill, potential = p.Potential, wage = p.Wage, signedDay = p.SignedDay, lastGain = p.LastGain, contractEndDay = p.ContractEndDay,
             faults = new List<FaultState>(p.Faults.list), faultsRolled = true, recentDrills = new List<string>(p.RecentDrills),
             careerSet = true, morale = p.Morale, birthDay = p.BirthDay, quitDay = p.QuitDay, retireDay = p.RetireDay, // PLAYER-002
-            lastTalkDay = p.LastTalkDay, benchRun = p.BenchRun, lastPlayedDay = p.LastPlayedDay,
+            lastTalkDay = p.LastTalkDay, lastSessionDay = p.LastSessionDay, benchRun = p.BenchRun, lastPlayedDay = p.LastPlayedDay,
             program = p.OwnProgram.HasValue ? (int)p.OwnProgram.Value : -1, freshness = Mathf.Max(0.1f, p.Freshness), campGain = p.CampGain, askPrice = p.AskPrice, lockedUntil = p.LockedUntilDay, academy = p.FromAcademy, homeGrown = p.HomeGrown, // REGION-001
         };
         static ClubPlayer Load(PlayerSaveData p)
@@ -1313,7 +1347,7 @@ namespace Trainoro.Simulation
             if (p.careerSet)
             {
                 c.Morale = Mathf.Clamp(p.morale, 0f, 100f); c.BirthDay = p.birthDay; c.QuitDay = p.quitDay; c.RetireDay = p.retireDay;
-                c.LastTalkDay = p.lastTalkDay; c.BenchRun = Math.Max(0, p.benchRun); c.LastPlayedDay = p.lastPlayedDay;
+                c.LastTalkDay = p.lastTalkDay; c.LastSessionDay = p.lastSessionDay; c.BenchRun = Math.Max(0, p.benchRun); c.LastPlayedDay = p.lastPlayedDay;
             }
             else { c.Morale = k.start; c.BirthDay = BirthDayOf(c.Id, k.daysPerYear); }
             // REGION-001: older saves have no freshness.

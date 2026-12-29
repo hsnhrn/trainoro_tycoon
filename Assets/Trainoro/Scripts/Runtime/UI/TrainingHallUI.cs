@@ -34,6 +34,8 @@ namespace Trainoro
         public Action<FacilityState> showHall;
         /// <summary>The hall drawn in 3D and shown in the hall panel.</summary>
         public FacilityState ShownHall => F;
+        /// <summary>PLAY-002: nobody comes to a table while the club stands still.</summary>
+        public void Unpause() { if (_clock != null && _clock.IsPaused) _clock.SetSpeed(1f); }
         public void ShowHall(FacilityState f) => showHall?.Invoke(f);
 
         public bool IsPanelOpen => _panel != null && _panel.activeSelf;
@@ -102,7 +104,9 @@ namespace Trainoro
         GameObject _lookButton; // CHAR-009
         GameObject _runButton, _talkButton, _fixButton, _replaceButton, _coachButton, _callButton, _checkButton;
         GameObject _playButton; TMP_Text _playLabel; // TECH-006
-        GameObject _alongButton; // PLAY-002
+        GameObject _alongButton, _trainButton; // PLAY-002
+        TMP_Text _trainLabel;
+        ClubPlayer _trainShown;
         int _playLabelKey = -1; Person _playLabelWho; bool _playLabelTouch; // TECH-011b
         TMP_Text _talkLabel, _fixLabel, _replaceLabel, _coachLabel, _callLabel, _checkLabel;
         Person _talkShown;
@@ -966,6 +970,7 @@ namespace Trainoro
             _playButton = Action("Play", ButtonBlue, () => { if (_walk != null) _walk.TogglePlay(); }, out _playLabel, "play_tt"); // TECH-006
             _alongButton = Action("Walk there", Positive * 0.8f + Color.black * 0.2f, () => { if (_walk != null) _walk.WalkAlong(); }, out var alongLabel, "walk"); // PLAY-002
             alongLabel.text = "WALK THERE";
+            _trainButton = Action("Train", Accent, () => { if (_walk != null) { Unpause(); _walk.Train(_walk.TrainTarget); } }, out _trainLabel, "star"); // PLAY-002
         }
 
         // KI-156: the job buttons' texts are built only when what they show changes.
@@ -1018,6 +1023,10 @@ namespace Trainoro
             if (WardrobeUI.IsOpen) on = false; // CHAR-009: no job buttons while choosing clothes
             var target = on && busy == WalkModeController.Job.None ? _walk.TalkTarget : null;
             if (_talkButton != null && _talkButton.activeSelf != (target != null)) _talkButton.SetActive(target != null);
+            var pupil = on && busy == WalkModeController.Job.None && !CoachingUI.IsOpen ? _walk.TrainTarget : null; // PLAY-002
+            if (_trainButton != null && _trainButton.activeSelf != (pupil != null)) _trainButton.SetActive(pupil != null);
+            if (pupil != null && pupil != _trainShown) _trainLabel.text = (touch ? "TRAIN" : "TRAIN (T)") + $"  ·  {pupil.Name}";
+            _trainShown = pupil;
             // CAM-004: while busy only that job's button shows, with its progress.
             var fix = on && busy == WalkModeController.Job.None ? _walk.FixTarget : null;
             bool fixOn = fix != null || busy == WalkModeController.Job.Fixing;

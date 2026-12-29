@@ -291,7 +291,7 @@ namespace Trainoro.Simulation
         /// <summary>PLAYER-002 (no version bump): false in older saves, so morale and birthday get their defaults on load.</summary>
         public bool careerSet;
         public float morale;
-        public int birthDay, quitDay = -1, retireDay = -1, lastTalkDay = -9999, benchRun, lastPlayedDay = -1;
+        public int birthDay, quitDay = -1, retireDay = -1, lastTalkDay = -9999, lastSessionDay = -9999, benchRun, lastPlayedDay = -1;
         /// <summary>REGION-001 (v11): training program (−1: the squad's), freshness (0 in older saves: the start value), points of
         /// potential from talent camps, asking price (0: not for sale), first day the player may be sold again.</summary>
         public int program = -1, campGain, askPrice, lockedUntil;

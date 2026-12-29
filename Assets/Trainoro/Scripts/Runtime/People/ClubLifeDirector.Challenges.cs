@@ -28,7 +28,7 @@ namespace Trainoro
         /// <summary>The member who asked you for a game, if they are near enough for PLAY to say yes.</summary>
         Person ChallengerNear(Vector3 from)
         {
-            if (_challenger == null || _mpInvite != null || ManagerPlaying) return null;
+            if (_challenger == null || MpInvitePending || ManagerPlaying) return null;
             var d = _challenger.transform.position - from; d.y = 0f;
             return d.sqrMagnitude <= ChallengeReach * ChallengeReach ? _challenger : null;
         }
@@ -56,7 +56,7 @@ namespace Trainoro
                     _nextChallengeAt = Mathf.Min(_nextChallengeAt, now + 20f);
                     return;
                 }
-                if (ManagerPlaying || _mpInvite != null) return; // busy with a game: they wait
+                if (ManagerPlaying || MpInvitePending) return; // busy with a game: they wait
                 if (!_challengeWaved && (_challenger.transform.position - man.transform.position).sqrMagnitude < ChallengeWaveRange * ChallengeWaveRange)
                 {
                     _challengeWaved = true;
@@ -71,7 +71,7 @@ namespace Trainoro
                 return;
             }
             if (_nextChallengeAt < 0f) _nextChallengeAt = now + Tech.challengeFirstSeconds;
-            if (now < _nextChallengeAt || ManagerPlaying || _mpInvite != null || CoachingUI.IsOpen || TechCat == null) return;
+            if (now < _nextChallengeAt || ManagerPlaying || MpInvitePending || CoachingUI.IsOpen || TechCat == null) return;
             _nextChallengeAt = now + 5f; // nobody waiting yet: look again soon
             PickChallenger(man.transform.position);
         }
@@ -116,8 +116,15 @@ namespace Trainoro
             _challenger = m; _challengerPair = own; _challengeWalkUp = true;
             _challengeSince = Time.unscaledTime; _challengeWaved = false;
             _nextChallengeAt = Time.unscaledTime + Tech.challengeEverySeconds;
+            ComeTo(m, from);
+            Toast($"{m.DisplayName} is coming over for a game with you: press PLAY to say yes.");
+        }
+
+        /// <summary>Walks up to you and stands there.</summary>
+        void ComeTo(Person m, Vector3 from)
+        {
             var to = from;
-            var d = _insideDoor - from; d.y = 0f;
+            var d = m.transform.position - from; d.y = 0f;
             if (d.sqrMagnitude > 0.01f) to = from + d.normalized * 1.6f; // just short of you, on their way in
             if (UnityEngine.AI.NavMesh.SamplePosition(to, out var hit, 1.5f, UnityEngine.AI.NavMesh.AllAreas)) to = hit.position;
             m.WalkTo(to, q =>
@@ -125,7 +132,6 @@ namespace Trainoro
                 var walk = WalkModeController.Instance;
                 if (walk != null && walk.Manager != null) q.StandFacing(walk.Manager.transform.position);
             });
-            Toast($"{m.DisplayName} is coming over for a game with you: press PLAY to say yes.");
         }
 
         void ClearChallenge()
@@ -152,7 +158,7 @@ namespace Trainoro
         {
             if (!HasChallenge(p) || manager == null) return null;
             if (ManagerPlaying) return "Finish your game first.";
-            if (_mpInvite != null) return "You already invited someone.";
+            if (MpInvitePending) return "You already invited someone.";
             if (_challengeWalkUp)
             {
                 // They came in for you: they play you at the next free table (TECH-011b invite, no bench to leave).

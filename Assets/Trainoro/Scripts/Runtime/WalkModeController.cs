@@ -306,6 +306,7 @@ namespace Trainoro
             {
                 if (kb.xKey.wasPressedThisFrame) Check();
                 if (kb.eKey.wasPressedThisFrame) Talk();
+                if (kb.tKey.wasPressedThisFrame && TrainTarget != null) Train(TrainTarget); // PLAY-002
                 if (kb.fKey.wasPressedThisFrame) Fix();
                 if (kb.rKey.wasPressedThisFrame) Replace(); // MAINT-009
                 if (kb.cKey.wasPressedThisFrame) Coach();
@@ -338,7 +339,7 @@ namespace Trainoro
             var director = ClubLifeDirector.Instance;
             if (!Active || director == null || _manager == null || GameBootstrap.Visiting) return;
             if (director.ManagerPlaying) { director.StopManagerPlay(); Message?.Invoke("You handed the bat back."); return; }
-            if (director.MpInvitePending) { director.CancelInvite(); Message?.Invoke("You called the game off."); return; } // TECH-011b
+            if (director.MpInvitePending) { bool drill = director.MpTrainingPending; director.CancelInvite(); Message?.Invoke(drill ? "You called the training off." : "You called the game off."); return; } // TECH-011b
             if (Busy != Job.None || UiOpen) return;
             var why = director.StartManagerPlay(_manager, _manager.transform.position, coachRange);
             if (why != null) { Message?.Invoke(why); return; }
@@ -347,6 +348,28 @@ namespace Trainoro
         }
 
         // ---------------------------------------------------------------- Going to the table together (PLAY-002)
+
+        /// <summary>The squad player in reach whom you can train with (null: nobody, or a game is agreed already).</summary>
+        public Simulation.ClubPlayer TrainTarget
+        {
+            get
+            {
+                var d = ClubLifeDirector.Instance;
+                return !Active || Playing || TalkTarget == null || TalkTarget.Player == null || d == null || d.MpInvitePending || GameBootstrap.Visiting ? null : TalkTarget.Player;
+            }
+        }
+
+        /// <summary>TRAIN: the player and you go to a table for a session.</summary>
+        public void Train(Simulation.ClubPlayer p)
+        {
+            var d = ClubLifeDirector.Instance;
+            if (!Active || d == null || _manager == null || p == null || Busy != Job.None || UiOpen) return;
+            var why = d.StartTraining(p, _manager);
+            if (why != null) { ClubAudio.Ui(Sfx.UiError); Message?.Invoke(why); return; }
+            WalkAlong();
+            Message?.Invoke(d.MpInviteStatus + ".");
+        }
+
 
         /// <summary>You said yes to a game: the manager walks to the table alone, until you move the stick.</summary>
         public bool WalkingAlong { get; private set; }

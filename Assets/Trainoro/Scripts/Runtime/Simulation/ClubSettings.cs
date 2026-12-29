@@ -125,6 +125,9 @@ namespace Trainoro.Simulation
         [Header("League, rival clubs, tournaments (SYS-004)")]
         public LeagueSettings league = new LeagueSettings();
 
+        [Header("Training with the manager (PLAY-002)")]
+        public ManagerTrainingSettings managerTraining = new ManagerTrainingSettings();
+
         [Header("Training variety, faults and coaching (TECH-002…006)")]
         public TechniqueSettings technique = new TechniqueSettings();
 
@@ -142,6 +145,17 @@ namespace Trainoro.Simulation
         public int lowMoneyFromDay = 10;
         [Tooltip("Days in debt before the bank sells clubs. Days on which the debt shrinks don't count.")]
         public int debtDays = 30;
+    }
+
+    /// <summary>PLAY-002: what a session with the manager is worth.</summary>
+    [Serializable]
+    public class ManagerTrainingSettings
+    {
+        [Tooltip("Each star of a session is worth this many normal training days.")]
+        public float daysPerStar = 0.65f;
+        public float moralePerStar = 1f;
+        [Tooltip("What a session costs in freshness, and the least a player needs for one.")]
+        public float freshness = 2f, minFreshness = 20f;
     }
 
     /// <summary>PLAYER-002 / DR-073: squad players age, decline, retire, and have a morale that changes how they train and play.</summary>

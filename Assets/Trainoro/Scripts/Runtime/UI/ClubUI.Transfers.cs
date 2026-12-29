@@ -74,6 +74,8 @@ namespace Trainoro
             Cell(row, "", 14, 15, FontStyle.Normal, Muted);
             ProgramButton(row, p.Id, p.OwnProgram.HasValue ? TrainingPrograms.Rules(p.OwnProgram.Value).title : $"Squad: {TrainingPrograms.Rules(C.SquadProgram).title}");
             Cell(row, $"Fresh {p.Freshness:0}", 90, 16, FontStyle.Normal, p.Freshness < 40f ? Negative : p.Freshness < 65f ? Warning : Positive);
+            bool train = C.CanTrainWith(p, _sim.Day, out string later); // PLAY-002
+            SmallButton(row, train ? "Train together" : p.LastSessionDay >= _sim.Day ? "Trained today" : "Too tired to train", 190, Accent, train, () => TrainTogether(p)).name = "Train";
             if (_sim.LeagueEnabled)
             {
                 int value = Market.ValueOf(p), id = p.Id;
@@ -101,6 +103,34 @@ namespace Trainoro
                 Cell(about, $"<b><color=#{Hex(Gold)}>{PlayerTraits.Title(trait)}</color></b>  ·  {PlayerTraits.Text(trait)}", 1000, 16, FontStyle.Normal, Muted);
             }
             if (_programFor == p.Id) ProgramChoices(p);
+        }
+
+        /// <summary>PLAY-002: closes the window, goes to the first hall in walk mode, and calls the player to a table.</summary>
+        void TrainTogether(ClubPlayer p)
+        {
+            Close();
+            StartCoroutine(GoTraining(p));
+        }
+
+        System.Collections.IEnumerator GoTraining(ClubPlayer p)
+        {
+            var hall = _sim.MainFacility;
+            var stage = FindAnyObjectByType<HallStage>();
+            if (stage != null && stage.Hall != hall)
+            {
+                if (_hud != null) _hud.ShowHall(hall);
+                float until = Time.unscaledTime + 20f;
+                yield return null;
+                while ((stage.Busy || stage.Hall != hall) && Time.unscaledTime < until) yield return null;
+                yield return null;
+            }
+            var walk = WalkModeController.Instance;
+            if (walk == null) yield break;
+            string why = walk.Enter();
+            if (why != null) { Toast(why); yield break; }
+            yield return null;
+            if (_hud != null) _hud.Unpause();
+            walk.Train(p);
         }
 
         void SetPrice(int playerId, float price)

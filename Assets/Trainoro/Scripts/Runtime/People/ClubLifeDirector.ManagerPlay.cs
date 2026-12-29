@@ -71,11 +71,11 @@ namespace Trainoro
         /// <summary>A table the manager could play at nearby (for the PLAY button): a game to join, or (TECH-011) a free
         /// table to invite a member to.</summary>
         public bool CanPlayNear(Vector3 from, float range) => !ManagerPlaying && TechCat != null
-            && (_mpInvite != null || ChallengerNear(from) != null || NearestWaiting(from, InviteReach) != null
+            && (MpInvitePending || ChallengerNear(from) != null || NearestWaiting(from, InviteReach) != null
                 || NearestPlayableTable(from, range) != null || NearestFreeTable(from, range) != null);
 
         /// <summary>The waiting member PLAY would invite from here (null: PLAY joins a game or uses a free table).</summary>
-        public Person PlayInviteeNear(Vector3 from) => _mpInvite != null ? null : ChallengerNear(from) ?? NearestWaiting(from, InviteReach);
+        public Person PlayInviteeNear(Vector3 from) => MpInvitePending ? null : ChallengerNear(from) ?? NearestWaiting(from, InviteReach);
 
         /// <summary>
         /// PLAY: takes the nearer player's place at the nearest table (or <paramref name="replace"/>'s). Null when it
@@ -85,7 +85,7 @@ namespace Trainoro
         {
             if (ManagerPlaying) return "You're already playing.";
             if (manager == null || !manager.PlayerDriven || !manager.HasStrokes) return "You can't play here.";
-            if (replace == null && _mpInvite == null)
+            if (replace == null && !MpInvitePending)
             {
                 var asked = ChallengerNear(from); // TECH-014: they asked you: PLAY says yes
                 if (asked != null)
@@ -96,7 +96,7 @@ namespace Trainoro
                 var w = NearestWaiting(from, InviteReach); // TECH-011b: standing next to a waiting member
                 if (w != null) return InviteWaiting(manager, w);
             }
-            if (_mpInvite != null) return "You already invited someone.";
+            if (MpInvitePending) return "You already invited someone.";
             TableSlot t = null;
             if (replace != null) { foreach (var s in _tables.Values) if (s.pair != null && (s.pair.a == replace || s.pair.b == replace)) t = s; }
             else t = NearestPlayableTable(from, range);
@@ -209,20 +209,21 @@ namespace Trainoro
         const float InviteReach = 2.2f, InviteMeet = 3.5f, InviteGiveUp = 240f;
 
         /// <summary>Short text for the PLAY button while the invite waits (the full status goes in the message).</summary>
-        public string MpInviteButton => _mpInvite == null ? null
+        public string MpInviteButton => _trJoin != null ? "GO TO THE TABLE" : _mpInvite == null ? null
             : _mpInvite.table != null ? "GO TO THE TABLE" : _mpNextTable != null ? "WAIT AT NEXT TABLE" : "WAITING FOR A TABLE";
         public bool MpInviteHasNext => _mpInvite != null && _mpInvite.table == null && _mpNextTable != null;
 
         /// <summary>You invited a waiting member and the game hasn't started yet.</summary>
-        public bool MpInvitePending => _mpInvite != null;
+        public bool MpInvitePending => _mpInvite != null || _trJoin != null;
         /// <summary>The invite has a table: meet them there.</summary>
-        public bool MpInviteHasTable => _mpInvite != null && _mpInvite.table != null;
-        public Person MpInvitee => _mpInvitee;
+        public bool MpInviteHasTable => _mpInvite != null && _mpInvite.table != null || _trJoin != null;
+        public Person MpInvitee => _trJoin != null ? _trFigure : _mpInvitee;
         /// <summary>PLAY-002: where you go with the one you play (your end of the table, or beside the NEXT one), and what
         /// you look at there. False: no table yet.</summary>
         public bool MpWalkGoal(out Vector3 at, out Vector3 look)
         {
             at = look = Vector3.zero;
+            if (_trJoin != null && _trJoin.table != null) return JoinGoal(out at, out look);
             if (_mpInvite == null) return false;
             var t = _mpInvite.table;
             if (t != null) { at = _mpInviteMIsA ? t.spotB : t.spotA; look = t.centre; return true; }
@@ -232,7 +233,8 @@ namespace Trainoro
         }
         Vector3 _mpWaitBeside;
         /// <summary>"Noah waits with you for the next free table" / "Meet Noah at the free table".</summary>
-        public string MpInviteStatus => _mpInvite == null ? null
+        public string MpInviteStatus => _trJoin != null ? $"Go to {_trFigure.DisplayName}'s table: you take the partner's place"
+            : _mpInvite == null ? null
             : _mpInvite.table == null && _mpNextTable != null ? $"Wait with {_mpInvitee.DisplayName} by the NEXT table: your turn when it's free"
             : _mpInvite.table == null ? $"{_mpInvitee.DisplayName} waits with you for the next free table"
             : $"Meet {_mpInvitee.DisplayName} at the free table";
@@ -295,6 +297,7 @@ namespace Trainoro
             var inv = _mpInvite; var m = _mpInvitee;
             _mpInvite = null; _mpInvitee = null; _mpInviter = null;
             _mpChallenger = null; // TECH-014
+            ResetTraining(); // PLAY-002
             ClearNextTable();
             if (inv == null) return;
             ReleaseSeats(inv); ReleaseStanding(inv);
@@ -350,7 +353,9 @@ namespace Trainoro
             inv.since = Time.time;
             if (_mpIsA) inv.arrivedA = true; else inv.arrivedB = true;
             _pairs.Add(inv);
-            if (PlayInvited(t, inv, m, man, true) == null) walk.PlayStarted();
+            if (PlayInvited(t, inv, m, man, true) != null) return;
+            if (_trPlayer != null) BeginTraining(); // PLAY-002
+            walk.PlayStarted();
         }
 
         // ---------------------------------------------------------------- Waiting at the next free table (phone test)
@@ -488,6 +493,7 @@ namespace Trainoro
             _mpChallenger = null; // TECH-014
             _mpTable = null; _mpPair = null; _mpManager = null; _mpReplaced = null;
             _mpDemo = false; _mpStopAt = -1f;
+            ResetTraining(); // PLAY-002
             EndGame(t);
             if (t == null) return;
             if (pair != null && replaced == null)

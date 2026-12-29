@@ -1,0 +1,61 @@
+using System;
+using UnityEngine;
+
+namespace Trainoro
+{
+    /// <summary>PLAY-002: what you train with a squad player.</summary>
+    public enum DrillKind { None = 0, Rally = 1, Targets = 2, HardBalls = 3 }
+
+    /// <summary>One drill's task: how many balls (or tries), and the results that give 1, 2 and 3 stars.</summary>
+    [Serializable]
+    public class DrillRules
+    {
+        public int balls;
+        public int star1, star2, star3;
+        public DrillRules(int balls, int star1, int star2, int star3) { this.balls = balls; this.star1 = star1; this.star2 = star2; this.star3 = star3; }
+        public int StarsFor(int score) => score >= star3 ? 3 : score >= star2 ? 2 : score >= star1 ? 1 : 0;
+    }
+
+    /// <summary>
+    /// PLAY-002: a short training session with a squad player: counts what a drill asks for and says when it is over.
+    /// <see cref="SwipeRally"/> plays the balls (the player never misses; the better they are, the faster they play). Plain C#.
+    /// </summary>
+    public sealed class SquadDrill
+    {
+        public DrillKind Kind { get; }
+        public DrillRules Rules { get; }
+        /// <summary>Best rally, stars hit, or hard balls brought back.</summary>
+        public int Score { get; private set; }
+        /// <summary>Tries (rally) or balls played so far.</summary>
+        public int Used { get; private set; }
+        public int Left => Mathf.Max(0, Rules.balls - Used);
+        public bool Over => Left == 0 || Score >= Rules.star3;
+        public int Stars => Rules.StarsFor(Score);
+
+        public SquadDrill(DrillKind kind, PlaySettings s) { Kind = kind; Rules = s.Drill(kind); }
+
+        /// <summary>The rally for this drill against a player with <paramref name="skill"/> 0–100.</summary>
+        public SwipeRally NewRally(PlaySettings s, uint seed, float skill) =>
+            new SwipeRally(s, seed, new OpponentStyle
+            {
+                miss = 0f, attack = 0f, punish = s.drillPunish, punishHard = s.drillPunish,
+                pace = Mathf.Lerp(s.drillPaceWeak, s.drillPaceStrong, skill / 100f),
+            }, Kind);
+
+        /// <summary>You hit the ball: it went over (or not), and onto the star. <paramref name="length"/>: hits of this rally.</summary>
+        public void Struck(bool over, bool onTarget, int length)
+        {
+            if (Over) return;
+            if (Kind == DrillKind.Rally) { if (over) Score = Mathf.Max(Score, length); return; }
+            Used++;
+            if (over && (Kind == DrillKind.HardBalls || onTarget)) Score++;
+        }
+
+        /// <summary>The rally ended. <paramref name="missed"/>: the ball went past you (a ball you hit is counted already).</summary>
+        public void RallyEnded(bool missed)
+        {
+            if (Over) return;
+            if (Kind == DrillKind.Rally || missed) Used++;
+        }
+    }
+}

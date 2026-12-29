@@ -3010,3 +3010,47 @@ Win: 1 star. Win by 3 points or more: 2. Lose one point at most: 3.	Sieg: 1 Ster
 HOW TO PLAY	SO GEHT'S
 Swipe left or right to aim, fast to hit hard	Seitlich wischen zielt, schnell wischen schlägt hart
 Good timing lights the flames: 6 make a power shot	Gutes Timing gibt Flammen: 6 ergeben einen Feuerball
+TRAINING WITH {0}	TRAINING MIT {0}
+Skill {0}  ·  Fresh {1}  ·  each star: +{2} skill	Können {0}  ·  Frische {1}  ·  pro Stern: +{2} Können
+LONG RALLY	LANGER BALLWECHSEL
+TARGETS	ZIELE
+HARD BALLS	SCHNELLE BÄLLE
+Keep the ball in play. Your best rally counts.	Halte den Ball im Spiel. Dein bester Ballwechsel zählt.
+Swipe towards the star on their half.	Wische zum Stern auf der anderen Hälfte.
+They attack: bring the fast balls back.	Dein Gegenüber greift an: Bring die schnellen Bälle zurück.
+{0} / {1} / {2} stars hit	{0} / {1} / {2} Sterne getroffen
+{0} / {1} / {2} balls back	{0} / {1} / {2} Bälle zurück
+{0} / {1} / {2} hits	{0} / {1} / {2} Schläge
+Best rally  ·  tries left: {0}	Bester Ballwechsel  ·  noch {0} Versuche
+Stars hit  ·  balls left: {0}	Sterne getroffen  ·  noch {0} Bälle
+Balls back  ·  balls left: {0}	Bälle zurück  ·  noch {0} Bälle
+Swipe towards the star	Wische zum Stern
+Great session!	Klasse Training!
+Good session!	Gutes Training!
+A start!	Ein Anfang!
+Not enough for a star	Nicht genug für einen Stern
+{0}: skill {1} → {2}  ·  like {3} days of training  ·  again tomorrow	{0}: Können {1} → {2}  ·  wie {3} Trainingstage  ·  morgen wieder
+{0} learned nothing new today  ·  again tomorrow	{0} hat heute nichts Neues gelernt  ·  morgen wieder
+Training with you? Come over!	Training mit dir? Komm rüber!
+Training with you? Let's go!	Training mit dir? Los geht's!
+Ready when you are!	Ich bin bereit!
+That helped a lot. Thanks, boss!	Das hat viel gebracht. Danke, Boss!
+Thanks, boss. More tomorrow?	Danke, Boss. Morgen weiter?
+Tomorrow we do better!	Morgen wird es besser!
+You can't train here.	Hier kannst du nicht trainieren.
+The squad trains in your first hall.	Der Kader trainiert in deiner ersten Halle.
+{0} is at full potential: the session lifted the mood  ·  again tomorrow	{0} hat das volle Potenzial erreicht: Das Training hebt die Laune  ·  morgen wieder
+Skill {0}  ·  Fresh {1}  ·  at full potential: each star lifts the mood	Können {0}  ·  Frische {1}  ·  volles Potenzial: Jeder Stern hebt die Laune
+{0} is busy just now: try again in a moment.	{0} ist gerade beschäftigt: Versuch es gleich noch einmal.
+{0} trained with you today: again tomorrow	{0} hat heute schon mit dir trainiert: morgen wieder
+{0} is too tired to train with you: a rest helps	{0} ist zu müde für ein Training mit dir: Eine Pause hilft
+Go to {0}'s table: you take the partner's place	Geh zum Tisch von {0}: Du übernimmst den Platz am anderen Ende
+Go to {0}'s table: you take the partner's place.	Geh zum Tisch von {0}: Du übernimmst den Platz am anderen Ende.
+Train together	Zusammen trainieren
+Trained today	Heute trainiert
+Too tired to train	Zu müde zum Trainieren
+TRAIN	TRAINIEREN
+TRAIN (T)	TRAINIEREN (T)
+TRAIN  ·  {0}	TRAINIEREN  ·  {0}
+TRAIN (T)  ·  {0}	TRAINIEREN (T)  ·  {0}
+You called the training off.	Du hast das Training abgesagt.

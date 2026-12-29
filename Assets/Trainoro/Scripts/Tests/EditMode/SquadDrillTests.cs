@@ -1,0 +1,204 @@
+using System.Linq;
+using NUnit.Framework;
+using Trainoro.Persistence;
+using Trainoro.Simulation;
+using UnityEngine;
+
+namespace Trainoro.Tests
+{
+    /// <summary>PLAY-002: training with a squad player: the drills, what they are worth, once a day, and the save.</summary>
+    public class SquadDrillTests
+    {
+        static readonly PlaySettings S = new PlaySettings();
+        static readonly DrillKind[] Kinds = { DrillKind.Rally, DrillKind.Targets, DrillKind.HardBalls };
+
+        /// <summary>Plays a drill with swipes that scatter by <paramref name="scatter"/> seconds, some forgotten.</summary>
+        static SquadDrill Session(DrillKind kind, float playerSkill, SimRandom rng, float scatter, float forget, float aim, out float seconds)
+        {
+            var d = new SquadDrill(kind, S);
+            var g = d.NewRally(S, rng.NextUInt(), playerSkill);
+            seconds = 0f;
+            while (!d.Over)
+            {
+                seconds += 3.2f;
+                Swipe Pick() => new Swipe { aim = rng.NextFloat() < aim && g.Bonus != BonusTarget.None ? g.BonusSide : rng.Range(-0.6f, 0.6f), power = rng.Range(0.1f, 0.7f) };
+                var b = g.ServeByYou(Pick());
+                float used = S.startFlight;
+                bool missed = false;
+                while (!d.Over)
+                {
+                    seconds += b.seconds;
+                    Assert.IsTrue(b.reached, "a squad player gets every ball");
+                    b = g.ByThem();
+                    Assert.AreEqual(ShotOutcome.In, b.outcome);
+                    Assert.AreEqual(kind == DrillKind.HardBalls, b.hard);
+                    Assert.AreEqual(kind == DrillKind.Targets, g.Bonus != BonusTarget.None);
+                    seconds += b.seconds;
+                    float quick = S.startFlight / b.seconds;
+                    float e = S.bestMoment + scatter * quick * (rng.NextFloat() + rng.NextFloat() + rng.NextFloat() - 1.5f) * 2f + (used - b.seconds) * 0.25f;
+                    used = b.seconds;
+                    if (rng.NextFloat() < forget * quick || e > g.LateLimit) { missed = true; break; }
+                    b = g.ByYou(Pick(), g.Judge(e));
+                    d.Struck(b.outcome == ShotOutcome.In, b.hit != BonusTarget.None, g.Length);
+                    if (b.outcome != ShotOutcome.In) break;
+                }
+                d.RallyEnded(missed);
+                g.Point(false);
+            }
+            return d;
+        }
+
+        static float Stars(DrillKind kind, int who, float playerSkill, out float seconds)
+        {
+            var rng = new SimRandom(11);
+            float scatter = new[] { 0.16f, 0.12f, 0.08f }[who], forget = new[] { 0.1f, 0.05f, 0.02f }[who], aim = new[] { 0.45f, 0.7f, 0.92f }[who];
+            float stars = 0f; seconds = 0f;
+            const int n = 1000;
+            for (int i = 0; i < n; i++) { stars += Session(kind, playerSkill, rng, scatter, forget, aim, out float s).Stars / (float)n; seconds += s / n; }
+            return stars;
+        }
+
+        [Test]
+        public void BeginnersGetAStar_GoodPlayersThree_InAboutAMinute()
+        {
+            foreach (var kind in Kinds)
+            {
+                var got = new float[3];
+                for (int who = 0; who < 3; who++)
+                {
+                    got[who] = Stars(kind, who, 45f, out float t);
+                    float strong = Stars(kind, who, 95f, out _);
+                    TestContext.WriteLine($"{kind} {new[] { "beginner", "average", "good" }[who]}: {got[who]:0.0} stars, {t:0} s; with a top player {strong:0.0}");
+                    Assert.LessOrEqual(strong, got[who] + 0.05f, "a better player is harder to train with");
+                    Assert.That(t, Is.InRange(8f, 75f));
+                }
+                Assert.That(got[0], Is.InRange(0.5f, 1.6f), $"{kind} beginner");
+                Assert.That(got[1], Is.InRange(1.3f, 2.5f), $"{kind} average");
+                Assert.That(got[2], Is.InRange(2.3f, 3f), $"{kind} good");
+            }
+        }
+
+        [Test]
+        public void ADrillCountsItsOwnThing_AndEndsWhenDone()
+        {
+            var rr = S.drillRally;
+            var r = new SquadDrill(DrillKind.Rally, S);
+            r.Struck(true, false, rr.star1); r.RallyEnded(true);
+            r.Struck(true, false, 3); r.RallyEnded(true);
+            Assert.AreEqual(rr.star1, r.Score); Assert.AreEqual(rr.balls - 2, r.Left); Assert.IsFalse(r.Over);
+            r.Struck(true, false, rr.star2); r.Struck(false, false, rr.star3); r.RallyEnded(false);
+            Assert.IsTrue(r.Over); Assert.AreEqual(2, r.Stars, "a ball that didn't go over is no hit");
+            r.Struck(true, false, rr.star3);
+            Assert.AreEqual(rr.star2, r.Score, "over is over");
+
+            var t = new SquadDrill(DrillKind.Targets, S);
+            for (int i = 0; i < 6; i++) t.Struck(true, i < 5, 1);
+            t.RallyEnded(true);  // a ball missed
+            t.RallyEnded(false); // your error was counted when you hit it
+            Assert.AreEqual(5, t.Score); Assert.AreEqual(S.drillTargets.balls - 7, t.Left); Assert.AreEqual(1, t.Stars);
+
+            var h = new SquadDrill(DrillKind.HardBalls, S);
+            for (int i = 0; i < S.drillHard.star3; i++) { Assert.IsFalse(h.Over); h.Struck(true, false, i); }
+            Assert.IsTrue(h.Over, "three stars are reached"); Assert.AreEqual(3, h.Stars);
+        }
+
+        // ---------------------------------------------------------------- What it brings
+
+        TestData _data;
+        [SetUp] public void SetUp() => _data = new TestData();
+        [TearDown] public void TearDown() => _data.Dispose();
+
+        ClubSimulation ClubWithPlayer(out ClubPlayer p)
+        {
+            var sim = new ClubSimulation(100000, _data.Find, new ClubSettings(), 7u);
+            sim.AddFacility(_data.Facility(1, 3, 1));
+            sim.EnsureStarted();
+            Assert.IsTrue(sim.TrySignPlayer(sim.Club.PlayerCandidates[0].Id, out string reason), reason);
+            p = sim.Club.Players[0];
+            p.Age = 20; p.Skill = 40f; p.Potential = 80; p.BirthDay = (sim.Day + 300) % 365;
+            return sim;
+        }
+
+        [Test]
+        public void ASession_BringsSkillPerStar_OnceADay()
+        {
+            var sim = ClubWithPlayer(out var p);
+            float morale = p.Morale, fresh = p.Freshness, quality = sim.MainFacility.TrainingQuality;
+            float expected = sim.Club.SessionGain(p, 3, quality);
+            Assert.AreEqual(3f * sim.Club.SessionGain(p, 1, quality), expected, 1e-4);
+            Assert.IsTrue(sim.TryTrainWithPlayer(p.Id, 3, out float gained, out string why), why);
+            Assert.AreEqual(expected, gained, 1e-3);
+            Assert.AreEqual(40f + expected, p.Skill, 1e-3);
+            Assert.Greater(p.Morale, morale); Assert.Less(p.Freshness, fresh);
+            Assert.IsFalse(sim.TryTrainWithPlayer(p.Id, 3, out gained, out why));
+            StringAssert.Contains("tomorrow", why); Assert.AreEqual(0f, gained);
+            sim.AdvanceDay();
+            float before = p.Skill;
+            Assert.IsTrue(sim.TryTrainWithPlayer(p.Id, 0, out gained, out why), why);
+            Assert.AreEqual(before, p.Skill, "no star, no skill");
+        }
+
+        [Test]
+        public void ASession_NeverPassesThePotential_AndNeedsAFreshPlayer()
+        {
+            var sim = ClubWithPlayer(out var p);
+            p.Skill = 79.999f;
+            Assert.IsTrue(sim.TryTrainWithPlayer(p.Id, 3, out _, out _));
+            Assert.LessOrEqual(p.Skill, 80f);
+            sim.AdvanceDay();
+            p.Skill = 85f; // past it (an older player whose potential fell)
+            Assert.IsTrue(sim.TryTrainWithPlayer(p.Id, 3, out float gained, out _));
+            Assert.AreEqual(0f, gained); Assert.AreEqual(85f, p.Skill);
+            sim.AdvanceDay();
+            p.Freshness = 10f;
+            Assert.IsFalse(sim.TryTrainWithPlayer(p.Id, 3, out _, out string why));
+            StringAssert.Contains("tired", why);
+        }
+
+        [Test]
+        public void TheSessionDay_IsSaved_AndOldSavesCanTrain()
+        {
+            var sim = ClubWithPlayer(out var p);
+            Assert.IsTrue(sim.TryTrainWithPlayer(p.Id, 1, out _, out _));
+            string json = SaveService.ToJson(sim.CreateSaveData());
+            Assert.IsFalse(CanTrain(json), "still today after loading");
+            Assert.IsTrue(CanTrain(System.Text.RegularExpressions.Regex.Replace(json, "\"lastSessionDay\": *-?[0-9]+,?", "")), "a save from before");
+        }
+
+        bool CanTrain(string json)
+        {
+            Assert.IsTrue(SaveService.TryFromJson(json, out var data, out string error), error);
+            var copy = new ClubSimulation(0, _data.Find, new ClubSettings(), 1u);
+            copy.AddFacility(_data.Facility(1, 0, 1));
+            CollectionAssert.IsEmpty(copy.Restore(data));
+            return copy.Club.CanTrainWith(copy.Club.Players[0], copy.Day, out _);
+        }
+
+        [Test]
+        public void ThreeMonthsOfSessions_IsAtMostThreeTimesAsFast()
+        {
+            float Gain(int stars, out float fresh)
+            {
+                var sim = ClubWithPlayer(out var p);
+                p.ContractEndDay = 9999;
+                float sum = 0f; fresh = 0f;
+                for (int i = 0; i < 90; i++)
+                {
+                    if (stars > 0) Assert.IsTrue(sim.TryTrainWithPlayer(p.Id, stars, out _, out string why), why);
+                    sim.AdvanceDay();
+                    sum = p.Skill - 40f; fresh = p.Freshness;
+                    p.QuitDay = -1;
+                }
+                return sum;
+            }
+            float none = Gain(0, out float f0);
+            for (int stars = 1; stars <= 3; stars++)
+            {
+                float got = Gain(stars, out float f);
+                TestContext.WriteLine($"{stars} stars every day, 90 days: +{got:0.0} instead of +{none:0.0} skill ({got / none:0.00} times), freshness {f:0} instead of {f0:0}");
+                Assert.That(got / none, Is.InRange(1.15f, 3.1f));
+                Assert.Greater(f, 35f, "a daily session must not wear a player out");
+            }
+        }
+    }
+}

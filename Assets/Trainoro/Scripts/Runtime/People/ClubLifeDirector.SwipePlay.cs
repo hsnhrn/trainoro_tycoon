@@ -48,10 +48,10 @@ namespace Trainoro
         public int MpStars { get; private set; }
         public int MpFlames => _mpRally != null ? _mpRally.Flames : 0;
         public bool MpPowerReady => _mpRally != null && _mpRally.PowerReady;
-        public BonusTarget MpBonus => _mpMatch != null && _mpRally != null ? _mpRally.Bonus : BonusTarget.None;
+        public BonusTarget MpBonus => (_mpMatch != null || MpDrill != null && !MpTrainOver) && _mpRally != null ? _mpRally.Bonus : BonusTarget.None;
         public bool MpDoublePoint => _mpMatch != null && _mpRally != null && _mpRally.DoublePoint;
         /// <summary>Hits of the rally being played (0 between the points).</summary>
-        public int MpRallyLength => _mpMatch != null && _mpTable != null && _mpTable.phase == RallyPhase.Rally ? _mpRally.Length : 0;
+        public int MpRallyLength => (_mpMatch != null || MpDrill?.Kind == DrillKind.Rally && !MpTrainOver) && _mpTable != null && _mpTable.phase == RallyPhase.Rally ? _mpRally.Length : 0;
 
         PlaySettings Play => Tech.play;
         public PlaySettings PlayRules => Play;
@@ -62,7 +62,7 @@ namespace Trainoro
         public bool MpMatchOver => _mpMatch != null && _mpMatch.Over;
         public string MpOpponent => _mpTable == null ? null : MpOther.DisplayName;
         /// <summary>"MATCH POINT", "You won 5-3!" (null when nothing to announce), and whether it is good news for you.</summary>
-        public string MpBanner => _mpBanner != null && (Time.time < _mpBannerUntil || MpMatchOver) ? _mpBanner : null;
+        public string MpBanner => _mpBanner != null && (Time.time < _mpBannerUntil || MpMatchOver || MpTrainOver) ? _mpBanner : null;
         public bool MpBannerGood { get; private set; }
         /// <summary>A line about the game (who serves first, your record).</summary>
         public string MpFeedback { get; private set; }
@@ -76,9 +76,9 @@ namespace Trainoro
         public bool MpWordGood { get; private set; }
         /// <summary>Your serve: the game waits for a swipe.</summary>
         public bool MpCanServe => _mpTable != null && _mpStopAt < 0f && !_mpServeReady && !_mpServing && _mpTable.phase == RallyPhase.None
-            && _mpTable.aServed == _mpIsA && _mpPair.arrivedA && _mpPair.arrivedB && !MpMatchOver && !MpReacting && !MomentsBusy;
+            && _mpTable.aServed == _mpIsA && _mpPair.arrivedA && _mpPair.arrivedB && !MpMatchOver && !MpChoosingDrill && !MpReacting && !MomentsBusy;
         /// <summary>A ball is coming to you and you haven't swiped yet.</summary>
-        public bool MpBallComing => _mpIncoming && !_mpSwipeError.HasValue;
+        public bool MpBallComing => _mpIncoming && !_mpSwipeError.HasValue && !MpTrainOver;
         /// <summary>The ball has bounced on your half: swipe now.</summary>
         public bool MpSwipeNow => MpBallComing && _mpTable != null && _mpTable.rallyT >= _mpTable.bounceU;
         /// <summary>Hits of yours that went over in this game (the help text goes after a few).</summary>
@@ -142,6 +142,7 @@ namespace Trainoro
         void UpdateManagerPlay()
         {
             UpdateInvite(); // TECH-011b
+            UpdateJoin(); // PLAY-002
             if (_mpTable == null) return;
             var walk = WalkModeController.Instance;
             var t = _mpTable;
@@ -166,7 +167,7 @@ namespace Trainoro
         }
 
         /// <summary>The game waits at "None" until you swipe your serve (theirs goes ahead).</summary>
-        bool MpReadyToServe(bool aServes) => _mpStopAt < 0f && !MpMatchOver && !MpReacting && !MomentsBusy && (aServes != _mpIsA || _mpServeReady);
+        bool MpReadyToServe(bool aServes) => _mpStopAt < 0f && !MpMatchOver && !MpChoosingDrill && !MpReacting && !MomentsBusy && (aServes != _mpIsA || _mpServeReady);
 
         /// <summary>TECH-013: the players are still reacting to the last point.</summary>
         bool MpReacting => _mpReactAt > 0f || Time.time < _mpCalmUntil;
@@ -397,9 +398,10 @@ namespace Trainoro
                 else if (ball.hit == BonusTarget.Flames) Word("ON TARGET!", true);
                 if (ball.hit != BonusTarget.None) ClubAudio.Ui(Sfx.UiGoal);
                 if (_mpDemo) MpDemoShot(good);
+                TrainStruck(ball); // PLAY-002
             }
             else ball = _mpRally.ByThem();
-            if (_mpMatch != null && ball.outcome == ShotOutcome.In) CheerRally(_mpRally.Length);
+            if ((_mpMatch != null || MpDrill?.Kind == DrillKind.Rally) && ball.outcome == ShotOutcome.In) CheerRally(_mpRally.Length);
             bool forehand = SwipeRally.Forehand(_mpRight);
             var shot = new Shot
             {
@@ -428,8 +430,9 @@ namespace Trainoro
             t.phase = RallyPhase.Missed; t.phaseT = 0f;
             t.missFrom = t.ball.transform.position;
             if (yours) Word("WINNER!", true);
-            else
+            else if (!MpTrainOver) // after a drill the last ball just flies by
             {
+                _trMissed = MpDrill != null;
                 Word("MISSED", false);
                 ClubAudio.Ui(Sfx.PlayMiss);
             }
@@ -591,6 +594,7 @@ namespace Trainoro
         {
             NoBall();
             int worth = _mpRally.Point(you, out bool longRally);
+            if (MpTrainee != null) { TrainRallyEnded(); return; } // PLAY-002: no points
             if (longRally) Word("LONG RALLY!", true);
             _mpReactYou = you; _mpReactAt = Time.time + 0.5f; // TECH-013: once the ball has gone
             if (you) { MpYou++; ClubAudio.Ui(Sfx.PlayPointYou); }
@@ -735,6 +739,7 @@ namespace Trainoro
         void NextServe(TableSlot t)
         {
             if (t == _mpTable && _mpMatch != null) t.aServed = _mpMatch.YouServe == _mpIsA;
+            else if (t == _mpTable && MpTrainee != null) t.aServed = _mpIsA; // PLAY-002: you feed
             else t.aServed = !t.aServed;
         }
 

@@ -20,7 +20,12 @@ namespace Trainoro
 
         GameObject _root, _bannerBox, _helpBox, _rematch, _lineBox, _flameBox, _card, _starRow;
         readonly Image[] _flames = new Image[6], _cardStars = new Image[Opponents.MaxStars], _wonStars = new Image[Opponents.MaxStars];
-        GameObject _how;
+        GameObject _how, _drills;
+        TMP_Text _drillTitle, _drillAbout;
+        readonly TMP_Text[] _drillGoals = new TMP_Text[3];
+        static readonly DrillKind[] Drills = { DrillKind.Rally, DrillKind.Targets, DrillKind.HardBalls };
+        int _shownScore = -1, _shownLeft = -1;
+        string _counter = "";
         TMP_Text _cardName, _cardAbout, _rally;
         int _shownFlames = -1, _shownStars = -1, _shownRally = -1;
         static readonly Color Unlit = new Color(1f, 1f, 1f, 0.18f), Fire = new Color(1f, 0.5f, 0.12f);
@@ -98,6 +103,8 @@ namespace Trainoro
             HowLine(how.transform, 3, "Swipe down for a chop: slow, with backspin", 28, Color.white);
             HowLine(how.transform, 4, "Good timing lights the flames: 6 make a power shot", 28, Color.white);
 
+            BuildDrills(root);
+
             _helpBox = Box(root, "Help", 0f, 60f, 860f, 72f, 32, out _help);
             _bannerBox = Box(root, "Banner", 1f, -385f, 760f, 92f, 42, out _banner);
             _lineBox = Box(root, "Line", 1f, -489f, 860f, 56f, 23, out _line);
@@ -111,6 +118,71 @@ namespace Trainoro
             Place((RectTransform)re.transform, new Vector2(0.5f, 0f), new Vector2(0.5f, 0f), new Vector2(0f, 60f), new Vector2(380f, 92f));
             _rematch = re.gameObject;
             _root.SetActive(false);
+        }
+
+        /// <summary>PLAY-002: before you train with a squad player: three drills to choose from.</summary>
+        void BuildDrills(Transform root)
+        {
+            var box = Panel(Img("DrillCard", root, PanelBg));
+            Place(box.rectTransform, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(0f, -10f), new Vector2(1180f, 500f));
+            _drills = box.gameObject;
+            _drillTitle = Txt("Title", box.transform, 36, TextAnchor.MiddleCenter, FontStyle.Bold, Gold);
+            Band(_drillTitle, 0.84f, 0.97f);
+            _drillAbout = Txt("About", box.transform, 25, TextAnchor.MiddleCenter, FontStyle.Normal, Color.white);
+            Band(_drillAbout, 0.74f, 0.84f);
+            for (int i = 0; i < Drills.Length; i++)
+            {
+                var kind = Drills[i];
+                var b = Btn("Drill" + kind, box.transform, "", 24, ButtonBlue, () => ClubLifeDirector.Instance?.MpChooseDrill(kind), out var label);
+                label.gameObject.SetActive(false);
+                Place((RectTransform)b.transform, new Vector2(0.5f, 0f), new Vector2(0.5f, 0f), new Vector2((i - 1) * 380f, 28f), new Vector2(360f, 325f));
+                var icon = IconAt(b.transform, i == 0 ? "play_tt" : i == 1 ? "star" : "flame", new Vector2(0f, 105f), 74f);
+                icon.color = i == 0 ? Color.white : i == 1 ? Gold : Fire;
+                var name = Txt("Name", b.transform, 30, TextAnchor.MiddleCenter, FontStyle.Bold, Color.white);
+                Band(name, 0.5f, 0.66f);
+                name.text = DrillName(kind);
+                var task = Txt("Task", b.transform, 22, TextAnchor.MiddleCenter, FontStyle.Normal, Color.white);
+                Band(task, 0.24f, 0.5f);
+                task.textWrappingMode = TextWrappingModes.Normal;
+                task.text = kind == DrillKind.Rally ? "Keep the ball in play. Your best rally counts." : kind == DrillKind.Targets ? "Swipe towards the star on their half." : "They attack: bring the fast balls back.";
+                _drillGoals[i] = Txt("Goal", b.transform, 22, TextAnchor.MiddleCenter, FontStyle.Bold, Gold);
+                Band(_drillGoals[i], 0.06f, 0.22f);
+            }
+            _drills.SetActive(false);
+        }
+
+        static string DrillName(DrillKind k) => k == DrillKind.Targets ? "TARGETS" : k == DrillKind.HardBalls ? "HARD BALLS" : "LONG RALLY";
+        static string DrillGoals(DrillKind k, DrillRules r) => k == DrillKind.Targets ? $"{r.star1} / {r.star2} / {r.star3} stars hit"
+            : k == DrillKind.HardBalls ? $"{r.star1} / {r.star2} / {r.star3} balls back" : $"{r.star1} / {r.star2} / {r.star3} hits";
+
+        /// <summary>PLAY-002: the drill card, and in a drill the counter, its goals and the stars so far.</summary>
+        void ShowDrill(ClubLifeDirector d, Simulation.ClubPlayer who)
+        {
+            bool choose = d.MpChoosingDrill;
+            if (choose && !_drills.activeSelf)
+            {
+                _drillTitle.text = $"TRAINING WITH {who.Name}";
+                _drillAbout.text = d.MpGainPerStar < 0.005f ? $"Skill {who.Skill:0.0}  ·  Fresh {who.Freshness:0}  ·  at full potential: each star lifts the mood"
+                    : $"Skill {who.Skill:0.0}  ·  Fresh {who.Freshness:0}  ·  each star: +{d.MpGainPerStar:0.00} skill";
+                for (int i = 0; i < Drills.Length; i++) _drillGoals[i].text = DrillGoals(Drills[i], d.PlayRules.Drill(Drills[i]));
+            }
+            Show(_drills, choose);
+            var drill = d.MpDrill;
+            Show(_points.transform.parent.gameObject, !choose);
+            Show(_flameBox, false); Show(_card, drill != null);
+            SetCardY(-240f); // where the flames are in a match
+            if (drill == null) { _shownScore = -1; return; }
+            if (_shownScore != drill.Score || _shownLeft != drill.Left)
+            {
+                _shownScore = drill.Score; _shownLeft = drill.Left;
+                _points.text = drill.Score.ToString();
+                _counter = drill.Kind == DrillKind.Rally ? $"Best rally  ·  tries left: {drill.Left}" : drill.Kind == DrillKind.Targets ? $"Stars hit  ·  balls left: {drill.Left}" : $"Balls back  ·  balls left: {drill.Left}";
+                _shownYou = _shownThem = -1; // a match writes its own score again
+                _cardAbout.text = DrillGoals(drill.Kind, drill.Rules);
+                Light(_cardStars, drill.Stars);
+            }
+            Say(_you, ""); Say(_them, ""); Say(_serve, _counter);
+            Say(_cardName, DrillName(drill.Kind));
         }
 
         static void HowLine(Transform parent, int row, string text, int size, Color color)
@@ -182,15 +254,17 @@ namespace Trainoro
             if (!on) return;
             if (_reader == null) _reader = new SwipeReader(d.PlayRules);
 
-            Say(_you, "You"); Say(_them, d.MpOpponent);
-            if (_shownYou != d.MpYou || _shownThem != d.MpThem)
+            var trainee = d.MpTrainee;
+            if (trainee != null) ShowDrill(d, trainee);
+            else { Show(_drills, false); Show(_points.transform.parent.gameObject, true); Say(_you, "You"); Say(_them, d.MpOpponent); }
+            if (trainee == null && (_shownYou != d.MpYou || _shownThem != d.MpThem))
             {
                 _shownYou = d.MpYou; _shownThem = d.MpThem;
                 _points.text = $"{_shownYou} : {_shownThem}";
             }
             var m = d.MpMatch;
             string demo = d.MpDemoText;
-            Say(_serve, demo ?? (m == null || m.Over ? "" : $"First to {m.PointsTo}"));
+            if (trainee == null) Say(_serve, demo ?? (m == null || m.Over ? "" : $"First to {m.PointsTo}"));
 
             bool over = d.MpMatchOver;
             string banner = d.MpBanner;
@@ -201,11 +275,12 @@ namespace Trainoro
             if (line) Say(_line, d.MpFeedback ?? "");
             Show(_rematch, over);
 
-            ShowExtras(d, m, over);
+            ShowExtras(d, m, over, trainee != null);
 
             bool serve = d.MpCanServe;
-            string help = serve ? "Swipe to serve: up, left or right" : d.MpNewcomer && d.MpHits < HelpHits && !over ? "Swipe when the ball bounces on your side"
-                : over ? null
+            string help = serve ? "Swipe to serve: up, left or right" : d.MpNewcomer && d.MpHits < HelpHits && !over && trainee == null ? "Swipe when the ball bounces on your side"
+                : over || d.MpTrainOver ? null
+                : trainee != null ? (d.MpDrill?.Kind == DrillKind.Targets && d.MpHits < HelpHits ? "Swipe towards the star" : null)
                 : d.MpBonus == BonusTarget.Double ? "Aim at the golden star: this point counts double"
                 : d.MpBonus == BonusTarget.Flames ? "Aim at the star: more flames"
                 : d.MpPowerReady ? "POWER SHOT ready: hit the next ball well!"
@@ -227,10 +302,10 @@ namespace Trainoro
             ReadHits(d, over);
         }
 
-        void ShowExtras(ClubLifeDirector d, TableMatch m, bool over)
+        void ShowExtras(ClubLifeDirector d, TableMatch m, bool over, bool training)
         {
             bool match = m != null;
-            Show(_flameBox, match && !over);
+            if (!training) Show(_flameBox, match && !over);
             if (match && !over)
             {
                 int full = d.PlayRules.flamesFull, lit = Mathf.CeilToInt(d.MpFlames * _flames.Length / (float)Mathf.Max(1, full));
@@ -243,13 +318,13 @@ namespace Trainoro
                 foreach (var f in _flames) f.rectTransform.localScale = Vector3.one * size;
             }
             bool card = match && !over && m.You + m.Them == 0;
-            Show(_card, card);
+            if (!training) { Show(_card, card); SetCardY(-310f); }
             if (card)
             {
                 Say(_cardName, Opponents.Name(d.MpKind)); Say(_cardAbout, Opponents.About(d.MpKind));
                 Light(_cardStars, d.MpBestStars);
             }
-            bool won = over && d.MpStars > 0;
+            bool won = (over || d.MpTrainOver) && d.MpStars > 0;
             if (won && !_starRow.activeSelf)
             {
                 Light(_wonStars, d.MpStars);
@@ -264,6 +339,12 @@ namespace Trainoro
             if (d.MpDoublePoint) Say(_rally, "This point: x2");
             else if (rally && hits != _shownRally) { Say(_rally, $"Rally {hits}"); _rally.color = hits >= d.PlayRules.rallyLong ? Gold : Color.white; }
             _shownRally = d.MpDoublePoint ? -1 : hits;
+        }
+
+        void SetCardY(float y)
+        {
+            var rt = (RectTransform)_card.transform;
+            if (rt.anchoredPosition.y != y) rt.anchoredPosition = new Vector2(24f, y);
         }
 
         static void Light(Image[] row, int stars)

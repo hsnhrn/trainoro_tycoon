@@ -252,7 +252,7 @@ namespace Trainoro
         {
             _wantMarks.Clear();
             if (_asker != null && !GameBootstrap.Visiting) _wantMarks.Add(_asker);
-            if (_challenger != null && _challenger != _asker && !ManagerPlaying && _mpInvite == null) _wantMarks.Add(_challenger); // TECH-014
+            if (_challenger != null && _challenger != _asker && !ManagerPlaying && !MpInvitePending) _wantMarks.Add(_challenger); // TECH-014
             var walk = WalkModeController.Instance;
             var manager = walk != null && walk.Active && !GameBootstrap.Visiting ? walk.Manager : null;
             if (manager != null)

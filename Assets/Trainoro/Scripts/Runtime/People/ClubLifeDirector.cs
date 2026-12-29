@@ -1915,7 +1915,7 @@ namespace Trainoro
             var club = _sim.Club;
             int perf = 0;
             foreach (var c in CoachesHere) if (c.Role == CoachRole.Performance && WorksHere(c)) perf++;
-            int squad = _guests != null ? _guests.Players.Count : club.Players.Count;
+            int squad = _guests != null ? _guests.Players.Count : club.Players.Count - TraineesOut; // PLAY-002: one trains with you
             int wanted = AtHome ? ClubLifeModel.SquadSessions(squad, perf > 0) : 0;
             int active = 0;
             foreach (var pr in _pairs) if (pr.squad && !pr.leaving) active++;
