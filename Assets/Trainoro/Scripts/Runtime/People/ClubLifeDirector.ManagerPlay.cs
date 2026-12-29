@@ -523,6 +523,11 @@ namespace Trainoro
                     if (wasA) pair.arrivedA = false; else pair.arrivedB = false;
                     var spot = wasA ? t.spotA : t.spotB;
                     var centre = t.centre;
+                    // KI-194: make room for them: a step back, to the side they don't come from (not through a separator).
+                    var ahead = centre - spot; ahead.y = 0f; ahead.Normalize();
+                    var back = Reach(spot, spot - ahead * 1.3f);
+                    _mpClear = Reach(back, back - Vector3.Cross(Vector3.up, ahead) * 0.6f);
+                    _mpClearAt = Time.unscaledTime;
                     replaced.WalkTo(spot, q =>
                     {
                         q.PlayFacing(centre);
@@ -538,6 +543,20 @@ namespace Trainoro
                 manager.ResumeDriven();
                 manager.Technique = null;
             }
+        }
+
+        static Vector3 Reach(Vector3 from, Vector3 to) =>
+            UnityEngine.AI.NavMesh.Raycast(from, to, out var edge, UnityEngine.AI.NavMesh.AllAreas) ? edge.hit ? edge.position : from : to;
+
+        Vector3 _mpClear;
+        float _mpClearAt = -9f;
+        /// <summary>KI-194: once after a game in someone's place: where the manager makes room for them.</summary>
+        public bool TakeMpClear(out Vector3 at)
+        {
+            at = _mpClear;
+            bool now = Time.unscaledTime - _mpClearAt < 0.5f;
+            _mpClearAt = -9f;
+            return now;
         }
 
         /// <summary>The pair leaves or moves: you step out first, so nobody is left holding your place.</summary>

@@ -294,7 +294,8 @@ namespace Trainoro
             if (Busy != Job.None && strength > 0.2f) StopJob("Stopped: walked away."); // CAM-004
             var dir = ThirdPersonMath.MoveDirection(move, _yaw);
             float speed = ThirdPersonMath.Speed(strength, run, walkSpeed, runSpeed);
-            if (WalkingAlong && !playing && !UiOpen) { dir = AlongStep(dt); speed = RunToggle ? runSpeed : walkSpeed; }
+            if (WalkingAlong && !playing && !UiOpen) { dir = AlongStep(dt); speed = Mathf.Min(RunToggle ? runSpeed : walkSpeed, _alongReach / dt); }
+            else if (!playing && ClearStep(strength, out var away)) { dir = away; speed = Mathf.Min(walkSpeed, away.magnitude / dt); }
             // Real time (the manager walks even when the club is paused), at the game's frame time.
             if (!playing) _manager.Drive(dir.sqrMagnitude > 1e-6f ? dir.normalized * speed : Vector3.zero, dt, WalkingAlong && !_manager.OffPath ? null : _mayCross ??= at => ClubLifeDirector.Instance != null && ClubLifeDirector.Instance.ManagerMayCross(at));
 
@@ -378,32 +379,58 @@ namespace Trainoro
         /// <summary>A game is agreed, a table is known and you walk yourself: WALK THERE is offered.</summary>
         public bool CanWalkAlong => Active && !WalkingAlong && !Playing && ClubLifeDirector.Instance != null && ClubLifeDirector.Instance.MpWalkGoal(out _, out _);
 
-        const float ArriveNear = 0.3f, BlockedAfter = 3f;
+        const float ArriveNear = 0.3f, BlockedAfter = 5f;
+        /// <summary>Every corner is walked to exactly: cutting one short presses against the edge it leads round.</summary>
+        const float CornerReached = 0.005f;
         NavMeshPath _alongPath;
-        Vector3 _alongGoal;
-        float _alongNextPath, _alongBest, _alongBestAt;
+        Vector3 _alongGoal, _alongFrom;
+        float _alongNextPath, _alongMovedAt;
+        float _alongReach; // how far this frame's step may go: to the corner, not past it
 
         public void WalkAlong()
         {
             var d = ClubLifeDirector.Instance;
             if (!Active || d == null || !d.MpInvitePending) return;
             WalkingAlong = true; AtGoal = false;
-            _alongNextPath = 0f; _alongBest = float.MaxValue; _alongBestAt = Time.unscaledTime;
+            _alongNextPath = 0f; _alongMovedAt = Time.unscaledTime;
             _alongGoal = Vector3.positiveInfinity;
+        }
+
+        Vector3 _clearTo;
+        float _clearUntil;
+
+        /// <summary>KI-194: after a game in someone's place, a few steps back for them, until there or you move.</summary>
+        bool ClearStep(float stick, out Vector3 way)
+        {
+            way = Vector3.zero;
+            if (ClubLifeDirector.Instance != null && ClubLifeDirector.Instance.TakeMpClear(out var to)) { _clearTo = to; _clearUntil = Time.unscaledTime + 3f; }
+            if (Time.unscaledTime >= _clearUntil) return false;
+            way = _clearTo - _manager.transform.position; way.y = 0f;
+            if (stick <= 0.2f && way.sqrMagnitude > 0.01f) return true;
+            var look = Quaternion.Euler(0f, _yaw, 0f); // there: back to where the camera looks, the table
+            if (stick <= 0.2f && Quaternion.Angle(_manager.transform.rotation, look) > 1f)
+            {
+                _manager.transform.rotation = Quaternion.RotateTowards(_manager.transform.rotation, look, 360f * Time.unscaledDeltaTime);
+                way = Vector3.zero;
+                return true;
+            }
+            _clearUntil = 0f;
+            return false;
         }
 
         /// <summary>This frame's direction on the way to the table (zero: standing).</summary>
         Vector3 AlongStep(float dt)
         {
+            _alongReach = float.MaxValue;
             var d = ClubLifeDirector.Instance;
             if (d == null || !d.MpInvitePending) { WalkingAlong = AtGoal = false; return Vector3.zero; }
             float now = Time.unscaledTime;
-            if (!d.MpWalkGoal(out var goal, out var look)) { AtGoal = false; _alongBestAt = now; return Vector3.zero; } // no table yet
+            if (!d.MpWalkGoal(out var goal, out var look)) { AtGoal = false; _alongMovedAt = now; return Vector3.zero; } // no table yet
             var at = _manager.transform.position;
             if ((goal - _alongGoal).sqrMagnitude > 0.01f || float.IsInfinity(_alongGoal.x))
             {
                 _alongGoal = goal; AtGoal = false;
-                _alongNextPath = 0f; _alongBest = float.MaxValue; _alongBestAt = now;
+                _alongNextPath = 0f; _alongMovedAt = now;
             }
             var to = goal - at; to.y = 0f;
             if (AtGoal || to.magnitude < ArriveNear)
@@ -414,13 +441,15 @@ namespace Trainoro
                     _manager.transform.rotation = Quaternion.RotateTowards(_manager.transform.rotation, Quaternion.LookRotation(face), 360f * dt);
                 return Vector3.zero;
             }
+            // Getting on? (Not "nearer": when a lane between the tables closes, the way round is longer.)
+            if ((at - _alongFrom).sqrMagnitude > 0.6f * 0.6f) { _alongFrom = at; _alongMovedAt = now; }
             // Inside a table's play area (you walked in there): first out of it, to the nearest floor nothing stands in front of.
             if (_manager.OffPath)
             {
                 _alongNextPath = 0f;
                 if (!WayOut(at, out var exit)) return Blocked(now);
                 to = exit - at; to.y = 0f;
-                return now - _alongBestAt > 2f * BlockedAfter ? Blocked(now) : to.normalized;
+                return now - _alongMovedAt > BlockedAfter ? Blocked(now) : to.normalized;
             }
             if (now >= _alongNextPath) // again now and then: tables' lanes open and close
             {
@@ -431,27 +460,24 @@ namespace Trainoro
             }
             var corners = _alongPath.corners;
             var next = goal;
-            float length = 0f;
             bool found = false;
             for (int i = 1; i < corners.Length; i++)
             {
-                length += Vector3.Distance(corners[i - 1], corners[i]);
                 var c = corners[i] - at; c.y = 0f;
-                if (!found && c.sqrMagnitude > 0.04f && !Passed(corners[i - 1], corners[i], at)) { next = corners[i]; found = true; }
+                if (!found && c.sqrMagnitude > CornerReached * CornerReached && !Passed(corners[i - 1], corners[i], at)) { next = corners[i]; found = true; }
             }
-            // Nearer than ever before? Else something stands in the way.
-            if (length < _alongBest - 0.15f) { _alongBest = length; _alongBestAt = now; }
-            else if (now - _alongBestAt > BlockedAfter) return Blocked(now);
+            if (now - _alongMovedAt > BlockedAfter) return Blocked(now);
             var dir = next - at; dir.y = 0f;
-            if (dir.sqrMagnitude < 1e-4f) return Vector3.zero;
-            if (!_looking && _lookId < 0) _yaw = Mathf.MoveTowardsAngle(_yaw, Quaternion.LookRotation(dir).eulerAngles.y, 70f * dt);
+            if (dir.sqrMagnitude < 1e-6f) return Vector3.zero;
+            _alongReach = dir.magnitude;
+            if (!_looking && _lookId < 0 && _alongReach > 0.2f) _yaw = Mathf.MoveTowardsAngle(_yaw, Quaternion.LookRotation(dir).eulerAngles.y, 70f * dt);
             return dir.normalized;
         }
 
         /// <summary>No way on: after a while the automatic walk gives up.</summary>
         Vector3 Blocked(float now)
         {
-            if (now - _alongBestAt <= BlockedAfter) return Vector3.zero;
+            if (now - _alongMovedAt <= BlockedAfter) return Vector3.zero;
             WalkingAlong = false;
             Message?.Invoke("Something is in the way: walk to the table yourself.");
             return Vector3.zero;

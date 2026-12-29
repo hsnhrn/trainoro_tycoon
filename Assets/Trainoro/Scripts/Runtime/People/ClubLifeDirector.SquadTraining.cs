@@ -170,6 +170,7 @@ namespace Trainoro
             _trDrill = new SquadDrill(kind, Play);
             _mpRally = _trDrill.NewRally(Play, TechRng.NextUInt(), _trPlayer.Skill);
             _mpHits = 0; MpStars = 0;
+            _mpCalmUntil = Time.time + 0.5f; // the tap on the card is no serve
             _mpTable.aServed = _mpIsA;
             Say(_trFigure, "Ready when you are!", 2.5f);
         }

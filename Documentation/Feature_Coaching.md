@@ -138,7 +138,8 @@ One check per player per visit. If the pair leaves anyway (hall closes, broken t
 - Code: rules `SwipeRally`, reading the finger `SwipeReader`, numbers `PlaySettings`, ball and figures `ClubLifeDirector.SwipePlay`, display `ManagerPlayUI`, score `TableMatch`.
 
 ## Going to the table together (PLAY-002)
-- After a yes (PLAY, TALK to the one who asked, TRAIN) the manager walks to the table alone. Moving the stick takes over; WALK THERE lets them walk again; CANCEL calls it off. All tables busy: you both wait beside the one marked NEXT. Blocked for 3 s: walking stops and a message says so.
+- After a yes (PLAY, TALK to the one who asked, TRAIN) the manager walks to the table alone. Moving the stick takes over; WALK THERE lets them walk again; CANCEL calls it off. All tables busy: you both wait beside the one marked NEXT. Not moving for 5 s: walking stops and a message says so.
+- After a game or drill in someone's place, the manager steps back 1.3 m so they can return (`WalkModeController.ClearStep`).
 - Code: `WalkModeController.WalkAlong`, `ClubLifeDirector.MpWalkGoal`.
 
 ## Training with a squad player (PLAY-002)

@@ -304,6 +304,7 @@ namespace Trainoro
             var t = go.AddComponent<TextMeshPro>();
             t.rectTransform.sizeDelta = new Vector2(0.6f, 0.6f);
             t.alignment = TextAlignmentOptions.Bottom;
+            t.textWrappingMode = TextWrappingModes.NoWrap; // "Game?" in one line
             t.fontSize = 5f; // about 0.45 m: seen from the tycoon camera
             t.fontStyle = FontStyles.Bold;
             t.outlineWidth = 0.25f;

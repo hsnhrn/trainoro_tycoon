@@ -1727,7 +1727,8 @@ namespace Trainoro
             {
                 // KI-178: whoever stands doesn't dodge (they slid up to 2 m aside with still legs); walkers go round them.
                 bool stands = !PlayerDriven && _agent.isStopped && Current != State.Walking && Current != State.Leaving;
-                var avoid = _ghost || stands ? ObstacleAvoidanceType.NoObstacleAvoidance : ObstacleAvoidanceType.LowQualityObstacleAvoidance;
+                // KI-194: the manager neither: pressed against someone standing close, they were held there for good.
+                var avoid = _ghost || stands || PlayerDriven ? ObstacleAvoidanceType.NoObstacleAvoidance : ObstacleAvoidanceType.LowQualityObstacleAvoidance;
                 if (_agent.obstacleAvoidanceType != avoid) _agent.obstacleAvoidanceType = avoid;
             }
             StepAside(Time.deltaTime); // PLAY-001
