@@ -91,6 +91,28 @@ Low saves 33 to 42 MB of graphics memory; whole app 589 → 573 MB at home and 6
 
 **APK size note (2026-12-02):** the dev APK grew 59.8 → **75.0 MB** with TextMeshPro (DR-031). User assets only +1.4 MB (font atlas 1.0 MB + font file 0.3 MB); the rest is IL2CPP code (`libil2cpp.so` 68.6 MB uncompressed / 18.9 MB in the APK) in a **development build without managed stripping**. Release-size check (managed stripping Medium/High, release build, AAB) is still to do before the beta (ReleaseChecklist).
 
+## Better graphics (GFX-001, 2026-12-29, measured, SM-A376B, 60 fps setting, test club in Crown Bay, hall panel open)
+One run of 10 to 15 s each. Dev builds use more memory than release builds.
+
+| Build | FPS | GPU ms | Graphics / total MB |
+|---|---|---|---|
+| Release before GFX-001: Crown Bay / small hall | 59.9 / 59.9 | - | 255 / 677 and 205 / 561 |
+| Dev, first version, everything on | 53-55 | 18.6-18.9 | 352 / 885 |
+| - without edge smoothing (4x) | 59.9 | 13.3-13.5 | 279 / 807 |
+| - without post-processing | 59.8 | 15.1-15.8 | 341 / 873 |
+| - without bloom | 56.6 | 17.3-17.8 | 350 / 878 |
+| - without HDR | 54.9 | 17.8-18.3 | 344 / 867 |
+| - without contact shadows | 59.4 | 15.6-16.3 | 342 / 868 |
+| - without sun shadows | 60.0 | 14.8-15.3 | 344 / 868 |
+| Dev, first version, small hall | 60.0 | 13.0-13.5 | 296 / 760 |
+| Dev, 2x smoothing, narrower patches: two runs | 59.5 / 59.9 | 15.4 / 14.1-14.6 | 319 / 821 |
+| - without bloom | 59.8 | 15.4-16.0 | 327 / 851 |
+| - without contact shadows | 59.9 | 14.0-14.5 | - |
+| - walking | 59.9 | 13.2-13.4 | 313 / 846 |
+
+**Heat, 2x smoothing, dev build:** started warm after two hours of tests on USB (surface 38.6 °C, battery 29.9 °C). In the 4.5 min until the screen switched off: median **56.1 fps** (lowest 50.3), GPU 17.7 ms; surface up to 41.8 °C, thermal status 2. The 2026-12-26 soak held 59.9 fps but stayed much cooler (34.9 °C at the end), so the two do not compare directly; the old version was never measured warm. Automatic sharpness (DR-118) was added after this.
+**Not measured yet:** the release build of GFX-001, automatic sharpness, old and new version at the same temperature.
+
 ## Drawing order (PERF-002, 2026-12-27, measured, SM-A376B, Crown Bay test club, 60 fps setting, game frozen at the same moment)
 Dev builds, hall view with the hall panel open:
 

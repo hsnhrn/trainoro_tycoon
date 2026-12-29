@@ -53,7 +53,7 @@ namespace Trainoro.Tests
         {
             var rp = AssetDatabase.LoadAssetAtPath<UniversalRenderPipelineAsset>("Assets/Settings/Mobile_RPAsset.asset");
             Assert.IsTrue(rp.supportsHDR);
-            Assert.AreEqual(4, rp.msaaSampleCount);
+            Assert.AreEqual(2, rp.msaaSampleCount, "4 costs too much in the big halls");
             Assert.IsTrue(rp.supportsSoftShadows);
             var p = AssetDatabase.LoadAssetAtPath<VolumeProfile>("Assets/Settings/ClubLook.asset");
             Assert.IsTrue(p.TryGet<Tonemapping>(out var t) && t.mode.value == TonemappingMode.ACES);
@@ -63,9 +63,40 @@ namespace Trainoro.Tests
         [Test]
         public void LowerTiersSmoothLess()
         {
-            Assert.AreEqual(4, GraphicsQuality.Samples(QualityTier.High, 4));
-            Assert.AreEqual(2, GraphicsQuality.Samples(QualityTier.Medium, 4));
-            Assert.AreEqual(1, GraphicsQuality.Samples(QualityTier.Low, 4));
+            Assert.AreEqual(2, GraphicsQuality.Samples(QualityTier.High, 2));
+            Assert.AreEqual(1, GraphicsQuality.Samples(QualityTier.Medium, 2));
+            Assert.AreEqual(1, GraphicsQuality.Samples(QualityTier.Low, 2));
+        }
+
+        /// <summary>Seconds of play at this speed; the graphics chip needs <paramref name="gpu"/> ms.</summary>
+        static void Play(AutoSharpness a, float seconds, float fps, float gpu, int target = 60)
+        {
+            for (float t = 0f; t < seconds; t += 1f / fps) a.Frame(1f / fps, gpu, target);
+        }
+
+        [Test]
+        public void AWarmPhoneGetsASofterPictureInSmallSteps()
+        {
+            var a = new AutoSharpness();
+            Play(a, 60f, 60f, 15.5f); Assert.AreEqual(0f, a.Drop, "keeps up: nothing changes");
+            Play(a, 6f, 55f, 18f); Assert.AreEqual(0f, a.Drop, "a short dip");
+            Play(a, 6f, 55f, 18f); Assert.AreEqual(0.05f, a.Drop, 0.001f);
+            Play(a, 300f, 55f, 18f); Assert.AreEqual(AutoSharpness.MaxDrop, a.Drop, 0.001f, "never more than this");
+            Play(a, 300f, 60f, 15f); Assert.AreEqual(AutoSharpness.MaxDrop, a.Drop, 0.001f, "just enough: stays, no going up and down");
+            Play(a, 70f, 60f, 11f); Assert.AreEqual(0.1f, a.Drop, 0.001f, "clear reserve");
+            Play(a, 300f, 60f, 11f); Assert.AreEqual(0f, a.Drop, 0.001f);
+        }
+
+        [Test]
+        public void ABusyProcessorOrTheSlowSettingDoesNotSoftenThePicture()
+        {
+            var a = new AutoSharpness();
+            Play(a, 60f, 45f, 10f); Assert.AreEqual(0f, a.Drop, "the graphics chip is not the reason");
+            Play(a, 60f, 45f, 0f); Assert.AreEqual(0f, a.Drop, "no measurement");
+            Play(a, 60f, 30f, 18f, 30); Assert.AreEqual(0f, a.Drop, "30 frames wanted, 30 shown");
+            Play(a, 60f, 2f, 18f); Assert.AreEqual(0f, a.Drop, "loading");
+            Assert.AreEqual(0.65f, GraphicsQuality.Scale(QualityTier.High, 0.8f, 0.15f), 0.001f);
+            Assert.AreEqual(0.5f, GraphicsQuality.Scale(QualityTier.Low, 0.8f, 0.15f), 0.001f);
         }
     }
 }

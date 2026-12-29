@@ -1145,13 +1145,14 @@ _2026-11-30_ · **Context:** the capsule people (DR-014) are replaced by the MPF
 - **Rejected:** a separate depth pass (more draw calls), a lower resolution (looks worse and hides the cause).
 
 ## DR-118: GFX-001 — better graphics within the phone's budget
-- **Date:** 2026-12-29 · **Status:** built, checked on the PC; phone speed not yet measured
-- **Decision:** improve what fills the picture instead of rebuilding halls or models. ACES colours, light bloom and vignette, 4x edge smoothing, soft sun shadows; a sky with clouds and haze; relief and shine for floors, walls and paving; one reflection picture per hall; contact shadows; a ceiling for every hall; leaves for the trees.
+- **Date:** 2026-12-29 · **Status:** built, checked on the PC; first measurement on the phone done, costs reduced, not finished
+- **Decision:** improve what fills the picture instead of rebuilding halls or models. ACES colours, light bloom and vignette, 2x edge smoothing (4x until measured on the phone), soft sun shadows; a sky with clouds and haze; relief and shine for floors, walls and paving; one reflection picture per hall; contact shadows; a ceiling for every hall; leaves for the trees.
 - **Ceiling:** the user wanted nothing hanging in the camera's way (2026-11-30). It is only drawn for a camera inside the hall and under the roof (`HallInterior`), so the view from above stays open.
 - **Contact shadows instead of screen-space ambient occlusion:** SSAO needs an extra depth pass over the whole scene. The patches are two draws per hall (`ContactShadows`).
 - **Trees by material, not by model:** they are merged into eleven finished scenes; new models would mean building and baking every site again. `Trainoro/Foliage` works on the existing shapes.
 - **Reflection taken at runtime, once per hall shown:** it then has the hall's own colours, and no scene needs a new bake. Lamps are brighter in that picture only.
-- **Tiers:** High everything; Medium 2x smoothing, no bloom; Low no smoothing, no bloom, no sun shadows. Colours, ceiling and contact shadows stay on all three.
+- **After the first measurement (MobilePerformance.md):** 4x smoothing cost about 5 ms GPU and 73 MB, so 2x on High and none below; narrower contact patches; site floors at smoothness 0.45 (the bright ceiling made them pale). A warm phone still fell to 56 fps, so **automatic sharpness** (`AutoSharpness`): after 10 s of missed frames caused by the graphics chip the 3D render scale drops by 0.05, at most 0.15; it comes back after 60 s with clear reserve. Menus stay sharp.
+- **Tiers:** High everything; Medium no smoothing, no bloom; Low no smoothing, no bloom, no sun shadows. Colours, ceiling and contact shadows stay on all three.
 - **Rejected:** free pennants under every roof (the shop sells pennants).
 - **Assets:** made by **Trainoro -> Build Look** (`LookBuilder`) and `ArtSource/Look/scripts/make_textures.py`, own work, nothing downloaded.
 

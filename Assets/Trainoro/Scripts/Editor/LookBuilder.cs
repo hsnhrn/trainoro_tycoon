@@ -124,7 +124,7 @@ namespace Trainoro.EditorTools
                     Relief(m, block, 1f);
                 }
                 else if (picture == "T_Pavement") Relief(m, paving, 1f);
-                else if (m.name.StartsWith("Site_") && m.name.EndsWith("_Floor") && m.GetFloat("_Smoothness") < 0.5f) { Relief(m, vinyl, 0.1f); m.SetFloat("_Smoothness", 0.5f); }
+                else if (m.name.StartsWith("Site_") && m.name.EndsWith("_Floor")) { Relief(m, vinyl, 0.1f); m.SetFloat("_Smoothness", 0.45f); } // more mirrors the ceiling and looks pale
                 else if (m.name.StartsWith("TableTop") && m.name != "TableTop_Old") { m.SetFloat("_Smoothness", 0.3f); EditorUtility.SetDirty(m); }
             }
             var floor = AssetDatabase.LoadAssetAtPath<Material>("Assets/Trainoro/Materials/SportsFloor.mat");

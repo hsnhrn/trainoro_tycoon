@@ -128,7 +128,7 @@ namespace Trainoro
                 if (!any || b.min.y > floor + 0.3f) continue;
                 bool separator = item.Definition.category == EquipmentCategory.Separator;
                 // A table is open underneath: broad and light. A separator nearly touches the floor: narrow and darker.
-                float margin = separator ? 0.12f : 0.18f, strength = separator ? 0.5f : item.Definition.isTable ? 0.42f : 0.5f;
+                float margin = separator ? 0.06f : 0.15f, strength = separator ? 0.5f : item.Definition.isTable ? 0.42f : 0.5f;
                 _items.Add(new Vector3(b.center.x, floor, b.center.z), new Vector3(b.extents.x + margin, 0f, 0f), new Vector3(0f, 0f, b.extents.z + margin), strength);
             }
             _items.Apply();
@@ -154,7 +154,7 @@ namespace Trainoro
                     Foot(left, ground, r, f);
                     Foot(right, ground, r, f);
                     var mid = (left + right) * 0.5f;
-                    _people.Add(new Vector3(mid.x, ground, mid.z), r * 0.42f, f * 0.42f, 0.34f);
+                    _people.Add(new Vector3(mid.x, ground, mid.z), r * 0.34f, f * 0.34f, 0.36f);
                 }
                 else _people.Add(new Vector3(t.position.x, ground, t.position.z), r * 0.4f, f * 0.4f, 0.45f);
             }

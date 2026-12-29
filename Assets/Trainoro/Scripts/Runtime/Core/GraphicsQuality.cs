@@ -15,7 +15,8 @@ namespace Trainoro
     /// so Play Mode never changes the project's settings.
     /// PERF-001: phones with little memory start on a lower tier (the player can change it) and, like the Low tier, load the
     /// 3D pictures at half size, a quarter of the memory. The UI has no smaller pictures (no mipmaps) and stays sharp.
-    /// GFX-001: the glow round lamps (bloom) belongs to High; edges are smoothed 4× on High, 2× on Medium, not on Low. The colours
+    /// GFX-001: the glow round lamps (bloom) belongs to High; edges are smoothed 2× on High only (4× cost 5 ms GPU and
+    /// 73 MB in Crown Bay on the SM-A376B). The colours
     /// (ACES), the ceiling and the contact shadows stay on every tier, so that the game looks the same, only less fine.
     /// </summary>
     public class GraphicsQuality : MonoBehaviour
@@ -29,6 +30,11 @@ namespace Trainoro
         float _baseScale, _baseShadowDistance;
         int _baseMipLimit, _baseMsaa;
         Bloom _bloom;
+        readonly AutoSharpness _auto = new AutoSharpness();
+        readonly FrameTiming[] _timing = new FrameTiming[1];
+
+        /// <summary>Off for measurements: the same picture all the time.</summary>
+        public bool Automatic { get; set; } = true;
 
         /// <summary>Phones sold with 4 GB report about 3,700 MB, with 3 GB about 2,800, with 6 GB about 5,500.</summary>
         const int LittleMemoryMB = 4500, VeryLittleMemoryMB = 3300;
@@ -84,7 +90,8 @@ namespace Trainoro
 
             if (_asset != null)
             {
-                _asset.renderScale = tier == QualityTier.High ? _baseScale : tier == QualityTier.Medium ? _baseScale - 0.1f : _baseScale - 0.2f;
+                _auto.Reset();
+                SetScale();
                 _asset.shadowDistance = tier == QualityTier.Medium ? Mathf.Min(15f, _baseShadowDistance) : _baseShadowDistance;
                 _asset.msaaSampleCount = Samples(tier, _baseMsaa);
             }
@@ -100,8 +107,24 @@ namespace Trainoro
             Changed?.Invoke();
         }
 
-        /// <summary>Edge smoothing of a tier (High = the asset as authored).</summary>
-        public static int Samples(QualityTier tier, int high) => tier == QualityTier.High ? high : tier == QualityTier.Medium ? Mathf.Min(2, high) : 1;
+        void SetScale() => _asset.renderScale = Scale(Tier, _baseScale, _auto.Drop);
+
+        /// <summary>Render scale of a tier, less what the automatic sharpness takes away (never below half).</summary>
+        public static float Scale(QualityTier tier, float high, float drop) =>
+            Mathf.Max(0.5f, (tier == QualityTier.High ? high : tier == QualityTier.Medium ? high - 0.1f : high - 0.2f) - drop);
+
+        void Update()
+        {
+            if (_asset == null || !Automatic || !Application.isMobilePlatform) return;
+            FrameTimingManager.CaptureFrameTimings();
+            float gpu = FrameTimingManager.GetLatestTimings(1, _timing) > 0 ? (float)_timing[0].gpuFrameTime : 0f;
+            if (!_auto.Frame(Time.unscaledDeltaTime, gpu, Application.targetFrameRate)) return;
+            SetScale();
+            Debug.Log($"[Trainoro] Sharpness of the 3D picture: {_asset.renderScale:0.00}");
+        }
+
+        /// <summary>Edge smoothing of a tier (High = the asset as authored; the others go without).</summary>
+        public static int Samples(QualityTier tier, int high) => tier == QualityTier.High ? high : 1;
 
         void Restore()
         {

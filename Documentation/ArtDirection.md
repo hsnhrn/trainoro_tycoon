@@ -27,7 +27,7 @@ URP Lit; matte sports floor (smoothness ~0.35), satin table top, painted metal f
 ## Lighting
 Daylight through a window band + ceiling LED panels per court. Production: baked lightmaps for the hall, light probes for characters.
 
-**Look since GFX-001 (DR-118):** ACES tone mapping, exposure +1.1, contrast -8, saturation +6, bloom 0.22 over 1.05, vignette 0.18 (`Assets/Settings/ClubLook.asset`). Sun 1.4, shadow strength 0.75. Haze from 45 m to 330 m in the colour of the sky's horizon. New glossy materials: keep smoothness at or below about 0.5, floors use up to 0.64 with a shine map; more looks wet, because the reflection picture has very bright lamps. All values are set by **Trainoro -> Build Look**.
+**Look since GFX-001 (DR-118):** ACES tone mapping, exposure +1.1, contrast -8, saturation +6, bloom 0.22 over 1.05, vignette 0.18 (`Assets/Settings/ClubLook.asset`). Sun 1.4, shadow strength 0.75. Haze from 45 m to 330 m in the colour of the sky's horizon. New glossy materials: keep smoothness at or below about 0.5, the first hall's floor uses 0.64 with a shine map, site floors 0.45; more looks wet, because the reflection picture has very bright lamps. All values are set by **Trainoro -> Build Look**.
 
 ## Characters
 Realistic MPFB humans, diverse ages (juniors 10–17, adults, seniors), body types and skin tones; sportswear (shirts, shorts, track suits); coaches distinguishable (track jacket, clipboard).

@@ -106,6 +106,11 @@ namespace Trainoro
                         foreach (var r in FindObjectsByType<Renderer>(FindObjectsSortMode.None))
                             foreach (var m in r.sharedMaterials) if (m != null) m.DisableKeyword("_NORMALMAP");
                         break;
+                    case "noAuto": { var q = FindFirstObjectByType<GraphicsQuality>(); if (q != null) q.Automatic = false; break; }
+                    case "hardShadows":
+                        foreach (var l in FindObjectsByType<Light>(FindObjectsSortMode.None)) if (l.shadows == LightShadows.Soft) l.shadows = LightShadows.Hard;
+                        break;
+                    case "scale70": rp?.GetType().GetProperty("renderScale")?.SetValue(rp, 0.7f); break;
                     case "scale60":
                         rp?.GetType().GetProperty("renderScale")?.SetValue(rp, 0.6f);
                         break;
