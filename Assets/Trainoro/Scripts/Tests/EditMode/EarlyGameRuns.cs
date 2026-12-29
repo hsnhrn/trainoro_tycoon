@@ -20,7 +20,7 @@ namespace Trainoro.Tests
         public enum Kind { Guided, Reader, Casual, Spender, Greedy }
         const int Days = 120;
         /// <summary>PACE-002: what a club starts doing on day 40, on top of the goals.</summary>
-        [Flags] public enum Habit { None = 0, Scout = 1, Rooms = 2, Drills = 4, Tables = 8, All = 15, Staff = 16, ScoutStaff = 17, Everything = 31 }
+        [Flags] public enum Habit { None = 0, Scout = 1, Rooms = 2, Drills = 4, Tables = 8, All = 15, Staff = 16, ScoutStaff = 17, Everything = 31, Tip = 32 }
         const int MidDays = 150, MidFrom = 40;
 
         static HallSiteCatalog Sites => AssetDatabase.LoadAssetAtPath<HallSiteCatalog>("Assets/Trainoro/Data/HallSites.asset");
@@ -58,6 +58,7 @@ namespace Trainoro.Tests
                 Sim.GoalsEnabled = Sim.LeagueEnabled = Sim.BankEnabled = true;
                 Sim.Youth.Enabled = Sim.Stories.Enabled = Sim.Club.TraitsEnabled = true;
                 Sim.GoalCompleted += g => Did("GOAL " + g.Title + $" +${g.Reward}");
+                Sim.Honours.AmbitionDone += a => Did($"OWN GOAL {a.Title} +${a.Reward}");
                 Sim.BankSpoke += (n, d, c) => Did($"BANK {n} {d} {c}");
                 var args = new object[] { hall, 7, 0 };
                 _courts = (List<UnityEngine.Vector2Int>)typeof(ClubBlueprints).GetMethod("Courts", BindingFlags.NonPublic | BindingFlags.Static).Invoke(null, args);
@@ -92,6 +93,10 @@ namespace Trainoro.Tests
             void MidGame()
             {
                 var c = Sim.Club;
+                foreach (var a in Sim.Honours.Ambitions) // one that the script can't do: another one, once a day as in the game
+                    if (a != null && (a.Id == "live" || a.Id == "manager" || a.Id == "tables" || a.Id == "clubs") && Sim.Honours.Swap(a.Size)) break;
+                if ((Habits & Habit.Tip) != 0 && c.ScoutTip(L.Money, out var old) is ClubPlayer tip && Can(c.PlayerSigningFee(tip)) && Sim.TryReplacePlayer(tip.Id, old?.Id ?? 0, out _))
+                    Did($"tip {tip.Skill:0}/{tip.Potential} for {(old == null ? "nobody" : $"{old.Skill:0}/{old.Potential}")}");
                 if ((Habits & Habit.Scout) != 0) // each week: the best scouted player in place of the weakest of five
                     foreach (var p in c.PlayerCandidates.OrderByDescending(p => p.Skill).ToList())
                     {
@@ -108,7 +113,7 @@ namespace Trainoro.Tests
                         if (t == null || _built.Contains(id) || !RoomTemplates.CanSell(Home, t, out _) || !Can(RoomTemplates.ListPrice(t, Home.RoomRules) * 5 / 4)) continue;
                         int before = L.Money;
                         string why = PlaceRoom(t);
-                        _built.Add(id); Did($"room {id} {why ?? "built"} ${before - L.Money} (green places without a door before it: {NoDoor})"); NoDoor = 0;
+                        _built.Add(id); Did($"room {id} {why ?? "built"} ${before - L.Money}");
                         if (why == null || why.StartsWith("built")) _roomCheck[id] = Sim.Day + 10;
                         break;
                     }
@@ -135,36 +140,17 @@ namespace Trainoro.Tests
 
             readonly Dictionary<string, int> _roomCheck = new Dictionary<string, int>();
 
-            /// <summary>As a player does it: the shop's own building command at the first green place with a way in. Null: built.</summary>
-            public int NoDoor;
+            /// <summary>As a player does it: the shop's first place and its building command. Null: built.</summary>
             string PlaceRoom(RoomTemplate t)
             {
-                string why = "no plot";
-                var working = new HashSet<int>(Home.PlotLayouts.SelectMany(q => q.Rooms.Where(r => q.Status(r).Works).Select(r => r.Id)));
-                foreach (var z in Home.PlotLayouts)
-                    for (int rot = 0; rot < 2; rot++)
-                        for (int y = 0; y + t.DepthFor(rot) <= z.Plot.depth; y++)
-                            for (int x = 0; x + t.WidthFor(rot) <= z.Plot.width; x++)
-                            {
-                                var plan = RoomTemplates.Plan(Home, z, t, x, y, rot, L);
-                                if (!plan.Ok) { why = plan.Reason; continue; }
-                                if (!plan.WayIn) { why = "no way in"; continue; }
-                                var layout = Home.CaptureLayout();
-                                int money = L.Money;
-                                if (!RoomTemplates.TryBuild(Home, z, t, x, y, rot, L, Find, out _, out bool door, out why)) continue;
-                                if (door)
-                                {
-                                    var hurt = Home.PlotLayouts.SelectMany(q => q.Rooms.Select(r => (q, r))).Where(o => working.Contains(o.r.Id) && !o.q.Status(o.r).Works).Select(o => $"{o.r.Purpose}: {string.Join("; ", o.q.Status(o.r).Problems)}").ToList();
-                                    return hurt.Count == 0 ? null : $"built at {x},{y} r{rot} BUT stops {string.Join(" / ", hurt)}";
-                                }
-                                // KI-197: shown with a way in, built without one. The player here notices and takes the next place.
-                                Home.RestoreLayout(layout, Find); L.Add(money - L.Money, "undone", FinanceCategory.Construction, Home.Id);
-                                NoDoor++; why = "no door fits";
-                            }
-                return "NOT built: " + why;
+                if (!RoomTemplates.FirstSpot(Home, t, L, out var z, out int x, out int y, out int rot)) return "NOT built: no place";
+                var working = Home.PlotLayouts.SelectMany(q => q.Rooms.Where(r => q.Status(r).Works).Select(r => (q, r.Id))).ToList();
+                if (!RoomTemplates.TryBuild(Home, z, t, x, y, rot, L, Find, out _, out bool door, out string why)) return "NOT built: " + why;
+                Did($"{t.id} at {z.Plot.side} {x},{y} r{rot}");
+                return !door ? "built without a door" : working.All(o => o.q.Status(o.q.Find(o.Id)).Works) ? null : "built BUT stops another room";
             }
 
-            public string State() => $"m{Home.Members} L{Home.Level} t{Home.Tables} rep{Sim.Club.Reputation:0} best{(Sim.Club.Players.Count > 0 ? Sim.Club.Players.Max(p => p.Skill) : 0):0} ${L.Money} {Home.NetPerDay - Sim.Club.DailyWages}/d sp{Sim.Club.Sponsors.Active.Count} goal{Sim.Club.GoalsDone}";
+            public string State() => $"m{Home.Members} L{Home.Level} t{Home.Tables} rep{Sim.Club.Reputation:0} best{(Sim.Club.Players.Count > 0 ? Sim.Club.Players.Max(p => p.Skill) : 0):0} ${L.Money} {Home.NetPerDay - Sim.Club.DailyWages}/d sp{Sim.Club.Sponsors.Active.Count} goal{Sim.Club.GoalsDone} own{Sim.Honours.AmbitionsDone} [{string.Join(" | ", Sim.Honours.Ambitions.Select(a => a == null ? "-" : a.Title + " " + a.Status))}]";
 
             public void RunMid()
             {
@@ -309,7 +295,7 @@ namespace Trainoro.Tests
                 if (goal.StartsWith("Train with") && Sim.Club.Players.Count > 0) Sim.TryTrainWithPlayer(Sim.Club.Players[0].Id, 1, out _, out _);
                 if (goal.StartsWith("Add a sofa")) { int n = L.Money; Item(Home.EvaluateHappiness().loungeSofas > 0 ? "room.water" : "room.sofa"); if (L.Money < n) Did($"lounge ${n - L.Money}"); }
                 bool saving = goal.StartsWith("Upgrade");
-                if (Sim.CurrentGoal == null || (goal.StartsWith("Upgrade") || Sim.Club.GoalIndex >= 13))
+                if (Sim.CurrentGoal == null || (goal.StartsWith("Upgrade") || Sim.Club.GoalsDone >= 13))
                     if (!Home.IsUpgrading && !Home.IsMaxLevel && Can(Home.Next.upgradeCost) && Home.TryUpgrade(L)) Did($"UPGRADE to level {Home.Level + 1}");
                 if (Home.Members >= Home.Capacity * 0.95f && (!saving || _kind == Kind.Spender)) Table();
                 if (Home.Members >= 20 && !saving) { Coach(CoachRole.Club); Staff(StaffJob.Maintenance); }
@@ -338,7 +324,7 @@ namespace Trainoro.Tests
         }
 
         /// <summary>PACE-002: days 40 to 150, one habit at a time.</summary>
-        [Test] public void Mid([Values(Habit.None, Habit.Scout, Habit.Rooms, Habit.Drills, Habit.Tables, Habit.All, Habit.Staff, Habit.ScoutStaff, Habit.Everything)] Habit habit)
+        [Test] public void Mid([Values(Habit.None, Habit.Scout, Habit.Rooms, Habit.Drills, Habit.Tables, Habit.All, Habit.Staff, Habit.ScoutStaff, Habit.Everything, Habit.Tip)] Habit habit)
         {
             var log = new StringBuilder(); string first = null;
             foreach (uint seed in new[] { 101u, 202u, 303u, 404u })

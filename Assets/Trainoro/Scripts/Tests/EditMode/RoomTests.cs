@@ -1507,6 +1507,45 @@ namespace Trainoro.Tests
                     Assert.LessOrEqual(System.Math.Min(t.width, t.depth), 5, $"{t.id} is {t.width} × {t.depth} m");
         }
 
+        /// <summary>KI-197, KI-198: at every place shown with a way in, the room gets a door and no other room stops working (the halls a new club really has).</summary>
+        [Test]
+        public void ReadyMadeRooms_ShownWithAWayIn_GetADoor_AndStopNoOtherRoom()
+        {
+            var def = UnityEditor.AssetDatabase.LoadAssetAtPath<FacilityDefinition>("Assets/Trainoro/Data/TrainingHallDefinition.asset");
+            var sites = UnityEditor.AssetDatabase.LoadAssetAtPath<HallSiteCatalog>("Assets/Trainoro/Data/HallSites.asset");
+            var shop = UnityEditor.AssetDatabase.LoadAssetAtPath<EquipmentCatalog>("Assets/Trainoro/Data/EquipmentCatalog.asset");
+            EquipmentDefinition Look(string id) { var d = shop.Find(id); return d != null ? d : def.rooms.furniture.FirstOrDefault(x => x != null && x.id == id); }
+            var f = sites.Find("suburb", HallSize.Medium).CreateEmptyState("training_hall_1", def);
+            f.IgnoreShopLock = true;
+            int tried = 0; var bad = new List<string>();
+            foreach (var id in new[] { "showers", "changing", "cafe" })
+            {
+                var t = f.RoomRules.FindTemplate(id);
+                foreach (var z in f.PlotLayouts)
+                    for (int rot = 0; rot < 2; rot++)
+                        for (int y = 0; y + t.DepthFor(rot) <= z.Plot.depth; y++)
+                            for (int x = 0; x + t.WidthFor(rot) <= z.Plot.width; x++)
+                            {
+                                var l = new Ledger(100000);
+                                if (!RoomTemplates.Plan(f, z, t, x, y, rot, l).WayIn) continue;
+                                var before = f.CaptureLayout();
+                                var working = f.PlotLayouts.SelectMany(q => q.Rooms.Where(r => q.Status(r).Works).Select(r => (q, r.Id))).ToList();
+                                Assert.IsNotEmpty(working, "the reception");
+                                tried++;
+                                if (!RoomTemplates.TryBuild(f, z, t, x, y, rot, l, Look, out _, out bool door, out string why)) { bad.Add($"{id} {z.Plot.side} {x},{y} r{rot}: {why}"); Assert.AreEqual(100000, l.Money); continue; }
+                                Assert.IsTrue(door);
+                                foreach (var (q, room) in working) Assert.IsTrue(q.Status(q.Find(room)).Works, $"{id} {x},{y}");
+                                f.RestoreLayout(before, Look);
+                            }
+                Assert.IsTrue(RoomTemplates.FirstSpot(f, t, new Ledger(0), out var zone, out int fx, out int fy, out int fr), "money doesn't matter for the first place");
+                Assert.IsTrue(RoomTemplates.LikelyWayIn(zone, fx, fy, t.WidthFor(fr), t.DepthFor(fr)));
+                TestContext.WriteLine($"{id}: first place {zone.Plot.side} {fx},{fy} r{fr}");
+            }
+            TestContext.WriteLine($"tried {tried}, refused although shown green {bad.Count}\n" + string.Join("\n", bad));
+            Assert.Greater(tried, 10);
+            Assert.IsEmpty(bad);
+        }
+
         [Test]
         public void ReadyMadeRooms_EachBuildsInOneGo_AndWorksAfterConstruction()
         {

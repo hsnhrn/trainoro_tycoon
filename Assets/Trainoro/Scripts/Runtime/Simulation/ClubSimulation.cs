@@ -342,6 +342,8 @@ namespace Trainoro.Simulation
             return ok;
         }
         public bool TrySignPlayer(int candidateId, out string reason) => Club.TrySign(candidateId, Day, Ledger, out reason);
+        /// <summary>PACE-002: signs a scouted player; <paramref name="releaseId"/> (0: nobody) leaves for them.</summary>
+        public bool TryReplacePlayer(int candidateId, int releaseId, out string reason) => Club.TryReplace(candidateId, releaseId, Day, Ledger, out reason);
         public bool TryReleasePlayer(int playerId) => Club.TryRelease(playerId);
         /// <summary>PLAYER-002: talk to a squad player (+morale, once in 14 days).</summary>
         public bool TryTalkToPlayer(int playerId, out string reason) => Club.TryTalk(playerId, Day, out reason);
@@ -726,9 +728,50 @@ namespace Trainoro.Simulation
         /// <summary>GOAL-002: the three running goals after those, achievements and trophies.</summary>
         public Honours Honours { get; }
 
-        public Goal CurrentGoal => Club.GoalIndex < Goals.All.Count ? Goals.All[Club.GoalIndex] : null;
+        /// <summary>The goal the list stands at: the first that isn't done, open ones (PACE-002) only when nothing else is left.</summary>
+        public Goal CurrentGoal
+        {
+            get
+            {
+                Goal open = null;
+                for (int i = Club.GoalIndex; i < Goals.All.Count; i++)
+                {
+                    var g = Goals.All[i];
+                    if (Club.SettledGoals.Contains(g.Id)) continue;
+                    if (!g.Open) return g;
+                    open ??= g;
+                }
+                return open;
+            }
+        }
 
-        /// <summary>Completes goals in order while their target is met, paying each reward.</summary>
+        /// <summary>PACE-002: open goals whose turn has come and that run beside <see cref="CurrentGoal"/>.</summary>
+        public void OpenGoals(List<Goal> into)
+        {
+            into.Clear();
+            var current = CurrentGoal;
+            if (current == null) return;
+            for (int i = Club.GoalIndex; i < Goals.All.Count; i++)
+            {
+                var g = Goals.All[i];
+                if (g == current) { if (g.Open) continue; return; }
+                if (g.Open && !Club.SettledGoals.Contains(g.Id)) into.Add(g);
+            }
+        }
+        readonly List<Goal> _openGoals = new List<Goal>();
+
+        /// <summary>PACE-002: the three running goals start with the third hall level, or once the list is done.</summary>
+        public bool RunningGoalsStarted
+        {
+            get
+            {
+                if (CurrentGoal == null) return true;
+                foreach (var f in _facilities) if (f.Level >= 3) return true;
+                return false;
+            }
+        }
+
+        /// <summary>Completes the current and the open goals while a target is met, paying each reward.</summary>
         public void CheckGoals()
         {
             long t = DayCost.Begin();
@@ -744,9 +787,9 @@ namespace Trainoro.Simulation
             {
                 Goal g;
                 PassSettledGoals();
-                while ((g = CurrentGoal) != null && g.Progress(this) >= 1f)
+                while ((g = ReachedGoal()) != null)
                 {
-                    Club.GoalIndex++;
+                    Club.SettledGoals.Add(g.Id);
                     PassSettledGoals();
                     if (g.Reward != 0) Ledger.Add(g.Reward, $"Goal: {g.Title}", FinanceCategory.Rewards);
                     GoalCompleted?.Invoke(g);
@@ -756,7 +799,25 @@ namespace Trainoro.Simulation
             finally { _checkingGoals = false; }
         }
 
-        void PassSettledGoals() { while (CurrentGoal != null && Club.SettledGoals.Contains(CurrentGoal.Id)) Club.GoalIndex++; }
+        Goal ReachedGoal()
+        {
+            var g = CurrentGoal;
+            if (g == null || g.Progress(this) >= 1f) return g;
+            OpenGoals(_openGoals);
+            foreach (var o in _openGoals) if (o.Progress(this) >= 1f) return o;
+            return null;
+        }
+
+        void PassSettledGoals() { while (Club.GoalIndex < Goals.All.Count && Club.SettledGoals.Contains(Goals.All[Club.GoalIndex].Id)) Club.GoalIndex++; }
+
+        /// <summary>PACE-002: a save of the 22 goals. What was done stays done; new goals the club has already reached count without a reward.</summary>
+        void CarryOverSecondList(int index)
+        {
+            Club.GoalIndex = 0;
+            Club.SettledGoals.UnionWith(Goals.DoneInSecondList(index));
+            foreach (var g in Goals.All) if (Goals.IsNewInThirdList(g.Id) && g.Progress(this) >= 1f) Club.SettledGoals.Add(g.Id);
+            PassSettledGoals();
+        }
 
         /// <summary>PACE-001: a save from before this goal list. What the club was paid for or has reached counts as done, without a reward.</summary>
         void CarryOverGoals(int oldIndex)
@@ -818,7 +879,8 @@ namespace Trainoro.Simulation
             finally { _checkingGoals = wasChecking; }
 
             if (!data.hasClub || data.club == null) CarryOverGoals(0); // pre-v5 saves
-            else if (data.club.goalList < Goals.ListVersion) CarryOverGoals(Math.Max(0, data.club.goalIndex));
+            else if (data.club.goalList == 1) CarryOverSecondList(Math.Max(0, data.club.goalIndex));
+            else if (data.club.goalList < 1) CarryOverGoals(Math.Max(0, data.club.goalIndex));
             Restored?.Invoke();
             return warnings;
         }

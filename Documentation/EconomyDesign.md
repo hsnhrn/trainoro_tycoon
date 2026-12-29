@@ -205,7 +205,7 @@ Simulated beginners in the real rules (`EarlyGameRuns`, explicit; `Logs/Balance/
 
 - Still slow: 40 members and skill 40 are not reached in 120 days. Longest wait for something new: 15 to 38 days, all of it after day 40.
 
-## PACE-002: days 40 to 150 (2026-12-29, findings only; nothing in the game changed)
+## PACE-002: days 40 to 150 (2026-12-29, findings; the changes are below)
 Simulated clubs that follow the tutorial and the goals, with an extra habit from day 40 (`EarlyGameRuns.Mid`, explicit; `Logs/Balance/mid_*.txt`), 4 clubs per habit, 150 days, **not playtested**. The user's own club fits the picture: day 116, reputation 17, 32 members, best player 26, no sponsor.
 
 | Habit from day 40 | League wins from day 80 (of 36) | Best player, day 150 | Members | Money per day, day 151 |
@@ -222,6 +222,22 @@ Simulated clubs that follow the tutorial and the goals, with an extra habit from
 - **Goals stand still:** the longest wait is 29-68 days with goals only. "Sign your first sponsor" never came for one of four clubs that kept losing, and blocks everything behind it. The three running goals start only after all 22 goals.
 - "Grow to 40 members" needs level 4 in practice (rating 65-76 %, 48 admitted at level 3). "Train a player to skill 40": one of 36 clubs had such a player by day 150.
 - **Two faults with ready-made rooms:** KI-197 and KI-198.
+
+### PACE-002: what was changed (DR-117)
+- **Rooms:** a green place always gives a door and never shuts another room (KI-197, KI-198).
+- **Scout's tip** (`Club.ScoutTip`): the best scouted player who is clearly better than the weakest of the squad (worth = skill + 10-30 % of what is still in them, by age; margin 3; fee at most half of the money). Below five players it adds one, from five on it names who goes. One button; a message on the first two days of each scout report. The skill bars say "up to 47".
+- **24 goals:** new "Win a league match" and "Sign a player who can reach skill 45". Those two, sponsor, reputation 25, 40 members and skill 40 are *open goals*: they never hold up the list. The three running goals start at hall level 3.
+- *Simulated*, 4 clubs, before -> after:
+
+| | Before | After |
+|---|---|---|
+| Longest wait for something new, goals only | 29-68 days | 15-29 days |
+| Longest wait, with the scout's tip followed | - | 14-17 days |
+| League wins from day 80 (of 36), tip followed | 6 (goals only) | 23 |
+| Best player on day 150, tip followed | 22-28 (goals only) | 34-36 |
+| Money per day, day 151, clubs that buy ready-made rooms | $246-311 | $439-451 (goals only: $413-444) |
+
+- Still open: $25,000-30,000 pile up before the $30,000 hall in most clubs (a use for money, point 4 of the proposals); 40 members still need level 4. The squad was not followed before day 40 in these runs.
 
 ## Known balance issues
 - No reason to wait: income only grows; no failure risk → needs wages, reputation, satisfaction.

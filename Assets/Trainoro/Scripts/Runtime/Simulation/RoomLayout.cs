@@ -1071,6 +1071,40 @@ namespace Trainoro.Simulation
             return LeadsToHall(o) && HallSideFree != null && !HallSideFree(o);
         }
 
+        /// <summary>KI-197: could a door go here as far as this room is concerned: no other opening in the way, no furniture in front of it?</summary>
+        public bool DoorFitsOn(Room room, RoomOpening o)
+        {
+            foreach (var other in _openings)
+                if (other.Vertical == o.Vertical && (o.Vertical ? other.X == o.X && o.Y < other.Y + other.Length && other.Y < o.Y + o.Length
+                                                                : other.Y == o.Y && o.X < other.X + other.Length && other.X < o.X + o.Length)) return false;
+            var zone = ClearZone(room, o);
+            foreach (var item in room.Furniture.Items)
+                if (!item.Definition.onWall && item.Definition.roomRole != RoomRole.DoorMat && item.Rect.Overlaps(zone)) return false;
+            return true;
+        }
+
+        /// <summary>KI-198: the working reception whose last way to the street a room here would shut (null: none).</summary>
+        public Room StreetDoorShutBy(GridRect ground)
+        {
+            if (Plot.inHall) return null;
+            foreach (var r in _rooms)
+            {
+                if (r.Purpose != RoomType.Reception || !Status(r).Works) continue;
+                bool shuts = false, open = false;
+                foreach (var o in _openings)
+                {
+                    if (!o.IsDoor || !LeadsOutside(o)) continue;
+                    RoomsOf(o, out var a, out _);
+                    if (a != r) continue;
+                    bool first = RoomAt(o.X, o.Y) == null; // the outside is on the opening's own cell, else one cell before it
+                    var front = new GridRect(o.Vertical && !first ? o.X - 1 : o.X, !o.Vertical && !first ? o.Y - 1 : o.Y, o.Vertical ? 1 : o.Length, o.Vertical ? o.Length : 1);
+                    if (front.Overlaps(ground)) shuts = true; else open = true;
+                }
+                if (shuts && !open) return r;
+            }
+            return null;
+        }
+
         /// <summary>KI-120: what blocks this door, in words ("the treatment bed inside the door", "the weight bench in the Gym"); null if free.</summary>
         public string BlockerOf(RoomOpening o)
         {

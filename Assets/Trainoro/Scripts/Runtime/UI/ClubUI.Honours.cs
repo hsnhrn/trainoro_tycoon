@@ -67,22 +67,36 @@ namespace Trainoro
             }
             var b = box.gameObject.AddComponent<Button>();
             b.transition = Selectable.Transition.None;
-            b.onClick.AddListener(() => { if (_sim.CurrentGoal != null) return; ClubAudio.Ui(Sfx.UiClick); Open(Tab.Honours); });
+            b.onClick.AddListener(() => { ClubAudio.Ui(Sfx.UiClick); Open(Tab.Honours); });
         }
 
+        readonly System.Collections.Generic.List<Goal> _openGoals = new System.Collections.Generic.List<Goal>();
+
+        /// <summary>PACE-002: under the current goal the three running goals; before they start, up to two open first goals.</summary>
         void RefreshAmbitionBox(bool firstGoals)
         {
+            bool running = AnyAmbition;
+            _sim.OpenGoals(_openGoals);
             if (_goalHead.activeSelf != firstGoals)
             {
                 _goalHead.SetActive(firstGoals);
                 _goalFill.parent.gameObject.SetActive(firstGoals);
-                _goalHint.gameObject.SetActive(firstGoals);
             }
+            bool hint = firstGoals && !running;
+            if (_goalHint.gameObject.activeSelf != hint) _goalHint.gameObject.SetActive(hint);
             for (int i = 0; i < 3; i++)
             {
-                var a = firstGoals ? null : H.Ambitions[i];
-                if (_ambitionRows[i].activeSelf != (a != null)) _ambitionRows[i].SetActive(a != null);
-                if (a == null) continue;
+                var a = H.Ambitions[i];
+                var g = !running && i < 2 && i < _openGoals.Count ? _openGoals[i] : null;
+                bool any = a != null || g != null;
+                if (_ambitionRows[i].activeSelf != any) _ambitionRows[i].SetActive(any);
+                if (!any) continue;
+                if (a == null)
+                {
+                    _ambitionTitles[i].text = $"<color=#{Hex(Accent)}>■</color>  {g.Title}";
+                    _ambitionStatus[i].text = g.Status(_sim);
+                    continue;
+                }
                 _ambitionTitles[i].text = $"<color=#{Hex(SizeColors[i])}>■</color>  {a.Title}";
                 _ambitionStatus[i].text = a.Status;
             }
@@ -91,8 +105,23 @@ namespace Trainoro
         void BuildHonours()
         {
             Heading("GOALS");
-            if (_sim.CurrentGoal != null) Note($"First the starting goals ({C.GoalsDone + 1} of {Goals.All.Count}: {_sim.CurrentGoal.Title}). Then three goals of your own run at the same time.");
-            else if (!AnyAmbition) Note("New goals come with the next day.");
+            var current = _sim.CurrentGoal;
+            if (current != null) // PACE-002: the current first goal and the open ones beside it
+            {
+                Note($"{C.GoalsDone} of {Goals.All.Count} first goals done.");
+                _sim.OpenGoals(_openGoals);
+                _openGoals.Insert(0, current);
+                foreach (var g in _openGoals)
+                {
+                    var row = NewRow(52f);
+                    Cell(row, "Goal", 80, 17, FontStyle.Bold, Accent);
+                    Cell(row, $"{g.Title}\n<size=16><color=#{Hex(Muted)}>{g.Hint}</color></size>", 800, 18, FontStyle.Bold, Color.white);
+                    Cell(row, g.Status(_sim), 110, 17, FontStyle.Bold, Gold, TextAnchor.MiddleRight);
+                    Cell(row, $"+${g.Reward:N0}", 120, 17, FontStyle.Bold, Positive, TextAnchor.MiddleRight);
+                }
+                Gap(6);
+            }
+            if (!AnyAmbition) Note(_sim.RunningGoalsStarted ? "New goals come with the next day." : "From the third hall level on, three goals of your own run beside them.");
             else
                 for (int i = 0; i < 3; i++)
                 {

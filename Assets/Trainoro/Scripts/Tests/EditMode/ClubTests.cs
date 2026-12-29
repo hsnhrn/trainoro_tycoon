@@ -1,3 +1,4 @@
+using System.Collections.Generic;
 using System.Linq;
 using NUnit.Framework;
 using Trainoro.Persistence;
@@ -413,6 +414,120 @@ namespace Trainoro.Tests
             copy.Restore(data);
             Assert.AreEqual("table3", copy.CurrentGoal.Id);
             Assert.AreEqual(done + 1, copy.Club.GoalsDone, "what is settled is saved");
+        }
+
+        // ---------------------------------------------------------------- PACE-002: open goals, scout's tip
+
+        static ClubSimulation AtGoal(TestData data, string id, int list = Goals.ListVersion, int level = 2)
+        {
+            var sim = new ClubSimulation(5000, data.Find, new ClubSettings(), 3u);
+            sim.AddFacility(data.Facility(level, 3, 2));
+            sim.EnsureStarted();
+            var save = sim.CreateSaveData();
+            save.club.goalsSettled = new List<string>();
+            save.club.goalList = list;
+            save.club.goalIndex = list == 1 ? Enumerable.Range(0, 22).First(i => Goals.DoneInSecondList(i + 1).Last() == id) : Enumerable.Range(0, Goals.All.Count).First(i => Goals.All[i].Id == id);
+            var copy = new ClubSimulation(0, data.Find, new ClubSettings(), 3u) { GoalsEnabled = true };
+            copy.AddFacility(data.Facility(1, 0, 1));
+            copy.Restore(save);
+            return copy;
+        }
+
+        [Test]
+        public void OpenGoals_NeverHoldUpTheList_AndPayWhenReached()
+        {
+            var sim = AtGoal(_data, "win1");
+            sim.CheckGoals();
+            Assert.AreEqual("members15", sim.CurrentGoal.Id, "the list goes on without the win");
+            var open = new List<Goal>();
+            sim.OpenGoals(open);
+            CollectionAssert.AreEqual(new[] { "win1" }, open.Select(g => g.Id));
+            int money = sim.Ledger.Money, done = sim.Club.GoalsDone;
+            var save = sim.CreateSaveData();
+            save.league.totalWins = 1;
+            sim.Restore(save);
+            sim.CheckGoals(); sim.CheckGoals();
+            Assert.AreEqual(money + 200, sim.Ledger.Money, "paid once");
+            Assert.AreEqual(done + 1, sim.Club.GoalsDone);
+            Assert.AreEqual("members15", sim.CurrentGoal.Id);
+            sim.OpenGoals(open);
+            Assert.IsEmpty(open);
+            var again = new ClubSimulation(0, _data.Find, new ClubSettings(), 1u) { GoalsEnabled = true };
+            again.AddFacility(_data.Facility(1, 0, 1));
+            Assert.IsTrue(SaveService.TryFromJson(SaveService.ToJson(sim.CreateSaveData()), out var data, out _));
+            again.Restore(data); again.CheckGoals();
+            Assert.AreEqual(money + 200, again.Ledger.Money);
+            Assert.AreEqual(done + 1, again.Club.GoalsDone);
+        }
+
+        [Test]
+        public void OnlyOpenGoalsLeft_TheFirstOneLeads_TheListEnds()
+        {
+            var sim = AtGoal(_data, "skill40");
+            var open = new List<Goal>();
+            sim.OpenGoals(open);
+            Assert.AreEqual("skill40", sim.CurrentGoal.Id);
+            Assert.IsEmpty(open);
+            sim = AtGoal(_data, "sponsor");
+            sim.OpenGoals(open);
+            Assert.AreEqual("sponsor", sim.CurrentGoal.Id);
+            CollectionAssert.AreEqual(new[] { "rep25", "members40", "skill40" }, open.Select(g => g.Id));
+        }
+
+        [Test]
+        public void ASaveOfTheSecondList_KeepsItsPlace_AndIsNotPaidForWhatIsNew()
+        {
+            for (int i = 0; i < 22; i++)
+            {
+                string id = Goals.DoneInSecondList(i + 1).Last();
+                var sim = AtGoal(_data, id, 1);
+                foreach (var d in Goals.DoneInSecondList(i)) Assert.AreNotEqual(d, sim.CurrentGoal.Id);
+                Assert.GreaterOrEqual(sim.Club.GoalsDone, i, id);
+                Assert.AreEqual(5000, sim.Ledger.Money);
+                if (!Goals.All.First(g => g.Id == id).Open) Assert.AreEqual(id, sim.CurrentGoal.Id);
+            }
+            CollectionAssert.AreEquivalent(Goals.All.Select(g => g.Id), Goals.DoneInSecondList(22), "a finished list stays finished");
+        }
+
+        static ClubSimulation Squad(TestData data, int money, (float skill, int potential)[] squad, (float skill, int potential)[] scouted)
+        {
+            var sim = new ClubSimulation(money, data.Find, new ClubSettings(), 3u);
+            sim.AddFacility(data.Facility(2, 3, 2));
+            sim.EnsureStarted();
+            var save = sim.CreateSaveData();
+            int id = 900;
+            PlayerSaveData P((float skill, int potential) x) => new PlayerSaveData { id = id++, name = $"P{id}", age = 20, skill = x.skill, potential = x.potential, wage = 5, contractEndDay = 9999 };
+            save.club.players = squad.Select(P).ToList();
+            save.club.playerCandidates = scouted.Select(P).ToList();
+            sim.Restore(save);
+            return sim;
+        }
+
+        [Test]
+        public void ScoutTip_NamesAClearlyBetterPlayer_AndSwapsThemInOneStep()
+        {
+            var five = new[] { (20f, 40), (18f, 35), (12f, 20), (22f, 41), (17f, 38) };
+            var sim = Squad(_data, 5000, five, new[] { (14f, 22), (24f, 45), (19f, 30) });
+            var tip = sim.Club.ScoutTip(5000, out var old);
+            Assert.AreEqual(24f, tip.Skill); Assert.AreEqual(12f, old.Skill);
+            Assert.AreNotSame(tip, sim.Club.ScoutTip(sim.Club.PlayerSigningFee(tip), out _), "not with the last money");
+            int fee = sim.Club.PlayerSigningFee(tip);
+            Assert.IsTrue(sim.TryReplacePlayer(tip.Id, old.Id, out string why), why);
+            Assert.AreEqual(5, sim.Club.Players.Count);
+            Assert.IsFalse(sim.Club.Players.Any(p => p.Id == old.Id));
+            Assert.AreEqual(5000 - fee, sim.Ledger.Money);
+            Assert.IsNull(Squad(_data, 5000, five, new[] { (13f, 22) }).Club.ScoutTip(5000, out _), "hardly better: no tip");
+            Assert.IsNotNull(Squad(_data, 5000, five.Take(3).ToArray(), new[] { (24f, 45) }).Club.ScoutTip(5000, out old));
+            Assert.IsNull(old, "room in the squad: nobody has to go");
+        }
+
+        [Test]
+        public void ReplacePlayer_WithoutTheMoney_ReleasesNobody()
+        {
+            var sim = Squad(_data, 10, new[] { (20f, 40), (12f, 20) }, new[] { (24f, 45) });
+            Assert.IsFalse(sim.TryReplacePlayer(sim.Club.PlayerCandidates[0].Id, sim.Club.Players[1].Id, out _));
+            Assert.AreEqual(2, sim.Club.Players.Count);
+            Assert.AreEqual(10, sim.Ledger.Money);
         }
 
         // ---------------------------------------------------------------- Balance

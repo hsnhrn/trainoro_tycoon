@@ -788,6 +788,16 @@ namespace Trainoro
             _alertWanted = soonest != null;
             if (soonest == null)
             {
+                // PACE-002: on the first two days of a new scout report, someone who would strengthen the squad.
+                var tip = C.NextRefreshDay - _sim.Day > C.Settings.candidateRefreshDays - 2 ? C.ScoutTip(_sim.Ledger.Money, out _) : null;
+                if (tip != null)
+                {
+                    _alertWanted = true;
+                    _alertBg.color = AlertLetter;
+                    _alertText.text = $"<b>Scout's tip:</b> {tip.Name} (skill {tip.Skill:0}, up to {tip.Potential}) would make your squad stronger. Tap to see.";
+                    _alertAction = () => Open(Tab.Squad);
+                    return;
+                }
                 // HAP-007: nobody joined yesterday and the hall has room: say what would bring members in.
                 string hint = hall != null && hall.LastDayJoined == 0 && hall.Members < hall.AdmissionLimit ? hall.JoinHint() : null;
                 if (hint == null) return;
@@ -1141,6 +1151,7 @@ namespace Trainoro
             if (C.Players.Count == 0) Note("No squad players yet. Skilled players raise the club's reputation, which brings more members and higher fair prices.");
             else Note($"In the hall: squad players wear {KitPalette.Name(C.Kits[KitRole.Squad].Main).ToLower()} and train in pairs (a lone player trains with the performance coach).");
             KitsButton(KitRole.Squad); // CHAR-010
+            ScoutTipRow(); // PACE-002
             if (C.Players.Count > 0) SquadProgramRow();
             foreach (var p in C.Players)
             {
@@ -1150,7 +1161,7 @@ namespace Trainoro
                 SkillBar(row, p.Skill, p.Potential);
                 Cell(row, $"<color=#{Hex(Positive)}>+{C.DailyGain(p, quality):0.00}</color>/day", 95, 16, FontStyle.Normal, Color.white);
                 var coach = p.CoachId != 0 ? C.FindCoach(p.CoachId) : null;
-                Cell(row, coach != null ? coach.Name : (p.Skill >= p.Potential - 0.01f ? "At potential" : "Trains alone (slow)"),
+                Cell(row, coach != null ? coach.Name : (p.Skill >= p.Potential - 0.01f ? "Can't get better" : "Trains alone (slow)"),
                      120, 15, FontStyle.Normal, coach != null ? Muted : Warning);
                 Cell(row, WageText(p.Wage, C.MarketWage(p), p.ContractEndDay), 120, 16, FontStyle.Normal, Color.white);
                 Cell(row, MoraleText(p), 110, 15, FontStyle.Normal, MoraleColour(p)); // PLAYER-002
@@ -1171,6 +1182,7 @@ namespace Trainoro
             int days = Math.Max(0, C.NextRefreshDay - _sim.Day);
             Heading($"SCOUTED PLAYERS  (new in {days} day{(days == 1 ? "" : "s")} · better prospects with reputation)");
             if (C.PlayerCandidates.Count == 0) Note("All prospects signed. The scout reports again next week.");
+            else Note("The light part of a bar is what a player can still learn. Replace players who can't get better: sign a stronger one, then release the weakest.");
             foreach (var p in C.PlayerCandidates)
             {
                 var row = NewRow();
@@ -1189,6 +1201,27 @@ namespace Trainoro
                 }).name = "Sign"; // the tutorial points at it
             }
             if (_team != null) { Gap(10); BuildTeamSquad(_team); } // the main club can be a bought one, with its own team too
+        }
+
+        /// <summary>PACE-002: a scouted player who would strengthen the squad, with one button for the change.</summary>
+        void ScoutTipRow()
+        {
+            var tip = C.ScoutTip(_sim.Ledger.Money, out var old);
+            if (tip == null) return;
+            var row = NewRow(TwoLineRow);
+            Cell(row, "SCOUT'S TIP", 130, 18, FontStyle.Bold, Gold);
+            string who = $"{tip.Name}: skill {tip.Skill:0}, up to {tip.Potential}, age {tip.Age}";
+            Cell(row, old != null
+                ? $"{who}\n<size=16><color=#{Hex(Muted)}>Better than {old.Name}: skill {old.Skill:0}, up to {old.Potential}, age {old.Age}</color></size>"
+                : $"{who}\n<size=16><color=#{Hex(Muted)}>Would make your squad stronger, and there is room</color></size>", 640, 18, FontStyle.Bold, Color.white);
+            Flex(row);
+            int id = tip.Id, oldId = old?.Id ?? 0;
+            string name = tip.Name, oldName = old?.Name;
+            SmallButton(row, old != null ? $"Swap  ${C.PlayerSigningFee(tip):N0}" : $"Sign  ${C.PlayerSigningFee(tip):N0}", 190, ButtonBlue, true, () =>
+            {
+                if (_sim.TryReplacePlayer(id, oldId, out string r)) { ClubAudio.Ui(Sfx.UiCash); Toast(oldName != null ? $"Signed {name}. {oldName} leaves the squad" : $"Signed {name}"); }
+                else { ClubAudio.Ui(Sfx.UiError); Toast(r); }
+            });
         }
 
         /// <summary>PLAYER-002: "Mood 72 rising", or the leaving / retirement day.</summary>
@@ -1735,15 +1768,15 @@ namespace Trainoro
             t.text = $"{skill:0}";
             Size(t.gameObject, 36, 24);
             var bar = NewRect("Bar", holder);
-            Size(bar.gameObject, 140, 12);
+            Size(bar.gameObject, 118, 12);
             bar.gameObject.AddComponent<Image>().color = new Color(1, 1, 1, 0.12f);
             var pot = Img("Potential", bar, new Color(UIKit.Accent.r, UIKit.Accent.g, UIKit.Accent.b, 0.3f)).rectTransform;
             SetFill(pot, potential / 100f);
             var fill = Img("Fill", bar, Accent).rectTransform;
             SetFill(fill, skill / 100f);
             var pt = Txt("Potential", holder, 14, TextAnchor.MiddleLeft, FontStyle.Normal, Muted);
-            pt.text = $"/{potential}";
-            Size(pt.gameObject, 44, 24);
+            pt.text = $"up to {potential}";
+            Size(pt.gameObject, 72, 24);
         }
     }
 }

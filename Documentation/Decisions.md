@@ -1144,6 +1144,14 @@ _2026-11-30_ · **Context:** the capsule people (DR-014) are replaced by the MPF
 - **Why:** with equal distance Unity sorts by numbers that change with every added asset; the same scene cost 15 to 21 ms of graphics time depending on the build.
 - **Rejected:** a separate depth pass (more draw calls), a lower resolution (looks worse and hides the cause).
 
+## DR-117: PACE-002 — the scout names who to replace; goals that take luck run beside the list
+- **Date:** 2026-12-29 · **Status:** built (user: "build the room fixes, squad and goal changes"); not yet judged by the user, not on the phone yet
+- **Why:** simulated clubs with their first squad won 6 of 36 matches, with replaced players 24, and nothing in the game said so. Goals that need luck blocked the list for up to 68 days.
+- **Scout's tip:** worth = skill + a part of the skill still to come (30 % up to age 23, 20 % up to 28, then 10 %). Own youth is never named. Squad of five as the measure: three play, two as reserve.
+- **Goals:** third list (24). Open goals: win, player who can reach 45, sponsor, reputation 25, 40 members, skill 40. A save of the 22-goal list keeps its place; new goals it has already reached count without a reward.
+- **Running goals from hall level 3**, never the same thing as an open first goal. The goal box then shows them in place of the hint; everything is in CLUB → Honours.
+- **Rejected:** replacing players automatically (the choice is the game), better starting players (the first swaps are a visible step forward).
+
 ## DR-116: PACE-001 — 22 small goals and advice that pays off
 - **Date:** 2026-12-29 · **Status:** built (user: "build all three"); not yet judged by the user
 - **Goals:** still one list in a fixed order, now 22. Each has an id that is saved and must never change. Two are done by hand (a match, a training session); losing counts too.

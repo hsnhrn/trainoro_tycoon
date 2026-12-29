@@ -363,7 +363,6 @@ Goal reached: {0}   +${1}	Ziel erreicht: {0}   +${1}
 Achievement: {0}  ·  {1}	Erfolg: {0}  ·  {1}
 New trophy on the shelf: {0}	Neuer Pokal im Regal: {0}
 GOALS	ZIELE
-First the starting goals ({0} of {1}: {2}). Then three goals of your own run at the same time.	Zuerst die Startziele ({0} von {1}: {2}). Danach laufen immer drei eigene Ziele gleichzeitig.
 New goals come with the next day.	Neue Ziele kommen mit dem nächsten Tag.
 Another	Anderes
 TROPHIES  ·  {0}	POKALE  ·  {0}
@@ -563,7 +562,6 @@ SQUAD  ({0}/{1})   ·   hall training quality ×{2}	KADER  ({0}/{1})   ·   Trai
 No squad players yet. Skilled players raise the club's reputation, which brings more members and higher fair prices.	Noch keine Kaderspieler. Gute Spieler steigern das Ansehen, das bringt mehr Mitglieder und höhere faire Preise.
 In the hall: squad players wear {0} and train in pairs (a lone player trains with the performance coach).	In der Halle tragen Kaderspieler {0} und trainieren zu zweit (ein einzelner mit dem Leistungstrainer).
 Age {0}\n<color=#{1}><size=13>own youth</size></color>	{0} J.\n<color=#{1}><size=13>eigene Jugend</size></color>
-At potential	Potenzial erreicht
 Trains alone (slow)	Allein (langsam)
 Talk	Reden
 Talk {0}d	Reden {0}T
@@ -1062,7 +1060,6 @@ CLUB → Staff. Trains up to 4 squad players faster.	VEREIN → Personal. Traini
 Reach reputation 25	Erreiche Ansehen 25
 Reputation grows with hall level, happy members, squad skill and coaches.	Das Ansehen wächst mit Hallenstufe, zufriedenen Mitgliedern, Kader und Trainern.
 Train a player to skill 40	Bring einen Spieler auf Können 40
-Higher hall level, better tables and coaches speed up training.	Höhere Hallenstufe, bessere Tische und Trainer beschleunigen das Training.
 Grow to 40 members	Wachse auf 40 Mitglieder
 More tables, a bigger hall and a good reputation bring more members.	Mehr Tische, eine größere Halle und gutes Ansehen bringen mehr Mitglieder.
 Sign your first sponsor	Gewinne deinen ersten Sponsor
@@ -1224,9 +1221,7 @@ Run the club for 365 days	Führe den Verein 365 Tage lang
 Ten years	Zehn Jahre
 Run the club for 3,650 days	Führe den Verein 3.650 Tage lang
 Goal getter	Zielstrebig
-Reach 10 goals after the first ten	Erreiche 10 Ziele nach den ersten zehn
 Never satisfied	Nie zufrieden
-Reach 50 goals after the first ten	Erreiche 50 Ziele nach den ersten zehn
 Drag to turn	Ziehen zum Drehen
 CLUB KITS	VEREINSKLEIDUNG
 Free. Everyone in the hall wears the new kit straight away.	Kostenlos. Alle in der Halle tragen das Neue sofort.
@@ -3081,3 +3076,31 @@ TRAIN (T)	TRAINIEREN (T)
 TRAIN  ·  {0}	TRAINIEREN  ·  {0}
 TRAIN (T)  ·  {0}	TRAINIEREN (T)  ·  {0}
 You called the training off.	Du hast das Training abgesagt.
+Can't get better	Kann nicht besser werden
+Win a league match	Gewinne ein Ligaspiel
+CLUB → Squad. Stronger players win more: look at the scouted players every week.	VEREIN → Kader. Stärkere Spieler gewinnen öfter: Sieh dir jede Woche die gesichteten Spieler an.
+Sign a player who can reach skill 45	Verpflichte jemanden, der Können 45 erreichen kann
+CLUB → Squad → Scouted players. "Up to" shows how good they can get.	VEREIN → Kader → Gesichtete Spieler. „Bis“ zeigt, wie gut sie werden können.
+Sign players who can get that far. Coaches and better tables speed up training.	Verpflichte Spieler, die so weit kommen können. Trainer und bessere Tische beschleunigen das Training.
+Reach 10 goals of your own	Erreiche 10 eigene Ziele
+Reach 50 goals of your own	Erreiche 50 eigene Ziele
+{0} of {1} first goals done.	{0} von {1} Startzielen geschafft.
+From the third hall level on, three goals of your own run beside them.	Ab der dritten Hallenstufe laufen daneben drei eigene Ziele.
+up to {0}	bis {0}
+SCOUT'S TIP	SCOUT-TIPP
+{0}: skill {1}, up to {2}, age {3}	{0}: Können {1}, bis {2}, {3} Jahre
+<size=16><color=#{0}>Better than {1}: skill {2}, up to {3}, age {4}</color></size>	<size=16><color=#{0}>Besser als {1}: Können {2}, bis {3}, {4} Jahre</color></size>
+<size=16><color=#{0}>Would make your squad stronger, and there is room</color></size>	<size=16><color=#{0}>Würde deinen Kader stärker machen, und es ist Platz</color></size>
+Swap  ${0}	Tauschen  ${0}
+Signed {0}. {1} leaves the squad	{0} verpflichtet. {1} verlässt den Kader
+<b>Scout's tip:</b> {0} (skill {1}, up to {2}) would make your squad stronger. Tap to see.	<b>Scout-Tipp:</b> {0} (Können {1}, bis {2}) würde deinen Kader stärker machen. Tippe hier.
+The light part of a bar is what a player can still learn. Replace players who can't get better: sign a stronger one, then release the weakest.	Der helle Teil eines Balkens ist, was jemand noch lernen kann. Ersetze Spieler, die nicht besser werden können: Verpflichte jemand Stärkeres und entlasse den Schwächsten.
+It would shut the street door of the {0}: leave the ground in front of it free	Das würde die Straßentür versperren ({0}): Lass den Boden davor frei
+No door fits here: pick another place	Hier passt keine Tür: Wähle einen anderen Platz
+It would get in the way of the {0}: pick another place	Das würde einen Raum versperren ({0}): Wähle einen anderen Platz
+Goal	Ziel
+Most wins in a season: <b>{0}</b>	Meiste Siege in einer Saison: <b>{0}</b>
+Best player's games won in a season: <b>{0}</b>	Gewonnene Spiele des besten Spielers in einer Saison: <b>{0}</b>
+Most members: <b>{0}</b>	Meiste Mitglieder: <b>{0}</b>
+Strongest player: <b>{0}</b>	Stärkster Spieler: <b>{0}</b>
+Most money: <b>{0}</b>	Meistes Geld: <b>{0}</b>

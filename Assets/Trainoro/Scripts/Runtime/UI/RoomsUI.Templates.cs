@@ -56,24 +56,8 @@ namespace Trainoro
         /// <summary>A first spot that works: a plot (or the hall floor) where it fits, a side on the hall first.</summary>
         bool AutoSpot(RoomTemplate t, out RoomLayout zone, out Vector2Int at, out int rot)
         {
-            var f = _hall.State;
-            zone = null; at = default; rot = 0;
-            bool found = false;
-            var zones = new System.Collections.Generic.List<RoomLayout>(f.PlotLayouts);
-            if (f.HallRooms != null) zones.Add(f.HallRooms);
-            foreach (var z in zones)
-                for (int r = 0; r < 2; r++)
-                {
-                    int w = t.WidthFor(r), d = t.DepthFor(r);
-                    for (int y = 0; y + d <= z.Plot.depth; y++)
-                        for (int x = 0; x + w <= z.Plot.width; x++)
-                        {
-                            var p = RoomTemplates.Plan(f, z, t, x, y, r, _sim.Ledger);
-                            if (!p.Ok && (p.Walls == null || !p.Walls.Ok)) continue; // money aside, does it fit?
-                            if (!found) { found = true; zone = z; at = new Vector2Int(x, y); rot = r; }
-                            if (p.WayIn || RoomTemplates.LikelyWayIn(z, x, y, w, d)) { zone = z; at = new Vector2Int(x, y); rot = r; return true; } // a door fits there
-                        }
-                }
+            bool found = RoomTemplates.FirstSpot(_hall.State, t, _sim.Ledger, out zone, out int x, out int y, out rot);
+            at = new Vector2Int(x, y);
             return found;
         }
 

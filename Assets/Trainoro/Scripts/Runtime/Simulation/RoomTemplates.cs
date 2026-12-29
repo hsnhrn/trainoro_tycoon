@@ -142,6 +142,8 @@ namespace Trainoro.Simulation
             for (int i = x; i < x + w; i++)
                 for (int j = y; j < y + d; j++)
                     if (zone.RoomAt(i, j) != null || plot.IsHallCell(i, j)) { p.Reason = "Needs free floor: another room or the hall is in the way"; return p; }
+            var shut = zone.StreetDoorShutBy(new GridRect(x, y, w, d)); // KI-198
+            if (shut != null) { p.Reason = $"It would shut the street door of the {zone.Title(shut)}: leave the ground in front of it free"; return p; }
             var def = f.RoomRules.Find(t.purpose);
             if (!CanSell(f, t, out p.Reason)) return p; // SHOP-001, REGION-001
             if (t.purpose != RoomType.Room && def != null)
@@ -175,10 +177,16 @@ namespace Trainoro.Simulation
             if (!plan.Ok) { reason = plan.Reason; return false; }
             var before = f.CaptureLayout();
             int money = ledger.Money;
+            var working = WorkingRooms(f);
             f.BeginBatch(); // one undo step, whatever reads the history meanwhile
             try
             {
-                if (Build(f, zone, t, plan, ledger, out room, out wayIn, out reason)) return true;
+                if (Build(f, zone, t, plan, ledger, out room, out wayIn, out reason))
+                {
+                    if (plan.WayIn && !wayIn) reason = "No door fits here: pick another place"; // KI-197: never a paid room nobody can enter
+                    else if (Stopped(working) is string stopped) reason = stopped; // KI-198
+                    else return true;
+                }
                 f.RestoreLayout(before, lookup);
                 int back = money - ledger.Money;
                 if (back > 0) ledger.Add(back, $"Ready-made {t.displayName.ToLowerInvariant()} not built ({f.DisplayName})", FinanceCategory.Construction, f.Id);
@@ -186,6 +194,53 @@ namespace Trainoro.Simulation
                 return false;
             }
             finally { f.EndBatch(); }
+        }
+
+        static List<(RoomLayout zone, int room)> WorkingRooms(FacilityState f)
+        {
+            var list = new List<(RoomLayout, int)>();
+            foreach (var z in f.RoomLayouts) foreach (var r in z.Rooms) if (z.Status(r).Works) list.Add((z, r.Id));
+            return list;
+        }
+
+        /// <summary>The first of these rooms that no longer works, in words (null: all still do).</summary>
+        static string Stopped(List<(RoomLayout zone, int room)> working)
+        {
+            foreach (var (z, id) in working)
+                if (z.Find(id) is Room r && !z.Status(r).Works) return $"It would get in the way of the {z.Title(r)}: pick another place";
+            return null;
+        }
+
+        /// <summary>
+        /// A first place that works, on a plot or the hall floor: with a way in and off the path from the street, else with a way in,
+        /// else where it fits at all. Money doesn't matter here.
+        /// </summary>
+        public static bool FirstSpot(FacilityState f, RoomTemplate t, Ledger ledger, out RoomLayout zone, out int x, out int y, out int rotation)
+        {
+            zone = null; x = y = rotation = 0;
+            int best = 0;
+            var zones = new List<RoomLayout>(f.PlotLayouts);
+            if (f.HallRooms != null) zones.Add(f.HallRooms);
+            foreach (var z in zones)
+            {
+                var paths = z.Plot.inHall ? new List<GridRect>() : ClubBlueprints.StreetPaths(z);
+                for (int r = 0; r < 2; r++)
+                {
+                    int w = t.WidthFor(r), d = t.DepthFor(r);
+                    for (int j = 0; j + d <= z.Plot.depth; j++)
+                        for (int i = 0; i + w <= z.Plot.width; i++)
+                        {
+                            var p = Plan(f, z, t, i, j, r, ledger);
+                            if (!p.Ok && (p.Walls == null || !p.Walls.Ok)) continue;
+                            var ground = new GridRect(i, j, w, d);
+                            int score = !LikelyWayIn(z, i, j, w, d) ? 1 : paths.Exists(q => q.Overlaps(ground)) ? 2 : 3;
+                            if (score <= best) continue;
+                            best = score; zone = z; x = i; y = j; rotation = r;
+                            if (best == 3) return true;
+                        }
+                }
+            }
+            return best > 0;
         }
 
         static bool Build(FacilityState f, RoomLayout zone, RoomTemplate t, TemplatePlan plan, Ledger ledger, out Room room, out bool wayIn, out string reason)
@@ -327,7 +382,7 @@ namespace Trainoro.Simulation
                             if (r == null || (other != null && r != other)) same = false;
                             other = r;
                         }
-                        if (same && other != null && zone.Status(other).Reached) return true;
+                        if (same && other != null && zone.Status(other).Reached && zone.DoorFitsOn(other, new RoomOpening(-1, kind, s.x, s.y, s.v, len, 0))) return true; // KI-197
                     }
                 }
             }

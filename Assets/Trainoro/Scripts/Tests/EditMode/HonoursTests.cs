@@ -12,10 +12,10 @@ namespace Trainoro.Tests
         [SetUp] public void SetUp() => _data = new TestData();
         [TearDown] public void TearDown() => _data.Dispose();
 
-        ClubSimulation Club(int skill = 60, uint seed = 11u, bool firstGoalsDone = true)
+        ClubSimulation Club(int skill = 60, uint seed = 11u, bool firstGoalsDone = true, int level = 3)
         {
             var sim = new ClubSimulation(50000, _data.Find, new ClubSettings(), seed);
-            sim.AddFacility(_data.Facility(3, 20, 3));
+            sim.AddFacility(_data.Facility(level, 20, 3));
             sim.EnsureStarted();
             var save = sim.CreateSaveData();
             save.club.goalIndex = firstGoalsDone ? Goals.All.Count : 0;
@@ -45,12 +45,17 @@ namespace Trainoro.Tests
         }
 
         [Test]
-        public void ThreeDifferentGoals_StartAfterTheFirstTen()
+        public void ThreeDifferentGoals_StartAtTheThirdHallLevel_OrAfterTheFirstGoals()
         {
-            var early = Club(firstGoalsDone: false);
+            var early = Club(firstGoalsDone: false, level: 2);
             early.AdvanceDay();
-            Assert.IsTrue(early.CurrentGoal == null || early.Honours.Ambitions.All(a => a == null));
-            var sim = Club();
+            Assert.IsNotNull(early.CurrentGoal);
+            Assert.IsTrue(early.Honours.Ambitions.All(a => a == null));
+            var third = Club(firstGoalsDone: false); // PACE-002
+            third.AdvanceDay();
+            Assert.IsNotNull(third.CurrentGoal);
+            Assert.IsTrue(third.Honours.Ambitions.All(a => a != null));
+            var sim = Club(level: 2);
             sim.AdvanceDay();
             Assert.IsTrue(sim.Honours.Ambitions.All(a => a != null));
             Assert.AreEqual(3, sim.Honours.Ambitions.Select(a => a.Id).Distinct().Count());

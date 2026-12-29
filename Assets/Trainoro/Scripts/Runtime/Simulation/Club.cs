@@ -196,9 +196,9 @@ namespace Trainoro.Simulation
         public int NextRefreshDay { get; private set; }
         /// <summary>Index of the current tutorial goal (= number of goals completed).</summary>
         public int GoalIndex { get; internal set; }
-        /// <summary>PACE-001: goals still ahead in the list that this club has already reached (from an older save): passed over without a reward.</summary>
+        /// <summary>PACE-001: goals of the list that are done, in any order (from an older save also some without a reward).</summary>
         internal HashSet<string> SettledGoals { get; } = new HashSet<string>();
-        /// <summary>How many goals are done, for "GOAL n/22".</summary>
+        /// <summary>How many goals are done, for "GOAL n/24".</summary>
         public int GoalsDone
         {
             get
@@ -847,6 +847,40 @@ namespace Trainoro.Simulation
             AssignTraining();
             Changed?.Invoke();
             return true;
+        }
+
+        /// <summary>PACE-002: up to this many the scout's tip adds a player; from then on it names the one to replace.</summary>
+        public const int TipSquadSize = 5;
+        const float TipMargin = 3f;
+
+        /// <summary>What a player is worth to the team: mostly what they can do now, partly what is still in them (less when it comes late).</summary>
+        public static float Worth(ClubPlayer p) =>
+            p.Skill + Mathf.Max(0f, p.Potential - p.Skill) * (p.Age <= 23 ? 0.3f : p.Age <= 28 ? 0.2f : 0.1f);
+
+        /// <summary>
+        /// PACE-002: the best scouted player who would clearly strengthen the squad, and who should go for them (null: there is room).
+        /// Null when nobody would, or when the fee is more than half of the money. Own youth is never named.
+        /// </summary>
+        public ClubPlayer ScoutTip(int money, out ClubPlayer replaces)
+        {
+            replaces = null;
+            ClubPlayer weakest = null, best = null;
+            foreach (var p in _players) if (!p.HomeGrown && p.QuitDay < 0 && p.RetireDay < 0 && (weakest == null || Worth(p) < Worth(weakest))) weakest = p;
+            foreach (var c in _playerCandidates) if (PlayerSigningFee(c) * 2 <= money && (best == null || Worth(c) > Worth(best))) best = c;
+            if (best == null || weakest == null || Worth(best) < Worth(weakest) + TipMargin) return null;
+            if (_players.Count >= Math.Min(TipSquadSize, Settings.maxPlayers)) replaces = weakest;
+            return best;
+        }
+
+        public bool TryReplace(int candidateId, int releaseId, int day, Ledger ledger, out string reason)
+        {
+            var c = _playerCandidates.Find(x => x.Id == candidateId);
+            var old = releaseId == 0 ? null : _players.Find(x => x.Id == releaseId);
+            if (c == null || (releaseId != 0 && old == null)) { reason = "No longer available"; return false; }
+            int fee = PlayerSigningFee(c);
+            if (ledger == null || !ledger.CanAfford(fee)) { reason = $"Need ${fee - (ledger?.Money ?? 0):N0} more"; return false; }
+            if (old != null) TryRelease(old.Id); // first: the squad may be full
+            return TrySign(candidateId, day, ledger, out reason);
         }
 
         /// <summary>Releases a squad player (free; contracts are day to day).</summary>

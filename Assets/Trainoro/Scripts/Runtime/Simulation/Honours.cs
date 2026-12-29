@@ -5,7 +5,7 @@ namespace Trainoro.Simulation
 {
     public enum AmbitionSize { Small, Medium, Large }
 
-    /// <summary>GOAL-002: one of the three running goals after the ten first ones.</summary>
+    /// <summary>GOAL-002: one of the three running goals (from the third hall level on, or once the first goals are done).</summary>
     public sealed class Ambition
     {
         public string Id { get; internal set; }
@@ -46,7 +46,7 @@ namespace Trainoro.Simulation
     public sealed class Trophy { public TrophyKind Kind; public int Division, Season, Day; public string Text; }
 
     /// <summary>
-    /// GOAL-002 (DR-097): what keeps a club going after the first ten goals: three goals at a time (small, medium, large) that
+    /// GOAL-002 (DR-097): what keeps a club going after the first goals: three goals at a time (small, medium, large) that
     /// are replaced when reached, achievements, and the trophies won. Rewards are a share of what the club earns, so they
     /// stay small next to its income. Counts what the simulation reports; it never changes a match or a member.
     /// </summary>
@@ -141,7 +141,7 @@ namespace Trainoro.Simulation
                 if (_known) Achieved?.Invoke(a); // an older club gets what it already did without twenty messages
             }
             _known = true; _checkedDay = _sim.Day;
-            if (_sim.CurrentGoal == null)
+            if (_sim.RunningGoalsStarted || Array.Exists(_ambitions, a => a != null)) // PACE-002: beside what is left of the first goals
                 for (int i = 0; i < 3; i++)
                 {
                     var a = _ambitions[i];
@@ -179,9 +179,12 @@ namespace Trainoro.Simulation
         Ambition New(AmbitionSize size, string notId)
         {
             var fits = new List<(AmbitionKind kind, int step)>();
+            _sim.OpenGoals(_open);
+            if (_sim.CurrentGoal is Goal current) _open.Add(current);
             foreach (var k in Kinds)
             {
                 if (k.Id == notId || Array.Exists(_ambitions, a => a != null && a.Id == k.Id)) continue;
+                if (_open.Exists(g => SameAs(g.Id) == k.Id)) continue; // not "reputation 23" beside "reputation 25"
                 int step = k.Step(_sim, size);
                 if (step > 0) fits.Add((k, step));
             }
@@ -190,6 +193,13 @@ namespace Trainoro.Simulation
             int now = kind.Value(_sim);
             return new Ambition { Id = kind.Id, Size = size, Start = now, Value = now, Target = now + by, Reward = RewardFor(size) };
         }
+
+        readonly List<Goal> _open = new List<Goal>();
+
+        /// <summary>The running goal that asks for the same thing as this first goal.</summary>
+        static string SameAs(string goalId) =>
+            goalId.StartsWith("members") ? "members" : goalId.StartsWith("rep") ? "reputation" : goalId.StartsWith("table") ? "tables" : goalId.StartsWith("hall") ? "level"
+            : goalId == "skill40" ? "skill" : goalId == "sponsor" ? "sponsor" : goalId == "win1" ? "wins" : null;
 
         int RewardFor(AmbitionSize size)
         {
@@ -295,8 +305,8 @@ namespace Trainoro.Simulation
             A("happy90", "Everybody smiles", "Member happiness 90 in the main hall", s => (int)Math.Round(s.MainFacility?.MemberHappiness ?? 0f), 90),
             A("year1", "One year", "Run the club for 365 days", s => s.Day, 365),
             A("year10", "Ten years", "Run the club for 3,650 days", s => s.Day, 3650),
-            A("goals10", "Goal getter", "Reach 10 goals after the first ten", s => s.Honours.AmbitionsDone, 10),
-            A("goals50", "Never satisfied", "Reach 50 goals after the first ten", s => s.Honours.AmbitionsDone, 50),
+            A("goals10", "Goal getter", "Reach 10 goals of your own", s => s.Honours.AmbitionsDone, 10),
+            A("goals50", "Never satisfied", "Reach 50 goals of your own", s => s.Honours.AmbitionsDone, 50),
         };
 
         static Achievement A(string id, string title, string text, Func<ClubSimulation, int> value, int target) => new Achievement { Id = id, Title = title, Text = text, Value = value, Target = target };

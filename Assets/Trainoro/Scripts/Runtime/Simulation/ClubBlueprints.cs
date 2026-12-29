@@ -147,7 +147,7 @@ namespace Trainoro.Simulation
         }
 
         /// <summary>The ground from every outside door to the edge of the plot: it stays free.</summary>
-        static List<GridRect> StreetPaths(RoomLayout zone)
+        internal static List<GridRect> StreetPaths(RoomLayout zone)
         {
             var list = new List<GridRect>();
             foreach (var o in zone.Openings)
