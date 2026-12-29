@@ -373,6 +373,16 @@ namespace Trainoro
         }
 
         /// <summary>World point at chest height, for tap picking.</summary>
+        Transform _footL, _footR;
+        /// <summary>GFX-001: where the feet are (world). False for a figure without a skeleton.</summary>
+        public bool Feet(out Vector3 left, out Vector3 right)
+        {
+            if (_footL == null && _anim != null && _anim.isHuman) { _footL = _anim.GetBoneTransform(HumanBodyBones.LeftFoot); _footR = _anim.GetBoneTransform(HumanBodyBones.RightFoot); }
+            bool ok = _footL != null && _footR != null;
+            left = ok ? _footL.position : default; right = ok ? _footR.position : default;
+            return ok;
+        }
+
         public Vector3 PickPoint => transform.position + Vector3.up * 1.1f;
 
         /// <summary>

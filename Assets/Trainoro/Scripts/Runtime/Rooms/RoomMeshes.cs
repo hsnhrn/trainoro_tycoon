@@ -41,6 +41,10 @@ namespace Trainoro
             return this;
         }
 
+        Material _wideA, _wideB;
+        /// <summary>GFX-001: the first hall's own wall materials count one picture per 2 m (its wall kit was made that way), not per metre.</summary>
+        public RoomMeshes TwoMetreTiles(Material a, Material b) { _wideA = a; _wideB = b; return this; }
+
         /// <summary>A quad a-b-c-d (counter-clockwise seen from the side <paramref name="normal"/> points to).</summary>
         public void Quad(Material m, Vector3 a, Vector3 b, Vector3 c, Vector3 d, Vector3 normal)
         {
@@ -88,7 +92,8 @@ namespace Trainoro
             // Metre UVs on the face's own plane.
             var u = (b - a).sqrMagnitude > 1e-6f ? (b - a).normalized : Vector3.right;
             var w = Vector3.Cross(normal, u);
-            foreach (var x in new[] { a, b, c, d }) p.uv.Add(new Vector2(Vector3.Dot(x, u), Vector3.Dot(x, w)));
+            float tile = m == _wideA || m == _wideB ? 0.5f : 1f;
+            foreach (var x in new[] { a, b, c, d }) p.uv.Add(new Vector2(Vector3.Dot(x, u), Vector3.Dot(x, w)) * tile);
             // Wind so the front face points along the normal (Unity: front = clockwise seen from the front, i.e.
             // cross(b − a, c − a) points along the normal).
             bool along = Vector3.Dot(Vector3.Cross(b - a, c - a), normal) > 0f;

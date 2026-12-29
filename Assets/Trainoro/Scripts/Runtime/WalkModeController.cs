@@ -28,7 +28,7 @@ namespace Trainoro
         public float pivotHeight = 1.55f;
         [Tooltip("Sideways offset of the look-at point (over the right shoulder).")]
         public float shoulder = 0.35f;
-        public float startPitch = 12f;
+        public float startPitch = 8f;
         public float minPitch = -15f, maxPitch = 55f;
         [Tooltip("Degrees per pixel of mouse movement while looking.")]
         public float mouseLookSpeed = 0.2f;

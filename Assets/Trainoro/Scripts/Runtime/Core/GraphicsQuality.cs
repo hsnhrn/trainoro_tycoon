@@ -15,6 +15,8 @@ namespace Trainoro
     /// so Play Mode never changes the project's settings.
     /// PERF-001: phones with little memory start on a lower tier (the player can change it) and, like the Low tier, load the
     /// 3D pictures at half size, a quarter of the memory. The UI has no smaller pictures (no mipmaps) and stays sharp.
+    /// GFX-001: the glow round lamps (bloom) belongs to High; edges are smoothed 4× on High, 2× on Medium, not on Low. The colours
+    /// (ACES), the ceiling and the contact shadows stay on every tier, so that the game looks the same, only less fine.
     /// </summary>
     public class GraphicsQuality : MonoBehaviour
     {
@@ -25,7 +27,8 @@ namespace Trainoro
 
         UniversalRenderPipelineAsset _asset;
         float _baseScale, _baseShadowDistance;
-        int _baseMipLimit;
+        int _baseMipLimit, _baseMsaa;
+        Bloom _bloom;
 
         /// <summary>Phones sold with 4 GB report about 3,700 MB, with 3 GB about 2,800, with 6 GB about 5,500.</summary>
         const int LittleMemoryMB = 4500, VeryLittleMemoryMB = 3300;
@@ -45,9 +48,12 @@ namespace Trainoro
             {
                 _baseScale = _asset.renderScale;
                 _baseShadowDistance = _asset.shadowDistance;
+                _baseMsaa = _asset.msaaSampleCount;
             }
             _baseMipLimit = QualitySettings.globalTextureMipmapLimit;
             Application.lowMemory += OnLowMemory;
+            foreach (var v in FindObjectsByType<Volume>(FindObjectsSortMode.None))
+                if (v.isGlobal && v.sharedProfile != null && v.profile.TryGet(out _bloom)) break; // profile = a copy: the asset stays
             foreach (var l in FindObjectsByType<Light>(FindObjectsInactive.Include, FindObjectsSortMode.None))
                 _lights.Add((l, l.shadows, l.enabled));
             Apply((QualityTier)Mathf.Clamp(PlayerPrefs.GetInt(PrefKey, (int)DefaultTier(SystemInfo.systemMemorySize)), 0, 2), save: false);
@@ -80,7 +86,9 @@ namespace Trainoro
             {
                 _asset.renderScale = tier == QualityTier.High ? _baseScale : tier == QualityTier.Medium ? _baseScale - 0.1f : _baseScale - 0.2f;
                 _asset.shadowDistance = tier == QualityTier.Medium ? Mathf.Min(15f, _baseShadowDistance) : _baseShadowDistance;
+                _asset.msaaSampleCount = Samples(tier, _baseMsaa);
             }
+            if (_bloom != null) _bloom.active = tier == QualityTier.High;
             QualitySettings.globalTextureMipmapLimit = _baseMipLimit + (HalfPictures(tier, SystemInfo.systemMemorySize) ? 1 : 0);
             foreach (var (light, shadows, enabled) in _lights)
             {
@@ -92,6 +100,9 @@ namespace Trainoro
             Changed?.Invoke();
         }
 
+        /// <summary>Edge smoothing of a tier (High = the asset as authored).</summary>
+        public static int Samples(QualityTier tier, int high) => tier == QualityTier.High ? high : tier == QualityTier.Medium ? Mathf.Min(2, high) : 1;
+
         void Restore()
         {
             QualitySettings.globalTextureMipmapLimit = _baseMipLimit;
@@ -99,6 +110,7 @@ namespace Trainoro
             {
                 _asset.renderScale = _baseScale;
                 _asset.shadowDistance = _baseShadowDistance;
+                _asset.msaaSampleCount = _baseMsaa;
             }
         }
 

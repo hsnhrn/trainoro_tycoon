@@ -172,6 +172,7 @@ namespace Trainoro
             SetZonesVisible(_zonesVisible);
             SeparatorJoints.For(this).MarkDirty(); // BUILD-008
             FloorItemMesh.For(this).MarkDirty(); // KI-127
+            ContactShadows.For(this).MarkDirty(); // GFX-001
             OnStateChanged();
             Rebound?.Invoke(State);
         }
@@ -185,6 +186,7 @@ namespace Trainoro
             Unbind();
             SeparatorJoints.For(this).Clear();
             FloorItemMesh.For(this).Clear();
+            ContactShadows.For(this).Clear();
             foreach (var r in GetComponentsInChildren<RoomsView>(true)) r.Clear();
         }
 
@@ -193,6 +195,7 @@ namespace Trainoro
         public void MarkMerged(bool separator)
         {
             if (separator) SeparatorJoints.For(this).MarkDirty(); else FloorItemMesh.For(this).MarkDirty();
+            ContactShadows.For(this).MarkDirty(); // GFX-001
         }
 
         void Unbind()

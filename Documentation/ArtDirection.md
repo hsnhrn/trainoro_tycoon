@@ -1,5 +1,5 @@
 # Art Direction
-_Last updated: 2026-11-27_
+_Last updated: 2026-12-29 (GFX-001)_
 
 ## Visual target
 Realistic but clean sports-facility look, readable from an isometric management camera (~15–25 m away) and believable up close (future first-person). Natural daylight plus bright, even sports lighting.
@@ -26,6 +26,8 @@ URP Lit; matte sports floor (smoothness ~0.35), satin table top, painted metal f
 
 ## Lighting
 Daylight through a window band + ceiling LED panels per court. Production: baked lightmaps for the hall, light probes for characters.
+
+**Look since GFX-001 (DR-118):** ACES tone mapping, exposure +1.1, contrast -8, saturation +6, bloom 0.22 over 1.05, vignette 0.18 (`Assets/Settings/ClubLook.asset`). Sun 1.4, shadow strength 0.75. Haze from 45 m to 330 m in the colour of the sky's horizon. New glossy materials: keep smoothness at or below about 0.5, floors use up to 0.64 with a shine map; more looks wet, because the reflection picture has very bright lamps. All values are set by **Trainoro -> Build Look**.
 
 ## Characters
 Realistic MPFB humans, diverse ages (juniors 10–17, adults, seniors), body types and skin tones; sportswear (shirts, shorts, track suits); coaches distinguishable (track jacket, clipboard).

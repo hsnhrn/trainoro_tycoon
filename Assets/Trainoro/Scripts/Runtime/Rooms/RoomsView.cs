@@ -188,7 +188,7 @@ namespace Trainoro
 
         Material Facade => facadeOverride != null ? facadeOverride : kit != null ? kit.facade : null;
         /// <summary>A mesh set whose façade faces get the plinth strip (ART-008), if this hall has one.</summary>
-        RoomMeshes Meshes() => new RoomMeshes().WithPlinth(Facade, facadePlinthMaterial, facadePlinthHeight);
+        RoomMeshes Meshes() => new RoomMeshes().TwoMetreTiles(hallWallMaterial, hallWainscotMaterial).WithPlinth(Facade, facadePlinthMaterial, facadePlinthHeight);
         Material Roof => roofOverride != null ? roofOverride : kit != null ? kit.roof : null;
         Material Wall => wallOverride != null ? wallOverride : kit != null ? kit.interiorWall : null;
         Material WallOf(Room r) => kit != null && kit.wallColours != null && kit.wallColours.Count > 0 ? kit.WallColour(r.Wall) : Wall;
@@ -391,7 +391,7 @@ namespace Trainoro
             LooseWalls(rooms, owner, doors, windows, b.inside, b.colliders, b.root);
 
             var hallStub = Meshes();
-            var hallDetail = new RoomMeshes(); // reveals and frames: hidden while the camera is outside this wall
+            var hallDetail = new RoomMeshes().TwoMetreTiles(hallWallMaterial, hallWainscotMaterial); // reveals and frames: hidden while the camera is outside this wall
             bool ownWall = BuildsHallWall(plot.side);
             if (ownWall) BuildHallWall(rooms, plot, doors, owner, b.inside, b.closed, hallStub, hallDetail, b.colliders);
 

@@ -92,6 +92,20 @@ namespace Trainoro
                             if (r.sharedMaterial != null && r.sharedMaterial.renderQueue >= 3000 && r.GetComponentInParent<PlacedItemView>() == null)
                                 r.enabled = false;
                         break;
+                    case "noPost": foreach (var c in Camera.allCameras) UnityEngine.Rendering.Universal.CameraExtensions.GetUniversalAdditionalCameraData(c).renderPostProcessing = false; break;
+                    case "noBloom":
+                        foreach (var v in FindObjectsByType<UnityEngine.Rendering.Volume>(FindObjectsSortMode.None))
+                            if (v.profile.TryGet<UnityEngine.Rendering.Universal.Bloom>(out var bloom)) bloom.active = false;
+                        break;
+                    case "noMsaa": rp?.GetType().GetProperty("msaaSampleCount")?.SetValue(rp, 1); break;
+                    case "msaa2": rp?.GetType().GetProperty("msaaSampleCount")?.SetValue(rp, 2); break;
+                    case "noHdr": rp?.GetType().GetProperty("supportsHDR")?.SetValue(rp, false); break;
+                    case "noContact": foreach (var c in FindObjectsByType<ContactShadows>(FindObjectsSortMode.None)) { c.Clear(); c.enabled = false; } break;
+                    case "noProbe": foreach (var p in FindObjectsByType<ReflectionProbe>(FindObjectsSortMode.None)) p.enabled = false; break;
+                    case "noRelief":
+                        foreach (var r in FindObjectsByType<Renderer>(FindObjectsSortMode.None))
+                            foreach (var m in r.sharedMaterials) if (m != null) m.DisableKeyword("_NORMALMAP");
+                        break;
                     case "scale60":
                         rp?.GetType().GetProperty("renderScale")?.SetValue(rp, 0.6f);
                         break;

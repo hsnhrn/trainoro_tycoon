@@ -152,12 +152,13 @@ namespace Trainoro
             {
                 _stage = gameObject.AddComponent<HallStage>();
                 _stage.Init(Simulation, mainHall, sites);
+                HallInterior.Attach(mainHall); // GFX-001 (other halls: when they are shown)
                 if (ui != null) _stage.HallShown += ui.OnHallShown;
                 if (buildUI != null) _stage.HallShown += buildUI.OnHallShown;
                 if (build != null) _stage.HallShown += build.OnHallShown;
                 if (life != null) _stage.HallShown += life.OnHallShown;
                 _stage.HallShown += LeaveIfSold;
-                _stage.HallShown += (view, _) => { TrophyShelf.Attach(Simulation.Honours, view); SponsorVisibility.Attach(Simulation.Club, view); HallDecor.Attach(view); };
+                _stage.HallShown += (view, _) => { TrophyShelf.Attach(Simulation.Honours, view); SponsorVisibility.Attach(Simulation.Club, view); HallDecor.Attach(view); HallInterior.Attach(view); };
             }
             if (ui != null) ui.club = clubUI;
             regionMap = gameObject.AddComponent<RegionMapUI>();

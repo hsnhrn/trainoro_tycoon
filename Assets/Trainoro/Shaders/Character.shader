@@ -1,7 +1,7 @@
 // Trainoro people (DR-026): the body atlas with its clothing recoloured at runtime, so each kit colour is just a
 // material (no extra textures). _ClothMask R = main colour area, G = second colour area (two-tone designs, CHAR-005).
 // Tint = the baked role atlases' rule (CharacterBuilder): keep the fabric's shading (value), take the colour's hue and
-// saturation; done in sRGB so colours match the old atlases. Lighting: URP Blinn-Phong (main + additional lights,
+// saturation; done in sRGB so colours match the old atlases. Lighting: URP Blinn-Phong with wrapped light and a rim (GFX-001) (main + additional lights,
 // clustered or not), no received shadows (KI-049), alpha clip for hair cards, two-sided.
 // CHAR-006 / DR-035: squad kits print the Title sponsor on the chest. _PrintRect = that design's UV rect (u0, v0, u1, v1),
 // _PrintRot = quarter turns CCW of the text in UV. Codex's B print area fills that rect exactly, so the shader uses the
@@ -158,7 +158,8 @@ Shader "Trainoro/Character"
                 inputData.shadowCoord = float4(0, 0, 0, 0);
                 inputData.fogCoord = i.fogAndVertexLight.x;
                 inputData.vertexLighting = i.fogAndVertexLight.yzw;
-                inputData.bakedGI = SampleSH(n);
+                half3 around = SampleSH(n);
+                inputData.bakedGI = around * 1.2h; // GFX-001: faces stay readable under the film-like colours
                 inputData.normalizedScreenSpaceUV = GetNormalizedScreenSpaceUV(i.positionCS);
                 inputData.shadowMask = half4(1, 1, 1, 1);
 
@@ -169,6 +170,13 @@ Shader "Trainoro/Character"
                 s.normalTS = half3(0, 0, 1);
 
                 half4 col = UniversalFragmentBlinnPhong(inputData, s);
+                // GFX-001: light wraps softly round skin and cloth, and the room lights the outline against a dark background.
+                Light sun = GetMainLight();
+                half ndl = dot(n, sun.direction);
+                half wrap = saturate((ndl + 0.45h) / 1.45h) - saturate(ndl);
+                half rim = 1.0h - saturate(dot(n, inputData.viewDirectionWS));
+                rim *= rim * rim;
+                col.rgb += c.rgb * sun.color * (wrap * 0.45h) * half3(1.0h, 0.8h, 0.7h) + around * (rim * 0.28h) * (c.rgb * 0.6h + 0.15h);
                 col.rgb = MixFog(col.rgb, inputData.fogCoord);
                 col.a = 1.0h;
                 return col;
