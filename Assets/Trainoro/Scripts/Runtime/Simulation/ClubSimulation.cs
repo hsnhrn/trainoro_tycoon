@@ -127,6 +127,7 @@ namespace Trainoro.Simulation
             }
             if (facility.RoomRules.catalogLookup == null) facility.RoomRules.catalogLookup = _equipmentLookup; // BUILD-010: hall items in rooms
             facility.ClubStep = ShopStep;
+            facility.ClubRules = Club.Settings;
             facility.LevelCompleted += _ => UpdateShopStep();
             facility.Changed += CheckGoals;
             facility.SetEffects(Club.EffectsFor(facility.Members));
@@ -742,15 +743,29 @@ namespace Trainoro.Simulation
             try
             {
                 Goal g;
+                PassSettledGoals();
                 while ((g = CurrentGoal) != null && g.Progress(this) >= 1f)
                 {
                     Club.GoalIndex++;
+                    PassSettledGoals();
                     if (g.Reward != 0) Ledger.Add(g.Reward, $"Goal: {g.Title}", FinanceCategory.Rewards);
                     GoalCompleted?.Invoke(g);
                 }
                 Honours.Check();
             }
             finally { _checkingGoals = false; }
+        }
+
+        void PassSettledGoals() { while (CurrentGoal != null && Club.SettledGoals.Contains(CurrentGoal.Id)) Club.GoalIndex++; }
+
+        /// <summary>PACE-001: a save from before this goal list. What the club was paid for or has reached counts as done, without a reward.</summary>
+        void CarryOverGoals(int oldIndex)
+        {
+            Club.GoalIndex = 0;
+            Club.SettledGoals.Clear();
+            Club.SettledGoals.UnionWith(Goals.PaidBefore(oldIndex));
+            if (MainFacility != null) foreach (var g in Goals.All) if (g.Progress(this) >= 1f) Club.SettledGoals.Add(g.Id);
+            PassSettledGoals();
         }
 
         // ---------------------------------------------------------------- Save / load
@@ -802,12 +817,8 @@ namespace Trainoro.Simulation
             try { RestoreInner(data, warnings); }
             finally { _checkingGoals = wasChecking; }
 
-            if (!data.hasClub)
-            {
-                // Pre-v5 saves: goals the club has already achieved are marked done without rewards.
-                Goal g;
-                while (MainFacility != null && (g = CurrentGoal) != null && g.Progress(this) >= 1f) Club.GoalIndex++;
-            }
+            if (!data.hasClub || data.club == null) CarryOverGoals(0); // pre-v5 saves
+            else if (data.club.goalList < Goals.ListVersion) CarryOverGoals(Math.Max(0, data.club.goalIndex));
             Restored?.Invoke();
             return warnings;
         }

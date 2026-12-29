@@ -3,6 +3,7 @@ _Last updated: 2026-12-27_
 
 | ID | Issue | Severity | Status | Notes |
 |---|---|---|---|---|
+| KI-195 | The advice "Add showers (SHOP → Room furniture)" could cost $600 for nothing | Medium | fixed 2026-12-29 | Showers count only in a shower room or changing room. The text now says so. Found by the simulated beginners, who bought one after another |
 | KI-194 | The automatic walk to the table gave up ("Something is in the way"); after a game in someone's place the two figures stood inside each other | Medium | fixed 2026-12-29 | Found on the phone in Crown Bay. Three causes: "stuck" was measured by the length of the way (it grows when a lane closes); corners were cut 0.2 m short, so the manager pressed against the edge; someone standing in the same spot held them through Unity's crowd steering. Now: real movement counts, corners are walked to exactly, the manager is not steered by others and steps back when the partner returns |
 | KI-193 | Your own game: the ball turned left or right at the bounce | Medium | fixed 2026-12-29 | Star balls and trick balls changed direction exactly at the bounce. The way seen from above is now one straight line after the hit (`BallLine`); a trick ball curves before the bounce. At most 3.5° left, from the bat's reach |
 | KI-192 | The tables' centre lines could not be seen while playing | Low | fixed 2026-12-29 | 3 mm wide, about half a pixel on the phone. Now 10 mm in all table models in use; clearly visible on the phone |

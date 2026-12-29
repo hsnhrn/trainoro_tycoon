@@ -135,6 +135,9 @@ namespace Trainoro.Simulation
         public int nextId = 1;
         public int nextRefreshDay;
         public int goalIndex;
+        /// <summary>PACE-001: which goal list <see cref="goalIndex"/> counts in (0: the first ten), and later goals this club had already reached.</summary>
+        public int goalList;
+        public List<string> goalsSettled = new List<string>();
         /// <summary>TECH-014: the manager's own match record (0 in older saves).</summary>
         public int managerWins, managerLosses;
         /// <summary>PLAY-001: the best stars per kind of opponent, in OpponentKind order (none in older saves).</summary>

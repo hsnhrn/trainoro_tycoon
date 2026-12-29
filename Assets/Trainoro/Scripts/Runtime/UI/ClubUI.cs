@@ -808,7 +808,7 @@ namespace Trainoro
             var g = _sim.CurrentGoal;
             RefreshAmbitionBox(g != null);
             if (g == null) return;
-            _goalTitle.text = $"<color=#{Hex(Accent)}>GOAL {C.GoalIndex + 1}/{Goals.All.Count}</color>  {g.Title}";
+            _goalTitle.text = $"<color=#{Hex(Accent)}>GOAL {C.GoalsDone + 1}/{Goals.All.Count}</color>  {g.Title}";
             _goalStatus.text = g.Status(_sim);
             SetFill(_goalFill, g.Progress(_sim));
             _goalHint.text = $"{g.Hint}  <color=#{Hex(Gold)}>Reward ${g.Reward:N0}</color>";

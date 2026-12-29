@@ -106,12 +106,23 @@ namespace Trainoro.Simulation
             },
             new TutorialStep
             {
-                Id = "talk", Title = "Talk to someone, or play", Event = "talk",
-                Text = "Left thumb: walk. Drag on the right: look. Go close to a person until a TALK button appears, or press PLAY at a free table.",
-                MouseText = "Walk with W A S D, hold the right mouse button to look. Go close to a person until a TALK button appears, or press PLAY at a free table.",
+                Id = "talk", Title = "Talk to someone", Event = "talk",
+                Text = "Left thumb: walk. Drag on the right: look. Go close to a person until a TALK button appears.",
+                MouseText = "Walk with W A S D, hold the right mouse button to look. Go close to a person until a TALK button appears.",
                 Targets = new[]
                 {
-                    new TutorialTarget("TycoonCanvas/Talk", "Tap this button to talk. A chat makes people happier. Here you can also fix worn tables, coach and play yourself."),
+                    new TutorialTarget("TycoonCanvas/Talk", "Tap this button to talk. A chat makes people happier. Here you can also fix worn tables and coach."),
+                    new TutorialTarget("TycoonCanvas/WalkMode/tycoon", "Tap the walking figure again to go into the hall."),
+                },
+            },
+            new TutorialStep
+            {
+                Id = "play", Title = "Play a match yourself", // PACE-001: the best part of the hall should not be missed
+                When = s => s.Club.ManagerWins + s.Club.ManagerLosses > 0,
+                Text = "Walk to a free table until a PLAY button appears. A member comes over for a short match.",
+                Targets = new[]
+                {
+                    new TutorialTarget("TycoonCanvas/Play", "Tap PLAY for a short match: the first to 5 points wins. Swipe when the ball bounces on your side."),
                     new TutorialTarget("TycoonCanvas/WalkMode/tycoon", "Tap the walking figure again to go into the hall."),
                 },
             },
@@ -139,7 +150,7 @@ namespace Trainoro.Simulation
             new TutorialStep
             {
                 Id = "coach", Title = "Time for a coach",
-                When = s => (s.MainFacility?.Members ?? 0) >= 10 && s.Ledger.Money >= 600 && !HasCoach(s),
+                When = s => (s.MainFacility?.Members ?? 0) >= 15 && s.Ledger.Money >= 600 && !HasCoach(s) && s.MainFacility.CoachPays, // PACE-001: not while the wage is more than the coach brings in
                 Text = "You can pay a club coach now. Coaches make members happier. They cost wages every day. See CLUB, Staff.",
                 Targets = new[] { new TutorialTarget("TycoonCanvas/OpenClub", null) },
             },

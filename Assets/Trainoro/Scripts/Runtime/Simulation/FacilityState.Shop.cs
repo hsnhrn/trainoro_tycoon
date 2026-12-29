@@ -7,6 +7,8 @@ namespace Trainoro.Simulation
     {
         /// <summary>The club's step, passed on by the simulation (1 for a hall without a club: its own level counts).</summary>
         internal int ClubStep { get; set; } = 1;
+        /// <summary>PACE-001: the club's wages, to advise only staff who pay off (null for a hall without a club).</summary>
+        internal ClubSettings ClubRules { get; set; }
         /// <summary>Furnishing a computer club or drawing shop pictures: nothing is locked.</summary>
         public bool IgnoreShopLock { get; set; }
 
@@ -25,13 +27,14 @@ namespace Trainoro.Simulation
         }
 
         /// <summary>A rating hint that never sends the player to something locked.</summary>
-        string HintText(RatingPart p)
+        string HintText(RatingPart p, in HappinessBreakdown b)
         {
             switch (p)
             {
                 case RatingPart.Coaches: return CoachHint();
                 case RatingPart.Comfort: return Locked("bench", "benches") ?? (Locked("ball_basket", null) != null ? "Add benches (SHOP)" : null);
-                case RatingPart.Lounge: return Locked("room.sofa", "the sofa and water cooler");
+                case RatingPart.Lounge:
+                    return Locked("room.sofa", "the sofa and water cooler") ?? (b.loungeSofas > 0 ? "Add a water cooler (SHOP)" : b.waterCoolers > 0 ? "Add a sofa (SHOP)" : null);
                 case RatingPart.Showers: return Locked("room.shower", "showers");
                 case RatingPart.Cafe:
                     var cafe = RoomRules.Find(RoomType.Cafe);
@@ -67,7 +70,7 @@ namespace Trainoro.Simulation
             var list = ClubRating.Hints(RatingInputsFor(b), RatingRules);
             for (int i = 0; i < list.Count; i++)
             {
-                string text = HintText(list[i].part);
+                string text = HintText(list[i].part, b);
                 if (text == null) continue;
                 var h = list[i]; h.text = text; list[i] = h;
             }
@@ -78,6 +81,9 @@ namespace Trainoro.Simulation
                 list.RemoveAt(coaches);
                 list.Add(later);
             }
+            // PACE-001: whoever costs more than their members pay comes after everything bought once.
+            var early = list.FindAll(h => TooEarly(h.part, h.points));
+            if (early.Count > 0 && early.Count < list.Count) { list.RemoveAll(h => TooEarly(h.part, h.points)); list.AddRange(early); }
             return list;
         }
 

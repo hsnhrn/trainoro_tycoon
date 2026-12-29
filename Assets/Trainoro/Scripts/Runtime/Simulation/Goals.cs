@@ -6,6 +6,8 @@ namespace Trainoro.Simulation
     /// <summary>One step of the basic tutorial: a target, a hint for how to reach it and a small cash reward.</summary>
     public sealed class Goal
     {
+        /// <summary>Kept in saves: never change one.</summary>
+        public string Id;
         public string Title;
         public string Hint;
         public int Reward;
@@ -21,36 +23,75 @@ namespace Trainoro.Simulation
     /// </summary>
     public static class Goals
     {
+        /// <summary>Saved with the club: a save with an older list is carried over by <see cref="PaidBefore"/>.</summary>
+        public const int ListVersion = 1;
+
+        /// <summary>PACE-001 (DR-116): many small steps, so that something is reached every few days.</summary>
         public static readonly IReadOnlyList<Goal> All = new List<Goal>
         {
-            New("Grow to 8 members", "Members join when they are happy. Keep the fee fair.", 100,
-                s => Hall(s)?.Members ?? 0, 8),
-            New("Place a second table", "SHOP → choose a table → tap a green spot in the hall.", 150,
-                s => Hall(s)?.Tables ?? 0, 2),
-            New("Upgrade to Club Hall", "Open the Training Hall panel and press Upgrade.", 250,
-                s => Hall(s)?.Level ?? 0, 2),
-            New("Hire a club coach", "CLUB → Staff. Coaches make members happier.", 200,
-                s => Count(s, CoachRole.Club), 1),
-            New("Sign a squad player", "CLUB → Squad. Better players raise reputation.", 200,
-                s => s.Club.Players.Count, 1),
-            New("Hire a performance coach", "CLUB → Staff. Trains up to 4 squad players faster.", 300,
-                s => Count(s, CoachRole.Performance), 1),
-            New("Reach reputation 25", "Reputation grows with hall level, happy members, squad skill and coaches.", 500,
-                s => (int)s.Club.Reputation, 25),
-            New("Train a player to skill 40", "Higher hall level, better tables and coaches speed up training.", 600,
-                s => (int)BestSkill(s), 40),
-            New("Grow to 40 members", "More tables, a bigger hall and a good reputation bring more members.", 1000,
-                s => Hall(s)?.Members ?? 0, 40),
-            New("Sign your first sponsor", "Win league matches: sponsors follow results. Then CLUB → Sponsors.", 300,
-                s => s.Club.Sponsors.Active.Count, 1),
+            New("table2", "Place a second table", "SHOP → choose a table → tap a green spot in the hall.", 100, Tables, 2),
+            New("squad3", "Sign three squad players", "CLUB → Squad. A team needs three players for a league match.", 100, s => s.Club.Players.Count, 3),
+            New("members5", "Grow to 5 members", "Members join when they are happy. Keep the fee fair.", 100, Members, 5),
+            New("play", "Play a match yourself", "Walk into the hall and press PLAY at a free table. Winning isn't needed.", 100, s => s.Club.ManagerWins + s.Club.ManagerLosses, 1),
+            New("members10", "Grow to 10 members", "Members join when they are happy. Keep the fee fair.", 150, Members, 10),
+            New("table3", "Place a third table", "Every table gives room for more members.", 200, Tables, 3),
+            New("train", "Train with a squad player", "CLUB → Squad → TRAIN. It makes the player better.", 100, Trained, 1),
+            New("members15", "Grow to 15 members", "The hall panel says what would bring more members.", 200, Members, 15),
+            New("courts2", "Enclose two courts with separators", "SHOP → Separators. Put them round a table, so that balls stay on the court.", 200, Enclosed, 2),
+            New("hall2", "Upgrade to Club Hall", "Open the Training Hall panel and press Upgrade.", 400, Level, 2),
+            New("table4", "Place a fourth table", "Every table gives room for more members.", 250, Tables, 4),
+            New("coach", "Hire a club coach", "CLUB → Staff. Coaches make members happier.", 200, s => Count(s, CoachRole.Club), 1),
+            New("members20", "Grow to 20 members", "The hall panel says what would bring more members.", 250, Members, 20),
+            New("perfcoach", "Hire a performance coach", "CLUB → Staff. Trains up to 4 squad players faster.", 300, s => Count(s, CoachRole.Performance), 1),
+            New("lounge", "Add a sofa and a water cooler", "SHOP → Furniture. A place to rest draws more members.", 300, Lounge, 2),
+            New("members30", "Grow to 30 members", "The hall panel says what would bring more members.", 400, Members, 30),
+            New("rep10", "Reach reputation 10", "Reputation grows with hall level, happy members, squad skill and coaches.", 300, s => (int)s.Club.Reputation, 10),
+            New("hall3", "Upgrade to Training Center", "Open the Training Hall panel and press Upgrade.", 800, Level, 3),
+            New("sponsor", "Sign your first sponsor", "Win league matches: sponsors follow results. Then CLUB → Sponsors.", 300, s => s.Club.Sponsors.Active.Count, 1),
+            New("rep25", "Reach reputation 25", "Reputation grows with hall level, happy members, squad skill and coaches.", 500, s => (int)s.Club.Reputation, 25),
+            New("members40", "Grow to 40 members", "More tables, a bigger hall and a good reputation bring more members.", 1000, Members, 40),
+            New("skill40", "Train a player to skill 40", "Higher hall level, better tables and coaches speed up training.", 600, s => (int)BestSkill(s), 40),
         };
 
-        static Goal New(string title, string hint, int reward, Func<ClubSimulation, int> value, int target) => new Goal
+        /// <summary>The ten goals of the first list, in their order: what a club that had finished each one was paid for.</summary>
+        static readonly string[][] FirstList =
         {
-            Title = title, Hint = hint, Reward = reward,
+            new[] { "members5" }, new[] { "table2" }, new[] { "hall2" }, new[] { "coach" }, new[] { "squad3" }, new[] { "perfcoach" },
+            new[] { "rep10", "rep25" }, new[] { "skill40" }, new[] { "members10", "members15", "members20", "members30", "members40" }, new[] { "sponsor" },
+        };
+
+        /// <summary>The goals an older save has already been paid for; all of them once it had finished its list.</summary>
+        public static IEnumerable<string> PaidBefore(int oldIndex)
+        {
+            if (oldIndex >= FirstList.Length) { foreach (var g in All) yield return g.Id; yield break; }
+            for (int i = 0; i < oldIndex; i++) foreach (var id in FirstList[i]) yield return id;
+        }
+
+        static Goal New(string id, string title, string hint, int reward, Func<ClubSimulation, int> value, int target) => new Goal
+        {
+            Id = id, Title = title, Hint = hint, Reward = reward,
             Progress = s => Math.Min(1f, value(s) / (float)target),
             Status = s => $"{Math.Min(value(s), target)} / {target}",
         };
+
+        static int Members(ClubSimulation s) => Hall(s)?.Members ?? 0;
+        static int Tables(ClubSimulation s) => Hall(s)?.Tables ?? 0;
+        static int Level(ClubSimulation s) => Hall(s)?.Level ?? 0;
+        static int Enclosed(ClubSimulation s) => Hall(s)?.EnclosedCourts ?? 0;
+
+        static int Lounge(ClubSimulation s)
+        {
+            if (Hall(s) == null) return 0;
+            var b = Hall(s).EvaluateHappiness();
+            return Math.Min(1, b.loungeSofas) + Math.Min(1, b.waterCoolers);
+        }
+
+        static int Trained(ClubSimulation s)
+        {
+            int n = 0;
+            foreach (var p in s.Club.Players) if (p.LastSessionDay > 0) n++;
+            return n;
+        }
 
         static FacilityState Hall(ClubSimulation s) => s.MainFacility;
 

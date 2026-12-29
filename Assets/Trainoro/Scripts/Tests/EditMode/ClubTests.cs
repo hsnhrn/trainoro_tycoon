@@ -274,17 +274,16 @@ namespace Trainoro.Tests
             Assert.AreEqual(1000, sim.Ledger.Money);
 
             sim.GoalsEnabled = true;
-            sim.CheckGoals(); // goal 1: 8 members (has 9) → +$100; goal 2 needs 2 tables
-            Assert.AreEqual(1, sim.Club.GoalIndex);
-            Assert.AreEqual(1100, sim.Ledger.Money);
-            Assert.AreEqual(100, sim.Ledger.Finance.Open.Get(FinanceCategory.Rewards));
-            sim.CheckGoals();
-            Assert.AreEqual(1100, sim.Ledger.Money);
+            sim.CheckGoals(); // goal 1 needs 2 tables; 5 members (has 9) waits for its turn
+            Assert.AreEqual(0, sim.Club.GoalIndex);
 
             var cell = TestData.TableCell(1);
             Assert.IsTrue(hall.TryBuy(_data.Table, cell.x, cell.y, 0, sim.Ledger, out _, out _)); // facility Changed → goal check
-            Assert.AreEqual(2, sim.Club.GoalIndex);
-            Assert.AreEqual(1100 - 400 + 150, sim.Ledger.Money);
+            Assert.AreEqual(1, sim.Club.GoalIndex);
+            Assert.AreEqual(1000 - 400 + 100, sim.Ledger.Money);
+            Assert.AreEqual(100, sim.Ledger.Finance.Open.Get(FinanceCategory.Rewards));
+            sim.CheckGoals();
+            Assert.AreEqual(700, sim.Ledger.Money, "paid once");
         }
 
         [Test]
@@ -294,11 +293,9 @@ namespace Trainoro.Tests
             var sim = NewClub(out _, money: 100000, level: 2, members: 10, tables: 2);
             sim.GoalsEnabled = true;
             sim.CheckGoals();
-            Assert.AreEqual(3, sim.Club.GoalIndex); // members, 2 tables, Club Hall
-            Assert.IsTrue(sim.TryHireCoach(Candidate(sim, CoachRole.Club).Id, out _));
-            Assert.AreEqual(4, sim.Club.GoalIndex);
-            Assert.IsTrue(sim.TrySignPlayer(sim.Club.PlayerCandidates[0].Id, out _));
-            Assert.AreEqual(5, sim.Club.GoalIndex);
+            Assert.AreEqual(1, sim.Club.GoalIndex); // 2 tables
+            foreach (var p in sim.Club.PlayerCandidates.Take(3).ToList()) Assert.IsTrue(sim.TrySignPlayer(p.Id, out _));
+            Assert.AreEqual(3, sim.Club.GoalIndex); // three players, and 5 members were there already
         }
 
         // ---------------------------------------------------------------- Save
@@ -354,8 +351,68 @@ namespace Trainoro.Tests
             Assert.AreEqual(2, hall.Tables);
             Assert.AreEqual(0f, sim.Club.Reputation);
             Assert.AreEqual(3, sim.Club.PlayerCandidates.Count);
-            Assert.AreEqual(3, sim.Club.GoalIndex, "members, second table and Club Hall were already achieved");
+            Assert.AreEqual("squad3", sim.CurrentGoal.Id);
+            Assert.AreEqual(5, sim.Club.GoalsDone, "second table, 5, 10 and 15 members and Club Hall were already achieved");
             Assert.AreEqual(5000, sim.Ledger.Money, "no rewards for old achievements");
+        }
+
+        // ---------------------------------------------------------------- PACE-001: the longer goal list
+
+        static ClubSimulation OldSave(TestData data, int goalIndex, int members, int level, int tables, out int money)
+        {
+            var sim = new ClubSimulation(5000, data.Find, new ClubSettings(), 3u);
+            sim.AddFacility(data.Facility(level, members, tables));
+            sim.EnsureStarted();
+            var save = sim.CreateSaveData();
+            save.club.goalIndex = goalIndex; save.club.goalList = 0; save.club.goalsSettled = null; // as the last version wrote it
+            var copy = new ClubSimulation(0, data.Find, new ClubSettings(), 3u) { GoalsEnabled = true };
+            copy.AddFacility(data.Facility(1, 0, 1));
+            copy.Restore(save);
+            money = copy.Ledger.Money;
+            copy.CheckGoals();
+            return copy;
+        }
+
+        [Test]
+        public void GoalIds_AreUnique_AndTheOldListIsKnown()
+        {
+            Assert.AreEqual(Goals.All.Count, Goals.All.Select(g => g.Id).Distinct().Count());
+            foreach (var id in Goals.PaidBefore(9).Concat(Goals.PaidBefore(10))) Assert.IsTrue(Goals.All.Any(g => g.Id == id), id);
+        }
+
+        [Test]
+        public void AnOlderClub_NeverGetsARewardTwice_AndKeepsItsProgress()
+        {
+            for (int old = 0; old <= 12; old++)
+            {
+                // Paid for members and Club Hall once, but it has lost members since: still done.
+                var sim = OldSave(_data, old, 3, 2, 2, out int money);
+                Assert.AreEqual(5000, money);
+                Assert.AreEqual(5000, sim.Ledger.Money, $"old goal {old}: no reward on loading");
+                foreach (var id in Goals.PaidBefore(old))
+                    Assert.IsTrue(sim.CurrentGoal == null || (sim.CurrentGoal.Id != id), $"{old}: {id} asked again");
+                Assert.GreaterOrEqual(sim.Club.GoalsDone, Goals.PaidBefore(old).Count());
+                if (old >= 10) Assert.IsNull(sim.CurrentGoal, "a finished list stays finished");
+            }
+        }
+
+        [Test]
+        public void AnOlderClub_GoesOnWithWhatIsNew_ThenItsOldGoal()
+        {
+            var sim = OldSave(_data, 6, 12, 2, 2, out _); // was at "Reach reputation 25"
+            Assert.AreEqual("play", sim.CurrentGoal.Id);
+            int before = sim.Ledger.Money, done = sim.Club.GoalsDone;
+            sim.Club.RecordManagerMatch(false);
+            sim.CheckGoals();
+            Assert.AreEqual(before + 100, sim.Ledger.Money);
+            Assert.AreEqual(done + 1, sim.Club.GoalsDone);
+            Assert.AreEqual("table3", sim.CurrentGoal.Id, "10 members were reached before");
+            var copy = new ClubSimulation(0, _data.Find, new ClubSettings(), 1u);
+            copy.AddFacility(_data.Facility(1, 0, 1));
+            Assert.IsTrue(SaveService.TryFromJson(SaveService.ToJson(sim.CreateSaveData()), out var data, out _));
+            copy.Restore(data);
+            Assert.AreEqual("table3", copy.CurrentGoal.Id);
+            Assert.AreEqual(done + 1, copy.Club.GoalsDone, "what is settled is saved");
         }
 
         // ---------------------------------------------------------------- Balance
@@ -415,7 +472,7 @@ namespace Trainoro.Tests
             Assert.GreaterOrEqual(hall.Members, 40);
             Assert.GreaterOrEqual(sim.Club.Reputation, 25f);
             Assert.Greater(sim.Ledger.Finance.Total(7).Net, 0, "profitable at the end");
-            Assert.GreaterOrEqual(sim.Club.GoalIndex, 7);
+            Assert.GreaterOrEqual(sim.Club.GoalsDone, 3); // the script never plays by hand, so it stops at "Play a match yourself"
         }
     }
 }

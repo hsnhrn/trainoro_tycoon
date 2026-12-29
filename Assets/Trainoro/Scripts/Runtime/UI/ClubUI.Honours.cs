@@ -91,7 +91,7 @@ namespace Trainoro
         void BuildHonours()
         {
             Heading("GOALS");
-            if (_sim.CurrentGoal != null) Note($"First the ten starting goals ({C.GoalIndex + 1} of {Goals.All.Count}: {_sim.CurrentGoal.Title}). Then three goals of your own run at the same time.");
+            if (_sim.CurrentGoal != null) Note($"First the starting goals ({C.GoalsDone + 1} of {Goals.All.Count}: {_sim.CurrentGoal.Title}). Then three goals of your own run at the same time.");
             else if (!AnyAmbition) Note("New goals come with the next day.");
             else
                 for (int i = 0; i < 3; i++)

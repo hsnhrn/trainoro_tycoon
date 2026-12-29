@@ -90,7 +90,15 @@ namespace Trainoro.Tests
             {
                 var def = Find(Home.Level >= 2 ? "table_training" : "table_club");
                 if (!Can(def.price)) return false;
-                if (_courts.Count == 0) return false;
+                if (_courts.Count == 0) // the court finder has no more: any place the game itself shows as good
+                {
+                    if (!Home.RoomForTable) return false;
+                    var hall = Home.Layout;
+                    for (int turn = 0; turn < 2; turn++) for (int y = 0; y < hall.Depth; y++) for (int x = 0; x < hall.Width; x++)
+                        if (hall.SpaceTierAt(def, x, y, turn) >= SpaceTier.Medium && hall.PreviewDowngrades(def, x, y, turn) == 0 && Home.TryBuy(def, x, y, turn, L, out var extra, out _))
+                        { Did($"table {Home.Tables} ({extra.Space}) ${def.price}"); return true; }
+                    return false;
+                }
                 var at = _courts[0];
                 foreach (var p in CourtKitLayout.Expand(at.x, at.y, _turn)) // only the table: a beginner has no money for separators yet
                     if (p.equipmentId == CourtKitLayout.TableId && Home.TryBuy(def, p.x, p.y, p.rotation, L, out var item, out _)) Did($"table {Home.Tables} ({item.Space}) ${def.price}");
@@ -101,6 +109,7 @@ namespace Trainoro.Tests
             void FollowRating()
             {
                 if (Home.Members < Home.RatedMemberLimit) return;
+                if ((Home.JoinHint() ?? "").Contains("another table")) { Table(); return; }
                 foreach (var hint in Home.RatingHints())
                 {
                     int before = L.Money;
@@ -117,9 +126,8 @@ namespace Trainoro.Tests
                         case RatingPart.Reception: Staff(StaffJob.Reception); break;
                         case RatingPart.Condition: Staff(StaffJob.Maintenance); break;
                         case RatingPart.Comfort: Item("bench", "court_basket"); break;
-                        case RatingPart.Lounge: Item("room.water", "room.sofa", "lounge"); break;
-                        case RatingPart.Showers: Item("room.shower"); break;
-                        case RatingPart.Changing: Item("room.locker", "room.lockers"); break;
+                        case RatingPart.Lounge: if (hint.text.StartsWith("Add a water")) Item("room.water"); else Item("room.sofa", "room.water"); break;
+                        // Showers and lockers need a room of their own: these beginners build none.
                     }
                     if (L.Money == before) continue;
                     Did($"rating: {hint.part} ${before - L.Money} -> {Home.Rating * 100:0}% draws {Home.RatedMemberLimit}");
@@ -177,7 +185,7 @@ namespace Trainoro.Tests
                         for (int k = 0; k < 900; k++) if (Home.TryBuy(d, k % 30, k / 30, 0, L, out _, out _)) { Did($"{id} ${d.price}"); break; }
                     }
                 }
-                if (_kind == Kind.Reader) FollowRating();
+                if (_kind == Kind.Reader || (Sim.CurrentGoal?.Hint ?? "").StartsWith("The hall panel")) FollowRating(); // the goal says where to look
                 // The goal on screen.
                 string goal = Sim.CurrentGoal?.Title ?? "";
                 if (goal.Contains("table")) Table();
@@ -189,9 +197,12 @@ namespace Trainoro.Tests
                 }
                 if (goal.StartsWith("Hire a club")) Coach(CoachRole.Club);
                 if (goal.StartsWith("Hire a perf")) Coach(CoachRole.Performance);
-                if (goal.StartsWith("Sign a squad")) Players(3);
+                if (goal.StartsWith("Sign three")) Players(3);
+                if (goal.StartsWith("Play a match")) { Sim.Club.RecordManagerMatch(false); Sim.CheckGoals(); }
+                if (goal.StartsWith("Train with") && Sim.Club.Players.Count > 0) Sim.TryTrainWithPlayer(Sim.Club.Players[0].Id, 1, out _, out _);
+                if (goal.StartsWith("Add a sofa")) { int n = L.Money; Item(Home.EvaluateHappiness().loungeSofas > 0 ? "room.water" : "room.sofa"); if (L.Money < n) Did($"lounge ${n - L.Money}"); }
                 bool saving = goal.StartsWith("Upgrade");
-                if (Sim.CurrentGoal == null || (Goals.All.Count == 10 ? Sim.Club.GoalIndex >= 2 : goal.StartsWith("Upgrade") || Sim.Club.GoalIndex >= 12))
+                if (Sim.CurrentGoal == null || (goal.StartsWith("Upgrade") || Sim.Club.GoalIndex >= 13))
                     if (!Home.IsUpgrading && !Home.IsMaxLevel && Can(Home.Next.upgradeCost) && Home.TryUpgrade(L)) Did($"UPGRADE to level {Home.Level + 1}");
                 if (Home.Members >= Home.Capacity * 0.95f && (!saving || _kind == Kind.Spender)) Table();
                 if (Home.Members >= 20 && !saving) { Coach(CoachRole.Club); Staff(StaffJob.Maintenance); }
@@ -214,38 +225,9 @@ namespace Trainoro.Tests
 
         [Test] public void Early([Values] Kind kind)
         {
-            var b = new Beginner(kind, 11u);
+            var b = new Beginner(kind, 101u);
             b.Run();
             Report("early_" + kind, b.Pace() + "\n" + b.Log);
-        }
-
-        static Goal G(string title, int reward, Func<ClubSimulation, float> value, float target) =>
-            new Goal { Title = title, Hint = "", Reward = reward, Progress = s => Math.Min(1f, value(s) / target), Status = s => $"{value(s):0} / {target}" };
-
-        /// <summary>PACE-001: a denser list of goals to compare with. "Played" stands for things the player does by hand.</summary>
-        static List<Goal> Denser()
-        {
-            Func<ClubSimulation, float> members = s => s.MainFacility.Members, tables = s => s.MainFacility.Tables, level = s => s.MainFacility.Level,
-                rep = s => s.Club.Reputation, skill = s => s.Club.Players.Count == 0 ? 0 : s.Club.Players.Max(p => p.Skill);
-            Func<CoachRole, Func<ClubSimulation, float>> coach = role => s => s.Club.Coaches.Count(c => c.Role == role);
-            return new List<Goal>
-            {
-                G("Place a second table", 100, tables, 2), G("Sign three squad players", 100, s => s.Club.Players.Count, 3),
-                G("Grow to 5 members", 100, members, 5), G("Play a match yourself", 100, s => s.Day, 5), G("Grow to 10 members", 150, members, 10),
-                G("Place a third table", 200, tables, 3), G("Train with a squad player", 100, s => s.Day, 9), G("Grow to 15 members", 200, members, 15),
-                G("Put separators round a court", 200, s => s.MainFacility.EvaluateHappiness().separators, 60), G("Upgrade to Club Hall", 400, level, 2),
-                G("Place a fourth table", 250, tables, 4), G("Hire a club coach", 200, coach(CoachRole.Club), 1), G("Grow to 20 members", 250, members, 20),
-                G("Reach reputation 10", 300, rep, 10), G("Sign your first sponsor", 300, s => s.Club.Sponsors.Active.Count, 1),
-                G("Hire a performance coach", 300, coach(CoachRole.Performance), 1), G("Place a fifth table", 300, tables, 5), G("Grow to 30 members", 400, members, 30),
-                G("Upgrade to Training Center", 800, level, 3), G("Reach reputation 25", 500, rep, 25), G("Grow to 40 members", 1000, members, 40), G("Train a player to skill 40", 600, skill, 40),
-            };
-        }
-
-        [Test] public void Early_GoalsDenser()
-        {
-            var list = (List<Goal>)Goals.All; var old = list.ToList();
-            try { list.Clear(); list.AddRange(Denser()); Goals_("early_goals_denser"); var b = new Beginner(Kind.Guided, 11u); b.Run(); Report("early_denser", b.Pace() + "\n" + b.Log); }
-            finally { list.Clear(); list.AddRange(old); }
         }
 
         /// <summary>Every goal's day over several clubs.</summary>

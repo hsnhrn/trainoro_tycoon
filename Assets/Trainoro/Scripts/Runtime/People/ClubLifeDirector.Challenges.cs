@@ -197,7 +197,7 @@ namespace Trainoro
         string MatchRecorded(bool won, Person them)
         {
             var club = _sim != null ? _sim.Club : null;
-            if (club != null) club.RecordManagerMatch(won);
+            if (club != null) { club.RecordManagerMatch(won); _sim.CheckGoals(); }
             if (them != null && them == _mpChallenger && !won) _hall?.State?.AddManagerBoost(Tech.challengeBeatYouHappiness);
             return club == null ? null : $"Your record: {club.ManagerWins} won, {club.ManagerLosses} lost.";
         }

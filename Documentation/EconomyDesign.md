@@ -180,7 +180,7 @@ Day reached, simulated (`BalanceRuns`), **not playtested**:
 
 The careless player reaches level 5 13 % later, over the 10 % aimed for; left so, because the gap closes later on. The simulated casual player buys rental rack, speed display, champions wall, fan shop and smoothie bar. The other new items are not simulated: the press wall found no place in its small home hall. *Calculated:* with about $1,000 sponsor money a day the press wall brings about $200 a day and pays back in about 175 days. *Measured* in a Crown Bay test club with $600 a day of basic sponsor money: press wall +$120 a day (about 290 days), ten LED boards +$120 a day (about 170 days); a second press wall and boards beyond ten add nothing. The fan shop sold $84 at a home match with 30 spectators (all seats taken).
 
-## PACE-001: the first 120 days of a new player (2026-12-29, findings only, nothing changed yet)
+## PACE-001: the first 120 days of a new player (2026-12-29, findings; the changes are below)
 Simulated beginners in the real rules (`EarlyGameRuns`, explicit; `Logs/Balance/early_*.txt`), 5 clubs each, **not playtested**. The first 23 days were compared with a new club in the game itself: 11 members in both.
 
 - **Members stop at 11-12 of 20 around day 8.** The club rating caps them. Neither the goals nor the tutorial mention it.
@@ -188,7 +188,22 @@ Simulated beginners in the real rules (`EarlyGameRuns`, explicit; `Logs/Balance/
 - **Nothing new for about 20 days** before the first upgrade (a day is 60 s at 1x), and "Reach reputation 25" stays open past day 120. Goals run one after the other, so it blocks all later ones.
 - After the upgrade the goals ask for two coaches at once: about -$22 a day on day 30. One of five casual players went bankrupt within 120 days.
 - Playing yourself and squad training are not part of any goal.
-- **Compared: a denser list of 22 goals** (third table on day 8, separators, playing, training, reputation 10 first): first upgrade day 18-20, 22 members and about $150 a day on day 30. Prototype in the test (`Early_GoalsDenser`).
+- **Compared: a denser list of 22 goals** (third table on day 8, separators, playing, training, reputation 10 first): first upgrade day 18-20, 22 members and about $150 a day on day 30. It became the real list, slightly changed.
+
+### PACE-001: what was changed (DR-116)
+- **22 goals** instead of 10 (`Goals.All`): things to buy, things to do yourself and club milestones in turns.
+- **Advice** (`FacilityState.NextStep`): another table first when it draws more members than the best piece of furniture and there is a good place for it; staff only when the members they bring pay the wage; otherwise upgrade the hall.
+- *Simulated*, 5 clubs per kind, 120 days, before → after:
+
+| Kind | First upgrade (day) | Money per day on day 30 (one club) | Level 3 reached (after the change) |
+|---|---|---|---|
+| Guided (follows tutorial and goals) | 26–30 → 18–20 | -$22 → +$87 | 5 of 5 clubs, day 76–83 |
+| Reader (also follows the advice) | 71–88 → 20–33 | +$21 → +$80 | 5 of 5, day 74–110 |
+| Casual (every third day) | 29–32, 1 of 5 bankrupt → 20–23, none | not compared | 5 of 5, day 79–94 |
+| Spender | 37–64 → 26–42 | not compared | 5 of 5, day 79–94 |
+| Greedy (1.4 × the fair fee) | stuck → still stuck | | none |
+
+- Still slow: 40 members and skill 40 are not reached in 120 days. Longest wait for something new: 15 to 38 days, all of it after day 40.
 
 ## Known balance issues
 - No reason to wait: income only grows; no failure risk → needs wages, reputation, satisfaction.

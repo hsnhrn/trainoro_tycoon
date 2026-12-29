@@ -1,3 +1,4 @@
+using System.Linq;
 using NUnit.Framework;
 using Trainoro.Simulation;
 
@@ -88,6 +89,39 @@ namespace Trainoro.Tests
             Assert.LessOrEqual(hall.Members, hall.RatedMemberLimit, "members drift down to what the club draws");
             Assert.Greater(hall.RatingHints().Count, 0);
             if (hall.Members >= hall.RatedMemberLimit) StringAssert.Contains("the club rating only draws", hall.JoinHint());
+        }
+
+        // ------------------------------------------------ PACE-001: advice that fits the size
+
+        [Test]
+        public void SmallClub_IsToldToPlaceATable_BeforePaidStaff()
+        {
+            var sim = new ClubSimulation(10000, _data.Find, new ClubSettings(), 5u);
+            var hall = _data.Facility(1, 10, 1);
+            sim.AddFacility(hall);
+            sim.EnsureStarted();
+            Assert.IsTrue(hall.RoomForTable);
+            Assert.IsFalse(hall.CoachPays, "one table: a coach costs more than the members they bring");
+            StringAssert.Contains("The hall is full. Place another table", hall.JoinHint());
+            StringAssert.Contains("Next: Place another table", hall.RatingAdvice());
+            var hints = hall.RatingHints();
+            int firstPaid = hints.FindIndex(h => h.part == RatingPart.Coaches || h.part == RatingPart.Cleaners || h.part == RatingPart.Reception);
+            int lastOnce = hints.FindLastIndex(h => h.part != RatingPart.Coaches && h.part != RatingPart.Cleaners && h.part != RatingPart.Reception);
+            Assert.Greater(firstPaid, lastOnce, string.Join(" | ", hints.Select(h => h.text)));
+        }
+
+        [Test]
+        public void FullHall_NeverSaysAnotherTable()
+        {
+            var sim = new ClubSimulation(100000, _data.Find, new ClubSettings(), 5u);
+            var hall = _data.Facility(1, 10, 1);
+            sim.AddFacility(hall);
+            sim.EnsureStarted();
+            for (int y = 0; y < hall.Layout.Depth; y++) for (int x = 0; x < hall.Layout.Width; x++) hall.TryBuy(_data.Table, x, y, 0, sim.Ledger, out _, out _);
+            Assert.Greater(hall.Tables, 3);
+            Assert.IsFalse(hall.RoomForTable);
+            StringAssert.DoesNotContain("another table", hall.JoinHint() ?? "");
+            Assert.IsTrue(hall.CoachPays, "enough members to pay a coach now");
         }
 
         // ------------------------------------------------ HAP-008: more coaches, or better ones?

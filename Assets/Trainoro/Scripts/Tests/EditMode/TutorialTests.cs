@@ -58,7 +58,10 @@ namespace Trainoro.Tests
                 foreach (var p in sim.Club.PlayerCandidates.ToList()) Assert.IsTrue(sim.TrySignPlayer(p.Id, out string why), $"seed {seed}: {why}");
                 Assert.IsTrue(t.Check(sim));
                 Assert.Greater(sim.Ledger.Money, 200, "enough left for the first days");
-                Assert.IsTrue(t.Report("walk")); Assert.IsTrue(t.Report("talk")); Assert.IsTrue(t.Report("match"));
+                Assert.IsTrue(t.Report("walk")); Assert.IsTrue(t.Report("talk"));
+                Assert.AreEqual("play", t.Current.Id); Assert.IsFalse(t.Check(sim), "not played yet");
+                sim.Club.RecordManagerMatch(false); Assert.IsTrue(t.Check(sim), "losing counts too");
+                Assert.IsTrue(t.Report("match"));
                 Assert.AreEqual("end", t.Current.Id); t.Next();
                 Assert.IsNull(t.Current); Assert.IsTrue(t.Finished);
             }

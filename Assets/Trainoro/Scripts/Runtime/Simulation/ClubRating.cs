@@ -151,12 +151,12 @@ namespace Trainoro.Simulation
                 case RatingPart.Space: return "Give tables more space (EDIT HALL)";
                 case RatingPart.Separators: return "Put court separators round the tables (SHOP)";
                 case RatingPart.Comfort: return "Add benches and ball baskets (SHOP)";
-                case RatingPart.Condition: return "Repair worn or broken equipment (maintenance staff)";
+                case RatingPart.Condition: return "Repair worn or broken equipment: FIX in walk mode, or maintenance staff";
                 case RatingPart.Coaches: return "Hire club coaches for a full house (CLUB → Staff)";
                 case RatingPart.Cleaners: return "Hire cleaners (CLUB → Staff)";
-                case RatingPart.Lounge: return "Add a sofa or water cooler (SHOP)";
+                case RatingPart.Lounge: return "Add a sofa and a water cooler (SHOP)";
                 case RatingPart.Changing: return "More lockers / a changing room (ROOMS)";
-                case RatingPart.Showers: return "Add showers (SHOP → Room furniture)";
+                case RatingPart.Showers: return "Add showers to a shower room or changing room (ROOMS)";
                 case RatingPart.Cafe: return "Open a café (ROOMS)";
                 default: return "Staff the reception (CLUB → Staff)";
             }

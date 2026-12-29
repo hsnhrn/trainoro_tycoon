@@ -238,12 +238,17 @@ Lounge	Lounge
 Give tables more space (EDIT HALL)	Gib den Tischen mehr Platz (EINRICHTEN)
 Put court separators round the tables (SHOP)	Stelle Trennwände um die Tische (SHOP)
 Add benches and ball baskets (SHOP)	Stelle Bänke und Ballkörbe auf (SHOP)
-Repair worn or broken equipment (maintenance staff)	Repariere abgenutzte oder kaputte Ausstattung (Wartung)
+Repair worn or broken equipment: FIX in walk mode, or maintenance staff	Repariere Abgenutztes oder Kaputtes: REPARIEREN beim Herumlaufen, oder Wartungspersonal
 Hire club coaches for a full house (CLUB → Staff)	Stelle Vereinstrainer für das volle Haus ein (VEREIN → Personal)
 Hire cleaners (CLUB → Staff)	Stelle Reinigungskräfte ein (VEREIN → Personal)
-Add a sofa or water cooler (SHOP)	Stelle ein Sofa oder einen Wasserspender auf (SHOP)
+Add a sofa and a water cooler (SHOP)	Stelle ein Sofa und einen Wasserspender auf (SHOP)
+Add a sofa (SHOP)	Stelle ein Sofa auf (SHOP)
+Add a water cooler (SHOP)	Stelle einen Wasserspender auf (SHOP)
+The hall is full. Place another table: room for more members (SHOP)	Die Halle ist voll. Stelle noch einen Tisch auf: Platz für mehr Mitglieder (SHOP)
+Place another table: room for more members (SHOP)	Stelle noch einen Tisch auf: Platz für mehr Mitglieder (SHOP)
+Upgrade the hall: it has what a hall of this size needs	Baue die Halle aus: Sie hat alles, was eine Halle dieser Größe braucht
 More lockers / a changing room (ROOMS)	Mehr Spinde / eine Umkleide (RÄUME)
-Add showers (SHOP → Room furniture)	Baue Duschen ein (SHOP → Raummöbel)
+Add showers to a shower room or changing room (ROOMS)	Stelle Duschen in einen Duschraum oder eine Umkleide (RÄUME)
 Open a café (ROOMS)	Eröffne ein Café (RÄUME)
 Staff the reception (CLUB → Staff)	Besetze den Empfang (VEREIN → Personal)
 Table space	Platz um die Tische
@@ -358,7 +363,7 @@ Goal reached: {0}   +${1}	Ziel erreicht: {0}   +${1}
 Achievement: {0}  ·  {1}	Erfolg: {0}  ·  {1}
 New trophy on the shelf: {0}	Neuer Pokal im Regal: {0}
 GOALS	ZIELE
-First the ten starting goals ({0} of {1}: {2}). Then three goals of your own run at the same time.	Zuerst die zehn Startziele ({0} von {1}: {2}). Danach laufen immer drei eigene Ziele gleichzeitig.
+First the starting goals ({0} of {1}: {2}). Then three goals of your own run at the same time.	Zuerst die Startziele ({0} von {1}: {2}). Danach laufen immer drei eigene Ziele gleichzeitig.
 New goals come with the next day.	Neue Ziele kommen mit dem nächsten Tag.
 Another	Anderes
 TROPHIES  ·  {0}	POKALE  ·  {0}
@@ -932,6 +937,7 @@ Your maintenance staff are on it. You can help in walk mode: FIX is free.	Dein W
 Below 50% a table is out of use. Press FIX in walk mode (free) or hire maintenance staff.	Unter 50 % ist ein Tisch außer Betrieb. Drücke beim Herumlaufen REPARIEREN (gratis) oder stelle Wartungspersonal ein.
 Below 50% a table is out of use. Press FIX in walk mode (free) or hire more maintenance staff.	Unter 50 % ist ein Tisch außer Betrieb. Drücke beim Herumlaufen REPARIEREN (gratis) oder stelle mehr Wartungspersonal ein.
 Room for {0}, but the club rating only draws {1}. Next: {2} (+{3}%)	Platz für {0}, aber die Vereinsbewertung zieht nur {1} an. Als Nächstes: {2} (+{3} %)
+Room for {0}, but the club rating only draws {1}. Next: {2}	Platz für {0}, aber die Vereinsbewertung zieht nur {1} an. Als Nächstes: {2}
 Room for {0}, but the club rating only draws {1}.	Platz für {0}, aber die Vereinsbewertung zieht nur {1} an.
 Your club coaches look after {0} of {1} members: hire one more (CLUB → Staff)	Deine Vereinstrainer betreuen {0} von {1} Mitgliedern: Stelle noch einen ein (VEREIN → Personal)
 You have enough club coaches. Better ones come with more reputation	Du hast genug Vereinstrainer. Bessere kommen mit mehr Ruf
@@ -942,6 +948,7 @@ Nobody joins an unhappy club: {0}	Niemand tritt einem unzufriedenen Verein bei: 
 Nobody joins an unhappy club: raise member happiness above 50.	Niemand tritt einem unzufriedenen Verein bei: bring die Zufriedenheit über 50.
 The fee scares newcomers off: fair is ${0}.	Der Beitrag schreckt Neue ab: fair sind ${0}.
 The club only draws {0}. Next: {1} (+{2}%)	Der Verein zieht nur {0} an. Als Nächstes: {1} (+{2} %)
+The club only draws {0}. Next: {1}	Der Verein zieht nur {0} an. Als Nächstes: {1}
 The club only draws {0}.	Der Verein zieht nur {0} an.
 {0}: new {1}	{0}: neu: {1}
 A net costs ${0}.	Ein Netz kostet ${0}.
@@ -1023,16 +1030,33 @@ Signing fees	Handgelder
 Equipment	Ausstattung
 Construction	Bau
 Other	Sonstiges
-Grow to 8 members	Wachse auf 8 Mitglieder
+Grow to 5 members	Wachse auf 5 Mitglieder
+Grow to 10 members	Wachse auf 10 Mitglieder
+Grow to 15 members	Wachse auf 15 Mitglieder
+Grow to 20 members	Wachse auf 20 Mitglieder
+Grow to 30 members	Wachse auf 30 Mitglieder
 Members join when they are happy. Keep the fee fair.	Zufriedene Mitglieder bringen neue. Halte den Beitrag fair.
 Place a second table	Stelle einen zweiten Tisch auf
 SHOP → choose a table → tap a green spot in the hall.	SHOP → Tisch wählen → einen grünen Platz in der Halle antippen.
+CLUB → Squad. A team needs three players for a league match.	VEREIN → Kader. Ein Team braucht drei Spieler für ein Ligaspiel.
+Play a match yourself	Spiele selbst ein Spiel
+Walk into the hall and press PLAY at a free table. Winning isn't needed.	Geh in die Halle und drücke SPIELEN an einem freien Tisch. Du musst nicht gewinnen.
+Place a third table	Stelle einen dritten Tisch auf
+Place a fourth table	Stelle einen vierten Tisch auf
+Add a sofa and a water cooler	Stelle ein Sofa und einen Wasserspender auf
+SHOP → Furniture. A place to rest draws more members.	SHOP → Möbel. Ein Platz zum Ausruhen zieht mehr Mitglieder an.
+Every table gives room for more members.	Jeder Tisch schafft Platz für mehr Mitglieder.
+Train with a squad player	Trainiere mit einem Kaderspieler
+CLUB → Squad → TRAIN. It makes the player better.	VEREIN → Kader → TRAINIEREN. Das macht den Spieler besser.
+The hall panel says what would bring more members.	Das Hallenfenster sagt, was mehr Mitglieder bringt.
+Enclose two courts with separators	Umgib zwei Tische mit Trennwänden
+SHOP → Separators. Put them round a table, so that balls stay on the court.	SHOP → Trennwände. Stelle sie um einen Tisch, damit die Bälle auf dem Feld bleiben.
+Reach reputation 10	Erreiche Ansehen 10
+Upgrade to Training Center	Ausbau zum Trainingszentrum
 Upgrade to Club Hall	Ausbau zur Vereinshalle
 Open the Training Hall panel and press Upgrade.	Öffne das Hallenfenster und drücke Ausbauen.
 Hire a club coach	Stelle einen Vereinstrainer ein
 CLUB → Staff. Coaches make members happier.	VEREIN → Personal. Trainer machen Mitglieder zufriedener.
-Sign a squad player	Verpflichte einen Kaderspieler
-CLUB → Squad. Better players raise reputation.	VEREIN → Kader. Bessere Spieler steigern das Ansehen.
 Hire a performance coach	Stelle einen Leistungstrainer ein
 CLUB → Staff. Trains up to 4 squad players faster.	VEREIN → Personal. Trainiert bis zu 4 Kaderspieler schneller.
 Reach reputation 25	Erreiche Ansehen 25
@@ -2205,7 +2229,7 @@ Space\nSeparators\nComfort\nMember fee value\nVisit price value\nCoaching (membe
 \n<color=#{0}>+{1}</color>  <size=16>café open</size>	\n<color=#{0}>+{1}</color>  <size=16>Café offen</size>
 \n<color=#{0}>+0</color>  <size=16>build one (EDIT HALL → ROOMS)</size>	\n<color=#{0}>+0</color>  <size=16>baue eins (EINRICHTEN → RÄUME)</size>
 \n<color=#{0}>+{1}</color>  <size=16>{2} showers · {3} wanted</size>	\n<color=#{0}>+{1}</color>  <size=16>{2} Duschen · {3} gewünscht</size>
-\n<color=#{0}>+0</color>  <size=16>add showers (SHOP)</size>	\n<color=#{0}>+0</color>  <size=16>Duschen aufstellen (SHOP)</size>
+\n<color=#{0}>+0</color>  <size=16>in a shower room (ROOMS)</size>	\n<color=#{0}>+0</color>  <size=16>im Duschraum (RÄUME)</size>
 \n<color=#{0}>+{1}</color>  <size=16>walk mode · fades</size>	\n<color=#{0}>+{1}</color>  <size=16>Herumlaufen · lässt nach</size>
 {0}  <size=16><color=#{1}>optimal {2}</color>{3}</size>	{0}  <size=16><color=#{1}>optimal {2}</color>{3}</size>
  <color=#{0}>{1} no net</color>	 <color=#{0}>{1} ohne Netz</color>
@@ -2358,10 +2382,12 @@ Your club needs a team. Open CLUB.	Dein Verein braucht ein Team. Öffne VEREIN.
 Walk through your club	Geh durch deinen Verein
 Use the walking figure at the right edge.	Nimm die gehende Figur am rechten Rand.
 You are the manager. Tap the walking figure to go into the hall yourself.	Du bist der Chef. Tippe auf die gehende Figur, um selbst in die Halle zu gehen.
-Talk to someone, or play	Rede mit jemandem oder spiele
-Left thumb: walk. Drag on the right: look. Go close to a person until a TALK button appears, or press PLAY at a free table.	Linker Daumen: gehen. Rechts ziehen: umsehen. Geh nah an jemanden heran, bis REDEN erscheint, oder drücke SPIELEN an einem freien Tisch.
-Walk with W A S D, hold the right mouse button to look. Go close to a person until a TALK button appears, or press PLAY at a free table.	Gehen mit W A S D, rechte Maustaste halten zum Umsehen. Geh nah an jemanden heran, bis REDEN erscheint, oder drücke SPIELEN an einem freien Tisch.
-Tap this button to talk. A chat makes people happier. Here you can also fix worn tables, coach and play yourself.	Tippe auf diesen Knopf zum Reden. Ein Gespräch macht zufriedener. Hier kannst du auch Tische reparieren, coachen und selbst spielen.
+Talk to someone	Rede mit jemandem
+Walk to a free table until a PLAY button appears. A member comes over for a short match.	Geh zu einem freien Tisch, bis SPIELEN erscheint. Ein Mitglied kommt für ein kurzes Spiel dazu.
+Tap PLAY for a short match: the first to 5 points wins. Swipe when the ball bounces on your side.	Tippe auf SPIELEN für ein kurzes Spiel: Wer zuerst 5 Punkte hat, gewinnt. Wische, wenn der Ball auf deiner Seite aufspringt.
+Left thumb: walk. Drag on the right: look. Go close to a person until a TALK button appears.	Linker Daumen: gehen. Rechts ziehen: umsehen. Geh nah an jemanden heran, bis REDEN erscheint.
+Walk with W A S D, hold the right mouse button to look. Go close to a person until a TALK button appears.	Gehen mit W A S D, rechte Maustaste halten zum Umsehen. Geh nah an jemanden heran, bis REDEN erscheint.
+Tap this button to talk. A chat makes people happier. Here you can also fix worn tables and coach.	Tippe auf diesen Knopf zum Reden. Ein Gespräch macht zufriedener. Hier kannst du auch Tische reparieren und coachen.
 Tap the walking figure again to go into the hall.	Tippe wieder auf die gehende Figur, um in die Halle zu gehen.
 Your first league match	Dein erstes Ligaspiel
 Your team plays every week. You will see the result here.	Dein Team spielt jede Woche. Das Ergebnis siehst du hier.

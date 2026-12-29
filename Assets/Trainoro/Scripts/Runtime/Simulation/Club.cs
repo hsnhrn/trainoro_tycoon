@@ -196,6 +196,18 @@ namespace Trainoro.Simulation
         public int NextRefreshDay { get; private set; }
         /// <summary>Index of the current tutorial goal (= number of goals completed).</summary>
         public int GoalIndex { get; internal set; }
+        /// <summary>PACE-001: goals still ahead in the list that this club has already reached (from an older save): passed over without a reward.</summary>
+        internal HashSet<string> SettledGoals { get; } = new HashSet<string>();
+        /// <summary>How many goals are done, for "GOAL n/22".</summary>
+        public int GoalsDone
+        {
+            get
+            {
+                int n = Math.Min(GoalIndex, Goals.All.Count);
+                for (int i = n; i < Goals.All.Count; i++) if (SettledGoals.Contains(Goals.All[i].Id)) n++;
+                return n;
+            }
+        }
         /// <summary>TECH-014: matches the manager played in walk mode (saved).</summary>
         public int ManagerWins { get; private set; }
         public int ManagerLosses { get; private set; }
@@ -1244,7 +1256,7 @@ namespace Trainoro.Simulation
                 rngState = Rng.State,
                 nextId = _nextId, program = (int)SquadProgram,
                 nextRefreshDay = NextRefreshDay,
-                goalIndex = GoalIndex,
+                goalIndex = GoalIndex, goalList = Goals.ListVersion, goalsSettled = new List<string>(SettledGoals),
                 managerWins = ManagerWins,
                 managerLosses = ManagerLosses,
                 managerStars = (int[])_managerStars.Clone(),
@@ -1269,6 +1281,8 @@ namespace Trainoro.Simulation
             Reputation = Mathf.Clamp(d.reputation, 0f, 100f);
             Rng.Restore(d.rngState);
             GoalIndex = Math.Max(0, d.goalIndex);
+            SettledGoals.Clear();
+            if (d.goalsSettled != null) SettledGoals.UnionWith(d.goalsSettled);
             ManagerWins = Math.Max(0, d.managerWins); ManagerLosses = Math.Max(0, d.managerLosses); // TECH-014 (0 in older saves)
             Array.Clear(_managerStars, 0, _managerStars.Length);
             for (int i = 0; d.managerStars != null && i < d.managerStars.Length; i++) RecordManagerStars(i, d.managerStars[i]);

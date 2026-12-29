@@ -652,7 +652,7 @@ namespace Trainoro
                 + (!b.hasRooms ? "" : (b.hasCafe ? $"\n<color=#{Hex(Positive)}>+{b.cafeBonus:0}</color>  <size=16>café open</size>"
                                                  : $"\n<color=#{Hex(Muted)}>+0</color>  <size=16>{(F.Unlocked(RoomType.Cafe) ? "build one (EDIT HALL → ROOMS)" : "from hall level 2")}</size>")
                                    + (b.showerBonus > 0.05f ? $"\n<color=#{Hex(Positive)}>+{b.showerBonus:0.#}</color>  <size=16>{b.showers} showers · {b.showersNeeded} wanted</size>"
-                                                            : $"\n<color=#{Hex(Muted)}>+0</color>  <size=16>{(F.Unlocked("room.shower") ? "add showers (SHOP)" : "from hall level 2")}</size>"))
+                                                            : $"\n<color=#{Hex(Muted)}>+0</color>  <size=16>{(F.Unlocked("room.shower") ? "in a shower room (ROOMS)" : "from hall level 2")}</size>"))
                 + (b.ItemsBonus > 0.05f ? $"\n<color=#{Hex(Positive)}>+{b.ItemsBonus:0.#}</color>  <size=14>{ItemsTip(b)}</size>" : "")
                 + (b.managerBonus > 0.05f ? $"\n<color=#{Hex(Positive)}>+{b.managerBonus:0.#}</color>  <size=16>walk mode · fades</size>" : "");
             string crowd = F.AdmissionLimit > F.OptimalMembers ? $" <color=#{Hex(Warning)}>+{F.AdmissionLimit - F.OptimalMembers}</color>" : "";
@@ -1400,8 +1400,8 @@ namespace Trainoro
             string hint = F.JoinHint();
             if (hint == null && rating < 0.995f)
             {
-                var hints = F.RatingHints();
-                if (hints.Count > 0) hint = $"For a higher rating: {hints[0].text} (+{hints[0].points:0}%)";
+                string next = F.HigherRating();
+                if (next != null) hint = $"For a higher rating: {next}";
             }
             bool on = !string.IsNullOrEmpty(hint);
             if (_joinHint.gameObject.activeSelf != on) _joinHint.gameObject.SetActive(on);

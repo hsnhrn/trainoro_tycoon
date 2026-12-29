@@ -1144,6 +1144,14 @@ _2026-11-30_ · **Context:** the capsule people (DR-014) are replaced by the MPF
 - **Why:** with equal distance Unity sorts by numbers that change with every added asset; the same scene cost 15 to 21 ms of graphics time depending on the build.
 - **Rejected:** a separate depth pass (more draw calls), a lower resolution (looks worse and hides the cause).
 
+## DR-116: PACE-001 — 22 small goals and advice that pays off
+- **Date:** 2026-12-29 · **Status:** built (user: "build all three"); not yet judged by the user
+- **Goals:** still one list in a fixed order, now 22. Each has an id that is saved and must never change. Two are done by hand (a match, a training session); losing counts too.
+- **Older clubs:** the save says which list it counts in. What the club was paid for, or has reached already, counts as done without a reward (`goalsSettled`); a club that had finished the first ten has finished these too. "GOAL n/22" counts everything done, so it never goes backwards after loading.
+- **Advice:** see EconomyDesign. Wages are compared with the fee of the members the missing rating points would draw.
+- **Changed from the proposal:** no fifth-table goal (with well placed courts there is no good place for a fifth table in the starter hall, so the list could get stuck); a sofa and water cooler instead. Reputation 10 and the sponsor moved behind goals that money can reach.
+- **Rejected:** parallel goals from the start (three things to follow for a beginner), paying older clubs for the new goals.
+
 ## DR-115: PLAY-002 — training with a squad player as short drills, once a day
 - **Date:** 2026-12-29 · **Status:** built (user chose: short drills, once a day per player, start from CLUB and in walk mode, walk to the table automatically); not yet judged by the user
 - **Decision:** a session is one of three drills with 1 to 3 stars. A star is worth 0.65 of the player's normal training days (`Club.SessionGain`), so coach, program and hall quality still count; never past the potential. Also +1 morale per star, −2 freshness. No money. STOP before the end costs nothing and leaves the day free.
