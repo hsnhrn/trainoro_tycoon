@@ -180,6 +180,16 @@ Day reached, simulated (`BalanceRuns`), **not playtested**:
 
 The careless player reaches level 5 13 % later, over the 10 % aimed for; left so, because the gap closes later on. The simulated casual player buys rental rack, speed display, champions wall, fan shop and smoothie bar. The other new items are not simulated: the press wall found no place in its small home hall. *Calculated:* with about $1,000 sponsor money a day the press wall brings about $200 a day and pays back in about 175 days. *Measured* in a Crown Bay test club with $600 a day of basic sponsor money: press wall +$120 a day (about 290 days), ten LED boards +$120 a day (about 170 days); a second press wall and boards beyond ten add nothing. The fan shop sold $84 at a home match with 30 spectators (all seats taken).
 
+## PACE-001: the first 120 days of a new player (2026-12-29, findings only, nothing changed yet)
+Simulated beginners in the real rules (`EarlyGameRuns`, explicit; `Logs/Balance/early_*.txt`), 5 clubs each, **not playtested**. The first 23 days were compared with a new club in the game itself: 11 members in both.
+
+- **Members stop at 11-12 of 20 around day 8.** The club rating caps them. Neither the goals nor the tutorial mention it.
+- **The hall panel's advice costs more than it brings.** "Hire club coaches", cleaners, reception: about $20-30 a day each for one or two members at $10. Following it, the first upgrade comes on day 71-88; ignoring it, on day 26-30.
+- **Nothing new for about 20 days** before the first upgrade (a day is 60 s at 1x), and "Reach reputation 25" stays open past day 120. Goals run one after the other, so it blocks all later ones.
+- After the upgrade the goals ask for two coaches at once: about -$22 a day on day 30. One of five casual players went bankrupt within 120 days.
+- Playing yourself and squad training are not part of any goal.
+- **Compared: a denser list of 22 goals** (third table on day 8, separators, playing, training, reputation 10 first): first upgrade day 18-20, 22 members and about $150 a day on day 30. Prototype in the test (`Early_GoalsDenser`).
+
 ## Known balance issues
 - No reason to wait: income only grows; no failure risk → needs wages, reputation, satisfaction.
 - ~~Members join regardless of price/quality~~ → M3a happiness (space, separators, comfort, value). Reputation still to come (M4).
