@@ -788,8 +788,8 @@ namespace Trainoro
             _alertWanted = soonest != null;
             if (soonest == null)
             {
-                // PACE-002: on the first two days of a new scout report, someone who would strengthen the squad.
-                var tip = C.NextRefreshDay - _sim.Day > C.Settings.candidateRefreshDays - 2 ? C.ScoutTip(_sim.Ledger.Money, out _) : null;
+                // PACE-002: on the first four days of a new scout report (the match alert can take two of them every week), someone who would strengthen the squad.
+                var tip = C.NextRefreshDay - _sim.Day > C.Settings.candidateRefreshDays - 4 ? C.ScoutTip(_sim.Ledger.Money, out _) : null;
                 if (tip != null)
                 {
                     _alertWanted = true;

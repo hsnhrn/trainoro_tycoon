@@ -225,7 +225,7 @@ Simulated clubs that follow the tutorial and the goals, with an extra habit from
 
 ### PACE-002: what was changed (DR-117)
 - **Rooms:** a green place always gives a door and never shuts another room (KI-197, KI-198).
-- **Scout's tip** (`Club.ScoutTip`): the best scouted player who is clearly better than the weakest of the squad (worth = skill + 10-30 % of what is still in them, by age; margin 3; fee at most half of the money). Below five players it adds one, from five on it names who goes. One button; a message on the first two days of each scout report. The skill bars say "up to 47".
+- **Scout's tip** (`Club.ScoutTip`): the best scouted player who is clearly better than the weakest of the squad (worth = skill + 10-30 % of what is still in them, by age; margin 3; fee at most half of the money). Below five players it adds one, from five on it names who goes. One button; a message on the first four days of each scout report (the match alert can cover two of them). The skill bars say "up to 47".
 - **24 goals:** new "Win a league match" and "Sign a player who can reach skill 45". Those two, sponsor, reputation 25, 40 members and skill 40 are *open goals*: they never hold up the list. The three running goals start at hall level 3.
 - *Simulated*, 4 clubs, before -> after:
 

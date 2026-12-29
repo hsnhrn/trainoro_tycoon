@@ -500,7 +500,7 @@ namespace Trainoro
                 }
                 return;
             }
-            if (!ptr.pressedThisFrame || PointerInput.IsOverUI(ptr.position)) return;
+            if (!ptr.pressedThisFrame || Time.frameCount <= _templateFrame + 1 || PointerInput.IsOverUI(ptr.position)) return; // KI-199: not the tap on the shop card itself
             if (_tool != Tool.Build)
             {
                 _pressPos = ptr.position;

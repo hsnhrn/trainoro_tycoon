@@ -30,8 +30,11 @@ namespace Trainoro
             var t = _hall.State.RoomRules.FindTemplate(id);
             if (t == null) return;
             if (_tool != Tool.Build) { _tool = Tool.Build; ClearDesign(); }
+            _press = false;
+            _templateFrame = Time.frameCount;
             PickTemplate(t);
         }
+        int _templateFrame = -10;
 
         void PickTemplate(RoomTemplate t)
         {
