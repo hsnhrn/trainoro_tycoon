@@ -1040,17 +1040,17 @@ Place a second table	Stelle einen zweiten Tisch auf
 SHOP → choose a table → tap a green spot in the hall.	SHOP → Tisch wählen → einen grünen Platz in der Halle antippen.
 CLUB → Squad. A team needs three players for a league match.	VEREIN → Kader. Ein Team braucht drei Spieler für ein Ligaspiel.
 Play a match yourself	Spiele selbst ein Spiel
-Walk into the hall and press PLAY at a free table. Winning isn't needed.	Geh in die Halle und drücke SPIELEN an einem freien Tisch. Du musst nicht gewinnen.
+Walk into the hall and press PLAY at a table. Winning isn't needed.	Geh in die Halle und drücke SPIELEN an einem Tisch. Du musst nicht gewinnen.
 Place a third table	Stelle einen dritten Tisch auf
 Place a fourth table	Stelle einen vierten Tisch auf
 Add a sofa and a water cooler	Stelle ein Sofa und einen Wasserspender auf
-SHOP → Furniture. A place to rest draws more members.	SHOP → Möbel. Ein Platz zum Ausruhen zieht mehr Mitglieder an.
+SHOP → Seating and Café & shop. A place to rest draws more members.	SHOP → Sitzplätze und Café & Shop. Ein Platz zum Ausruhen zieht mehr Mitglieder an.
 Every table gives room for more members.	Jeder Tisch schafft Platz für mehr Mitglieder.
 Train with a squad player	Trainiere mit einem Kaderspieler
-CLUB → Squad → TRAIN. It makes the player better.	VEREIN → Kader → TRAINIEREN. Das macht den Spieler besser.
+CLUB → Squad → Train together. It makes the player better.	VEREIN → Kader → Zusammen trainieren. Das macht den Spieler besser.
 The hall panel says what would bring more members.	Das Hallenfenster sagt, was mehr Mitglieder bringt.
 Enclose two courts with separators	Umgib zwei Tische mit Trennwänden
-SHOP → Separators. Put them round a table, so that balls stay on the court.	SHOP → Trennwände. Stelle sie um einen Tisch, damit die Bälle auf dem Feld bleiben.
+SHOP → Barriers. Put them round a table, so that balls stay on the court.	SHOP → Umrandungen. Stelle sie um einen Tisch, damit die Bälle auf dem Feld bleiben.
 Reach reputation 10	Erreiche Ansehen 10
 Upgrade to Training Center	Ausbau zum Trainingszentrum
 Upgrade to Club Hall	Ausbau zur Vereinshalle
@@ -2383,7 +2383,8 @@ Walk through your club	Geh durch deinen Verein
 Use the walking figure at the right edge.	Nimm die gehende Figur am rechten Rand.
 You are the manager. Tap the walking figure to go into the hall yourself.	Du bist der Chef. Tippe auf die gehende Figur, um selbst in die Halle zu gehen.
 Talk to someone	Rede mit jemandem
-Walk to a free table until a PLAY button appears. A member comes over for a short match.	Geh zu einem freien Tisch, bis SPIELEN erscheint. Ein Mitglied kommt für ein kurzes Spiel dazu.
+Walk to a table until a PLAY button appears. Join a game there, or a member comes over.	Geh zu einem Tisch, bis SPIELEN erscheint. Spiel dort mit, oder ein Mitglied kommt dazu.
+You walk to the table together. The match starts there.	Ihr geht zusammen zum Tisch. Dort beginnt das Spiel.
 Tap PLAY for a short match: the first to 5 points wins. Swipe when the ball bounces on your side.	Tippe auf SPIELEN für ein kurzes Spiel: Wer zuerst 5 Punkte hat, gewinnt. Wische, wenn der Ball auf deiner Seite aufspringt.
 Left thumb: walk. Drag on the right: look. Go close to a person until a TALK button appears.	Linker Daumen: gehen. Rechts ziehen: umsehen. Geh nah an jemanden heran, bis REDEN erscheint.
 Walk with W A S D, hold the right mouse button to look. Go close to a person until a TALK button appears.	Gehen mit W A S D, rechte Maustaste halten zum Umsehen. Geh nah an jemanden heran, bis REDEN erscheint.

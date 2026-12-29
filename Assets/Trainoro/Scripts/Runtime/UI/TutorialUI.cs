@@ -233,6 +233,13 @@ namespace Trainoro
         {
             _target = null; _targetText = null;
             string over = _hud.ShopOpen ? "BuildCanvas" : _hud.ClubOpen ? "ClubCanvas" : null;
+            var life = ClubLifeDirector.Instance;
+            // KI-196: agreed already. The same button now says CANCEL, so no ring round it.
+            if (s.Id == "play" && over == null && walk != null && walk.Active && life != null && life.MpInvitePending)
+            {
+                _targetText = "You walk to the table together. The match starts there.";
+                return;
+            }
             foreach (var t in s.Targets)
             {
                 var parts = t.Name.Split('/');

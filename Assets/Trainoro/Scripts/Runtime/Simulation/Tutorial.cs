@@ -119,7 +119,7 @@ namespace Trainoro.Simulation
             {
                 Id = "play", Title = "Play a match yourself", // PACE-001: the best part of the hall should not be missed
                 When = s => s.Club.ManagerWins + s.Club.ManagerLosses > 0,
-                Text = "Walk to a free table until a PLAY button appears. A member comes over for a short match.",
+                Text = "Walk to a table until a PLAY button appears. Join a game there, or a member comes over.",
                 Targets = new[]
                 {
                     new TutorialTarget("TycoonCanvas/Play", "Tap PLAY for a short match: the first to 5 points wins. Swipe when the ball bounces on your side."),
