@@ -52,7 +52,7 @@ class Shop(Crown):
 
 def table_old(b):
     # A tired club table: faded top, wooden frame and crossed wooden legs, a strip of tape over a repair.
-    b.table(0, 0, .76, 2.74, 1.525, .025, .02, .1525)
+    b.table(0, 0, .76, 2.74, 1.525, .025, .02, .1525, centre=.010)
     for s in (-1, 1):
         b.block(WOOD, 0, s*.66, .705, 2.44, .03, .065, .004)
         b.block(WOOD, s*1.24, 0, .705, .03, 1.28, .065, .004)

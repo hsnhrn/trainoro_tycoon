@@ -2460,7 +2460,7 @@ namespace Trainoro
         {
             float before = t.phaseT;
             t.phaseT += Time.deltaTime;
-            var way = t.towardsB ? t.spotB - t.spotA : t.spotA - t.spotB;
+            var way = t == _mpTable ? MpWay(t) : t.towardsB ? t.spotB - t.spotA : t.spotA - t.spotB;
             var pos = RallyModel.Missed(t.missFrom, way, t.centre.y, t.phaseT, t == _mpTable ? _mpPassSpeed : 1.6f);
             pos = KeepInCourt(t, pos, before);
             t.ball.transform.position = pos;

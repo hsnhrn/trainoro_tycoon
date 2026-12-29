@@ -102,6 +102,7 @@ namespace Trainoro
         GameObject _lookButton; // CHAR-009
         GameObject _runButton, _talkButton, _fixButton, _replaceButton, _coachButton, _callButton, _checkButton;
         GameObject _playButton; TMP_Text _playLabel; // TECH-006
+        GameObject _alongButton; // PLAY-002
         int _playLabelKey = -1; Person _playLabelWho; bool _playLabelTouch; // TECH-011b
         TMP_Text _talkLabel, _fixLabel, _replaceLabel, _coachLabel, _callLabel, _checkLabel;
         Person _talkShown;
@@ -963,6 +964,8 @@ namespace Trainoro
             _coachButton = Action("Coach", Positive * 0.8f + Color.black * 0.2f, () => { if (_walk != null) _walk.Coach(); }, out _coachLabel, "coach");
             _checkButton = Action("Check", Orange, () => { if (_walk != null) _walk.Check(); }, out _checkLabel, "check"); // TECH-005
             _playButton = Action("Play", ButtonBlue, () => { if (_walk != null) _walk.TogglePlay(); }, out _playLabel, "play_tt"); // TECH-006
+            _alongButton = Action("Walk there", Positive * 0.8f + Color.black * 0.2f, () => { if (_walk != null) _walk.WalkAlong(); }, out var alongLabel, "walk"); // PLAY-002
+            alongLabel.text = "WALK THERE";
         }
 
         // KI-156: the job buttons' texts are built only when what they show changes.
@@ -994,18 +997,20 @@ namespace Trainoro
             if (_lookButton != null && _lookButton.activeSelf != lookOn) _lookButton.SetActive(lookOn);
             bool playOn = on && !playing && busy == WalkModeController.Job.None && !CoachingUI.IsOpen && _walk.CanPlay;
             if (_playButton != null && _playButton.activeSelf != playOn) _playButton.SetActive(playOn);
+            bool alongOn = playOn && _walk.CanWalkAlong;
+            if (_alongButton != null && _alongButton.activeSelf != alongOn) _alongButton.SetActive(alongOn);
             if (playOn)
             {
                 // TECH-011b: "PLAY with Noah" next to a waiting member; while your invite waits: what's next + cancel.
                 var d = ClubLifeDirector.Instance;
                 var man = _walk.Manager;
                 var who = d == null || man == null ? null : d.MpInvitePending ? d.MpInvitee : d.PlayInviteeNear(man.transform.position);
-                int key = d == null ? 0 : d.MpInvitePending ? (d.MpInviteHasTable ? 3 : d.MpInviteHasNext ? 4 : 2) : who != null ? 1 : 0;
+                int key = d == null ? 0 : d.MpInvitePending ? (_walk.WalkingAlong && !_walk.AtGoal && (d.MpInviteHasTable || d.MpInviteHasNext) ? 5 : d.MpInviteHasTable ? 3 : d.MpInviteHasNext ? 4 : 2) : who != null ? 1 : 0;
                 if (key != _playLabelKey || who != _playLabelWho || touch != _playLabelTouch) // rebuilt only when it changes
                 {
                     _playLabelKey = key; _playLabelWho = who; _playLabelTouch = touch;
                     string p = touch ? "PLAY" : "PLAY (P)";
-                    _playLabel.text = key >= 2 ? d.MpInviteButton + "  ·  CANCEL" : key == 1 ? $"{p} with {who.DisplayName}" : $"{p} here";
+                    _playLabel.text = (key == 5 ? "ON THE WAY" : key >= 2 ? d.MpInviteButton : "") + (key >= 2 ? "  ·  CANCEL" : key == 1 ? $"{p} with {who.DisplayName}" : $"{p} here");
                 }
             }
             if (playing && _walkHint != null && _walkHint.text.Length > 0) _walkHint.text = ""; // the keys hint would cover the game's display

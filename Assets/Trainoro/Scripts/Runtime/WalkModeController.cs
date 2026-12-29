@@ -290,11 +290,13 @@ namespace Trainoro
             if (playing) { move = Vector2.zero; run = false; } // TECH-006: at the table
 
             float strength = Mathf.Clamp01(move.magnitude);
+            if (strength > 0.2f) WalkingAlong = false; // PLAY-002: you take over
             if (Busy != Job.None && strength > 0.2f) StopJob("Stopped: walked away."); // CAM-004
             var dir = ThirdPersonMath.MoveDirection(move, _yaw);
             float speed = ThirdPersonMath.Speed(strength, run, walkSpeed, runSpeed);
+            if (WalkingAlong && !playing && !UiOpen) { dir = AlongStep(dt); speed = RunToggle ? runSpeed : walkSpeed; }
             // Real time (the manager walks even when the club is paused), at the game's frame time.
-            if (!playing) _manager.Drive(dir.sqrMagnitude > 1e-6f ? dir.normalized * speed : Vector3.zero, dt, _mayCross ??= at => ClubLifeDirector.Instance != null && ClubLifeDirector.Instance.ManagerMayCross(at));
+            if (!playing) _manager.Drive(dir.sqrMagnitude > 1e-6f ? dir.normalized * speed : Vector3.zero, dt, WalkingAlong && !_manager.OffPath ? null : _mayCross ??= at => ClubLifeDirector.Instance != null && ClubLifeDirector.Instance.ManagerMayCross(at));
 
             ScanTalkTarget();
             UpdateJob();
@@ -340,9 +342,115 @@ namespace Trainoro
             if (Busy != Job.None || UiOpen) return;
             var why = director.StartManagerPlay(_manager, _manager.transform.position, coachRange);
             if (why != null) { Message?.Invoke(why); return; }
-            if (director.MpInvitePending) { Message?.Invoke(director.MpInviteStatus + "."); return; } // TECH-011b: not yet at a table
+            if (director.MpInvitePending) { WalkAlong(); Message?.Invoke(director.MpInviteStatus + "."); return; } // TECH-011b: not yet at a table
             FaceTable();
         }
+
+        // ---------------------------------------------------------------- Going to the table together (PLAY-002)
+
+        /// <summary>You said yes to a game: the manager walks to the table alone, until you move the stick.</summary>
+        public bool WalkingAlong { get; private set; }
+        /// <summary>The automatic walk has arrived.</summary>
+        public bool AtGoal { get; private set; }
+        /// <summary>A game is agreed, a table is known and you walk yourself: WALK THERE is offered.</summary>
+        public bool CanWalkAlong => Active && !WalkingAlong && !Playing && ClubLifeDirector.Instance != null && ClubLifeDirector.Instance.MpWalkGoal(out _, out _);
+
+        const float ArriveNear = 0.3f, BlockedAfter = 3f;
+        NavMeshPath _alongPath;
+        Vector3 _alongGoal;
+        float _alongNextPath, _alongBest, _alongBestAt;
+
+        public void WalkAlong()
+        {
+            var d = ClubLifeDirector.Instance;
+            if (!Active || d == null || !d.MpInvitePending) return;
+            WalkingAlong = true; AtGoal = false;
+            _alongNextPath = 0f; _alongBest = float.MaxValue; _alongBestAt = Time.unscaledTime;
+            _alongGoal = Vector3.positiveInfinity;
+        }
+
+        /// <summary>This frame's direction on the way to the table (zero: standing).</summary>
+        Vector3 AlongStep(float dt)
+        {
+            var d = ClubLifeDirector.Instance;
+            if (d == null || !d.MpInvitePending) { WalkingAlong = AtGoal = false; return Vector3.zero; }
+            float now = Time.unscaledTime;
+            if (!d.MpWalkGoal(out var goal, out var look)) { AtGoal = false; _alongBestAt = now; return Vector3.zero; } // no table yet
+            var at = _manager.transform.position;
+            if ((goal - _alongGoal).sqrMagnitude > 0.01f || float.IsInfinity(_alongGoal.x))
+            {
+                _alongGoal = goal; AtGoal = false;
+                _alongNextPath = 0f; _alongBest = float.MaxValue; _alongBestAt = now;
+            }
+            var to = goal - at; to.y = 0f;
+            if (AtGoal || to.magnitude < ArriveNear)
+            {
+                AtGoal = true;
+                var face = look - at; face.y = 0f;
+                if (face.sqrMagnitude > 0.01f)
+                    _manager.transform.rotation = Quaternion.RotateTowards(_manager.transform.rotation, Quaternion.LookRotation(face), 360f * dt);
+                return Vector3.zero;
+            }
+            // Inside a table's play area (you walked in there): first out of it, to the nearest floor nothing stands in front of.
+            if (_manager.OffPath)
+            {
+                _alongNextPath = 0f;
+                if (!WayOut(at, out var exit)) return Blocked(now);
+                to = exit - at; to.y = 0f;
+                return now - _alongBestAt > 2f * BlockedAfter ? Blocked(now) : to.normalized;
+            }
+            if (now >= _alongNextPath) // again now and then: tables' lanes open and close
+            {
+                _alongNextPath = now + 0.5f;
+                _alongPath ??= new NavMeshPath();
+                var from = NavMesh.SamplePosition(at, out var on, 2f, NavMesh.AllAreas) ? on.position : at;
+                if (!NavMesh.CalculatePath(from, goal, NavMesh.AllAreas, _alongPath)) _alongPath.ClearCorners();
+            }
+            var corners = _alongPath.corners;
+            var next = goal;
+            float length = 0f;
+            bool found = false;
+            for (int i = 1; i < corners.Length; i++)
+            {
+                length += Vector3.Distance(corners[i - 1], corners[i]);
+                var c = corners[i] - at; c.y = 0f;
+                if (!found && c.sqrMagnitude > 0.04f && !Passed(corners[i - 1], corners[i], at)) { next = corners[i]; found = true; }
+            }
+            // Nearer than ever before? Else something stands in the way.
+            if (length < _alongBest - 0.15f) { _alongBest = length; _alongBestAt = now; }
+            else if (now - _alongBestAt > BlockedAfter) return Blocked(now);
+            var dir = next - at; dir.y = 0f;
+            if (dir.sqrMagnitude < 1e-4f) return Vector3.zero;
+            if (!_looking && _lookId < 0) _yaw = Mathf.MoveTowardsAngle(_yaw, Quaternion.LookRotation(dir).eulerAngles.y, 70f * dt);
+            return dir.normalized;
+        }
+
+        /// <summary>No way on: after a while the automatic walk gives up.</summary>
+        Vector3 Blocked(float now)
+        {
+            if (now - _alongBestAt <= BlockedAfter) return Vector3.zero;
+            WalkingAlong = false;
+            Message?.Invoke("Something is in the way: walk to the table yourself.");
+            return Vector3.zero;
+        }
+
+        static bool WayOut(Vector3 at, out Vector3 exit)
+        {
+            exit = at;
+            for (float far = 0.4f; far <= 3f; far += 0.4f)
+                for (int i = 0; i < 16; i++)
+                {
+                    var dir = Quaternion.Euler(0f, i * 22.5f, 0f) * Vector3.forward;
+                    if (!NavMesh.SamplePosition(at + dir * far, out var hit, 0.15f, NavMesh.AllAreas)) continue;
+                    if (Physics.CapsuleCast(at + Vector3.up * 0.35f, at + Vector3.up * 1.5f, 0.15f, dir, far, ~0, QueryTriggerInteraction.Ignore)) continue;
+                    exit = hit.position;
+                    return true;
+                }
+            return false;
+        }
+
+        /// <summary>Beyond the end of this piece of the path.</summary>
+        static bool Passed(Vector3 a, Vector3 b, Vector3 p) { var d = b - a; d.y = 0f; p -= b; p.y = 0f; return Vector3.Dot(d, p) > 0f; }
 
         /// <summary>TECH-011b: the game with the member you invited starts (you came to their table).</summary>
         public void PlayStarted() => FaceTable();
@@ -560,6 +668,7 @@ namespace Trainoro
             if (director.HasChallenge(p)) // TECH-014: they asked you for a game: yes
             {
                 string said = director.AcceptChallenge(_manager, p);
+                WalkAlong();
                 if (said != null) Message?.Invoke(said);
                 return said;
             }

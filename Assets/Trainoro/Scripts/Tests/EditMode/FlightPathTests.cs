@@ -6,6 +6,37 @@ namespace Trainoro.Tests
     /// <summary>TECH-010: the rally ball flies straight (seen from above) and keeps its speed smooth through the bounce.</summary>
     public class FlightPathTests
     {
+        // PLAY-002: the balls of your own game.
+        static float TurnAtBounce(BallLine l)
+        {
+            var into = l.Before(1f) - l.Before(0.999f);
+            var on = new Vector2(l.After(l.land.y + 0.5f) - l.land.x, 0.5f);
+            return Vector2.Angle(into, on);
+        }
+
+        [Test]
+        public void YourGame_NoBallTurnsAtTheBounce()
+        {
+            foreach (float x0 in new[] { -0.6f, 0f, 0.5f })
+                foreach (float x1 in new[] { -0.55f, 0.1f, 0.55f })
+                {
+                    float y0 = -0.3f, y1 = 3.1f, y = 2.08f;
+                    var from = new Vector2(x0, y0);
+                    var straight = new BallLine(from, new Vector2(FlightPath.AcrossAt(x0, y0, x1, y1, y), y), new Vector2(x1, y1));
+                    Assert.Less(TurnAtBounce(straight), 0.5f);
+                    Assert.AreEqual(x1, straight.After(y1), 1e-3f);
+                    float mid = FlightPath.AcrossAt(x0, y0, x1, y1, 1f);
+                    float k = Mathf.InverseLerp(y0, y, 1f);
+                    Assert.AreEqual(mid, straight.Before(k).x, 0.01f, "straight all the way");
+                    // A trick ball seems to go to the other side: it curves in the air, not at the bounce.
+                    float land = FlightPath.TrickLand(x0, y0, x1, x1 - Mathf.Sign(x1) * 0.55f, y1, y);
+                    var trick = new BallLine(from, new Vector2(land, y), new Vector2(x1, y1));
+                    Assert.Less(TurnAtBounce(trick), 0.5f);
+                    Assert.AreEqual(x1, trick.After(y1), 1e-3f);
+                    Assert.LessOrEqual(Mathf.Abs(land), BallPhysics.TableWidth / 2f);
+                }
+        }
+
         [Test]
         public void AcrossAt_LiesOnTheStraightLineBetweenTheBats()
         {

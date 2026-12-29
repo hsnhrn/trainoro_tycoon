@@ -13,8 +13,9 @@ TOP_Z = 0.76
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from kit import Builder, material, box_uv, MATS  # noqa: E402
 
-def top_slab(b, length, width, thick=0.025, edge=0.02, centre=0.003):
-    """Top with the white edge lines and centre line cut into the surface (coplanar faces, no z-fighting)."""
+def top_slab(b, length, width, thick=0.025, edge=0.02, centre=0.010):
+    """Top with the white edge lines and centre line cut into the surface (coplanar faces, no z-fighting).
+    PLAY-002: the real centre line is 3 mm, less than a pixel on a phone; 10 mm stays visible."""
     bm = bmesh.new()
     bmesh.ops.create_cube(bm, size=1.0, matrix=Matrix.Translation((0, 0, TOP_Z - thick / 2)) @ Matrix.Diagonal((length, width, thick, 1)))
     hl, hw = length / 2, width / 2

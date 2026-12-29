@@ -164,6 +164,9 @@ No game or free table near you.	Kein Spiel und kein freier Tisch in deiner Nähe
 Nobody is free for a game right now.	Gerade hat niemand Zeit für ein Spiel.
 {0} comes over for a game with you. Wait at the table.	{0} kommt zu einem Spiel mit dir. Warte am Tisch.
 GO TO THE TABLE	GEH ZUM TISCH
+ON THE WAY	UNTERWEGS
+WALK THERE	HINGEHEN
+Something is in the way: walk to the table yourself.	Etwas ist im Weg: Geh selbst zum Tisch.
 WAIT AT NEXT TABLE	WARTE AM NÄCHSTEN TISCH
 WAITING FOR A TABLE	WARTEN AUF EINEN TISCH
 Wait with {0} by the NEXT table: your turn when it's free	Warte mit {0} am Tisch mit NÄCHSTER: ihr seid dran, wenn er frei wird

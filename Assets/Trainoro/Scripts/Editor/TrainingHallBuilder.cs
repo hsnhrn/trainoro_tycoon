@@ -782,7 +782,7 @@ namespace Trainoro.EditorTools
             var topGo = Box("Top", t, new Vector3(0, top - thickness / 2, 0), new Vector3(length, thickness, width), "TableTop");
             topGo.AddComponent<ColorableRenderer>();
 
-            // Lines (2 cm edges, 3 mm centre), raised 0.2 mm above the top
+            // Lines (2 cm edges, 1 cm centre: the real 3 mm is less than a pixel on a phone), raised 0.2 mm above the top
             var lines = Child("Lines", t);
             float ly = top + 0.0012f;
             const float lh = 0.002f;
@@ -790,7 +790,7 @@ namespace Trainoro.EditorTools
             Box("Side_R", lines, new Vector3(0, ly, -hw + 0.01f), new Vector3(length, lh, 0.02f), "White", false);
             Box("End_A", lines, new Vector3(hl - 0.01f, ly, 0), new Vector3(0.02f, lh, width), "White", false);
             Box("End_B", lines, new Vector3(-hl + 0.01f, ly, 0), new Vector3(0.02f, lh, width), "White", false);
-            Box("Centre", lines, new Vector3(0, ly, 0), new Vector3(length - 0.04f, lh, 0.003f), "White", false);
+            Box("Centre", lines, new Vector3(0, ly, 0), new Vector3(length - 0.04f, lh, 0.01f), "White", false);
 
             var frame = Child("Undercarriage", t);
             if (style == TableStyle.Club) BuildClubUndercarriage(frame, length, width, top - thickness);

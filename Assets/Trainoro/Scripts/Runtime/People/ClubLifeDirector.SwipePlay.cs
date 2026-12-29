@@ -38,7 +38,9 @@ namespace Trainoro
         OpponentKind _mpKind;
         bool _mpRematchWanted;
         bool _mpFire;    // your power shot is in the air
-        float? _mpTurn;  // a trick ball: where it really goes (as _mpRight), from the bounce on
+        float? _mpTurn;  // a trick ball: where it really goes (as _mpRight), until the receiver sees it
+        /// <summary>The ball's way seen from above, fixed at the hit (PLAY-002: a bounce never turns it).</summary>
+        BallLine _mpLine;
 
         /// <summary>How your opponent plays, and your stars: the best against them, and from this match (0 until you win).</summary>
         public OpponentKind MpKind => _mpKind;
@@ -187,12 +189,13 @@ namespace Trainoro
             if (MpCanServe) { _mpSwipe = s; _mpServeReady = true; return; }
             if (!MpBallComing) return;
             _mpSwipe = s;
+            if (_mpTurn.HasValue) { _mpRight = _mpTurn.Value; _mpTurn = null; }
             float left = (1f - t.rallyT) * _mpFlight;
             _mpSwipeError = -left - age;
             if (left <= 0f) { left = 0f; _mpTo = t.ball.transform.position; } // late: they reach for the ball behind them
             bool forehand = SwipeRally.Forehand(_mpRight), hard = s.power > 0.6f;
             var kind = s.chop ? (forehand ? StrokeKind.FhChop : StrokeKind.BhChop) : hard ? (forehand ? StrokeKind.FhTopspin : StrokeKind.BhTopspin) : forehand ? StrokeKind.FhDrive : StrokeKind.BhDrive;
-            _mpToWant = Meet(t, _mpManager, kind, _mpRight, out float step);
+            _mpToWant = MeetOnLine(t, _mpManager, kind, out float step);
             // Each stroke meets the ball at its own place (a chop further back): the ball flies on to it.
             left = Mathf.Max(left, Vector3.Distance(_mpTo, _mpToWant) / ToBatSpeed);
             _mpManager.StrokeIn(kind, left);
@@ -208,6 +211,16 @@ namespace Trainoro
             FrameFor(t, p == _mpPair.a).Local(p.ContactFrom(kind, 0f), out float x, out _, out _);
             step = Mathf.Clamp(right - x, -0.65f, 0.65f);
             return p.ContactFrom(kind, step);
+        }
+
+        /// <summary>The same for the ball in the air, whatever the stroke: the place is on the ball's line (PLAY-002).</summary>
+        Vector3 MeetOnLine(TableSlot t, Person p, StrokeKind kind, out float step)
+        {
+            var f = FrameFor(t, p != _mpPair.a); // the hitter's
+            f.Local(p.ContactFrom(kind, 0f), out float x, out float y, out float z);
+            float at = _mpLine.After(y);
+            step = Mathf.Clamp(x - at, -0.65f, 0.65f); // they stand opposite
+            return f.World(at, y, z);
         }
 
         void MpPlanServe(TableSlot t, bool aServes)
@@ -241,12 +254,22 @@ namespace Trainoro
             _mpTurn = ball.feint ? -ball.target : (float?)null;
             bool forehand = SwipeRally.Forehand(_mpRight);
             var kind = forehand ? StrokeKind.FhDrive : StrokeKind.BhDrive;
-            _mpTo = _mpToWant = t.lineTo = Meet(t, receiver, kind, _mpRight, out float step);
-            if (ball.hit != BonusTarget.None) // it lands on the star
+            // The line of the ball: to its bounce, and from there straight on to the bat.
+            var f = FrameFor(t, shot.byA);
+            f.Local(t.hitFrom, out float x0, out float y0, out _);
+            f.Local(Meet(t, receiver, kind, _mpTurn ?? _mpRight, out _), out float x1, out float y1, out _);
+            float landY = shot.landY / 100f, landX = FlightPath.AcrossAt(x0, y0, x1, y1, landY);
+            if (ball.feint) landX = FlightPath.TrickLand(x0, y0, x1, ball.shown, y1, landY); // sidespin
+            if (ball.hit != BonusTarget.None) // it lands on the star and goes straight on: they have to go there
             {
-                t.lineTo = t.hitFrom + (_mpBonusAt - t.hitFrom) * 1.4f;
-                t.shot.landY = BonusY * 100f;
+                f.Local(_mpBonusAt, out landX, out landY, out _);
+                t.shot.landY = landY * 100f;
+                x1 = landX + (landX - x0) / Mathf.Max(0.5f, landY - y0) * (y1 - landY);
             }
+            _mpLine = new BallLine(new Vector2(x0, y0), new Vector2(landX, landY), new Vector2(x1, y1));
+            t.land = f.World(landX, landY, 0f);
+            _mpTo = _mpToWant = MeetOnLine(t, receiver, kind, out float step);
+            if (_mpTurn.HasValue) Meet(t, receiver, kind, _mpRight, out step); // they go the wrong way first
             t.newFlight = false;
             t.bounceU = 1f; // until the first frame of the flight works it out
             _mpIncoming = receiver == _mpManager;
@@ -282,7 +305,7 @@ namespace Trainoro
             }
             _mpTo = Vector3.MoveTowards(_mpTo, _mpToWant, ToBatSpeed * Time.deltaTime * speed);
             float u = Mathf.Min(1f, t.rallyT);
-            var pos = PlannedFlight(t, t.shot, t.hitFrom, _mpTo, u);
+            var pos = SwipeFlight(t, u);
             var along = _mpTo - t.land; along.y = 0f;
             _mpPassSpeed = Mathf.Clamp(0.6f * along.magnitude / Mathf.Max(0.05f, (1f - t.bounceU) * _mpFlight), 1f, 4f);
             if (past)
@@ -290,16 +313,15 @@ namespace Trainoro
                 float s = (t.rallyT - 1f) * _mpFlight;
                 pos += along.normalized * (_mpPassSpeed * s) + Vector3.down * (0.5f * 9.81f * s * s);
             }
+            if (_mpTurn.HasValue && t.rallyT >= 0.55f * t.bounceU) // a trick: the ball curves to the other side, and they after it
+            {
+                _mpRight = _mpTurn.Value; _mpTurn = null;
+                _mpToWant = MeetOnLine(t, receiver, SwipeRally.Forehand(_mpRight) ? StrokeKind.FhDrive : StrokeKind.BhDrive, out float to);
+                receiver.SideStep(to, Mathf.Max(0.15f, (1f - t.rallyT) * _mpFlight));
+            }
             if (before < t.bounceU && t.rallyT >= t.bounceU)
             {
                 ClubAudio.Play(PlannedBounce(t), t.land);
-                if (_mpTurn.HasValue && !_mpSwipeError.HasValue) // a trick: it jumps to the other side, and you after it
-                {
-                    _mpRight = _mpTurn.Value;
-                    _mpToWant = Meet(t, receiver, SwipeRally.Forehand(_mpRight) ? StrokeKind.FhDrive : StrokeKind.BhDrive, _mpRight, out float to);
-                    receiver.SideStep(to, Mathf.Max(0.15f, (1f - t.rallyT) * _mpFlight));
-                }
-                _mpTurn = null;
             }
             else if (t.shot.IsServe && before < RallyModel.ServeBounceAt && t.rallyT >= RallyModel.ServeBounceAt) ClubAudio.Play(Sfx.BallTable, pos);
             var was = t.ball.transform.position;
@@ -309,6 +331,46 @@ namespace Trainoro
             if (InTheWay(t, pos, floor) != null
                 || blocker != null && new Vector2(blocker.transform.position.x - pos.x, blocker.transform.position.z - pos.z).sqrMagnitude < 0.36f)
                 Block(t, pos, pos - was);
+        }
+
+        /// <summary>The way the ball goes after its bounce, in the hall.</summary>
+        Vector3 MpWay(TableSlot t)
+        {
+            var f = FrameFor(t, t.shot.byA);
+            return f.right * _mpLine.dir.x + f.along * _mpLine.dir.y;
+        }
+
+        /// <summary>The ball of your game at <paramref name="u"/> (0: hit, 1: at the receiver's bat), on <see cref="_mpLine"/>.</summary>
+        Vector3 SwipeFlight(TableSlot t, float u)
+        {
+            var f = FrameFor(t, t.shot.byA);
+            var s = t.shot;
+            var from = t.hitFrom;
+            float start = 0f;
+            var line = _mpLine;
+            if (s.IsServe) // it bounces on the server's half first
+            {
+                const float ownY = 0.5f;
+                var own = f.World(FlightPath.AcrossAt(line.from.x, line.from.y, line.land.x, line.land.y, ownY), ownY, 0f);
+                if (u < RallyModel.ServeBounceAt)
+                {
+                    float k = u / RallyModel.ServeBounceAt;
+                    return Vector3.Lerp(from, own, k) + Vector3.up * (Mathf.Sin(k * Mathf.PI) * 0.04f);
+                }
+                from = own; start = RallyModel.ServeBounceAt;
+                f.Local(own, out line.from.x, out line.from.y, out _);
+            }
+            var before = t.land - from; before.y = 0f;
+            var after = _mpTo - t.land; after.y = 0f;
+            float bu = t.bounceU = FlightPath.BounceU(start, before.magnitude, after.magnitude);
+            if (u >= bu)
+            {
+                float k = (u - bu) / (1f - bu);
+                return Vector3.Lerp(t.land, _mpTo, k) + Vector3.up * (Mathf.Sin(k * Mathf.PI) * (s.spin == BallSpin.Backspin ? 0.07f : 0.12f));
+            }
+            float g = (u - start) / (bu - start);
+            var p = line.Before(g);
+            return f.World(p.x, p.y, Mathf.Lerp(from.y, t.land.y, g) - f.origin.y) + Vector3.up * (Mathf.Sin(g * Mathf.PI) * ClearArc(t, s, from, t.land));
         }
 
         /// <summary>The receiver's bat meets the ball at <paramref name="at"/>.</summary>

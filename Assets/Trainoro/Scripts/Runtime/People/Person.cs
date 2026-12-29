@@ -1432,6 +1432,8 @@ namespace Trainoro
             }
         }
 
+        /// <summary>The manager stands off the walkable floor, inside a table's play area.</summary>
+        public bool OffPath => _crossing;
         bool _crossing; // CAM-005: the manager is inside a table's play area, off the NavMesh
         static readonly float[] CrossTurns = { 0f, 25f, -25f, 50f, -50f, 75f, -75f };
 

@@ -25,7 +25,7 @@ namespace Trainoro
         public bool power;
         /// <summary>You hit this target with it.</summary>
         public BonusTarget hit;
-        /// <summary>Theirs: until the bounce it looks as if it goes to <see cref="shown"/>, then it changes side.</summary>
+        /// <summary>Theirs: it starts as if it goes to <see cref="shown"/>, then the sidespin curves it to the other side.</summary>
         public bool feint;
         public float shown;
     }

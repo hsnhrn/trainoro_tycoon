@@ -36,14 +36,14 @@ class Crown(Item):
             rings.append([xyz((x + rx*math.sin(t)*math.cos(2*math.pi*k/n), d - rd*math.sin(t)*math.sin(2*math.pi*k/n), z - rz*math.cos(t))) for k in range(n)])
         self.loft(mat, rings)
 
-    def table(self, x, d, z, w, dep, thick, line, net):
+    def table(self, x, d, z, w, dep, thick, line, net, centre=None):
         """A table tennis top (long side along x) with its lines and net."""
         self.block(TOP, x, d, z - thick/2, w, dep, thick, .004)
         up = z + .002
         for s in (-1, 1):
             self.block(WHITE, x, d + s*(dep - line)/2, up, w, line, .004)
             self.block(WHITE, x + s*(w - line)/2, d, up, line, dep - 2*line, .004)
-        self.block(WHITE, x, d, up, w - 2*line, line*.3, .0035)
+        self.block(WHITE, x, d, up, w - 2*line, centre or line*.3, .0035)
         self.block(NET, x, d, z + net/2 + .003, .012, dep + .06, net)
         self.block(WHITE, x, d, z + net + .001, .018, dep + .066, .014)
 

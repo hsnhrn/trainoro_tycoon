@@ -31,5 +31,41 @@ namespace Trainoro
             float span = 1f - start;
             return Mathf.Clamp((a + b * start) / (a + b), start + 0.35f * span, start + 0.9f * span);
         }
+
+        /// <summary>How far a trick ball's bounce lies toward the side it seemed to go to (0: straight, 1: all the way).</summary>
+        public const float TrickShare = 0.45f;
+
+        /// <summary>PLAY-002: across position of a trick ball's bounce: between the straight way to where it really goes and
+        /// the way it seems to go. The sidespin curves it round in the air (<see cref="BallLine"/>).</summary>
+        public static float TrickLand(float x0, float y0, float real, float shown, float y1, float y) =>
+            Mathf.Lerp(AcrossAt(x0, y0, real, y1, y), AcrossAt(x0, y0, shown, y1, y), TrickShare);
+    }
+
+    /// <summary>
+    /// PLAY-002: a ball of your own game seen from above, fixed when it is hit: a bounce never turns it. After the bounce it
+    /// goes straight on (<see cref="After"/>); if that is not the straight line from the bat, it curves there in the air
+    /// before (<see cref="Before"/>). In the hitter's table frame: x across, y along.
+    /// </summary>
+    public struct BallLine
+    {
+        public Vector2 from, land, dir;
+
+        public BallLine(Vector2 from, Vector2 land, Vector2 to)
+        {
+            this.from = from; this.land = land;
+            var d = to - land;
+            if (d.sqrMagnitude < 1e-6f) d = land - from;
+            dir = d.sqrMagnitude < 1e-6f ? Vector2.up : d.normalized;
+        }
+
+        /// <summary>On the way to the bounce, <paramref name="k"/> 0–1.</summary>
+        public Vector2 Before(float k)
+        {
+            var bend = land - dir * (0.5f * (land - from).magnitude); // it arrives in the direction it leaves
+            return (1f - k) * (1f - k) * from + 2f * k * (1f - k) * bend + k * k * land;
+        }
+
+        /// <summary>Across position after the bounce, <paramref name="y"/> along the table.</summary>
+        public float After(float y) => Mathf.Abs(dir.y) < 1e-3f ? land.x : land.x + dir.x / dir.y * (y - land.y);
     }
 }

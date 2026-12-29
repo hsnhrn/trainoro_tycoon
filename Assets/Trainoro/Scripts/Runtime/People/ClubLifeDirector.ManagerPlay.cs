@@ -218,6 +218,19 @@ namespace Trainoro
         /// <summary>The invite has a table: meet them there.</summary>
         public bool MpInviteHasTable => _mpInvite != null && _mpInvite.table != null;
         public Person MpInvitee => _mpInvitee;
+        /// <summary>PLAY-002: where you go with the one you play (your end of the table, or beside the NEXT one), and what
+        /// you look at there. False: no table yet.</summary>
+        public bool MpWalkGoal(out Vector3 at, out Vector3 look)
+        {
+            at = look = Vector3.zero;
+            if (_mpInvite == null) return false;
+            var t = _mpInvite.table;
+            if (t != null) { at = _mpInviteMIsA ? t.spotB : t.spotA; look = t.centre; return true; }
+            if (_mpNextTable == null) return false;
+            at = _mpWaitBeside; look = _mpNextTable.centre;
+            return true;
+        }
+        Vector3 _mpWaitBeside;
         /// <summary>"Noah waits with you for the next free table" / "Meet Noah at the free table".</summary>
         public string MpInviteStatus => _mpInvite == null ? null
             : _mpInvite.table == null && _mpNextTable != null ? $"Wait with {_mpInvitee.DisplayName} by the NEXT table: your turn when it's free"
@@ -326,7 +339,7 @@ namespace Trainoro
             if (t.pair != inv || t.outOfOrder) { CancelInvite(); return; }
             bool there = _mpInviteMIsA ? inv.arrivedA : inv.arrivedB;
             var d = t.centre - man.transform.position; d.y = 0f;
-            if (!there || d.sqrMagnitude > InviteMeet * InviteMeet) return;
+            if (!there || (walk.WalkingAlong ? !walk.AtGoal : d.sqrMagnitude > InviteMeet * InviteMeet)) return;
             // You are both at the table: the game starts.
             bool theirA = _mpInviteMIsA;
             _mpInvite = null; _mpInvitee = null; _mpInviter = null;
@@ -359,6 +372,11 @@ namespace Trainoro
                 var centre = next.centre;
                 m.StandUp();
                 m.WalkTo(spot, q => q.StandFacing(centre));
+                // You stand next to them, along the table.
+                var along = next.spotB - next.spotA; along.y = 0f; along = along.normalized * 0.9f;
+                _mpWaitBeside = spot;
+                foreach (var s in new[] { spot + along, spot - along })
+                    if (UnityEngine.AI.NavMesh.SamplePosition(s, out var hit, 0.4f, UnityEngine.AI.NavMesh.AllAreas)) { _mpWaitBeside = hit.position; break; }
                 Say(m, "That table is free next: let's wait there.", 3f);
             }
             ShowNextMark(_mpNextTable);
