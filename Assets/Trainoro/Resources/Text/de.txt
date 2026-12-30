@@ -3034,6 +3034,14 @@ Win: 1 star. Win by 3 points or more: 2. Lose one point at most: 3.	Sieg: 1 Ster
 HOW TO PLAY	SO GEHT'S
 Swipe left or right to aim, fast to hit hard	Seitlich wischen zielt, schnell wischen schlägt hart
 Good timing lights the flames: 6 make a power shot	Gutes Timing gibt Flammen: 6 ergeben einen Feuerball
+BALL MACHINE	BALLMASCHINE
+BALL MACHINE (P)	BALLMASCHINE (P)
+Practise alone: pick a drill. Just for fun, as often as you like.	Übe allein: Wähle eine Übung. Nur zum Spaß, so oft du willst.
+Swipe towards the star on the other half.	Wische zum Stern auf der anderen Hälfte.
+The machine shoots fast: bring the balls back.	Die Maschine schießt schnell: Bring die Bälle zurück.
+Hit ball after ball over the net. It gets faster.	Spiele Ball um Ball übers Netz. Es wird immer schneller.
+Pick a drill again, or press STOP.	Wähle noch eine Übung oder drücke AUFHÖREN.
+Your turn, boss!	Du bist dran, Chef!
 TRAINING WITH {0}	TRAINING MIT {0}
 Skill {0}  ·  Fresh {1}  ·  each star: +{2} skill	Können {0}  ·  Frische {1}  ·  pro Stern: +{2} Können
 LONG RALLY	LANGER BALLWECHSEL

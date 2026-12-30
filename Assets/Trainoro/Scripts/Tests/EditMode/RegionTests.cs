@@ -48,6 +48,19 @@ namespace Trainoro.Tests
 
         static IEnumerable<string> Clubs() => RegionClubs.Defaults().Where(c => !c.home && c.tier != ClubTier.Crown).Select(c => c.id);
 
+        /// <summary>KI-205: no room stands between the street and the reception's door, nor right beside the way in.</summary>
+        internal static void AssertWayInIsFree(FacilityState hall)
+        {
+            var reception = hall.Entrance;
+            Assert.IsNotNull(reception, "a working entrance");
+            var zone = hall.PlotLayouts.First(z => z.Rooms.Contains(reception));
+            var door = zone.Openings.First(o => zone.LeadsOutside(o));
+            Assert.IsTrue(door.Vertical && reception.Rect.x == door.X, "the street door is in the reception's west wall");
+            for (int y = Mathf.Max(0, door.Y - 1); y < Mathf.Min(zone.Plot.depth, door.Y + door.Length + 1); y++)
+                for (int x = 0; x < door.X; x++)
+                    Assert.IsNull(zone.RoomAt(x, y), $"a room at {x},{y} in front of the entrance");
+        }
+
         [TestCaseSource(nameof(Clubs))]
         public void Club_IsFurnishedAsPlanned_AndEverythingWorks(string id)
         {
@@ -63,6 +76,7 @@ namespace Trainoro.Tests
             Assert.AreEqual(0, new ClubBlueprints.Walk(hall).TablesCutOff(), "people can walk to every table");
             Assert.AreEqual(b.Rooms.Count + 2, built.Count, "reception, changing room and every planned room: " + string.Join(", ", built.Select(x => x.l.Title(x.r))));
             foreach (var (l, r) in built) Assert.IsTrue(l.Status(r).Works, $"{l.Title(r)}: {string.Join("; ", l.Status(r).Problems)}");
+            AssertWayInIsFree(hall);
             Assert.Greater(hall.Members, 0);
             Assert.That(hall.Members, Is.EqualTo(ClubBlueprints.EstimatedMembers(b, RealHall)).Within(35).Percent, "the map's estimate");
             Assert.Less(hall.ResaleValue, club.Price, "can't be bought and stripped for a profit");

@@ -22,7 +22,7 @@ namespace Trainoro
         readonly Image[] _flames = new Image[6], _cardStars = new Image[Opponents.MaxStars], _wonStars = new Image[Opponents.MaxStars];
         GameObject _how, _drills;
         TMP_Text _drillTitle, _drillAbout;
-        readonly TMP_Text[] _drillGoals = new TMP_Text[3];
+        readonly TMP_Text[] _drillGoals = new TMP_Text[3], _drillTasks = new TMP_Text[3];
         static readonly DrillKind[] Drills = { DrillKind.Rally, DrillKind.Targets, DrillKind.HardBalls };
         int _shownScore = -1, _shownLeft = -1;
         string _counter = "";
@@ -144,7 +144,7 @@ namespace Trainoro
                 var task = Txt("Task", b.transform, 22, TextAnchor.MiddleCenter, FontStyle.Normal, Color.white);
                 Band(task, 0.24f, 0.5f);
                 task.textWrappingMode = TextWrappingModes.Normal;
-                task.text = kind == DrillKind.Rally ? "Keep the ball in play. Your best rally counts." : kind == DrillKind.Targets ? "Swipe towards the star on their half." : "They attack: bring the fast balls back.";
+                _drillTasks[i] = task;
                 _drillGoals[i] = Txt("Goal", b.transform, 22, TextAnchor.MiddleCenter, FontStyle.Bold, Gold);
                 Band(_drillGoals[i], 0.06f, 0.22f);
             }
@@ -152,6 +152,9 @@ namespace Trainoro
         }
 
         static string DrillName(DrillKind k) => k == DrillKind.Targets ? "TARGETS" : k == DrillKind.HardBalls ? "HARD BALLS" : "LONG RALLY";
+        static string DrillTask(DrillKind k, bool machine) => k == DrillKind.Targets ? machine ? "Swipe towards the star on the other half." : "Swipe towards the star on their half."
+            : k == DrillKind.HardBalls ? machine ? "The machine shoots fast: bring the balls back." : "They attack: bring the fast balls back."
+            : machine ? "Hit ball after ball over the net. It gets faster." : "Keep the ball in play. Your best rally counts.";
         static string DrillGoals(DrillKind k, DrillRules r) => k == DrillKind.Targets ? $"{r.star1} / {r.star2} / {r.star3} stars hit"
             : k == DrillKind.HardBalls ? $"{r.star1} / {r.star2} / {r.star3} balls back" : $"{r.star1} / {r.star2} / {r.star3} hits";
 
@@ -161,10 +164,15 @@ namespace Trainoro
             bool choose = d.MpChoosingDrill;
             if (choose && !_drills.activeSelf)
             {
-                _drillTitle.text = $"TRAINING WITH {who.Name}";
-                _drillAbout.text = d.MpGainPerStar < 0.005f ? $"Skill {who.Skill:0.0}  ·  Fresh {who.Freshness:0}  ·  at full potential: each star lifts the mood"
+                bool machine = who == null; // PLAY-003
+                _drillTitle.text = machine ? "BALL MACHINE" : $"TRAINING WITH {who.Name}";
+                _drillAbout.text = machine ? "Practise alone: pick a drill. Just for fun, as often as you like." : d.MpGainPerStar < 0.005f ? $"Skill {who.Skill:0.0}  ·  Fresh {who.Freshness:0}  ·  at full potential: each star lifts the mood"
                     : $"Skill {who.Skill:0.0}  ·  Fresh {who.Freshness:0}  ·  each star: +{d.MpGainPerStar:0.00} skill";
-                for (int i = 0; i < Drills.Length; i++) _drillGoals[i].text = DrillGoals(Drills[i], d.PlayRules.Drill(Drills[i]));
+                for (int i = 0; i < Drills.Length; i++)
+                {
+                    _drillTasks[i].text = DrillTask(Drills[i], machine);
+                    _drillGoals[i].text = DrillGoals(Drills[i], machine ? SquadDrill.WithMachine(Drills[i], d.PlayRules).Rules : d.PlayRules.Drill(Drills[i]));
+                }
             }
             Show(_drills, choose);
             var drill = d.MpDrill;
@@ -255,16 +263,17 @@ namespace Trainoro
             if (_reader == null) _reader = new SwipeReader(d.PlayRules);
 
             var trainee = d.MpTrainee;
-            if (trainee != null) ShowDrill(d, trainee);
+            bool training = trainee != null || d.MpMachine;
+            if (training) ShowDrill(d, trainee);
             else { Show(_drills, false); Show(_points.transform.parent.gameObject, true); Say(_you, "You"); Say(_them, d.MpOpponent); }
-            if (trainee == null && (_shownYou != d.MpYou || _shownThem != d.MpThem))
+            if (!training && (_shownYou != d.MpYou || _shownThem != d.MpThem))
             {
                 _shownYou = d.MpYou; _shownThem = d.MpThem;
                 _points.text = $"{_shownYou} : {_shownThem}";
             }
             var m = d.MpMatch;
             string demo = d.MpDemoText;
-            if (trainee == null) Say(_serve, demo ?? (m == null || m.Over ? "" : $"First to {m.PointsTo}"));
+            if (!training) Say(_serve, demo ?? (m == null || m.Over ? "" : $"First to {m.PointsTo}"));
 
             bool over = d.MpMatchOver;
             string banner = d.MpBanner;
@@ -275,12 +284,12 @@ namespace Trainoro
             if (line) Say(_line, d.MpFeedback ?? "");
             Show(_rematch, over);
 
-            ShowExtras(d, m, over, trainee != null);
+            ShowExtras(d, m, over, training);
 
             bool serve = d.MpCanServe;
-            string help = serve ? "Swipe to serve: up, left or right" : d.MpNewcomer && d.MpHits < HelpHits && !over && trainee == null ? "Swipe when the ball bounces on your side"
-                : over || d.MpTrainOver ? null
-                : trainee != null ? (d.MpDrill?.Kind == DrillKind.Targets && d.MpHits < HelpHits ? "Swipe towards the star" : null)
+            string help = serve ? "Swipe to serve: up, left or right" : d.MpNewcomer && d.MpHits < HelpHits && !over && !training ? "Swipe when the ball bounces on your side"
+                : over || d.MpTrainOver || d.MpChoosingDrill ? null
+                : training ? d.MpMachine && d.MpHits < HelpHits && d.MpDrill?.Kind != DrillKind.Targets ? "Swipe when the ball bounces on your side" : (d.MpDrill?.Kind == DrillKind.Targets && d.MpHits < HelpHits ? "Swipe towards the star" : null)
                 : d.MpBonus == BonusTarget.Double ? "Aim at the golden star: this point counts double"
                 : d.MpBonus == BonusTarget.Flames ? "Aim at the star: more flames"
                 : d.MpPowerReady ? "POWER SHOT ready: hit the next ball well!"

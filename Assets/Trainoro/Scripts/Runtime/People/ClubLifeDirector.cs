@@ -106,6 +106,9 @@ namespace Trainoro
             public Person Hitter => bHits ? b : a;
             /// <summary>ANIM-004: real time their game was last interrupted by someone in the ball's way.</summary>
             public float interruptedAt = -999f;
+            /// <summary>LIFE-001: still on the way to the entrance; <see cref="enter"/> runs once both are inside.</summary>
+            public bool outside;
+            public System.Action<Pair> enter;
         }
 
         class StandSpot
@@ -629,7 +632,7 @@ namespace Trainoro
             _coachShirt = Tinted(memberShirt, new Color(0.78f, 0.12f, 0.16f), "CoachShirt");
             var kit = BuildCharacterKit();
             _kit = kit;
-            for (int i = 0; i < ClubLifeModel.MaxPeople + ClubLifeModel.MaxStaffShown; i++)
+            for (int i = 0; i < ClubLifeModel.MaxPeople + ClubLifeModel.MaxStaffShown + MaxOutside; i++)
                 _pool.Add(Person.Create(_peopleRoot, skinMaterial, memberShirt, batMaterial, i, kit, batModel));
             _moodSprites = new[] { MoodSprite(Mood.Happy), MoodSprite(Mood.Neutral), MoodSprite(Mood.Unhappy) };
             _crew = new MaintenanceCrew(this, _peopleRoot); // MAINT-001
@@ -675,6 +678,7 @@ namespace Trainoro
             _door = _hall.transform.TransformPoint(_hall.gridOrigin + new Vector3(0.6f, 0f, _hall.gridSize.y * HallLayout.CellSize * 0.5f));
             if (NavMesh.SamplePosition(_door, out var hit, 2f, NavMesh.AllAreas)) _door = hit.position;
             _entrance = FindEntrance();
+            SetupArrivals(); // LIFE-001
             BuildStandSpots();
             BuildChangingSpots();
             BuildVisitSpots();
@@ -735,6 +739,7 @@ namespace Trainoro
             foreach (var s in _foyerSpots) s.taken = null;
             _pendingQuits = _pendingJoins = 0;
             _nextSpawn = _nextSquadSpawn = 0f;
+            _hallFilled = false;
             _nextBreakdown = 0f;
             ClearFocus();
             _focusMarker?.Hide();
@@ -913,6 +918,7 @@ namespace Trainoro
             UpdateMatchDay(speed); // MATCH-001 (sets the crowd's pace, also while paused)
             if (speed <= 0f) return; // paused: everyone freezes
 
+            UpdateArrivals(speed); // LIFE-001
             ServeChangingQueue();
             UpdatePairs();
             UpdateSquad(speed);
@@ -924,7 +930,7 @@ namespace Trainoro
             UpdateRobots(f); // REGION-001
             if (active < desired && Time.time >= _nextSpawn)
             {
-                SpawnPair(f);
+                SpawnPair(f, desired);
                 _nextSpawn = Time.time + spawnInterval / speed * (_guests != null ? 0.25f : 1f); // REGION-001: a visitor sees a busy club soon
             }
             AnimateRallies(speed);
@@ -1246,7 +1252,7 @@ namespace Trainoro
             if (_mpInvite != null && _mpInvite.table == null) return null; // TECH-011b: the next free table is yours
             TableSlot best = null;
             foreach (var t in _tables.Values)
-                if (t.pair == null && t.reachable && !t.outOfOrder && !Reserved(t) && (best == null || Random.value < 0.5f)) best = t;
+                if (t.pair == null && t != _mpTable && t.reachable && !t.outOfOrder && !Reserved(t) && (best == null || Random.value < 0.5f)) best = t;
             return best;
         }
 
@@ -1261,7 +1267,7 @@ namespace Trainoro
         {
             if (item == null || !item.Definition.isTable) return false;
             foreach (var t in _tables.Values)
-                if (t.item == item && t.pair != null && !t.pair.leaving) return true;
+                if (t.item == item && (t == _mpTable || t.pair != null && !t.pair.leaving)) return true;
             return MatchTableBusy(item);
         }
 
@@ -1275,9 +1281,16 @@ namespace Trainoro
 
         // ---------------------------------------------------------------- Pairs
 
-        void SpawnPair(FacilityState f)
+        bool _hallFilled;
+
+        void SpawnPair(FacilityState f, int desired)
         {
             if (!ChangingRoomAdmits(2)) return; // street clothes: wait outside until both can change or queue (DR-027)
+            // LIFE-001: a hall that just opened fills at once; after that people come from outside, a few at a time.
+            int here = 0;
+            foreach (var pr in _pairs) if (!pr.leaving && !pr.robots && !pr.outside) here++;
+            bool fromOutside = _wayToDoor != null && (_hallFilled |= here >= desired * 0.6f);
+            if (fromOutside && ComingOutside + 2 > OutsideEachWay) return;
             var a = FreePerson(); if (a == null) return;
             a.Spawn(_entrance, false, memberShirt); // reserve before picking the second
             var b = FreePerson();
@@ -1294,18 +1307,29 @@ namespace Trainoro
 
             Name(a); Name(b);
             if (!visitors) MaybeChildren(pair, f); // YOUTH-001
+            if (fromOutside && ComeFromOutside(pair, EnterPair)) { _pairs.Add(pair); return; } // LIFE-001
+            if (EnterPair(pair, visitors, mayStay: false)) _pairs.Add(pair);
+        }
+
+        /// <summary>LIFE-001: through the door after coming from outside: whoever finds no place looks round and goes.</summary>
+        void EnterPair(Pair pair) => EnterPair(pair, pair.a.IsVisitor, mayStay: true);
+
+        /// <summary>Changing stop, then a table, a seat or standing room. False: no place, and gone again.</summary>
+        bool EnterPair(Pair pair, bool visitors, bool mayStay)
+        {
+            var a = pair.a; var b = pair.b;
             TryChangingStop(a, arriving: true); TryChangingStop(b, arriving: true); // before the first walk
             var table = FreeTable();
             if (table != null) GoToTable(pair, table);
             else if (!GoToSeats(pair) && !GoToStanding(pair))
             {
                 // No table, no seat, no standing room: a visitor pair looks in and turns away (W4); members don't come.
-                if (!visitors || Time.time < _nextTurnAway) { a.Despawn(); b.Despawn(); return; }
+                if (!mayStay && (!visitors || Time.time < _nextTurnAway)) { a.Despawn(); b.Despawn(); return false; }
                 _nextTurnAway = Time.time + 20f;
                 a.CancelErrand(); b.CancelErrand(); // they don't stay
                 TurnAway(pair);
             }
-            _pairs.Add(pair);
+            return true;
         }
 
         /// <summary>YOUTH-001: now and then two children of the youth group come to play: their names, and smaller the younger they are.</summary>
@@ -1351,7 +1375,7 @@ namespace Trainoro
                 p.WalkTo(_insideDoor, q =>
                 {
                     q.NextReasonTime = q.NextBubbleTime = 0f; // say why, then go
-                    q.WalkTo(_entrance, r => r.Despawn(), leaving: true);
+                    GoHome(q);
                 });
         }
 
@@ -1818,6 +1842,7 @@ namespace Trainoro
         void SendHome(Pair pair)
         {
             if (pair.leaving) return;
+            if (pair.outside) { TurnRound(pair); return; } // LIFE-001: never got here
             EndManagerPlay(pair); // TECH-006: you hand the place back first
             if (pair.leaving) return; // TECH-011: your invited game ended, which already sent them home
             EndCoaching(pair); // TECH-003: the coach may be standing in for a player
@@ -1830,7 +1855,7 @@ namespace Trainoro
                 if (pair.table != null && pair.table.coachAt == pair.coach) pair.table.coachAt = null;
                 pair.coach.StandUp();
                 TryRoomVisit(pair.coach); // ROOM-006: the office
-                pair.coach.WalkTo(_entrance, q => q.Despawn(), leaving: true);
+                GoHome(pair.coach);
             }
             if (pair.table != null)
             {
@@ -1845,7 +1870,7 @@ namespace Trainoro
                 if (p.Role == MoodRole.Robot) { p.WalkTo(DockOf(p), q => q.Despawn(), leaving: true); continue; } // REGION-001
                 if (!pair.turnedAway) TryRoomVisit(p); // ROOM-006: café, showers, gym, physio (else change back)
                 if (!pair.turnedAway) TryChangingStop(p, arriving: false);
-                p.WalkTo(_entrance, q => q.Despawn(), leaving: true);
+                GoHome(p);
             }
         }
 
@@ -1870,6 +1895,7 @@ namespace Trainoro
                     continue;
                 }
                 if (Gone(pair.a, pair) || Gone(pair.b, pair)) { SendHome(pair); continue; } // KI-052: partner vanished: don't play alone
+                if (pair.outside) { if (Time.time - pair.since > 240f) SendHome(pair); continue; } // LIFE-001: on the way here
                 if (pair.a.OnErrand || pair.b.OnErrand)
                 {
                     // Changing or queueing for the changing room: give-up timers wait (DR-027).
@@ -1944,11 +1970,11 @@ namespace Trainoro
             var pair = new Pair { a = a, b = b, since = Time.time, squad = true };
             a.Owner = b.Owner = pair;
             if (lone) AssignCoach(b, CoachRole.Performance); else AssignSquad(b);
-            TryChangingStop(a, arriving: true); TryChangingStop(b, arriving: true); // coaches skip it (settings)
-
             pair.coachDue = !lone && coachAvailable; // the coach comes once both players are at the table
-            GoToTable(pair, table);
             _pairs.Add(pair);
+            if (_hallFilled && ComingOutside + 2 <= OutsideEachWay && ComeFromOutside(pair, EnterPair)) return; // LIFE-001
+            TryChangingStop(a, arriving: true); TryChangingStop(b, arriving: true); // coaches skip it (settings)
+            GoToTable(pair, table);
         }
 
         /// <summary>The squad's performance coach walks in once both players are at their table (KI-051).</summary>
@@ -2055,7 +2081,7 @@ namespace Trainoro
                 EndIdle(w);
                 w.leaving = true;
                 w.p.StandUp();
-                w.p.WalkTo(_entrance, q => q.Despawn(), leaving: true);
+                GoHome(w.p);
                 active--;
             }
             if (active < wanted)
@@ -2208,6 +2234,7 @@ namespace Trainoro
 
         void AnimateTable(TableSlot t, float speed)
         {
+            if (t == _mpTable && _bmOn) { AnimateMachine(t, speed); return; } // PLAY-003
             if (t == _mpTable && speed > 0f) speed = 1f; // PLAY-001: your game runs at real pace
             bool playing = t.pair != null && t.pair.playUntil > 0f && t.pair.arrivedA && t.pair.arrivedB;
             if (!playing || t.paused) { t.phase = RallyPhase.None; if (!playing) t.aServed = true; if (t.ball != null && t.ball.activeSelf) t.ball.SetActive(false); return; }

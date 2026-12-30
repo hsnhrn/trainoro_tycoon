@@ -138,7 +138,7 @@ namespace Trainoro
         {
             var p = _challenger; var own = _challengerPair; bool walkUp = _challengeWalkUp;
             _challenger = null; _challengerPair = null; _challengeWaved = false; _challengeWalkUp = false;
-            if (walkUp && p != null && !Gone(p, own)) p.WalkTo(_entrance, q => q.Despawn(), leaving: true); // they came only for you
+            if (walkUp && p != null && !Gone(p, own)) GoHome(p); // they came only for you
         }
 
         /// <summary>You left them waiting: a little disappointment.</summary>

@@ -145,7 +145,7 @@ namespace Trainoro
         /// <summary>CAM-003: the manager already talked to this person this visit (one counted chat each).</summary>
         public bool Chatted { get; set; }
         /// <summary>Metres per second the figure is walking right now (path or player).</summary>
-        float WalkingSpeed => WalksOver ? GlideWalk : _awayPhase != 0 ? AwaySpeed : _stepping ? StepSpeed * _speedFactor : PlayerDriven ? _drivenVelocity.magnitude : _agent.velocity.magnitude;
+        float WalkingSpeed => WalksOver ? GlideWalk : _outPath != null ? OutsideSpeed * _speedFactor : _awayPhase != 0 ? AwaySpeed : _stepping ? StepSpeed * _speedFactor : PlayerDriven ? _drivenVelocity.magnitude : _agent.velocity.magnitude;
         /// <summary>KI-181: the figure's body is a woman's / a man's; null for the capsule placeholder.</summary>
         public bool? Female => _character != null ? _character.female : (bool?)null;
         /// <summary>This figure wears the coach look (track jacket); the director prefers it for coaches.</summary>
@@ -353,6 +353,7 @@ namespace Trainoro
 
         public void Spawn(Vector3 at, bool visitor, Material shirt)
         {
+            EndOutside();
             CancelErrand();
             if (_reachL != null) _reachL.weight = 0f;
             _kitIndex = UnityEngine.Random.Range(0, 1 << 16); // own kit colour for this visit (DR-026)
@@ -476,6 +477,7 @@ namespace Trainoro
         public void ArriveAt(Vector3 spot)
         {
             if (Current == State.Pooled) return;
+            EndOutside();
             DropErrand();
             _onArrived = null;
             _stepping = _stepRelease = _steppedIn = false;
@@ -510,6 +512,95 @@ namespace Trainoro
             _despawning = true;
             CancelErrand();
             _despawning = false;
+        }
+
+        // ---------------------------------------------------------------- LIFE-001: outside, off the NavMesh
+
+        const float OutsideSpeed = 1.6f;
+        System.Collections.Generic.List<Vector3> _outPath;
+        int _outNext;
+        float _outWait;
+        Action<Person> _outDone;
+        /// <summary>Between the street and the entrance: walks along given points, not on the NavMesh.</summary>
+        public bool Outside => _outPath != null || HiddenOutside;
+        /// <summary>Sitting in a car (not drawn).</summary>
+        public bool HiddenOutside { get; private set; }
+
+        /// <summary>Walks along <paramref name="path"/> (from its first point) and then runs <paramref name="done"/>.</summary>
+        public void GoOutside(System.Collections.Generic.List<Vector3> path, Action<Person> done, float wait = 0f)
+        {
+            if (Current == State.Pooled || path == null || path.Count < 2) return;
+            DropErrand();
+            _onArrived = null;
+            _stepping = _stepRelease = _steppedIn = false;
+            _face = false;
+            if (_agent.enabled) { if (_agent.isOnNavMesh) _agent.isStopped = true; _agent.enabled = false; }
+            EndGlide();
+            PlaceFigure(Vector3.zero);
+            _outPath = path; _outNext = 1; _outWait = wait; _outDone = done;
+            transform.position = path[0];
+            var to = path[1] - path[0]; to.y = 0f;
+            if (to.sqrMagnitude > 0.0001f && Current != State.Leaving) transform.rotation = Quaternion.LookRotation(to, Vector3.up);
+            if (Current != State.Leaving) Current = State.Walking;
+        }
+
+        /// <summary>In a car: there, but not drawn, and not walking either.</summary>
+        public void HideOutside(bool hidden)
+        {
+            HiddenOutside = hidden;
+            _visual.gameObject.SetActive(!hidden);
+            if (hidden) _bubble.enabled = false;
+            else _animState = -1; // its animator starts afresh
+        }
+
+        /// <summary>Back the way they came.</summary>
+        public void TurnBackOutside(Action<Person> done)
+        {
+            if (_outPath == null) { done?.Invoke(this); return; }
+            var back = new System.Collections.Generic.List<Vector3> { transform.position };
+            for (int i = Mathf.Min(_outNext, _outPath.Count) - 1; i >= 0; i--) back.Add(_outPath[i]);
+            Current = State.Leaving;
+            _outPath = back; _outNext = 1; _outWait = 0f; _outDone = done;
+        }
+
+        /// <summary>Through the door: on the NavMesh again.</summary>
+        public void ComeInside(Vector3 at)
+        {
+            var was = transform.position;
+            EndOutside();
+            _agent.enabled = true;
+            _agent.Warp(NavMesh.SamplePosition(was, out var hit, 1f, NavMesh.AllAreas) ? hit.position : at);
+            GlideFrom(was, transform.rotation, 0f);
+            Current = State.Waiting;
+        }
+
+        void EndOutside()
+        {
+            _outPath = null; _outDone = null;
+            if (HiddenOutside) HideOutside(false);
+        }
+
+        /// <summary>True while walking.</summary>
+        bool OutsideUpdate()
+        {
+            float dt = Time.deltaTime * _speedFactor;
+            if (HiddenOutside || dt <= 0f) return false;
+            if (_outWait > 0f) { _outWait -= dt; return false; }
+            if (_outNext >= _outPath.Count) return false; // waits for the other one
+            float step = OutsideSpeed * dt;
+            while (step > 0f && _outNext < _outPath.Count)
+            {
+                var to = _outPath[_outNext] - transform.position;
+                float d = to.magnitude;
+                var flat = new Vector3(to.x, 0f, to.z);
+                if (flat.sqrMagnitude > 0.0001f) transform.rotation = Quaternion.Slerp(transform.rotation, Quaternion.LookRotation(flat, Vector3.up), 1f - Mathf.Exp(-8f * dt));
+                if (d > step) { transform.position += to / d * step; return true; }
+                transform.position = _outPath[_outNext++]; step -= d;
+            }
+            if (_outNext < _outPath.Count) return true;
+            var done = _outDone; _outDone = null;
+            done?.Invoke(this);
+            return false;
         }
 
         void ArrivedAtErrand(Person _)
@@ -1734,7 +1825,8 @@ namespace Trainoro
 
         public void Despawn()
         {
-            if (Current == State.Leaving && Heard) ClubAudio.Play(Sfx.DoorClose, transform.position);
+            if (Current == State.Leaving && Heard && !Outside) ClubAudio.Play(Sfx.DoorClose, transform.position);
+            EndOutside();
             CancelErrand();
             _onArrived = null;
             _stepping = _stepRelease = _steppedIn = false;
@@ -1757,6 +1849,7 @@ namespace Trainoro
                 : onMesh && !_agent.isStopped && _agent.velocity.sqrMagnitude > 0.04f;
             if (_stepping) moving = StepUpdate();
             if (_awayPhase != 0) { moving = AwayUpdate(); onMesh = false; } // TECH-013b
+            if (_outPath != null) moving = OutsideUpdate(); // LIFE-001
             if (_agent.enabled)
             {
                 int pri = Current == State.Playing ? PlayingPriority : _basePriority;

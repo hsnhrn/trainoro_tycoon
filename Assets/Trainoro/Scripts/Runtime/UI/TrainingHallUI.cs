@@ -1038,12 +1038,12 @@ namespace Trainoro
                 var d = ClubLifeDirector.Instance;
                 var man = _walk.Manager;
                 var who = d == null || man == null ? null : d.MpInvitePending ? d.MpInvitee : d.PlayInviteeNear(man.transform.position);
-                int key = d == null ? 0 : d.MpInvitePending ? (_walk.WalkingAlong && !_walk.AtGoal && (d.MpInviteHasTable || d.MpInviteHasNext) ? 5 : d.MpInviteHasTable ? 3 : d.MpInviteHasNext ? 4 : 2) : who != null ? 1 : 0;
+                int key = d == null ? 0 : d.MpInvitePending ? (_walk.WalkingAlong && !_walk.AtGoal && (d.MpInviteHasTable || d.MpInviteHasNext) ? 5 : d.MpInviteHasTable ? 3 : d.MpInviteHasNext ? 4 : 2) : who != null ? 1 : d.PlayIsMachine(man.transform.position, _walk.coachRange) ? 6 : 0;
                 if (key != _playLabelKey || who != _playLabelWho || touch != _playLabelTouch) // rebuilt only when it changes
                 {
                     _playLabelKey = key; _playLabelWho = who; _playLabelTouch = touch;
                     string p = touch ? "PLAY" : "PLAY (P)";
-                    _playLabel.text = (key == 5 ? "ON THE WAY" : key >= 2 ? d.MpInviteButton : "") + (key >= 2 ? "  ·  CANCEL" : key == 1 ? $"{p} with {who.DisplayName}" : $"{p} here");
+                    _playLabel.text = key == 6 ? (touch ? "BALL MACHINE" : "BALL MACHINE (P)") : (key == 5 ? "ON THE WAY" : key >= 2 ? d.MpInviteButton : "") + (key >= 2 ? "  ·  CANCEL" : key == 1 ? $"{p} with {who.DisplayName}" : $"{p} here");
                 }
             }
             if (playing && _walkHint != null && _walkHint.text.Length > 0) _walkHint.text = ""; // the keys hint would cover the game's display

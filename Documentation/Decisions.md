@@ -1,5 +1,20 @@
 # Decision Records
 
+## DR-123: LIFE-001 — people come and go by car and on foot
+- **Date:** 2026-12-30 · **Status:** built, looked at on the PC; phone cost **not measured yet**
+- **Wish (user):** people get out of a car and walk to the entrance, drive home the same way, and some come on foot.
+- **What:** only looks, the club's figures don't change. A pair takes its table, seat or locker when it comes through the door, not before. Up to eight extra figures are outside, so that the hall doesn't get emptier. A hall that opens is full at once; only later people come from outside.
+- **How many:** at most 6 people each way and 4 cars (High), 4 and 2 (Medium), 2 and none (Low). One car moves at a time and stops for people in front of it.
+- **Ways:** `ArrivalRoutes` holds bays, driving lines, foot paths and lamp posts for the twelve places, read off the built sites; `WayToDoor` finds the last part round the player's own rooms. People keep left, so those coming and going don't walk through each other. No NavMesh outside: nothing to bake, no cost in route finding.
+- **Leisure centre (medium suburb hall):** cars stop at the kerb of the main road, because a lamp post stands in the narrow aisle of the car park and the scenery is baked.
+- **Not included:** fans, match-day people, club coaches and robots still appear inside.
+
+## DR-122: PLAY-003 — your own game against the ball machine
+- **Date:** 2026-12-30 · **Status:** built, checked on the PC
+- **Wish (user):** the manager in walk mode should be able to play at a table with a ball machine.
+- **What:** PLAY at a machine table starts a short exercise with the same one-swipe control as every other game (long rally, targets, hard balls; up to 3 stars). If members are using the machine they step aside and go on afterwards.
+- **Standing at the machine's playing spot** (1.5 m) PLAY means the machine, even with a waiting member next to you.
+
 ## DR-121: PERF-003 — light copies of the people for the view from above
 - **Date:** 2026-12-30 · **Status:** built, looked at on the PC, measured on the phone (about 10 % less graphics work, 22 % in a full hall; surface 38.4 instead of 40.3 °C after 20 minutes)
 - **Why:** measured on the SM-A376B, people were the dearest thing in Crown Bay (about 38 % of the graphics work), drawn with 7,000-9,800 triangles each while only about a tenth of the screen high.

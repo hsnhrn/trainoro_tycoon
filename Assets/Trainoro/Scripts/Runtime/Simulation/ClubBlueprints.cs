@@ -104,12 +104,22 @@ namespace Trainoro.Simulation
             EquipmentDefinition Item(string id) => lookup?.Invoke(id) ?? f.RoomRules.FindItem(id);
             f.SetClubLevel(b.Level);
             f.IgnoreShopLock = true; // SHOP-001: the computer's clubs are not bound to the player's shop
-            foreach (var id in b.Rooms) BuildRoom(f, f.RoomRules.FindTemplate(id), purse, lookup);
+            var table = Item(b.TableId) ?? Item(CourtKitLayout.TableId);
+            var separator = b.Courts ? Item(CourtKitLayout.SeparatorId) : null;
+            // KI-205: rooms moved from the entrance to the hall's other sides bring doors there: a narrower forecourt before a table is lost.
+            var empty = f.CaptureLayout();
+            for (int margin = Forecourt; margin >= 0; margin--)
+            {
+                if (margin < Forecourt) f.RestoreLayout(empty, lookup);
+                int rooms = 0;
+                foreach (var id in b.Rooms) if (BuildRoom(f, f.RoomRules.FindTemplate(id), margin, purse, lookup)) rooms++;
+                if (table == null) break;
+                Tables(f, b, table, separator);
+                if (rooms == b.Rooms.Count && f.Tables >= b.Tables) break;
+            }
             foreach (var lay in f.RoomLayouts)
                 foreach (var r in lay.Rooms)
                     f.TrySetRoomFinish(r.Id, r.Floor, b.WallColour % Math.Max(1, f.RoomRules.wallColours), purse, out _);
-            var table = Item(b.TableId) ?? Item(CourtKitLayout.TableId);
-            if (table != null) Tables(f, b, table, b.Courts ? Item(CourtKitLayout.SeparatorId) : null);
             Addons(f, Item("ball_robot"), b.Robots);
             Addons(f, Item("court_basket"), b.Baskets);
             foreach (var id in b.Floor) { var d = Item(id); if (d != null && !d.onWall) AgainstWall(f, d); }
@@ -118,14 +128,14 @@ namespace Trainoro.Simulation
         }
 
         /// <summary>First free place on the plots where the ready-made room fits and people can walk in.</summary>
-        static bool BuildRoom(FacilityState f, RoomTemplate t, Ledger purse, Func<string, EquipmentDefinition> lookup)
+        static bool BuildRoom(FacilityState f, RoomTemplate t, int margin, Ledger purse, Func<string, EquipmentDefinition> lookup)
         {
             if (t == null) return false;
             var working = new List<(RoomLayout zone, int room)>(); // in every plot: a room next door can close a street door too
             foreach (var z in f.PlotLayouts) foreach (var r in z.Rooms) if (z.Status(r).Works) working.Add((z, r.Id));
             foreach (var zone in f.PlotLayouts)
             {
-                var paths = StreetPaths(zone);
+                var paths = StreetPaths(zone, margin);
                 for (int rot = 0; rot < 2; rot++)
                 {
                     int w = t.WidthFor(rot), d = t.DepthFor(rot);
@@ -146,17 +156,22 @@ namespace Trainoro.Simulation
             return false;
         }
 
-        /// <summary>The ground from every outside door to the edge of the plot: it stays free.</summary>
-        internal static List<GridRect> StreetPaths(RoomLayout zone)
+        /// <summary>KI-205: ground kept free on each side of the way in from the street (m), so the entrance is seen from outside.</summary>
+        internal const int Forecourt = 2;
+
+        /// <summary>The ground from every outside door to the edge of the plot (and <paramref name="margin"/> m beside it): it stays free.</summary>
+        internal static List<GridRect> StreetPaths(RoomLayout zone, int margin = 0)
         {
             var list = new List<GridRect>();
             foreach (var o in zone.Openings)
             {
                 if (!zone.LeadsOutside(o)) continue;
-                if (o.Vertical)
-                    list.Add(zone.RoomAt(o.X, o.Y) == null ? new GridRect(0, o.Y, o.X, o.Length) : new GridRect(o.X, o.Y, zone.Plot.width - o.X, o.Length));
-                else
-                    list.Add(zone.RoomAt(o.X, o.Y) == null ? new GridRect(o.X, 0, o.Length, o.Y) : new GridRect(o.X, o.Y, o.Length, zone.Plot.depth - o.Y));
+                // An opening at X lies between the cells X - 1 and X: outside is the side without a room.
+                bool before = zone.RoomAt(o.X, o.Y) != null;
+                int from = o.Vertical ? o.Y : o.X, to = from + o.Length, across = o.Vertical ? zone.Plot.depth : zone.Plot.width;
+                from = Math.Max(0, from - margin); to = Math.Min(across, to + margin);
+                if (o.Vertical) list.Add(before ? new GridRect(0, from, o.X, to - from) : new GridRect(o.X, from, zone.Plot.width - o.X, to - from));
+                else list.Add(before ? new GridRect(from, 0, to - from, o.Y) : new GridRect(from, o.Y, to - from, zone.Plot.depth - o.Y));
             }
             return list;
         }

@@ -125,6 +125,13 @@ namespace Trainoro
             Hits = Length = 1; Bonus = BonusTarget.None; DoublePoint = false; _themAt = 0f; _lastSoft = _lastChop = _theirHard = false; _chops = 0; _theirNext = ShotOutcome.In;
         }
 
+        /// <summary>PLAY-003: the ball machine's next ball. <paramref name="fresh"/>: from the start (else a bit faster than the last).</summary>
+        public RallyBall Feed(bool fresh)
+        {
+            if (fresh) { Begin(); Hits = Length = 0; }
+            return ByThem();
+        }
+
         public RallyBall ByYou(Swipe s, HitTiming timing)
         {
             Hits++; Length++;

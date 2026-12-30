@@ -109,6 +109,9 @@ namespace Trainoro
             public int template = -1; // −1 the regular car, else an index into luxuryTemplates
         }
 
+        /// <summary>LIFE-001: the club's own people drive in and out (<see cref="ClubLifeDirector"/>); no other cars come.</summary>
+        public bool Guests { get; set; }
+
         CarParkModel _model;
         readonly List<Car> _cars = new List<Car>();
         readonly List<Car> _pool = new List<Car>();
@@ -150,7 +153,7 @@ namespace Trainoro
             if (Time.unscaledTime >= _nextShareCheck) CheckLuxury();
             float k = Speed;
             if (k <= 0f || carTemplate == null) return;
-            int wanted = CarParkModel.MovingCars(_quality != null ? _quality.Tier : QualityTier.High);
+            int wanted = Guests ? 0 : CarParkModel.MovingCars(_quality != null ? _quality.Tier : QualityTier.High);
             if (_cars.Count < wanted && Time.time >= _nextArrival) Arrive();
             for (int i = _cars.Count - 1; i >= 0; i--)
             {

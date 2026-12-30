@@ -102,6 +102,52 @@ namespace Trainoro.Tests
             Assert.IsTrue(h.Over, "three stars are reached"); Assert.AreEqual(3, h.Stars);
         }
 
+        /// <summary>PLAY-003: alone with the ball machine. Every ball is fed; a long rally counts your own hits in a row.</summary>
+        static SquadDrill MachineSession(DrillKind kind, SimRandom rng, float scatter, float forget, float aim)
+        {
+            var d = SquadDrill.WithMachine(kind, S);
+            var g = d.NewRally(S, rng.NextUInt(), S.machineSkill);
+            int streak = 0; float used = S.startFlight, first = 0f;
+            while (!d.Over)
+            {
+                bool fresh = kind != DrillKind.Rally || streak == 0;
+                var b = g.Feed(fresh);
+                Assert.AreEqual(ShotOutcome.In, b.outcome, "the machine never misses");
+                Assert.AreEqual(kind == DrillKind.HardBalls, b.hard);
+                Assert.AreEqual(kind == DrillKind.Targets, g.Bonus != BonusTarget.None);
+                if (fresh) first = b.seconds; else if (streak > 3) Assert.LessOrEqual(b.seconds, first * 1.3f, "it gets faster, never much slower");
+                float quick = S.startFlight / b.seconds;
+                float e = S.bestMoment + scatter * quick * (rng.NextFloat() + rng.NextFloat() + rng.NextFloat() - 1.5f) * 2f + (used - b.seconds) * 0.25f;
+                used = b.seconds;
+                if (rng.NextFloat() < forget * quick || e > g.LateLimit) { streak = 0; d.RallyEnded(true); continue; }
+                var hit = g.ByYou(new Swipe { aim = rng.NextFloat() < aim && g.Bonus != BonusTarget.None ? g.BonusSide : rng.Range(-0.6f, 0.6f), power = rng.Range(0.1f, 0.7f) }, g.Judge(e));
+                bool over = hit.outcome == ShotOutcome.In;
+                if (over) streak++;
+                d.Struck(over, hit.hit != BonusTarget.None, streak);
+                if (!over) { streak = 0; d.RallyEnded(false); }
+            }
+            return d;
+        }
+
+        [Test]
+        public void BallMachine_BeginnersGetAStar_GoodPlayersThree()
+        {
+            foreach (var kind in Kinds)
+            {
+                var got = new float[3];
+                for (int who = 0; who < 3; who++)
+                {
+                    var rng = new SimRandom(11);
+                    for (int i = 0; i < 1000; i++)
+                        got[who] += MachineSession(kind, rng, new[] { 0.16f, 0.12f, 0.08f }[who], new[] { 0.1f, 0.05f, 0.02f }[who], new[] { 0.45f, 0.7f, 0.92f }[who]).Stars / 1000f;
+                }
+                TestContext.WriteLine($"{kind}: beginner {got[0]:0.0}, average {got[1]:0.0}, good {got[2]:0.0} stars");
+                Assert.That(got[0], Is.InRange(0.5f, 1.8f), $"{kind} beginner");
+                Assert.That(got[1], Is.InRange(1.3f, 2.6f), $"{kind} average");
+                Assert.That(got[2], Is.InRange(2.2f, 3f), $"{kind} good");
+            }
+        }
+
         // ---------------------------------------------------------------- What it brings
 
         TestData _data;

@@ -183,6 +183,9 @@ Crown Bay test club (163-223 members, 12 tables, robots). Old = step 3 build wit
 
 The 57.1 is the first 5 s window after zooming out (CPU 16.0 ms, GPU 15.9 ms); it did not come back. Graphics memory 307 / 315 MB, total 828 / 783 MB (new: 59 MB more swapped). Release download 101.7 MB (step 3: 102.4; before CITY-001: 105.5). Not measured: walk mode, a long run on a warm phone, the view straight over the sea, the camera close to full rooms.
 
+## LIFE-001 people and cars outside: not measured yet (2026-12-30)
+Up to 8 more figures and 4 more cars on High. Measure Crown Bay first (least reserve), against the PERF-003 build. If it costs too much: lower `OutsideEachWay` and `MaxRides`.
+
 ## What heats the phone in Crown Bay (PERF-003, 2026-12-30, measured, SM-A376B, 60 fps setting, dev build, USB)
 Parts switched off one at a time in the running game, about 15 s each. **GPU ms alone misleads: the clock changes with the load**, so clock and busy time are listed (`/sys/kernel/gpu/gpu_clock`, `gpu_busy`; 1300 MHz is the top).
 

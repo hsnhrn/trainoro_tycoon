@@ -98,6 +98,10 @@ namespace Trainoro
         [Tooltip("Chance that a badly timed swipe is an error in a drill.")]
         public float drillPunish = 0.5f;
 
+        [Tooltip("Ball machine (PLAY-003): long rally, your own hits in a row; and how fast it feeds, as a squad player of this skill.")]
+        public DrillRules machineRally = new DrillRules(3, 4, 8, 12);
+        public float machineSkill = 45f;
+
         public DrillRules Drill(DrillKind k) => k == DrillKind.Targets ? drillTargets : k == DrillKind.HardBalls ? drillHard : drillRally;
 
         public OpponentStyle Style(OpponentKind k) => styles != null && (int)k < styles.Length ? styles[(int)k] : new OpponentStyle();

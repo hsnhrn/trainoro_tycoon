@@ -71,11 +71,11 @@ namespace Trainoro
         /// <summary>A table the manager could play at nearby (for the PLAY button): a game to join, or (TECH-011) a free
         /// table to invite a member to.</summary>
         public bool CanPlayNear(Vector3 from, float range) => !ManagerPlaying && TechCat != null
-            && (MpInvitePending || ChallengerNear(from) != null || NearestWaiting(from, InviteReach) != null
-                || NearestPlayableTable(from, range) != null || NearestFreeTable(from, range) != null);
+            && (MpInvitePending || ChallengerNear(from) != null || WaitingNear(from) != null
+                || NearestPlayableTable(from, range) != null || NearestFreeTable(from, range) != null || MachineNear(from, range) != null);
 
         /// <summary>The waiting member PLAY would invite from here (null: PLAY joins a game or uses a free table).</summary>
-        public Person PlayInviteeNear(Vector3 from) => MpInvitePending ? null : ChallengerNear(from) ?? NearestWaiting(from, InviteReach);
+        public Person PlayInviteeNear(Vector3 from) => MpInvitePending ? null : ChallengerNear(from) ?? WaitingNear(from);
 
         /// <summary>
         /// PLAY: takes the nearer player's place at the nearest table (or <paramref name="replace"/>'s). Null when it
@@ -93,11 +93,12 @@ namespace Trainoro
                     string said = AcceptChallenge(manager, asked);
                     return _mpInvite != null || ManagerPlaying ? null : said ?? "They can't play just now.";
                 }
-                var w = NearestWaiting(from, InviteReach); // TECH-011b: standing next to a waiting member
+                var w = WaitingNear(from); // TECH-011b: standing next to a waiting member
                 if (w != null) return InviteWaiting(manager, w);
             }
             if (MpInvitePending) return "You already invited someone.";
-            TableSlot t = null;
+            TableSlot t = replace == null ? MachineNear(from, range) : null;
+            if (t != null) { StartMachine(manager, t); return null; } // PLAY-003
             if (replace != null) { foreach (var s in _tables.Values) if (s.pair != null && (s.pair.a == replace || s.pair.b == replace)) t = s; }
             else t = NearestPlayableTable(from, range);
             if (t == null && replace == null) return InviteToPlay(manager, from, range);
@@ -306,7 +307,7 @@ namespace Trainoro
             if (m == null || Gone(m, inv)) return;
             m.StandUp();
             TryChangingStop(m, arriving: false);
-            m.WalkTo(_entrance, q => q.Despawn(), leaving: true);
+            GoHome(m);
         }
 
         /// <summary>Each frame while an invite is pending: find them a table, then start once you are at it.</summary>
@@ -485,6 +486,7 @@ namespace Trainoro
         /// <summary>STOP: you hand the bat back; the player returns to their place.</summary>
         public void StopManagerPlay()
         {
+            if (_bmOn) { StopMachine(); return; } // PLAY-003
             var t = _mpTable;
             var pair = _mpPair;
             var manager = _mpManager;

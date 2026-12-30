@@ -59,6 +59,7 @@ namespace Trainoro.Tests
             Assert.AreEqual(0, new ClubBlueprints.Walk(hall).TablesCutOff(), "people can walk to every table");
             Assert.AreEqual(b.Rooms.Count + 2, built.Count, "reception, changing room and every planned room");
             foreach (var (l, r) in built) Assert.IsTrue(l.Status(r).Works, $"{l.Title(r)}: {string.Join("; ", l.Status(r).Problems)}");
+            RegionTests.AssertWayInIsFree(hall);
             Assert.IsTrue(hall.HasAcademy && hall.HasTournamentHall);
             Assert.AreEqual(1f, hall.StudioShare);
             Assert.GreaterOrEqual(hall.RobotPlayers, 2);

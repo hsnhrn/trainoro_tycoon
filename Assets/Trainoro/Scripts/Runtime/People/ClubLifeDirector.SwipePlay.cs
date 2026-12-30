@@ -51,7 +51,7 @@ namespace Trainoro
         public BonusTarget MpBonus => (_mpMatch != null || MpDrill != null && !MpTrainOver) && _mpRally != null ? _mpRally.Bonus : BonusTarget.None;
         public bool MpDoublePoint => _mpMatch != null && _mpRally != null && _mpRally.DoublePoint;
         /// <summary>Hits of the rally being played (0 between the points).</summary>
-        public int MpRallyLength => (_mpMatch != null || MpDrill?.Kind == DrillKind.Rally && !MpTrainOver) && _mpTable != null && _mpTable.phase == RallyPhase.Rally ? _mpRally.Length : 0;
+        public int MpRallyLength => (_mpMatch != null || MpDrill?.Kind == DrillKind.Rally && !MpTrainOver) && _mpTable != null && _mpTable.phase == RallyPhase.Rally ? MpMachine ? _bmStreak : _mpRally.Length : 0;
 
         PlaySettings Play => Tech.play;
         public PlaySettings PlayRules => Play;
@@ -60,7 +60,7 @@ namespace Trainoro
         public int MpThem { get; private set; }
         public TableMatch MpMatch => _mpMatch;
         public bool MpMatchOver => _mpMatch != null && _mpMatch.Over;
-        public string MpOpponent => _mpTable == null ? null : MpOther.DisplayName;
+        public string MpOpponent => MpOther == null ? null : MpOther.DisplayName;
         /// <summary>"MATCH POINT", "You won 5-3!" (null when nothing to announce), and whether it is good news for you.</summary>
         public string MpBanner => _mpBanner != null && (Time.time < _mpBannerUntil || MpMatchOver || MpTrainOver) ? _mpBanner : null;
         public bool MpBannerGood { get; private set; }
@@ -75,7 +75,7 @@ namespace Trainoro
         public float MpWordAt { get; private set; } = -9f;
         public bool MpWordGood { get; private set; }
         /// <summary>Your serve: the game waits for a swipe.</summary>
-        public bool MpCanServe => _mpTable != null && _mpStopAt < 0f && !_mpServeReady && !_mpServing && _mpTable.phase == RallyPhase.None
+        public bool MpCanServe => _mpTable != null && !MpMachine && _mpStopAt < 0f && !_mpServeReady && !_mpServing && _mpTable.phase == RallyPhase.None
             && _mpTable.aServed == _mpIsA && _mpPair.arrivedA && _mpPair.arrivedB && !MpMatchOver && !MpChoosingDrill && !MpReacting && !MomentsBusy;
         /// <summary>A ball is coming to you and you haven't swiped yet.</summary>
         public bool MpBallComing => _mpIncoming && !_mpSwipeError.HasValue && !MpTrainOver;
@@ -86,7 +86,7 @@ namespace Trainoro
         /// <summary>You haven't beaten anybody yet: the display explains the game.</summary>
         public bool MpNewcomer => _sim != null && _sim.Club.ManagerStarsTotal == 0;
         /// <summary>KI-104: players at your table show no mood icon while you play (seen close, it covered the game).</summary>
-        public bool MpAtTable(Person p) => _mpPair != null && p != null && (p == _mpPair.a || p == _mpPair.b || p == _mpManager);
+        public bool MpAtTable(Person p) => MpMachine ? p == _mpManager : _mpPair != null && p != null && (p == _mpPair.a || p == _mpPair.b || p == _mpManager);
         /// <summary>You are playing on this table (its repair sign would cover your opponent).</summary>
         public bool MpPlaysOn(PlacedItem i) => _mpTable != null && i != null && _mpTable.item == i;
         /// <summary>"Showing Ravi: 2 of 3 good (4 shots left)"; null when not a demonstration.</summary>
@@ -144,6 +144,7 @@ namespace Trainoro
             UpdateInvite(); // TECH-011b
             UpdateJoin(); // PLAY-002
             if (_mpTable == null) return;
+            if (_bmOn) { UpdateMachine(); return; } // PLAY-003
             var walk = WalkModeController.Instance;
             var t = _mpTable;
             if (_mpPair == null || t.pair != _mpPair || _mpPair.leaving || _mpManager == null || !_mpManager.PlayerDriven
@@ -205,11 +206,15 @@ namespace Trainoro
 
         // ---------------------------------------------------------------- The ball
 
+        /// <summary>Who plays at end A / B (null: the ball machine, PLAY-003).</summary>
+        Person PlayerAt(bool a) => a == _mpIsA ? _mpManager : MpOther;
+        bool PlaysA(Person p) => (p == _mpManager) == _mpIsA;
+
         /// <summary>Where <paramref name="p"/>'s bat meets a ball that comes <paramref name="right"/> m to the right of their
         /// middle line, and the side step that takes them there.</summary>
         Vector3 Meet(TableSlot t, Person p, StrokeKind kind, float right, out float step)
         {
-            FrameFor(t, p == _mpPair.a).Local(p.ContactFrom(kind, 0f), out float x, out _, out _);
+            FrameFor(t, PlaysA(p)).Local(p.ContactFrom(kind, 0f), out float x, out _, out _);
             step = Mathf.Clamp(right - x, -0.65f, 0.65f);
             return p.ContactFrom(kind, step);
         }
@@ -217,7 +222,7 @@ namespace Trainoro
         /// <summary>The same for the ball in the air, whatever the stroke: the place is on the ball's line (PLAY-002).</summary>
         Vector3 MeetOnLine(TableSlot t, Person p, StrokeKind kind, out float step)
         {
-            var f = FrameFor(t, p != _mpPair.a); // the hitter's
+            var f = FrameFor(t, !PlaysA(p)); // the hitter's
             f.Local(p.ContactFrom(kind, 0f), out float x, out float y, out float z);
             float at = _mpLine.After(y);
             step = Mathf.Clamp(x - at, -0.65f, 0.65f); // they stand opposite
@@ -249,7 +254,7 @@ namespace Trainoro
             t.rallyT = 0f;
             _mpFlight = ball.seconds;
             _mpReached = ball.reached;
-            var receiver = shot.byA ? _mpPair.b : _mpPair.a;
+            var receiver = PlayerAt(!shot.byA);
             _mpFire = ball.power;
             _mpRight = -(ball.feint ? ball.shown : ball.target); // they stand opposite: your left is their right
             _mpTurn = ball.feint ? -ball.target : (float?)null;
@@ -289,7 +294,7 @@ namespace Trainoro
         {
             float before = t.rallyT;
             t.rallyT += Time.deltaTime * speed / Mathf.Max(0.1f, _mpFlight);
-            var receiver = t.towardsB ? _mpPair.b : _mpPair.a;
+            var receiver = PlayerAt(!t.towardsB);
             bool past = false; // the ball is on its way past the bat
             if (t.rallyT >= 1f)
             {
@@ -327,6 +332,7 @@ namespace Trainoro
             else if (t.shot.IsServe && before < RallyModel.ServeBounceAt && t.rallyT >= RallyModel.ServeBounceAt) ClubAudio.Play(Sfx.BallTable, pos);
             var was = t.ball.transform.position;
             t.ball.transform.position = pos;
+            if (MpMachine) return; // nobody stands between you and the machine for long
             float floor = t.centre.y;
             var blocker = Blocker(t);
             if (InTheWay(t, pos, floor) != null
@@ -398,19 +404,21 @@ namespace Trainoro
                 else if (ball.hit == BonusTarget.Flames) Word("ON TARGET!", true);
                 if (ball.hit != BonusTarget.None) ClubAudio.Ui(Sfx.UiGoal);
                 if (_mpDemo) MpDemoShot(good);
+                if (ball.outcome == ShotOutcome.In) _bmStreak++; // PLAY-003
                 TrainStruck(ball); // PLAY-002
             }
             else ball = _mpRally.ByThem();
-            if ((_mpMatch != null || MpDrill?.Kind == DrillKind.Rally) && ball.outcome == ShotOutcome.In) CheerRally(_mpRally.Length);
+            if ((_mpMatch != null || MpDrill?.Kind == DrillKind.Rally) && ball.outcome == ShotOutcome.In) CheerRally(MpMachine ? _bmStreak : _mpRally.Length);
             bool forehand = SwipeRally.Forehand(_mpRight);
             var shot = new Shot
             {
-                byA = striker == _mpPair.a, landX = 76f, landY = TechRng.Range(198f, 218f), outcome = ball.outcome,
+                byA = PlaysA(striker), landX = 76f, landY = TechRng.Range(198f, 218f), outcome = ball.outcome,
                 spin = ball.chop ? BallSpin.Backspin : BallSpin.None,
                 kind = ball.chop ? (forehand ? StrokeKind.FhChop : StrokeKind.BhChop) : ball.hard ? StrokeKind.FhSmash : ball.soft ? (forehand ? StrokeKind.FhPush : StrokeKind.BhPush)
                     : forehand ? StrokeKind.FhDrive : StrokeKind.BhDrive, // for its sound and its arc
             };
             ClubAudio.Play(StrokeSounds.Contact(shot.kind), at);
+            if (MpMachine) { MachineHit(t, ball, shot, at); return; } // PLAY-003
             if (shot.outcome != ShotOutcome.In)
             {
                 NoBall();
@@ -426,6 +434,7 @@ namespace Trainoro
         /// <summary>Nobody got the ball: it flies past the receiver.</summary>
         void MpPassed(TableSlot t)
         {
+            if (MpMachine) { MachineMissed(t); return; } // PLAY-003
             bool yours = !_mpIncoming;
             t.phase = RallyPhase.Missed; t.phaseT = 0f;
             t.missFrom = t.ball.transform.position;
@@ -754,7 +763,7 @@ namespace Trainoro
             int n = 0;
             foreach (var p in _pool)
             {
-                if (p.Current != Person.State.Waiting || p.PlayerDriven || p == _mpPair.a || p == _mpPair.b) continue;
+                if (p.Current != Person.State.Waiting || p.PlayerDriven || _mpPair != null && (p == _mpPair.a || p == _mpPair.b)) continue;
                 var d = p.transform.position - centre; d.y = 0f;
                 if (d.sqrMagnitude > WatchRange * WatchRange) continue;
                 p.Gesture(CharacterKit.Clap, 1.6f);

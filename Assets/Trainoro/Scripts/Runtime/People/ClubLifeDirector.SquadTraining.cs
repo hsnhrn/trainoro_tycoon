@@ -23,9 +23,9 @@ namespace Trainoro
         /// <summary>You agreed to train and are on your way.</summary>
         public bool MpTrainingPending => _trPlayer != null && MpInvitePending;
         /// <summary>At the table: the drill is to be picked.</summary>
-        public bool MpChoosingDrill => MpTrainee != null && _trChoosing;
+        public bool MpChoosingDrill => (MpTrainee != null || MpMachine) && _trChoosing;
         /// <summary>The drill being played (null: none yet).</summary>
-        public SquadDrill MpDrill => MpTrainee != null ? _trDrill : null;
+        public SquadDrill MpDrill => MpTrainee != null || MpMachine ? _trDrill : null;
         /// <summary>The drill is over and its result shows.</summary>
         public bool MpTrainOver => MpDrill != null && _mpStopAt > 0f;
         /// <summary>Skill points one star would bring now.</summary>
@@ -166,6 +166,7 @@ namespace Trainoro
         public void MpChooseDrill(DrillKind kind)
         {
             if (!MpChoosingDrill || kind == DrillKind.None) return;
+            if (MpMachine) { ChooseMachineDrill(kind); return; } // PLAY-003
             _trChoosing = false;
             _trDrill = new SquadDrill(kind, Play);
             _mpRally = _trDrill.NewRally(Play, TechRng.NextUInt(), _trPlayer.Skill);
@@ -179,7 +180,7 @@ namespace Trainoro
         void TrainStruck(in RallyBall ball)
         {
             if (_trDrill == null || _trDrill.Over) return;
-            _trDrill.Struck(ball.outcome == ShotOutcome.In, ball.hit != BonusTarget.None, _mpRally.Length);
+            _trDrill.Struck(ball.outcome == ShotOutcome.In, ball.hit != BonusTarget.None, MpMachine ? _bmStreak : _mpRally.Length);
             if (_trDrill.Over) TrainingDone();
         }
 
@@ -194,6 +195,7 @@ namespace Trainoro
 
         void TrainingDone()
         {
+            if (MpMachine) { MachineDone(); return; }
             int stars = _trDrill.Stars;
             float before = _trPlayer.Skill;
             _mpStopAt = Time.time + TrainResultSeconds; // the result shows, then you hand the bat back

@@ -32,7 +32,11 @@ namespace Trainoro
         public bool Over => Left == 0 || Score >= Rules.star3;
         public int Stars => Rules.StarsFor(Score);
 
-        public SquadDrill(DrillKind kind, PlaySettings s) { Kind = kind; Rules = s.Drill(kind); }
+        public SquadDrill(DrillKind kind, PlaySettings s) : this(kind, s.Drill(kind)) { }
+        SquadDrill(DrillKind kind, DrillRules rules) { Kind = kind; Rules = rules; }
+
+        /// <summary>PLAY-003: the same drill alone with the ball machine (a long rally counts only your own hits).</summary>
+        public static SquadDrill WithMachine(DrillKind kind, PlaySettings s) => new SquadDrill(kind, kind == DrillKind.Rally ? s.machineRally : s.Drill(kind));
 
         /// <summary>The rally for this drill against a player with <paramref name="skill"/> 0–100.</summary>
         public SwipeRally NewRally(PlaySettings s, uint seed, float skill) =>

@@ -144,7 +144,7 @@ namespace Trainoro
             for (int i = 0; i < all.Count && n < MaxPeople; i++)
             {
                 var p = all[i];
-                if (p == null || p.Current == Person.State.Pooled) continue;
+                if (p == null || p.Current == Person.State.Pooled || p.HiddenOutside) continue; // (sitting in a car)
                 n++;
                 var t = p.transform;
                 float ground = t.position.y + Lift;
