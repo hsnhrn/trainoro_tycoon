@@ -26,7 +26,7 @@ namespace Trainoro.Simulation
     public static class Goals
     {
         /// <summary>Saved with the club: a save with an older list is carried over by <see cref="PaidBefore"/>.</summary>
-        public const int ListVersion = 2;
+        public const int ListVersion = 3;
 
         /// <summary>PACE-001 (DR-116): many small steps, so that something is reached every few days. PACE-002 (DR-117): the open goals.</summary>
         public static readonly IReadOnlyList<Goal> All = new List<Goal>
@@ -51,6 +51,7 @@ namespace Trainoro.Simulation
             New("members30", "Grow to 30 members", "The hall panel says what would bring more members.", 400, Members, 30),
             New("rep10", "Reach reputation 10", "Reputation grows with hall level, happy members, squad skill and coaches.", 300, s => (int)s.Club.Reputation, 10),
             New("hall3", "Upgrade to Training Center", "Open the Training Hall panel and press Upgrade.", 800, Level, 3),
+            Later(New("comptables", "Put in two competition tables", "EDIT HALL → tap a table → the button with the better table. Members pay more to play on it.", 500, CompetitionTables, 2)), // ECO-007
             Later(New("sponsor", "Sign your first sponsor", "Win league matches: sponsors follow results. Then CLUB → Sponsors.", 300, s => s.Club.Sponsors.Active.Count, 1)),
             Later(New("rep25", "Reach reputation 25", "Reputation grows with hall level, happy members, squad skill and coaches.", 500, s => (int)s.Club.Reputation, 25)),
             Later(New("members40", "Grow to 40 members", "More tables, a bigger hall and a good reputation bring more members.", 1000, Members, 40)),
@@ -85,7 +86,19 @@ namespace Trainoro.Simulation
             for (int i = 0; i < index; i++) yield return SecondList[i];
         }
 
-        /// <summary>Goals that came with the third list.</summary>
+        /// <summary>Goals that came after the third list (24 goals), whose saves know a place in it.</summary>
+        public static bool IsNewInFourthList(string id) => id == "comptables";
+
+        /// <summary>The goals a save of the third list has done at this place; all of today's once it had finished it.</summary>
+        public static IEnumerable<string> DoneInThirdList(int index)
+        {
+            var old = new List<string>();
+            foreach (var g in All) if (!IsNewInFourthList(g.Id)) old.Add(g.Id);
+            if (index >= old.Count) { foreach (var g in All) yield return g.Id; yield break; }
+            for (int i = 0; i < index; i++) yield return old[i];
+        }
+
+        /// <summary>Goals that came with the third list or later.</summary>
         public static bool IsNewInThirdList(string id) => Array.IndexOf(SecondList, id) < 0;
 
         static Goal Later(Goal g) { g.Open = true; return g; }
@@ -99,6 +112,13 @@ namespace Trainoro.Simulation
 
         static int Members(ClubSimulation s) => Hall(s)?.Members ?? 0;
         static int Tables(ClubSimulation s) => Hall(s)?.Tables ?? 0;
+        static int CompetitionTables(ClubSimulation s)
+        {
+            int n = 0;
+            if (Hall(s) != null) foreach (var t in Hall(s).TrainingTables()) if (t.Definition.quality >= 1.2f) n++;
+            return n;
+        }
+
         static int Level(ClubSimulation s) => Hall(s)?.Level ?? 0;
         static int Enclosed(ClubSimulation s) => Hall(s)?.EnclosedCourts ?? 0;
 

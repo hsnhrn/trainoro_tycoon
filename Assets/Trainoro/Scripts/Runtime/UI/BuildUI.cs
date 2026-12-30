@@ -59,10 +59,10 @@ namespace Trainoro
         RoomsUI _roomsUi;
         Session _session;
         bool _refreshing;
-        GameObject _rotateBtn, _placeBtn, _cancelBtn, _doneLineBtn, _sellBtn, _replaceBtn, _barSwatchRow;
+        GameObject _rotateBtn, _placeBtn, _cancelBtn, _doneLineBtn, _sellBtn, _replaceBtn, _swapBtn, _barSwatchRow;
         TMP_Text _replaceLabel;
         Image _placeImage;
-        TMP_Text _barText, _sellLabel, _cancelLabel;
+        TMP_Text _barText, _swapLabel, _sellLabel, _cancelLabel;
         Image _cancelImage;
         /// <summary>Something was bought with the current shop pick: the bar's Cancel becomes Done (user request 2026-12-10).</summary>
         bool _boughtThisPick;
@@ -770,6 +770,16 @@ namespace Trainoro
                 string text = $"{(f.WornOut(it) ? "Worn out: replace" : "Replace")}\n−${f.ReplaceCost(it):N0} · {it.Condition:0}/{f.MaxConditionOf(it):0}%";
                 if (_replaceLabel.text != text) _replaceLabel.text = text;
             }
+            var better = replace ? _build.Facility.BetterTableFor(_build.Selected) : null; // ECO-007
+            SetActive(_swapBtn, better != null);
+            var barRt = (RectTransform)_bar.transform; // room for one more button beside a robot and a basket
+            var wide = new Vector2(better != null ? 1640 : 1470, 120);
+            if (barRt.sizeDelta != wide) { barRt.sizeDelta = wide; barRt.anchoredPosition = new Vector2(better != null ? -115 : -90, 24); }
+            if (better != null)
+            {
+                string text = $"{better.displayName}\n−${_build.Facility.SwapCost(_build.Selected, better):N0} · quality ×{better.quality:0.00}";
+                if (_swapLabel.text != text) _swapLabel.text = text;
+            }
             SetActive(_barSwatchRow, idleSel && _build.Selected.Definition.IsColorable);
             if (idleSel)
             {
@@ -966,6 +976,8 @@ namespace Trainoro
             _sellBtn = BarButton(rt, "Sell", "Sell", SellRed, () => _build.SellSelected(), 190, out _sellLabel);
             _replaceBtn = BarButton(rt, "Replace", "Replace", ButtonDark, () => _build.ReplaceSelected(), 230, out _replaceLabel);
             _replaceLabel.fontSize = 18;
+            _swapBtn = BarButton(rt, "SwapTable", "Better table", PlaceGreen, () => _build.SwapSelectedTable(), 250, out _swapLabel); // ECO-007
+            _swapLabel.fontSize = 18;
         }
 
         static GameObject BarButton(Transform parent, string name, string label, Color color, System.Action onClick, float width, out TMP_Text text, Sfx? sound = Sfx.UiClick)

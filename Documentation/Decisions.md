@@ -1,5 +1,15 @@
 # Decision Records
 
+## DR-120: ECO-007 — dear hall upgrades in stages, better tables made easy
+- **Date:** 2026-12-30 · **Status:** built (user approved both changes; the details are Claude's)
+- **Stages** for levels 4 and 5, for every hall. The last one costs what is left and starts the building work. With money for everything that is left, the button upgrades at once as before.
+- **Benefits last** and belong to the hall (training, visitors, joining); for sponsors the best hall counts. Paid at once or in stages gives the same, so clubs that already have level 4 or 5 get them too. A hall bought at a high level gives nothing for the levels it came with.
+- **No trick with selling:** paid stages count as upgrade money when selling (only a share comes back); a hall bought back starts its stages again.
+- **Stages have no picture in the hall**, so they are named after activities (open days, member campaign), not after things one would look for.
+- **Better tables:** the hall panel names price and daily gain while they pay back within 45 days; EDIT HALL has a button that swaps the table in place, keeping its robot, basket and colour (undo works). Only tables on the hall floor and of the same size; mini tables stay.
+- **Goal** "Put in two competition tables" ($500) after the third hall level; goal list version 3, older saves keep their place and are not paid for what they already have.
+- Save: `upgradeStagesPaid`, 0 in older saves.
+
 ## DR-119: CITY-001 — futuristic city look, built as new surfaces on the same game
 - **Date:** 2026-12-29 · **Status:** plan approved by the user; step 1 (first hall) built; step 2 (furniture and rooms) built and accepted; step 3 built (village, town, suburb, campus, city), measured on the phone; step 4 (Crown Bay) built, measured on the phone
 - **User's choices:** every place futuristic and grander from village to Crown Bay; accents orange and blue with a little turquoise; furniture changes its look only; tables, nets, bats, robots and people stay realistic. **The hall floor is one even colour**, because tables can stand anywhere: no coloured fields.

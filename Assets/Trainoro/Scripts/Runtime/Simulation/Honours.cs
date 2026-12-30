@@ -243,7 +243,7 @@ namespace Trainoro.Simulation
             K("happiness", (n, t) => $"Raise member happiness to {t}", "The hall panel shows what bothers them.", Happiness,
                 (s, z) => { int h = Happiness(s), n = By(z, 3, 6, 0); return h > 0 && n > 0 && h + n <= 88 ? n : 0; }, true),
             K("level", (n, t) => "Upgrade one of your halls", "Open a hall's panel and press Upgrade.", s => { int n = 0; foreach (var f in s.Facilities) n += f.Level; return n; },
-                (s, z) => { if (z == AmbitionSize.Large) return 0; foreach (var f in s.Facilities) if (!f.IsMaxLevel && f.Next.upgradeCost <= Math.Max(1f, AverageProfit(s)) * By(z, 6, 25, 0) + s.Ledger.Money) return 1; return 0; }),
+                (s, z) => { if (z == AmbitionSize.Large) return 0; foreach (var f in s.Facilities) if (!f.IsMaxLevel && f.UpgradeLeftToPay <= Math.Max(1f, AverageProfit(s)) * By(z, 6, 25, 0) + s.Ledger.Money) return 1; return 0; }),
             K("clubs", (n, t) => t == 2 ? "Buy a second club" : $"Own {t} clubs", "REGION shows the clubs and their prices.", s => s.Facilities.Count,
                 (s, z) => { if (z != AmbitionSize.Large) return 0; foreach (var c in s.MapClubs) if (!c.Ours && c.StageCount == 0) return 1; return 0; }, true),
             K("stage", (n, t) => "Pay the next part of Crown Bay", "REGION → Crown Bay: each part also brings a benefit.", s => { int n = 0; foreach (var c in s.MapClubs) if (c.StageCount > 0) n += c.StagesPaid; return n; },

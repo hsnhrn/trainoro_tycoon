@@ -19,6 +19,7 @@ MonoBehaviour:
     description: A rented hall. Every club starts somewhere.
     upgradeCost: 0
     constructionDays: 0
+    stages: []
     membersPerTable: 10
     feePerMemberPerDay: 10
     visitPricePerVisit: 15
@@ -31,6 +32,7 @@ MonoBehaviour:
     description: A proper club room with spectator benches.
     upgradeCost: 2000
     constructionDays: 2
+    stages: []
     membersPerTable: 10
     feePerMemberPerDay: 10
     visitPricePerVisit: 15
@@ -43,6 +45,7 @@ MonoBehaviour:
     description: Proper training equipment and more members per table.
     upgradeCost: 8000
     constructionDays: 4
+    stages: []
     membersPerTable: 12
     feePerMemberPerDay: 12
     visitPricePerVisit: 18
@@ -55,6 +58,27 @@ MonoBehaviour:
     description: Squad training with bigger groups per table.
     upgradeCost: 30000
     constructionDays: 8
+    stages:
+    - title: Training plan
+      price: 3000
+      benefit: 4
+      amount: 0.1
+    - title: Open days
+      price: 4500
+      benefit: 1
+      amount: 0.15
+    - title: Sponsor evenings
+      price: 6000
+      benefit: 3
+      amount: 0.15
+    - title: Member campaign
+      price: 7500
+      benefit: 2
+      amount: 0.2
+    - title: Building work
+      price: 9000
+      benefit: 0
+      amount: 0
     membersPerTable: 14
     feePerMemberPerDay: 14
     visitPricePerVisit: 20
@@ -67,6 +91,27 @@ MonoBehaviour:
     description: Competition lighting and club branding. Attracts serious players.
     upgradeCost: 100000
     constructionDays: 12
+    stages:
+    - title: Video analysis
+      price: 10000
+      benefit: 4
+      amount: 0.1
+    - title: City festival
+      price: 15000
+      benefit: 1
+      amount: 0.1
+    - title: Business club
+      price: 20000
+      benefit: 3
+      amount: 0.1
+    - title: School partnership
+      price: 25000
+      benefit: 2
+      amount: 0.1
+    - title: Building work
+      price: 30000
+      benefit: 0
+      amount: 0
     membersPerTable: 16
     feePerMemberPerDay: 18
     visitPricePerVisit: 25

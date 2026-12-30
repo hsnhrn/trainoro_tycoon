@@ -330,6 +330,8 @@ namespace Trainoro.Simulation
         public int level = 1;
         public int members;
         public int upgradeDaysLeft;
+        /// <summary>ECO-007: paid stages of the next upgrade (0 in older saves).</summary>
+        public int upgradeStagesPaid;
         public int lastDayIncome;
         public int lastDayUpkeep;
         public int lastDayVisitors;

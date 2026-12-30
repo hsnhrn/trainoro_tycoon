@@ -349,6 +349,21 @@ namespace Trainoro
             StateChanged?.Invoke();
         }
 
+        /// <summary>ECO-007: the best table the shop sells in the selected one's place, with its add-ons.</summary>
+        public void SwapSelectedTable()
+        {
+            if (Selected == null || Facility == null) return;
+            var better = Facility.BetterTableFor(Selected);
+            int cost = Facility.SwapCost(Selected, better);
+            if (Facility.TrySwapTable(Selected, _sim.Ledger, out var fresh, out string reason))
+            {
+                Selected = fresh;
+                Notice?.Invoke($"New {better.displayName.ToLowerInvariant()} in place (−${cost:N0})");
+            }
+            else Notice?.Invoke(reason);
+            StateChanged?.Invoke();
+        }
+
         /// <summary>SYS-003: a new one of the selected item in its place (new condition, age 0).</summary>
         public void ReplaceSelected()
         {

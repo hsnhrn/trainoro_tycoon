@@ -48,6 +48,26 @@ namespace Trainoro.Simulation
             }
         }
 
+        /// <summary>ECO-007: the $30,000 hall in five payments. The benefits bring about $20-55 a day (simulated).</summary>
+        public static ClubStage[] PerformanceCenter() => new[]
+        {
+            new ClubStage { title = "Training plan", price = 3000, benefit = ClubStageBenefit.Training, amount = 0.1f },
+            new ClubStage { title = "Open days", price = 4500, benefit = ClubStageBenefit.Visitors, amount = 0.15f },
+            new ClubStage { title = "Sponsor evenings", price = 6000, benefit = ClubStageBenefit.Sponsors, amount = 0.15f },
+            new ClubStage { title = "Member campaign", price = 7500, benefit = ClubStageBenefit.Joins, amount = 0.2f },
+            new ClubStage { title = "Building work", price = 9000 },
+        };
+
+        /// <summary>ECO-007: the $100,000 hall, smaller benefits on top of the first ones.</summary>
+        public static ClubStage[] EliteAcademy() => new[]
+        {
+            new ClubStage { title = "Video analysis", price = 10000, benefit = ClubStageBenefit.Training, amount = 0.1f },
+            new ClubStage { title = "City festival", price = 15000, benefit = ClubStageBenefit.Visitors, amount = 0.1f },
+            new ClubStage { title = "Business club", price = 20000, benefit = ClubStageBenefit.Sponsors, amount = 0.1f },
+            new ClubStage { title = "School partnership", price = 25000, benefit = ClubStageBenefit.Joins, amount = 0.1f },
+            new ClubStage { title = "Building work", price = 30000 },
+        };
+
         /// <summary>
         /// Crown Bay: $25M in six payments, each dearer than the last. The benefits stay small: at the simulated $37,000 a day
         /// only the visitors and sponsors bring money, about 1 % together.

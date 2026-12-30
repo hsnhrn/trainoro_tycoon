@@ -3104,3 +3104,23 @@ Best player's games won in a season: <b>{0}</b>	Gewonnene Spiele des besten Spie
 Most members: <b>{0}</b>	Meiste Mitglieder: <b>{0}</b>
 Strongest player: <b>{0}</b>	Stärkster Spieler: <b>{0}</b>
 Most money: <b>{0}</b>	Meistes Geld: <b>{0}</b>
+Paid in {0} stages. Each one helps this club at once and for good.	Bezahlt in {0} Raten. Jede hilft diesem Verein sofort und dauerhaft.
+{0}. {1}, ${2}: {3}	{0}. {1}, ${2}: {3}
+the work starts	der Umbau beginnt
+Training plan	Trainingsplan
+Open days	Tage der offenen Tür
+Sponsor evenings	Sponsorenabende
+Member campaign	Mitgliederwerbung
+Building work	Umbau
+Video analysis	Videoanalyse
+City festival	Stadtfest
+Business club	Unternehmerclub
+School partnership	Schulpartnerschaft
+PAY STAGE {0}  ${1}   <size=16>({2})</size>	RATE {0} ZAHLEN  ${1}   <size=16>({2})</size>
+A better table pays off: swap 1 for a {0} (${1}, about +${2} a day). EDIT HALL → tap the table	Ein besserer Tisch lohnt sich: Tausche 1 aus ({0}, ${1}, etwa +${2} am Tag). EINRICHTEN → Tisch antippen
+Better tables pay off: swap {0} for {1}s (${2}, about +${3} a day). EDIT HALL → tap a table	Bessere Tische lohnen sich: Tausche {0} aus ({1}, ${2}, etwa +${3} am Tag). EINRICHTEN → Tisch antippen
+No better table to buy yet	Noch kein besserer Tisch zu kaufen
+{0}\n−${1} · quality ×{2}	{0}\n−${1} · Qualität ×{2}
+Swapped {0} for {1}	{0} getauscht gegen {1}
+Put in two competition tables	Stelle zwei Wettkampftische auf
+EDIT HALL → tap a table → the button with the better table. Members pay more to play on it.	EINRICHTEN → Tisch antippen → Knopf mit dem besseren Tisch. Mitglieder zahlen dort mehr.

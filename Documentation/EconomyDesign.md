@@ -239,7 +239,7 @@ Simulated clubs that follow the tutorial and the goals, with an extra habit from
 
 - Still open: $25,000-30,000 pile up before the $30,000 hall in most clubs (a use for money, point 4 of the proposals); 40 members still need level 4. The squad was not followed before day 40 in these runs.
 
-## ECO-007: a use for the money before the $30,000 hall (2026-12-29, findings only, nothing changed yet)
+## ECO-007: a use for the money before the $30,000 hall (2026-12-29, findings; built 2026-12-30, see below)
 *Simulated* (`EarlyGameRuns.Money`, explicit; `Logs/Balance/money_*.txt`), 4 clubs each, 240 days, first hall with 4 tables, scout's tip followed; not playtested. Changes from day 40 on.
 
 | Way to play | Hall level 4 (day) | Longest time without a purchase of $300+ between level 3 and 4 | Money per day, day 120 / 240 |
@@ -255,6 +255,25 @@ Simulated clubs that follow the tutorial and the goals, with an extra habit from
 - **Better tables are the best buy and nothing in the game says so:** the net cost of four competition tables at level 3 is $3,400 and they bring about $150 a day (higher fair fee), so about 3 weeks. Neither the hall panel's advice nor a goal names them.
 - **Stages tried** (same $30,000 in total): sports floor $3,000 (training +10 %), bright lamps $4,500 (visitors +15 %), spectator stand $6,000 (sponsors +15 %), new front $7,500 (joining +20 %), rest $9,000. They bring about $20-55 a day: a reason to be pleased, not a new income.
 - **The same gap comes back before the $100,000 hall:** $36,000-51,000 on day 240 as today, $81,000-98,000 with better tables and stages.
+
+**Built (2026-12-30, DR-120).** Levels 4 and 5 are paid in five stages; together exactly the old price. Data: `FacilityLevel.stages` in `TrainingHallDefinition.asset`.
+
+| Stage | Level 4 ($30,000) | Level 5 ($100,000) |
+|---|---|---|
+| 1 | Training plan $3,000: squad trains 10 % faster | Video analysis $10,000: +10 % |
+| 2 | Open days $4,500: 15 % more visitors | City festival $15,000: +10 % |
+| 3 | Sponsor evenings $6,000: sponsors pay 15 % more | Business club $20,000: +10 % |
+| 4 | Member campaign $7,500: members join 20 % faster | School partnership $25,000: +10 % |
+| 5 | Building work $9,000: the work starts | Building work $30,000 |
+
+*Simulated with the real rules* (`EarlyGameRuns.Money`, 4 clubs each, 240 days, first hall, 4 tables; not playtested):
+
+| Way to play | Hall level 4 (day) | Longest time without a purchase of $300+ between level 3 and 4 | Money per day, day 120 / 240 |
+|---|---|---|---|
+| Saves for the full price | 140-153 | 24-49 days | $342-352 / $655-696 |
+| Better tables | 132-145 | 15-41 | $501-510 / $928-978 |
+| Stages | 137-154 | 13-16 | $363-373 / $612-719 |
+| Stages and better tables | 133-145 | 10-11 | $527-536 / $958-1,012 |
 
 ## Known balance issues
 - No reason to wait: income only grows; no failure risk → needs wages, reputation, satisfaction.
@@ -281,6 +300,7 @@ Every change: update this table, run EditMode balance simulation (M1+), note rea
 ## Change log
 | Date | Change | Reason |
 |---|---|---|
+| 2026-12-30 | Hall levels 4 and 5 paid in stages with lasting benefits; advice, goal and one-tap swap for better tables (ECO-007) | DR-120: 24-49 days with nothing to buy before the $30,000 hall |
 | 2026-12-27 | The shop opens in nine steps; 12 new items (SHOP-001) | DR-110: upgrading the hall offered little |
 | 2026-12-26 | Crown Bay is paid in six stages with small benefits (ECO-006) | DR-092: about 680 days with nothing to buy |
 | 2026-12-26 | Low-money warning, bankruptcy after 30 days in debt (ECO-004) | DR-089: debt had no end and no warning |

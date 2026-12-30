@@ -64,7 +64,7 @@ namespace Trainoro
 
         TMP_Text _brand, _money, _net, _day, _rep, _title, _subtitle, _desc, _statLabels, _statValues, _nextTitle, _nextBody, _upgradeLabel, _toast;
         TMP_Text _memberHappyValue, _visitorHappyValue, _factorLabels, _factorValues, _memberFeeValue, _visitPriceValue;
-        TMP_Text _typesValue, _ratingValue, _joinHint, _admitValue, _suppliesValue, _autoLabel;
+        TMP_Text _typesValue, _ratingValue, _joinHint, _tableHint, _admitValue, _suppliesValue, _autoLabel;
         Image _autoImage, _autoPriceImage;
         TMP_Text _autoPriceLabel;
         RectTransform _dayFill, _buildFill, _memberHappyFill, _visitorHappyFill;
@@ -481,10 +481,15 @@ namespace Trainoro
         {
             if (F == null) return;
             var next = F.Next;
-            if (!F.TryUpgrade(_sim.Ledger)) { ClubAudio.Ui(Sfx.UiError); return; }
+            var stage = PaysByStage ? F.NextUpgradeStage : null; // ECO-007
+            if (stage != null ? !F.TryPayUpgradeStage(_sim.Ledger) : !F.TryUpgrade(_sim.Ledger)) { ClubAudio.Ui(Sfx.UiError); return; }
             ClubAudio.Ui(Sfx.UiConfirm);
             if (next != null && F.IsUpgrading) Toast($"Construction started: {next.title} ({next.constructionDays} days)");
+            else if (stage != null) Toast($"{stage.title} paid: {stage.BenefitText}.");
         }
+
+        /// <summary>ECO-007: with money for all that is left the button starts the upgrade as before; otherwise it pays the next stage.</summary>
+        bool PaysByStage => F.NextUpgradeStage != null && !F.CanUpgrade(_sim.Ledger, out _);
 
         // ------------------------------------------------------------------ Refresh
 
@@ -556,17 +561,40 @@ namespace Trainoro
             _nextBody.text =
                 $"Members / table {cur.membersPerTable} → {nx.membersPerTable}    Fair fee ${cur.feePerMemberPerDay} → ${nx.feePerMemberPerDay}\n" +
                 $"Upkeep ${F.UpkeepFor(cur)} → ${F.UpkeepFor(nx)}    Quality ×{cur.trainingQuality:0.00} → ×{nx.trainingQuality:0.00}\n" +
-                $"Construction time: {nx.constructionDays} day{(nx.constructionDays == 1 ? "" : "s")}";
+                $"Construction time: {nx.constructionDays} day{(nx.constructionDays == 1 ? "" : "s")}" + StagesText();
 
             RefreshNextItems(F.Level + 1);
+            bool byStage = PaysByStage;
             bool can = F.CanUpgrade(_sim.Ledger, out string reason);
+            if (byStage) can = F.CanPayUpgradeStage(_sim.Ledger, out reason);
+            string price = byStage ? $"PAY STAGE {F.UpgradeStagesPaid + 1}  ${F.NextStagePrice:N0}" : $"Upgrade   ${F.UpgradeLeftToPay:N0}";
             _upgradeBtn.interactable = can;
             _upgradeLabel.text = F.IsUpgrading
                 ? $"Building… {F.UpgradeDaysLeft} day{(F.UpgradeDaysLeft == 1 ? "" : "s")} left"
-                : can ? $"Upgrade   ${nx.upgradeCost:N0}"
-                      : $"Upgrade   ${nx.upgradeCost:N0}   <size=16>({reason})</size>";
+                : can ? price
+                      : $"{price}   <size=16>({reason})</size>";
             _buildBar.SetActive(F.IsUpgrading);
         }
+
+        /// <summary>ECO-007: the payments of a dear upgrade, the paid ones marked, the next one in gold.</summary>
+        string StagesText()
+        {
+            if (F.UpgradeStageCount == 0 || F.IsUpgrading) return "";
+            var sb = new System.Text.StringBuilder($"\nPaid in {F.UpgradeStageCount} stages. Each one helps this club at once and for good.");
+            for (int i = 0; i < F.UpgradeStageCount; i++)
+            {
+                var s = F.Next.stages[i];
+                bool last = i == F.UpgradeStageCount - 1;
+                int price = last ? F.Next.upgradeCost - PriceOfFirst(i) : s.price;
+                string line = $"{i + 1}. {s.title}, ${price:N0}: {(last ? "the work starts" : s.BenefitText)}";
+                var col = i < F.UpgradeStagesPaid ? Positive : i == F.UpgradeStagesPaid ? Gold : Muted;
+                sb.Append($"\n<color=#{Hex(col)}>{line}</color>");
+                if (i < F.UpgradeStagesPaid) sb.Append(" (paid)");
+            }
+            return sb.ToString();
+        }
+
+        int PriceOfFirst(int n) { int sum = 0; for (int i = 0; i < n; i++) sum += F.Next.stages[i].price; return sum; }
 
         // SHOP-001: pictures of what the next level opens in the shop.
         const int NextPictures = 7;
@@ -1341,6 +1369,8 @@ namespace Trainoro
             _ratingValue.textWrappingMode = TextWrappingModes.NoWrap;
             _joinHint = Txt("JoinHint", rt, 16, TextAnchor.UpperLeft, FontStyle.Normal, Warning);
             _joinHint.textWrappingMode = TextWrappingModes.Normal;
+            _tableHint = Txt("TableHint", rt, 16, TextAnchor.UpperLeft, FontStyle.Normal, Gold); // ECO-007
+            _tableHint.textWrappingMode = TextWrappingModes.Normal;
             HappinessRow(rt, "Visitors", out _visitorHappyFill, out _visitorHappyImage, out _visitorHappyValue);
             var factors = NewRect("Factors", rt);
             var fh = factors.gameObject.AddComponent<HorizontalLayoutGroup>();
@@ -1406,6 +1436,9 @@ namespace Trainoro
             bool on = !string.IsNullOrEmpty(hint);
             if (_joinHint.gameObject.activeSelf != on) _joinHint.gameObject.SetActive(on);
             if (on) _joinHint.text = hint;
+            string tables = F.BetterTablesAdvice(); // ECO-007
+            if (_tableHint.gameObject.activeSelf != (tables != null)) _tableHint.gameObject.SetActive(tables != null);
+            if (tables != null) _tableHint.text = tables;
         }
 
         RectTransform _body;

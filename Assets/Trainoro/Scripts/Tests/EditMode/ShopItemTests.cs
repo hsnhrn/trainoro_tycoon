@@ -216,6 +216,7 @@ namespace Trainoro.Tests
         public void PressWallAndLedBoards_RaiseSponsorPay_WithTheirLimits()
         {
             var sim = Club(); var f = sim.MainFacility;
+            f.BoughtLevel = f.Level; // ECO-007: no paid stages, only the boards
             sim.AdvanceDay();
             Assert.AreEqual(1f, sim.Club.Sponsors.PayFactor, 1e-4f);
             for (int i = 0; i < 4; i++) Floor(sim, "led_board");

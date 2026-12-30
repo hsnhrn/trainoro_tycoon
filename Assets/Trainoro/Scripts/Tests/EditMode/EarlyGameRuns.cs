@@ -138,20 +138,6 @@ namespace Trainoro.Tests
                 if ((Habits & Habit.Tables) != 0 && Home.RoomForTable && Home.Members >= Home.RatedMemberLimit) Table();
             }
 
-            /// <summary>ECO-007: stands in for a hall upgrade paid in stages: a club no beginner buys gets the stages, the hall's own
-            /// upgrade costs only the rest. Benefits as in Crown Bay's stages.</summary>
-            public static readonly (string title, int price, ClubStageBenefit benefit, float amount)[] HallStages =
-            {
-                ("Sports floor", 3000, ClubStageBenefit.Training, 0.1f), ("Bright lamps", 4500, ClubStageBenefit.Visitors, 0.15f),
-                ("Spectator stand", 6000, ClubStageBenefit.Sponsors, 0.15f), ("New front", 7500, ClubStageBenefit.Joins, 0.2f),
-            };
-            const string StageClub = "vesper2";
-            public void AddStages()
-            {
-                var d = Sim.MapClubById(StageClub).Definition;
-                d.stages = HallStages.Select(x => new ClubStage { title = x.title, price = x.price, benefit = x.benefit, amount = x.amount }).Append(new ClubStage { title = "Rest", price = 9000 }).ToArray();
-                d.price = 30000;
-            }
             public int NetAll => Sim.Facilities.Sum(f => f.NetPerDay) - Sim.Club.DailyWages;
             public readonly List<(int day, int cost, string what)> Big = new List<(int, int, string)>();
             int _swapped;
@@ -159,43 +145,37 @@ namespace Trainoro.Tests
             void SpendLate()
             {
                 if ((Habits & Habit.Better) != 0) // one table a day against the best the shop sells
-                {
-                    var best = Find(Home.Unlocked(Find("table_competition")) ? "table_competition" : "table_training");
-                    var old = Home.AllItems().FirstOrDefault(i => i.Definition.isTable && i.Definition.quality < best.quality - 0.01f);
-                    if (old != null && Can(best.price))
+                    foreach (var old in Home.TrainingTables().ToList())
                     {
-                        int x = old.X, y = old.Y, rot = old.Rotation;
-                        if (Home.TrySell(old.Id, L, out int back) && Home.TryBuy(best, x, y, rot, L, out _, out _)) Did($"better table {++_swapped} ${best.price - back}");
+                        var better = Home.BetterTableFor(old); int cost = Home.SwapCost(old, better);
+                        if (better == null) continue;
+                        if (Can(cost) && Home.TrySwapTable(old, L, out _, out _)) Did($"better table {++_swapped} ${cost}");
+                        break;
                     }
-                }
                 if ((Habits & Habit.Club) != 0 && Sim.Facilities.Count < 2 && Home.Level >= 3)
                 {
                     var c = Sim.MapClubById("willow");
                     if (Can(c.Price) && Sim.TryBuyClub(c.Id, out _, out _)) Did($"BOUGHT {c.Name} ${c.Definition.price}");
                 }
-                if ((Habits & Habit.Stages) != 0 && Home.Level == 3 && !Home.IsUpgrading)
-                {
-                    var c = Sim.MapClubById(StageClub);
-                    if (c.StagesPaid < HallStages.Length && Can(c.NextPrice)) { string t = c.NextStage.title; int cost = c.NextPrice; if (Sim.TryPayStage(c.Id, out _, out _)) Did($"STAGE {t} ${cost}"); }
-                }
+                if ((Habits & Habit.Stages) != 0 && Home.NextUpgradeStage != null && Can(Home.NextStagePrice))
+                { string s = $"STAGE {Home.UpgradeStagesPaid + 1} {Home.NextUpgradeStage.title} ${Home.NextStagePrice}"; int level = Home.Level + 1; if (Home.TryPayUpgradeStage(L)) { Did(s); if (Home.IsUpgrading) Did($"UPGRADE to level {level}"); } }
             }
 
             public void RunLong(int days)
             {
                 Watch();
-                if ((Habits & Habit.Stages) != 0) AddStages();
                 for (int i = 0; i < days && !Sim.GameOver; i++)
                 {
                     Sim.AdvanceDay();
                     int before = L.Money;
-                    if ((Habits & Habit.Stages) == 0 || Home.Level != 3 || Sim.MapClubById(StageClub).StagesPaid == HallStages.Length) Act(); else { Hold = true; Act(); Hold = false; }
+                    Hold = (Habits & Habit.Stages) != 0 && Home.NextUpgradeStage != null; Act(); Hold = false;
                     if (Sim.Day >= MidFrom) { MidGame(); SpendLate(); }
                     if (before - L.Money >= 300) Big.Add((Sim.Day, before - L.Money, ""));
                     if (Sim.Day % 20 == 0) At[Sim.Day] = $"${L.Money} {NetAll}/d m{Home.Members} L{Home.Level} t{Home.Tables} rep{Sim.Club.Reputation:0} fee{Home.MemberFee} halls{Sim.Facilities.Count}";
                     Row();
                 }
             }
-            /// <summary>No hall upgrade while its stages are not all paid.</summary>
+            /// <summary>No hall upgrade at once: this club pays it in stages.</summary>
             public bool Hold;
 
             readonly Dictionary<string, int> _roomCheck = new Dictionary<string, int>();
@@ -406,7 +386,6 @@ namespace Trainoro.Tests
             const int until = 240;
             var log = new StringBuilder(); string first = null;
             var rules = UnityEngine.Object.Instantiate(RealHall);
-            if ((habit & Habit.Stages) != 0) rules.levels[3].upgradeCost -= Beginner.HallStages.Sum(x => x.price);
             foreach (uint seed in new[] { 101u, 202u, 303u, 404u })
             {
                 var b = new Beginner(Kind.Guided, seed, rules) { Habits = habit };

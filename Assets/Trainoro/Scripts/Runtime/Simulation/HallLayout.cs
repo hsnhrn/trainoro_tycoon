@@ -262,6 +262,24 @@ namespace Trainoro.Simulation
             return true;
         }
 
+        /// <summary>ECO-007: another item of the same size in this one's place, new but with its id, colour and add-ons.</summary>
+        internal bool TrySwap(int id, EquipmentDefinition def, out PlacedItem swapped, out PlacementError error)
+        {
+            swapped = null;
+            var old = Find(id);
+            if (old == null || def == null || def.footprint != old.Definition.footprint) { error = PlacementError.UnknownItem; return false; }
+            error = PlacementError.None; // the same floor: whatever stood here legally may be swapped
+            int at = _items.IndexOf(old);
+            _items.RemoveAt(at);
+            ItemRemoved?.Invoke(old);
+            swapped = new PlacedItem(id, def, old.X, old.Y, old.Rotation, ClampColor(def, old.ColorIndex));
+            foreach (var a in old.Addons) swapped.AddAddon(a);
+            _items.Insert(at, swapped);
+            RecomputeSpace();
+            ItemAdded?.Invoke(swapped);
+            return true;
+        }
+
         public bool TryMove(int id, int x, int y, int rotation, out PlacementError error)
         {
             var item = Find(id);

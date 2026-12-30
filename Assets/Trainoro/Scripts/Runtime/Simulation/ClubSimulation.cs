@@ -129,6 +129,7 @@ namespace Trainoro.Simulation
             facility.ClubStep = ShopStep;
             facility.ClubRules = Club.Settings;
             facility.LevelCompleted += _ => UpdateShopStep();
+            facility.StagePaid += RefreshEffects; // ECO-007
             facility.Changed += CheckGoals;
             facility.SetEffects(Club.EffectsFor(facility.Members));
         }
@@ -373,8 +374,8 @@ namespace Trainoro.Simulation
             foreach (var f in _facilities)
             {
                 var e = Club.EffectsFor(f, Day); // LOC-001: this hall's coaches
-                e.visitorMultiplier *= 1f + visitors;
-                e.joinMultiplier *= 1f + joins;
+                e.visitorMultiplier *= (1f + visitors) * (1f + f.StageBonus(ClubStageBenefit.Visitors)); // ECO-007: this hall's own stages
+                e.joinMultiplier *= (1f + joins) * (1f + f.StageBonus(ClubStageBenefit.Joins));
                 var l = Locality(f.LocalityId);
                 if (l != null) e.priceMultiplier *= Math.Max(0.1f, l.incomeLevel); // LOC-001: richer localities pay more
                 f.SetEffects(e);
@@ -414,9 +415,12 @@ namespace Trainoro.Simulation
             }
             Club.SetPartner(StageBonus(ClubStageBenefit.Training), (int)Math.Round(StageBonus(ClubStageBenefit.Talents)), MainFacility?.RoomRules);
             tv = Math.Max(tv, StageBonus(ClubStageBenefit.Sponsors)); // ECO-006: the better one, not both
-            Club.SetCrown(academy?.RoomRules, academy != null && academy == MainFacility, 1f + tv + PressAndBoards(), venue != null && venue.IsCrown);
+            Club.SetCrown(academy?.RoomRules, academy != null && academy == MainFacility, 1f + tv + HallSponsors() + PressAndBoards(), venue != null && venue.IsCrown);
             RefreshMarkets();
         }
+
+        /// <summary>ECO-007: what the stages of hall upgrades add to sponsor pay: the best hall counts, not all together.</summary>
+        float HallSponsors() { float best = 0f; foreach (var f in _facilities) best = Math.Max(best, f.StageBonus(ClubStageBenefit.Sponsors)); return best; }
 
         // ---------------------------------------------------------------- Localities and halls (LOC-001)
 
@@ -504,6 +508,7 @@ namespace Trainoro.Simulation
             hall.NoticeEndDay = -1;
             hall.Value = Math.Max(0, c.Price - hall.ResaleValue); // building value: selling always brings less than the price
             hall.BoughtLevel = hall.Level + (hall.IsUpgrading ? 1 : 0); // KI-164: an upgrade under construction is in the price: not paid by the player again
+            hall.ForgetStages(); // ECO-007
             return hall;
         }
 
@@ -819,6 +824,15 @@ namespace Trainoro.Simulation
             PassSettledGoals();
         }
 
+        /// <summary>ECO-007: a save of the 24 goals (its settled ones are already loaded).</summary>
+        void CarryOverThirdList(int index)
+        {
+            Club.GoalIndex = 0;
+            Club.SettledGoals.UnionWith(Goals.DoneInThirdList(index));
+            foreach (var g in Goals.All) if (Goals.IsNewInFourthList(g.Id) && g.Progress(this) >= 1f) Club.SettledGoals.Add(g.Id);
+            PassSettledGoals();
+        }
+
         /// <summary>PACE-001: a save from before this goal list. What the club was paid for or has reached counts as done, without a reward.</summary>
         void CarryOverGoals(int oldIndex)
         {
@@ -879,6 +893,7 @@ namespace Trainoro.Simulation
             finally { _checkingGoals = wasChecking; }
 
             if (!data.hasClub || data.club == null) CarryOverGoals(0); // pre-v5 saves
+            else if (data.club.goalList == 2) CarryOverThirdList(Math.Max(0, data.club.goalIndex));
             else if (data.club.goalList == 1) CarryOverSecondList(Math.Max(0, data.club.goalIndex));
             else if (data.club.goalList < 1) CarryOverGoals(Math.Max(0, data.club.goalIndex));
             Restored?.Invoke();

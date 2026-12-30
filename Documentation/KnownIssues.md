@@ -3,6 +3,7 @@ _Last updated: 2026-12-29_
 
 | ID | Issue | Severity | Status | Notes |
 |---|---|---|---|---|
+| KI-203 | German: for a selected table with an add-on, the bar in EDIT HALL stays partly English ("Drag it to move …", "(Blue)") | Low | open | Seen in a Play Mode picture 2026-12-30; older than ECO-007 |
 | KI-202 | In the small halls (14 m) the wall signs of two or three sponsors of the same class would hang 8 m left and right of the middle, beyond the wall | Low | open | Found in the code (`SponsorVisibility.BayX`), not seen in a picture; older than the new look |
 | KI-201 | Where two rooms form an inner corner on the outside, the wall tops and ends flickered in stripes (two faces in one plane) | Low | fixed 2026-12-29 | Older than the new look. Tops and ends now lie 4 mm back; seen before and after in Play Mode on the PC |
 | KI-200 | The scout's message could stay hidden every week: the match alert uses the same place for two days, and both come every 7 days | Medium | fixed 2026-12-29 | Found in the phone test, before the user had the version. The message now stays for four days |

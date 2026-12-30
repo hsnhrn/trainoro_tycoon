@@ -8,14 +8,14 @@ namespace Trainoro.Simulation
         /// <summary>Hall level when the club got this hall (upgrades paid after it count when selling).</summary>
         public int BoughtLevel { get; internal set; } = 1;
 
-        /// <summary>What the player paid for level upgrades here (one under construction included).</summary>
+        /// <summary>What the player paid for level upgrades here (one under construction and paid stages included).</summary>
         public int UpgradesPaid
         {
             get
             {
                 int sum = 0, top = Math.Min(Definition.levels.Count, Level + (IsUpgrading ? 1 : 0));
                 for (int l = Math.Max(1, BoughtLevel); l < top; l++) sum += Math.Max(0, Definition.levels[l].upgradeCost);
-                return sum;
+                return sum + StageMoneyPaid;
             }
         }
 
@@ -36,11 +36,15 @@ namespace Trainoro.Simulation
             }
         }
 
+        /// <summary>Bought back after a sale: the stages start again (as Crown Bay's do), so nobody sells the same payment twice.</summary>
+        internal void ForgetStages() => _stagesPaid = 0;
+
         /// <summary>A computer club's hall starts at its own level.</summary>
         internal void SetClubLevel(int level)
         {
             Level = Clamp(level, 1, Definition.MaxLevel);
             UpgradeDaysLeft = 0;
+            _stagesPaid = 0;
         }
 
         /// <summary>Opens the furnished hall: rooms finished, members of all types, fair prices.</summary>

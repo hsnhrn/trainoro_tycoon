@@ -190,7 +190,7 @@ namespace Trainoro.Simulation
         /// <summary>Visit price visitors consider fair: level base × table quality × reputation.</summary>
         public int FairVisitPrice => RoundPrice(Current.visitPricePerVisit * AverageTableQuality * Effects.priceMultiplier);
         /// <summary>Hall level × capacity-weighted court training quality (table quality × (1 + add-on bonus), BUILD-004).</summary>
-        public float TrainingQuality => Current.trainingQuality * AverageCourtTraining * (1f + GymBonus);
+        public float TrainingQuality => Current.trainingQuality * AverageCourtTraining * (1f + GymBonus) * (1f + StageBonus(ClubStageBenefit.Training));
 
         /// <summary>Capacity-weighted table quality × (1 + the court's add-on training bonus); 1 with no tables.</summary>
         public float AverageCourtTraining
@@ -887,23 +887,26 @@ namespace Trainoro.Simulation
             if (IsMaxLevel) { reason = "Maximum level reached"; return false; }
             if (IsUpgrading) { reason = $"Under construction ({UpgradeDaysLeft} days left)"; return false; }
             if (ledger == null) { reason = "No ledger"; return false; }
-            if (!ledger.CanAfford(Next.upgradeCost))
+            if (!ledger.CanAfford(UpgradeLeftToPay))
             {
-                reason = $"Need ${Next.upgradeCost - ledger.Money:N0} more";
+                reason = $"Need ${UpgradeLeftToPay - ledger.Money:N0} more";
                 return false;
             }
             reason = null;
             return true;
         }
 
+        /// <summary>Pays all that is left (ECO-007: of an upgrade in stages) and starts the building work.</summary>
         public bool TryUpgrade(Ledger ledger)
         {
             if (!CanUpgrade(ledger, out _)) return false;
             var next = Next;
-            if (!ledger.TrySpend(next.upgradeCost, $"Upgrade {DisplayName} to {next.title}", FinanceCategory.Construction, Id)) return false;
+            if (!ledger.TrySpend(UpgradeLeftToPay, $"Upgrade {DisplayName} to {next.title}", FinanceCategory.Construction, Id)) return false;
 
             if (next.constructionDays <= 0) CompleteUpgrade();
             else UpgradeDaysLeft = next.constructionDays;
+            _stagesPaid = 0; // while it is built, all of them count
+            StagePaid?.Invoke();
             Changed?.Invoke();
             return true;
         }
@@ -2119,6 +2122,7 @@ namespace Trainoro.Simulation
                 casualHappiness = _typeHappiness[0],
                 competitiveHappiness = _typeHappiness[2],
                 upgradeDaysLeft = UpgradeDaysLeft,
+                upgradeStagesPaid = _stagesPaid,
                 lastDayIncome = LastDayIncome,
                 lastDayUpkeep = LastDayUpkeep,
                 lastDayVisitors = LastDayVisitors,
@@ -2171,6 +2175,7 @@ namespace Trainoro.Simulation
         {
             Level = Clamp(data.level, 1, Definition.MaxLevel);
             UpgradeDaysLeft = IsMaxLevel ? 0 : Clamp(data.upgradeDaysLeft, 0, Math.Max(1, Next.constructionDays)); // KI-163: never longer than the work takes
+            _stagesPaid = IsUpgrading ? 0 : Clamp(data.upgradeStagesPaid, 0, Math.Max(0, UpgradeStageCount - 1));
             RestoreLook(data); // DECOR-001
             LastDayIncome = data.lastDayIncome;
             LastDayUpkeep = data.lastDayUpkeep;

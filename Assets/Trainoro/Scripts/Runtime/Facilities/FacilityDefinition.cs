@@ -14,6 +14,8 @@ namespace Trainoro
         public int upgradeCost;
         [Tooltip("In-game days of construction to reach this level.")]
         public int constructionDays;
+        [Tooltip("ECO-007: payments on the way to this level (none: paid at once). The last one costs what is left of the upgrade cost and starts the work.")]
+        public Trainoro.Simulation.ClubStage[] stages = new Trainoro.Simulation.ClubStage[0];
         public int membersPerTable = 8;
         [Tooltip("Fair daily membership fee for a quality-1.0 table (the player sets the real fee).")]
         public int feePerMemberPerDay = 10;
@@ -84,14 +86,14 @@ namespace Trainoro
                 new FacilityLevel
                 {
                     title = "Performance Center", description = "Squad training with bigger groups per table.",
-                    upgradeCost = 30000, constructionDays = 8, membersPerTable = 14,
+                    upgradeCost = 30000, constructionDays = 8, stages = Trainoro.Simulation.ClubStage.PerformanceCenter(), membersPerTable = 14,
                     feePerMemberPerDay = 14, visitPricePerVisit = 20, visitorDemand = 0.75f, upkeepPerDay = 400, trainingQuality = 1.5f, lightingMultiplier = 1.1f,
                     unlocks = "+2 members per table, higher fair fees"
                 },
                 new FacilityLevel
                 {
                     title = "Elite Academy", description = "Competition lighting and club branding. Attracts serious players.",
-                    upgradeCost = 100000, constructionDays = 12, membersPerTable = 16,
+                    upgradeCost = 100000, constructionDays = 12, stages = Trainoro.Simulation.ClubStage.EliteAcademy(), membersPerTable = 16,
                     feePerMemberPerDay = 18, visitPricePerVisit = 25, visitorDemand = 0.8f, upkeepPerDay = 1000, trainingQuality = 1.8f, lightingMultiplier = 1.3f,
                     unlocks = "Competition lighting, club banner, higher fees"
                 },
