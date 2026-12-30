@@ -238,19 +238,25 @@ namespace Trainoro
             var c = HallCentre;
             var wallN = -_hall.transform.forward;                  // the far wall's face looks back into the hall
             float z = HalfDepth + 0.44f;                            // just in front of the wall surface
+            float half = _hall.gridSize.x * HallLayout.CellSize / 2f;
             var premium = sponsors.FindAll(s => s.Category == SponsorCategory.Premium);
             var partner = sponsors.FindAll(s => s.Category == SponsorCategory.Partner);
             for (int i = 0; i < premium.Count; i++)
-                Quad(c + _hall.transform.right * BayX(i, premium.Count) + _hall.transform.forward * z + Vector3.up * 4.3f, wallN, 4.8f, 0.6f, premium[i], v, uv, tris);
+                Quad(c + _hall.transform.right * BayX(i, premium.Count, half, 4.8f) + _hall.transform.forward * z + Vector3.up * 4.3f, wallN, 4.8f, 0.6f, premium[i], v, uv, tris);
             for (int i = 0; i < partner.Count; i++)
-                Quad(c + _hall.transform.right * BayX(i, partner.Count) + _hall.transform.forward * z + Vector3.up * 2.9f, wallN, 3.2f, 0.4f, partner[i], v, uv, tris);
+                Quad(c + _hall.transform.right * BayX(i, partner.Count, half, 3.2f) + _hall.transform.forward * z + Vector3.up * 2.9f, wallN, 3.2f, 0.4f, partner[i], v, uv, tris);
         }
 
         /// <summary>
         /// The north wall's open bays (HallKitBuilder: 2 m modules "PVPCPVPCPVP" from x −11 to +11, columns at x ±4):
         /// bay centres −8, 0, +8, 6 m wide. Signs stay inside a bay so the columns never cut them.
+        /// KI-202: in the small halls (13 m of floor) the outer signs move inwards, so they stay on the wall.
         /// </summary>
-        static float BayX(int i, int count) => count == 1 ? 0f : count == 2 ? (i == 0 ? -8f : 8f) : (i - 1) * 8f;
+        public static float BayX(int i, int count, float halfWidth, float signWidth)
+        {
+            float side = Mathf.Min(8f, halfWidth - signWidth / 2f - 0.1f);
+            return count == 1 ? 0f : count == 2 ? (i == 0 ? -side : side) : (i - 1) * side;
+        }
 
         /// <summary>Separator boards: shares by category, contiguous runs along the separator order, both faces.</summary>
         void BuildBoards(List<Vector3> v, List<Vector2> uv, List<int> tris)

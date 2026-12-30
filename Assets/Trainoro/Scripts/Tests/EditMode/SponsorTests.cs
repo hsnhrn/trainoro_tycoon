@@ -217,5 +217,25 @@ namespace Trainoro.Tests
             position = sim.League.Position(League.Us);
             return income;
         }
+
+        /// <summary>KI-202: every wall sign stays on the wall and clear of its neighbour; halls from 21 m on keep their places.</summary>
+        [TestCase(26)] [TestCase(42)] [TestCase(58)] [TestCase(70)]
+        public void WallSigns_StayOnTheWall(int cells)
+        {
+            float half = cells * HallLayout.CellSize / 2f;
+            foreach (float sign in new[] { 4.8f, 3.2f })
+                for (int count = 1; count <= 3; count++)
+                {
+                    if (sign > 4f && count == 3) continue; // two Premium places
+                    for (int i = 0; i < count; i++)
+                    {
+                        float x = SponsorVisibility.BayX(i, count, half, sign);
+                        Assert.LessOrEqual(Mathf.Abs(x) + sign / 2f, half);
+                        Assert.AreEqual(-x, SponsorVisibility.BayX(count - 1 - i, count, half, sign), 1e-4f);
+                        if (i > 0) Assert.Greater(x - SponsorVisibility.BayX(i - 1, count, half, sign), sign + 0.5f);
+                        if (cells >= 42 && count > 1 && i == count - 1) Assert.AreEqual(8f, x, 1e-4f);
+                    }
+                }
+        }
     }
 }

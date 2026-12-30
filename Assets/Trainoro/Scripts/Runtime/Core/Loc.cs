@@ -208,6 +208,8 @@ namespace Trainoro
             if (stop > 0) return Part(s.Substring(0, stop), depth + 1) + Part(s.Substring(stop), depth + 1);
             de = Match(s, depth, false);
             if (de != null) return de;
+            // KI-203: "(Blue)" by itself; the cut at ")" would leave "(Blue".
+            if (s.Length > 2 && s[0] == '(' && s.IndexOf(')') == s.Length - 1) return "(" + Part(s.Substring(1, s.Length - 2), depth + 1) + ")";
             foreach (var cut in SmallCuts)
                 if (s.IndexOf(cut, StringComparison.Ordinal) >= 0) return Split(s, cut, depth);
             // "bats" when the table knows "bat"; "the bat".

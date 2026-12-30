@@ -42,6 +42,8 @@ right-click / Esc	Rechtsklick / Esc
 Moving <b>{0}</b>: release to drop{1}{2}	Verschieben: <b>{0}</b>, loslassen zum Abstellen{1}{2}
 Training ×{0}	Training ×{0}
 <b>{0}</b>{1}\n<size=17>{2}Drag it to move · {3} another item to select it</size>	<b>{0}</b>{1}\n<size=17>{2}Ziehen zum Verschieben · {3}: anderes Teil wählen</size>
+Drag it to move	Ziehen zum Verschieben
+{0} another item to select it	{0}: anderes Teil wählen
 <b>Edit hall</b>: tap equipment to select it, drag to move it.\n<size=17>One finger on the floor: move view · two fingers: zoom / rotate</size>	<b>Halle einrichten</b>: Teile antippen zum Auswählen, ziehen zum Verschieben.\n<size=17>Ein Finger auf dem Boden: Ansicht verschieben · zwei Finger: Zoom / drehen</size>
 <b>Edit hall</b>: click equipment to select it, drag to move it · R rotate · Del sell.\n<size=17>Right-drag: move view · middle-drag: turn · scroll: zoom</size>	<b>Halle einrichten</b>: Teile anklicken zum Auswählen, ziehen zum Verschieben · R drehen · Entf verkaufen.\n<size=17>Rechts ziehen: verschieben · Mitte ziehen: drehen · Rad: Zoom</size>
 \nA table needs at least {0} free (green {1}).	\nEin Tisch braucht mindestens {0} frei (grün {1}).

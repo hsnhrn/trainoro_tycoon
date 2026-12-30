@@ -163,6 +163,17 @@ namespace Trainoro.Tests
             finally { UnityEngine.Object.DestroyImmediate(go); }
         }
 
+        /// <summary>KI-203: the bar for a selected table is German with any number of add-ons.</summary>
+        [Test]
+        public void SelectedTableBar_IsAllGerman()
+        {
+            foreach (var (en, de) in new[] { ("tap", "tippe"), ("click", "klicke") })
+                foreach (var (addons, zusatz) in new[] { ("", ""), ("court basket · ", "Feldkorb · "), ("ball robot · ", "Ballroboter · "), ("ball robot · court basket · ", "Ballroboter · Feldkorb · ") })
+                    foreach (var (colour, farbe) in new[] { ("", ""), (" (Blue)", " (Blau)"), (" (Red)", " (Rot)") })
+                        Assert.AreEqual($"<b>Vereinstisch</b>{farbe}\n<size=17>Training ×1.05 · {zusatz}Ziehen zum Verschieben · {de}: anderes Teil wählen</size>",
+                            Real.Translate($"<b>Club table</b>{colour}\n<size=17>Training ×1.05 · {addons}Drag it to move · {en} another item to select it</size>"));
+        }
+
         /// <summary>KI-174: half an hour in another app counts as one short frame for a message.</summary>
         [Test]
         public void Messages_OutliveTimeInAnotherApp()
