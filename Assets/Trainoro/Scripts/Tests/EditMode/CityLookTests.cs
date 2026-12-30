@@ -212,5 +212,52 @@ namespace Trainoro.Tests
             Assert.Less(hall.bounds.max.z, next.bounds.min.z);
             Assert.LessOrEqual(hall.triangles.Length / 3, 6000);
         }
+
+        // ------------------------------------------------------------------ The other places (step 3)
+
+        /// <summary>Halls in the new look: name of their site, inner width and depth (m).</summary>
+        static IEnumerable<TestCaseData> Halls()
+        {
+            yield return new TestCaseData("village_Medium", 22f, 14f);
+            yield return new TestCaseData("village_Small", 14f, 10f);
+            yield return new TestCaseData("smalltown_Medium", 22f, 14f);
+            yield return new TestCaseData("smalltown_Small", 14f, 10f);
+            yield return new TestCaseData("suburb_Medium", 22f, 14f);
+            yield return new TestCaseData("suburb_Large", 30f, 18f);
+            yield return new TestCaseData("unitown_Medium", 22f, 14f);
+            yield return new TestCaseData("unitown_Large", 30f, 18f);
+            yield return new TestCaseData("city_Medium", 22f, 14f);
+            yield return new TestCaseData("city_Large", 30f, 18f);
+        }
+
+        [TestCaseSource(nameof(Halls))]
+        public void SiteRoof_StandsAboveTheRooms_AndCoversTheWalls(string site, float w, float d)
+        {
+            var meshes = AssetDatabase.FindAssets($"Site_{site} t:Mesh", new[] { "Assets/Trainoro/Art/Meshes/Surroundings" })
+                .Select(AssetDatabase.GUIDToAssetPath).Where(x => Path.GetFileName(x).StartsWith("City_")).Distinct()
+                .Select(AssetDatabase.LoadAssetAtPath<Mesh>).ToList();
+            var wave = meshes.Single(m => m.name.StartsWith("City_Wave_"));
+            float highest = RoomSettings.Defaults().Max(x => x.height) + 0.1f + 0.2f; // roof and its edge
+            Assert.Greater(wave.bounds.min.y, highest);
+            Assert.Greater(wave.bounds.size.x, w + 0.7f, "covers the outer walls"); Assert.Greater(wave.bounds.size.z, d + 0.7f);
+            Assert.LessOrEqual(meshes.Sum(m => m.triangles.Length / 3), 6000);
+        }
+
+        [TestCase("House_Pebble")] [TestCase("House_Pebble_B")] [TestCase("House_Barrel")] [TestCase("House_Barrel_B")] [TestCase("House_Pod")] [TestCase("House_Pod_B")]
+        [TestCase("Barn_Round")] [TestCase("Greenhouse_Dome")] [TestCase("Chapel_Shells")]
+        [TestCase("Town_Shop")] [TestCase("Town_Shop_B")] [TestCase("Town_Stack")] [TestCase("Town_Stack_B")] [TestCase("Town_Round")] [TestCase("Town_Round_B")]
+        [TestCase("Market_Stall")] [TestCase("Market_Stall_B")] [TestCase("Sculpture_Bat")] [TestCase("Monorail_Train")]
+        [TestCase("Villa_Pod")] [TestCase("Villa_Pod_B")] [TestCase("Villa_Wave")] [TestCase("Villa_Wave_B")] [TestCase("Mall_Wave")] [TestCase("Mall_Wave_B")] [TestCase("Expo_Dome")]
+        [TestCase("Campus_Terrace")] [TestCase("Campus_Terrace_B")] [TestCase("Campus_Library")] [TestCase("Student_Homes")] [TestCase("Student_Homes_B")] [TestCase("Grandstand")]
+        [TestCase("City_Disc")] [TestCase("City_Disc_B")] [TestCase("City_Leaf")] [TestCase("City_Pods")] [TestCase("City_Garage")]
+        public void Neighbours_AreLight_AndOneColourPicture(string model)
+        {
+            var asset = AssetDatabase.LoadAssetAtPath<GameObject>(Models + "Environment/Sites/" + model + ".fbx");
+            Assert.IsNotNull(asset, model);
+            var parts = asset.GetComponentsInChildren<MeshFilter>();
+            Assert.AreEqual(1, parts.Length);
+            Assert.AreEqual(1, parts[0].sharedMesh.subMeshCount);
+            Assert.LessOrEqual(parts[0].sharedMesh.triangles.Length / 3, 800);
+        }
     }
 }

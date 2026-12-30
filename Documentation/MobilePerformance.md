@@ -150,6 +150,29 @@ The 57.6 is one pause of 0.2 s when a new day began; not compared with the old v
 
 Fewer draw calls because the furniture shares one material. The new version ran second, on a phone 1 °C warmer. Release download 105.9 MB (step 1 107.0, before CITY-001 105.5). Not measured: a long run on a warm phone, the camera close to a full room.
 
+## Futuristic look, village and town (CITY-001 step 3, first part, 2026-12-29, measured, SM-A376B, 60 fps setting, dev builds, battery 24-26 °C)
+Busy test halls (57 members, 6 tables; small hall 2 tables), three views each: normal, zoomed out, zoomed out and turned; 16-26 s per view. Old = step 2, new = step 3.
+| Hall | FPS old / new | GPU ms old / new | CPU main ms old / new | Draw calls old / new | Graphics MB old / new |
+|---|---|---|---|---|---|
+| Town, larger | 59.8-59.9 / 59.4-59.9 | 13.6-14.1 / 13.2-14.0 | 8.4-10.2 / 9.4-10.5 | 271-287 / 246-277 | 283 / 282 |
+| Town, small | 59.3-59.9 / 59.2-59.9 | 13.5-14.2 / 13.0-13.7 | 9.3-9.8 / 9.0-9.8 | 162-189 / 140-172 | 286 / 284 |
+| Village, larger | 59.1-59.9 / 59.2-59.9 | 13.0-13.4 / 13.0-13.8 | 9.2-10.1 / 9.6-10.3 | 229-251 / 227-249 | 286 / 284 |
+
+Values below 59.8 are single pauses of up to 0.08 s, in both versions. More triangles, but no slower: one material for whole buildings. Release download 105.0 MB (step 2: 105.9). Not measured: village small hall, walk mode, a long run on a warm phone.
+
+## Futuristic look, suburb, campus and city (CITY-001 step 3, second part, 2026-12-30, measured, SM-A376B, 60 fps setting, dev builds, battery 24-27 °C)
+Busy test halls (57 members, 6 tables), three views each: normal, zoomed out, zoomed out and turned. Old = build with the old look of these places, new = step 3 complete. The new version ran second, on a warmer phone. The medium halls were measured in the new version only.
+| Hall | FPS old / new | GPU ms old / new | CPU main ms old / new | Draw calls old / new | Graphics MB old / new |
+|---|---|---|---|---|---|
+| Suburb, large | 59.3-59.9 / 59.7-59.9 | 13.3-14.1 / 13.0-14.0 | 9.6-10.0 / 9.5-10.0 | 206-270 / 198-259 | 283 / 286 |
+| Campus, large | 59.3-59.9 / 59.3-59.9 | 12.6-13.5 / 12.8-14.0 | 9.2-10.1 / 9.2-10.3 | 200-265 / 197-259 | 278 / 278 |
+| City, large | 59.4-59.9 / 59.3-59.9 | 12.8-13.8 / 12.9-13.5 | 8.7-10.2 / 9.8-10.1 | 202-272 / 200-259 | 288 / 278 |
+| Suburb, medium | - / 59.4-59.9, once 56.6 | - / 12.1-14.0 | - / 9.5-11.8 | - / 250-275 | - / 283 |
+| Campus, medium | - / 59.4-59.9 | - / 13.1-14.1 | - / 9.3-10.2 | - / 247-267 | - / 284 |
+| City, medium | - / 59.3-59.9 | - / 13.1-14.0 | - / 9.1-10.1 | - / 254-268 | - / 279 |
+
+Campus large, zoomed out: about 0.4 ms more GPU time than before, still 60 fps. The 56.6 in the medium suburb hall is one 5 s window with a busy main processor (11.8 ms) and some memory swapping; the GPU was not slower. Release download 102.4 MB (village and town only: 105.0; before CITY-001: 105.5). Not measured: walk mode, a long run on a warm phone, the camera close to full rooms.
+
 ## Drawing order (PERF-002, 2026-12-27, measured, SM-A376B, Crown Bay test club, 60 fps setting, game frozen at the same moment)
 Dev builds, hall view with the hall panel open:
 

@@ -73,6 +73,8 @@ namespace Trainoro.EditorTools
             public string plinthTex; // ART-008: a plinth strip at the foot of the façade (RoomsView.facadePlinthMaterial)
             public bool tintFacade, tintRoof, tintFloor;
             public (float facade, float roof, float floor) tiles = (0f, 0f, 0f);
+            /// <summary>CITY-001 step 3: the futuristic look (null: the older look of this place).</summary>
+            public CityStyle city;
         }
 
         static SiteTheme ThemeFor(string name) => name switch
@@ -84,8 +86,8 @@ namespace Trainoro.EditorTools
                 floor = new Color(0.66f, 0.46f, 0.27f), wall = new Color(0.9f, 0.87f, 0.77f), wainscot = new Color(0.38f, 0.25f, 0.15f),
                 tile = new Color(0.5f, 0.36f, 0.28f), facade = new Color(0.88f, 0.84f, 0.72f), roof = new Color(0.46f, 0.22f, 0.15f),
                 trim = new Color(0.32f, 0.22f, 0.14f), windowInside = new Color(0.86f, 0.9f, 0.92f), floorSmooth = 0.55f,
-                winLow = 1.3f, winHigh = 3.1f, paneW = 1.3f, paneGap = 2f, pitched = true,
-                plinthTex = "T_Site_WillowGreen_FacadePlinth",
+                winLow = 1.5f, winHigh = 4.2f, paneW = 3f, paneGap = 1f,
+                city = new CityStyle { roof = CityRoofShape.Pebble, accent = CityColour.Blue, front = "T_CityTimberFront", floorTex = "T_CityPlanks", floorTint = new Color(1f, 0.98f, 0.94f) },
             },
             // Red-brick town sports hall: blue floor, buff painted brick, green dado.
             "Millbrook" => new SiteTheme
@@ -94,6 +96,8 @@ namespace Trainoro.EditorTools
                 floor = new Color(0.12f, 0.3f, 0.55f), wall = new Color(0.8f, 0.71f, 0.58f), wainscot = new Color(0.13f, 0.27f, 0.2f),
                 tile = new Color(0.55f, 0.52f, 0.48f), facade = new Color(0.5f, 0.21f, 0.15f), roof = new Color(0.2f, 0.2f, 0.21f),
                 trim = new Color(0.82f, 0.79f, 0.72f), windowInside = new Color(0.78f, 0.86f, 0.94f),
+                winLow = 1.4f, winHigh = 4.5f, paneW = 2f, paneGap = 0.6f,
+                city = new CityStyle { roof = CityRoofShape.Barrels, accent = CityColour.Orange, front = "T_CityRibFront", floorTex = "T_CityFloor", floorTile = 4f },
             },
             // Modern leisure centre: light grey floor, white walls, big glass, white panels.
             "Kingsmead" => new SiteTheme
@@ -102,7 +106,8 @@ namespace Trainoro.EditorTools
                 floor = new Color(0.6f, 0.63f, 0.66f), wall = new Color(0.94f, 0.94f, 0.93f), wainscot = new Color(0.42f, 0.56f, 0.66f),
                 tile = new Color(0.78f, 0.78f, 0.76f), facade = new Color(0.9f, 0.91f, 0.9f), roof = new Color(0.3f, 0.31f, 0.33f),
                 trim = new Color(0.3f, 0.45f, 0.6f), windowInside = new Color(0.8f, 0.9f, 1f),
-                winLow = 1.2f, winHigh = -1.2f, paneW = 3.4f, paneGap = 0.3f, radiators = false,
+                winLow = 1.2f, winHigh = 4.8f, paneW = 3.6f, paneGap = 0.4f, radiators = false,
+                city = new CityStyle { roof = CityRoofShape.Ribbon, accent = CityColour.Orange, front = "T_CityGlassFront", floorTex = "T_CitySport", floorTile = 4f, floorTint = new Color(0.62f, 0.7f, 0.77f) },
             },
             // Campus gym: maple floor, fair-faced concrete, navy dado, narrow slot windows.
             "Ashford" => new SiteTheme
@@ -111,7 +116,8 @@ namespace Trainoro.EditorTools
                 floor = new Color(0.8f, 0.6f, 0.37f), wall = new Color(0.7f, 0.7f, 0.68f), wainscot = new Color(0.14f, 0.18f, 0.32f),
                 tile = new Color(0.45f, 0.46f, 0.48f), facade = new Color(0.62f, 0.62f, 0.6f), roof = new Color(0.32f, 0.32f, 0.33f),
                 trim = new Color(0.85f, 0.65f, 0.15f), windowInside = new Color(0.82f, 0.88f, 0.95f), floorSmooth = 0.6f,
-                winLow = 1.6f, winHigh = -0.9f, paneW = 0.7f, paneGap = 2.3f,
+                winLow = 1.2f, winHigh = 4.6f, paneW = 2.4f, paneGap = 0.4f, radiators = false,
+                city = new CityStyle { roof = CityRoofShape.Terraces, accent = CityColour.Orange, front = "T_CitySlatFront", floorTex = "T_CitySport", floorTile = 4f, floorTint = new Color(0.88f, 0.72f, 0.5f) },
             },
             // Converted warehouse: grey concrete floor, exposed dark brick, steel, tall factory windows.
             "Central" => new SiteTheme
@@ -120,7 +126,8 @@ namespace Trainoro.EditorTools
                 floor = new Color(0.42f, 0.44f, 0.45f), wall = new Color(0.46f, 0.24f, 0.18f), wainscot = new Color(0.12f, 0.12f, 0.13f),
                 tile = new Color(0.3f, 0.3f, 0.31f), facade = new Color(0.4f, 0.22f, 0.16f), roof = new Color(0.17f, 0.17f, 0.18f),
                 trim = new Color(0.15f, 0.16f, 0.17f), windowInside = new Color(0.75f, 0.82f, 0.88f), floorSmooth = 0.3f,
-                winLow = 2.2f, winHigh = -1f, paneW = 2f, paneGap = 1.4f, radiators = false,
+                winLow = 1.2f, winHigh = 4.8f, paneW = 3.6f, paneGap = 0.4f, radiators = false,
+                city = new CityStyle { roof = CityRoofShape.DoubleWave, accent = CityColour.Orange, front = "T_CityGlassFront", floorTex = "T_CitySport", floorTile = 4f, floorTint = new Color(0.36f, 0.4f, 0.47f) },
             },
             // ---- DR-047: the second hall of each locality, a building of its own.
             // Chapel hall: red brick, steep slate roof, tall narrow windows, dark timber floor, pale green walls.
@@ -130,8 +137,8 @@ namespace Trainoro.EditorTools
                 floor = new Color(0.62f, 0.45f, 0.32f), wall = new Color(0.78f, 0.84f, 0.74f), wainscot = new Color(0.24f, 0.3f, 0.22f),
                 tile = new Color(0.4f, 0.32f, 0.28f), facade = new Color(1f, 1f, 1f), roof = new Color(1f, 1f, 1f),
                 trim = new Color(0.9f, 0.88f, 0.82f), windowInside = new Color(0.9f, 0.92f, 0.86f), floorSmooth = 0.5f,
-                winLow = 1.6f, winHigh = -0.6f, paneW = 0.9f, paneGap = 1.7f, pitched = true,
-                tiles = (2f, 2f, 2f), // ART-008: own flint-and-brick façade, small slate, dark pine boards
+                winLow = 1.5f, winHigh = 4f, paneW = 1.8f, paneGap = 0.5f,
+                city = new CityStyle { freeMiddle = 3.4f, roof = CityRoofShape.Pebble, accent = CityColour.Orange, front = "T_CityTimberFront", floorTex = "T_CityPlanks", floorTint = new Color(1f, 0.88f, 0.76f) },
             },
             // Drill hall: yellow stock brick, slate roof, red sports floor, cream walls, maroon dado, round-the-wall windows.
             "MillbrookDrill" => new SiteTheme
@@ -140,7 +147,8 @@ namespace Trainoro.EditorTools
                 floor = new Color(0.85f, 0.42f, 0.36f), wall = new Color(0.92f, 0.88f, 0.78f), wainscot = new Color(0.42f, 0.12f, 0.14f),
                 tile = new Color(0.5f, 0.45f, 0.4f), facade = new Color(1f, 1f, 1f), roof = new Color(1f, 1f, 1f),
                 trim = new Color(0.42f, 0.12f, 0.14f), windowInside = new Color(0.86f, 0.9f, 0.94f),
-                winLow = 2.4f, winHigh = -1.2f, paneW = 1.6f, paneGap = 1f, pitched = true,
+                winLow = 1.4f, winHigh = 4.4f, paneW = 1.2f, paneGap = 0.4f, pitched = true,
+                city = new CityStyle { freeMiddle = 3.4f, roof = CityRoofShape.Barrels, accent = CityColour.Blue, front = "T_CityRibFront", floorTex = "T_CitySport", floorTile = 4f, floorTint = new Color(0.76f, 0.44f, 0.33f) },
                 tiles = (2f, 2f, 4f), // ART-008: own yellow stock brick, Welsh slate, red sports floor
             },
             // Sports arena: pale blue panels, wide glazing, green sports floor, white walls, teal dado.
@@ -150,7 +158,8 @@ namespace Trainoro.EditorTools
                 floor = new Color(0.5f, 0.78f, 0.58f), wall = new Color(0.95f, 0.96f, 0.96f), wainscot = new Color(0.1f, 0.45f, 0.48f),
                 tile = new Color(0.7f, 0.74f, 0.76f), facade = new Color(0.74f, 0.84f, 0.95f), roof = new Color(1f, 1f, 1f),
                 trim = new Color(0.1f, 0.45f, 0.48f), windowInside = new Color(0.82f, 0.92f, 1f),
-                winLow = 2f, winHigh = -0.8f, paneW = 4.2f, paneGap = 0.4f, radiators = false,
+                winLow = 1.2f, winHigh = 4.8f, paneW = 3.6f, paneGap = 0.4f, radiators = false,
+                city = new CityStyle { roof = CityRoofShape.Ribbon, accent = CityColour.Blue, front = "T_CityGlassFront", floorTex = "T_CitySport", floorTile = 4f, floorTint = new Color(0.45f, 0.68f, 0.6f) },
                 tiles = (3f, 4f, 4f), // ART-008: own pale-blue cladding, membrane with rooflights, green sports floor
             },
             // University sports hall: red brick, high clerestory band, terracotta floor, light grey walls, maroon dado.
@@ -160,7 +169,8 @@ namespace Trainoro.EditorTools
                 floor = new Color(0.9f, 0.55f, 0.42f), wall = new Color(0.86f, 0.86f, 0.84f), wainscot = new Color(0.38f, 0.1f, 0.14f),
                 tile = new Color(0.45f, 0.42f, 0.42f), facade = new Color(1f, 1f, 1f), roof = new Color(1f, 1f, 1f),
                 trim = new Color(0.38f, 0.1f, 0.14f), windowInside = new Color(0.84f, 0.9f, 0.96f), floorSmooth = 0.55f,
-                winLow = -2.3f, winHigh = -0.6f, paneW = 3f, paneGap = 1f,
+                winLow = 1.2f, winHigh = 4.6f, paneW = 2.4f, paneGap = 0.4f, radiators = false,
+                city = new CityStyle { roof = CityRoofShape.Terraces, accent = CityColour.Teal, front = "T_CitySlatFront", floorTex = "T_CitySport", floorTile = 4f, floorTint = new Color(0.42f, 0.56f, 0.76f) },
                 tiles = (3f, 4f, 4f), // ART-008: own 1960s brick with concrete bands, felt roof, terracotta floor
             },
             // Tram shed: sooty buff brick, slate roof, tall shed windows, light concrete floor, white-painted brick walls.
@@ -170,7 +180,8 @@ namespace Trainoro.EditorTools
                 floor = new Color(0.72f, 0.74f, 0.76f), wall = new Color(0.9f, 0.9f, 0.88f), wainscot = new Color(0.16f, 0.24f, 0.3f),
                 tile = new Color(0.35f, 0.35f, 0.36f), facade = new Color(0.72f, 0.66f, 0.56f), roof = new Color(1f, 1f, 1f),
                 trim = new Color(0.16f, 0.24f, 0.3f), windowInside = new Color(0.8f, 0.86f, 0.9f), floorSmooth = 0.35f,
-                winLow = 1.2f, winHigh = -1f, paneW = 1.7f, paneGap = 1.3f, radiators = false, pitched = true,
+                winLow = 1.2f, winHigh = 4.8f, paneW = 1.7f, paneGap = 0.4f, radiators = false, pitched = true,
+                city = new CityStyle { roof = CityRoofShape.DoubleWave, accent = CityColour.Blue, front = "T_CityPanelFront", floorTex = "T_CitySport", floorTile = 4f, floorTint = new Color(0.92f, 0.86f, 0.77f) },
                 tiles = (3f, 3f, 4f), // ART-008: own sooty buff brick with blue piers, slate with glazed ridge, floor with old tram rails
             },
             // REGION-001 Crown Bay: championship-red floor with gold inlay, ivory walls, black and gold dado, wide glazing,
@@ -228,6 +239,7 @@ namespace Trainoro.EditorTools
             _siteLuxuryShare = LuxuryCars.Share(0.5f, s.locality);
             SiteThemeMaterials(theme);
             LandMaterials();
+            if (theme.city != null) CityLandMaterials();
             EnsureFolder(SiteSceneFolder);
             EnsureFolder(SiteMeshFolder);
 
@@ -339,6 +351,7 @@ namespace Trainoro.EditorTools
             rooms.hallGlassMaterial = _mats.ContainsKey("Site_WindowFrame") ? _mats["Site_WindowFrame"] : _mats["Land_Window"];
             rooms.hallWindowInsideMaterial = _mats[TM(t, "WindowInside")];
             rooms.hallWindowFrameMaterial = _mats[TM(t, "Trim")];
+            if (t.city != null) CitySiteRooms(rooms, t);
         }
 
         /// <summary>DR-048: the east, south and north plots (hall-local origins; their cell 0 along the hall wall sits on
@@ -418,6 +431,7 @@ namespace Trainoro.EditorTools
 
         static void SiteThemeMaterials(SiteTheme t)
         {
+            if (t.city != null) { CityThemeMaterials(t); return; }
             void Add(string part, Color c, float smooth, Color? emission = null) =>
                 _mats[TM(t, part)] = Mat(TM(t, part), c, smooth, 0f, false, emission);
             Add("Floor", t.floor, t.floorSmooth);
@@ -588,11 +602,12 @@ namespace Trainoro.EditorTools
             var floor = Box("HallFloor", shell, new Vector3(0f, -0.05f, 0f), new Vector3(s.w, 0.1f, s.d), TM(t, "Floor"));
             MetreUVs(floor, $"Site_{s.Key}_HallFloor"); // ART-006 floor texture tiles in metres
             // Court boundary line 0.6 m in from the walls.
-            float li = 0.6f, lw = 0.06f;
-            var lineN = Box("Line_N", shell, new Vector3(0f, 0.003f, hz - li), new Vector3(s.w - 2 * li, 0.006f, lw), "White", false);
-            var lineS = Box("Line_S", shell, new Vector3(0f, 0.003f, -hz + li), new Vector3(s.w - 2 * li, 0.006f, lw), "White", false);
-            var lineE = Box("Line_E", shell, new Vector3(hx - li, 0.003f, 0f), new Vector3(lw, 0.006f, s.d - 2 * li), "White", false);
-            var lineW = Box("Line_W", shell, new Vector3(-hx + li, 0.003f, 0f), new Vector3(lw, 0.006f, s.d - 2 * li), "White", false);
+            float li = t.city != null ? 0.4f : 0.6f, lw = 0.06f;
+            string lineMat = t.city != null ? TM(t, "Line") : "White";
+            var lineN = Box("Line_N", shell, new Vector3(0f, 0.003f, hz - li), new Vector3(s.w - 2 * li, 0.006f, lw), lineMat, false);
+            var lineS = Box("Line_S", shell, new Vector3(0f, 0.003f, -hz + li), new Vector3(s.w - 2 * li, 0.006f, lw), lineMat, false);
+            var lineE = Box("Line_E", shell, new Vector3(hx - li, 0.003f, 0f), new Vector3(lw, 0.006f, s.d - 2 * li), lineMat, false);
+            var lineW = Box("Line_W", shell, new Vector3(-hx + li, 0.003f, 0f), new Vector3(lw, 0.006f, s.d - 2 * li), lineMat, false);
             // KI-074: RoomsView breaks the line in front of the player's hall doors (PlotSide order: W, S, N, E).
             shell.gameObject.AddComponent<Trainoro.HallBoundaryLines>().lines = new Renderer[]
             {
@@ -622,6 +637,16 @@ namespace Trainoro.EditorTools
         static IEnumerable<(float x0, float x1, float y0, float y1)> HallPanes(SiteSpec s, SiteTheme t)
         {
             float y0 = t.winLow < 0f ? s.h + t.winLow : t.winLow, y1 = t.winHigh < 0f ? s.h + t.winHigh : t.winHigh;
+            if (t.city != null)
+            {
+                // CITY-001: windows outwards from a free strip in the middle, where the sponsors' signs hang.
+                for (float a = t.city.freeMiddle / 2f; a + t.paneW <= s.w / 2f - 0.9f; a += t.paneW + t.paneGap)
+                {
+                    yield return (-a - t.paneW, -a, y0, y1);
+                    yield return (a, a + t.paneW, y0, y1);
+                }
+                yield break;
+            }
             float usable = s.w - 2f;
             int n = Mathf.Max(1, Mathf.FloorToInt((usable + t.paneGap) / (t.paneW + t.paneGap)));
             float total = n * t.paneW + (n - 1) * t.paneGap, x = -total / 2f;
@@ -678,7 +703,8 @@ namespace Trainoro.EditorTools
                 // joins them, with the plots' rooms, to this wing; its open area grows over the plots at runtime.
                 var wing = new FacadeCutaway.Wing { name = "Club", openArea = Rect.MinMaxRect(ax0 - 0.5f, -hz - o - 0.5f, hx + o + 0.5f, hz + o + 0.5f) };
 
-                if (t.pitched)
+                if (t.city != null) CitySiteRoof(wing, tr, s, t);
+                else if (t.pitched)
                 {
                     // Tiled gable roof over the hall (ridge along x), sitting on the parapet.
                     var pr = GableRoofMesh(new Vector3(0f, h + ParapetHeight + 0.02f, 0f), s.w + 2 * o + 0.8f, s.d + 2 * o + 0.8f, 0.32f * s.d, false);
@@ -733,7 +759,9 @@ namespace Trainoro.EditorTools
                 _ => SmallTownLandscape(land, flat, solid, p),
             };
             // ROOM-001 step 4 / DR-048: the building plots round the hall are paved (rooms stand on them).
-            Flat(flat, "Plot", p.front, p.east, p.south, p.north, "Land_Paving", 0.012f);
+            var look = ThemeFor(s.theme).city;
+            if (look != null) CityPlot(flat, p, look);
+            else Flat(flat, "Plot", p.front, p.east, p.south, p.north, "Land_Paving", 0.012f);
             // ART-006: the boxes and quads get UVs in metres so the tileable textures keep their real size.
             MetreUVsUnder(flat);
             MetreUVsUnder(solid);
@@ -827,543 +855,6 @@ namespace Trainoro.EditorTools
                 // ART-006 roof-top plant on the flat roof.
                 PlaceModel("RoofUnits", solid, new Vector3(c.x + size.x * 0.2f, GroundTop + size.y, c.z - size.z * 0.15f), 0f);
             }
-        }
-
-        // ---- Willow Green (village)
-
-        /// <summary>Village: country lane west, gravel car park by the entrance, orchard north, fields with fences,
-        /// a farmhouse and a barn south-east, conifers along the lane.</summary>
-        static SiteSign VillageLandscape(Transform land, Transform flat, Transform solid, Plot p)
-        {
-            Ground(flat, "Grass");
-            float lane1 = p.front - 14f, lane0 = lane1 - 5f;
-            Flat(flat, "Lane", lane0, lane1, -75f, 75f, "Asphalt", 0.01f);
-            Flat(flat, "Lot", lane1, p.front - 1.5f, -9f, 7f, "Land_Gravel", 0.008f);
-            Flat(flat, "Path", p.front - 1.5f, p.front, -1.5f, 1.5f, "Pavement", 0.008f);
-            Hedge(solid, new Vector3(lane1 + 1f, 0f, -9.6f), new Vector3(p.front - 1f, 0f, -9.6f));
-            Hedge(solid, new Vector3(lane1 + 1f, 0f, 7.6f), new Vector3(p.front - 1f, 0f, 7.6f));
-            int ci = 0;
-            foreach (var z in new[] { -7f, -4.4f, 4.6f }) Car(solid, lane1 + 3f, z, 270f, ci++);
-
-            // Orchard north of the hall.
-            int ti = 0;
-            for (float x = -p.hx + 1f; x <= p.hx - 1f; x += 4.5f)
-                for (float z = p.north + 5f; z <= p.north + 22f; z += 4.5f)
-                    Tree(solid, new Vector3(x + (ti % 2) * 0.8f, 0f, z), 0.5f, ti++);
-            Fence(solid, new Vector3(-p.hx - 1f, 0f, p.north + 2.5f), new Vector3(p.hx + 1f, 0f, p.north + 2.5f));
-
-            // Fields east (wheat and pasture), with fences.
-            float fx0 = p.east + 6f;
-            Flat(flat, "Wheat", fx0, fx0 + 45f, -28f, 8f, "Land_Field");
-            Flat(flat, "Pasture", fx0, fx0 + 45f, 10f, 45f, "Land_FieldGreen");
-            Fence(solid, new Vector3(fx0 - 0.5f, 0f, -28.5f), new Vector3(fx0 - 0.5f, 0f, 45.5f));
-            Fence(solid, new Vector3(fx0 - 0.5f, 0f, 9f), new Vector3(fx0 + 45f, 0f, 9f));
-            Flat(flat, "FieldWest", lane0 - 50f, lane0 - 4f, -45f, 45f, "Land_FieldGreen");
-            Fence(solid, new Vector3(lane0 - 4f, 0f, -45f), new Vector3(lane0 - 4f, 0f, 45f));
-
-            // Farmyard south-east: farmhouse and barn.
-            Flat(flat, "Farmyard", p.east + 2f, p.east + 32f, -56f, -34f, "Land_Gravel", 0.008f);
-            Flat(flat, "FarmTrack", p.east - 2f, p.east + 2f, -56f, p.south - 3f, "Land_Gravel", 0.008f);
-            House(solid, flat, new Vector3(p.east + 8f, 0f, -45f), 9f, 7f, 5.6f, Vector3.left, "Land_Render", "Land_RoofTile", false, 0, "Farmhouse");
-            if (PlaceSiteModel("Barn", solid, new Vector3(p.east + 23f, 0f, -45f), Vector3.forward, 10f, 16f, 7f, null, null) == null)
-            {
-                Box("Barn", solid, new Vector3(p.east + 23f, GroundTop + 3.5f, -45f), new Vector3(10f, 7f, 16f), "Land_Barn", false);
-                GableRoof(solid, "BarnRoof", new Vector3(p.east + 23f, GroundTop + 7f, -45f), 10.6f, 16.6f, 3.4f, true, "Land_RoofSlate");
-            }
-            Car(solid, p.east + 14f, -38f, 0f, ci++);
-
-            // Conifers along the lane, a few broadleaf trees by the hall.
-            for (float z = -66f; z < 66f; z += 7f) PlaceModel("Tree_Conifer", solid, new Vector3(lane0 - 2f, GroundTop, z), z * 11f, Vector3.one * 0.85f);
-            Tree(solid, new Vector3(p.front - 3f, 0f, -12f), 0.8f, ti++);
-            Tree(solid, new Vector3(p.east + 3f, 0f, p.north + 2f), 0.9f, ti++);
-            PlaceModel("Bench_Outdoor", solid, new Vector3(p.front - 1f, GroundTop, 3.2f), 90f);
-            PlaceModel("BikeRack", solid, new Vector3(p.front - 1.1f, GroundTop, -3.6f), 90f);
-            PlaceModel("LampPost", solid, new Vector3(lane1 + 0.6f, GroundTop, 8.4f), 270f);
-            return SiteSignAt(land, solid, new Vector3(lane1 + 1.2f, 0f, -12.2f), 90f);
-        }
-
-        // ---- Millbrook (small town)
-
-        /// <summary>
-        /// Millbrook: the hall on a street corner. High street along the west (entrance side) with terraced houses and
-        /// shops opposite, a side street along the south with a row of shops, more houses north, back gardens east.
-        /// </summary>
-        static SiteSign SmallTownLandscape(Transform land, Transform flat, Transform solid, Plot p)
-        {
-            float front = p.front, hz = p.hz;
-            float roadE = front - 5.5f, roadW = roadE - 8f; // high street (west)
-            float roadN = p.south - 5f, roadS = roadN - 8f;  // side street (south)
-            const float y = GroundTop, top = PavedTop;
-
-            Box("Ground", flat, new Vector3(0f, y - 0.05f, 0f), new Vector3(140f, 0.1f, 120f), "Pavement", false);
-            Box("Road_High", flat, new Vector3((roadE + roadW) / 2f, top - 0.01f, 0f), new Vector3(8f, 0.02f, 120f), "Asphalt", false);
-            Box("Road_Side_E", flat, new Vector3((roadE + 70f) / 2f, top - 0.01f, (roadN + roadS) / 2f), new Vector3(70f - roadE, 0.02f, 8f), "Asphalt", false);
-            Box("Road_Side_W", flat, new Vector3((roadW - 70f) / 2f, top - 0.01f, (roadN + roadS) / 2f), new Vector3(roadW + 70f, 0.02f, 8f), "Asphalt", false);
-            float cx = (roadE + roadW) / 2f, cz = (roadN + roadS) / 2f;
-            for (float z = -58f; z < 58f; z += 6f)
-                if (z + 3f < roadS || z > roadN) Box("Dash", flat, new Vector3(cx, top + 0.003f, z + 1.5f), new Vector3(0.12f, 0.006f, 3f), "White", false);
-            for (float x = roadE + 2f; x < 68f; x += 6f) Box("Dash", flat, new Vector3(x + 1.5f, top + 0.003f, cz), new Vector3(3f, 0.006f, 0.12f), "White", false);
-            for (float x = roadW - 4f; x > -68f; x -= 6f) Box("Dash", flat, new Vector3(x - 1.5f, top + 0.003f, cz), new Vector3(3f, 0.006f, 0.12f), "White", false);
-            for (int i = 0; i < 6; i++)
-                Box("Zebra", flat, new Vector3(roadE + 3f, top + 0.003f, roadS + 0.8f + i * 1.3f), new Vector3(3f, 0.006f, 0.6f), "White", false);
-
-            string[] bricks = { "Land_BrickRed", "Land_BrickBrown", "Land_Render", "Land_BrickYellow" };
-            int n = 0;
-            float wf = roadW - 2.5f;
-            for (float z = -56f; z < 56f; z += 5.5f)
-            {
-                if (z + 5.5f > roadS - 2.5f && z < roadN + 2.5f) continue;
-                bool shop = Mathf.Abs(z - roadN) < 20f;
-                House(solid, flat, new Vector3(wf - 4.5f, 0f, z + 2.75f), 5.3f, 9f, 6.6f + (n % 3) * 0.5f, Vector3.right, bricks[n % bricks.Length], n % 2 == 0 ? "Land_RoofSlate" : "Land_RoofTile", shop, n);
-                n++;
-            }
-            float sf = roadS - 2.5f;
-            for (float x = roadE + 2.5f; x < 60f; x += 6f)
-            {
-                House(solid, flat, new Vector3(x + 3f, 0f, sf - 4.5f), 5.8f, 9f, 7f + (n % 2) * 0.6f, Vector3.forward, bricks[n % bricks.Length], "Land_RoofSlate", true, n);
-                n++;
-            }
-            for (float z = p.north + 6f; z < 56f; z += 5.5f) // a yard between the club and the terrace keeps the view open
-            {
-                House(solid, flat, new Vector3(front + 4.5f, 0f, z + 2.75f), 5.3f, 9f, 6.8f + (n % 3) * 0.4f, Vector3.left, bricks[(n + 1) % bricks.Length], n % 3 == 0 ? "Land_RoofTile" : "Land_RoofSlate", false, n);
-                Box("Garden", flat, new Vector3(front + 15f, y + 0.005f, z + 2.75f), new Vector3(12f, 0.01f, 5.2f), "Grass", false);
-                Box("Fence", solid, new Vector3(front + 15f, 0.55f + y, z + 0.1f), new Vector3(12f, 1.1f, 0.06f), "Wood", false);
-                n++;
-            }
-            float east = p.east;
-            Box("Lane", flat, new Vector3(east + 2f, top - 0.01f, (roadN + 40f) / 2f), new Vector3(4f, 0.02f, 40f - roadN), "Asphalt", false);
-            Box("Gardens", flat, new Vector3(east + 12f, y + 0.005f, 0f), new Vector3(16f, 0.01f, 2f * (-roadN) - 2f), "Grass", false);
-            Box("Fence_E", solid, new Vector3(east + 4.1f, 0.6f + y, 0f), new Vector3(0.06f, 1.2f, 2f * (-roadN) - 2f), "Wood", false);
-            int ti = 0;
-            for (float z = roadN + 4f; z < hz + 4f; z += 6f) Tree(solid, new Vector3(east + 9f + (ti % 2) * 5f, 0f, z), 0.85f + (ti % 3) * 0.1f, ti++);
-
-            for (float z = roadN + 2f; z < 56f; z += 14f) PlaceModel("LampPost", solid, new Vector3(roadE + 0.6f, y, z), 270f);
-            for (float x = roadE + 10f; x < 60f; x += 14f) PlaceModel("LampPost", solid, new Vector3(x, y, roadN + 0.6f), 180f);
-            for (float z = hz + 6f; z < 56f; z += 14f) Tree(solid, new Vector3(roadE + 1.4f, 0f, z), 0.7f, ti++);
-            Tree(solid, new Vector3(roadE + 1.6f, 0f, -hz - 2f), 0.75f, ti++);
-            Tree(solid, new Vector3(4f, 0f, roadN + 1.6f), 0.75f, ti++);
-            PlaceModel("BikeRack", solid, new Vector3(front - 1.1f, y, -3.6f), 90f);
-            PlaceModel("Bench_Outdoor", solid, new Vector3(-p.hx + 5f, y, p.south - 1f), 0f);
-
-            int ci = 0;
-            foreach (var z in new[] { -30f, 6f, 12.5f, 24f, 37f }) Car(solid, roadE - 1.2f, z, 180f, ci++);
-            foreach (var z in new[] { -40f, -4f, 9f, 21f, 33f }) Car(solid, roadW + 1.2f, z, 0f, ci++);
-            foreach (var x in new[] { -2f, 5f, 21f, 35f }) Car(solid, x, roadN - 1.2f, 270f, ci++);
-
-            return SiteSignAt(land, solid, new Vector3(front - 2.2f, 0f, 4f), 90f);
-        }
-
-        // ---- Kingsmead (suburb)
-
-        /// <summary>Suburb: a two-lane road west with detached houses in hedged gardens opposite and to the north, a big
-        /// modern car park south with tree islands, a playing field east.</summary>
-        static SiteSign SuburbLandscape(Transform land, Transform flat, Transform solid, Plot p)
-        {
-            Ground(flat, "Grass");
-            float roadE = p.front - 8f, roadW = roadE - 8f, cx = (roadE + roadW) / 2f;
-            Flat(flat, "Road", roadW, roadE, -75f, 75f, "Asphalt", 0.012f);
-            for (float z = -72f; z < 72f; z += 6f) Flat(flat, "Dash", cx - 0.06f, cx + 0.06f, z, z + 3f, "White", 0.016f);
-            Flat(flat, "Pavement_W", roadE, roadE + 2f, -75f, 75f, "Pavement", 0.01f);
-            Flat(flat, "Pavement_E", roadW - 2f, roadW, -75f, 75f, "Pavement", 0.01f);
-            Flat(flat, "Forecourt", roadE + 2f, p.front, p.south - 2f, p.north + 2f, "Land_Paving", 0.01f);
-
-            // Car park south: three rows of 5 m bays, 2.5 m wide.
-            float cz1 = p.south - 2f, cz0 = cz1 - 26f, cxa = roadE + 2f, cxb = p.east + 12f;
-            Flat(flat, "CarPark", cxa, cxb, cz0, cz1, "Asphalt", 0.012f);
-            int ci = 0;
-            var rows = new[] { (cz1 - 5f, cz1, 0f), (cz0 + 8f, cz0 + 13f, 180f), (cz0 + 13f, cz0 + 18f, 0f), (cz0, cz0 + 5f, 180f) };
-            foreach (var (z0, z1, yaw) in rows)
-            {
-                for (float x = cxa + 3f; x <= cxb - 5f; x += 2.5f)
-                {
-                    Flat(flat, "Bay", x - 0.05f, x + 0.05f, z0, z1, "White", 0.016f);
-                    if ((Mathf.RoundToInt(x * 3f + z0) & 3) == 1 && x + 2.5f <= cxb - 5f) Car(solid, x + 1.25f, (z0 + z1) / 2f, yaw, ci++);
-                }
-            }
-            int ti = 0;
-            foreach (var x in new[] { cxa + 1.2f, cxb - 2.5f })
-            {
-                Flat(flat, "Island", x - 1.2f, x + 1.2f, cz0 + 8f, cz0 + 18f, "Grass", 0.02f);
-                Tree(solid, new Vector3(x, 0f, cz0 + 11f), 0.7f, ti++);
-                Tree(solid, new Vector3(x, 0f, cz0 + 15.5f), 0.7f, ti++);
-            }
-            for (float x = cxa + 8f; x < cxb - 4f; x += 14f) PlaceModel("LampPost", solid, new Vector3(x, GroundTop, cz0 + 13f), 0f);
-
-            // Detached houses: west of the road (facing east) and north (facing south), in hedged gardens.
-            string[] walls = { "Land_Render", "Land_BrickBrown", "Land_BrickYellow", "Land_PanelWhite" };
-            int n = 0;
-            for (float z = -64f; z < 66f; z += 17f)
-            {
-                float hxc = roadW - 2f - 9f;
-                House(solid, flat, new Vector3(hxc, 0f, z), 10f, 8f, 6.2f, Vector3.right, walls[n % 4], n % 2 == 0 ? "Land_RoofTile" : "Land_RoofSlate", false, n);
-                Hedge(solid, new Vector3(roadW - 2.5f, 0f, z - 8f), new Vector3(roadW - 2.5f, 0f, z + 2f));
-                Flat(flat, "Drive", roadW - 6.5f, roadW - 2f, z + 3f, z + 6f, "Pavement", 0.01f);
-                if (n % 2 == 0) Car(solid, roadW - 4.5f, z + 4.5f, 90f, ci++);
-                Tree(solid, new Vector3(hxc - 8f, 0f, z + 5f), 0.7f, ti++);
-                n++;
-            }
-            float nz = p.north + 18f;
-            Flat(flat, "Close", -40f, p.east + 30f, nz - 9f, nz - 4f, "Asphalt", 0.012f);
-            for (float x = -32f; x < p.east + 26f; x += 17f)
-            {
-                House(solid, flat, new Vector3(x, 0f, nz + 4f), 10f, 8f, 6f, Vector3.back, walls[n % 4], n % 2 == 0 ? "Land_RoofSlate" : "Land_RoofTile", false, n);
-                Hedge(solid, new Vector3(x - 7f, 0f, nz - 3f), new Vector3(x + 3f, 0f, nz - 3f));
-                n++;
-            }
-            Hedge(solid, new Vector3(p.front, 0f, p.north + 3f), new Vector3(p.east + 4f, 0f, p.north + 3f));
-            // Playing field east.
-            Flat(flat, "Field", p.east + 8f, p.east + 48f, -20f, 20f, "Land_FieldGreen");
-            Flat(flat, "FieldLine", p.east + 27.95f, p.east + 28.05f, -18f, 18f, "White", 0.012f);
-            for (float z = -4f; z <= 20f; z += 8f) Tree(solid, new Vector3(p.east + 5f, 0f, z), 0.8f, ti++);
-
-            PlaceModel("BikeRack", solid, new Vector3(p.front - 1.1f, GroundTop, -3.6f), 90f);
-            PlaceModel("Bench_Outdoor", solid, new Vector3(p.front - 1.2f, GroundTop, 3.6f), 90f);
-            return SiteSignAt(land, solid, new Vector3(roadE + 1f, 0f, p.south - 3f), 90f);
-        }
-
-        // ---- Ashford (university town)
-
-        /// <summary>Campus: concrete teaching blocks around a lawn quad with paths and trees, a library across the service
-        /// road, lots of bike racks.</summary>
-        static SiteSign CampusLandscape(Transform land, Transform flat, Transform solid, Plot p)
-        {
-            Ground(flat, "Grass");
-            // Paths: entrance axis west across the quad, a north–south walk, along the club's north side.
-            Flat(flat, "Path_Axis", p.front - 30f, p.front, -1.6f, 1.6f, "Land_Paving", 0.01f);
-            Flat(flat, "Path_Walk", p.front - 19f, p.front - 16f, -60f, 60f, "Land_Paving", 0.01f);
-            Flat(flat, "Path_North", p.front - 16f, p.east + 4f, p.north + 1f, p.north + 4f, "Land_Paving", 0.01f);
-            Flat(flat, "Forecourt", p.front - 6f, p.front, -6f, 6f, "Land_Paving", 0.012f);
-
-            Building(solid, flat, new Vector3(-2f, 0f, p.north + 16f), new Vector3(38f, 13f, 14f), "Land_Concrete", 4f);
-            Building(solid, flat, new Vector3(p.front - 37f, 0f, 6f), new Vector3(14f, 16.5f, 42f), "Land_Concrete", 4f);
-            Building(solid, flat, new Vector3(p.east + 15f, 0f, -2f), new Vector3(14f, 11f, 30f), "Land_BrickYellow", 3.6f);
-            float roadN = p.south - 8f, roadS = roadN - 6f;
-            Flat(flat, "ServiceRoad", -75f, 75f, roadS, roadN, "Asphalt", 0.012f);
-            Building(solid, flat, new Vector3(0f, 0f, roadS - 12f), new Vector3(40f, 9f, 18f), "Land_BrickYellow", 4f, "Land_Window", 1.2f, 2.4f);
-            int ci = 0;
-            foreach (var x in new[] { -24f, -15f, 9f, 27f }) Car(solid, x, roadN - 1.2f, 90f, ci++);
-
-            int ti = 0;
-            foreach (var x in new[] { p.front - 8f, p.front - 27f })
-                foreach (var z in new[] { -24f, -12f, 12f, 24f })
-                    Tree(solid, new Vector3(x, 0f, z), 0.9f, ti++);
-            for (float z = -40f; z <= 40f; z += 10f) PlaceModel("LampPost", solid, new Vector3(p.front - 19.6f, GroundTop, z + 5f), 90f);
-            foreach (var z in new[] { -18f, 8f, 30f }) PlaceModel("Bench_Outdoor", solid, new Vector3(p.front - 15.6f, GroundTop, z), 90f);
-            // Bike racks along the forecourt: a student club.
-            for (int i = 0; i < 4; i++)
-            {
-                PlaceModel("BikeRack", solid, new Vector3(p.front - 1.5f - i * 1.4f, GroundTop, -4.6f), 0f);
-                PlaceModel("BikeRack", solid, new Vector3(p.front - 1.5f - i * 1.4f, GroundTop, 4.6f), 180f);
-            }
-            return SiteSignAt(land, solid, new Vector3(p.front - 8.5f, 0f, -3.5f), 90f);
-        }
-
-        // ---- Central District (city)
-
-        /// <summary>City: a four-lane avenue west with glass towers beyond, brick warehouses north, a multi-storey car
-        /// park east, a paved plaza with planters south.</summary>
-        static SiteSign CityLandscape(Transform land, Transform flat, Transform solid, Plot p)
-        {
-            Ground(flat, "Land_Paving");
-            float roadE = p.front - 7f, roadW = roadE - 15f, cx = (roadE + roadW) / 2f;
-            Flat(flat, "Avenue", roadW, roadE, -80f, 80f, "Asphalt", 0.012f);
-            Flat(flat, "Centre_A", cx - 0.25f, cx - 0.13f, -80f, 80f, "White", 0.016f);
-            Flat(flat, "Centre_B", cx + 0.13f, cx + 0.25f, -80f, 80f, "White", 0.016f);
-            foreach (var lx in new[] { cx - 3.7f, cx + 3.7f })
-                for (float z = -78f; z < 78f; z += 6f) Flat(flat, "Dash", lx - 0.06f, lx + 0.06f, z, z + 3f, "White", 0.016f);
-            int ci = 0;
-            foreach (var z in new[] { -33f, -20f, 12f, 26f, 40f }) Car(solid, roadE - 1.3f, z, 180f, ci++);
-            foreach (var z in new[] { -40f, -12f, 5f, 33f }) Car(solid, roadW + 1.3f, z, 0f, ci++);
-
-            // Towers across the avenue: glass with concrete floor bands.
-            var towers = new[] { (-42f, 38f), (-6f, 46f), (30f, 31f) };
-            foreach (var (z, ht) in towers)
-            {
-                var c = new Vector3(roadW - 4f - 11f, 0f, z);
-                Box("Tower", solid, new Vector3(c.x, GroundTop + ht / 2f, c.z), new Vector3(20f, ht, 24f), "Land_TowerGlass", false);
-                for (float y = 3.6f; y < ht - 1f; y += 3.6f)
-                    Box("Floor", solid, new Vector3(c.x, GroundTop + y, c.z), new Vector3(20.3f, 0.45f, 24.3f), "Land_Concrete", false);
-            }
-            // Warehouses north.
-            Building(solid, flat, new Vector3(p.front + 13f, 0f, p.north + 10f), new Vector3(26f, 12f, 16f), "Land_BrickBrown", 4f, "Land_Window", 1.5f, 2.2f);
-            Building(solid, flat, new Vector3(p.east + 12f, 0f, p.north + 10f), new Vector3(22f, 16f, 16f), "Land_BrickRed", 4f, "Land_Window", 1.5f, 2.2f);
-
-            // Multi-storey car park east: three decks on columns, parapets, cars.
-            float gx0 = p.east + 4f, gx1 = gx0 + 22f, gz0 = p.south - 2f, gz1 = p.north;
-            for (int lvl = 1; lvl <= 3; lvl++)
-            {
-                float y = lvl * 3f;
-                Box("Deck", solid, new Vector3((gx0 + gx1) / 2f, GroundTop + y - 0.15f, (gz0 + gz1) / 2f), new Vector3(gx1 - gx0, 0.3f, gz1 - gz0), "Land_Concrete", false);
-                foreach (var z in new[] { gz0 + 0.1f, gz1 - 0.1f })
-                    Box("Parapet", solid, new Vector3((gx0 + gx1) / 2f, GroundTop + y + 0.5f, z), new Vector3(gx1 - gx0, 1f, 0.2f), "Land_Concrete", false);
-                foreach (var x in new[] { gx0 + 0.1f, gx1 - 0.1f })
-                    Box("Parapet", solid, new Vector3(x, GroundTop + y + 0.5f, (gz0 + gz1) / 2f), new Vector3(0.2f, 1f, gz1 - gz0), "Land_Concrete", false);
-                for (float z = gz0 + 2f; z < gz1 - 2f; z += 3.2f)
-                    if (((int)(z * 7f) + lvl) % 3 != 0) Car(solid, gx0 + 3f + (lvl % 2) * 13f, z, 90f, ci++, y);
-            }
-            for (float x = gx0 + 1f; x < gx1; x += 6.5f)
-                for (float z = gz0 + 1f; z < gz1; z += 6.5f)
-                    Box("Column", solid, new Vector3(x, GroundTop + 4.5f, z), new Vector3(0.5f, 9f, 0.5f), "Land_Concrete", false);
-
-            // Plaza south: planters with trees, benches, lamps; a cross street beyond.
-            int ti = 0;
-            for (float x = p.front + 2f; x < p.east - 1f; x += 7f)
-                foreach (var z in new[] { p.south - 6f, p.south - 13f })
-                {
-                    if (PlaceModel("Planter_Tree", solid, new Vector3(x, GroundTop, z), 0f) == null)
-                        Box("Planter", solid, new Vector3(x, GroundTop + 0.25f, z), new Vector3(2f, 0.5f, 2f), "Land_Concrete", false);
-                    Tree(solid, new Vector3(x, 0.5f, z), 0.6f, ti++);
-                }
-            for (float x = p.front + 5.5f; x < p.east - 1f; x += 14f)
-                PlaceModel("Bench_Outdoor", solid, new Vector3(x, GroundTop, p.south - 9.5f), 0f);
-            for (float x = p.front + 1f; x < p.east; x += 12f) PlaceModel("LampPost", solid, new Vector3(x, GroundTop, p.south - 16.5f), 180f);
-            float sN = p.south - 19f;
-            Flat(flat, "CrossStreet", roadE, 80f, sN - 9f, sN, "Asphalt", 0.012f);
-            foreach (var x in new[] { -6f, 4f, 18f }) Car(solid, x, sN - 1.3f, 270f, ci++);
-            for (float z = -60f; z < 60f; z += 12f) PlaceModel("LampPost", solid, new Vector3(roadE + 0.6f, GroundTop, z), 270f);
-
-            PlaceModel("BikeRack", solid, new Vector3(p.front - 1.1f, GroundTop, -3.6f), 90f);
-            return SiteSignAt(land, solid, new Vector3(p.front - 2.4f, 0f, 4.5f), 90f);
-        }
-
-        // ---- DR-047: the second landscape of each locality
-
-        /// <summary>Willow Green chapel hall: the lane runs along the south with cottages beyond it, a village green with
-        /// a pond west of the entrance, the old church north-west, allotments east.</summary>
-        static SiteSign ChapelLandscape(Transform land, Transform flat, Transform solid, Plot p)
-        {
-            Ground(flat, "Grass");
-            float laneN = p.south - 5f, laneS = laneN - 6f;
-            Flat(flat, "Lane", -80f, 80f, laneS, laneN, "Asphalt", 0.01f);
-            Flat(flat, "Verge", -80f, 80f, laneN, laneN + 1.5f, "Land_Gravel", 0.008f);
-            Flat(flat, "Green", p.front - 34f, p.front - 3f, laneN + 1.5f, p.north + 12f, "Land_FieldGreen", 0.006f);
-            Flat(flat, "Pond", p.front - 24f, p.front - 12f, -3f, 6f, "Land_Water", 0.014f);
-            Flat(flat, "Path", p.front - 12f, p.front, -1.2f, 1.2f, "Land_Gravel", 0.01f);
-            Flat(flat, "PathLane", p.front - 4f, p.front - 2f, laneN, -1.2f, "Land_Gravel", 0.01f);
-            int ti = 0, n = 0, ci = 0;
-            foreach (var (x, z) in new[] { (-30f, 9f), (-27f, -6f), (-14f, 11f), (-9f, -8f), (-34f, 2f) })
-                Tree(solid, new Vector3(p.front + x + 4f, 0f, z), 0.95f, ti++);
-            PlaceModel("Bench_Outdoor", solid, new Vector3(p.front - 18f, GroundTop, -4.6f), 0f);
-            PlaceModel("Bench_Outdoor", solid, new Vector3(p.front - 18f, GroundTop, 7.6f), 180f);
-
-            // The church: nave with a slate roof, a square tower with a steep cap.
-            var cc = new Vector3(p.front - 22f, 0f, p.north + 20f);
-            Box("Nave", solid, new Vector3(cc.x, GroundTop + 4f, cc.z), new Vector3(9f, 8f, 20f), "Land_BrickBrown", false);
-            GableRoof(solid, "NaveRoof", new Vector3(cc.x, GroundTop + 8f, cc.z), 9.6f, 20.6f, 4.2f, true, "Land_RoofSlate");
-            Box("Tower", solid, new Vector3(cc.x, GroundTop + 8f, cc.z - 12.5f), new Vector3(5f, 16f, 5f), "Land_BrickBrown", false);
-            GableRoof(solid, "Spire", new Vector3(cc.x, GroundTop + 16f, cc.z - 12.5f), 5.4f, 5.4f, 5f, true, "Land_RoofSlate");
-            for (float z = cc.z - 8f; z < cc.z + 9f; z += 3f)
-                foreach (var dx in new[] { -4.55f, 4.55f })
-                    Box("ChurchWindow", solid, new Vector3(cc.x + dx, GroundTop + 3.5f, z), new Vector3(0.05f, 2.6f, 0.9f), "Land_Window", false);
-            for (float x = cc.x - 10f; x <= cc.x + 10f; x += 2.2f)
-                for (float z = cc.z - 4f; z <= cc.z + 10f; z += 2.4f)
-                    if (Mathf.Abs(x - cc.x) > 5.5f) Box("Gravestone", solid, new Vector3(x, GroundTop + 0.4f, z), new Vector3(0.6f, 0.8f, 0.15f), "Land_Concrete", false);
-            Hedge(solid, new Vector3(cc.x - 13f, 0f, cc.z - 16f), new Vector3(cc.x + 13f, 0f, cc.z - 16f));
-
-            // Cottages beyond the lane, facing it; farmhouses north of the club.
-            string[] walls = { "Land_Render", "Land_BrickRed", "Land_Render", "Land_BrickYellow" };
-            for (float x = -66f; x < 66f; x += 11f)
-            {
-                House(solid, flat, new Vector3(x, 0f, laneS - 6.5f), 9f, 7f, 5.4f, Vector3.forward, walls[n % 4], n % 2 == 0 ? "Land_RoofTile" : "Land_RoofSlate", false, n, "Farmhouse");
-                Hedge(solid, new Vector3(x - 4.5f, 0f, laneS - 1.5f), new Vector3(x + 2.5f, 0f, laneS - 1.5f));
-                n++;
-            }
-            for (float x = p.front + 4f; x < p.east + 30f; x += 13f)
-            {
-                House(solid, flat, new Vector3(x, 0f, p.north + 11f), 9f, 7f, 5.4f, Vector3.back, walls[(n + 1) % 4], "Land_RoofTile", false, n, "Farmhouse");
-                n++;
-            }
-            // Allotments east: strips of beds behind a fence.
-            float ax = p.east + 5f;
-            for (int i = 0; i < 8; i++)
-                Flat(flat, "Bed", ax + i * 4f, ax + i * 4f + 3f, laneN + 3f, p.north, i % 2 == 0 ? "Land_Field" : "Land_FieldGreen", 0.006f);
-            Fence(solid, new Vector3(ax - 1f, 0f, laneN + 2.5f), new Vector3(ax + 33f, 0f, laneN + 2.5f));
-            Fence(solid, new Vector3(ax - 1f, 0f, laneN + 2.5f), new Vector3(ax - 1f, 0f, p.north));
-            foreach (var x in new[] { -20f, 6f, 30f }) Car(solid, x, laneN - 1.4f, 90f, ci++);
-            for (float x = -60f; x < 60f; x += 20f) PlaceModel("LampPost", solid, new Vector3(x, GroundTop, laneN + 0.8f), 180f);
-            PlaceModel("BikeRack", solid, new Vector3(p.front - 1.1f, GroundTop, -3.6f), 90f);
-            return SiteSignAt(land, solid, new Vector3(p.front - 2.2f, 0f, 3.6f), 90f);
-        }
-
-        /// <summary>Millbrook drill hall: a market square with stalls west of the entrance, terraces round it, the
-        /// high street beyond, a railway line on an embankment east.</summary>
-        static SiteSign MarketSquareLandscape(Transform land, Transform flat, Transform solid, Plot p)
-        {
-            const float y = GroundTop, top = PavedTop;
-            Box("Ground", flat, new Vector3(0f, y - 0.05f, 0f), new Vector3(150f, 0.1f, 130f), "Pavement", false);
-            float sq0 = p.front - 26f, roadE = sq0 - 2f, roadW = roadE - 8f;
-            Flat(flat, "Square", sq0, p.front, -15f, 15f, "Land_Paving", 0.01f);
-            Box("Road", flat, new Vector3((roadE + roadW) / 2f, top - 0.01f, 0f), new Vector3(8f, 0.02f, 130f), "Asphalt", false);
-            for (float z = -62f; z < 62f; z += 6f) Box("Dash", flat, new Vector3((roadE + roadW) / 2f, top + 0.003f, z + 1.5f), new Vector3(0.12f, 0.006f, 3f), "White", false);
-            // Stalls: tables under striped awnings in two rows.
-            int k = 0;
-            for (float x = sq0 + 4f; x < p.front - 4f; x += 3.6f)
-                foreach (var z in new[] { -6f, 6f })
-                {
-                    Box("Stall", solid, new Vector3(x, y + 0.45f, z), new Vector3(2.4f, 0.9f, 1.2f), "Wood", false);
-                    Box("Awning", solid, new Vector3(x, y + 2.4f, z), new Vector3(2.8f, 0.12f, 1.9f), k++ % 2 == 0 ? "Land_Awning" : "Land_AwningB", false);
-                    foreach (var dx in new[] { -1.3f, 1.3f }) Box("Pole", solid, new Vector3(x + dx, y + 1.2f, z + 0.85f), new Vector3(0.06f, 2.4f, 0.06f), "Metal", false);
-                }
-            // Terraces facing the square (north and south sides), shops on the ground floor; more beyond the road.
-            string[] bricks = { "Land_BrickRed", "Land_BrickYellow", "Land_BrickBrown", "Land_Render" };
-            int n = 0;
-            for (float x = sq0; x < p.front - 2f; x += 5.6f)
-            {
-                House(solid, flat, new Vector3(x + 2.8f, 0f, 19.5f), 5.4f, 9f, 7f, Vector3.back, bricks[n % 4], "Land_RoofSlate", n % 2 == 0, n); n++;
-                House(solid, flat, new Vector3(x + 2.8f, 0f, -19.5f), 5.4f, 9f, 7f, Vector3.forward, bricks[n % 4], "Land_RoofTile", n % 3 == 0, n); n++;
-            }
-            for (float z = -58f; z < 58f; z += 5.6f) { House(solid, flat, new Vector3(roadW - 7f, 0f, z), 5.4f, 9f, 6.8f, Vector3.right, bricks[n % 4], "Land_RoofSlate", n % 4 == 0, n); n++; }
-            for (float x = p.front + 2f; x < p.east + 4f; x += 5.6f) { House(solid, flat, new Vector3(x + 2.8f, 0f, p.north + 8f), 5.4f, 9f, 6.6f, Vector3.back, bricks[n % 4], "Land_RoofSlate", false, n); n++; }
-            Flat(flat, "Yard", p.front, p.east + 4f, p.south - 10f, p.south, "Land_Gravel", 0.008f);
-            // Railway east: a grass embankment, ballast, two tracks.
-            float rx = p.east + 8f;
-            Box("Embankment", solid, new Vector3(rx + 5f, y + 0.6f, 0f), new Vector3(14f, 1.2f, 140f), "Grass", false);
-            Box("Ballast", solid, new Vector3(rx + 5f, y + 1.25f, 0f), new Vector3(8f, 0.1f, 140f), "Land_Gravel", false);
-            foreach (var tx in new[] { rx + 2.3f, rx + 3.7f, rx + 6.3f, rx + 7.7f })
-                Box("Rail", solid, new Vector3(tx, y + 1.38f, 0f), new Vector3(0.08f, 0.16f, 140f), "Land_Rail", false);
-            Fence(solid, new Vector3(rx - 2.5f, 0f, -65f), new Vector3(rx - 2.5f, 0f, 65f));
-            int ti = 0;
-            for (float z = -50f; z < 50f; z += 9f) Tree(solid, new Vector3(rx - 1.2f, 0f, z), 0.75f, ti++);
-            foreach (var z in new[] { -12f, 12f }) Tree(solid, new Vector3(sq0 + 1.5f, 0f, z), 0.7f, ti++);
-            for (float z = -50f; z < 50f; z += 14f) PlaceModel("LampPost", solid, new Vector3(roadE + 0.6f, y, z), 270f);
-            int ci = 0;
-            foreach (var z in new[] { -40f, -22f, 24f, 38f }) Car(solid, roadE - 1.2f, z, 180f, ci++);
-            foreach (var z in new[] { -30f, 10f, 30f }) Car(solid, roadW + 1.2f, z, 0f, ci++);
-            PlaceModel("BikeRack", solid, new Vector3(p.front - 1.1f, y, -3.6f), 90f);
-            return SiteSignAt(land, solid, new Vector3(p.front - 2.2f, 0f, 3.6f), 90f);
-        }
-
-        /// <summary>Kingsmead sports arena: a dual carriageway west, the arena's big car park south, a retail park of
-        /// big sheds north and east.</summary>
-        static SiteSign RetailParkLandscape(Transform land, Transform flat, Transform solid, Plot p)
-        {
-            Ground(flat, "Grass");
-            float roadE = p.front - 9f, mid1 = roadE - 7f, mid0 = mid1 - 3f, roadW = mid0 - 7f;
-            Flat(flat, "Carriageway_E", mid1, roadE, -80f, 80f, "Asphalt", 0.012f);
-            Flat(flat, "Carriageway_W", roadW, mid0, -80f, 80f, "Asphalt", 0.012f);
-            Hedge(solid, new Vector3((mid0 + mid1) / 2f, 0f, -78f), new Vector3((mid0 + mid1) / 2f, 0f, 78f));
-            Flat(flat, "Forecourt", roadE, p.front, p.south, p.north, "Land_Paving", 0.01f);
-            int ci = 0, ti = 0;
-            foreach (var z in new[] { -50f, -20f, 15f, 44f }) Car(solid, roadE - 2f, z, 180f, ci++);
-            foreach (var z in new[] { -35f, 5f, 30f }) Car(solid, roadW + 2f, z, 0f, ci++);
-            for (float z = -70f; z < 70f; z += 12f) Tree(solid, new Vector3(roadW - 3f, 0f, z), 0.85f, ti++);
-
-            // Car park south: long rows, lamps, a planted edge.
-            float cz1 = p.south - 1f, cz0 = cz1 - 34f, cx0 = roadE, cx1 = p.east + 30f;
-            Flat(flat, "CarPark", cx0, cx1, cz0, cz1, "Asphalt", 0.012f);
-            for (int r = 0; r < 3; r++)
-            {
-                float z0 = cz1 - 6f - r * 11f;
-                for (float x = cx0 + 2f; x < cx1 - 3f; x += 2.5f)
-                {
-                    Flat(flat, "Bay", x - 0.05f, x + 0.05f, z0, z0 + 5f, "White", 0.016f);
-                    if (((int)(x * 5f) + r) % 3 == 0) Car(solid, x + 1.25f, z0 + 2.5f, r % 2 == 0 ? 0f : 180f, ci++);
-                }
-                for (float x = cx0 + 8f; x < cx1; x += 16f) PlaceModel("LampPost", solid, new Vector3(x, GroundTop, z0 - 0.8f), 0f);
-            }
-            Hedge(solid, new Vector3(cx0, 0f, cz0 - 1f), new Vector3(cx1, 0f, cz0 - 1f));
-            // Retail sheds: one north, one east (white cladding, a coloured fascia band, a loading yard).
-            void Shed(Vector3 c, Vector3 size, string fascia, Vector3 face)
-            {
-                Building(solid, flat, c, size, "Land_PanelWhite", 6f, "Land_Window", 2f, 1.2f);
-                var f = new Vector3(c.x, GroundTop + size.y - 1.2f, c.z) + Vector3.Scale(face, size * 0.5f) + face * 0.06f;
-                Box("Fascia", solid, f, Mathf.Abs(face.x) > 0.5f ? new Vector3(0.1f, 1.4f, size.z - 2f) : new Vector3(size.x - 2f, 1.4f, 0.1f), fascia, false);
-            }
-            Shed(new Vector3((p.front + p.east) / 2f, 0f, p.north + 16f), new Vector3(p.east - p.front + 4f, 9f, 22f), "Land_Awning", Vector3.back);
-            Shed(new Vector3(p.east + 22f, 0f, 2f), new Vector3(24f, 8f, 36f), "Land_AwningB", Vector3.left);
-            Flat(flat, "Yard", p.east + 3f, p.east + 10f, p.south, p.north + 4f, "Asphalt", 0.012f);
-            PlaceModel("BikeRack", solid, new Vector3(p.front - 1.1f, GroundTop, -3.6f), 90f);
-            PlaceModel("Bench_Outdoor", solid, new Vector3(p.front - 1.2f, GroundTop, 3.6f), 90f);
-            return SiteSignAt(land, solid, new Vector3(roadE + 1.2f, 0f, p.south + 2f), 90f);
-        }
-
-        /// <summary>Ashford university sports hall: playing fields with pitches north, a running track south beyond the
-        /// service road, halls of residence west across the campus avenue.</summary>
-        static SiteSign PlayingFieldsLandscape(Transform land, Transform flat, Transform solid, Plot p)
-        {
-            Ground(flat, "Grass");
-            float aveE = p.front - 10f, aveW = aveE - 7f;
-            Flat(flat, "Avenue", aveW, aveE, -80f, 80f, "Asphalt", 0.012f);
-            Flat(flat, "Forecourt", aveE, p.front, -7f, 7f, "Land_Paving", 0.01f);
-            int ti = 0, ci = 0;
-            for (float z = -70f; z < 70f; z += 9f) { Tree(solid, new Vector3(aveE + 1.5f, 0f, z), 0.85f, ti++); Tree(solid, new Vector3(aveW - 1.5f, 0f, z + 4f), 0.85f, ti++); }
-            // Halls of residence: three tall blocks west.
-            foreach (var z in new[] { -32f, 0f, 32f })
-                Building(solid, flat, new Vector3(aveW - 14f, 0f, z), new Vector3(12f, 18f, 24f), z == 0f ? "Land_BrickRed" : "Land_BrickYellow", 3f);
-            // Pitches north: two football pitches with white lines.
-            void Pitch(float x0, float x1, float z0, float z1)
-            {
-                Flat(flat, "Pitch", x0, x1, z0, z1, "Land_FieldGreen", 0.008f);
-                Flat(flat, "Line", x0 + 1f, x1 - 1f, z0 + 1f, z0 + 1.1f, "White", 0.012f);
-                Flat(flat, "Line", x0 + 1f, x1 - 1f, z1 - 1.1f, z1 - 1f, "White", 0.012f);
-                Flat(flat, "Line", x0 + 1f, x0 + 1.1f, z0 + 1f, z1 - 1f, "White", 0.012f);
-                Flat(flat, "Line", x1 - 1.1f, x1 - 1f, z0 + 1f, z1 - 1f, "White", 0.012f);
-                Flat(flat, "Line", (x0 + x1) / 2f - 0.05f, (x0 + x1) / 2f + 0.05f, z0 + 1f, z1 - 1f, "White", 0.012f);
-            }
-            Pitch(p.front + 2f, p.front + 50f, p.north + 6f, p.north + 38f);
-            Pitch(p.east + 6f, p.east + 40f, -18f, 22f);
-            Fence(solid, new Vector3(p.front, 0f, p.north + 4f), new Vector3(p.east + 4f, 0f, p.north + 4f));
-            // Service road and a running track south.
-            float roadN = p.south - 5f, roadS = roadN - 6f;
-            Flat(flat, "ServiceRoad", aveE, 80f, roadS, roadN, "Asphalt", 0.012f);
-            foreach (var x in new[] { -8f, 4f, 22f }) Car(solid, x, roadN - 1.3f, 90f, ci++);
-            float tz1 = roadS - 4f, tz0 = tz1 - 40f, tx0 = p.front - 4f, tx1 = tx0 + 80f;
-            Flat(flat, "Track", tx0, tx1, tz0, tz1, "Land_Track", 0.01f);
-            Flat(flat, "Infield", tx0 + 8f, tx1 - 8f, tz0 + 8f, tz1 - 8f, "Land_FieldGreen", 0.014f);
-            for (int lane = 1; lane < 6; lane++)
-            {
-                float d = lane * 1.25f;
-                Flat(flat, "Lane", tx0 + d, tx1 - d, tz1 - d - 0.04f, tz1 - d + 0.04f, "White", 0.016f);
-                Flat(flat, "Lane", tx0 + d, tx1 - d, tz0 + d - 0.04f, tz0 + d + 0.04f, "White", 0.016f);
-            }
-            for (float x = p.front; x < p.east + 30f; x += 18f) PlaceModel("LampPost", solid, new Vector3(x, GroundTop, roadN + 0.8f), 180f);
-            for (int i = 0; i < 5; i++) PlaceModel("BikeRack", solid, new Vector3(p.front - 1.5f - i * 1.4f, GroundTop, -5.6f), 0f);
-            PlaceModel("Bench_Outdoor", solid, new Vector3(p.front - 4f, GroundTop, 5.6f), 180f);
-            return SiteSignAt(land, solid, new Vector3(aveE + 1.5f, 0f, -8.5f), 90f);
-        }
-
-        /// <summary>Central tram shed: a street with tram tracks west, a railway viaduct on brick arches north, old
-        /// low warehouses south, a canal with a towpath east.</summary>
-        static SiteSign TramDepotLandscape(Transform land, Transform flat, Transform solid, Plot p)
-        {
-            Ground(flat, "Land_Paving");
-            float roadE = p.front - 6f, roadW = roadE - 12f, cx = (roadE + roadW) / 2f;
-            Flat(flat, "Street", roadW, roadE, -80f, 80f, "Asphalt", 0.012f);
-            foreach (var tx in new[] { cx - 2.2f, cx - 0.8f, cx + 0.8f, cx + 2.2f })
-                Flat(flat, "TramRail", tx - 0.05f, tx + 0.05f, -80f, 80f, "Land_Rail", 0.016f);
-            // Tram tracks curve into the shed's forecourt (straight stubs).
-            foreach (var tz in new[] { -0.7f, 0.7f }) Flat(flat, "Spur", roadE, p.front, tz - 0.05f, tz + 0.05f, "Land_Rail", 0.016f);
-            for (float z = -70f; z < 70f; z += 14f)
-                Box("TramPole", solid, new Vector3(roadE + 0.4f, GroundTop + 3.5f, z), new Vector3(0.18f, 7f, 0.18f), "Metal", false);
-            Box("Wire", solid, new Vector3(cx, GroundTop + 6.3f, 0f), new Vector3(0.03f, 0.03f, 160f), "Metal", false);
-            int ci = 0, ti = 0;
-            foreach (var z in new[] { -38f, -10f, 26f }) Car(solid, roadW + 1.3f, z, 0f, ci++);
-            // Brick terraces west of the street (old city blocks).
-            for (float z = -66f; z < 66f; z += 16f)
-                Building(solid, flat, new Vector3(roadW - 10f, 0f, z), new Vector3(14f, 13f + (Mathf.Abs(z) % 3f) * 2f, 14f), (int)z % 2 == 0 ? "Land_BrickBrown" : "Land_BrickRed", 3.6f);
-            // Railway viaduct north: brick piers carrying a deck, a train-height parapet.
-            float vz = p.north + 9f;
-            Box("ViaductDeck", solid, new Vector3(0f, GroundTop + 7.4f, vz), new Vector3(170f, 1.2f, 9f), "Land_BrickBrown", false);
-            foreach (var dz in new[] { -4.3f, 4.3f }) Box("ViaductParapet", solid, new Vector3(0f, GroundTop + 8.5f, vz + dz), new Vector3(170f, 1f, 0.4f), "Land_BrickBrown", false);
-            for (float x = -82f; x <= 82f; x += 9f) Box("Pier", solid, new Vector3(x, GroundTop + 3.4f, vz), new Vector3(2f, 6.8f, 9f), "Land_BrickBrown", false);
-            Flat(flat, "Underpass", -80f, 80f, vz - 4.5f, vz + 4.5f, "Asphalt", 0.012f);
-            // Old warehouses south: long low sheds with saw-tooth roofs.
-            for (float x = p.front; x < p.east + 30f; x += 18f)
-            {
-                var c = new Vector3(x + 8f, 0f, p.south - 13f);
-                Building(solid, flat, c, new Vector3(16f, 7f, 18f), "Land_BrickRed", 3.5f, "Land_Window", 2f, 1.8f);
-                for (float dz = -7.5f; dz < 9f; dz += 5f) GableRoof(solid, "SawTooth", new Vector3(c.x, GroundTop + 7f, c.z + dz), 16.4f, 4.6f, 1.6f, false, "Land_RoofSlate");
-            }
-            Flat(flat, "Yard", p.front, p.east, p.south - 3f, p.south, "Land_Paving", 0.012f);
-            // Canal east with a towpath, bollards and trees.
-            float kx = p.east + 6f;
-            Flat(flat, "Towpath", p.east + 1f, kx, -80f, vz - 5f, "Land_Gravel", 0.01f);
-            Flat(flat, "Canal", kx, kx + 10f, -80f, vz - 5f, "Land_Water", 0.004f);
-            Box("CanalEdge", solid, new Vector3(kx - 0.15f, GroundTop + 0.1f, (vz - 5f - 80f) / 2f), new Vector3(0.3f, 0.2f, vz - 5f + 80f), "Land_Concrete", false);
-            for (float z = -60f; z < vz - 8f; z += 10f) Tree(solid, new Vector3(kx + 13f, 0f, z), 0.8f, ti++);
-            for (float z = -50f; z < vz - 8f; z += 12f) PlaceModel("LampPost", solid, new Vector3(kx - 0.8f, GroundTop, z), 90f);
-            PlaceModel("BikeRack", solid, new Vector3(p.front - 1.1f, GroundTop, -3.6f), 90f);
-            return SiteSignAt(land, solid, new Vector3(p.front - 2.4f, 0f, 4.5f), 90f);
         }
 
         /// <summary>A terraced or detached house / shop: body, gable roof (ridge along the street), windows and a door on the
@@ -1602,6 +1093,7 @@ namespace Trainoro.EditorTools
         // ------------------------------------------------------------------ Bake (one site scene at a time, alone)
 
         static readonly Queue<string> _siteBakeQueue = new Queue<string>();
+        static System.Action _siteBakesDone; // batch runs: what to do after the last bake
 
         static void BakeSites(List<string> paths)
         {
@@ -1620,6 +1112,7 @@ namespace Trainoro.EditorTools
             {
                 EditorSceneManager.OpenScene(MainScenePath, OpenSceneMode.Single);
                 Debug.Log("[Trainoro] Site bakes done; main scene reopened.");
+                _siteBakesDone?.Invoke();
                 return;
             }
             string path = _siteBakeQueue.Dequeue();

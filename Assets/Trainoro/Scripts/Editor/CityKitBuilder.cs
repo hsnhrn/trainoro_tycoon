@@ -286,12 +286,15 @@ namespace Trainoro.EditorTools
             readonly List<Vector2> _uv = new List<Vector2>();
             readonly List<int> _t = new List<int>();
             public CityColour Colour;
+            /// <summary>Another material than "City": then the UVs are metres on the ground plan.</summary>
+            public string Material;
+            Vector2 UV(Vector3 p) => Material == null ? CityLook.UV(Colour) : new Vector2(p.x, p.z);
             public int Triangles => _t.Count / 3;
 
             public void Quad(Vector3 a, Vector3 b, Vector3 c, Vector3 d, Vector3 normal)
             {
                 int i = _v.Count;
-                foreach (var p in new[] { a, b, c, d }) { _v.Add(p); _n.Add(normal); _uv.Add(CityLook.UV(Colour)); }
+                foreach (var p in new[] { a, b, c, d }) { _v.Add(p); _n.Add(normal); _uv.Add(UV(p)); }
                 Face(i, i + 1, i + 2, normal); Face(i, i + 2, i + 3, normal);
             }
 
@@ -302,18 +305,18 @@ namespace Trainoro.EditorTools
                 if (Vector3.Dot(g, normal) >= 0f) { _t.Add(a); _t.Add(b); _t.Add(c); } else { _t.Add(a); _t.Add(c); _t.Add(b); }
             }
 
-            /// <summary>A closed ring of <paramref name="around"/> stations with <paramref name="across"/> points each, smoothly shaded.
+            /// <summary>A ring (or, not <paramref name="closed"/>, a strip) of <paramref name="around"/> stations with <paramref name="across"/> points each, smoothly shaded.
             /// <paramref name="outward"/> says roughly where the outside is at the middle of the strip.</summary>
-            public void Grid(int around, int across, System.Func<int, int, Vector3> at, System.Func<int, int, Vector3> outward)
+            public void Grid(int around, int across, System.Func<int, int, Vector3> at, System.Func<int, int, Vector3> outward, bool closed = true)
             {
                 int b = _v.Count;
-                for (int i = 0; i < around; i++) for (int k = 0; k < across; k++) { _v.Add(at(i, k)); _uv.Add(CityLook.UV(Colour)); _n.Add(Vector3.zero); }
+                for (int i = 0; i < around; i++) for (int k = 0; k < across; k++) { var p = at(i, k); _v.Add(p); _uv.Add(UV(p)); _n.Add(Vector3.zero); }
                 int I(int i, int k) => b + (i % around) * across + k;
                 // One turning direction for the whole strip, decided at its middle.
                 int mid = (across - 1) / 2;
                 var g = Vector3.Cross(_v[I(1, mid)] - _v[I(0, mid)], _v[I(1, mid + 1)] - _v[I(0, mid)]);
                 bool same = Vector3.Dot(g, outward(0, mid)) >= 0f;
-                for (int i = 0; i < around; i++)
+                for (int i = 0; i < (closed ? around : around - 1); i++)
                     for (int k = 0; k < across - 1; k++)
                     {
                         int p = I(i, k), q = I(i + 1, k), s = I(i + 1, k + 1), u = I(i, k + 1);
@@ -348,7 +351,7 @@ namespace Trainoro.EditorTools
                 go.transform.SetParent(parent, false);
                 go.AddComponent<MeshFilter>().sharedMesh = mesh;
                 var r = go.AddComponent<MeshRenderer>();
-                r.sharedMaterial = _mats["City"];
+                r.sharedMaterial = _mats[Material ?? "City"];
                 r.shadowCastingMode = shadows;
                 return r;
             }

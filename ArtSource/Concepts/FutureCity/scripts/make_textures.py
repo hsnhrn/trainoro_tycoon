@@ -39,3 +39,13 @@ row = np.floor(X / .125).astype(int); off = np.array([0, .7, .3, 1.1, .5, 1.4, .
 long = np.stack([np.convolve(np.tile(grain[:, i], 3), np.ones(41) / 41, 'same')[N:2 * N] for i in range(N)], 1); r = one[..., None] * c(.72, .55, .37) + (tone + long * .9)[..., None] * c(1, .92, .8); r[(np.minimum(X % .125, .125 - X % .125) < .0025) | (np.minimum(YY % 1, 1 - YY % 1) < .0025)] *= .72; save(r, one, 'T_CityPlanks.png')
 r = one[..., None] * c(.66, .655, .64) + (far * .28 + noise(N, 5) * .12 + noise(N, 1) * .05)[..., None]; r[(np.minimum(X % 2, 2 - X % 2) < .003) | (np.minimum(Y % 2, 2 - Y % 2) < .003)] *= .86; save(r, one, 'T_CityScreed.png')
 r = one[..., None] * c(.21, .27, .38) + (noise(N, .8) * .16 + .012 * np.sign(np.sin(X * np.pi * 32) * np.sin(Y * np.pi * 32)))[..., None]; save(r, one, 'T_CityCarpet.png')
+# ---- step 3: the village halls' front, 4 m wide, 8 m high: warm upright timber slats on a dark foot
+W, H = 512, 1024; X, Y = np.meshgrid((np.arange(W) + .5) / W * 4, 8 - (np.arange(H) + .5) / H * 8); slat = np.floor(X / .125).astype(int); tone = rng.normal(0, .045, 32)[slat]; streak = np.repeat(rng.normal(0, .02, (1, W)), H, 0); u = X % .125
+r = np.ones((H, W, 3)) * c(.70, .50, .31) + ((tone + streak)[..., None] * c(1, .9, .75)); r *= np.where(u < .022, .38, np.where(u < .034, .8, np.where(u > .115, 1.12, 1.)))[..., None]; r[(Y > .42) & (Y < .48)] = c(.88, .89, .88); r[Y < .42] = CHAR; save(r, np.where(Y < .42, .35, .25), 'T_CityTimberFront.png')
+# ---- step 3: the town halls' front, 4 m wide, 8 m high: soft upright ribs in off-white on a dark foot; a plain grey sports floor to be tinted
+u = (X % .25) / .25; r = np.ones((H, W, 3)) * c(.86, .85, .82) * (.80 + .22 * np.sqrt(np.clip(1 - (2 * u - 1) ** 2, 0, 1)))[..., None]; r[(Y > .42) & (Y < .48)] = c(.93, .93, .92); r[Y < .42] = CHAR; save(r, np.where(Y < .42, .35, .3), 'T_CityRibFront.png')
+save(np.ones(3) * .86 * (1 + (L / L.mean() - 1) * .35)[..., None], im[..., 3], 'T_CitySport.png')
+# ---- step 3: the campus halls' front, 4 m wide, 8 m high: dark glass behind groups of upright timber slats, a dark foot
+W, H = 512, 1024; X, Y = np.meshgrid((np.arange(W) + .5) / W * 4, 8 - (np.arange(H) + .5) / H * 8); u = X % .25; tone = rng.normal(0, .04, 16)[np.floor(X / .25).astype(int)]
+r = np.ones((H, W, 3)) * c(.10, .15, .20) + (.05 * Y / 8)[..., None]; r[abs(Y % 2.7 - .1) < .03] = c(.24, .27, .30); w = u < .10; r[w] = (np.ones((H, W, 3)) * c(.66, .47, .29) + tone[..., None])[w]; r[(u > .10) & (u < .125)] *= .55
+r[(Y > .42) & (Y < .48)] = c(.88, .89, .88); r[Y < .42] = CHAR; save(r, np.where((Y < .42) | w, .3, .85), 'T_CitySlatFront.png')

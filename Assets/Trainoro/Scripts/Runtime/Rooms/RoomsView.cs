@@ -642,7 +642,9 @@ namespace Trainoro
                 }
                 // Glass: seen from the hall (always) and from outside (with the façade, while the wing is closed).
                 detail.Quad(hallWindowInsideMaterial != null ? hallWindowInsideMaterial : glass, W(a, g.bottom, mid), W(c, g.bottom, mid), W(c, g.top, mid), W(a, g.top, mid), n);
-                closed.Quad(glass, W(a, g.bottom, mid), W(c, g.bottom, mid), W(c, g.top, mid), W(a, g.top, mid), -n);
+                // CITY-001: the outside pane reaches into the wall, or slanting sun slips past its edge and draws thin lines on the floor.
+                float e = City ? 0.15f : 0f;
+                closed.Quad(glass, W(a - e, g.bottom - e, mid), W(c + e, g.bottom - e, mid), W(c + e, g.top + e, mid), W(a - e, g.top + e, mid), -n);
                 if (frame != null && !City)
                 {
                     // Solid bars with the façade (closed wing) and with the hall-side detail (shown from the hall side only).
