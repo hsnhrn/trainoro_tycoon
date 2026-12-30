@@ -1,5 +1,5 @@
 # Mobile Performance
-_Last updated: 2026-12-27_
+_Last updated: 2026-12-31_
 
 ## Targets
 30 FPS sustained on a mid-range Android device (default); 60 FPS optional on capable devices; no thermal throttling within 20 min.
@@ -183,8 +183,22 @@ Crown Bay test club (163-223 members, 12 tables, robots). Old = step 3 build wit
 
 The 57.1 is the first 5 s window after zooming out (CPU 16.0 ms, GPU 15.9 ms); it did not come back. Graphics memory 307 / 315 MB, total 828 / 783 MB (new: 59 MB more swapped). Release download 101.7 MB (step 3: 102.4; before CITY-001: 105.5). Not measured: walk mode, a long run on a warm phone, the view straight over the sea, the camera close to full rooms.
 
-## LIFE-001 people and cars outside: not measured yet (2026-12-30)
-Up to 8 more figures and 4 more cars on High. Measure Crown Bay first (least reserve), against the PERF-003 build. If it costs too much: lower `OutsideEachWay` and `MaxRides`.
+## LIFE-001 people and cars outside, Crown Bay (2026-12-31, measured, SM-A376B, 60 fps setting, dev build, USB)
+20 minutes of play (00:02-00:23), same club, day, view and speed as the PERF-003 run, a tap every 30 s.
+
+| | PERF-003 | With LIFE-001 |
+|---|---|---|
+| Surface | 28.8 -> 38.4 °C | 30.3 -> 38.3 °C |
+| Processor (AP) at the end | 47.2 °C | 46.8 °C |
+| Battery | 22.4 -> 28.5 °C | 23.8 -> 29.3 °C |
+| Android heat warning | none | none |
+| GPU ms median | 13.0 | 13.0 |
+| GPU work (clock x busy), median | 922 MHz | 899 MHz |
+| Main thread ms median | 11.2 | 11.1 |
+| FPS median | 59.9 | 59.9 |
+| PSS | 780-836 MB | 774-819 MB |
+
+One run each; the phone was 1.5 °C warmer at the start. The camera looked into the hall. **Camera on the forecourt**, cars hidden and shown in turn (2 rounds, about 17 s each): 59.8-59.9 fps in all of them, GPU work 661 / 674 MHz with and 669 / 644 MHz without cars: no measurable cost. The people outside can't be switched off, so their share is not known separately. No exceptions. Release download 103.21 -> 103.25 MB.
 
 ## What heats the phone in Crown Bay (PERF-003, 2026-12-30, measured, SM-A376B, 60 fps setting, dev build, USB)
 Parts switched off one at a time in the running game, about 15 s each. **GPU ms alone misleads: the clock changes with the load**, so clock and busy time are listed (`/sys/kernel/gpu/gpu_clock`, `gpu_busy`; 1300 MHz is the top).

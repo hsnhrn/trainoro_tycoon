@@ -1,7 +1,7 @@
 # Decision Records
 
 ## DR-123: LIFE-001 — people come and go by car and on foot
-- **Date:** 2026-12-30 · **Status:** built, looked at on the PC; phone cost **not measured yet**
+- **Date:** 2026-12-30 · **Status:** built, looked at on the PC and the phone; no measurable cost in Crown Bay (2026-12-31, `MobilePerformance.md`)
 - **Wish (user):** people get out of a car and walk to the entrance, drive home the same way, and some come on foot.
 - **What:** only looks, the club's figures don't change. A pair takes its table, seat or locker when it comes through the door, not before. Up to eight extra figures are outside, so that the hall doesn't get emptier. A hall that opens is full at once; only later people come from outside.
 - **How many:** at most 6 people each way and 4 cars (High), 4 and 2 (Medium), 2 and none (Low). One car moves at a time and stops for people in front of it.
