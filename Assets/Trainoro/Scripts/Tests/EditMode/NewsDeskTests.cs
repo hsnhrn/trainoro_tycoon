@@ -136,5 +136,30 @@ namespace Trainoro.Tests
             foreach (var t in new[] { "NEXT TIME!", "VICTORY!", "2 : 4 against Harbour TTC", "MATCH WON 4 : 2", "against Harbour TTC", "Place 2", "85 spectators", "Pictures: on", "Pictures: off", "THE DAILY BOUNCE", "Price: one ball" }) Check(t);
             Assert.IsEmpty(bad, string.Join("\n", bad.Distinct()));
         }
+
+        /// <summary>KI-204: behind a full-screen picture the hall is not drawn; after the last one the camera is as before.</summary>
+        [Test]
+        public void HallBehindAPicture_IsNotDrawn()
+        {
+            var old = Camera.main; string tag = old != null ? old.tag : null;
+            if (old != null) old.tag = "Untagged";
+            var cam = new GameObject("cam") { tag = "MainCamera" }.AddComponent<Camera>();
+            var one = new GameObject("scene").AddComponent<HallHidden>(); var two = new GameObject("paper").AddComponent<HallHidden>();
+            void Call(HallHidden h, string m) => typeof(HallHidden).GetMethod(m, System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic).Invoke(h, null);
+            try
+            {
+                cam.cullingMask = 0x35; cam.clearFlags = CameraClearFlags.Skybox;
+                Call(one, "OnEnable"); Assert.AreEqual(0, cam.cullingMask); Assert.IsTrue(HallHidden.Now);
+                Call(two, "OnEnable"); Call(one, "OnDisable"); // the newspaper opens as the scene closes
+                Assert.AreEqual(0, cam.cullingMask);
+                Call(two, "OnDisable");
+                Assert.AreEqual(0x35, cam.cullingMask); Assert.AreEqual(CameraClearFlags.Skybox, cam.clearFlags); Assert.IsFalse(HallHidden.Now);
+            }
+            finally
+            {
+                foreach (var g in new[] { cam.gameObject, one.gameObject, two.gameObject }) Object.DestroyImmediate(g);
+                if (old != null) old.tag = tag;
+            }
+        }
     }
 }

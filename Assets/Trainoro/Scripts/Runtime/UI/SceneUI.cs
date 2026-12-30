@@ -35,6 +35,7 @@ namespace Trainoro
             var back = Img("Back", canvas.transform, ArcadeKit.Navy).rectTransform; // the whole screen, also beside the camera hole
             back.anchorMin = Vector2.zero; back.anchorMax = Vector2.one; back.offsetMin = back.offsetMax = Vector2.zero;
             ArcadeKit.Cover(back, _picture = ArcadeKit.Scene(picture));
+            canvas.gameObject.AddComponent<HallHidden>();
             var root = SafeRoot(canvas);
 
             var t = Title3D.Create(root, title, 118, look);

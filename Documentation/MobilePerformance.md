@@ -183,6 +183,26 @@ Crown Bay test club (163-223 members, 12 tables, robots). Old = step 3 build wit
 
 The 57.1 is the first 5 s window after zooming out (CPU 16.0 ms, GPU 15.9 ms); it did not come back. Graphics memory 307 / 315 MB, total 828 / 783 MB (new: 59 MB more swapped). Release download 101.7 MB (step 3: 102.4; before CITY-001: 105.5). Not measured: walk mode, a long run on a warm phone, the view straight over the sea, the camera close to full rooms.
 
+## Futuristic look, Crown Bay, 20 minutes of play (2026-12-30, measured, SM-A376B, 60 fps setting, dev build with the KI-204 fix, USB)
+Repeat of the run below; a tap every 30 s closed pictures and kept the screen on; a screenshot every minute shows play each time (day 6994 -> 7013, 1x speed, hall panel open).
+
+| Part | FPS median (lowest 5 s) | GPU ms median (max) | CPU main ms median (max) | Draw calls |
+|---|---|---|---|---|
+| Play, 19 min | 59.9 (43.5) | 14.3 (17.4) | 11.8 (21.3) | 266-379 |
+| Trophy scene and newspaper, 25 s | 59.9 (59.0) | 7.7 (7.8) | 9.3 (9.7) | 58 (before the fix 326-339, GPU 15.1) |
+
+4 of 225 five-second samples of play below 58 fps: two right after the pictures closed (hitch of 284 ms), one at min 18, and 43.5 / 56.0 at 15:02. Battery 24.8 -> 29.5 °C, surface 28.7 -> 40.3 °C and rising faster in the last five minutes (37.1 -> 40.3); **thermal status 1 (light) at minute 20**; automatic sharpness stepped down once, to 0.75, at 15:02. So 20 minutes at Crown Bay are fine, but the end of the reserve is near; what comes after is not measured. Old look 2026-12-26: 34.9 °C after 19 min, start 22.8 °C battery, so not directly comparable. PSS 790-842 MB. No exceptions. From 14:49 to 14:57 the hall needed fewer draw calls (about 285, GPU 12.9); pictures show the same hall, cause not looked into.
+
+## Futuristic look, Crown Bay, 20-minute run (2026-12-30, measured, SM-A376B, 60 fps setting, dev build of step 4, USB)
+**Only the first 6 minutes are normal play.** At 14:04 the club won the Grand Masters and the trophy picture stayed open to the end, with the hall still drawn behind it (330 draw calls). The screen also switched off for 25 s at minute 10 (the phone's 10-minute timeout; `KEYCODE_WAKEUP` does not reset it). Next time: a tap every minute, which also closes pictures.
+
+| Part | FPS median (lowest 5 s) | GPU ms | CPU main ms | Draw calls |
+|---|---|---|---|---|
+| Play, 6 min | 59.9 (53.6) | 14.4 median, 15.6 max | 12.4 median, 16.1 max | 227-377 |
+| Trophy picture over the hall, 14 min | 59.9 (52.5) | 15.1 median, 17.8 max | 11.1 median, 16.5 max | 326-339 |
+
+Battery 24.0 -> 29.1 °C, surface 29.4 -> 39.3 °C (still rising slowly), Android thermal status 0 at every minute. PSS 796-868 MB (soak of 2026-12-26, old look: 663-700). No exceptions. Not proven: 20 minutes of normal play.
+
 ## Drawing order (PERF-002, 2026-12-27, measured, SM-A376B, Crown Bay test club, 60 fps setting, game frozen at the same moment)
 Dev builds, hall view with the hall panel open:
 

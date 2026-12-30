@@ -59,6 +59,7 @@ namespace Trainoro
             var back = Img("Back", canvas.transform, Color.black).rectTransform;
             back.anchorMin = Vector2.zero; back.anchorMax = Vector2.one; back.offsetMin = back.offsetMax = Vector2.zero;
             ArcadeKit.Cover(back, _desk = ArcadeKit.Scene("desk"));
+            canvas.gameObject.AddComponent<HallHidden>();
             var root = SafeRoot(canvas);
 
             var sheet = Skin(Img("Paper", root, Color.white), "paper");
