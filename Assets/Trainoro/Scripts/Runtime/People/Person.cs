@@ -818,6 +818,8 @@ namespace Trainoro
         }
 
         int _timedStroke;
+        bool _timedOn; // this one stroke is being played; then back to the ready pose
+        const float ReadyBlend = 0.25f;
         float _timedStart, _timedOffset;
 
         /// <summary>PLAY-001: plays this stroke so that the bat meets the ball in <paramref name="seconds"/>.</summary>
@@ -875,7 +877,7 @@ namespace Trainoro
             dir.y = 0f;
             if (dir.sqrMagnitude > 0.001f) { _faceRotation = Quaternion.LookRotation(dir, Vector3.up); _face = true; }
             Current = State.Playing;
-            _play = CharacterKit.Play; _varied = false;
+            _play = CharacterKit.Play; _varied = _timedOn = false;
             _playHome = transform.position;
             _returning = false;
         }
@@ -1031,18 +1033,18 @@ namespace Trainoro
             if (from > 0f) _gesture = _gestureNext = 0; // still cheering or shaking their head: the serve comes first
             int own = CharacterKit.ServeState(serveId);
             _serveState = IsCharacter && HasState(own) ? own : CharacterKit.Serve;
-            _play = _serveState; _varied = false;
+            _play = _serveState; _varied = _timedOn = false;
             if (from > 0f) _restartAt = from;
         }
         int _serveState = CharacterKit.Serve;
         /// <summary>The serve being played is the high-toss serve (the game throws the ball higher).</summary>
         public bool HighToss => _serveState == CharacterKit.HighTossServe;
-        public void BeginReady() { _play = CharacterKit.Ready; _varied = false; _timedStroke = 0; }
+        public void BeginReady() { _play = CharacterKit.Ready; _varied = _timedOn = false; _timedStroke = 0; }
 
         /// <summary>From now on: mixed strokes. A server first finishes the serve; anyone else starts a stroke now.</summary>
         public void BeginStrokes(bool smashes)
         {
-            _varied = true; _smashes = smashes;
+            _varied = true; _smashes = smashes; _timedOn = false;
             if (CharacterKit.IsServeState(_play)) _readyAt = Time.time + RallyModel.ServeSeconds - RallyModel.ServeHitAt;
             else { PickStroke(); _readyAt = float.MaxValue; }
         }
@@ -1417,7 +1419,15 @@ namespace Trainoro
             {
                 _play = _timedStroke; _timedStroke = 0;
                 _restartAt = _timedOffset;
+                _timedOn = true;
+                _readyAt = Time.time + RallyModel.StrokeSeconds - _timedOffset; // Swing sets it anew at the hit
+                return;
+            }
+            if (_timedOn && !_varied && Time.time >= _readyAt - ReadyBlend) // KI-206: the clip loops: no second swing without a ball
+            {
+                _timedOn = false;
                 _readyAt = float.MaxValue;
+                if (IsStroke(_play) && HasState(CharacterKit.Ready)) _play = CharacterKit.Ready;
                 return;
             }
             if (!_varied || Time.time < _readyAt) return;

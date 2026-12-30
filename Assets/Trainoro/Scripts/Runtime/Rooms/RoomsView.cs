@@ -88,6 +88,7 @@ namespace Trainoro
         const float SillLedgeDepth = 0.145f, SillLedgeH = 0.04f; // KI-075: as the first hall's baked ledge
         const float StreetDoorTop = 2.5f, InnerDoorTop = 2.1f, WindowSill = 0.9f, WindowTop = 2.1f, OpeningInset = 0.1f, FrameW = 0.05f;
         const float HallDoorW = 1.8f, HallDoorTop = 2.56f;
+        const float HallRing = 0.2f; // CITY-001: how far the orange ring reaches round a hall door
 
         readonly List<RoomLayout> _subscribed = new List<RoomLayout>();
         RoomLayout _layout; // the plot being built
@@ -668,7 +669,7 @@ namespace Trainoro
                 {
                     // CITY-001: the orange ring with a line of light. The door itself (hole, collider) stays as it is.
                     float d0 = gp.c - gp.w / 2f, d1 = gp.c + gp.w / 2f;
-                    detail.RoundFrame(cityMaterial, W, d0, d1, 0f, gp.top, 0.02f, 0.2f, 0.45f, -0.07f, t + 0.01f, CityColour.Orange, CityColour.Orange, true, 7);
+                    detail.RoundFrame(cityMaterial, W, d0, d1, 0f, gp.top, 0.02f, HallRing, 0.45f, -0.07f, t + 0.01f, CityColour.Orange, CityColour.Orange, true, 7);
                     detail.RoundFrame(cityMaterial, W, d0, d1, 0f, gp.top, 0.05f, -0.02f, 0.43f, -0.03f, 0.02f, CityColour.Glow, CityColour.Glow, true, 7);
                 }
 
@@ -1890,8 +1891,10 @@ namespace Trainoro
             }
             bool alongX = side == PlotSide.South || side == PlotSide.North;
             // Centred over the door, just above its head (furniture never covers it).
-            const float w = 0.8f, hgt = 0.2f;
-            float head = hallDoor && !inHall ? HallDoorTop : street ? StreetDoorTop : InnerDoorTop;
+            // KI-207: over a big hall door it hangs above the orange ring (which stands out from the wall), and larger.
+            bool ring = hallDoor && !inHall && City;
+            float w = ring ? 1.3f : 0.8f, hgt = ring ? 0.3f : 0.2f;
+            float head = ring ? HallDoorTop + HallRing : hallDoor && !inHall ? HallDoorTop : street ? StreetDoorTop : InnerDoorTop;
             var at = DoorPoint(door) + faceDir * offset + Vector3.up * ((baseY ?? head + 0.06f) + hgt / 2f);
             var axis = alongX ? Vector3.right : Vector3.forward;
             if (kit.plate != null)
@@ -1919,7 +1922,7 @@ namespace Trainoro
             text.alignment = TextAlignmentOptions.Center;
             text.enableAutoSizing = true;
             text.fontSizeMin = 0.05f;
-            text.fontSizeMax = 1.2f;
+            text.fontSizeMax = ring ? 1.9f : 1.2f;
             text.color = new Color(0.95f, 0.95f, 0.92f);
             text.fontStyle = FontStyles.Bold;
             var mr = go.GetComponent<MeshRenderer>();
