@@ -240,13 +240,109 @@ def garage():
     m.loft([V3(inset(L, 5), .0), V3(inset(L, 5), 8.8)], 'dark', caps=(False, False), out=False); P = inset(L, .9)
     for i in range(0, n, 2): m.cyl(.22, 9, (P[i][0], P[i][1], 4.5), 'white', seg=5, caps=(False, False))
     return m
+# ---- step 4: Crown Bay
+def leaf(name, H, acc, turn, wide=1.):
+    """The tall leaf tower: white ribs winding round dark glass, two rings of colour."""
+    m = Model(name); n = 16; N = 7; prof = lambda q: 9.2 * wide * math.sin(math.pi * (.24 + .70 * q)) ** .8; P = lambda a, q, e: Vector(((prof(q) + e) * math.cos(a + q * turn), .78 * (prof(q) + e) * math.sin(a + q * turn), H * q))
+    m.loft([[P(TAU * i / n, q / N, 0) for i in range(n)] for q in range(N + 1)], lambda i, j: 'glass' if (i * 5 + j) % 7 else 'sky', caps=(False, True), out=False)
+    for i in range(n): a = TAU * i / n; m.loft([[P(a - .06, q / N, -.15), P(a, q / N, .6), P(a + .06, q / N, -.15)] for q in range(N + 1)], 'white', closed=False, caps=(False, False), out=False)
+    for q in (.30, .72): m.loft([[P(TAU * i / n, q + d, .35) for i in range(n)] for d in (0, .011)], acc, caps=(False, False), out=False)
+    return m
+def rings():
+    """The round tower with a white ledge round every other floor."""
+    m = Model('Crown_Rings'); n = 12; k = 10; F = 4.9; R = lambda q, z: [Vector((q * math.cos(TAU * i / n), q * math.sin(TAU * i / n), z)) for i in range(n)]
+    m.loft([R(6.8, 0), R(6.8, F * k + .2)], 'glass', caps=(False, False), out=False)
+    for i in range(1, k + 1): z = F * i; o = 8.3 - .1 * i + .25 * math.sin(i); m.loft([R(6, z - .1), R(o, z - .1), R(o, z + .4), R(6, z + .5)], 'orange' if i == 7 else 'white', caps=(False, i == k), out=False)
+    return m
+def hotel(acc, name):
+    """A long bent hotel: five glass floors between white wavy balconies that step back, plants on top."""
+    m = Model(name); n = 18
+    def L(k, o):
+        r = []
+        for i in range(n):
+            a = TAU * i / n; c, s = math.cos(a), math.sin(a); x = (18.5 - .5 * k + o) * abs(c) ** .6 * (1 if c >= 0 else -1); y = (5.6 - .25 * k + o) * abs(s) ** .6 * (1 if s >= 0 else -1); r.append((x, y + .010 * x * x + .55 * math.sin(x * .32 + k * .9) + .3 * k))
+        return r
+    for k in range(5):
+        z = 3.7 * k; m.loft([V3(L(k, -1.0), z), V3(L(k, -1.0), z + 3.5)], 'glass', caps=(False, False), out=False)
+        m.loft([V3(L(k, -1.2), z + 3.35), V3(L(k, .15), z + 3.35), V3(L(k, .25), z + 4.25), V3(L(k, .05), z + 4.25)], acc if k == 2 else 'white', caps=(False, False), out=False)
+        T = V3(L(k, .1), z + 3.75); m.add(T, [tuple(range(n))], 'green' if k == 4 else 'shell', out=(0, 0, 1))
+    return m
+def palm():
+    """A light palm: bent trunk, eleven feathered fronds."""
+    m = Model('Crown_Palm'); H = 6.6; T = lambda t: Vector((.75 * t * t, .12 * math.sin(3 * t), H * t)); s = 5
+    m.loft([[T(t) + Vector((q * math.cos(TAU * i / s), q * math.sin(TAU * i / s), 0)) for i in range(s)] for t, q in ((0, .30), (.12, .2), (.5, .155), (1, .13))], 'darkwood', caps=(False, False), out=False)
+    top = T(1); n = 7; m.add([top + Vector((.3 * math.cos(TAU * i / 5), .3 * math.sin(TAU * i / 5), -.12)) for i in range(5)] + [top + Vector((0, 0, .32)), top + Vector((0, 0, -.5))], [(i, (i + 1) % 5, 5) for i in range(5)] + [((i + 1) % 5, i, 6) for i in range(5)], 'wood')
+    for f in range(11):
+        a = TAU * f / 11 + .25 * math.sin(f * 2.3); up = (.95, .45, .75)[f % 3]; R = (2.7, 3.15, 2.95)[f % 3]; d = Vector((math.cos(a), math.sin(a), 0)); w = Vector((-d.y, d.x, 0)); rib = lambda t: top + d * R * (t - .10 * t ** 3) + Vector((0, 0, .1 + up * 1.9 * t - (up * 1.1 + 1.75) * t * t))
+        for sd in (-1, 1):
+            v = []; q = []
+            for i in range(n):
+                t = i / n; A, B = rib(t + .03), rib(min(1, t + 1.25 / n)); l = .95 * math.sin(math.pi * (.16 + .74 * t)); tip = rib(min(1.02, t + 1.9 / n)) + w * sd * l + Vector((0, 0, -.42 * l)); b = len(v); v += [A, B, tip]; q.append((b, b + 1, b + 2))
+            m.add(v, q, 'green', out=(0, 0, 1)); m.add(v, q, 'green', out=(0, 0, -1))
+    return m
+def planter(name='Crown_Planter'):
+    """Oval bed for a palm: white bowl, line of colour, low plants."""
+    m = Model(name); n = 16; E = lambda a, b, z: [Vector((a * math.cos(TAU * i / n), b * math.sin(TAU * i / n), z)) for i in range(n)]
+    m.loft([E(1.5, .8, 0), E(1.52, .82, .09)], 'orange', caps=(False, False), out=False); m.loft([E(1.55, .85, .09), E(1.85, 1.1, .52), E(1.7, .97, .56), E(1.62, .9, .42)], 'white', caps=(False, False), out=False)
+    m.loft([E(1.62, .9, .42), E(1.3, .72, .74), E(.6, .3, .86)], 'green', caps=(False, True), out=False); return m
+def hull(w, y0, y1, n=9):
+    """Outline of a boat seen from above, bow at -Y, anticlockwise."""
+    f = lambda t: w * min(1, (t / .55) ** .7) * (1 - .14 * max(0, t - .6)); R = [(f(i / n), y0 + (y1 - y0) * i / n) for i in range(n + 1)]; return R + [(-x, y) for x, y in R[::-1] if x > 1e-6]
+def boat(c, seat, name):
+    """Low electric launch."""
+    m = Model(name); L = hull(1.35, -4.6, 3.6); m.loft([V3(inset(L, .42), -.3), V3(L, .62)], c, caps=(False, False), out=False); m.loft([V3(inset(L, -.05), .55), V3(inset(L, -.05), .72), V3(inset(L, .14), .72), V3(inset(L, .14), .5)], 'white', caps=(False, False), out=False); m.add(V3(inset(L, .12), .52), [tuple(range(len(L)))], 'wood', out=(0, 0, 1))
+    m.loft([[Vector((.85 * q * math.cos(TAU * i / 10), -.7 + 1.6 * q * math.sin(TAU * i / 10), z)) for i in range(10)] for q, z in ((1, .5), (.9, .85), (.55, 1.12), (.1, 1.2))], 'glass', caps=(False, True), out=False)
+    for y in (1.35, 2.65): m.box((1.8, .6, .38), (0, y, .72), seat, bevel=.1, bottom=False)
+    return m
+def yacht():
+    """A sleek white yacht: hull with a line of colour, two flowing decks of dark glass."""
+    m = Model('Crown_Yacht'); L = hull(2.5, -9.5, 7.5, 11); n = len(L); m.loft([V3(inset(L, 1.0), -.4), V3(inset(L, .3), .9)], 'blue', caps=(False, False), out=False); m.loft([V3(inset(L, .3), .9), V3(inset(L, .27), 1.08)], 'orange', caps=(False, False), out=False); m.loft([V3(inset(L, .27), 1.08), V3(L, 2.1), V3(inset(L, .2), 2.15), V3(inset(L, .25), 1.95)], 'white', caps=(False, False), out=False); m.add(V3(inset(L, .22), 1.97), [tuple(range(n))], 'wood', out=(0, 0, 1))
+    def deck(w, y0, y1, z, h, lean):
+        a = hull(w, y0, y1, 7); k = len(a); b = [(x * .86, y + lean * (1 - (y - y0) / (y1 - y0))) for x, y in a]; g = [(x * .97, y) for x, y in inset(a, .06)]
+        m.loft([V3(g, z), V3(b, z + h)], 'glass', caps=(False, False), out=False); o = inset(b, -.32); m.loft([V3(b, z + h - .02), V3(o, z + h), V3(o, z + h + .16), V3(inset(o, .5), z + h + .34)], 'white', caps=(False, True), out=False)
+    deck(1.75, -5.2, 5.0, 1.95, 1.35, 1.3); deck(1.25, -2.6, 3.4, 3.6, 1.15, 1.1); m.box((1.7, .07, .3), (0, 1.8, 5.35), 'white'); m.box((.12, .5, .5), (0, 1.8, 5.1), 'white', bottom=False); m.box((2.0, .7, .4), (0, 5.7, 2.15), 'orange', bevel=.1, bottom=False); return m
+def parasol(c, name):
+    """Cafe table under a parasol with two shell chairs."""
+    m = Model(name); m.cyl(.04, 2.7, (0, 0, 1.35), 'white', seg=5, caps=(False, False)); n = 10; R = lambda q, z: [Vector((q * math.cos(TAU * i / n), q * math.sin(TAU * i / n), z)) for i in range(n)]
+    m.loft([R(1.5, 2.42), R(.06, 2.92)], c, caps=(False, True), out=False); m.loft([R(1.5, 2.40), R(.06, 2.86)], 'shell', caps=(False, False), out=False); m.parts['City'][1][-n:] = [f[::-1] for f in m.parts['City'][1][-n:]]
+    m.loft([R(.45, .70), R(.47, .74)], 'white', caps=(False, True), out=False); m.cyl(.28, .05, (0, 0, .03), 'white', seg=8)
+    for a in (.4, 3.4):
+        x, y = 1.0 * math.cos(a), 1.0 * math.sin(a); k = 8; S = lambda q, z, e=0: [Vector((x + q * math.cos(a + TAU * i / k), y + q * math.sin(a + TAU * i / k), z + e * max(0, math.cos(TAU * i / k)) ** .7)) for i in range(k)]
+        m.loft([S(.16, .02), S(.10, .25), S(.34, .42), S(.38, .52, .38), S(.31, .52, .36), S(.27, .46)], 'white', caps=(False, False), out=False); m.add(S(.28, .47), [tuple(range(k))], c, out=(0, 0, 1))
+    return m
+def gate():
+    """The big ring one walks through on the way in: its foot lies in the ground."""
+    m = Model('Crown_Gate'); n = 32; c = 2.7; o = [(3.55 * math.cos(TAU * i / n - TAU / 4), c + 3.55 * math.sin(TAU * i / n - TAU / 4)) for i in range(n)]
+    o = [(1.9 + .55, -.1)] + [p for p in o if p[1] > .1] + [(-1.9 - .55, -.1)]; k = len(o)
+    m.frame(o, (-1.0, 1.0), .55, 'orange', closed=False, chamfer=.18); q = inset(o, .565, False)
+    m.add([(a, y, b) for y in (-.1, .1) for a, b in q], [(i, i + 1, k + i + 1, k + i) for i in range(k - 1)][::-1], 'glow', out=False); f = m.parts['City'][1]; g = m.parts['City'][0]
+    for j in range(len(f) - (k - 1), len(f)):
+        A, B, C, D = [g[i] for i in f[j]]; nn = (B - A).cross(C - A); mid = (A + C) / 2
+        if nn.dot(Vector((0, 0, c)) - mid) < 0: f[j] = f[j][::-1]
+    e = inset(o, .24, False); h = inset(o, .33, False)
+    for y, s in ((-1.012, -1), (1.012, 1)): m.add([(a, y, b) for a, b in e + h], [(i, i + 1, k + i + 1, k + i) for i in range(k - 1)], 'white', out=(0, s, 0))
+    return m
+def fountain():
+    """Three shallow bowls of water, each above the other, and the big ball on top."""
+    m = Model('Crown_Fountain'); n = 17; R = lambda q, z, w=0.: [Vector((q * (1 + w * math.sin(3 * TAU * i / n)) * math.cos(TAU * i / n), q * (1 + w * math.sin(3 * TAU * i / n)) * math.sin(TAU * i / n), z)) for i in range(n)]
+    m.loft([R(3.7, 0, .05), R(3.72, .10, .05)], 'glowO', caps=(False, False), out=False); m.loft([R(3.75, .10, .05), R(3.95, .5, .05), R(3.6, .55, .05), R(3.5, .4, .05)], 'white', caps=(False, False), out=False); m.add(R(3.55, .42, .05), [tuple(range(n))], 'sky', out=(0, 0, 1))
+    for q, z in ((1.9, 1.0), (1.05, 1.65)): m.loft([R(q * .35, z - .6), R(q * .5, z - .25), R(q, z), R(q * .93, z + .04), R(q * .9, z - .06)], 'white', caps=(False, False), out=False); m.add(R(q * .92, z - .04), [tuple(range(n))], 'sky', out=(0, 0, 1))
+    B = 2.55; m.loft([[Vector((.8 * math.sin(p) * math.cos(TAU * j / 14), .8 * math.sin(p) * math.sin(TAU * j / 14), B - .8 * math.cos(p))) for j in range(14)] for p in (.25, .8, 1.35, 1.9, 2.45, 2.95)], lambda i, j: 'orange' if i == 2 else 'white', out=False, caps=(False, True)); return m
+def banner(c, name):
+    """A tall feather flag on a bent pole."""
+    m = Model(name); H = 5.6; P = lambda t: Vector((0 if t < .72 else 1.25 * ((t - .72) / .28) ** 1.8, 0, H * min(t, 1) - (0 if t < .72 else .75 * ((t - .72) / .28) ** 2.6)))
+    m.tube([P(i / 8) for i in range(9)], lambda t: .05 - .025 * t, 'white', seg=4); T = [.24 + .76 * i / 8 for i in range(9)]; v = [P(t) for t in T] + [Vector((1.25 + .08 * math.sin(t * 9), .10 * math.sin(t * 7), P(t).z - .45 * (1 - (t - .24) / .76) * .4)) for t in T]
+    f = [(i, i + 1, 10 + i, 9 + i) for i in range(8)]; col = ['white' if i in (2,) else c for i in range(8)]; m.add(v, f, col, out=(0, -1, 0)); m.add(v, f, col, out=(0, 1, 0)); m.cyl(.32, .12, (0, 0, .06), 'charcoal', seg=8); return m
 ALL = {'House_Pebble': lambda: house_a('orange', 'House_Pebble'), 'House_Pebble_B': lambda: house_a('blue', 'House_Pebble_B'), 'House_Barrel': lambda: house_b('blue', 'House_Barrel'), 'House_Barrel_B': lambda: house_b('orange', 'House_Barrel_B'),
        'House_Pod': lambda: house_c('orange', 'House_Pod'), 'House_Pod_B': lambda: house_c('teal', 'House_Pod_B'), 'Barn_Round': barn, 'Greenhouse_Dome': greenhouse, 'Chapel_Shells': chapel,
        'Town_Shop': lambda: shop('orange', 'Town_Shop'), 'Town_Shop_B': lambda: shop('teal', 'Town_Shop_B', 'white'), 'Town_Stack': lambda: stack('blue', 'Town_Stack'), 'Town_Stack_B': lambda: stack('orange', 'Town_Stack_B'),
        'Town_Round': lambda: round_house('orange', 'Town_Round'), 'Town_Round_B': lambda: round_house('blue', 'Town_Round_B'), 'Market_Stall': lambda: stall('orange', 'Market_Stall'), 'Market_Stall_B': lambda: stall('blue', 'Market_Stall_B'), 'Sculpture_Bat': big_bat, 'Monorail_Train': monorail,
        'Villa_Pod': lambda: villa_pod('blue', 'Villa_Pod'), 'Villa_Pod_B': lambda: villa_pod('orange', 'Villa_Pod_B'), 'Villa_Wave': lambda: villa_wave('orange', 'Villa_Wave'), 'Villa_Wave_B': lambda: villa_wave('blue', 'Villa_Wave_B'), 'Mall_Wave': lambda: mall('orange', 'Mall_Wave'), 'Mall_Wave_B': lambda: mall('blue', 'Mall_Wave_B'), 'Expo_Dome': expo,
        'Campus_Terrace': lambda: terrace('blue', 'Campus_Terrace', 1), 'Campus_Terrace_B': lambda: terrace('orange', 'Campus_Terrace_B', -1), 'Campus_Library': library, 'Student_Homes': lambda: homes('orange', 'Student_Homes'), 'Student_Homes_B': lambda: homes('blue', 'Student_Homes_B'), 'Grandstand': stand,
-       'City_Disc': lambda: disc_tower('orange', 'City_Disc', 8, 6.6, 1.0), 'City_Disc_B': lambda: disc_tower('blue', 'City_Disc_B', 6, 7.4, .72), 'City_Leaf': leaf_tower, 'City_Pods': pods, 'City_Garage': garage}
+       'City_Disc': lambda: disc_tower('orange', 'City_Disc', 8, 6.6, 1.0), 'City_Disc_B': lambda: disc_tower('blue', 'City_Disc_B', 6, 7.4, .72), 'City_Leaf': leaf_tower, 'City_Pods': pods, 'City_Garage': garage,
+       'Crown_Leaf': lambda: leaf('Crown_Leaf', 62., 'teal', .62), 'Crown_Leaf_B': lambda: leaf('Crown_Leaf_B', 50., 'orange', -.55, .92), 'Crown_Rings': rings, 'Crown_Hotel': lambda: hotel('orange', 'Crown_Hotel'), 'Crown_Hotel_B': lambda: hotel('blue', 'Crown_Hotel_B'),
+       'Crown_Palm': palm, 'Crown_Planter': planter, 'Crown_Boat': lambda: boat('blue', 'orange', 'Crown_Boat'), 'Crown_Boat_B': lambda: boat('orange', 'light', 'Crown_Boat_B'), 'Crown_Yacht': yacht,
+       'Crown_Parasol': lambda: parasol('teal', 'Crown_Parasol'), 'Crown_Parasol_B': lambda: parasol('orange', 'Crown_Parasol_B'), 'Crown_Gate': gate, 'Crown_Fountain': fountain, 'Crown_Banner': lambda: banner('blue', 'Crown_Banner'), 'Crown_Banner_B': lambda: banner('orange', 'Crown_Banner_B')}
 if __name__ == '__main__':
     a = sys.argv[sys.argv.index('--') + 1:] if '--' in sys.argv else []; write = '--write' in a; names = [x for x in a if not x.startswith('--')] or list(ALL)
     bpy.ops.wm.read_factory_settings(use_empty=True); made = {}

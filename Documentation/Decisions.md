@@ -1,7 +1,7 @@
 # Decision Records
 
 ## DR-119: CITY-001 — futuristic city look, built as new surfaces on the same game
-- **Date:** 2026-12-29 · **Status:** plan approved by the user; step 1 (first hall) built; step 2 (furniture and rooms) built and accepted; step 3 built (village, town, suburb, campus, city), measured on the phone; step 4 (Crown Bay) to do
+- **Date:** 2026-12-29 · **Status:** plan approved by the user; step 1 (first hall) built; step 2 (furniture and rooms) built and accepted; step 3 built (village, town, suburb, campus, city), measured on the phone; step 4 (Crown Bay) built, measured on the phone
 - **User's choices:** every place futuristic and grander from village to Crown Bay; accents orange and blue with a little turquoise; furniture changes its look only; tables, nets, bats, robots and people stay realistic. **The hall floor is one even colour**, because tables can stand anywhere: no coloured fields.
 - **Walls stay straight at ground level**, since rooms can be attached on all four sides. The curves sit above the rooms and belong to the roof, so they disappear with it when the camera looks in.
 - **One shared material "City":** a 64 x 64 picture with 64 plain colours (plus shine and glow). A face picks its colour by its UV position (`CityColour`, same order as `PALETTE` in `gamekit.py`, checked by a test). So a car, a lamp or a door ring adds no materials of its own.
@@ -12,7 +12,8 @@
 - **Furniture and rooms (step 2):** shared by all twelve places, so every place gets them at once, also where the building is still the old one. `RoomKit.city` switches the rooms' new details (rounded frames, skirting with a line in the room's accent, white wall tops); openings, colliders and wall positions are unchanged.
 - **Furniture keeps its measurements** (`furnkit.py` fits each model into the old box; `CityLookTests` checks 64 items and the pivots of the gym machines). Models with moving parts are stored y-up, because Blender's baked axes turn nested parts wrongly. Parts that already fitted the style are taken from the earlier models.
 - **Other places (step 3):** a `SiteTheme` with a `CityStyle` (roof shape, accent, front and floor picture) gets the new look, the others keep the old one; code in `CitySiteBuilder.cs`. Windows leave a free strip in the middle of the long walls (`freeMiddle`), where the sponsors' signs hang. Whole buildings use "CityBuilt", a copy of "City" that casts shadows. The bake sun is today's main sun (1.4; the old village bake had 1.6).
-- **Rebuild a place:** Blender with `export_buildings.py -- --write`, then **Trainoro -> City Look -> Build Village / Build Town / Build Suburb / Build Campus / Build City (then Bake Site Lighting)**.
+- **Crown Bay (step 4):** `CityCrownBuilder.cs`. The petal roof is laid along rays from the middle of the hall; each ray gets its own steepness, so the shell passes 0.8 m or more above the wall tops while its edge dips to 5.6 m. The sea lies 1 m below the quay, its own material "CityWater" (colour and ripple picture, no transparency, no animation). If the phone gets too slow, detail goes in this order: towers, palms, ripples.
+- **Rebuild a place:** Blender with `export_buildings.py -- --write`, then **Trainoro -> City Look -> Build Village / Build Town / Build Suburb / Build Campus / Build City / Build Crown Bay (then Bake Site Lighting)**.
 - **Rebuild furniture:** Blender with `export_furniture.py -- --write`, then **Trainoro -> City Look -> Build Furniture And Rooms**.
 - **Rebuild:** `python3 make_textures.py`, Blender with `export_street.py -- --write`, then **Trainoro -> City Look -> Build First Hall (then Bake Lighting)**.
 

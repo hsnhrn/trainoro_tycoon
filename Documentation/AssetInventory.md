@@ -75,4 +75,5 @@ _Last updated: 2026-11-27_
 | City buildings, suburb (CITY-001 step 3, 7 models) | — (own scripts, `ArtSource/Concepts/FutureCity/scripts`: `export_buildings.py`) | Own | Own work | No | 2026-12-30 | Art/Models/Environment/Sites |
 | City buildings, campus (CITY-001 step 3, 6 models, 1 front picture) | — (own scripts, `ArtSource/Concepts/FutureCity/scripts`: `export_buildings.py`, `make_textures.py`) | Own | Own work | No | 2026-12-30 | Art/Models/Environment/Sites, Art/Textures/City |
 | City buildings, city (CITY-001 step 3, 5 models) | — (own scripts, `ArtSource/Concepts/FutureCity/scripts`: `export_buildings.py`) | Own | Own work | No | 2026-12-30 | Art/Models/Environment/Sites |
+| Crown Bay (CITY-001 step 4, 16 models `Crown_*`, water colour and ripple picture) | — (own scripts, `ArtSource/Concepts/FutureCity/scripts`: `export_buildings.py`, `make_textures.py`) | Own | Own work | No | 2026-12-30 | Art/Models/Environment/Sites, Art/Textures/City |
 | Look textures (GFX-001) | — (own script, `ArtSource/Look/scripts/make_textures.py`) | Own | Own work | No | 2026-12-29 | Art/Textures/Look |

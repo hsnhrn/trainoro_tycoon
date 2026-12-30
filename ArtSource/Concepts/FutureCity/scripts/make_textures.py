@@ -49,3 +49,8 @@ save(np.ones(3) * .86 * (1 + (L / L.mean() - 1) * .35)[..., None], im[..., 3], '
 W, H = 512, 1024; X, Y = np.meshgrid((np.arange(W) + .5) / W * 4, 8 - (np.arange(H) + .5) / H * 8); u = X % .25; tone = rng.normal(0, .04, 16)[np.floor(X / .25).astype(int)]
 r = np.ones((H, W, 3)) * c(.10, .15, .20) + (.05 * Y / 8)[..., None]; r[abs(Y % 2.7 - .1) < .03] = c(.24, .27, .30); w = u < .10; r[w] = (np.ones((H, W, 3)) * c(.66, .47, .29) + tone[..., None])[w]; r[(u > .10) & (u < .125)] *= .55
 r[(Y > .42) & (Y < .48)] = c(.88, .89, .88); r[Y < .42] = CHAR; save(r, np.where((Y < .42) | w, .3, .85), 'T_CitySlatFront.png')
+# ---- step 4: Crown Bay's sea, 16 x 16 m: soft ripples from whole waves (so the tiles fit), their slope as relief (stored four times too steep, the material scales it back: finer steps), the colour a little lighter on the crests
+N = 512; Y, X = np.meshgrid(np.arange(N) / N, np.arange(N) / N, indexing='ij'); wr = np.random.default_rng(12); h = np.zeros((N, N))
+for _ in range(90): kx, ky = wr.integers(-9, 10), wr.integers(2, 15); k = np.hypot(kx, ky); h += np.sin(2 * np.pi * (kx * X + ky * Y) + wr.random() * 6.28) / k ** 1.3
+h /= h.std(); gx = (np.roll(h, -1, 1) - np.roll(h, 1, 1)) * N / 2; gy = (np.roll(h, -1, 0) - np.roll(h, 1, 0)) * N / 2; s = .24 / np.hypot(gx, gy).std(); nx, ny = -gx * s, gy * s; nz = 1 / np.sqrt(1 + nx ** 2 + ny ** 2)
+save(np.dstack([nx * nz * .5 + .5, ny * nz * .5 + .5, nz * .5 + .5]), np.ones((N, N)), 'T_CityWater_N.png'); w = np.clip(h * .5 + .5, 0, 1)[..., None]; save(c(.04, .27, .38) * (1 - w) + c(.07, .37, .46) * w, np.ones((N, N)), 'T_CityWater.png')

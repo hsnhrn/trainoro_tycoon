@@ -13,7 +13,7 @@ namespace Trainoro.EditorTools
     /// </summary>
     public static partial class TrainingHallBuilder
     {
-        enum CityRoofShape { Pebble, Barrels, Ribbon, Terraces, DoubleWave }
+        enum CityRoofShape { Pebble, Barrels, Ribbon, Terraces, DoubleWave, Petals }
 
         sealed class CityStyle
         {
@@ -52,6 +52,11 @@ namespace Trainoro.EditorTools
         public static void BuildCity() => BuildCitySites("city");
 
         public static void BuildAndBakeCity() => BuildAndBakeCitySites("city");
+
+        [MenuItem("Trainoro/City Look/Build Crown Bay (then Bake Site Lighting)")]
+        public static void BuildCrown() => BuildCitySites("crownbay");
+
+        public static void BuildAndBakeCrown() => BuildAndBakeCitySites("crownbay");
 
         static void BuildCitySites(string locality)
         {
@@ -117,6 +122,7 @@ namespace Trainoro.EditorTools
             if (t.city.roof == CityRoofShape.Barrels) BarrelRoof(wing, parent, "Site_" + s.Key, r, s.h, t.city.accent);
             else if (t.city.roof == CityRoofShape.Ribbon) RibbonRoof(wing, parent, "Site_" + s.Key, r, s.h + ParapetHeight, t.city.accent);
             else if (t.city.roof == CityRoofShape.Terraces) TerraceRoof(wing, parent, "Site_" + s.Key, r, s.h + ParapetHeight, t.city.accent);
+            else if (t.city.roof == CityRoofShape.Petals) PetalRoof(wing, parent, "Site_" + s.Key, r, s.h + ParapetHeight, t.city.accent);
             else if (t.city.roof == CityRoofShape.DoubleWave) DoubleWaveRoof(wing, parent, "Site_" + s.Key, r, s.h + ParapetHeight, t.city.accent);
             else PebbleRoof(wing, parent, "Site_" + s.Key, r, s.h + ParapetHeight, t.city.accent);
         }

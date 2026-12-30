@@ -173,6 +173,16 @@ Busy test halls (57 members, 6 tables), three views each: normal, zoomed out, zo
 
 Campus large, zoomed out: about 0.4 ms more GPU time than before, still 60 fps. The 56.6 in the medium suburb hall is one 5 s window with a busy main processor (11.8 ms) and some memory swapping; the GPU was not slower. Release download 102.4 MB (village and town only: 105.0; before CITY-001: 105.5). Not measured: walk mode, a long run on a warm phone, the camera close to full rooms.
 
+## Futuristic look, Crown Bay (CITY-001 step 4, 2026-12-30, measured, SM-A376B, 60 fps setting, dev builds, battery 25 °C)
+Crown Bay test club (163-223 members, 12 tables, robots). Old = step 3 build with the old Crown Bay, new = step 4. The new version ran second.
+| View | FPS old / new | GPU ms old / new | CPU main ms old / new | Draw calls old / new |
+|---|---|---|---|---|
+| Normal | 59.9 / 59.4-59.9 | 12.9-14.3 / 13.1-13.6 | 10.2-11.2 / 10.1-11.3 | 286-345 / 269-327 |
+| Zoomed out | 59.6-59.9 / 59.3-59.9, once 57.1 | 15.8-16.0 / 15.1 | 12.4-13.2 / 12.8-13.3 | 399-408 / 379-390 |
+| Zoomed out, turned | 59.9 / 59.9 | 15.6-15.8 / 14.8-14.9 | 12.2-12.3 / 12.5-12.7 | 377-385 / 368-371 |
+
+The 57.1 is the first 5 s window after zooming out (CPU 16.0 ms, GPU 15.9 ms); it did not come back. Graphics memory 307 / 315 MB, total 828 / 783 MB (new: 59 MB more swapped). Release download 101.7 MB (step 3: 102.4; before CITY-001: 105.5). Not measured: walk mode, a long run on a warm phone, the view straight over the sea, the camera close to full rooms.
+
 ## Drawing order (PERF-002, 2026-12-27, measured, SM-A376B, Crown Bay test club, 60 fps setting, game frozen at the same moment)
 Dev builds, hall view with the hall panel open:
 

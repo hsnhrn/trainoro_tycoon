@@ -2,7 +2,7 @@
 _Last updated: 2026-12-30 (CITY-001)_
 
 ## Visual target since CITY-001 (DR-119)
-A playful, futuristic but believable city: curved white buildings, tall glass, planted roofs, sleek cars. White, grey, charcoal and beige carry the picture; orange and blue are the accents, turquoise is rare. Tables, nets, bats and people stay realistic. Colours come from the shared picture `Art/Textures/City/T_City.png` (`CityColour`). First hall, furniture, rooms, all halls except Crown Bay done; the other buildings follow in steps 3 and 4 and until then use the older targets below.
+A playful, futuristic but believable city: curved white buildings, tall glass, planted roofs, sleek cars. White, grey, charcoal and beige carry the picture; orange and blue are the accents, turquoise is rare. Tables, nets, bats and people stay realistic. Colours come from the shared picture `Art/Textures/City/T_City.png` (`CityColour`). All twelve places, furniture and rooms are done; the older targets below only explain earlier decisions.
 - Hall floor: one even colour, only a thin line along the walls.
 - Rooms: smooth walls in the colour the player picks, white wall tops, rounded door and window frames (white with an orange rim), dark skirting with a line: orange for guests, blue for training and work, turquoise for water and health, gold at Crown Bay.
 - Furniture: round corners, white bodies, wood tops, seats in blue with one orange among them. Same measurements as before.
@@ -11,6 +11,7 @@ A playful, futuristic but believable city: curved white buildings, tall glass, p
 - Suburb: glass band with two winding ribbons round an oval roof, one white, one in the accent colour (orange medium, blue large), glass fronts, curved villas in green gardens, white shopping halls and a dome. Turquoise only as a thin roof ring and the running lane.
 - Campus: three shifted storeys with planted edges, dark glass behind timber slats, thin orange (medium) or turquoise (large) lines; terraced blocks, a round library, student homes with boxed-out rooms, blue running track.
 - City: two white waves with dark glass between them and a round corner tower, thin blue (medium) or orange (large) lines; disc and leaf towers, stacked pods, monorail, canal.
+- Crown Bay: one white petal roof with an orange line and leaf-shaped skylights, glass fronts, a bending white quay, blue-green sea, palms in white bowls, a big orange ring at the entrance, wavy hotels, leaf and ring towers. Turquoise floor.
 - Limits (triangles): car 2,500, tree 500, street object 600, furniture 1,500, roof with wave 6,000, house or tower 800.
 
 ## Visual target

@@ -31,8 +31,6 @@ namespace Trainoro.EditorTools
             ("AcademyStation", "room.crown.academydesk", "Academy desk", RoomRole.AcademyDesk, 1, 40000, 0f, "Ball tracking and match video on three screens. A star academy needs one."),
         };
 
-        static readonly string[] CrownSiteModels = { "Palm", "Fountain_Ball", "Flagpole", "Yacht" };
-
         [MenuItem("Trainoro/Crown Bay/Build Kit (items, floors, robot)")]
         public static void BuildCrownKit()
         {
@@ -238,97 +236,10 @@ namespace Trainoro.EditorTools
         [MenuItem("Trainoro/Crown Bay/Build Site")]
         public static void BuildCrownSite()
         {
-            ImportCrownTextures();
-            ImportModels(CrownSource, $"{EnvModelFolder}/Sites", CrownSiteModels);
             BuildSite(System.Array.Find(SiteSpecs, x => x.locality == "crownbay"));
         }
 
         [MenuItem("Trainoro/Crown Bay/Bake Site")]
         public static void BakeCrownSite() => BakeSites(new List<string> { System.Array.Find(SiteSpecs, x => x.locality == "crownbay").ScenePath });
-
-        /// <summary>
-        /// Crown Bay: the club on the seafront. West, in front of the entrance: a paved forecourt with the ball fountain and
-        /// flags, the palm boulevard, the promenade and the sea with yachts. South: gardens and a court of luxury cars.
-        /// East and north: white hotels and glass towers behind palms.
-        /// </summary>
-        static SiteSign CrownLandscape(Transform land, Transform flat, Transform solid, Plot p)
-        {
-            Ground(flat, "Grass");
-            float courtW = p.front - 17f, roadE = courtW, roadW = roadE - 9f, quay = roadW - 6f;
-            const float far = 95f;
-            Flat(flat, "Forecourt", courtW, p.front, -17f, 17f, "Land_Paving", 0.010f);
-            Flat(flat, "Boulevard", roadW, roadE, -far, far, "Asphalt", 0.012f);
-            for (float z = -far; z < far; z += 6f) Flat(flat, "Dash", (roadE + roadW) / 2f - 0.07f, (roadE + roadW) / 2f + 0.07f, z, z + 3f, "White", 0.016f);
-            Flat(flat, "Promenade", quay, roadW, -far, far, "Land_Paving", 0.014f);
-            Box("QuayWall", solid, new Vector3(quay - 0.2f, GroundTop + 0.25f, 0f), new Vector3(0.4f, 0.6f, 2f * far), "White", false);
-            Flat(flat, "Sea", quay - 110f, quay - 0.2f, -130f, 130f, "Land_Water", 0.006f);
-
-            // Forecourt: the fountain on the way in, flags and clipped hedges either side.
-            PlaceModel("Fountain_Ball", solid, new Vector3(p.front - 9f, GroundTop, 0f), 0f);
-            string[] flags = { "CarRed", "CarPearl", "CarBlue", "CarDeepGreen", "CarRed" };
-            for (int i = 0; i < flags.Length; i++)
-                foreach (var side in new[] { -1f, 1f })
-                    PlaceModel("Flagpole", solid, new Vector3(p.front - 2.5f - i * 3f, GroundTop, side * 15f), 0f, null, flags[i]);
-            foreach (var side in new[] { -1f, 1f })
-            {
-                Hedge(solid, new Vector3(courtW + 1f, 0f, side * 17.6f), new Vector3(p.front - 1f, 0f, side * 17.6f));
-                foreach (var x in new[] { p.front - 5f, p.front - 13f }) PlaceModel("Bench_Outdoor", solid, new Vector3(x, GroundTop, side * 9f), side > 0f ? 180f : 0f);
-            }
-
-            // Palms along the boulevard and the promenade; lamps between them.
-            int ti = 0;
-            for (float z = -88f; z <= 88f; z += 11f)
-            {
-                PlaceModel("Palm", solid, new Vector3(quay + 1.3f, GroundTop, z), ti * 47f, Vector3.one * (0.95f + (ti % 3) * 0.08f));
-                if (Mathf.Abs(z) > 18f) PlaceModel("Palm", solid, new Vector3(roadE + 1.6f, GroundTop, z + 5f), ti * 71f, Vector3.one * (0.9f + (ti % 4) * 0.07f));
-                PlaceModel("LampPost", solid, new Vector3(roadW - 0.7f, GroundTop, z + 5.5f), 90f);
-                if (ti % 2 == 0) PlaceModel("Bench_Outdoor", solid, new Vector3(quay + 2.4f, GroundTop, z + 3f), 270f);
-                ti++;
-            }
-            foreach (var (x, z, yaw, s) in new[] { (-16f, -34f, 80f, 1.1f), (-13f, 30f, 95f, 1f), (-38f, 8f, 60f, 1.35f), (-52f, -62f, 110f, 1.2f), (-30f, 70f, 85f, 1.15f) })
-                PlaceModel("Yacht", solid, new Vector3(quay + x, GroundTop + 0.1f, z), yaw, Vector3.one * s);
-
-            // Luxury cars: along the boulevard and in the court south of the club.
-            int ci = 0;
-            void Lux(float x, float z, float yaw) =>
-                PlaceModel(LuxuryModels[ci % LuxuryModels.Length], solid, new Vector3(x, GroundTop, z), yaw, null, LuxuryPaints[(ci / 2 + ci++) % LuxuryPaints.Length]);
-            foreach (var z in new[] { -44f, -30f, -23f, 24f, 38f, 52f }) Lux(roadE - 1.4f, z, 180f);
-            foreach (var z in new[] { -52f, -14f, 6f, 31f }) Lux(roadW + 1.5f, z, 0f);
-            float cz1 = p.south - 3f, cz0 = cz1 - 13f, cx0 = p.front + 4f, cx1 = p.east - 6f;
-            Flat(flat, "CarCourt", cx0, cx1, cz0, cz1, "Land_Paving", 0.010f);
-            Flat(flat, "Drive", roadE, cx0, cz0 + 3.5f, cz0 + 9.5f, "Land_Paving", 0.011f);
-            for (float x = cx0 + 3f; x < cx1 - 3f; x += 5.2f)
-            {
-                Lux(x, cz1 - 2.8f, 0f);
-                if (ci % 4 != 1) Lux(x + 1f, cz0 + 2.8f, 180f); else ci++;
-            }
-            Hedge(solid, new Vector3(cx0, 0f, cz0 - 0.8f), new Vector3(cx1, 0f, cz0 - 0.8f));
-            for (float x = cx0; x <= cx1; x += 9f) PlaceModel("Palm", solid, new Vector3(x, GroundTop, cz0 - 4f), x * 13f);
-
-            // Formal garden beyond the car court: lawns, gravel walks, round hedges.
-            float gz = cz0 - 8f;
-            for (int i = 0; i < 4; i++)
-            {
-                float x0 = cx0 + 2f + i * 15f;
-                Flat(flat, "Parterre", x0, x0 + 12f, gz - 16f, gz, "Land_FieldGreen", 0.010f);
-                Hedge(solid, new Vector3(x0, 0f, gz), new Vector3(x0 + 12f, 0f, gz));
-                Hedge(solid, new Vector3(x0, 0f, gz - 16f), new Vector3(x0 + 12f, 0f, gz - 16f));
-                Tree(solid, new Vector3(x0 + 6f, 0f, gz - 8f), 0.8f, ti++);
-            }
-
-            // Hotels: white with window bands, and two glass towers behind.
-            float hx = p.east + 16f;
-            Building(solid, flat, new Vector3(hx, 0f, -10f), new Vector3(16f, 21f, 40f), "Land_PanelWhite", 3.4f);
-            Building(solid, flat, new Vector3(6f, 0f, p.north + 19f), new Vector3(44f, 17f, 14f), "Land_PanelWhite", 3.4f);
-            foreach (var (x, z, ht) in new[] { (p.east + 14f, 30f, 44f), (-26f, p.north + 40f, 36f) })
-            {
-                Box("Tower", solid, new Vector3(x, GroundTop + ht / 2f, z), new Vector3(17f, ht, 17f), "Land_TowerGlass", false);
-                for (float y = 3.6f; y < ht - 1f; y += 3.6f) Box("Floor", solid, new Vector3(x, GroundTop + y, z), new Vector3(17.4f, 0.4f, 17.4f), "White", false);
-            }
-            Flat(flat, "NorthWalk", p.front, p.east + 6f, p.north + 2f, p.north + 6f, "Land_Paving", 0.010f);
-            for (float x = p.front + 3f; x < p.east + 4f; x += 10f) PlaceModel("Palm", solid, new Vector3(x, GroundTop, p.north + 8f), x * 17f, Vector3.one * 0.95f);
-            for (float z = -28f; z < 24f; z += 10f) PlaceModel("Palm", solid, new Vector3(p.east + 4f, GroundTop, z), z * 19f);
-            return SiteSignAt(land, solid, new Vector3(courtW + 1.6f, 0f, 11f), 90f);
-        }
     }
 }

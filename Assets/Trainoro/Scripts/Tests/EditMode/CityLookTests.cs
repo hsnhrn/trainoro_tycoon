@@ -228,6 +228,7 @@ namespace Trainoro.Tests
             yield return new TestCaseData("unitown_Large", 30f, 18f);
             yield return new TestCaseData("city_Medium", 22f, 14f);
             yield return new TestCaseData("city_Large", 30f, 18f);
+            yield return new TestCaseData("crownbay_Grand", 36f, 22f);
         }
 
         [TestCaseSource(nameof(Halls))]
@@ -250,14 +251,24 @@ namespace Trainoro.Tests
         [TestCase("Villa_Pod")] [TestCase("Villa_Pod_B")] [TestCase("Villa_Wave")] [TestCase("Villa_Wave_B")] [TestCase("Mall_Wave")] [TestCase("Mall_Wave_B")] [TestCase("Expo_Dome")]
         [TestCase("Campus_Terrace")] [TestCase("Campus_Terrace_B")] [TestCase("Campus_Library")] [TestCase("Student_Homes")] [TestCase("Student_Homes_B")] [TestCase("Grandstand")]
         [TestCase("City_Disc")] [TestCase("City_Disc_B")] [TestCase("City_Leaf")] [TestCase("City_Pods")] [TestCase("City_Garage")]
-        public void Neighbours_AreLight_AndOneColourPicture(string model)
+        [TestCase("Crown_Leaf")] [TestCase("Crown_Leaf_B")] [TestCase("Crown_Rings")] [TestCase("Crown_Hotel")] [TestCase("Crown_Hotel_B")]
+        [TestCase("Crown_Palm", 500)] [TestCase("Crown_Planter", 600)] [TestCase("Crown_Boat", 600)] [TestCase("Crown_Boat_B", 600)] [TestCase("Crown_Yacht", 600)]
+        [TestCase("Crown_Parasol", 600)] [TestCase("Crown_Parasol_B", 600)] [TestCase("Crown_Gate", 600)] [TestCase("Crown_Fountain", 620)] [TestCase("Crown_Banner", 600)] [TestCase("Crown_Banner_B", 600)]
+        public void Neighbours_AreLight_AndOneColourPicture(string model, int limit = 800)
         {
             var asset = AssetDatabase.LoadAssetAtPath<GameObject>(Models + "Environment/Sites/" + model + ".fbx");
             Assert.IsNotNull(asset, model);
             var parts = asset.GetComponentsInChildren<MeshFilter>();
             Assert.AreEqual(1, parts.Length);
             Assert.AreEqual(1, parts[0].sharedMesh.subMeshCount);
-            Assert.LessOrEqual(parts[0].sharedMesh.triangles.Length / 3, 800);
+            Assert.LessOrEqual(parts[0].sharedMesh.triangles.Length / 3, limit);
+        }
+
+        [Test]
+        public void PetalRoof_StaysAboveTheCeiling_InsideTheWalls()
+        {
+            var v = AssetDatabase.LoadAssetAtPath<Mesh>("Assets/Trainoro/Art/Meshes/Surroundings/City_Wave_Site_crownbay_Grand.asset").vertices;
+            foreach (var p in v) if (Mathf.Abs(p.x) < 18f && Mathf.Abs(p.z) < 11f) Assert.Greater(p.y, 9.62f, "hangs into the hall: " + p);
         }
     }
 }
