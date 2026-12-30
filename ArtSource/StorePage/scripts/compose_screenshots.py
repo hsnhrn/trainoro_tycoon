@@ -3,8 +3,10 @@ import glob, math, os
 from PIL import Image, ImageDraw, ImageFilter, ImageFont
 root = os.path.dirname(os.path.dirname(os.path.abspath(__file__))); L = Image.LANCZOS; W, H, BAR, Q = 1920, 1080, 194, 2
 font = ImageFont.truetype(os.path.join(root, '../../Assets/Trainoro/Fonts/NotoSans/NotoSans-Bold.ttf'), 84 * Q)
-SHOTS = [('hall', 'Build a table tennis palace'), ('trophy', 'Win the big trophies'), ('shop', 'Unlock 95 items for your club'), ('edit', 'Design your own hall'),
-         ('match', 'Lead your team live'), ('walk', 'Walk through your own club'), ('paper', 'Make the front page'), ('map', 'Buy clubs across the region')]   # 8 = the store's limit
+SHOTS = [('first', 'Start small, dream big', 'Klein anfangen, groß träumen'), ('hall', 'Build a table tennis palace', 'Bau einen Tischtennis-Palast'),
+         ('trophy', 'Win the big trophies', 'Gewinne die großen Pokale'), ('edit', 'Design your own hall', 'Gestalte deine eigene Halle'),
+         ('match', 'Lead your team live', 'Führe dein Team live'), ('walk', 'Walk through your own club', 'Geh durch deinen eigenen Verein'),
+         ('shop', 'Unlock 95 items for your club', '95 Teile für deinen Verein'), ('map', 'Buy clubs across the region', 'Kaufe Vereine in der ganzen Region')]   # 8 = the store's limit
 
 
 def bar(text):
@@ -30,10 +32,13 @@ def bar(text):
     return o.resize((W, BAR), L)
 
 
-for old in glob.glob(root + '/export/screenshot_*.png'): os.remove(old)
-sheet = Image.new('RGB', (1920, (len(SHOTS) + 2) // 3 * 360))
-for i, (name, text) in enumerate(SHOTS):
-    im = Image.open(f'{root}/captures/{name}.png').convert('RGB')
-    o = Image.new('RGB', (W, H)); o.paste(im.resize((W, H - BAR), L), (0, BAR)); o.paste(bar(text), (0, 0))
-    o.save(f'{root}/export/screenshot_{i + 1}_{name}.png'); sheet.paste(o.resize((640, 360), L), (i % 3 * 640, i // 3 * 360))
-os.makedirs(root + '/review', exist_ok=True); sheet.save(f'{root}/review/screenshots.png')
+os.makedirs(root + '/review', exist_ok=True)
+for k, sub in enumerate(('', '/de')):   # English, German
+    os.makedirs(f'{root}/export{sub}', exist_ok=True)
+    for old in glob.glob(f'{root}/export{sub}/screenshot_*.png'): os.remove(old)
+    sheet = Image.new('RGB', (1920, (len(SHOTS) + 2) // 3 * 360))
+    for i, shot in enumerate(SHOTS):
+        im = Image.open(f'{root}/captures{sub}/{shot[0]}.png').convert('RGB')
+        o = Image.new('RGB', (W, H)); o.paste(im.resize((W, H - BAR), L), (0, BAR)); o.paste(bar(shot[1 + k]), (0, 0))
+        o.save(f'{root}/export{sub}/screenshot_{i + 1}_{shot[0]}.png'); sheet.paste(o.resize((640, 360), L), (i % 3 * 640, i // 3 * 360))
+    sheet.save(f'{root}/review/screenshots{sub.replace("/", "_")}.png')

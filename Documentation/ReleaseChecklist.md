@@ -14,7 +14,7 @@ Google Play will not accept the game, or the papers would be wrong, until these 
 5. ~~Prove that nothing is sent.~~ Done: the release build has no network access at all (DR-095).
 6. ~~No licence screen.~~ Done: SETTINGS → Licences.
 7. **Closed test.** A personal developer account made after 13 November 2023 needs 12 testers for 14 days in a row before release [G4]. OWNER: which type of account, and how old?
-8. ~~Store pictures are missing.~~ Done: icon, feature graphic and eight screenshots.
+8. ~~Store pictures are missing.~~ Done: icon, feature graphic and eight screenshots, in English and German.
 
 ## Android build
 | Item | Status | Evidence / what to do |
