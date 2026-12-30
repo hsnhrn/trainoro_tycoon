@@ -136,5 +136,37 @@ namespace Trainoro.Tests
             Assert.AreEqual(1, body.DesignFor(squad, 0.9f), "squad: one uniform");
             Assert.AreEqual(1, body.DesignFor(null, 0.9f));
         }
+
+        /// <summary>PERF-003: every body in use has light meshes that fit its skeleton and are up to date with the model.</summary>
+        [Test]
+        public void FarPeople_CoverEveryBody()
+        {
+            var list = Resources.Load<FarPeople>("Look/FarPeople");
+            Assert.IsNotNull(list, "Trainoro → Build Far People");
+            int seen = 0;
+            foreach (var path in System.IO.Directory.GetFiles("Assets/Trainoro/Prefabs/Characters", "*.prefab"))
+            {
+                if (System.IO.Path.GetFileNameWithoutExtension(path) == "Member_A") continue; // replaced by Member_A_v2, not in the game
+                foreach (var r in UnityEditor.AssetDatabase.LoadAssetAtPath<GameObject>(path.Replace('\\', '/')).GetComponentsInChildren<SkinnedMeshRenderer>(true))
+                {
+                    var full = r.sharedMesh; var far = list.Find(full.name); seen++;
+                    if (r.name.Contains("_Outfit_Street")) { Assert.IsNull(far, full.name + ": light street clothes tear"); continue; }
+                    Assert.IsNotNull(far, full.name);
+                    Assert.AreEqual(full.vertexCount, list.madeFrom[System.Array.IndexOf(list.names, full.name)], full.name + " changed: Trainoro → Build Far People");
+                    Assert.AreEqual(full.subMeshCount, far.subMeshCount); Assert.AreEqual(full.bindposes, far.bindposes);
+                    float share = far.GetIndexCount(0) / (float)full.GetIndexCount(0);
+                    Assert.Less(share, r.name.Contains("_Outfit_") ? 0.8f : 0.35f, full.name); Assert.Greater(share, 0.15f, full.name);
+                }
+            }
+            Assert.Greater(seen, 20);
+        }
+
+        /// <summary>PERF-003: from the usual height people are light, close up full; at the border nothing flickers.</summary>
+        [Test]
+        public void FarPeople_OnlyWhenSmallOnTheScreen()
+        {
+            Assert.IsTrue(FarPeople.Small(16f, 50f, false)); Assert.IsFalse(FarPeople.Small(6f, 50f, true));
+            Assert.IsTrue(FarPeople.Small(10.8f, 50f, true)); Assert.IsFalse(FarPeople.Small(10.8f, 50f, false));
+        }
     }
 }

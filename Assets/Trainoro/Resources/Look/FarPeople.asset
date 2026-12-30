@@ -1,0 +1,73 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: f382b5e79a7fada5d9af326244a28acd, type: 3}
+  m_Name: FarPeople
+  m_EditorClassIdentifier: Trainoro.Runtime::Trainoro.FarPeople
+  names:
+  - Member_A_v2_Body
+  - Member_A_v2_Outfit_Sport1
+  - Member_A_v2_Outfit_Sport2
+  - Member_A_v2_Outfit_Sport3
+  - Member_B_Body
+  - Member_B_Outfit_Sport1
+  - Member_B_Outfit_Sport2
+  - Member_B_Outfit_Sport3
+  - Member_C_Body
+  - Member_C_Outfit_Sport1
+  - Member_C_Outfit_Sport2
+  - Member_C_Outfit_Sport3
+  - Member_D_Body
+  - Member_D_Outfit_Sport1
+  - Member_D_Outfit_Sport2
+  - Member_D_Outfit_Sport3
+  - Member_E_Body
+  - Member_E_Outfit_Sport1
+  - Member_E_Outfit_Sport2
+  - Member_E_Outfit_Sport3
+  - Coach_A_Mesh
+  - Coach_B_Mesh
+  - Staff_A_Mesh
+  - Staff_B_Mesh
+  - Staff_Cafe_Mesh
+  - Staff_Cleaner_Mesh
+  - Staff_Physio_Mesh
+  - Staff_Reception_Mesh
+  madeFrom: 8f13000093040000a30400009304000000110000410400005104000041040000a6130000eb030000fb030000eb030000d1120000b1040000c1040000b1040000cf140000d4030000e4030000d4030000cb130000361800009d170000c0190000b51500000f1500001618000001140000
+  meshes:
+  - {fileID: 4300000, guid: e102ca4a1aeb7aa63b17719f330bf894, type: 2}
+  - {fileID: 4300000, guid: 5d424714c4c37c7a8a1c285b817caf81, type: 2}
+  - {fileID: 4300000, guid: e2a503d70e274934488ca9cc1926eb60, type: 2}
+  - {fileID: 4300000, guid: 4661412016dc8b89ba26a40250ae3d0a, type: 2}
+  - {fileID: 4300000, guid: 97d8b3aa7059ddb28b05531ff36d12c7, type: 2}
+  - {fileID: 4300000, guid: 761fe467736423545855d593a3cd5f20, type: 2}
+  - {fileID: 4300000, guid: 52a0ff6229f7cc5eabc33038e93f1d4f, type: 2}
+  - {fileID: 4300000, guid: 3eb62cf787b31f57fb626343b09fb2c1, type: 2}
+  - {fileID: 4300000, guid: 58953a8e5d3c4f5908797ee7f2702b64, type: 2}
+  - {fileID: 4300000, guid: 93336dcec29684cfcb8947efccea6ce6, type: 2}
+  - {fileID: 4300000, guid: 4b896bab27e074272992bb51b45ca19a, type: 2}
+  - {fileID: 4300000, guid: 78e1f16e8c014597bb87a15b707e460a, type: 2}
+  - {fileID: 4300000, guid: 8dbf3dd1fa43ad44bb33ba4977c798d9, type: 2}
+  - {fileID: 4300000, guid: b9b5a187d2b411a69a28d079dc7bbf3f, type: 2}
+  - {fileID: 4300000, guid: f84217170df9b7fcf93393b7a19c5af7, type: 2}
+  - {fileID: 4300000, guid: 3e88609941ebe6b659f1bebe2ddfb6e1, type: 2}
+  - {fileID: 4300000, guid: fa59439b8d982bf83b93a2ed51273137, type: 2}
+  - {fileID: 4300000, guid: 562b2a9ecbc0a1780b083b544838434c, type: 2}
+  - {fileID: 4300000, guid: 191b4a3155554302aa565517a3117d03, type: 2}
+  - {fileID: 4300000, guid: d42b33227842b365b89f45a73e4bde82, type: 2}
+  - {fileID: 4300000, guid: 422dd8871949ea38fb3338b42ce6a8b7, type: 2}
+  - {fileID: 4300000, guid: 68498d7b5399242dd8a015d5ad178045, type: 2}
+  - {fileID: 4300000, guid: 75b2c92cb9b53b3cb97421ed2f6ec473, type: 2}
+  - {fileID: 4300000, guid: 9102afd17b4493985b78f7e63a6d6c70, type: 2}
+  - {fileID: 4300000, guid: 02664d500c116a883b5609ff432979a2, type: 2}
+  - {fileID: 4300000, guid: d36ca7df933f04c6d9ddad621abea060, type: 2}
+  - {fileID: 4300000, guid: 9ce4ea6fbb5abcfef89cbc2252efa48a, type: 2}
+  - {fileID: 4300000, guid: 9e1791f45448b620d8c3a9d69ed0a069, type: 2}

@@ -1,5 +1,13 @@
 # Decision Records
 
+## DR-121: PERF-003 — light copies of the people for the view from above
+- **Date:** 2026-12-30 · **Status:** built, looked at on the PC, measured on the phone (about 10 % less graphics work, 22 % in a full hall; surface 38.4 instead of 40.3 °C after 20 minutes)
+- **Why:** measured on the SM-A376B, people were the dearest thing in Crown Bay (about 38 % of the graphics work), drawn with 7,000-9,800 triangles each while only about a tenth of the screen high.
+- **What:** `FarPeopleBuilder` (**Trainoro → Build Far People**, again after every change to a character model; a test complains if it is forgotten) makes light meshes with Unity's own simplifier: bodies a quarter, sports kits half the triangles. `Person` shows them while a standing person is less than 17 % of the screen high and goes back at 19 %. Close up and in walk mode nothing changes.
+- **Street clothes stay full:** the simplifier tears trousers and sleeves (seen in the comparison pictures).
+- **Own meshes instead of Unity's mesh LOD:** that keeps all corners in one buffer, so moving them with the bones would cost as much as before.
+- Robots keep their one model.
+
 ## DR-120: ECO-007 — dear hall upgrades in stages, better tables made easy
 - **Date:** 2026-12-30 · **Status:** built (user approved both changes; the details are Claude's)
 - **Stages** for levels 4 and 5, for every hall. The last one costs what is left and starts the building work. With money for everything that is left, the button upgrades at once as before.

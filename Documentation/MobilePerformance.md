@@ -183,6 +183,50 @@ Crown Bay test club (163-223 members, 12 tables, robots). Old = step 3 build wit
 
 The 57.1 is the first 5 s window after zooming out (CPU 16.0 ms, GPU 15.9 ms); it did not come back. Graphics memory 307 / 315 MB, total 828 / 783 MB (new: 59 MB more swapped). Release download 101.7 MB (step 3: 102.4; before CITY-001: 105.5). Not measured: walk mode, a long run on a warm phone, the view straight over the sea, the camera close to full rooms.
 
+## What heats the phone in Crown Bay (PERF-003, 2026-12-30, measured, SM-A376B, 60 fps setting, dev build, USB)
+Parts switched off one at a time in the running game, about 15 s each. **GPU ms alone misleads: the clock changes with the load**, so clock and busy time are listed (`/sys/kernel/gpu/gpu_clock`, `gpu_busy`; 1300 MHz is the top).
+
+| Off | GPU clock / busy | GPU ms |
+|---|---|---|
+| nothing | 1300 MHz / 88-92 % | about 15 |
+| **people** | **897 MHz / 82 %** | |
+| hall | 450 MHz / 52 % | |
+| UI | 1300 / 81 % | 13.1 |
+| post-processing | 1300 / 84 % | 13.8 |
+| sun shadows | 1276 / 82 % | 13.4 |
+| edge smoothing | 1030 / 80 % | 12.9 |
+| bloom; contact shadows | no saving | |
+| 30 instead of 60 fps | 492 MHz / 75 % | |
+
+Sharpness 0.7 (845 MHz) and no HDR (no clear saving) were measured with fewer people in the hall (1000-1045 MHz with everything on). Surface 30.1 -> 37.5 °C during the test. Main thread about 11 ms, spread evenly (drawing 3.4, animation 2.4, scripts 1.5): nothing big to win.
+
+**Change: light meshes for people who are small on the screen (DR-121).** Counted on the PC, same club, 49 people: 421,000 -> 155,000 triangles, 355,000 -> 186,000 vertices. Release download 101.7 -> 103.2 MB.
+
+**Light people off / on in the running game** (4 rounds, warm phone; work = GPU clock x busy time, in MHz):
+
+| Round | Off | On |
+|---|---|---|
+| 1 | 822 | 790 |
+| 2 | 898 | 1039 |
+| 3 (fuller hall) | 1201 | 930 |
+| 4 (fuller hall) | 1189 | 931 |
+
+About 10 % less on average, 22 % less in the fuller hall; in the emptier one no clear saving. GPU 14.9 -> 13.0 ms at 1300 MHz off and 1150-1190 MHz on (rounds 3-4).
+
+**20 minutes of play again** (22:03-22:23, same club, day and speed as the run below, a tap every 30 s):
+
+| | Before | With light people |
+|---|---|---|
+| Surface | 28.7 -> 40.3 °C | 28.8 -> **38.4 °C** |
+| Processor (AP) at the end | 52.5 °C | 47.2 °C |
+| Battery | 24.8 -> 29.5 °C | 22.4 -> 28.5 °C |
+| Android heat warning | light, at minute 20 | none |
+| Sharpness lowered | one step (0.75) | never |
+| GPU ms median | 14.2 | 13.0 |
+| FPS median (lowest 5 s) | 59.9 (43.5) | 59.9 (42.5) |
+
+One run each. **Not quite like for like:** the battery was cooler at the start and at 99 % instead of 67 %, so part of the difference can come from there. The surface was still rising slowly at the end. No exceptions; PSS 780-836 MB.
+
 ## Futuristic look, Crown Bay, 20 minutes of play (2026-12-30, measured, SM-A376B, 60 fps setting, dev build with the KI-204 fix, USB)
 Repeat of the run below; a tap every 30 s closed pictures and kept the screen on; a screenshot every minute shows play each time (day 6994 -> 7013, 1x speed, hall panel open).
 

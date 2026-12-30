@@ -247,6 +247,7 @@ namespace Trainoro
             p._grip = grip;
             p._body = body;
             p._outfits = outfits;
+            if (anim != null) p.FindFar(anim);
             if (anim != null) p.SetShirt(shirt);
             p._bubble = bubble;
             p._bobPhase = index * 0.7f;
@@ -270,6 +271,36 @@ namespace Trainoro
             foreach (var r in found) if (r == null) return null;
             if (bodyMesh != null) body = bodyMesh;
             return found;
+        }
+
+        // PERF-003: the light meshes for people who are small on the screen.
+        SkinnedMeshRenderer[] _skins;
+        Mesh[] _full, _far;
+        bool _isFar;
+        static Camera _eye;
+        static int _eyeFrame = -1;
+
+        void FindFar(Animator anim)
+        {
+            var skins = new List<SkinnedMeshRenderer>(); var full = new List<Mesh>(); var far = new List<Mesh>();
+            foreach (var r in anim.GetComponentsInChildren<SkinnedMeshRenderer>(true))
+            {
+                var light = FarPeople.For(r.sharedMesh);
+                if (light == null) continue;
+                skins.Add(r); full.Add(r.sharedMesh); far.Add(light);
+            }
+            _skins = skins.ToArray(); _full = full.ToArray(); _far = far.ToArray();
+        }
+
+        void ChooseMesh()
+        {
+            if (_skins == null || _skins.Length == 0) return;
+            if (_eyeFrame != Time.frameCount) { _eyeFrame = Time.frameCount; _eye = Camera.main; }
+            if (_eye == null) return;
+            bool far = FarPeople.Small(Vector3.Distance(_eye.transform.position, transform.position), _eye.fieldOfView, _isFar);
+            if (far == _isFar) return;
+            _isFar = far;
+            for (int i = 0; i < _skins.Length; i++) if (_skins[i] != null) _skins[i].sharedMesh = far ? _far[i] : _full[i];
         }
 
         static readonly string[] OutfitNames = { "_Outfit_Street", "_Outfit_Sport1", "_Outfit_Sport2", "_Outfit_Sport3" };
@@ -2198,6 +2229,7 @@ namespace Trainoro
 
         void LateUpdate()
         {
+            ChooseMesh(); // PERF-003
             HoldLine(); // PLAY-001
             ApplyFaultPose(); // TECH-003: before the grip, so the fingers follow a turned hand
             // KI-078: after the animation, the fingers close round the handle while the bat is in hand.

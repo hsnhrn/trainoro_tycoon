@@ -160,6 +160,8 @@ namespace Trainoro
                     string l = line.Trim();
                     if (l.Length < 6) continue;
                     if (l.StartsWith("order ")) { SetOrder(l.Substring(6)); continue; }
+                    if (l.StartsWith("set ")) { Switch(l.Split(' ')); continue; }
+                    if (l == "profile") { StartCoroutine(Record()); continue; }
                     bool show = l.StartsWith("show");
                     string name = l.Substring(5);
                     int n = 0;
@@ -171,6 +173,46 @@ namespace Trainoro
                 }
             }
             catch (System.Exception ex) { Debug.LogWarning("[DevStats] ui: " + ex.Message); }
+        }
+
+        /// <summary>PERF-003: "set WHAT VALUE" switches one cost while the game runs, so that both states are measured in one session.</summary>
+        void Switch(string[] w)
+        {
+            string what = w[1]; float value = float.Parse(w[2], System.Globalization.CultureInfo.InvariantCulture); bool on = value > 0f;
+            var rp = UnityEngine.Rendering.GraphicsSettings.currentRenderPipeline as UnityEngine.Rendering.Universal.UniversalRenderPipelineAsset;
+            var q = FindFirstObjectByType<GraphicsQuality>(); if (q != null) q.Automatic = false; // the same picture all the time
+            switch (what)
+            {
+                case "scale": rp.renderScale = value; break;
+                case "msaa": rp.msaaSampleCount = (int)value; break;
+                case "hdr": rp.supportsHDR = on; break;
+                case "fps": _forcedFps = (int)value; break;
+                case "time": Time.timeScale = value; break;
+                case "post": foreach (var c in Camera.allCameras) UnityEngine.Rendering.Universal.CameraExtensions.GetUniversalAdditionalCameraData(c).renderPostProcessing = on; break;
+                case "hall": foreach (var c in Camera.allCameras) c.cullingMask = on ? -1 : 0; break;
+                case "bloom":
+                    foreach (var v in FindObjectsByType<UnityEngine.Rendering.Volume>(FindObjectsSortMode.None))
+                        if (v.profile.TryGet<UnityEngine.Rendering.Universal.Bloom>(out var bloom)) bloom.active = on;
+                    break;
+                case "contact": foreach (var c in FindObjectsByType<ContactShadows>(FindObjectsInactive.Include, FindObjectsSortMode.None)) { if (!on) c.Clear(); c.enabled = on; c.MarkDirty(); } break;
+                case "shadows": foreach (var l in FindObjectsByType<Light>(FindObjectsSortMode.None)) if (l.type == LightType.Directional) l.shadows = on ? LightShadows.Soft : LightShadows.None; break;
+                case "far": FarPeople.On = on; break;
+                case "people": foreach (var r in FindObjectsByType<SkinnedMeshRenderer>(FindObjectsSortMode.None)) r.forceRenderingOff = !on; break;
+            }
+            Debug.Log($"[DevStats] set {what} {w[2]}");
+        }
+
+        /// <summary>PERF-003: "profile" writes 200 frames of the CPU profiler to <c>devstats_profile.raw</c> (opened in the editor's Profiler).</summary>
+        System.Collections.IEnumerator Record()
+        {
+            UnityEngine.Profiling.Profiler.maxUsedMemory = 128 << 20;
+            UnityEngine.Profiling.Profiler.logFile = System.IO.Path.Combine(Application.persistentDataPath, "devstats_profile.raw");
+            UnityEngine.Profiling.Profiler.enableBinaryLog = true;
+            UnityEngine.Profiling.Profiler.enabled = true;
+            for (int i = 0; i < 200; i++) yield return null;
+            UnityEngine.Profiling.Profiler.enabled = false;
+            UnityEngine.Profiling.Profiler.logFile = "";
+            Debug.Log("[DevStats] profile written");
         }
 
         /// <summary>"order N TEXT": opaque renderers whose path contains TEXT get sorting order N (higher = drawn later).</summary>
