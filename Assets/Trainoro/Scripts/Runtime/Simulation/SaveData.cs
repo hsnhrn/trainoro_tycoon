@@ -350,6 +350,8 @@ namespace Trainoro.Simulation
         public int maintenance = -1;
         /// <summary>MAINT-001: maintenance staff hired (0 in older saves).</summary>
         public int maintenanceStaff;
+        /// <summary>MAINT-011: days in a row on which members had no table.</summary>
+        public int shutOutDays;
         /// <summary>SYS-003: balls and spare nets in stock (-1: older save, the starting stock), and auto-restock.</summary>
         public int balls = -1;
         public int nets = -1;

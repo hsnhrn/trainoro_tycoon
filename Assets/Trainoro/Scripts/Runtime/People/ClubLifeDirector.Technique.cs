@@ -344,6 +344,7 @@ namespace Trainoro
             }
             if (before < 0.7f && t.phaseT >= 0.7f && IsHeard(t.itemId)) ClubAudio.Play(Sfx.BallFloor, pos);
             if (t.phaseT < RallyModel.MissSeconds + 0.2f) return;
+            LeaveBall(t); // LIFE-002
             NextServe(t); // TECH-012
             if (t.pair.a.OutOfPlace || t.pair.b.OutOfPlace) t.phase = RallyPhase.None; // serve once they are back
             else StartServe(t, t.aServed);

@@ -717,7 +717,7 @@ namespace Trainoro.Simulation
             int n = Staff.Count(hall.Id, StaffJob.Maintenance);
             if (n == 0 && !hall.MaintenanceCrewHired) return;
             var rules = StaffRules;
-            hall.SetMaintenanceCrew(n, rules.RepairPerDay(Staff.Stars(hall.Id, StaffJob.Maintenance)) * rules.RoomBoost(hall));
+            hall.SetMaintenanceCrew(n, rules.RepairPerDay(n, Staff.Stars(hall.Id, StaffJob.Maintenance)) * rules.RoomBoost(hall));
         }
 
         /// <summary>MAINT-007: an older save's maintenance workers (a count on the hall) become named 3-star staff.</summary>

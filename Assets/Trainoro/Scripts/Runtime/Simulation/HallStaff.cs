@@ -62,7 +62,9 @@ namespace Trainoro.Simulation
             title = "Maintenance", description = "Repairs worn and broken tables and furniture anywhere in the hall; time left over goes into overhauls that keep old items in working order.",
             baseWage = 21, wagePerStar = 8, maxPerHall = 5,
         };
-        [Tooltip("MAINT-007: condition points one maintenance star repairs a day (3 stars: the old worker's 12).")]
+        [Tooltip("MAINT-011: condition points every maintenance worker repairs a day, whatever their stars…")]
+        public float repairPerWorker = 8f;
+        [Tooltip("MAINT-007: …and this many more per star (1 star: 12, 5 stars: 28).")]
         public float repairPerStar = 4f;
         [Tooltip("Candidates on the market per job (new ones with the coaches, every candidateRefreshDays).")]
         public int candidatesPerJob = 2;
@@ -116,8 +118,9 @@ namespace Trainoro.Simulation
             j == StaffJob.Reception ? reception : j == StaffJob.Cleaner ? cleaner : j == StaffJob.Cafe ? cafe
             : j == StaffJob.Maintenance ? (maintenance ?? (maintenance = new StaffJobSettings { title = "Maintenance", baseWage = 21, wagePerStar = 8, maxPerHall = 5 })) : physio;
 
-        /// <summary>MAINT-007: condition points a hall's maintenance staff (their stars summed) repair a day.</summary>
-        public float RepairPerDay(int stars) => Mathf.Max(0f, repairPerStar) * Mathf.Max(0, stars);
+        /// <summary>MAINT-007 / MAINT-011: condition points this many maintenance workers (their stars summed) repair a day.</summary>
+        public float RepairPerDay(int workers, int stars) =>
+            workers <= 0 ? 0f : Mathf.Max(0f, repairPerWorker) * workers + Mathf.Max(0f, repairPerStar) * Mathf.Max(0, stars);
 
         /// <summary>The room a job needs in its hall (null: none, the cleaner works everywhere).</summary>
         public static RoomType? RoomFor(StaffJob j) =>

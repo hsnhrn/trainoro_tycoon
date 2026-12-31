@@ -536,7 +536,7 @@ AVAILABLE STAFF  (new candidates in {0} day{1} · they start in {2})	VERFÜGBARE
   <color=#{0}>{1} broken</color>	  <color=#{0}>{1} kaputt</color>
   <color=#{0}>{1} worn out</color>	  <color=#{0}>{1} abgenutzt</color>
   <color=#{0}>nobody repairs: wearing</color>	  <color=#{0}>niemand repariert: nutzt sich ab</color>
-  <color=#{0}>too few for the wear</color>	  <color=#{0}>zu wenige für die Abnutzung</color>
+  <color=#{0}>too few: hire {1} more</color>	  <color=#{0}>zu wenige: {1} mehr einstellen</color>
   ·  overhauls took {0} days of age off	  ·  Überholungen: {0} Tage jünger
    Tables {0}%{1}{2}{3}	   Tische {0} %{1}{2}{3}
 The {0} doesn't work (see above)	{0} arbeitet nicht (siehe oben)
@@ -935,7 +935,6 @@ The net is worn through: buy a new one in the hall panel.	Das Netz ist durchgesc
 It is old and repairs no longer last: replace it in walk mode.	Er ist alt und Reparaturen halten nicht mehr: Ersetze ihn beim Herumlaufen.
 Your maintenance staff are on it. You can help in walk mode: FIX is free.	Dein Wartungspersonal kümmert sich darum. Du kannst beim Herumlaufen helfen: REPARIEREN ist gratis.
 Below 50% a table is out of use. Press FIX in walk mode (free) or hire maintenance staff.	Unter 50 % ist ein Tisch außer Betrieb. Drücke beim Herumlaufen REPARIEREN (gratis) oder stelle Wartungspersonal ein.
-Below 50% a table is out of use. Press FIX in walk mode (free) or hire more maintenance staff.	Unter 50 % ist ein Tisch außer Betrieb. Drücke beim Herumlaufen REPARIEREN (gratis) oder stelle mehr Wartungspersonal ein.
 Room for {0}, but the club rating only draws {1}. Next: {2} (+{3}%)	Platz für {0}, aber die Vereinsbewertung zieht nur {1} an. Als Nächstes: {2} (+{3} %)
 Room for {0}, but the club rating only draws {1}. Next: {2}	Platz für {0}, aber die Vereinsbewertung zieht nur {1} an. Als Nächstes: {2}
 Room for {0}, but the club rating only draws {1}.	Platz für {0}, aber die Vereinsbewertung zieht nur {1} an.
@@ -3134,3 +3133,20 @@ No better table to buy yet	Noch kein besserer Tisch zu kaufen
 Swapped {0} for {1}	{0} getauscht gegen {1}
 Put in two competition tables	Stelle zwei Wettkampftische auf
 EDIT HALL → tap a table → the button with the better table. Members pay more to play on it.	EINRICHTEN → Tisch antippen → Knopf mit dem besseren Tisch. Mitglieder zahlen dort mehr.
+NOT NOW	JETZT NICHT
+NOT NOW (N)	JETZT NICHT (N)
+No problem, another time!	Kein Problem, ein andermal!
+You told {0}: not now.	Du hast {0} abgesagt: jetzt nicht.
+No table? Another time, then.	Kein Tisch? Dann ein andermal.
+Nobody can play: there are no balls left. Buy a box in the hall panel.	Niemand kann spielen: Es sind keine Bälle mehr da. Kaufe eine Kiste im Hallenfenster.
+No table for a game: {0} of {1} are out of use. Fix (free) or replace them first.	Kein Tisch für ein Spiel: {0} von {1} sind außer Betrieb. Repariere sie (gratis) oder ersetze sie zuerst.
+No table for a game right now.	Gerade kein Tisch für ein Spiel.
+No table came free: the game is off. Ask again later.	Kein Tisch wurde frei: Das Spiel fällt aus. Frag später noch einmal.
+You waited too long: the game is off.	Zu lange gewartet: Das Spiel fällt aus.
+1 member can't play and pays nothing.	1 Mitglied kann nicht spielen und zahlt nichts.
+{0} members can't play and pay nothing.	{0} Mitglieder können nicht spielen und zahlen nichts.
+A table went out of use.	Ein Tisch ist jetzt außer Betrieb.
+{0} tables went out of use.	{0} Tische sind jetzt außer Betrieb.
+1 member left: no table to play on.	1 Mitglied ist gegangen: kein Tisch zum Spielen.
+{0} members left: no table to play on.	{0} Mitglieder sind gegangen: kein Tisch zum Spielen.
+Too few maintenance staff: hire {0} more (CLUB → Staff) or press FIX in walk mode (free).	Zu wenig Wartungspersonal: Stelle {0} mehr ein (VEREIN → Personal) oder drücke beim Herumlaufen REPARIEREN (gratis).

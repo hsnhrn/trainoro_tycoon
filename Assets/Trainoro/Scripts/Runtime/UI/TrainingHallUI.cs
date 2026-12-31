@@ -110,6 +110,7 @@ namespace Trainoro
         int _playLabelKey = -1; Person _playLabelWho; bool _playLabelTouch; // TECH-011b
         TMP_Text _talkLabel, _fixLabel, _replaceLabel, _coachLabel, _callLabel, _checkLabel;
         Person _talkShown;
+        GameObject _declineButton; TMP_Text _declineLabel; Person _declineShown; // TECH-015
         TMP_Text _walkHint;
         float _walkHintUntil;
         RectTransform _hudRoot;
@@ -996,6 +997,7 @@ namespace Trainoro
             _coachButton = Action("Coach", Positive * 0.8f + Color.black * 0.2f, () => { if (_walk != null) _walk.Coach(); }, out _coachLabel, "coach");
             _checkButton = Action("Check", Orange, () => { if (_walk != null) _walk.Check(); }, out _checkLabel, "check"); // TECH-005
             _playButton = Action("Play", ButtonBlue, () => { if (_walk != null) _walk.TogglePlay(); }, out _playLabel, "play_tt"); // TECH-006
+            _declineButton = Action("Decline", ButtonDark, () => { if (_walk != null) _walk.Decline(); }, out _declineLabel, "close"); // TECH-015
             _alongButton = Action("Walk there", Positive * 0.8f + Color.black * 0.2f, () => { if (_walk != null) _walk.WalkAlong(); }, out var alongLabel, "walk"); // PLAY-002
             alongLabel.text = "WALK THERE";
             _trainButton = Action("Train", Accent, () => { if (_walk != null) { Unpause(); _walk.Train(_walk.TrainTarget); } }, out _trainLabel, "star"); // PLAY-002
@@ -1051,6 +1053,10 @@ namespace Trainoro
             if (WardrobeUI.IsOpen) on = false; // CHAR-009: no job buttons while choosing clothes
             var target = on && busy == WalkModeController.Job.None ? _walk.TalkTarget : null;
             if (_talkButton != null && _talkButton.activeSelf != (target != null)) _talkButton.SetActive(target != null);
+            var asking = on && busy == WalkModeController.Job.None && !CoachingUI.IsOpen ? _walk.Asking : null; // TECH-015
+            if (_declineButton != null && _declineButton.activeSelf != (asking != null)) _declineButton.SetActive(asking != null);
+            if (asking != null && asking != _declineShown) _declineLabel.text = $"{(touch ? "NOT NOW" : "NOT NOW (N)")}  ·  {asking.DisplayName}";
+            _declineShown = asking;
             var pupil = on && busy == WalkModeController.Job.None && !CoachingUI.IsOpen ? _walk.TrainTarget : null; // PLAY-002
             if (_trainButton != null && _trainButton.activeSelf != (pupil != null)) _trainButton.SetActive(pupil != null);
             if (pupil != null && pupil != _trainShown) _trainLabel.text = (touch ? "TRAIN" : "TRAIN (T)") + $"  ·  {pupil.Name}";

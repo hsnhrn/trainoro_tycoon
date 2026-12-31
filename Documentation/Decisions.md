@@ -1,5 +1,21 @@
 # Decision Records
 
+## DR-125: LIFE-002 — lost balls are real, desk staff stay at their desks
+- **Date:** 2026-12-31 · **Status:** built (user's request), not yet judged by the user
+- **Decision:** a missed ball that has rolled away usually stays on the floor (at most 3 a table, 10 a hall). Coaches, cleaners and repair workers collect it after it has lain for 12 s; players pick up the balls round their table when their game ends. Reception, café and physio staff no longer make rounds: they serve, tidy, do desk work or sit in their room; a second receptionist without a desk stays beside the first.
+- **Why:** balls that appear for someone to pick up look wrong, and every job doing the same makes the jobs meaningless.
+- **Rejected:** players fetching every ball in the middle of a game (stops the rallies).
+
+## DR-124: MAINT-011 — two workers keep a six-table hall, closed tables cost members and money
+- **Date:** 2026-12-31 · **Status:** built (user's request; numbers are Claude's), not yet judged by the user
+- **Context:** the user's club (day 187, 6 tables, 83 items) wore 15 points a day; a one-star worker repaired 4. Even six workers could not hold it. Staff always took the most worn item, so all tables sank together and closed within days of each other: 37 members became 17.
+- **Decision:**
+  - Each worker repairs 8 points a day and 4 more per star (1 star 12, 5 stars 28). Wages unchanged.
+  - Order: called items, then tables near or below 50 % up to 65 %, then the rest. Too few staff keep the best tables open instead of losing all at once. Up to a quarter of the day goes into keeping old tables repairable.
+  - Members without a table because tables are closed pay nothing; from the second day a fifth of them leave each day (at least one), on top of unhappy ones. Before, all members left in one night when the last table closed. Crowding by the player's own choice is not affected.
+  - Closed tables are always told, with how many members can't play and how many workers are missing; the warning takes turns with a match or a letter. A message each morning when tables closed or members left for want of one.
+- **Simulated on a copy of the user's save:** with 2 one-star workers all six tables are open on day 5, 30 members on day 25 (before: 12). With 1 worker all are open on day 15.
+
 ## DR-123: LIFE-001 — people come and go by car and on foot
 - **Date:** 2026-12-30 · **Status:** built, looked at on the PC and the phone; no measurable cost in Crown Bay (2026-12-31, `MobilePerformance.md`)
 - **Wish (user):** people get out of a car and walk to the entrance, drive home the same way, and some come on foot.

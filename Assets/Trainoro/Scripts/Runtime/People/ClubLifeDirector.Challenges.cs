@@ -73,6 +73,7 @@ namespace Trainoro
             if (_nextChallengeAt < 0f) _nextChallengeAt = now + Tech.challengeFirstSeconds;
             if (now < _nextChallengeAt || ManagerPlaying || MpInvitePending || CoachingUI.IsOpen || TechCat == null) return;
             _nextChallengeAt = now + 5f; // nobody waiting yet: look again soon
+            if (NoTableReason() != null) return; // KI-208: nobody asks for a game that can't be played
             PickChallenger(man.transform.position);
         }
 
@@ -141,6 +142,17 @@ namespace Trainoro
             if (walkUp && p != null && !Gone(p, own)) GoHome(p); // they came only for you
         }
 
+        /// <summary>TECH-015: NOT NOW: a clear no costs nothing (leaving them waiting does). What to say, null: nobody asked.</summary>
+        public string DeclineChallenge()
+        {
+            var p = _challenger;
+            if (p == null) return null;
+            ClearChallenge();
+            _nextChallengeAt = Time.unscaledTime + Tech.challengeEverySeconds * 1.5f;
+            Say(p, "No problem, another time!", 3f);
+            return $"You told {p.DisplayName}: not now.";
+        }
+
         /// <summary>You left them waiting: a little disappointment.</summary>
         void IgnoredChallenge()
         {
@@ -159,6 +171,8 @@ namespace Trainoro
             if (!HasChallenge(p) || manager == null) return null;
             if (ManagerPlaying) return "Finish your game first.";
             if (MpInvitePending) return "You already invited someone.";
+            var none = NoTableReason(); // KI-208
+            if (none != null) { DeclineChallenge(); return none; }
             if (_challengeWalkUp)
             {
                 // They came in for you: they play you at the next free table (TECH-011b invite, no bench to leave).

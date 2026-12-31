@@ -142,7 +142,7 @@ namespace Trainoro
         string InviteToPlay(Person manager, Vector3 from, float range)
         {
             var t = NearestFreeTable(from, range);
-            if (t == null) return "No game or free table near you.";
+            if (t == null) return NoTableReason() ?? "No game or free table near you.";
             var m = FreePerson();
             if (m == null) return "Nobody is free for a game right now.";
             m.Spawn(_insideDoor, false, memberShirt);
@@ -207,7 +207,7 @@ namespace Trainoro
         Person _mpInvitee, _mpInviter;
         bool _mpInviteMIsA;
         float _mpInviteSince;
-        const float InviteReach = 2.2f, InviteMeet = 3.5f, InviteGiveUp = 240f;
+        const float InviteReach = 2.2f, InviteMeet = 3.5f, InviteGiveUp = 240f, InviteNoTable = 75f;
 
         /// <summary>Short text for the PLAY button while the invite waits (the full status goes in the message).</summary>
         public string MpInviteButton => _trJoin != null ? "GO TO THE TABLE" : _mpInvite == null ? null
@@ -278,6 +278,8 @@ namespace Trainoro
             Pair old = null;
             foreach (var pr in _pairs) if (WaitingForTable(pr) && (pr.a == m || pr.b == m)) old = pr;
             if (old == null) return "They are not waiting any more.";
+            var none = NoTableReason(); // KI-208
+            if (none != null) return none;
             var inv = new Pair { a = m, b = manager, since = Time.time };
             int i = old.a == m ? 0 : 1;
             if (old.seats.Count > i) { var s = old.seats[i]; old.seats.RemoveAt(i); s.taken = inv; inv.seats.Add(s); }
@@ -290,6 +292,31 @@ namespace Trainoro
             Say(m, asked ? "Great, let's play!" : "A game with you? Sure!", 3f);
             UpdateInvite();
             return null;
+        }
+
+        /// <summary>KI-208: why no table can come free for a game with you (null: one can).</summary>
+        string NoTableReason()
+        {
+            var f = _hall != null ? _hall.State : null;
+            if (f == null) return null;
+            foreach (var t in _tables.Values)
+                if (t.reachable && !t.robot && f.TablePlayable(t.item) && !MatchTableBusy(t.item)) return null;
+            return NoTableText(f.Tables, f.BrokenTables, f.OutOfBalls);
+        }
+
+        /// <summary>What you are told when no table can come free (public for tests).</summary>
+        public static string NoTableText(int tables, int closed, bool noBalls) =>
+            noBalls ? "Nobody can play: there are no balls left. Buy a box in the hall panel."
+            : closed > 0 ? $"No table for a game: {closed} of {tables} are out of use. Fix (free) or replace them first."
+            : "No table for a game right now.";
+
+        /// <summary>KI-208: the game can't happen: they go, and you are told why.</summary>
+        void EndInvite(string why)
+        {
+            var m = _mpInvitee;
+            if (m != null && m.Current != Person.State.Pooled) Say(m, "No table? Another time, then.", 3f);
+            CancelInvite();
+            Toast(why);
         }
 
         /// <summary>PLAY again (or walking off) before the game starts: they go home.</summary>
@@ -317,15 +344,22 @@ namespace Trainoro
             if (inv == null) return;
             var m = _mpInvitee; var man = _mpInviter;
             var walk = WalkModeController.Instance;
-            if (Gone(m, inv) || man == null || !man.PlayerDriven || walk == null || !walk.Active || ManagerPlaying
-                || Time.time - _mpInviteSince > InviteGiveUp)
+            if (Gone(m, inv) || man == null || !man.PlayerDriven || walk == null || !walk.Active || ManagerPlaying)
             { CancelInvite(); return; }
+            if (Time.time - _mpInviteSince > InviteGiveUp) { EndInvite("You waited too long: the game is off."); return; }
             var t = inv.table;
             if (t == null)
             {
                 // The marked table first when it comes free (another free one is fine too).
                 t = _mpNextTable != null && FreeForYou(_mpNextTable) ? _mpNextTable : NearestFreeTable(man.transform.position, 1000f);
-                if (t == null) { WaitAtNextTable(inv, m, man.transform.position); return; } // FreeTable() gives nobody else a table meanwhile
+                if (t == null)
+                {
+                    var none = NoTableReason();
+                    if (none != null) { EndInvite(none); return; }
+                    WaitAtNextTable(inv, m, man.transform.position);
+                    if (_mpNextTable == null && Time.time - _mpInviteSince > InviteNoTable) EndInvite("No table came free: the game is off. Ask again later.");
+                    return;
+                } // FreeTable() gives nobody else a table meanwhile
                 ClearNextTable();
                 ReleaseSeats(inv); ReleaseStanding(inv);
                 inv.table = t; t.pair = inv;
@@ -340,7 +374,12 @@ namespace Trainoro
                 Say(m, "A table is free: come on!", 3f);
                 return;
             }
-            if (t.pair != inv || t.outOfOrder) { CancelInvite(); return; }
+            if (t.pair == inv && t.outOfOrder) // KI-208: closed under you: another table, or none at all
+            {
+                t.pair = null; inv.table = null; inv.arrivedA = inv.arrivedB = false;
+                return;
+            }
+            if (t.pair != inv) { CancelInvite(); return; }
             bool there = _mpInviteMIsA ? inv.arrivedA : inv.arrivedB;
             var d = t.centre - man.transform.position; d.y = 0f;
             if (!there || (walk.WalkingAlong ? !walk.AtGoal : d.sqrMagnitude > InviteMeet * InviteMeet)) return;

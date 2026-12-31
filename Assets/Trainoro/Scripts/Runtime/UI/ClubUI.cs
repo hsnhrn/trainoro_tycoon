@@ -50,6 +50,7 @@ namespace Trainoro
         TMP_Text _renameError;
         TMP_Text _alertText;
         bool _alertWanted, _alertShown;
+        bool _alertTurns, _alertOther; float _alertTurnAt; // MAINT-011
         Action _alertAction;
         RectTransform _content, _goalFill;
         TMP_Text _goalTitle, _goalHint, _goalStatus, _subtitle;
@@ -160,6 +161,11 @@ namespace Trainoro
         void OnDay(int day)
         {
             MarkDirty();
+            foreach (var h in _sim.Facilities) // MAINT-011
+            {
+                var news = h.TableNews();
+                if (news != null) Toast(_sim.Facilities.Count > 1 ? $"{h.DisplayName}: {news}" : news);
+            }
             // MATCH-001: a home match in the tournament hall is shown over 3 days; its result comes once it has been played out.
             for (int i = _heldMatches.Count - 1; i >= 0; i--)
                 if (day >= MatchDayModel.ResultDay(_heldMatches[i].m.Day)) { var (m, money) = _heldMatches[i]; _heldMatches.RemoveAt(i); MatchToast(m, money); }
@@ -335,6 +341,7 @@ namespace Trainoro
         {
             if (_sim == null) return; // KI-064: scripts reloaded during Play Mode
             UpdateCard();
+            if (_alertTurns && Time.unscaledTime >= _alertTurnAt) { _alertTurnAt = Time.unscaledTime + 7f; _alertOther = !_alertOther; _goalDirty = true; }
             if (_goalDirty) { _goalDirty = false; RefreshGoal(); }
             ShowNews();
             // Hidden in build mode, while this window is open and when all goals are done.
@@ -734,7 +741,10 @@ namespace Trainoro
         {
             _alertBg.color = AlertRed;
             var tables = TableTrouble.Worst(_sim.Facilities, out var tableHall); // MAINT-010
-            if (tables.level == TableLevel.NoneLeft && tableHall == _sim.MainFacility) { TableAlert(tables, tableHall); return; }
+            // MAINT-011: members without a table come first, by turns with a match or a letter that waits for an answer.
+            bool shut = tables.level == TableLevel.NoneLeft && tableHall == _sim.MainFacility || tables.Urgent && tableHall.ShutOut > 0;
+            _alertTurns = shut && (_sim.Stories.Open != null || _sim.LeagueEnabled && _sim.League.CanPlayLive(_sim.Day, C));
+            if (shut && !(_alertTurns && _alertOther)) { TableAlert(tables, tableHall); return; }
             if (_sim.LeagueEnabled && _sim.League.CanPlayLive(_sim.Day, C)) // MATCH-005: only on the last days before a match
             {
                 var next = _sim.League.NextOpponentPairing().Value;
@@ -814,6 +824,12 @@ namespace Trainoro
         void RefreshGoal()
         {
             RefreshAlert();
+            if (_alertWanted) // MAINT-011: three lines (German) need a taller bar
+            {
+                float w = _alertText.rectTransform.rect.width;
+                float h = _alertText.GetPreferredValues(Loc.T(_alertText.text), w > 100f ? w : 740f, 0f).y + 18f;
+                ((RectTransform)_alert.transform).sizeDelta = new Vector2(760f, Mathf.Max(64f, h));
+            }
             if (_goal == null) return;
             var g = _sim.CurrentGoal;
             RefreshAmbitionBox(g != null);
@@ -1069,7 +1085,7 @@ namespace Trainoro
             if (oldOnes > 0) worn += $"  <color=#{Hex(Negative)}>{oldOnes} worn out</color>";
             string keep = hall.DailyWearPoints <= 0.01f ? ""
                 : hall.MaintenanceStaff == 0 ? $"  <color=#{Hex(Warning)}>nobody repairs: wearing</color>"
-                : hall.StaffRepairPerDay + 0.01f < hall.DailyWearPoints ? $"  <color=#{Hex(Warning)}>too few for the wear</color>" : "";
+                : hall.StaffRepairPerDay + 0.01f < hall.DailyWearPoints ? $"  <color=#{Hex(Warning)}>too few: hire {hall.WorkersShort} more</color>" : "";
             string over = hall.LastDayOverhaulDays > 0.5f ? $"  ·  overhauls took {hall.LastDayOverhaulDays:0} days of age off" : "";
             Note($"   Tables {b.condition:0}%{worn}{keep}{over}");
         }

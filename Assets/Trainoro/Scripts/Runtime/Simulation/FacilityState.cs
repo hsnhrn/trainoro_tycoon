@@ -497,7 +497,8 @@ namespace Trainoro.Simulation
         public bool IsCalled(PlacedItem item) => item != null && (_called.Contains(item) || IsReplaceCalled(item));
 
         /// <summary>
-        /// MAINT-001: the order the staff repair in: called items first, then the most worn. Only worn items.
+        /// MAINT-001: the order the staff repair in: called items first, then tables near or below 50 % (MAINT-011), then
+        /// the most worn. Only worn items.
         /// </summary>
         public List<PlacedItem> RepairOrder()
         {
@@ -505,7 +506,8 @@ namespace Trainoro.Simulation
             foreach (var c in _called) if (Holds(c) && (Worn(c) || CanRestore(c))) list.Add(c);
             var rest = new List<PlacedItem>();
             foreach (var i in AllItems()) if (Worn(i) && !list.Contains(i)) rest.Add(i);
-            rest.Sort((a, b) => a.Condition.CompareTo(b.Condition));
+            bool keepUp = StaffKeepUp;
+            rest.Sort((a, b) => CompareJobs(a, b, keepUp)); // MAINT-011
             list.AddRange(rest);
             return list;
         }
@@ -521,16 +523,27 @@ namespace Trainoro.Simulation
             }
             float budget = Math.Max(0f, StaffRepairPerDay - _staffWorkToday); // MAINT-009: less the called jobs done today
             _staffWorkToday = 0f;
-            foreach (var i in RepairOrder())
+            var order = RepairOrder();
+            foreach (var i in order) if (budget > 0f && _called.Contains(i)) budget -= Restore(i, budget); // MAINT-009: overhauled too
+            float tableDays = Overhaul(budget * TableOverhaulShare, true); // MAINT-011: a little of it keeps the tables repairable
+            budget -= tableDays / Math.Max(1e-3f, Upkeep.overhaulDaysPerPoint);
+            foreach (var i in order) // MAINT-011: first every table to working order, then each job to the end
+            {
+                if (JobGroup(i) == 2 || _called.Contains(i)) continue;
+                float points = Math.Max(0f, Math.Min(budget, Math.Min(MaxConditionOf(i), TableReopenAt) - i.Condition));
+                i.Condition += points;
+                budget -= points;
+            }
+            foreach (var i in order)
             {
                 if (budget <= 0f) break;
-                if (_called.Contains(i)) { budget -= Restore(i, budget); continue; } // MAINT-009: overhauled too
+                if (_called.Contains(i)) continue;
                 float points = Math.Max(0f, Math.Min(budget, MaxConditionOf(i) - i.Condition));
                 i.Condition += points;
                 budget -= points;
             }
             _called.RemoveAll(c => !Holds(c) || !(Worn(c) || CanRestore(c)));
-            LastDayOverhaulDays = Overhaul(budget);
+            LastDayOverhaulDays = tableDays + Overhaul(budget, false);
             return EstimatedMaintenance;
         }
 
@@ -543,18 +556,19 @@ namespace Trainoro.Simulation
         /// least first), back to where ageing starts. So enough staff keep everything repairable to 100 %; too few, and old
         /// items still wear out (replace them).
         /// </summary>
-        float Overhaul(float points)
+        float Overhaul(float points, bool tablesOnly)
         {
             float perPoint = Math.Max(0f, Upkeep.overhaulDaysPerPoint);
             if (points <= 0f || perPoint <= 0f) return 0f;
             var old = new List<PlacedItem>();
-            foreach (var i in AllItems()) if (Ageing(i)) old.Add(i);
+            foreach (var i in AllItems()) if (Ageing(i) && (!tablesOnly || i.Definition.isTable)) old.Add(i);
             old.Sort((a, b) => MaxConditionOf(a).CompareTo(MaxConditionOf(b)));
             float days = points * perPoint, done = 0f;
             foreach (var i in old)
             {
                 if (days <= 0f) break;
                 float start = LifeDaysOf(i) * Math.Max(0f, Math.Min(0.99f, Upkeep.ageingStartsAt));
+                i.Age = Math.Min(i.Age, LifeDaysOf(i)); // days past its life cost nothing extra (as in Restore)
                 float back = Math.Min(days, Math.Max(0f, i.Age - start));
                 i.Age -= back;
                 days -= back; done += back;
@@ -2036,7 +2050,7 @@ namespace Trainoro.Simulation
             int limit = Math.Min(JoinLimit, rated); // LOC-001: a saturated locality stops joins before the admission limit
             DriftTypes(b); // SYS-001
             int left = TypeLeaves(); // SYS-001: each type leaves by its own happiness
-            left += RatingLeaves(rated); // HAP-007: a club short of facilities can't keep more than its rating draws
+            left += Math.Max(RatingLeaves(rated), ShutOutLeaves()); // MAINT-011: no table to play on. HAP-007: a club short of facilities can't keep more than its rating draws
             // HAP-004: even happy members compare prices; a fee well above fair loses a few every day.
             float churnShare = Happiness.PriceChurnShare(MemberFee, FairMemberFee, rules);
             _priceChurnCarry += WeightedPriceChurn(churnShare);
@@ -2045,7 +2059,8 @@ namespace Trainoro.Simulation
             if (churnShare <= 0f) _priceChurnCarry = 0f;
             RemovePriceChurn(priceLeft);
             left += priceLeft;
-            if (Members > MaxAdmission) { left += Members - MaxAdmission; Members = MaxAdmission; } // structural maximum only
+            int most = (int)Math.Floor(AllPlaces * Crowd.maxLimitFactor + 1e-4); // MAINT-011: closed tables lose members by and by, not all in one night
+            if (Members > most) { left += Members - most; Members = most; } // structural maximum only
 
             // Joins fill up to the admission limit (may be above optimal); visitors only use places below optimal.
             float priceJoin = Happiness.PriceJoinFactor(MemberFee, FairMemberFee, rules);
@@ -2100,8 +2115,10 @@ namespace Trainoro.Simulation
             if (roomUpkeep != 0) ledger.Add(-roomUpkeep, $"{DisplayName} rooms upkeep", FinanceCategory.Upkeep, Id);
             if (Tenure == HallTenure.Rented && RentPerDay > 0) ledger.Add(-RentPerDay, $"{DisplayName} rent", FinanceCategory.Rent, Id);
             ReplaceWaiting(ledger); // MAINT-009
+            int closedBefore = BrokenTables;
             LastDayMaintenance = WearAndRepair();
             UseSupplies(ledger); // SYS-003
+            LastDayTablesClosed = Math.Max(0, BrokenTables - closedBefore); // MAINT-011
             RollBreakdown(day); // MAINT-003: after the repairs, so it waits for someone to fix it
             if (LastDayMaintenance != 0) ledger.Add(-LastDayMaintenance, $"{DisplayName} maintenance staff", FinanceCategory.Maintenance, Id);
             Changed?.Invoke();
@@ -2130,6 +2147,7 @@ namespace Trainoro.Simulation
                 lastDayLeft = LastDayLeft,
                 lastDayMaintenance = LastDayMaintenance,
                 maintenanceStaff = MaintenanceStaff,
+                shutOutDays = ShutOutDays,
                 balls = Balls,
                 nets = Nets,
                 manualRestock = !AutoRestock,
@@ -2242,6 +2260,7 @@ namespace Trainoro.Simulation
             LastDayJoined = Math.Max(0, data.lastDayJoined);
             LastDayLeft = Math.Max(0, data.lastDayLeft);
             LastDayMaintenance = Math.Max(0, data.lastDayMaintenance);
+            ShutOutDays = Math.Max(0, data.shutOutDays);
             MaintenanceStaff = Clamp(data.maintenanceStaff, 0, MaxMaintenanceStaff); // MAINT-001: old saves have none (the old paid-maintenance switch is ignored)
             _called.Clear();
             LocalityId = string.IsNullOrEmpty(data.localityId) ? "home" : data.localityId; // pre-v9: the home hall

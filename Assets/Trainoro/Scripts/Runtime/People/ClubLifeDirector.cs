@@ -97,6 +97,9 @@ namespace Trainoro
             public float waitStart = -1f;
             public List<StandSpot> standing = new List<StandSpot>();
             public bool turnedAway;
+            /// <summary>LIFE-002: their time is up and they pick up their balls round this table.</summary>
+            public TableSlot tidying;
+            public float tidyUntil;
             /// <summary>REGION-001: one or both are Crown Bay robots.</summary>
             public bool robots;
             /// <summary>BUILD-004: drilling against the table's ball robot: one hits, the other collects balls; they swap once.</summary>
@@ -1107,6 +1110,7 @@ namespace Trainoro
                 bool moved = (slot.spotA - spotA).sqrMagnitude > 0.01f;
                 slot.spotA = spotA; slot.spotB = spotB;
                 slot.coachSpot = Snap(GridToWorld(room, ClubLifeModel.CoachSpot(item.Rect)));
+                if (moved) ClearStrays(slot); // LIFE-002
                 if (moved) foreach (var w in _walkers) if (w.at == slot) w.until = 0f; // walk to the new spot
                 slot.centre = (spotA + spotB) * 0.5f;
                 slot.tier = item.Space;
@@ -1126,6 +1130,7 @@ namespace Trainoro
                 var slot = _tables[id];
                 if (slot.pair != null) SendHome(slot.pair);
                 if (slot.ball != null) Destroy(slot.ball);
+                ClearStrays(slot);
                 if (slot.lane != null) Destroy(slot.lane.gameObject);
                 if (slot.laneSides != null) foreach (var o in slot.laneSides) if (o != null) Destroy(o.gameObject);
                 foreach (var w in _walkers) if (w.at == slot) { w.at = null; w.until = 0f; }
@@ -1832,6 +1837,7 @@ namespace Trainoro
                 EndManagerPlay(pair); // TECH-006: you step out first
                 EndCoaching(pair);
                 EndCheck(pair);
+                EndTidy(pair);
                 if (t.coachAt != null && t.coachAt == pair.coach) t.coachAt = null;
                 t.pair = null;
                 if (t.ball != null) t.ball.SetActive(false);
@@ -1845,6 +1851,7 @@ namespace Trainoro
             if (pair.outside) { TurnRound(pair); return; } // LIFE-001: never got here
             EndManagerPlay(pair); // TECH-006: you hand the place back first
             if (pair.leaving) return; // TECH-011: your invited game ended, which already sent them home
+            EndTidy(pair); // LIFE-002
             EndCoaching(pair); // TECH-003: the coach may be standing in for a player
             EndCheck(pair); // TECH-005: a check of this pair ends with them
             pair.leaving = true;
@@ -1917,6 +1924,7 @@ namespace Trainoro
                         SwapDrill(pair);
                     else if (pair.playUntil > 0f && Time.time >= pair.playUntil)
                     {
+                        if (TidyUp(pair)) continue; // LIFE-002: their balls first
                         // The last rally ends with the ball on the floor (heard only at the table being listened to).
                         if (IsHeard(pair.table.itemId)) ClubAudio.Play(Sfx.BallFloor, pair.table.centre + Vector3.up * 0.3f);
                         SendHome(pair);
@@ -2498,6 +2506,7 @@ namespace Trainoro
                 if (t == _matchSlot) OnMatchPoint(); // MATCH-001: the crowd claps
             }
             if (t.phaseT < RallyModel.MissSeconds) return;
+            LeaveBall(t); // LIFE-002
             NextServe(t); // TECH-012
             if (t.pair.a.OutOfPlace || t.pair.b.OutOfPlace) t.phase = RallyPhase.None; // serve once they are back
             else StartServe(t, t.aServed);

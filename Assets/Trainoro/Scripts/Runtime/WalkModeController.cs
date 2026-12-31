@@ -312,6 +312,7 @@ namespace Trainoro
                 if (kb.rKey.wasPressedThisFrame) Replace(); // MAINT-009
                 if (kb.cKey.wasPressedThisFrame) Coach();
                 if (kb.gKey.wasPressedThisFrame) CallStaff();
+                if (kb.nKey.wasPressedThisFrame) Decline(); // TECH-015
             }
 
             Place(1f - Mathf.Exp(-followSharpness * dt));
@@ -346,6 +347,20 @@ namespace Trainoro
             if (why != null) { Message?.Invoke(why); return; }
             if (director.MpInvitePending) { WalkAlong(); Message?.Invoke(director.MpInviteStatus + "."); return; } // TECH-011b: not yet at a table
             FaceTable();
+        }
+
+        /// <summary>TECH-015: someone asked you for a game and waits for an answer.</summary>
+        public Person Asking
+        {
+            get { var d = ClubLifeDirector.Instance; return !Active || Playing || d == null || d.MpInvitePending ? null : d.Challenger; }
+        }
+
+        /// <summary>TECH-015: NOT NOW to the member who asked for a game.</summary>
+        public void Decline()
+        {
+            if (Asking == null) return;
+            var said = ClubLifeDirector.Instance.DeclineChallenge();
+            if (said != null) Message?.Invoke(said);
         }
 
         // ---------------------------------------------------------------- Going to the table together (PLAY-002)

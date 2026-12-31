@@ -56,6 +56,8 @@ namespace Trainoro
             var why = TrainingBlocked(p);
             if (why != null) return why;
             if (manager == null || !manager.PlayerDriven || !manager.HasStrokes) return "You can't play here.";
+            var none = NoTableReason(); // KI-208
+            if (none != null) return none;
             var m = FigureOf(p);
             var old = m != null ? (Pair)m.Owner : null;
             if (m != null && old.table != null && !old.leaving && !old.robotDrill && m.HasStrokes)

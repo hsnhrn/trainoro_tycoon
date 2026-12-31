@@ -39,6 +39,8 @@ namespace Trainoro
             public GameObject bucket;
             /// <summary>KI-122: playing the work loop (a physio only treats while a patient lies on the bed).</summary>
             public bool working;
+            /// <summary>LIFE-002: the same work loop with nobody to serve (paperwork, the coffee machine).</summary>
+            public bool ownWork;
             /// <summary>STAFF-003: the staff chair / office table they are using between customers (null: none).</summary>
             public StaffIdleSpot idle;
             public float nextIdle, nextBreak, nextWish;
@@ -177,7 +179,8 @@ namespace Trainoro
                 if (h.spot == null || h.person.Current == Person.State.Walking) continue;
                 if (Busy(h.job, h.spot))
                 {
-                    if (!h.working) AtSpot(h, h.spot, true); // KI-122 / STAFF-003: a patient / guest / visitor: to work
+                    if (h.ownWork) { h.working = true; h.ownWork = false; } // at it already
+                    else if (!h.working) AtSpot(h, h.spot, true); // KI-122 / STAFF-003: a patient / guest / visitor: to work
                     continue;
                 }
                 if (Break(h)) continue;
@@ -215,7 +218,8 @@ namespace Trainoro
 
         /// <summary>
         /// STAFF-003: nobody to serve. Tidy the bed / desk, work at an office table or computer in the room, sit and read the
-        /// paper on a staff chair, or go round the hall (STAFF-007); a new choice every 20–40 s.
+        /// paper on a staff chair, or do their own work at the desk / counter (LIFE-002: they stay in their department; the
+        /// hall floor is for coaches, cleaners and maintenance); a new choice every 20–40 s.
         /// </summary>
         void IdleTask(HallStaffFigure h)
         {
@@ -231,8 +235,8 @@ namespace Trainoro
                 }
             int tidy = TidyState(h.job);
             // Tidying is a short job (one or two wipes), then something else: a physio no longer looks as if treating an empty bed.
-            float wTidy = tidy != 0 ? 2f : 0f, wDesk = desk != null ? 3f : 0f, wSeat = seat != null ? 2f : 0f, wRound = 3f; // STAFF-007: a round, not standing about
-            float r = Random.value * (wTidy + wDesk + wSeat + wRound);
+            float wTidy = tidy != 0 ? 2f : 0f, wDesk = desk != null ? 3f : 0f, wSeat = seat != null ? 2f : 0f, wWork = h.job == StaffJob.Physio ? 1f : 4f;
+            float r = Random.value * (wTidy + wDesk + wSeat + wWork);
             if ((r -= wTidy) < 0f)
             {
                 float secs = Random.Range(8f, 12f);
@@ -241,11 +245,12 @@ namespace Trainoro
             }
             else if ((r -= wDesk) < 0f) DoAt(h, desk.approach, desk.activity, desk, float.PositiveInfinity);
             else if ((r -= wSeat) < 0f) DoAt(h, seat.approach, seat.activity, seat, float.PositiveInfinity);
-            else if (!StaffRound(h)) { AtSpot(h, h.spot, false); h.nextIdle = Time.time + 4f; }
+            else if (h.job == StaffJob.Physio) AtSpot(h, h.spot, false); // no patient: stands by the bed
+            else { AtSpot(h, h.spot, true); h.working = false; h.ownWork = true; }
         }
 
         /// <summary>STAFF-003: walk to <paramref name="approach"/> and do <paramref name="act"/> there, keeping their work place.</summary>
-        void DoAt(HallStaffFigure h, Vector3 approach, Person.Activity act, StaffIdleSpot idle, float seconds, System.Action done = null)
+        void DoAt(HallStaffFigure h, Vector3 approach, Person.Activity act, StaffIdleSpot idle, float seconds, System.Action done = null, Vector3? facing = null)
         {
             var keep = h.spot;
             h.person.CancelErrand(); // frees what they were using (an AtSpot errand also drops the work place: kept below)
@@ -253,11 +258,11 @@ namespace Trainoro
             if (keep != null) keep.taken = h;
             if (idle != null) idle.taken = h;
             h.idle = idle;
-            h.working = false;
+            h.working = h.ownWork = false;
             var fig = h;
             h.person.PlanErrand(new Person.Errand
             {
-                approach = approach, spot = approach, facing = act.rot * Vector3.forward, changing = false,
+                approach = approach, spot = approach, facing = facing ?? (act != null ? act.rot * Vector3.forward : Vector3.forward), changing = false,
                 seconds = seconds, activity = act,
                 release = () =>
                 {
@@ -376,7 +381,7 @@ namespace Trainoro
             h.person.CancelErrand(); // frees the old place (release below)
             h.spot = spot;
             spot.taken = h;
-            h.working = work;
+            h.working = work; h.ownWork = false;
             h.person.PlanErrand(new Person.Errand
             {
                 approach = spot.approach, spot = spot.approach, facing = spot.activity.rot * Vector3.forward, changing = false,
@@ -412,6 +417,7 @@ namespace Trainoro
         void Clean(HallStaffFigure h)
         {
             if (h.person.OnErrand || h.person.Stepping || Time.time < h.nextJob) return;
+            if (CleanersBall(h)) return; // LIFE-002
             if (!FloorPoint(out var at)) return;
             float yaw = Random.Range(0f, 360f);
             var rot = Quaternion.Euler(0f, yaw, 0f);
@@ -512,10 +518,38 @@ namespace Trainoro
             }
         }
 
+        /// <summary>LIFE-002: every work place of their room is taken by a colleague: they stay in the room all the same, on a
+        /// chair or at an office table there, or beside the colleague. False: the hall has no such room.</summary>
+        bool StayInRoom(HallStaffFigure h)
+        {
+            StaffWorkSpot with = null;
+            foreach (var s in _staffSpots) if (s.job == h.job) { with = s; break; }
+            if (with == null) return false;
+            var fig = h;
+            System.Action done = () => fig.nextJob = Time.time + Random.Range(0.3f, 1.5f);
+            h.nextJob = Time.time + RoundLimit;
+            var room = StaffSettings.RoomFor(h.job);
+            StaffIdleSpot pick = null; int n = 0;
+            foreach (var s in _staffIdle) if (room.HasValue && s.purpose == room.Value && s.taken == null && Random.Range(0, ++n) == 0) pick = s;
+            if (pick != null && Random.value < 0.7f) { DoAt(h, pick.approach, pick.activity, pick, Random.Range(20f, 40f), done); return true; }
+            for (int i = 0; i < 12; i++)
+            {
+                var at = with.approach + Quaternion.Euler(0f, Random.Range(0f, 360f), 0f) * Vector3.forward * Random.Range(1f, 1.8f);
+                if (!Walkable(at) || NavMesh.Raycast(with.approach, at, out _, NavMesh.AllAreas) || !Reachable(at)) continue; // not behind a wall
+                var face = with.activity.pos - at; face.y = 0f;
+                if (face.sqrMagnitude < 0.04f) continue;
+                var rot = Quaternion.LookRotation(face, Vector3.up);
+                bool talk = Random.value < 0.5f;
+                DoAt(h, at, talk ? new Person.Activity { state = CharacterKit.Talk, pos = at, rot = rot } : null, null, Random.Range(10f, 20f), done, rot * Vector3.forward);
+                return true;
+            }
+            return false;
+        }
+
         void Stroll(HallStaffFigure h)
         {
             if (h.person.OnErrand || Time.time < h.nextJob) return;
-            if (!StaffRound(h)) h.nextJob = Time.time + 5f;
+            if (!StayInRoom(h) && !StaffRound(h)) h.nextJob = Time.time + 5f;
         }
 
         /// <summary>The cleaner's wheeled bucket stands beside them (to their left) while they mop.</summary>

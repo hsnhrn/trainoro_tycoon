@@ -248,7 +248,7 @@ namespace Trainoro.Tests
             Assert.IsTrue(sim.TryHireStaff(c.Id, hall, out string why), why);
             Assert.AreEqual(1, hall.MaintenanceStaff);
             Assert.IsTrue(hall.MaintenanceCrewHired);
-            Assert.AreEqual(sim.Club.StaffSettings.repairPerStar * c.Stars, hall.StaffRepairPerDay, 1e-4);
+            Assert.AreEqual(sim.Club.StaffSettings.repairPerWorker + sim.Club.StaffSettings.repairPerStar * c.Stars, hall.StaffRepairPerDay, 1e-4);
             Assert.AreEqual(0, hall.EstimatedMaintenance, "paid with the staff wages, not again by the hall");
             Assert.AreEqual(c.Wage, sim.Club.Staff.DailyWages);
 
@@ -410,7 +410,7 @@ namespace Trainoro.Tests
             Assert.AreEqual(3, crew.Count);
             Assert.IsTrue(crew.All(s => s.Stars == 3 && !string.IsNullOrEmpty(s.Name)));
             Assert.AreEqual(3, copyHall.MaintenanceStaff);
-            Assert.AreEqual(36f, copyHall.StaffRepairPerDay, 1e-3, "3 stars each repair as much as an old worker");
+            Assert.AreEqual(60f, copyHall.StaffRepairPerDay, 1e-3, "8 each and 4 a star");
 
             // Saved again and loaded: still 3, not 6.
             Assert.IsTrue(SaveService.TryFromJson(SaveService.ToJson(copy.CreateSaveData()), out var data2, out error), error);

@@ -43,14 +43,15 @@ namespace Trainoro.Simulation
         /// <summary>What members of this type would most like changed (empty for regulars).</summary>
         public MembershipWish WishOf(MembershipType t) => Membership.Wish(EvaluateHappiness(), t, Rules);
 
-        /// <summary>Fees all members pay in a day (Σ type count × type fee).</summary>
+        /// <summary>Fees all members pay in a day (Σ type count × type fee); those with no table to play on pay nothing (MAINT-011).</summary>
         public int MemberIncomePerDay
         {
             get
             {
                 int sum = 0;
                 for (int t = 0; t < Membership.Types; t++) sum += _mix[t] * FeeOf((MembershipType)t);
-                return sum;
+                int members = Members, out_ = ShutOut;
+                return out_ <= 0 ? sum : (int)Math.Floor(sum * (double)(members - out_) / members);
             }
         }
 

@@ -6,7 +6,7 @@ namespace Trainoro
     /// <summary>
     /// STAFF-007: nobody on the payroll just stands about. A coach at a table points, shows, approves and calls out; one
     /// without a table of their own helps at a table that has a coach. Coaches, hall staff and repair workers with nothing
-    /// to do make rounds of the hall: they pick up stray balls and talk to the people playing. Picture only, no effect on
+    /// to do make rounds of the hall: they pick up the balls the players lost (LIFE-002) and talk to the people playing. Picture only, no effect on
     /// the club.
     /// </summary>
     public sealed partial class ClubLifeDirector
@@ -14,7 +14,7 @@ namespace Trainoro
         sealed class HallRound
         {
             public Person p;
-            public GameObject ball;     // the stray ball they pick up
+            public StrayBall ball;      // LIFE-002: the lost ball they pick up
             public float pickAt = -1f;  // it is in their hand from here on
             public float end;
             public TableSlot table;     // the game they talk about
@@ -41,7 +41,7 @@ namespace Trainoro
             {
                 var r = _rounds[i];
                 if (r.p != p) continue;
-                if (r.ball != null) Destroy(r.ball);
+                LetGo(r);
                 if (r.table != null && r.table.helper == p) r.table.helper = null;
                 _rounds.RemoveAt(i);
             }
@@ -49,7 +49,7 @@ namespace Trainoro
 
         void ResetRounds()
         {
-            foreach (var r in _rounds) if (r.ball != null) Destroy(r.ball);
+            ClearStrays();
             _rounds.Clear();
         }
 
@@ -60,24 +60,34 @@ namespace Trainoro
                 var r = _rounds[i];
                 if (r.p == null || r.p.Current == Person.State.Pooled || Time.time >= r.end)
                 {
-                    if (r.ball != null) Destroy(r.ball);
+                    LetGo(r);
                     if (r.table != null && r.table.helper == r.p) r.table.helper = null;
                     _rounds.RemoveAt(i);
                     continue;
                 }
                 // Hall staff do it as an errand: the clip starts when they get there.
                 if (r.ball != null && r.pickAt < 0f && r.p.CurrentActivity != null && r.p.CurrentActivity.state == CharacterKit.PickUpBall) r.pickAt = Time.time + BallInHand;
-                if (r.ball != null && r.pickAt > 0f && Time.time >= r.pickAt) { Destroy(r.ball); r.ball = null; }
+                if (r.ball != null && r.pickAt > 0f && Time.time >= r.pickAt) { PickedUp(r.ball); r.ball = null; }
             }
         }
 
-        /// <summary>What the next round is: a word with people playing, or a stray ball. False: no room to walk.</summary>
-        bool PlanRound(Vector3 from, out TableSlot table, out Vector3 at, out Vector3 look)
+        /// <summary>The ball stays on the floor for someone else.</summary>
+        static void LetGo(HallRound r)
         {
+            if (r.ball != null && r.ball.taker == r.p) r.ball.taker = null;
+            r.ball = null;
+        }
+
+        /// <summary>What the next round is: a lost ball (LIFE-002), a word with people playing, or a look round the hall.
+        /// False: no room to walk.</summary>
+        bool PlanRound(Vector3 from, bool balls, out TableSlot table, out StrayBall ball, out Vector3 at, out Vector3 look)
+        {
+            table = null; ball = null;
             at = look = default;
-            table = Random.value < 0.4f ? TableToHelp(out at) : null;
+            if (balls && (ball = StrayFor(from, null, out at, out look)) != null) return true;
+            table = Random.value < 0.6f ? TableToHelp(out at) : null;
             if (table != null) { look = table.centre; return true; }
-            // The nearest of a few places: nobody crosses a big hall for one ball.
+            // The nearest of a few places: nobody crosses a big hall for nothing.
             float best = float.MaxValue;
             for (int i = 0; i < 6; i++)
             {
@@ -87,35 +97,42 @@ namespace Trainoro
                 if (d < best) { best = d; at = spot; }
             }
             if (best == float.MaxValue) return false;
-            for (int i = 0; i < 6; i++) // the ball lies on open floor in front of them
-            {
-                look = at + Quaternion.Euler(0f, Random.Range(0f, 360f), 0f) * Vector3.forward;
-                if (Walkable(at + (look - at) * 0.45f)) return true;
-            }
-            return false;
+            var middle = _hall.transform.position; middle.y = at.y; // looking into the hall
+            look = (middle - at).sqrMagnitude > 1f ? middle : at + Vector3.forward;
+            return true;
         }
 
-        HallRound AddRound(Person p, TableSlot table, Vector3 at, Vector3 look)
+        HallRound AddRound(Person p, TableSlot table, StrayBall ball)
         {
-            var r = new HallRound { p = p, table = table, end = Time.time + RoundLimit };
+            var r = new HallRound { p = p, table = table, ball = ball, end = Time.time + RoundLimit };
             if (table != null) table.helper = p;
-            else
-            {
-                var f = (look - at).normalized;
-                r.ball = MakeBall();
-                r.ball.name = "StrayBall";
-                r.ball.transform.position = at - Vector3.Cross(Vector3.up, f) * 0.10f + f * 0.45f + Vector3.up * 0.035f; // where the clip's hand meets the floor
-            }
+            if (ball != null) ball.taker = p;
             _rounds.Add(r);
             return r;
+        }
+
+        /// <summary>LIFE-002: walks to a lost ball and picks it up.</summary>
+        void Fetch(Person p, StrayBall ball, Vector3 at, Vector3 look)
+        {
+            EndRound(p);
+            var r = AddRound(p, null, ball);
+            p.WalkTo(at, q =>
+            {
+                if (RoundOf(q) != r) return;
+                q.StandFacing(look);
+                q.Gesture(CharacterKit.PickUpBall, PickSeconds);
+                r.pickAt = Time.time + BallInHand;
+                r.end = Time.time + PickSeconds + 0.2f;
+            });
         }
 
         /// <summary>A coach or repair worker goes on a round (hall staff: <see cref="StaffRound"/>).</summary>
         internal bool StartRound(Person p)
         {
             EndRound(p);
-            if (!PlanRound(p.transform.position, out var table, out var at, out var look)) return false;
-            var r = AddRound(p, table, at, look);
+            if (!PlanRound(p.transform.position, true, out var table, out var ball, out var at, out var look)) return false;
+            if (ball != null) { Fetch(p, ball, at, look); return true; }
+            var r = AddRound(p, table, null);
             p.WalkTo(at, q =>
             {
                 if (RoundOf(q) != r) return;
@@ -127,24 +144,38 @@ namespace Trainoro
                     r.end = Time.time + talk;
                     return;
                 }
-                q.Gesture(CharacterKit.PickUpBall, PickSeconds);
-                r.pickAt = Time.time + BallInHand;
-                r.end = Time.time + PickSeconds + 0.2f;
+                r.end = Time.time + Random.Range(3f, 6f); // a look round
             });
             return true;
         }
 
-        /// <summary>Hall staff with nobody to serve: the same round; they keep their work place and come back for a customer.</summary>
-        bool StaffRound(HallStaffFigure h)
+        /// <summary>LIFE-002: a cleaner between two jobs picks up a lost ball. False: none lies about.</summary>
+        bool CleanersBall(HallStaffFigure h)
         {
-            if (!PlanRound(h.person.transform.position, out var table, out var at, out var look)) return false;
+            var ball = StrayFor(h.person.transform.position, null, out var at, out var look);
+            if (ball == null) return false;
             var fig = h;
             var rot = Quaternion.LookRotation(new Vector3(look.x - at.x, 0f, look.z - at.z), Vector3.up);
-            DoAt(h, at, new Person.Activity { state = table != null ? CharacterKit.Talk : CharacterKit.PickUpBall, pos = at, rot = rot }, null,
-                 table != null ? Random.Range(5f, 9f) : PickSeconds,
-                 () => { EndRound(fig.person); fig.nextIdle = fig.nextJob = Time.time + Random.Range(0.3f, 1.5f); });
-            AddRound(h.person, table, at, look); // after DoAt, which ends the one before
-            h.nextIdle = h.nextJob = Time.time + RoundLimit;
+            DoAt(h, at, new Person.Activity { state = CharacterKit.PickUpBall, pos = at, rot = rot }, null, PickSeconds,
+                 () => { EndRound(fig.person); fig.nextJob = Time.time + Random.Range(0.3f, 1.5f); });
+            EndRound(h.person);
+            AddRound(h.person, null, ball);
+            h.nextJob = Time.time + RoundLimit;
+            return true;
+        }
+
+        /// <summary>Reception, café or physio staff without a working room of their own: a word with the players or a look
+        /// round the hall; balls are not their job (LIFE-002).</summary>
+        bool StaffRound(HallStaffFigure h)
+        {
+            if (!PlanRound(h.person.transform.position, false, out var table, out _, out var at, out var look)) return false;
+            var fig = h;
+            var rot = Quaternion.LookRotation(new Vector3(look.x - at.x, 0f, look.z - at.z), Vector3.up);
+            DoAt(h, at, table != null ? new Person.Activity { state = CharacterKit.Talk, pos = at, rot = rot } : null, null, Random.Range(5f, 9f),
+                 () => { EndRound(fig.person); fig.nextJob = Time.time + Random.Range(0.3f, 1.5f); }, rot * Vector3.forward);
+            EndRound(h.person);
+            AddRound(h.person, table, null); // after DoAt, which ends the one before
+            h.nextJob = Time.time + RoundLimit;
             return true;
         }
 

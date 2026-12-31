@@ -1,8 +1,10 @@
 # Known Issues
-_Last updated: 2026-12-29_
+_Last updated: 2026-12-31_
 
 | ID | Issue | Severity | Status | Notes |
 |---|---|---|---|---|
+| KI-209 | Reception and café staff walked the hall and picked up balls; the balls appeared from nowhere | Low | fixed | Reported by the user 2026-12-31. LIFE-002: desk staff stay in their room; balls on the floor are balls the players lost |
+| KI-208 | PLAY with a member waited for a table for minutes when none could come free (closed tables, or only the one with the ball machine open) | High | fixed | Reported by the user 2026-12-31. The game is called off at once with the reason; at most 75 s without a table in sight. Members don't ask while no table can be played on |
 | KI-207 | The name plate over the big orange hall doors was mostly hidden by the orange ring | Low | fixed | Reported by the user 2026-12-31. The ring (CITY-001) reaches 20 cm above the door and stands 7 cm out of the wall. The plate now hangs above it and is larger (1.3 x 0.3 m). 20 plates in three halls looked at on the PC |
 | KI-206 | Your own player swung a second time between two balls, without a ball | Medium | fixed | Reported by the user 2026-12-31 (ball machine; the same code runs your matches). The stroke animation loops and nothing ended it. `Person.NextStroke` now goes back to the ready pose after a single timed stroke. Hand speed recorded in Play Mode: one extra swing in every pause before, none after |
 | KI-205 | In the clubs of the region (blue, purple and red on the map) and Crown Bay the entrance was built in: a gym, staff room or TV studio stood in front of the street door | High | fixed | Reported by the user 2026-12-30. `ClubBlueprints.StreetPaths` kept the wrong side of the reception free. Now the way to the street door stays open, with a 2 m forecourt on each side where the plot allows it; ready-made rooms from the shop use the same rule. Tests in `RegionTests` and `CrownBayTests` check every club. Halls the player already bought in an old save keep their rooms |
