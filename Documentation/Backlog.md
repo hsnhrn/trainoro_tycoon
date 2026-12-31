@@ -154,9 +154,9 @@ _Last updated: 2026-11-27 · P0 = MVP-critical · P1 = MVP-nice / vertical slice
 | PLAY-003 | Manager plays against the ball machine in walk mode (user, DR-122) | M7 | P1 | built 2026-12-30, EditMode and Play Mode on the PC, installed on the phone 2026-12-31; open: tried by hand on the phone, user's verdict |
 | MAINT-011 | Maintenance staff that keep up, warnings and losses when tables are closed (user, DR-124) | M7 | P1 | built 2026-12-31, EditMode, simulated, Play Mode on the PC; installed on the phone; open: play check there |
 | TECH-015 | Say no to a member who asks for a game: NOT NOW (user) | M7 | P1 | built 2026-12-31, Play Mode on the PC; open: phone |
-| STAFF-008 | Reception desk with staff floor behind it (user, DR-126, KI-210) | M7 | P1 | built 2026-12-31, looked at on the PC; open: phone |
-| CAM-006 | Use the club's services yourself in walk mode (user, DR-126) | M7 | P2 | built 2026-12-31, looked at on the PC; open: phone |
-| HR-001 | Work at the computer: list of pending work, small daily bonus (user, DR-126) | M7 | P2 | built 2026-12-31, looked at on the PC; open: phone |
+| STAFF-008 | Reception desk with staff floor behind it (user, DR-126, KI-210) | M7 | P1 | built 2026-12-31, installed on the phone; open: play check there |
+| CAM-006 | Use the club's services yourself in walk mode (user, DR-126) | M7 | P2 | built 2026-12-31, installed on the phone; open: play check there |
+| HR-001 | Work at the computer: list of pending work, small daily bonus (user, DR-126) | M7 | P2 | built 2026-12-31, installed on the phone; open: play check there |
 | LIFE-002 | Lost balls stay on the floor and are collected; desk staff stay in their rooms (user, DR-125) | M7 | P2 | built 2026-12-31, Play Mode on the PC; installed on the phone; open: play check there |
 | LIFE-001 | People arrive and leave by car and on foot (user, DR-123) | M7 | P1 | built 2026-12-30, EditMode and Play Mode on the PC; measured on the phone in Crown Bay and installed 2026-12-31; open: user's verdict |
 | ECO-007 | Money before the $30,000 hall: upgrade in stages, better tables advised, swapped in one tap and a goal (DR-120) | M7 | P1 | built 2026-12-30, EditMode, Play Mode on the PC, installed and tried on the phone; open: user's verdict |
