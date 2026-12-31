@@ -39,7 +39,7 @@ MonoBehaviour:
   onWall: 0
   staffAisle: {x: 0, y: 0}
   heightRange: {x: 0, y: 0}
-  seatForward: 0.3
+  seatForward: 0.08
   seatAlongOffset: 0.15
   seatLength: 2.6
   icon: {fileID: 2171171670625317995, guid: d797e67f2ffae3e8592368a9f1bc7d4b, type: 3}

@@ -3,6 +3,9 @@ _Last updated: 2026-12-31_
 
 | ID | Issue | Severity | Status | Notes |
 |---|---|---|---|---|
+| KI-215 | A door between the hall and the gym could not be placed on the phone: "Put it on a wall" | High | fixed | Reported by the user 2026-12-31. A tap was looked up on the floor behind the wall, in the wrong area. Now the wall that is seen counts, on every plot and the hall floor, at the height it is shown (`WallPicker`). A door that would be blocked says so before it is bought |
+| KI-214 | People on waiting seats sat through the backrest into the wall | Medium | fixed | Reported by the user 2026-12-31. The bought sitting clip has its hips 25 cm behind the person's place (`Person.SitAhead`); seats corrected to match. An older order to look somewhere can't turn a seated person round any more. Fan gallery not looked at |
+| KI-213 | Coaches' gestures: bent fingers, torn hands, empty hand gripping air | Medium | fixed | Reported by the user 2026-12-31. The clips' rest pose was read from their first frame; thumb directions set per gesture; seven bodies had parts of the hands cut away as "under clothes"; the free right hand hangs loose. Left: small jagged bits of skin at Coach_A's collar |
 | KI-212 | Walk mode: long names were cut off on the TALK button, and a member's request showed two buttons for the same yes | Low | fixed | Found 2026-12-31 on the phone. UI-020: names in the card titles, one YES |
 | KI-211 | At the "office desk" people sat bent over under the table top | Low | fixed | Found 2026-12-31 while building HR-001: the item had no typing place. The seats of the Crown Bay academy desk also have none: not checked |
 | KI-210 | The receptionist had no room behind the desk and stood on the visitors' side | Medium | fixed | Reported by the user 2026-12-31. STAFF-008: 1 m of staff floor belongs to the desk; saved desks move by themselves |

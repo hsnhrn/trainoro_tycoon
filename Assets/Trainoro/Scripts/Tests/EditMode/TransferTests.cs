@@ -304,6 +304,37 @@ namespace Trainoro.Tests
             Assert.AreEqual(5, p.CampGain);
         }
 
+        /// <summary>ECO-008: a camp that can't help costs nothing and is normal training; one that helps costs its price, until it is done.</summary>
+        [Test]
+        public void TalentCamp_ThatCantHelp_IsFreeNormalTraining()
+        {
+            (float skill, float fresh, float morale, long paid) Run(TrainingProgram squad)
+            {
+                var sim = NewSim(1000000);
+                var p = Give(sim, 30, 60, 25); // too old, and no coach
+                sim.Club.SetSquadProgram(squad);
+                Assert.AreEqual(0, sim.Club.ProgramCosts);
+                long paid = 0;
+                for (int i = 0; i < 40; i++) { sim.AdvanceDay(); paid += (long)sim.Ledger.Finance.LastDay.Get(FinanceCategory.Training); }
+                Assert.AreEqual(squad, sim.Club.ProgramOf(p), "the choice itself stays");
+                return (p.Skill, p.Freshness, p.Morale, paid);
+            }
+            Assert.AreEqual(Run(TrainingProgram.Balanced), Run(TrainingProgram.TalentCamp));
+
+            var s = NewSim(1000000);
+            Give(s, 50, 90, 16);
+            var data = s.CreateSaveData();
+            data.club.coaches.Add(new CoachSaveData { id = 9001, name = "Coach", role = (int)CoachRole.Performance, stars = 5, wage = 10, contractEndDay = 99999 });
+            s.Restore(data);
+            var young = s.Club.Players.First(x => x.Age == 16);
+            s.Club.SetProgram(young.Id, TrainingProgram.TalentCamp);
+            s.AdvanceDay();
+            Assert.AreEqual(TrainingPrograms.CostPerDay(TrainingProgram.TalentCamp, young.Skill), s.Club.ProgramCost(young));
+            young.CampGain = TrainingPrograms.CampMaxGain;
+            Assert.AreEqual(0, s.Club.ProgramCost(young), "all of it won: no more to pay");
+            Assert.AreEqual(TrainingProgram.Balanced, s.Club.WorkingProgram(young));
+        }
+
         [Test]
         public void Tired_PlaysWorse_MatchPrepPlaysBetter()
         {

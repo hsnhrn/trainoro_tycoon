@@ -85,7 +85,7 @@ namespace Trainoro
                 var recent = pa.player != null ? pa.player.RecentDrills : _hallRecentDrills;
                 // REGION-001: the training program of the squad player at the table.
                 var trainee = pa.player ?? pb.player;
-                var program = trainee != null ? _sim.Club.ProgramOf(trainee) : TrainingProgram.Balanced;
+                var program = trainee != null ? _sim.Club.WorkingProgram(trainee) : TrainingProgram.Balanced;
                 FaultId? work = null;
                 if (program == TrainingProgram.Technique && trainee.Faults.Strongest(out var worst)) work = worst.id;
                 t.plan = SessionPlanner.Plan(cat, Tech, TechRng, pa, pb, t.pair.robotDrill, recent, work);

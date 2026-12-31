@@ -139,6 +139,10 @@ namespace Trainoro
             ShowReady = Animator.StringToHash("Coach_ShowReady"), ShowToss = Animator.StringToHash("Coach_ShowToss"),
             AdjustRacket = Animator.StringToHash("Coach_AdjustRacket"), Approve = Animator.StringToHash("Coach_Approve"),
             Listen = Animator.StringToHash("Player_Listen"), OfferRacket = Animator.StringToHash("Player_OfferRacket");
+        /// <summary>KI-213: clips made with the bat in the right hand: without one its fingers would close on nothing.</summary>
+        public static bool GripsBat(int state) =>
+            state == PointHigh || state == PointMid || state == PointLow || state == ShowKnees || state == ShowWaist || state == ShowBlade
+            || state == ShowReady || state == ShowToss || state == AdjustRacket || state == Approve || state == Listen;
         /// <summary>ANIM-008 / TECH-013: match moments (between points, before a serve, at the end of a match).</summary>
         public static readonly int FistPump = Animator.StringToHash("Match_FistPump"), Frustrated = Animator.StringToHash("Match_Frustrated"),
             PickUpBall = Animator.StringToHash("Match_PickUpBall"), BounceBall = Animator.StringToHash("Match_BounceBall"),

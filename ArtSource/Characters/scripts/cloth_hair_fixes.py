@@ -40,7 +40,10 @@ def hide_body(body,suit,settings):
     bm=bmesh.new();bm.from_mesh(body.data);bm.verts.ensure_lookup_table();bm.faces.ensure_lookup_table()
     # Preserve exposed neck, hands/arms, shins and the under-edge safety band.
     # Coverage comes from each fitted garment's actual surface and open boundaries.
-    neck=settings['_neck_z'];covered={v: v.co.z<neck+.025 and surface.covered(v.co) for v in bm.verts}
+    # KI-213: hands hang beside the hips, close to the fabric but never under it: they stay whole.
+    hands={g.index for g in body.vertex_groups if g.name.split('_')[0] in ('hand','thumb','index','middle','ring','pinky')}
+    hand={v.index for v in body.data.vertices if sum(g.weight for g in v.groups if g.group in hands)>.5}
+    neck=settings['_neck_z'];covered={v: v.co.z<neck+.025 and v.index not in hand and surface.covered(v.co) for v in bm.verts}
     remove=[]
     for f in bm.faces:
         c=f.calc_center_median()
@@ -50,7 +53,8 @@ def hide_body(body,suit,settings):
     bm.to_mesh(body.data);bm.free();body.data.update()
     # Remaining covered vertices belong to transition faces across an opening.
     # Seat them below the garment and give them the garment's interpolated weights.
-    ids=[v.index for v in body.data.vertices if v.co.z<neck+.025 and surface.covered(v.co)]
+    hand={v.index for v in body.data.vertices if sum(g.weight for g in v.groups if g.group in hands)>.5} # indices moved
+    ids=[v.index for v in body.data.vertices if v.co.z<neck+.025 and v.index not in hand and surface.covered(v.co)]
     # Copy one garment vertex's exact weights rather than barycentric averages.
     # LBS of averaged weights/positions differs from averaging deformed triangle corners,
     # which previously let transition skin drift through shoulders during walk/talk.

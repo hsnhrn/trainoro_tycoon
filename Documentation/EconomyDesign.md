@@ -105,7 +105,7 @@ Keen player: Crown Bay on day 3,326 (28 h). Careless but automatic fee: day 4,41
 | Member fee and visit price | stay where they were set | follow the fair price until set by hand |
 Unchanged: shop and room prices, wages, Crown Bay's $25M. A first version for a 30 s day had dearer items and twice the costs; the 60 s day got half of that, so the hours stayed about the same.
 
-Checks: selling trained players earns 1.6x as much as not selling (before 6x); buying a club and selling its players returns 10-27 % of its price (before up to 339 %); clubs pay back in 410-590 days, Crown Bay in about 1,000. Rejected: wages x1.5-2 (careless beginners go into endless debt), head office 2 % / 50 % (growth stops at 26-30 clubs). Talent camp for the whole squad all the time still ends in debt.
+Checks: selling trained players earns 1.6x as much as not selling (before 6x); buying a club and selling its players returns 10-27 % of its price (before up to 339 %); clubs pay back in 410-590 days, Crown Bay in about 1,000. Rejected: wages x1.5-2 (careless beginners go into endless debt), head office 2 % / 50 % (growth stops at 26-30 clubs). Talent camp for the whole squad all the time still ended in debt (since ECO-008 / DR-128 it is free where it can't help).
 **The user's own club** (copy of the phone save, day 4,363, approximate: the simulated hall dropped two rooms): about -$150 a day over 120 days with the automatic fee ($10 -> $27), about -$830 without. Its wages are $980 a day for 45 members.
 
 ## ECO-003: head office by rank (2026-12-26, DR-088)
@@ -120,7 +120,7 @@ Clubs ranked by running income pay 0 / 10 / 20 / 30 / 30 … % of their **own** 
 The two that still lose a little barely earn anything before the head office in that month. The payback figures under ECO-002 were measured with the old rule and two clubs.
 
 ## ECO-004: low money and bankruptcy (2026-12-26, DR-089)
-Warning below 14 days of money (from day 10), the bank sells after 30 counted days in debt (`BankSettings`). Simulated: the casual player and both careless players never hear from the bank. Talent camp for a new club's whole squad all the time: bankrupt on day 51 with a small debt (it used to run on to -$459k).
+Warning below 14 days of money (from day 10), the bank sells after 30 counted days in debt (`BankSettings`). Simulated: the casual player and both careless players never hear from the bank. Talent camp for a new club's whole squad all the time: bankrupt on day 51 with a small debt (it used to run on to -$459k); measured before ECO-008 (DR-128), which makes the camp free for players it can't help.
 
 ## ECO-006: Crown Bay in stages (2026-12-26, DR-092)
 | Stage | Price | Benefit for the player's clubs | Casual player pays it on day |

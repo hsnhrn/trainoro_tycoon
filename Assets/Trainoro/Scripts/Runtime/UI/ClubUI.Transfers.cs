@@ -34,7 +34,7 @@ namespace Trainoro
             var row = NewRow(44f);
             Cell(row, "Squad training", 140, 17, FontStyle.Bold, Color.white);
             ProgramButton(row, SquadPicker, TrainingPrograms.Rules(C.SquadProgram).title);
-            Cell(row, TrainingPrograms.Rules(C.SquadProgram).effect, 640, 15, FontStyle.Normal, Muted);
+            Cell(row, C.SquadProgram == TrainingProgram.TalentCamp ? SquadCampText() : TrainingPrograms.Rules(C.SquadProgram).effect, 640, 15, FontStyle.Normal, Muted);
             if (_programFor == SquadPicker) ProgramChoices(null);
         }
 
@@ -45,17 +45,40 @@ namespace Trainoro
         void ProgramChoices(ClubPlayer p)
         {
             if (p != null) ChoiceRow("As the squad", "follows the squad's program", 0, !p.OwnProgram.HasValue, () => C.SetProgram(p.Id, null));
+            int now = Cost(p != null ? C.ProgramOf(p) : C.SquadProgram);
             foreach (var r in TrainingPrograms.All)
             {
-                int cost = 0;
-                if (p != null) cost = TrainingPrograms.CostPerDay(r.id, p.Skill);
-                else foreach (var q in C.Players) if (!q.OwnProgram.HasValue) cost += TrainingPrograms.CostPerDay(r.id, q.Skill);
+                int cost = Cost(r.id);
                 string effect = r.effect;
-                if (p != null && r.id == TrainingProgram.TalentCamp)
-                    effect = C.CampWorks(p, out string why) ? $"can raise the potential (+{p.CampGain} of +{TrainingPrograms.CampMaxGain} so far)" : $"<color=#{Hex(Warning)}>{why}</color>";
-                bool now = p != null ? p.OwnProgram == r.id : C.SquadProgram == r.id;
-                ChoiceRow(r.title, effect, cost, now, () => { if (p != null) C.SetProgram(p.Id, r.id); else C.SetSquadProgram(r.id); });
+                bool useless = false; // ECO-008: no money for a camp that can't help
+                if (r.id == TrainingProgram.TalentCamp)
+                {
+                    if (p == null) { effect = SquadCampText(); useless = cost == 0; }
+                    else if (C.CampWorks(p, out string why)) effect = $"can raise the potential (+{p.CampGain} of +{TrainingPrograms.CampMaxGain} so far)";
+                    else { effect = $"<color=#{Hex(Warning)}>{why}</color>"; useless = true; }
+                }
+                bool loses = cost > now && _sim.RunningNet - (cost - now) < 0;
+                if (loses) effect = $"<color=#{Hex(Warning)}>The club would lose money</color>  ·  {effect}";
+                bool chosen = p != null ? p.OwnProgram == r.id : C.SquadProgram == r.id;
+                ChoiceRow(r.title, effect, useless ? -1 : cost, chosen, () => { if (p != null) C.SetProgram(p.Id, r.id); else C.SetSquadProgram(r.id); });
             }
+
+            int Cost(TrainingProgram t)
+            {
+                if (p != null) return C.CostOf(t, p);
+                int sum = 0;
+                foreach (var q in C.Players) if (!q.OwnProgram.HasValue) sum += C.CostOf(t, q);
+                return sum;
+            }
+        }
+
+        /// <summary>ECO-008: how many of those who follow the squad's program a talent camp can help.</summary>
+        string SquadCampText()
+        {
+            int all = 0, helped = 0;
+            foreach (var q in C.Players) if (!q.OwnProgram.HasValue) { all++; if (C.CampWorks(q, out _)) helped++; }
+            string text = $"helps {helped} of {all} players now (21 or younger, {TrainingPrograms.CampCoachStars}-star performance coach); the others train normally, free";
+            return helped > 0 ? text : $"<color=#{Hex(Warning)}>{text}</color>";
         }
 
         void ChoiceRow(string title, string effect, int cost, bool now, Action choose)
@@ -63,8 +86,8 @@ namespace Trainoro
             var row = NewRow(44f);
             Cell(row, "", 30, 15, FontStyle.Normal, Muted);
             SmallButton(row, title, 170, now ? Accent : ButtonDark, true, () => { _programFor = NoPicker; _dirty = true; choose(); });
-            Cell(row, cost > 0 ? $"${cost:N0}/day" : "free", 100, 16, FontStyle.Normal, Color.white);
-            Cell(row, effect, 700, 16, FontStyle.Normal, Muted);
+            Cell(row, cost > 0 ? $"${cost:N0}/day" : cost < 0 ? "–" : "free", 100, 16, FontStyle.Normal, Color.white);
+            Cell(row, effect, 800, 16, FontStyle.Normal, Muted);
         }
 
         /// <summary>A squad player's second line: program, freshness, market value, transfer list.</summary>
@@ -94,6 +117,12 @@ namespace Trainoro
                     if (!can) Cell(row, why, 330, 15, FontStyle.Normal, Muted, TextAnchor.MiddleRight);
                     SmallButton(row, "List for transfer", 180, ButtonDark, can, () => SetPrice(id, value));
                 }
+            }
+            if (C.ProgramOf(p) == TrainingProgram.TalentCamp && !C.CampWorks(p, out string campOff)) // ECO-008
+            {
+                var off = NewRow(26f);
+                Cell(off, "", 14, 15, FontStyle.Normal, Muted);
+                Cell(off, $"<color=#{Hex(Warning)}>{campOff}</color>  ·  trains normally instead of the talent camp, free", 1000, 16, FontStyle.Normal, Muted);
             }
             var trait = C.TraitOf(p); // STORY-001
             if (trait != PlayerTrait.None)

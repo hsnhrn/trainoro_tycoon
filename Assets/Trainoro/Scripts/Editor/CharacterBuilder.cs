@@ -1,5 +1,6 @@
 using System.Collections.Generic;
 using System.IO;
+using System.Linq;
 using UnityEditor;
 using UnityEditor.Animations;
 using UnityEngine;
@@ -658,6 +659,30 @@ namespace Trainoro.EditorTools
         }
 
         /// <summary>
+        /// KI-213: an own clip's file holds its first frame as the rig's rest pose, so Unity measured every joint from there. The
+        /// coaching gestures start with curled fingers: in the game fists stayed open, the index tip bent back and the thumb stood
+        /// off. Their bones take the rest pose of the body they were made on; all other sets keep their own file's.
+        /// </summary>
+        static void RestFromBody(ModelImporter mi)
+        {
+            string name = Path.GetFileNameWithoutExtension(mi.assetPath);
+            if (!name.StartsWith("Member_A@TT_Coach_") && name != "Member_A@TT_Player_Listen") return;
+            if (!(AssetImporter.GetAtPath($"{CharacterFolder}/Member_A/Member_A.fbx") is ModelImporter body)) return;
+            var rest = new Dictionary<string, SkeletonBone>();
+            foreach (var b in body.humanDescription.skeleton) rest[b.name] = b;
+            var human = mi.humanDescription;
+            var bones = human.skeleton;
+            var used = new HashSet<string>();
+            foreach (var h in human.human) used.Add(h.boneName);
+            int set = 0;
+            for (int i = 0; i < bones.Length; i++)
+                if (used.Contains(bones[i].name) && rest.TryGetValue(bones[i].name, out var r)) { bones[i].rotation = r.rotation; bones[i].position = r.position; set++; }
+            if (set == 0) { Debug.LogWarning($"[Trainoro] {name}: no rest pose taken from the body"); return; }
+            human.skeleton = bones;
+            mi.humanDescription = human;
+        }
+
+        /// <summary>
         /// Copies newer own clips into Assets and imports them like TT_Rally_Forehand: Humanoid (avatar from the file),
         /// one looping clip per file, root kept as authored (no root motion; the seated hip offset stays as keyed).
         /// </summary>
@@ -673,6 +698,7 @@ namespace Trainoro.EditorTools
                 if (!(AssetImporter.GetAtPath(dst) is ModelImporter mi)) continue;
                 mi.animationType = ModelImporterAnimationType.Human;
                 mi.avatarSetup = ModelImporterAvatarSetup.CreateFromThisModel;
+                RestFromBody(mi);
                 mi.importAnimation = true;
                 mi.materialImportMode = ModelImporterMaterialImportMode.None;
                 var takes = mi.importedTakeInfos;

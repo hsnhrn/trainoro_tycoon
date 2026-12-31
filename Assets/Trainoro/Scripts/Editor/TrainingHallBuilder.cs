@@ -252,7 +252,7 @@ namespace Trainoro.EditorTools
                 Comfort(Equip("ball_basket", "Ball basket", "Multiball basket on a stand.", 150, new Vector2Int(2, 2), 3, EquipmentCategory.Furniture, basket), 1f),
                 Addon(Equip("ball_robot", "Ball robot", "Serves balls from the table end so players drill strokes alone. +20 % training on its court.", 800, new Vector2Int(1, 1), 2, EquipmentCategory.Addon, robot), AddonSlot.Robot, 0.20f, 0.5f),
                 Addon(Equip("court_basket", "Court basket", "Multiball basket beside the table: less time chasing balls. +5 % training on its court.", 120, new Vector2Int(1, 1), 1, EquipmentCategory.Addon, courtBasket), AddonSlot.Basket, 0.05f, 0.5f),
-                Seats(Waiting(Comfort(Equip("lounge", "Waiting lounge", "Sofa and TV corner. 8 waiting places: members above the optimal number wait happier.", 450, new Vector2Int(7, 2), 2, EquipmentCategory.Furniture, lounge), 1.5f), 8), 0.3f, 0.15f, 2.6f),
+                Seats(Waiting(Comfort(Equip("lounge", "Waiting lounge", "Sofa and TV corner. 8 waiting places: members above the optimal number wait happier.", 450, new Vector2Int(7, 2), 2, EquipmentCategory.Furniture, lounge), 1.5f), 8), 0.08f, 0.15f, 2.6f),
             };
 
             var catalog = AssetDatabase.LoadAssetAtPath<EquipmentCatalog>(CatalogPath);
@@ -451,7 +451,7 @@ namespace Trainoro.EditorTools
         /// <summary>Waiting places for overflow members (HAP-006); set once, tune in the asset afterwards.</summary>
         /// <summary>
         /// Where people sit (M6 sofa fix): the sitting pose puts the feet ~0.2 m in front of the seat point, so deep seats
-        /// move it forward. Lounge: 0.3 m forward, 2.6 m of cushions centred 0.15 m from the footprint centre (TV at the other
+        /// move it forward (Person.SitAhead adds 0.22 m). Lounge: 0.08 m forward, 2.6 m of cushions centred 0.15 m from the footprint centre (TV at the other
         /// end; the model is turned 180° by the builder). Set once, tune in the asset afterwards.
         /// </summary>
         static EquipmentDefinition Seats(EquipmentDefinition def, float forward, float alongOffset, float length)

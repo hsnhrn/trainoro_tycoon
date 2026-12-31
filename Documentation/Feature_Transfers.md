@@ -17,7 +17,7 @@ Build a squad that wins matches, or train players and sell them at a profit.
 - Buyers can't spend more than their budget. The squad limit stays 8.
 
 ## Training programs
-Per player, with a squad default: Balanced, Intensive, Technique, Match preparation, Fitness, Talent camp (age 21 or under, needs a 4-star performance coach, up to +5 potential), Rest. Each has a daily cost. **Freshness** (0–100) affects match strength and training speed.
+Per player, with a squad default: Balanced, Intensive, Technique, Match preparation, Fitness, Talent camp (age 21 or under, needs a 4-star performance coach, up to +5 potential), Rest. Each has a daily cost; the talent camp only for players it can help, the others train normally, free (DR-128). **Freshness** (0–100) affects match strength and training speed.
 
 ## Code
 `Simulation/TransferMarket.cs`, `Simulation/TrainingPrograms.cs`, `UI/ClubUI.Transfers.cs`; tests in `TransferTests.cs`.

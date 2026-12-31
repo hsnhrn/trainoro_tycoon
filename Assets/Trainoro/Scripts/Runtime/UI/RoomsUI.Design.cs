@@ -253,10 +253,12 @@ namespace Trainoro
                 case Tool.Doors:
                 case Tool.Windows:
                 {
-                    var o = OpeningAt(WallAim(_ray, local));
+                    var aim = WallAim(_ray, local);
+                    cell = _rooms.CellAt(local); // in the zone just aimed at
+                    var o = OpeningAt(aim);
                     if (o != null) { _pickedOpening = o; _hasSpot = false; ClubAudio.Ui(Sfx.UiClick); break; }
                     _pickedOpening = null;
-                    _hasSpot = NearestWall(WallAim(_ray, local), Kind, out _spotX, out _spotY, out _spotV);
+                    _hasSpot = NearestWall(aim, Kind, out _spotX, out _spotY, out _spotV);
                     if (!_hasSpot) { if (!SelectItemAt(local, cell)) Select(RoomAt(cell)); break; }
                     if (!PointerInput.TouchMode) ConfirmDesign(); // mouse: a click fits it (touch: Place)
                     break;
@@ -486,7 +488,8 @@ namespace Trainoro
                     if (f.TryPlaceOpening(Layout, Kind, _spotX, _spotY, _spotV, _sim.Ledger, out var o, out why))
                     {
                         ClubAudio.Ui(Sfx.UiCash);
-                        Toast($"{Cap(Describe(Kind))} fitted (−${o.Paid:N0})");
+                        string blocker = Layout.BlockerOf(o);
+                        Toast($"{Cap(Describe(Kind))} fitted (−${o.Paid:N0})" + (blocker != null ? $" · blocked by {blocker}" : ""));
                         _hasSpot = false;
                     }
                     else Fail(why);
@@ -598,6 +601,8 @@ namespace Trainoro
             return _selected.Purpose;
         }
 
+        string _spotBlocker; // KI-215: a door that fits here would still be blocked by this
+
         bool EvaluateSpot(out int price, out string why)
         {
             var key = (Kind, _spotX, _spotY, _spotV, Layout.Version * 8 + ZoneKey, _sim.Ledger.Money);
@@ -605,6 +610,7 @@ namespace Trainoro
             {
                 _spotKey = key;
                 _spotOk = _hall.State.CanPlaceOpening(Layout, Kind, _spotX, _spotY, _spotV, _sim.Ledger, out _, out _spotWhy);
+                _spotBlocker = _spotOk ? Layout.BlockerAt(Kind, _spotX, _spotY, _spotV) : null;
             }
             price = _hall.State.RoomRules.OpeningPrice(Kind);
             why = _spotWhy;
@@ -639,7 +645,7 @@ namespace Trainoro
                 var hoverRay = cam != null ? cam.ScreenPointToRay(pos) : default;
                 if (cam != null && !PointerInput.IsOverUI(pos) && LocalUnder(hoverRay, out var hover))
                 {
-                    if (!ZoneLocked && (_tool != Tool.Furniture || _pick != null)) SetZone(ZoneAt(hover));
+                    if (!ZoneLocked && !OpeningTool && (_tool != Tool.Furniture || _pick != null)) SetZone(ZoneAt(hover));
                     if (_tool == Tool.Furniture && _pick != null && !_movingItem)
                     {
                         if (_selected == null || !InsideRoom(_selected, hover, 0f))
@@ -809,6 +815,7 @@ namespace Trainoro
                     {
                         bool ok = EvaluateSpot(out int price, out string why);
                         return $"<b>{Cap(Describe(Kind))}</b> · <color=#{Hex(Gold)}>${price:N0}</color>" +
+                               (ok && _spotBlocker != null ? $"\n<color=#{Hex(Warning)}>It would be blocked by {_spotBlocker}: move that first, or pick another spot</color>" : "") +
                                (ok ? $"\n<size=18>{(touch ? "Place to fit it · tap another wall to move it" : "Click to fit it")}</size>" : $"\n<color=#{Hex(Negative)}>{why}</color>");
                     }
                     string what = _tool == Tool.Windows ? "a window" : _doorKind == OpeningKind.StreetDoor ? "a street door"

@@ -458,7 +458,7 @@ namespace Trainoro
             if (cam == null) return;
             _ray = cam.ScreenPointToRay(ptr.position);
             bool hasLocal = LocalUnder(_ray, out var local);
-            if (hasLocal && !ZoneLocked && !PointerInput.IsOverUI(ptr.position)) SetZone(ZoneAt(local)); // not through the panels
+            if (hasLocal && !ZoneLocked && !OpeningTool && !PointerInput.IsOverUI(ptr.position)) SetZone(ZoneAt(local)); // not through the panels
             var cell = hasLocal ? _rooms.CellAt(local) : default;
             // ROOM-008: the mouse carries a ready-made room's outline.
             if (_tool == Tool.Build && _mode == Mode.Template && hasLocal && !PointerInput.TouchMode && !_press && !PointerInput.IsOverUI(ptr.position))
@@ -537,12 +537,6 @@ namespace Trainoro
         /// <summary>Hall-local floor point under a ray.</summary>
         Ray _ray; // the pointer's last ray (doors / windows aim at the wall face, not the floor behind it)
 
-        /// <summary>
-        /// The floor point of the wall the ray meets first, if any; else <paramref name="floor"/>. A click on a wall's face
-        /// would otherwise land on the floor up to a few metres behind it (the camera looks down at an angle). Walls are
-        /// searched up to their height on the hall floor; on the plot only up to the cutaway stubs (outer walls near the
-        /// camera may be cut down).
-        /// </summary>
         /// <summary>KI-092: where a held item follows the pointer: a wall item where the ray crosses its middle height (that
         /// point is in front of its wall, in the room), anything else the floor point.</summary>
         bool DragPoint(Ray ray, bool hasLocal, Vector3 floor, out Vector3 at)
@@ -558,35 +552,17 @@ namespace Trainoro
             return true;
         }
 
+        /// <summary>The tools that aim at walls: they pick the zone by the wall under the pointer, not by the floor behind it.</summary>
+        bool OpeningTool => _tool == Tool.Doors || _tool == Tool.Windows;
+
+        /// <summary>KI-215: the point of the wall the ray meets first, on any plot or the hall floor (which becomes the zone);
+        /// no wall there: the floor point.</summary>
         Vector3 WallAim(Ray ray, Vector3 floor)
         {
             if (_hall == null || _rooms == null) return floor;
-            float top = _inHall ? _rooms.partitionHeight : 1.2f;
-            var t = _hall.transform;
-            // March down the ray's height; the first wall it enters is the one seen. Keep going while inside that wall and
-            // take the point nearest its centre line (a ray running along a wall would otherwise snap to its far end).
-            bool found = false; float best = float.MaxValue; Vector3 at = floor; int line = 0; bool lineV = false;
-            for (float h = top; h >= 0f; h -= 0.05f)
-            {
-                var plane = new Plane(t.up, t.TransformPoint(new Vector3(0f, h, 0f)));
-                if (!plane.Raycast(ray, out float d)) continue;
-                var local = t.InverseTransformPoint(ray.GetPoint(d));
-                var p = _rooms.PlotAt(local);
-                int lx = Mathf.RoundToInt(p.x), ly = Mathf.RoundToInt(p.y);
-                float ox = Mathf.Abs(p.x - lx), oy = Mathf.Abs(p.y - ly);
-                bool v = ox <= 0.15f && Layout.IsWall(lx, Mathf.FloorToInt(p.y), true);
-                bool hz = oy <= 0.15f && Layout.IsWall(Mathf.FloorToInt(p.x), ly, false);
-                if (found)
-                {
-                    bool same = lineV ? v && lx == line : hz && ly == line;
-                    if (!same) break;
-                }
-                else if (v || hz) { found = true; lineV = v && (!hz || ox <= oy); line = lineV ? lx : ly; }
-                else continue;
-                float off = lineV ? ox : oy;
-                if (off < best) { best = off; at = new Vector3(local.x, 0f, local.z); }
-            }
-            return at;
+            bool wall = _rooms.AimWall(ray, out var zone, out var at);
+            SetZone(wall ? zone : ZoneAt(floor));
+            return wall ? at : floor;
         }
 
         bool LocalUnder(Ray ray, out Vector3 local)

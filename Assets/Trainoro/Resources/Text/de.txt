@@ -1703,6 +1703,8 @@ Tap	Tippe
 Click	Klicke
 between {0} and {1}	zwischen {0} und {1}
 <b>{0}</b> {1}\n<size=18>Remove gives <color=#{2}>${3}</color> back</size>	<b>{0}</b> {1}\n<size=18>Entfernen bringt <color=#{2}>${3}</color> zurück</size>
+It would be blocked by {0}: move that first, or pick another spot	Blockiert: {0}. Verschiebe das zuerst oder wähle eine andere Stelle
+blocked by {0}	blockiert: {0}
 Place to fit it · tap another wall to move it	Aufstellen zum Einbauen · andere Wand antippen zum Versetzen
 Click to fit it	Klick zum Einbauen
 a window	ein Fenster
@@ -3259,3 +3261,6 @@ no time left to fix today	heute keine Zeit mehr zum Reparieren
 YES, LET'S PLAY (P)	JA, SPIELEN WIR (P)
 CANCEL	ABBRECHEN
 CANCEL (P)	ABBRECHEN (P)
+helps {0} of {1} players now (21 or younger, {2}-star performance coach); the others train normally, free	hilft gerade {0} von {1} Spielern (bis 21 Jahre, Leistungstrainer mit {2} Sternen); die anderen trainieren normal, gratis
+trains normally instead of the talent camp, free	trainiert normal statt im Talentcamp, gratis
+The club would lose money	Der Verein würde Geld verlieren

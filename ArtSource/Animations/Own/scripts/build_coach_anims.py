@@ -126,9 +126,9 @@ def bend_fingers(rig, side, shape):
     for digit in room.DIGITS:
         curl = shape[digit]
         if digit == "thumb":
-            directions = [(fingers * .40 + across * .76 + palm * .20).normalized(),
-                          (fingers * .52 + across * .78 + palm * .12).normalized(),
-                          (fingers * .50 + across * .85).normalized()]
+            # KI-213: joint directions (fingers, across, palm) of the thumb: beside the hand, laid over the curled
+            # fingers, or standing off (thumb up).
+            directions = [(fingers * f + across * a + palm * p).normalized() for f, a, p in THUMBS[shape.get("thumb_pose", "off")]]
         else:
             spread = {"index": .05, "middle": 0, "ring": -.06, "pinky": -.14}[digit]
             directions = [(fingers + across * spread).normalized()] * 3
@@ -142,10 +142,16 @@ def bend_fingers(rig, side, shape):
             rally.set_rotation(rig, name, hand @ source.rotation_difference(wanted) @ relative)
 
 
-FIST = (60, 127, 166)
-POINT = dict(thumb=(35, 54, 72), index=(0, 0, 0), middle=FIST, ring=FIST, pinky=FIST)
-OPEN = {digit: (0, 2, 4) for digit in room.DIGITS}
-RELAXED = {digit: (16, 34, 49) for digit in room.DIGITS}
+THUMBS = {
+    "off": ((.40, .76, .20), (.52, .78, .12), (.50, .85, 0)),
+    "beside": ((.74, .52, .34), (.88, .36, .26), (.95, .20, .20)),
+    "over": ((.66, .40, .62), (.62, -.08, .78), (.34, -.74, .58)),
+}
+# Closed further than a real fist: Unity's Humanoid finger range takes about a quarter off.
+FIST = (82, 178, 240)
+POINT = dict(thumb=(0, 0, 0), thumb_pose="over", index=(0, 0, 0), middle=FIST, ring=FIST, pinky=FIST)
+OPEN = {**{digit: (0, 2, 4) for digit in room.DIGITS}, "thumb_pose": "beside"}
+RELAXED = {**{digit: (16, 34, 49) for digit in room.DIGITS}, "thumb": (4, 8, 12), "thumb_pose": "beside"}
 THUMB = {**{digit: FIST for digit in room.DIGITS}, "thumb": (0, 0, 0)}
 PINCH = dict(thumb=(32, 54, 65), index=(22, 58, 93), middle=(18, 52, 86), ring=FIST, pinky=FIST)
 

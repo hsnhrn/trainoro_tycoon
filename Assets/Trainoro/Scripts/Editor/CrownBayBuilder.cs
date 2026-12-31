@@ -73,7 +73,7 @@ namespace Trainoro.EditorTools
                 var def = BuildRoomItem(kit, toPlusZ, CrownFolder, it.model, it.id, it.name, it.role, it.units, it.price, false, it.description, null);
                 def.crownOnly = true;
                 def.comfort = it.comfort;
-                if (it.model == "BallChair") { def.waitingPlaces = 1; def.seatForward = 0.04f; def.seatLength = 0.45f; }
+                if (it.model == "BallChair") { def.waitingPlaces = 1; def.seatForward = 0f; def.seatLength = 0.45f; }
                 // The screens' picture: one quad just in front of the glass (prefab space: the back edge is at −depth / 2).
                 if (it.model == "LedWall") Picture(def.prefab, new Vector3(0f, 1.35f, 0.213f), new Vector2(3.86f, 2.04f), def.footprint.y);
                 if (it.model == "StudioDesk") Picture(def.prefab, new Vector3(0f, 1.55f, 0.118f), new Vector2(1.86f, 1.03f), def.footprint.y);

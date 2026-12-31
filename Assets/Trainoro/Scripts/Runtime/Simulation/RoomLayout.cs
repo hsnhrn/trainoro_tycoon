@@ -1105,6 +1105,10 @@ namespace Trainoro.Simulation
             return null;
         }
 
+        /// <summary>KI-215: what would block a door fitted here, in words; null if it would be free.</summary>
+        public string BlockerAt(OpeningKind kind, int x, int y, bool vertical) =>
+            BlockerOf(new RoomOpening(-1, kind, x, y, vertical, LengthOf(kind), 0));
+
         /// <summary>KI-120: what blocks this door, in words ("the treatment bed inside the door", "the weight bench in the Gym"); null if free.</summary>
         public string BlockerOf(RoomOpening o)
         {

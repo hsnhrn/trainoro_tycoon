@@ -802,7 +802,14 @@ namespace Trainoro.Simulation
             return true;
         }
 
-        public int ProgramCost(ClubPlayer p) => TrainingPrograms.CostPerDay(ProgramOf(p), p.Skill);
+        /// <summary>ECO-008: what the player really does today: a talent camp that can't help them (too old, all of it won, no
+        /// 4-star coach) is balanced training, and costs nothing.</summary>
+        public TrainingProgram WorkingProgram(ClubPlayer p) => Working(ProgramOf(p), p);
+        TrainingProgram Working(TrainingProgram t, ClubPlayer p) => t == TrainingProgram.TalentCamp && !CampWorks(p, out _) ? TrainingProgram.Balanced : t;
+
+        public int ProgramCost(ClubPlayer p) => CostOf(ProgramOf(p), p);
+        /// <summary>What this program would cost for the player a day (0 for a camp that can't help them).</summary>
+        public int CostOf(TrainingProgram program, ClubPlayer p) => TrainingPrograms.CostPerDay(Working(program, p), p.Skill);
         /// <summary>What the whole squad's training programs cost a day.</summary>
         public int ProgramCosts { get { int n = 0; foreach (var p in _players) n += ProgramCost(p); return n; } }
 
@@ -819,9 +826,9 @@ namespace Trainoro.Simulation
         /// <summary>A day of the player's program: freshness and the talent camp. Rolled from the player and the day (see NewHabit).</summary>
         void ProgramDay(ClubPlayer p, int day)
         {
-            var program = ProgramOf(p);
+            var program = WorkingProgram(p);
             p.Freshness = TrainingPrograms.NextFreshness(p.Freshness, program);
-            if (program != TrainingProgram.TalentCamp || !CampWorks(p, out _)) return;
+            if (program != TrainingProgram.TalentCamp) return;
             var r = new SimRandom((uint)(p.Id * 73856 ^ day * 19349) | 1u);
             r.NextUInt();
             if (r.NextFloat() >= 1f / TrainingPrograms.CampDays) return;
@@ -938,7 +945,7 @@ namespace Trainoro.Simulation
                 * PlayerMoraleFactor(p) // PLAYER-002
                 * TraitGain(p) // STORY-001
                 * (YouthFactor != null ? YouthFactor(p) : 1f) // YOUTH-001: the children's mentor
-                * TrainingPrograms.Rules(ProgramOf(p)).gain * TrainingPrograms.TrainingFactor(p.Freshness); // REGION-001
+                * TrainingPrograms.Rules(WorkingProgram(p)).gain * TrainingPrograms.TrainingFactor(p.Freshness); // REGION-001
         }
 
         // ---------------------------------------------------------------- Player careers (PLAYER-002, DR-073)
@@ -1011,7 +1018,7 @@ namespace Trainoro.Simulation
         /// <paramref name="big"/>: against the arch-rival or at the end of the season (STORY-001).</summary>
         public float MatchSkill(ClubPlayer p, bool big = false) =>
             (big ? TraitOf(p) == PlayerTrait.Nervous ? -PlayerTraits.BigMatchPoints : TraitOf(p) == PlayerTrait.BigMatch ? PlayerTraits.BigMatchPoints : 0f : 0f) + p.Skill * Mathf.Clamp(1f + (p.Morale - Career.start) * Career.matchFormPerPoint, 0.8f, 1.2f)
-                * TrainingPrograms.Rules(ProgramOf(p)).match * TrainingPrograms.MatchFactor(p.Freshness); // REGION-001
+                * TrainingPrograms.Rules(WorkingProgram(p)).match * TrainingPrograms.MatchFactor(p.Freshness); // REGION-001
 
         /// <summary>Where a player's morale is heading, and why (for the squad card).</summary>
         public float MoraleTarget(ClubPlayer p, int day, out float coach, out float playing)
@@ -1020,7 +1027,7 @@ namespace Trainoro.Simulation
             coach = p.CoachId != 0 && FindCoach(p.CoachId) != null ? k.coached : k.alone;
             playing = p.LastPlayedDay >= 0 && day - p.LastPlayedDay <= k.playedDays ? k.played
                     : -Mathf.Min(k.benchedMax, p.BenchRun * k.benchedPerMatch);
-            return Mathf.Clamp(k.baseTarget + coach + playing + TrainingPrograms.Rules(ProgramOf(p)).morale + TraitMorale(p), 0f, 100f);
+            return Mathf.Clamp(k.baseTarget + coach + playing + TrainingPrograms.Rules(WorkingProgram(p)).morale + TraitMorale(p), 0f, 100f);
         }
 
         public bool CanTalk(ClubPlayer p, int day, out int waitDays)
@@ -1103,7 +1110,7 @@ namespace Trainoro.Simulation
                 if (p.Age > k.declineFromAge)
                 {
                     // A slow daily slide; the potential follows at the birthday so the skill bar shows the ceiling coming down.
-                    float perDay = k.declinePerYear * (p.Age - k.declineFromAge) / year * TrainingPrograms.Rules(ProgramOf(p)).decline;
+                    float perDay = k.declinePerYear * (p.Age - k.declineFromAge) / year * TrainingPrograms.Rules(WorkingProgram(p)).decline;
                     p.Skill = Mathf.Max(0f, p.Skill - perDay);
                 }
                 if (p.RetireDay >= 0 && day >= p.RetireDay)
@@ -1133,7 +1140,7 @@ namespace Trainoro.Simulation
             p.Age++;
             if (p.Age > k.declineFromAge)
             {
-                p.Potential = Math.Max(1, p.Potential - Mathf.RoundToInt(k.declinePerYear * (p.Age - k.declineFromAge) * TrainingPrograms.Rules(ProgramOf(p)).decline));
+                p.Potential = Math.Max(1, p.Potential - Mathf.RoundToInt(k.declinePerYear * (p.Age - k.declineFromAge) * TrainingPrograms.Rules(WorkingProgram(p)).decline));
                 p.Skill = Mathf.Min(p.Skill, p.Potential);
             }
             if (p.RetireDay >= 0 || p.Age < k.retireFromAge) return;
@@ -1433,7 +1440,7 @@ namespace Trainoro.Simulation
         {
             var c = p.CoachId != 0 ? FindCoach(p.CoachId) : null;
             if (c == null || !p.Faults.Strongest(out var worst, visibleOnly: false)) return;
-            p.Faults.Reduce(worst.id, Settings.technique.coachFaultWorkPerStar * c.Stars * OfficeFactor(HallOf(c)) * TrainingPrograms.Rules(ProgramOf(p)).faultWork);
+            p.Faults.Reduce(worst.id, Settings.technique.coachFaultWorkPerStar * c.Stars * OfficeFactor(HallOf(c)) * TrainingPrograms.Rules(WorkingProgram(p)).faultWork);
         }
 
         /// <summary>TECH-003: a fault of a squad player was worked on (coach, manager). The fault's new strength.</summary>

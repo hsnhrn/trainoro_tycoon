@@ -1,5 +1,12 @@
 # Decision Records
 
+## DR-128: ECO-008 — a talent camp that can't help costs nothing
+- **Date:** 2026-12-31 (user: "yes, start with the Talent Camp trap").
+- **Problem:** the camp only helps players of 21 or younger, below their limit, with a 4-star performance coach. It took its daily fee from everybody in it anyway: in the user's club $136 a day for nothing.
+- **Decision:** whoever the camp can't help trains normally, free, until it can. The price for players it does help is unchanged. The program list says how many players it helps now and shows "–" as the price when it helps nobody; a warning shows when a program would make the club lose money.
+- **Measured (simulated, copy of the user's club, nobody acting):** useless camp $136 → $0 a day, net −92 → +44 a day, first debt day 38 → 103. With a 4-star coach the camp works and costs $94 a day (first debt day 48).
+- **Not chosen:** a lower price for everybody (would make the working camp too cheap); locking the button (the player would not learn what is missing).
+
 ## DR-127: STAFF-009, UI-020 — reception set at the wall, walk-mode buttons in titled groups
 - **Date:** 2026-12-31 · **Status:** built (user's request), not yet judged by the user
 - **Reception set:** the desk with bare floor behind it (DR-126) looked lost in the room. The item is now a set like the café counter: cabinets 0.25 m, staff floor 0.95 m, desk 0.8 m; same id, price and footprint (2.5 × 2.0 m). Saved desks of both earlier kinds are brought to the nearest free stretch of wall **once** (`PlacedItemSaveData.backed`); where a player puts the set afterwards, it stays.

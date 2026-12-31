@@ -44,7 +44,7 @@ namespace Trainoro.EditorTools
             {
                 var def = BuildRoomItem(kit, turn, ShopItemFolder, it.model, it.id, it.name, it.role, it.units, it.price, false, it.description, null);
                 def.comfort = it.comfort;
-                if (it.role == RoomRole.MassageChair) { def.waitingPlaces = 1; def.seatForward = 0.08f; def.seatLength = 0.5f; }
+                if (it.role == RoomRole.MassageChair) { def.waitingPlaces = 1; def.seatForward = 0f; def.seatLength = 0.5f; }
                 EditorUtility.SetDirty(def);
                 made.Add(def);
                 if (!hallDef.rooms.furniture.Contains(def)) hallDef.rooms.furniture.Add(def);

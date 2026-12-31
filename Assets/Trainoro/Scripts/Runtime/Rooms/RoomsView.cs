@@ -1417,8 +1417,9 @@ namespace Trainoro
                         foreach (var off in new[] { -0.3f, 0.3f }) Mark(changing, "Locker", c + front * (depth / 2f + 0.45f) + along * off, -front);
                         break;
                     case RoomRole.Bench when room.Purpose == RoomType.Changing:
-                        foreach (var off in new[] { -0.4f, 0.4f }) Mark(changing, "Seat", c + along * off, front);
-                        Mark(changing, "Seat", c, -front);
+                        // KI-214: the changing clip's hips are ~0.16 m ahead of its place: on the bench, not on its edge.
+                        foreach (var off in new[] { -0.4f, 0.4f }) Mark(changing, "Seat", c - front * (BenchBack + ChangeAhead) + along * off, front);
+                        Mark(changing, "Seat", c - front * (BenchBack - ChangeAhead), -front);
                         break;
                     case RoomRole.WaitingChairs when room.Purpose == RoomType.Reception:
                         foreach (var off in new[] { -0.57f, 0f, 0.57f }) Mark(foyer, "Wait_Seat", c + along * off, front);
@@ -1701,6 +1702,9 @@ namespace Trainoro
             return list;
         }
 
+        /// <summary>KI-214: the changing bench's middle is this far behind its footprint's; the clip sits this far ahead of its mark.</summary>
+        const float BenchBack = 0.05f, ChangeAhead = 0.16f;
+
         /// <summary>ART-007 bike saddle (0.85 m) minus the ~0.45 m seat the sitting pose is made for.</summary>
         const float BikeSeatLift = 0.40f;
 
@@ -1982,6 +1986,27 @@ namespace Trainoro
 
         /// <summary>Hall-local point of plot coordinates (floor level).</summary>
         public Vector3 PlotToLocal(float x, float y) { var p = ZoneOrigin + new Vector2(x, y); return new Vector3(p.x, 0f, p.y); }
+
+        readonly List<WallPicker.Zone> _aimZones = new List<WallPicker.Zone>();
+
+        /// <summary>KI-215: the wall a world ray meets first, on any plot or the hall floor: its layout and the hall-local
+        /// point on its line. A near miss (a finger beside a low wall) counts too.</summary>
+        public bool AimWall(Ray ray, out RoomLayout layout, out Vector3 at)
+        {
+            var f = View.State;
+            _aimZones.Clear();
+            foreach (var l in f.PlotLayouts)
+            {
+                var o = View.PlotOriginOf(l.Plot.side);
+                float edge = (l.Plot.AlongX ? o.y : o.x) + l.Plot.HallLine;
+                _aimZones.Add(new WallPicker.Zone { layout = l, origin = o, hallWall = Mathf.Abs(HallInner(l.Plot.side) - edge) });
+            }
+            if (f.HallRooms != null) _aimZones.Add(new WallPicker.Zone { layout = f.HallRooms, origin = HallOrigin });
+            var local = new Ray(transform.InverseTransformPoint(ray.origin), transform.InverseTransformDirection(ray.direction));
+            var heights = new WallPicker.Heights { partition = partitionHeight, stub = StubH, hall = hallHeight };
+            return WallPicker.First(local, _aimZones, heights, 0f, out layout, out at)
+                || WallPicker.First(local, _aimZones, heights, 0.3f, out layout, out at);
+        }
 
         /// <summary>Position in a room's 0.5 m furniture grid (fractional cells) of a hall-local point.</summary>
         public Vector2 RoomGridAt(Room room, Vector3 local) =>

@@ -125,6 +125,7 @@ namespace Trainoro
         CharacterBody _character;
         Animator _anim;
         Grip _grip;
+        float _looseHand;
         Renderer _body;
         int _animState = -1; // -1 = none yet (state hashes can be negative too)
         bool IsCharacter => _anim != null;
@@ -677,6 +678,7 @@ namespace Trainoro
             var (wasAt, wasTurned) = (transform.position, transform.rotation);
             transform.position = seat;
             if (facing.sqrMagnitude > 0.001f) transform.rotation = Quaternion.LookRotation(facing, Vector3.up);
+            _faceRotation = transform.rotation; // KI-214: an older "look there" must not turn them round on the seat, into the wall
             GlideFrom(wasAt, wasTurned, lift - _figureAt.y);
             PlaceFigure(new Vector3(0, lift, 0));
             if (!IsCharacter)
@@ -752,7 +754,7 @@ namespace Trainoro
         void ShowGlide()
         {
             float k = GlideShare(_glideLeft, _glideTotal);
-            _visual.localPosition = (k > 0f ? _figureAt + transform.InverseTransformVector(_glide * k) : _figureAt) + _sideOffset + Vector3.forward * _lineShift;
+            _visual.localPosition = (k > 0f ? _figureAt + transform.InverseTransformVector(_glide * k) : _figureAt) + _sideOffset + Vector3.forward * (_lineShift + _sitShift);
             _visual.localRotation = k > 0f ? Quaternion.Slerp(Quaternion.identity, _glideTurn, WalksOver ? 1f : _glideLeft / GlideSeconds) : Quaternion.identity;
         }
 
@@ -760,6 +762,20 @@ namespace Trainoro
         // map, so nobody counts as pushed away and the camera behind you stays still.
         float _side, _sideFrom, _sideTo, _sideT = 1f, _sideSeconds = 1f;
         Vector3 _sideOffset;
+
+        /// <summary>KI-214: the bought sitting clip has its hips 25 cm behind the person's place, so everybody sat through the
+        /// backrest into the wall; our own seated clips sit on it. While that clip plays the figure is this far ahead (metres).</summary>
+        public const float SitAhead = 0.22f;
+        const float SitAheadSpeed = 0.9f; // m/s: about as long as the clips blend
+        float _sitShift;
+
+        void SitOnTheSeat(bool sitClip)
+        {
+            float to = sitClip ? SitAhead : 0f;
+            if (_sitShift == to) return;
+            _sitShift = Mathf.MoveTowards(_sitShift, to, SitAheadSpeed * Time.deltaTime);
+            ShowGlide();
+        }
 
         /// <summary>Steps to <paramref name="right"/> metres beside their place, there after <paramref name="seconds"/>.</summary>
         public void SideStep(float right, float seconds)
@@ -774,7 +790,7 @@ namespace Trainoro
         {
             _side = _sideTo = 0f; _sideT = 1f;
             _sideOffset = Vector3.zero;
-            _holdLine = false; _lineShift = 0f;
+            _holdLine = false; _lineShift = 0f; _sitShift = 0f;
             if (_visual != null) ShowGlide();
         }
 
@@ -1980,6 +1996,7 @@ namespace Trainoro
             else if (Time.time < _talkUntil && _talkWork && HasState(CharacterKit.Locker)) want = CharacterKit.Locker; // CAM-004 / MAINT-001 repair
             else if (Time.time < _talkUntil && HasState(CharacterKit.Talk)) want = CharacterKit.Talk; // CAM-003
             else want = CharacterKit.Idle;
+            SitOnTheSeat(want == CharacterKit.Sit);
             if (want == CharacterKit.Walk)
                 _anim.SetFloat(CharacterKit.WalkSpeed, Mathf.Clamp(WalkingSpeed / _kit.walkClipSpeed, 0.3f, 2f));
             if (_restartAt >= 0f)
@@ -2020,7 +2037,7 @@ namespace Trainoro
             const float TipFactor = 0.8f;
 
             Transform[] _bones;
-            Quaternion[] _curled;
+            Quaternion[] _curled, _loose;
 
             public static Grip Make(Animator anim, Transform hand, Transform pivot)
             {
@@ -2079,6 +2096,13 @@ namespace Trainoro
                 var before = new Quaternion[bones.Count];
                 for (int k = 0; k < bones.Count; k++) before[k] = bones[k].localRotation;
                 Vector3 axis = hand.TransformDirection(-across);
+                // KI-213: the empty hand hanging down: every finger a little bent, more towards the little finger; the thumb as built.
+                g._loose = new Quaternion[bones.Count];
+                foreach (var (proximal, deg) in new[] { (index, 14f), (middle, 20f), (B(HumanBodyBones.RightRingProximal), 25f), (little, 29f) })
+                    for (int k = 0; k < bones.Count; k++)
+                        if (proximal != null && bones[k].IsChildOf(proximal)) bones[k].rotation = Quaternion.AngleAxis(bones[k] == proximal ? deg : deg * 1.2f, axis) * bones[k].rotation;
+                for (int k = 0; k < bones.Count; k++) g._loose[k] = bones[k].localRotation;
+                for (int k = 0; k < bones.Count; k++) bones[k].localRotation = before[k];
                 for (int k = 0; k < bones.Count; k++)
                     if (angles[k] != 0f) bones[k].rotation = Quaternion.AngleAxis(angles[k], axis) * bones[k].rotation;
                 const float OnFace = BladeHalfThickness + FingerRadius;
@@ -2122,6 +2146,11 @@ namespace Trainoro
             public void Apply()
             {
                 for (int k = 0; k < _bones.Length; k++) _bones[k].localRotation = _curled[k];
+            }
+
+            public void Loosen(float weight)
+            {
+                for (int k = 0; k < _bones.Length; k++) _bones[k].localRotation = Quaternion.Slerp(_bones[k].localRotation, _loose[k], weight);
             }
         }
 
@@ -2371,7 +2400,13 @@ namespace Trainoro
             HoldLine(); // PLAY-001
             ApplyFaultPose(); // TECH-003: before the grip, so the fingers follow a turned hand
             // KI-078: after the animation, the fingers close round the handle while the bat is in hand.
-            if (_grip != null && _bat.gameObject.activeSelf) _grip.Apply();
+            if (_grip != null)
+            {
+                bool bat = _bat.gameObject.activeSelf;
+                _looseHand = bat ? 0f : Mathf.MoveTowards(_looseHand, CharacterKit.GripsBat(_animState) ? 1f : 0f, Time.deltaTime * 5f);
+                if (bat) _grip.Apply();
+                else if (_looseHand > 0f) _grip.Loosen(_looseHand); // KI-213: a coach without a bat
+            }
             if (_hint != null || FaultHintOn) UpdateFaultHint(); // TECH-005b: after the fault pose and the grip
             if (_act != null && _errandPhase == ErrandPhase.Doing) UpdateActivity();
             if (!_bubble.enabled) return;
