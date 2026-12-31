@@ -87,8 +87,9 @@ namespace Trainoro.Simulation
         /// <summary>HAP-007: share 0–1 of the coaching a full house (the admission limit) would get from the hall's club coaches.</summary>
         public float coachCover;
         /// <summary>HAP-008: members the hall's club coaches can look after, the fewest stars among those a full house
-        /// needs, and the best stars on the market: they tell "hire more" from "hire better".</summary>
-        public int coachPlaces, coachLowStars, coachMarketStars;
+        /// needs, the best stars the reputation allows, and the best club coach on offer today (KI-216: only that one can be
+        /// hired): they tell "hire more" from "hire better" and "wait".</summary>
+        public int coachPlaces, coachLowStars, coachMarketStars, coachOfferStars;
 
         public static ClubEffects Neutral => new ClubEffects { joinMultiplier = 1f, visitorMultiplier = 1f, priceMultiplier = 1f };
 
@@ -98,7 +99,7 @@ namespace Trainoro.Simulation
             && Mathf.Approximately(staffVisitorBonus, o.staffVisitorBonus) && Mathf.Approximately(staffJoinBonus, o.staffJoinBonus)
             && Mathf.Approximately(staffCafeBonus, o.staffCafeBonus) && Mathf.Approximately(cleanCapacity, o.cleanCapacity)
             && Mathf.Approximately(cleanHappiness, o.cleanHappiness) && Mathf.Approximately(coachCover, o.coachCover)
-            && coachPlaces == o.coachPlaces && coachLowStars == o.coachLowStars && coachMarketStars == o.coachMarketStars;
+            && coachPlaces == o.coachPlaces && coachLowStars == o.coachLowStars && coachMarketStars == o.coachMarketStars && coachOfferStars == o.coachOfferStars;
     }
 
     /// <summary>Points behind the reputation target, for the UI and tests.</summary>
@@ -513,6 +514,7 @@ namespace Trainoro.Simulation
             int needed = Math.Min(here.Count, (full + each - 1) / each);
             e.coachLowStars = needed > 0 ? here[needed - 1].Stars : 0;
             e.coachMarketStars = MaxCandidateStars;
+            foreach (var c in _coachCandidates) if (c.Role == CoachRole.Club) e.coachOfferStars = Math.Max(e.coachOfferStars, c.Stars);
             return e;
         }
 

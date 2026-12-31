@@ -181,8 +181,52 @@ namespace Trainoro.Tests
         public void BetterCoachOnTheMarket_SaysReplace()
         {
             var sim = WithCoaches(60f, out var hall, 1);
-            Assert.Greater(sim.Club.MaxCandidateStars, 1);
-            StringAssert.Contains($"replace one with a {sim.Club.MaxCandidateStars}-star coach", CoachText(hall, out _));
+            Offer(sim, ref hall, 1, 2, 5);
+            Assert.Greater(sim.Club.MaxCandidateStars, 2);
+            StringAssert.Contains("replace one with a 2-star club coach", CoachText(hall, out _), "the one on offer, not the best the reputation allows");
+        }
+
+        /// <summary>KI-216: the game asked for a 2-star coach while only 1-star club coaches (and better performance coaches) were on offer.</summary>
+        [Test]
+        public void NoBetterClubCoachOnOffer_SaysWait_AndIsNotTheNextStep()
+        {
+            var sim = WithCoaches(38f, out var hall, 1);
+            Offer(sim, ref hall, 1, 1, 2);
+            Assert.AreEqual(2, sim.Club.MaxCandidateStars);
+            StringAssert.Contains("No better club coach is on offer now", CoachText(hall, out int place));
+            Assert.AreEqual(hall.RatingHints().Count - 1, place, "nothing the player can do today");
+        }
+
+        /// <summary>In every week the advice names a coach who is really on the list.</summary>
+        [Test]
+        public void TheAdvice_AlwaysFitsTheCoachesOnOffer()
+        {
+            var sim = WithCoaches(60f, out var hall, 1);
+            int replace = 0, wait = 0;
+            for (int d = 0; d < 200; d++)
+            {
+                sim.AdvanceDay();
+                string text = CoachText(hall, out _);
+                if (text == null || !text.StartsWith("You have enough club coaches, but")) continue;
+                int best = 0, own = 5;
+                foreach (var c in sim.Club.CoachCandidates) if (c.Role == CoachRole.Club) best = System.Math.Max(best, c.Stars);
+                foreach (var c in sim.Club.Coaches) if (c.Role == CoachRole.Club) own = System.Math.Min(own, c.Stars);
+                if (text.Contains("No better")) { wait++; Assert.LessOrEqual(best, own, $"day {sim.Day}"); }
+                else { replace++; Assert.Greater(best, own); StringAssert.Contains($"with a {best}-star club coach", text, $"day {sim.Day}"); }
+            }
+            TestContext.WriteLine($"{replace} days replace, {wait} days wait");
+            Assert.Greater(replace, 0);
+        }
+
+        /// <summary>Two club coaches and a performance coach with these stars are the ones on offer.</summary>
+        static void Offer(ClubSimulation sim, ref FacilityState hall, int a, int b, int performance)
+        {
+            var save = UnityEngine.JsonUtility.FromJson<SaveData>(UnityEngine.JsonUtility.ToJson(sim.CreateSaveData()));
+            save.club.coachCandidates.Clear();
+            var stars = new[] { a, b, performance };
+            for (int i = 0; i < 3; i++) save.club.coachCandidates.Add(new CoachSaveData { id = 950 + i, name = "Offer " + i, role = i == 2 ? 1 : 0, stars = stars[i], wage = 30 });
+            sim.Restore(save);
+            hall = sim.MainFacility;
         }
 
         [Test]

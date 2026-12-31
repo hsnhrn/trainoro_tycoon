@@ -49,13 +49,14 @@ namespace Trainoro.Simulation
             var e = Effects;
             if (e.coachPlaces <= 0) return null;
             if (e.coachPlaces < AdmissionLimit) return $"Your club coaches look after {e.coachPlaces} of {AdmissionLimit} members: hire one more (CLUB → Staff)";
-            return BetterCoachesLater
+            if (!BetterCoachesLater) return $"You have enough club coaches, but with few stars: replace one with a {e.coachOfferStars}-star club coach (CLUB → Staff)";
+            return e.coachMarketStars <= e.coachLowStars
                 ? "You have enough club coaches. Better ones come with more reputation"
-                : $"You have enough club coaches, but with few stars: replace one with a {e.coachMarketStars}-star coach (CLUB → Staff)";
+                : "You have enough club coaches, but with few stars. No better club coach is on offer now: new ones come every week";
         }
 
-        /// <summary>Enough club coaches, and the market has none with more stars: nothing to do about it today.</summary>
-        bool BetterCoachesLater => Effects.coachPlaces > 0 && Effects.coachPlaces >= AdmissionLimit && Effects.coachMarketStars <= Effects.coachLowStars;
+        /// <summary>Enough club coaches, and none with more stars is on offer: nothing to do about it today.</summary>
+        bool BetterCoachesLater => Effects.coachPlaces > 0 && Effects.coachPlaces >= AdmissionLimit && Effects.coachOfferStars <= Effects.coachLowStars;
 
         string Locked(string itemId, string what)
         {
