@@ -2290,7 +2290,7 @@ Low	Niedrig
 High	Hoch
 FRAME RATE AND VIBRATION	BILDRATE UND VIBRATION
 {0} FPS	{0} FPS
-60 is smoother; 30 saves battery and keeps the phone cooler.	60 ist flüssiger; 30 spart Akku und hält das Handy kühler.
+60 is smoother (30 in menus and pauses); 30 saves the most battery.	60 ist flüssiger (30 in Menüs und Pausen); 30 spart am meisten Akku.
 SOUND	TON
 Off	Aus
 MUSIC	MUSIK

@@ -278,3 +278,17 @@ Dev builds, hall view with the hall panel open:
 Release builds: before the fix 56.1-57.2 fps, shop open 52.2-52.9; with the fix 59.9 and 59.4-59.5, in the running game 59.9-60.0 and 59.5-59.9; before UI-018 59.9 and 59.5. The fixed version shows somewhat more single uneven frames than the old one (99 % of frames within 25 ms, old 17-24 ms). Interface cost (complete UI-018): about 0.3 ms GPU, open shop about 1.5 ms more. Memory with the shop open: graphics 265 MB, total 687 MB (before UI-018: 259 and 672). A scene, letter or page adds about 1-3 MB of graphics memory and 10-20 MB in total, mostly given back when closed.
 
 **When the frame rate changes after adding assets:** compare dev builds with the game paused at the same moment. `devstats_ui.txt` next to the save (dev builds) takes lines like `hide NAME`, `show NAME`, `hide *` and `order 2 /Landscape/`.
+
+## Battery saving in menus and pauses (PERF-004, 2026-12-31, measured, SM-A376B, dev build, 60 fps setting, the user's club on day 245, on the charger)
+Two launches each way, alternating (off, on, off, on); 26 s per value, nobody touching the phone.
+
+| Paused | Saver | fps | Processor cores busy: game / whole phone | GPU ms | Battery current (mean) |
+|---|---|---|---|---|---|
+| Hall | off | 59.9 | 1.13, 1.22 / 3.06, 2.89 | 13.4 | -110, -162 mA |
+| Hall | on | 30.0 | 0.86, 0.88 / 2.20, 2.19 | 21.4* | +132, +32 mA |
+| CLUB window | off | 59.9 | 1.20, 1.20 / 2.83, 2.81 | 13.5 | -161, -93 mA |
+| CLUB window | on | 30.0 | 0.87, 0.87 / 2.08, 2.13 | 21.4* | -27, +131 mA |
+
+\* The phone lowers the graphics chip's clock at 30 fps; not comparable with 60 fps.
+
+Reading: the game needs about 27 % less processor time, the whole phone about 26 % less. The battery current jumps (5 readings per value, on the charger), but all four runs with the saver were better than all four without: about 200 mA on average. Skin temperature 37.5 °C throughout; the runs were too short to say anything about heat. Not measured: hours of play on battery.

@@ -107,6 +107,7 @@ namespace Trainoro
                             foreach (var m in r.sharedMaterials) if (m != null) m.DisableKeyword("_NORMALMAP");
                         break;
                     case "noAuto": { var q = FindFirstObjectByType<GraphicsQuality>(); if (q != null) q.Automatic = false; break; }
+                    case "noSaver": FrameRate.Allowed = false; break; // PERF-004
                     case "hardShadows":
                         foreach (var l in FindObjectsByType<Light>(FindObjectsSortMode.None)) if (l.shadows == LightShadows.Soft) l.shadows = LightShadows.Hard;
                         break;
@@ -279,7 +280,7 @@ namespace Trainoro
 
         void Update()
         {
-            if (_forcedFps > 0 && Application.targetFrameRate != _forcedFps) Application.targetFrameRate = _forcedFps;
+            if (_forcedFps > 0 && FrameRate.Chosen != _forcedFps) FrameRate.Choose(_forcedFps);
             FrameTimingManager.CaptureFrameTimings();
             if (FrameTimingManager.GetLatestTimings(1, _timing) > 0)
             {

@@ -1,5 +1,12 @@
 # Decision Records
 
+## DR-130: PERF-004 — 30 pictures a second while nothing has to be smooth
+- **Date:** 2026-12-31 (user: "yes, start with battery saving").
+- **Decision:** with the 60 FPS setting the game goes down to 30 after 4 seconds without a touch while it is paused, on the title screen, or while a window to read or choose in is open. The first touch, closing the window or going on playing brings 60 back at once. Matches, coaching, trophy pictures, flying banners and walk mode always keep 60.
+- **Who gains:** only players who chose 60; new players start with 30, and nothing changes there.
+- **How:** `Core/FrameRate.cs` (plain rules, tested; `BatterySaver` feeds them). It changes the frame rate itself, so the processor rests too, not only the graphics chip. The automatic sharpness stands still meanwhile: slowed-down frames say nothing about how hard the hall is to draw.
+- **Not chosen:** slowing down the running hall when nobody touches the phone (people would walk visibly less smoothly); a switch in the settings (one more thing to understand; 30 FPS is there already).
+
 ## DR-129: ECO-009 — the transfer market is open every day
 - **Date:** 2026-12-31 (user: "i always see transfer market closed. make transfer markets always open where we can sell and buy players").
 - **Before:** two windows of 14 days a season; most of the time the tab only said "closed".

@@ -148,6 +148,7 @@ namespace Trainoro
             }
             MaintenanceCrew.Notice += Toast; // MAINT-003: breakdowns
             ApplyTargetFps(PlayerPrefs.GetInt(FpsPrefKey, 30));
+            gameObject.AddComponent<BatterySaver>().Bind(this, _walk);
             BuildUI();
 
             _sim.Ledger.MoneyChanged += OnMoneyChanged;
@@ -230,6 +231,10 @@ namespace Trainoro
         public void ShowHallView() { if (_orbit != null) _orbit.GoHome(); }
         /// <summary>A window the tutorial has nothing to say about (SETTINGS, the map, kits, wardrobe, coaching).</summary>
         public bool OtherWindowOpen => (_settings != null && _settings.activeSelf) || (region != null && region.IsOpen) || KitDesignerUI.IsOpen || WardrobeUI.IsOpen || CoachingUI.IsOpen || ComputerUI.IsOpen || LiveMatchUI.IsOpen || StoryUI.IsOpen || HallLookUI.IsOpen || ShopStepUI.IsOpen || SceneUI.IsOpen || NewspaperUI.IsOpen;
+
+        /// <summary>PERF-004: the game stands still, or a window to read or choose in lies over the hall.</summary>
+        public bool Paused => _clock != null && _clock.IsPaused;
+        public bool WindowToRead => ClubOpen || ShopOpen || OtherWindowOpen || LicencesUI.IsOpen;
 
         bool _windowWasOver;
         BuildUI _shopUi;
@@ -1268,7 +1273,7 @@ namespace Trainoro
 
         static void ApplyTargetFps(int fps)
         {
-            Application.targetFrameRate = fps; // honoured on mobile; desktop editors follow vsync
+            FrameRate.Choose(fps); // PERF-004
             PlayerPrefs.SetInt(FpsPrefKey, fps);
         }
 
@@ -1306,7 +1311,7 @@ namespace Trainoro
             if (_qualityImages == null) return;
             var tier = quality != null ? quality.Tier : QualityTier.High;
             for (int i = 0; i < _qualityImages.Length; i++) _qualityImages[i].color = (int)tier == i ? Accent : ButtonDark;
-            for (int i = 0; i < _fpsImages.Length; i++) _fpsImages[i].color = Application.targetFrameRate == FpsOptions[i] ? Accent : ButtonDark;
+            for (int i = 0; i < _fpsImages.Length; i++) _fpsImages[i].color = FrameRate.Chosen == FpsOptions[i] ? Accent : ButtonDark;
             if (_soundImages != null)
                 for (int i = 0; i < _soundImages.Length; i++) _soundImages[i].color = ClubAudio.Level == i ? Accent : ButtonDark;
             if (_musicImages != null)
@@ -1370,7 +1375,7 @@ namespace Trainoro
             _picturesImage = pics.GetComponent<Image>();
             Size(pics.gameObject, 166, 56);
             var fh = Txt("FpsHint", img.transform, 15, TextAnchor.UpperLeft, FontStyle.Italic, Muted);
-            fh.text = "60 is smoother; 30 saves battery and keeps the phone cooler.\nPictures off: big news comes as short messages.";
+            fh.text = "60 is smoother (30 in menus and pauses); 30 saves the most battery.\nPictures off: big news comes as short messages.";
             Separator(img.transform);
 
             // AUD-001: master sound level (saved).

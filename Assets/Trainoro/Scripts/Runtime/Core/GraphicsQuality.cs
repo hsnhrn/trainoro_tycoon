@@ -115,7 +115,7 @@ namespace Trainoro
 
         void Update()
         {
-            if (_asset == null || !Automatic || !Application.isMobilePlatform || HallHidden.Now) return; // an empty picture says nothing about the hall
+            if (_asset == null || !Automatic || !Application.isMobilePlatform || HallHidden.Now || FrameRate.Saving) return; // an empty or slowed-down picture says nothing about the hall
             FrameTimingManager.CaptureFrameTimings();
             float gpu = FrameTimingManager.GetLatestTimings(1, _timing) > 0 ? (float)_timing[0].gpuFrameTime : 0f;
             if (!_auto.Frame(Time.unscaledDeltaTime, gpu, Application.targetFrameRate)) return;
