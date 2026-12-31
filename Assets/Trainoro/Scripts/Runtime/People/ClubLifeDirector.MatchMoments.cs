@@ -30,12 +30,20 @@ namespace Trainoro
 
         void StartHandshake(TableSlot t)
         {
-            var a = _mpPair.a; var b = _mpPair.b;
-            if (a == null || b == null || !a.CanPlay(CharacterKit.Handshake) || !b.CanPlay(CharacterKit.Handshake)) { RestAfterMatch(); return; }
+            _mpShaking = ShakeHands(_mpPair.a, _mpPair.b, t);
+            if (!_mpShaking) RestAfterMatch(); // no room beside the table
+        }
+
+        /// <summary>Both walk to the side of the table by the net and shake hands, on the side of <paramref name="near"/> if there is room;
+        /// false when they can't.</summary>
+        bool ShakeHands(Person a, Person b, TableSlot t, Vector3? near = null)
+        {
+            if (a == null || b == null || !a.CanPlay(CharacterKit.Handshake) || !b.CanPlay(CharacterKit.Handshake)) return false;
             var axis = t.spotA - t.centre; axis.y = 0f;
-            if (axis.sqrMagnitude < 0.01f) { RestAfterMatch(); return; }
+            if (axis.sqrMagnitude < 0.01f) return false;
             axis.Normalize();
             var side = Vector3.Cross(Vector3.up, axis);
+            if (near.HasValue && Vector3.Dot(near.Value - t.centre, side) < 0f) side = -side;
             for (int s = 0; s < 2; s++)
             {
                 var out1 = s == 0 ? side : -side;
@@ -49,10 +57,9 @@ namespace Trainoro
                 a.GoAway(_mpPath, pb, CharacterKit.Handshake, ShakeSeconds, t.centre);
                 _mpPath.Clear(); _mpPath.Add(cb); _mpPath.Add(pb);
                 b.GoAway(_mpPath, pa, CharacterKit.Handshake, ShakeSeconds, t.centre);
-                _mpShaking = true;
-                return;
+                return true;
             }
-            RestAfterMatch(); // no room beside the table
+            return false;
         }
 
         /// <summary>After the match: both stand at their end, listening, until REMATCH or STOP.</summary>

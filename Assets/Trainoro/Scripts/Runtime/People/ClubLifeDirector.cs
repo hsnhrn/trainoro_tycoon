@@ -912,9 +912,9 @@ namespace Trainoro
         {
             if (_sim == null) return; // KI-064: scripts reloaded during Play Mode
             NavMesh.pathfindingIterationsPerFrame = RouteSteps(Time.unscaledDeltaTime);
-            HandleTap(); // works while paused
+            if (_arena == null) HandleTap(); // works while paused
             UpdateFocus();
-            float speed = _clock == null ? 1f : _clock.IsPaused ? 0f : 1f + 0.3f * (_clock.Speed - 1f);
+            float speed = _arena != null ? 0f : _clock == null ? 1f : _clock.IsPaused ? 0f : 1f + 0.3f * (_clock.Speed - 1f);
             LifeSpeed = speed;
             foreach (var p in _pool) if (p.Current != Person.State.Pooled) p.SetSpeedFactor(speed);
             foreach (var p in _robots) if (p.Current != Person.State.Pooled) p.SetSpeedFactor(speed); // REGION-001
@@ -925,6 +925,7 @@ namespace Trainoro
             if (_layoutDirty || Time.time >= _nextRefresh) { RefreshSlots(); _nextRefresh = Time.time + 2f; }
             UpdateFans(); // DECOR-001
             UpdateMatchDay(speed); // MATCH-001 (sets the crowd's pace, also while paused)
+            if (_arena != null) UpdateArena(); // MATCH-006
             if (speed <= 0f) return; // paused: everyone freezes
 
             UpdateArrivals(speed); // LIFE-001
@@ -2285,6 +2286,7 @@ namespace Trainoro
             if (t.phase == RallyPhase.Blocked) { AnimateBlocked(t); return; }
             if (t.phase == RallyPhase.Error) { AnimateError(t, speed); return; }
             if (t == _mpTable) { MpFly(t, speed); return; } // PLAY-001: your own game
+            if (t == _arenaSlot) { ArenaFly(t, speed); return; } // MATCH-006
             bool planned = !drill && t.planner != null && t.plannedFor == t.pair;
             // The robot feeds no lobs; partners swap during a drill.
             if (drill && !t.pair.Hitter.VariesStrokes && t.pair.Hitter.HasStrokes) t.pair.Hitter.BeginStrokes(false);
@@ -2425,10 +2427,12 @@ namespace Trainoro
                 t.pair.a.BeginReady(); t.pair.b.BeginReady();
                 return;
             }
-            t.hitsLeft = t == _matchSlot ? RallyModel.MatchLength(UnityEngine.Random.value) : RallyModel.Length(UnityEngine.Random.value); // KI-102
+            bool arena = t == _arenaSlot; // MATCH-006: its length is set with the point
+            if (!arena) t.hitsLeft = t == _matchSlot ? RallyModel.MatchLength(UnityEngine.Random.value) : RallyModel.Length(UnityEngine.Random.value); // KI-102
             bool planned = EnsureSession(t);
             bool yours = t == _mpTable;
             if (yours) MpPlanServe(t, aServes); // PLAY-001
+            else if (arena) ArenaPlanServe(t, aServes);
             else if (planned) aServes = PlanServe(t, aServes); // TECH-002
             t.towardsB = aServes;
             t.phase = RallyPhase.Serve; t.phaseT = yours ? (aServes == _mpIsA ? MpServeFrom : MpTheirServeFrom) : 0f;
@@ -2468,6 +2472,7 @@ namespace Trainoro
             t.ball.transform.position = hit;
             if (IsHeard(t.itemId)) ClubAudio.Play(Sfx.BallBat, hit);
             if (t == _mpTable) { MpServeHit(t); return; } // PLAY-001
+            if (t == _arenaSlot) { ArenaServed(t); return; } // MATCH-006
             if (t.planner != null && t.plannedFor == t.pair && t.shot.outcome != ShotOutcome.In) StartError(t, t.shot, hit); // TECH-002
         }
 
@@ -2504,8 +2509,8 @@ namespace Trainoro
         {
             float before = t.phaseT;
             t.phaseT += Time.deltaTime;
-            var way = t == _mpTable ? MpWay(t) : t.towardsB ? t.spotB - t.spotA : t.spotA - t.spotB;
-            var pos = RallyModel.Missed(t.missFrom, way, t.centre.y, t.phaseT, t == _mpTable ? _mpPassSpeed : 1.6f);
+            var way = t == _mpTable ? MpWay(t) : t == _arenaSlot ? t.lineTo - t.land : t.towardsB ? t.spotB - t.spotA : t.spotA - t.spotB;
+            var pos = RallyModel.Missed(t.missFrom, way, t.centre.y, t.phaseT, t == _mpTable ? _mpPassSpeed : t == _arenaSlot ? 4f : 1.6f);
             pos = KeepInCourt(t, pos, before);
             t.ball.transform.position = pos;
             if (before < 0.45f && t.phaseT >= 0.45f)
@@ -2513,8 +2518,10 @@ namespace Trainoro
                 if (IsHeard(t.itemId)) ClubAudio.Play(Sfx.BallFloor, pos);
                 t.pair.a.BeginReady(); t.pair.b.BeginReady();
                 if (t == _matchSlot) OnMatchPoint(); // MATCH-001: the crowd claps
+                if (t == _arenaSlot) ArenaPointOver(t);
             }
             if (t.phaseT < RallyModel.MissSeconds) return;
+            if (t == _arenaSlot) { ArenaRest(t); return; }
             LeaveBall(t); // LIFE-002
             NextServe(t); // TECH-012
             if (t.pair.a.OutOfPlace || t.pair.b.OutOfPlace) t.phase = RallyPhase.None; // serve once they are back
@@ -2761,7 +2768,7 @@ namespace Trainoro
         public bool IsHeard(Person p) => p != null && AudioModel.Heard(p == _focusPerson, TableOf(p), FocusTable);
 
         /// <summary>Is the rally at table <paramref name="tableId"/> heard?</summary>
-        public bool IsHeard(int tableId) => AudioModel.Heard(false, tableId, FocusTable);
+        public bool IsHeard(int tableId) => tableId == ArenaTableId || AudioModel.Heard(false, tableId, FocusTable);
 
         public void ClearFocus()
         {

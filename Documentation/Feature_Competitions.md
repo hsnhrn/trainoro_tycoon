@@ -82,3 +82,10 @@ Give the squad a purpose. Today players train and raise reputation, but never pl
 ## Estimate
 - **Phase A:** about 1–2 working sessions.
 - **Phases B and C:** about 1 session each.
+
+## Coached match in the arena (MATCH-006, DR-131; step 1 of 3)
+- COACH THE MATCH LIVE loads the arena of your division. Until the National and International arenas exist, those leagues use the Regional one.
+- Shown (`MatchHighlights`): the first two points of a game, two after a new tactic or a time-out, close scores from 8 on (two a game), the deciding point, the last point of a game, and one after six points in a row that only passed. "Shown: little" shows fewer.
+- Tactics in the picture (`RallyPlanner`): Attack = more topspins, flicks and smashes, short rallies; Defend = a step back, chops, blocks, lobs, long rallies; Target the backhand = nine balls in ten to the opponent's backhand corner. Opponents play the way their style says.
+- Camera: turns to the table again 2.5 s after you have looked round.
+- The match counts in the league as before; leaving early lets the team finish without you.

@@ -3258,3 +3258,10 @@ CANCEL (P)	ABBRECHEN (P)
 helps {0} of {1} players now (21 or younger, {2}-star performance coach); the others train normally, free	hilft gerade {0} von {1} Spielern (bis 21 Jahre, Leistungstrainer mit {2} Sternen); die anderen trainieren normal, gratis
 trains normally instead of the talent camp, free	trainiert normal statt im Talentcamp, gratis
 The club would lose money	Der Verein würde Geld verlieren
+TIME-OUT	AUSZEIT
+Shown: little	Zeigen: wenig
+Shown: more	Zeigen: mehr
+{0} against {1}	{0} gegen {1}
+Regional league	Regionalliga
+REGIONAL LEAGUE	REGIONALLIGA
+TABLE TENNIS	TISCHTENNIS

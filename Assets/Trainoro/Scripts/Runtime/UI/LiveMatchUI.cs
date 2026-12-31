@@ -10,31 +10,43 @@ using static Trainoro.UIKit;
 namespace Trainoro
 {
     /// <summary>
-    /// MATCH-005 (DR-096): coaching the next league match live. The club's clock stands still; every game is shown point by
-    /// point with a tactic, one time-out, and close games stop at a deciding point the manager may play with a timing bar.
-    /// Closing the window lets the team finish alone. The match itself is <see cref="LiveMatch"/>.
+    /// MATCH-005 / MATCH-006 (DR-096, DR-131): coaching the next league match live. The club's clock stands still and you
+    /// stand at the barrier of the league's arena (<see cref="MatchArena"/>): the score on top, tactics, one time-out and the
+    /// speed at the bottom, the court in between. The points worth seeing are played (<see cref="MatchHighlights"/>), the
+    /// others pass on the scoreboard; close games stop at a deciding point you may play with a timing bar. Closing lets the
+    /// team finish alone. The match itself is <see cref="LiveMatch"/>.
     /// </summary>
     public sealed class LiveMatchUI : MonoBehaviour
     {
+        /// <summary>This screen's place over the others (the club's screens below it are hidden meanwhile).</summary>
+        public const int Order = 45;
         static LiveMatchUI _open;
         public static bool IsOpen => _open != null;
         public static int ClosedFrame { get; private set; } = -1;
 
-        const float PointSeconds = 0.55f, FastFactor = 4f, GamePause = 1.6f;
+        const float PassSeconds = 0.28f, AfterShown = 0.35f, GamePause = 2.6f, TimeoutSeconds = 7f, ShakeAt = 2.4f, EndSeconds = 7.5f;
         /// <summary>Timing bar: half widths of the green and yellow zones (0–1 of the bar), seconds per sweep.</summary>
         const float PerfectZone = 0.06f, GoodZone = 0.17f, SweepSeconds = 0.95f;
 
         LiveMatch _m;
         GameBootstrap _boot;
         TrainingHallUI _hud;
-        float _speedBefore, _wait, _rally, _serveFrom = -1f, _barTime;
-        bool _fast, _key, _keyPlay, _result;
+        MatchArena _arena;
+        readonly MatchHighlights _picks = new MatchHighlights();
+        float _speedBefore, _wait, _barTime, _endAt;
+        bool _brief, _key, _keyPlay, _result, _ending, _shaken, _leaving;
+        // The point being shown has been counted already: the screen stays a point behind until the ball is dead.
+        bool _showing, _wonIt, _ended;
+        string _sayAfter;
+        int _us0, _them0, _gamesUs, _gamesThem;
+        LiveMatch.Fighter _usNow, _themNow;
         string _say = "";
-        TMP_Text _games, _points, _us, _them, _usInfo, _themInfo, _feed, _history, _keyText, _timeoutLabel, _fastLabel, _tip, _resultText, _resultSub;
+        TMP_Text _games, _points, _us, _them, _usInfo, _themInfo, _feed, _history, _keyText, _timeoutLabel, _briefLabel, _tip, _resultText, _resultSub;
         Button _timeout;
         readonly Image[] _tactics = new Image[4];
-        RectTransform _ball, _marker;
-        GameObject _keyBox, _keyChoice, _keyBar, _controls, _resultBox;
+        RectTransform _marker, _root;
+        Image _stick, _thumb;
+        GameObject _keyBox, _keyChoice, _keyBar, _controls, _resultBox, _bar, _servesUs, _servesThem, _feedBack, _close;
 
         public static void Show(GameBootstrap boot, TrainingHallUI hud)
         {
@@ -48,123 +60,152 @@ namespace Trainoro
             _open._m = m; _open._boot = boot; _open._hud = hud;
             _open._speedBefore = boot.Clock.Speed;
             boot.Clock.SetSpeed(0f);
-            _open.Build(sim.Club.Name);
+            _open.Build(sim.Club.Name, sim.League.Division);
             if (goesOn) _open.GoOn();
+            _open._arena = new GameObject("MatchArena").AddComponent<MatchArena>();
+            _open._arena.Open(m, sim.League.Division, () => _open?._root.gameObject.SetActive(true));
         }
 
-        void Build(string club)
+        static readonly Color Panel = new Color(0.04f, 0.07f, 0.16f, 0.93f);
+
+        void Build(string club, int division)
         {
             EnsureEventSystem();
-            var root = SafeRoot(CreateCanvas("LiveMatchCanvas", transform, 45));
-            var shade = Img("Shade", root, new Color(0f, 0f, 0f, 0.7f));
-            Fill(shade.rectTransform, new Vector2(-400f, -200f), new Vector2(400f, 200f)); // also over a notch
-            var p = ArcadeKit.Window(Img("Panel", root, Color.white), true, false);
-            Place(p.rectTransform, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(1640, 960));
-            p.gameObject.AddComponent<FitWindow>(); // UI-016: very wide, low screens
-            var t = p.transform;
+            var root = _root = SafeRoot(CreateCanvas("LiveMatchCanvas", transform, Order));
+            root.gameObject.SetActive(false); // until the arena is there
 
-            var title = Label("Title", t, 26, TextAnchor.MiddleLeft, Muted, 36, -18, 1200, 56);
-            title.text = _m.Home ? $"LEAGUE MATCH  ·  {club} vs {_m.Opponent}" : $"LEAGUE MATCH  ·  {_m.Opponent} vs {club} (away)";
-            var close = Btn("Close", t, "X", 22, ButtonDark, Close, out _, Sfx.UiBack);
-            Place((RectTransform)close.transform, new Vector2(1, 1), new Vector2(1, 1), new Vector2(-24, -18), new Vector2(60, 60));
+            // The score line.
+            var bar = Img("Score", root, Panel);
+            Place(bar.rectTransform, new Vector2(0.5f, 1), new Vector2(0.5f, 1), new Vector2(0, -14), new Vector2(1240, 112));
+            _bar = bar.gameObject;
+            var t = bar.transform;
+            _us = Label("Us", t, 34, TextAnchor.MiddleLeft, Accent, 28, -10, 420, 50);
+            _usInfo = Label("UsInfo", t, 20, TextAnchor.MiddleLeft, Muted, 28, -62, 420, 34);
+            _them = Label("Them", t, 34, TextAnchor.MiddleRight, Color.white, 792, -10, 420, 50);
+            _themInfo = Label("ThemInfo", t, 20, TextAnchor.MiddleRight, Muted, 792, -62, 420, 34);
+            _points = Label("Points", t, 62, TextAnchor.MiddleCenter, Color.white, 480, -2, 280, 72);
+            _games = Label("Games", t, 20, TextAnchor.MiddleCenter, Gold, 450, -74, 340, 32);
+            _servesUs = Serves(t, 462); _servesThem = Serves(t, 764);
 
-            // Who plays, and the score between them.
-            _us = Label("Us", t, 38, TextAnchor.MiddleLeft, Accent, 40, -92, 560, 56);
-            _usInfo = Label("UsInfo", t, 22, TextAnchor.MiddleLeft, Muted, 40, -146, 560, 36);
-            _them = Label("Them", t, 38, TextAnchor.MiddleRight, Color.white, 1040, -92, 560, 56);
-            _themInfo = Label("ThemInfo", t, 22, TextAnchor.MiddleRight, Muted, 1040, -146, 560, 36);
-            _points = Label("Points", t, 84, TextAnchor.MiddleCenter, Color.white, 610, -78, 420, 104);
-            _games = Label("Games", t, 26, TextAnchor.MiddleCenter, Gold, 520, -184, 600, 40);
-
-            var arena = Img("Arena", t, new Color(0.75f, 0.85f, 1f)); // UI-018: bright rays behind the table
-            arena.sprite = Frame("sunburst"); arena.raycastTarget = false;
-            Place(arena.rectTransform, new Vector2(0, 1), new Vector2(0, 1), new Vector2(120, -230), new Vector2(1400, 190));
-
-            // The table from the side, with the ball going to and fro.
-            var table = Img("Table", t, new Color(0.05f, 0.14f, 0.42f));
-            Place(table.rectTransform, new Vector2(0, 1), new Vector2(0, 1), new Vector2(220, -350), new Vector2(1200, 18));
-            foreach (float x in new[] { 330f, 1290f })
-                Place(Img("Leg", t, new Color(0.35f, 0.38f, 0.45f)).rectTransform, new Vector2(0, 1), new Vector2(0, 1), new Vector2(x, -368), new Vector2(18, 44));
-            Place(Img("Net", t, new Color(0.9f, 0.92f, 0.95f)).rectTransform, new Vector2(0, 1), new Vector2(0, 1), new Vector2(816, -314), new Vector2(6, 36));
-            Place(Img("Edge", t, Color.white).rectTransform, new Vector2(0, 1), new Vector2(0, 1), new Vector2(220, -350), new Vector2(1200, 4));
-            var ball = Skin(Img("Ball", t, Orange), "bar_fill");
-            Place(_ball = ball.rectTransform, new Vector2(0, 1), new Vector2(0.5f, 0.5f), new Vector2(260, -320), new Vector2(24, 24));
-
-            _feed = Label("Feed", t, 28, TextAnchor.MiddleCenter, Color.white, 120, -424, 1400, 48);
-            _history = Label("History", t, 22, TextAnchor.UpperCenter, Muted, 60, -474, 1520, 66);
+            _history = Label("History", root, 20, TextAnchor.UpperLeft, Color.white, 24, -20, 300, 150);
             _history.enableAutoSizing = false;
             _history.textWrappingMode = TextWrappingModes.Normal;
 
-            // Tactics, time-out, speed.
-            _controls = NewRect("Controls", t).gameObject;
-            Fill((RectTransform)_controls.transform, Vector2.zero, Vector2.zero);
-            var c = _controls.transform;
-            _tip = Label("Tip", c, 22, TextAnchor.MiddleLeft, Muted, 40, -560, 1560, 40);
+            var close = Btn("Close", root, "X", 26, ButtonDark, Close, out _, Sfx.UiBack);
+            Place((RectTransform)close.transform, new Vector2(1, 1), new Vector2(1, 1), new Vector2(-20, -16), new Vector2(76, 76));
+            _close = close.gameObject;
+
+            var feed = Img("FeedBack", root, new Color(Panel.r, Panel.g, Panel.b, 1f));
+            feed.raycastTarget = false;
+            Place(feed.rectTransform, new Vector2(0.5f, 1), new Vector2(0.5f, 1), new Vector2(0, -134), new Vector2(1000, 50));
+            _feedBack = feed.gameObject;
+            _feed = SingleLine(Txt("Feed", feed.transform, 26, TextAnchor.MiddleCenter, FontStyle.Bold, Color.white));
+            Fill(_feed.rectTransform, new Vector2(16, 0), new Vector2(-16, 0));
+
+            // The stick under the left thumb.
+            _stick = Img("Stick", root, new Color(1f, 1f, 1f, 0.18f)); _thumb = Img("Thumb", root, new Color(1f, 1f, 1f, 0.45f));
+            foreach (var i in new[] { _stick, _thumb }) { i.sprite = CircleSprite(); i.raycastTarget = false; i.gameObject.SetActive(false); }
+
+            // Tactics, time-out, speed: one row at the lower edge.
+            _controls = NewRect("Controls", root).gameObject;
+            var c = (RectTransform)_controls.transform;
+            Place(c, new Vector2(0.5f, 0), new Vector2(0.5f, 0), new Vector2(0, 16), new Vector2(1840, 146));
+            var tipBack = Img("TipBack", c, Panel); tipBack.raycastTarget = false;
+            Place(tipBack.rectTransform, new Vector2(0, 1), new Vector2(0, 1), new Vector2(0, 0), new Vector2(1180, 40));
+            _tip = SingleLine(Txt("Tip", tipBack.transform, 20, TextAnchor.MiddleLeft, FontStyle.Bold, OnPanel));
+            Fill(_tip.rectTransform, new Vector2(16, 0), new Vector2(-16, 0));
+            const float y = -48f, h = 98f;
+            Button Row(string name, string label, int size, Color col, Action act, float x, float w, out TMP_Text text, Sfx? sound = Sfx.UiClick)
+            {
+                var b = Btn(name, c, label, size, col, act, out text, sound);
+                Place((RectTransform)b.transform, new Vector2(0, 1), new Vector2(0, 1), new Vector2(x, y), new Vector2(w, h));
+                return b;
+            }
             for (int i = 0; i < 4; i++)
             {
                 int k = i;
-                var b = Btn("Tactic" + i, c, MatchTactics.Names[i], 26, ButtonDark, () => { _m.SetTactic((MatchTactic)k); Refresh(); }, out _);
-                Place((RectTransform)b.transform, new Vector2(0, 1), new Vector2(0, 1), new Vector2(40 + i * 392, -612), new Vector2(376, 96));
-                _tactics[i] = (Image)b.targetGraphic;
+                _tactics[i] = (Image)Row("Tactic" + i, MatchTactics.Names[i], 26, ButtonDark, () => Tactic((MatchTactic)k), i * 298, 286, out _).targetGraphic;
             }
-            _timeout = Btn("Timeout", c, "", 26, ButtonBlue, Timeout, out _timeoutLabel, Sfx.UiConfirm);
-            Place((RectTransform)_timeout.transform, new Vector2(0, 1), new Vector2(0, 1), new Vector2(40, -736), new Vector2(768, 96));
-            var fast = Btn("Fast", c, "", 26, ButtonDark, () => { _fast = !_fast; Refresh(); }, out _fastLabel);
-            Place((RectTransform)fast.transform, new Vector2(0, 1), new Vector2(0, 1), new Vector2(824, -736), new Vector2(376, 96));
-            var finish = Btn("Finish", c, "To the result", 26, ButtonDark, () => { _m.Finish(); ShowResult(); }, out _);
-            Place((RectTransform)finish.transform, new Vector2(0, 1), new Vector2(0, 1), new Vector2(1216, -736), new Vector2(376, 96));
-            var foot = Label("Foot", c, 20, TextAnchor.MiddleLeft, Muted, 40, -850, 1560, 60);
-            foot.text = "The result counts on the match day. If you close this window, the team plays on without you.";
+            _timeout = Row("Timeout", "", 26, ButtonBlue, Timeout, 1192, 240, out _timeoutLabel, Sfx.UiConfirm);
+            Row("Fast", "", 24, ButtonDark, () => { _brief = !_brief; Refresh(); }, 1444, 192, out _briefLabel);
+            Row("Finish", "To the result", 24, ButtonDark, ToTheResult, 1648, 192, out _);
 
             // A deciding point.
-            _keyBox = NewRect("Key", t).gameObject;
-            Fill((RectTransform)_keyBox.transform, Vector2.zero, Vector2.zero);
-            _keyText = Label("KeyText", _keyBox.transform, 32, TextAnchor.MiddleCenter, Gold, 60, -556, 1520, 60);
+            _keyBox = NewRect("Key", root).gameObject;
+            Place((RectTransform)_keyBox.transform, new Vector2(0.5f, 0), new Vector2(0.5f, 0), new Vector2(0, 16), new Vector2(1320, 330));
+            var keyBack = Img("Back", _keyBox.transform, Panel);
+            Fill(keyBack.rectTransform, Vector2.zero, Vector2.zero);
+            _keyText = Label("KeyText", _keyBox.transform, 32, TextAnchor.MiddleCenter, Gold, 20, -14, 1280, 56);
             _keyChoice = NewRect("Choice", _keyBox.transform).gameObject;
             Fill((RectTransform)_keyChoice.transform, Vector2.zero, Vector2.zero);
             var play = Btn("PlayIt", _keyChoice.transform, "PLAY IT YOURSELF", 32, Accent, () => { _keyPlay = true; _barTime = 0f; Refresh(); }, out _, Sfx.UiConfirm);
-            Place((RectTransform)play.transform, new Vector2(0, 1), new Vector2(0, 1), new Vector2(260, -660), new Vector2(540, 120));
-            var leave = Btn("LeaveIt", _keyChoice.transform, "Trust your player", 28, ButtonDark, () => { _m.SkipKeyPoint(); EndKey(); _wait = PointSeconds; }, out _);
-            Place((RectTransform)leave.transform, new Vector2(0, 1), new Vector2(0, 1), new Vector2(840, -660), new Vector2(540, 120));
+            Place((RectTransform)play.transform, new Vector2(0, 1), new Vector2(0, 1), new Vector2(100, -130), new Vector2(540, 120));
+            var leave = Btn("LeaveIt", _keyChoice.transform, "Trust your player", 28, ButtonDark, () => { _m.SkipKeyPoint(); _trust = true; EndKey(); _wait = 0f; }, out _);
+            Place((RectTransform)leave.transform, new Vector2(0, 1), new Vector2(0, 1), new Vector2(680, -130), new Vector2(540, 120));
             _keyBar = NewRect("Bar", _keyBox.transform).gameObject;
             Fill((RectTransform)_keyBar.transform, Vector2.zero, Vector2.zero);
-            const float w = 1200f;
-            void Zone(string n, float half, Color col) => Place(Img(n, _keyBar.transform, col).rectTransform, new Vector2(0, 1), new Vector2(0.5f, 1), new Vector2(820, -640), new Vector2(w * 2f * half, 56));
+            void Zone(string n, float half, Color col) => Place(Img(n, _keyBar.transform, col).rectTransform, new Vector2(0, 1), new Vector2(0.5f, 1), new Vector2(660, -94), new Vector2(BarWidth * 2f * half, 56));
             Zone("Miss", 0.5f, new Color(0.45f, 0.16f, 0.16f)); Zone("Good", GoodZone, Warning * 0.85f); Zone("Perfect", PerfectZone, Positive * 0.85f);
-            Place(_marker = Img("Marker", _keyBar.transform, Color.white).rectTransform, new Vector2(0, 1), new Vector2(0.5f, 1), new Vector2(220, -628), new Vector2(12, 80));
+            Place(_marker = Img("Marker", _keyBar.transform, Color.white).rectTransform, new Vector2(0, 1), new Vector2(0.5f, 1), new Vector2(60, -82), new Vector2(12, 80));
             var hit = Btn("HitIt", _keyBar.transform, PointerInput.TouchMode ? "HIT" : "HIT (Space)", 40, Positive * 0.7f + Color.black * 0.3f, Hit, out _, null);
-            Place((RectTransform)hit.transform, new Vector2(0, 1), new Vector2(0, 1), new Vector2(520, -740), new Vector2(600, 140));
+            Place((RectTransform)hit.transform, new Vector2(0, 1), new Vector2(0, 1), new Vector2(360, -178), new Vector2(600, 134));
 
-            _resultBox = NewRect("Result", t).gameObject;
-            Fill((RectTransform)_resultBox.transform, Vector2.zero, Vector2.zero);
-            _resultText = Label("Text", _resultBox.transform, 58, TextAnchor.MiddleCenter, Gold, 60, -570, 1520, 90);
-            _resultSub = Label("Sub", _resultBox.transform, 24, TextAnchor.MiddleCenter, Color.white, 60, -670, 1520, 50);
+            var res = Img("Result", root, Panel);
+            Place(res.rectTransform, new Vector2(0.5f, 0), new Vector2(0.5f, 0), new Vector2(0, 16), new Vector2(1100, 330));
+            _resultBox = res.gameObject;
+            _resultText = Label("Text", _resultBox.transform, 58, TextAnchor.MiddleCenter, Gold, 20, -14, 1060, 90);
+            _resultSub = Label("Sub", _resultBox.transform, 24, TextAnchor.MiddleCenter, Color.white, 20, -110, 1060, 50);
             var ok = Btn("Done", _resultBox.transform, "CONTINUE", 32, Accent, Close, out _, Sfx.UiConfirm);
-            Place((RectTransform)ok.transform, new Vector2(0, 1), new Vector2(0, 1), new Vector2(570, -760), new Vector2(500, 120));
+            Place((RectTransform)ok.transform, new Vector2(0, 1), new Vector2(0, 1), new Vector2(300, -182), new Vector2(500, 120));
 
-            _wait = 1.2f;
-            _say = "Pick a tactic for each opponent: their style is under their name.";
+            _wait = 0.4f;
+            _say = _m.Home ? $"LEAGUE MATCH  ·  {club} vs {_m.Opponent}" : $"LEAGUE MATCH  ·  {_m.Opponent} vs {club} (away)";
+            Take();
             Refresh();
+        }
+
+        const float BarWidth = 1200f;
+        static readonly Color OnPanel = new Color(0.86f, 0.92f, 1f);
+        bool _trust; // the deciding point is your player's: it is shown like yours
+
+        static GameObject Serves(Transform parent, float x)
+        {
+            var ball = Img("Serves", parent, Orange);
+            ball.sprite = CircleSprite();
+            Place(ball.rectTransform, new Vector2(0, 1), new Vector2(0.5f, 0.5f), new Vector2(x, -38), new Vector2(20, 20));
+            return ball.gameObject;
+        }
+
+        static Sprite _circle;
+        static Sprite CircleSprite()
+        {
+            if (_circle != null) return _circle;
+            const int n = 64;
+            var tex = new Texture2D(n, n, TextureFormat.RGBA32, false) { name = "Circle", hideFlags = HideFlags.HideAndDontSave };
+            for (int y = 0; y < n; y++)
+                for (int x = 0; x < n; x++)
+                    tex.SetPixel(x, y, new Color(1f, 1f, 1f, Mathf.Clamp01(n / 2f - new Vector2(x - n / 2f + 0.5f, y - n / 2f + 0.5f).magnitude)));
+            tex.Apply(false, true);
+            return _circle = Sprite.Create(tex, new Rect(0, 0, n, n), new Vector2(0.5f, 0.5f));
         }
 
         /// <summary>KI-179: back in a match that was left in the middle.</summary>
         void GoOn()
         {
             foreach (var g in _m.History) LogGame(g);
-            _wait = 2f;
             _say = "The match goes on where you left it.";
             Refresh();
         }
 
         void LogGame((string us, string them, int pointsUs, int pointsThem) g)
         {
-            if (_log.Length > 0) _log.Append("   ");
+            if (_log.Length > 0) _log.Append("\n");
             _log.Append($"<color=#{Hex(g.pointsUs > g.pointsThem ? Positive : Negative)}>{g.pointsUs}–{g.pointsThem}</color>\u00a0{g.us.Replace(' ', '\u00a0')}");
         }
 
         static void Fill(RectTransform rt, Vector2 min, Vector2 max) { rt.anchorMin = Vector2.zero; rt.anchorMax = Vector2.one; rt.offsetMin = min; rt.offsetMax = max; }
 
-        /// <summary>A one-line label at a fixed place, from the panel's top left corner.</summary>
+        /// <summary>A one-line label at a fixed place, from its parent's top left corner.</summary>
         static TMP_Text Label(string name, Transform parent, int size, TextAnchor anchor, Color color, float x, float y, float w, float h)
         {
             var l = SingleLine(Txt(name, parent, size, anchor, FontStyle.Bold, color));
@@ -176,64 +217,146 @@ namespace Trainoro
 
         static string Info(LiveMatch.Fighter f) => f == null ? "" : $"skill {f.Skill:0}  ·  {MatchTactics.StyleNames[(int)f.Style].ToLowerInvariant()}";
 
+        /// <summary>The screen catches up with the match.</summary>
+        void Take()
+        {
+            _us0 = _m.PointsUs; _them0 = _m.PointsThem; _gamesUs = _m.GamesUs; _gamesThem = _m.GamesThem;
+            _usNow = _m.Us; _themNow = _m.Them;
+        }
+
         void Refresh()
         {
-            _us.text = _m.Us?.Name ?? "Nobody"; _usInfo.text = Info(_m.Us);
-            _them.text = _m.Them?.Name ?? "Nobody"; _themInfo.text = Info(_m.Them);
-            _points.text = $"{_m.PointsUs} : {_m.PointsThem}";
-            _games.text = $"Games {_m.GamesUs} : {_m.GamesThem}  ·  first to {_m.Need}";
+            _us.text = _usNow?.Name ?? "Nobody"; _usInfo.text = Info(_usNow);
+            _them.text = _themNow?.Name ?? "Nobody"; _themInfo.text = Info(_themNow);
+            _points.text = $"{_us0} : {_them0}";
+            _games.text = $"Games {_gamesUs} : {_gamesThem}  ·  first to {_m.Need}";
+            bool ours = LiveMatch.ServesFirst(_us0, _them0) == ((_gamesUs + _gamesThem) % 2 == 0);
+            _servesUs.SetActive(ours && !_ending); _servesThem.SetActive(!ours && !_ending);
             _feed.text = _say;
+            if (_feedBack.activeSelf != _say.Length > 0) _feedBack.SetActive(_say.Length > 0);
             _history.text = _log.ToString();
+            var board = _arena != null ? _arena.Info : null;
+            if (board != null)
+            {
+                if (board.boardNames != null) board.boardNames.text = $"{_us.text}\n{_them.text}";
+                if (board.boardPoints != null) board.boardPoints.text = $"{_us0}\n{_them0}";
+                if (board.boardGames != null) board.boardGames.text = $"{_gamesUs}\n{_gamesThem}";
+            }
             for (int i = 0; i < 4; i++) _tactics[i].color = (int)_m.Tactic == i ? Accent : ButtonDark;
             _tip.text = "Defend tires out attackers  ·  Target the backhand unsettles defenders  ·  Attack surprises all-rounders";
             _timeout.interactable = !_m.TimeoutUsed && !_m.Over;
-            _timeoutLabel.text = _m.TimeoutUsed ? "Time-out used" : "TIME-OUT: a stronger player for the rest of this game";
-            _fastLabel.text = _fast ? "Speed: fast" : "Speed: normal";
+            _timeoutLabel.text = _m.TimeoutUsed ? "Time-out used" : "TIME-OUT";
+            _briefLabel.text = _brief ? "Shown: little" : "Shown: more";
             if (_keyBox.activeSelf != _key) _keyBox.SetActive(_key);
             if (_keyChoice.activeSelf == _keyPlay) _keyChoice.SetActive(!_keyPlay);
             if (_keyBar.activeSelf != _keyPlay) _keyBar.SetActive(_keyPlay);
-            bool controls = !_key && !_result;
+            bool controls = !_key && !_result && !_ending;
             if (_controls.activeSelf != controls) _controls.SetActive(controls);
             if (_resultBox.activeSelf != _result) _resultBox.SetActive(_result);
         }
 
-        void Timeout()
+        static ClubLifeDirector Life => ClubLifeDirector.Instance;
+        bool In3D => _arena != null && _arena.Info != null && Life != null && Life.InArena;
+
+        /// <summary>From the next point on; your figure calls it in.</summary>
+        void Tactic(MatchTactic t)
         {
-            if (!_m.TakeTimeout()) return;
-            _say = $"Time-out! {_m.Us.Name} listens to you and goes back calmer.";
-            _wait = 1.4f;
+            if (_m.Tactic == t) return;
+            _m.SetTactic(t);
+            _picks.Changed();
+            var coach = In3D ? Life.ArenaCoach : null;
+            if (coach != null)
+            {
+                coach.TalkTowards(_arena.Info.Centre, 0.1f); // turns to the court
+                coach.Gesture(CharacterKit.Call, CharacterKit.CallSeconds, t == MatchTactic.Attack ? CharacterKit.PointHigh : t == MatchTactic.Defend ? CharacterKit.PointLow : CharacterKit.PointMid, CharacterKit.PointSeconds);
+            }
             Refresh();
         }
+
+        void Timeout()
+        {
+            bool shown = _timeoutDue; // the sign was given when it was called
+            if (!shown && !_m.TimeoutUsed && In3D && Life.ArenaCoach != null)
+            {
+                Life.ArenaCoach.TalkTowards(_arena.Info.Centre, 0.1f);
+                Life.ArenaCoach.Gesture(CharacterKit.TimeOutSign, CharacterKit.TimeOutSeconds);
+            }
+            if (_showing || !_m.TakeTimeout()) { if (!_m.TimeoutUsed) _timeoutDue = true; return; }
+            _timeoutDue = false;
+            _picks.Changed();
+            _say = $"Time-out! {_m.Us.Name} listens to you and goes back calmer.";
+            _wait = In3D ? TimeoutSeconds : 1.4f;
+            if (In3D) Life.ArenaTimeout(TimeoutSeconds - 3f);
+            Refresh();
+        }
+        bool _timeoutDue; // called during a rally: taken when the ball is dead
+
+        void ToTheResult() { _m.Finish(); Take(); ShowResult(); }
 
         void Update()
         {
             if (_boot == null || _boot.Simulation == null) { Destroy(gameObject); return; }
+            if (_leaving) return;
             var kb = Keyboard.current;
             if (kb != null && kb.escapeKey.wasPressedThisFrame) { Close(); return; }
+            DrawStick();
             if (_result) return;
             // KI-179: nobody misses a point behind the notification panel or a call. (In the editor another window may have the focus.)
             if (!Application.isFocused && !Application.isEditor) return;
+            if (_arena.Intro && PointerInput.Current.pressedThisFrame) _arena.SkipIntro();
+            if (!_arena.Ready || _arena.Dark) return;
             float dt = Mathf.Min(Time.unscaledDeltaTime, 0.1f); // the first frame after an interruption counts all of it
             if (_keyPlay)
             {
                 _barTime += dt;
-                _marker.anchoredPosition = new Vector2(220f + 1200f * Bar, _marker.anchoredPosition.y);
+                _marker.anchoredPosition = new Vector2(60f + BarWidth * Bar, _marker.anchoredPosition.y);
                 if (kb != null && kb.spaceKey.wasPressedThisFrame) Hit();
                 return;
             }
             if (_key) return;
-            _wait -= _fast ? dt * FastFactor : dt;
-            MoveBall(dt);
-            if (_wait > 0f) return;
+            _wait -= dt;
+            if (_ending)
+            {
+                if (!_shaken && _wait < EndSeconds - ShakeAt) { _shaken = true; if (In3D) Life.ArenaHandshake(); }
+                if (_wait <= 0f) ShowResult();
+                return;
+            }
+            if (_showing)
+            {
+                if (In3D && Life.ArenaPlaying) return;
+                _showing = false;
+                PointDone(true);
+                return;
+            }
+            if (_wait > 0f || In3D && Life.ArenaBusy) return;
+            if (_nextPair) { _nextPair = false; NextPair(); return; }
+            if (_timeoutDue && !_m.TimeoutUsed) { Timeout(); return; }
             if (_m.KeyPoint)
             {
                 _key = true;
+                _say = "";
                 _keyText.text = $"DECIDING POINT at {_m.PointsUs} : {_m.PointsThem} against {_m.Them.Name}";
                 ClubAudio.Ui(Sfx.MatchGamePoint);
                 Refresh();
                 return;
             }
-            AfterPoint(_m.PlayPoint(), null);
+            bool deciding = _trust;
+            _trust = false;
+            bool serve = _m.WeServe, both = _m.Us != null && _m.Them != null;
+            Played(_m.PlayPoint(), serve, both, deciding, null);
+        }
+
+        /// <summary>The match has counted a point: it is shown in the arena, or passes on the scoreboard.</summary>
+        void Played(bool won, bool weServed, bool both, bool deciding, string say)
+        {
+            _wonIt = won; _ended = _m.GameJustEnded; _sayAfter = say;
+            bool show = _picks.Shows(_us0, _them0, _ended, deciding);
+            if (_brief && !_ended && !deciding) show = false;
+            if (!show || !In3D || !both) { PointDone(false); return; }
+            _showing = true;
+            _say = "";
+            Life.ArenaPoint(weServed, won, _m.Tactic, ClubLifeDirector.WayOf(_themNow.Style));
+            Refresh();
         }
 
         /// <summary>The marker's place on the bar, 0–1, to and fro.</summary>
@@ -246,50 +369,71 @@ namespace Trainoro
             var h = off <= PerfectZone ? LiveMatch.Hit.Perfect : off <= GoodZone ? LiveMatch.Hit.Good : LiveMatch.Hit.Miss;
             ClubAudio.Ui(h == LiveMatch.Hit.Perfect ? Sfx.PlayPerfect : h == LiveMatch.Hit.Good ? Sfx.PlayGood : Sfx.PlayMiss);
             Haptics.Buzz(h == LiveMatch.Hit.Perfect ? 40 : 15);
-            bool won = _m.PlayKeyPoint(h);
+            bool serve = _m.WeServe, won = _m.PlayKeyPoint(h);
             EndKey();
-            AfterPoint(won, h == LiveMatch.Hit.Perfect ? (won ? "Perfect timing: a clean winner!" : "Perfect timing, but the ball came back!")
+            Played(won, serve, true, true, h == LiveMatch.Hit.Perfect ? (won ? "Perfect timing: a clean winner!" : "Perfect timing, but the ball came back!")
                 : h == LiveMatch.Hit.Good ? (won ? "Good stroke: the point is yours!" : "Good stroke, but not good enough.")
                 : won ? "Badly timed, but the opponent missed too!" : "Badly timed: into the net.");
         }
 
         void EndKey() { _key = _keyPlay = false; Refresh(); }
 
-        void AfterPoint(bool won, string say)
+        /// <summary>The ball is dead (or the point only passed): the scoreboard goes on.</summary>
+        void PointDone(bool seen)
         {
-            _serveFrom = won ? -1f : 1f;
-            _rally = 0f;
-            _say = say ?? (won ? "Point for us" : "Point for them");
-            _wait = say != null ? 1.5f : PointSeconds * UnityEngine.Random.Range(0.6f, 1.4f);
-            if (_m.GameJustEnded)
+            _say = _sayAfter ?? "";
+            _wait = _sayAfter != null ? 1.5f : seen ? AfterShown : PassSeconds;
+            if (_ended)
             {
                 var g = _m.LastGame;
                 bool ours = g.pointsUs > g.pointsThem;
+                _us0 = g.pointsUs; _them0 = g.pointsThem; _gamesUs = _m.GamesUs; _gamesThem = _m.GamesThem;
                 _say = $"Game {(ours ? "won" : "lost")}: {g.us} {g.pointsUs}–{g.pointsThem} {g.them}";
                 LogGame(g);
                 ClubAudio.Ui(ours ? Sfx.MatchGameWon : Sfx.MatchGameLost);
-                if (_m.Over) { ShowResult(); return; }
-                _wait = GamePause;
+                if (In3D) Life.ArenaGameOver(ours, _m.Over);
+                if (_m.Over) { _ending = true; _wait = In3D ? EndSeconds : GamePause; }
+                else { _nextPair = true; _wait = GamePause; }
+                Refresh();
+                return;
             }
-            else if (say == null) ClubAudio.Ui(Sfx.BallTable);
+            Take();
+            ClubAudio.Ui(Sfx.BallTable);
             Refresh();
         }
+        bool _nextPair;
 
-        /// <summary>Only for the eye: the ball bounces on one half after the other.</summary>
-        void MoveBall(float dt)
+        void NextPair()
         {
-            _rally += dt * (_fast ? 2f : 1f) / 0.38f;
-            float side = Mathf.PingPong(_rally, 1f);              // 0 = server's end, 1 = other end
-            float x = Mathf.Lerp(-1f, 1f, side) * -_serveFrom;
-            float f = Mathf.Repeat(_rally, 1f);                    // one flight: over the net, down on the far half, up to the bat
-            float y = f < 0.75f ? 60f * (1f - Mathf.Pow((f - 0.35f) / 0.4f, 2f)) : 45f * (f - 0.75f) / 0.25f;
-            _ball.anchoredPosition = new Vector2(820f + x * 590f, -336f + Mathf.Max(0f, y));
+            _say = _m.Us == null || _m.Them == null ? "" : $"{_m.Us.Name} against {_m.Them.Name}";
+            _wait = 0.5f;
+            _arena.Cut(() =>
+            {
+                Take();
+                if (In3D) Life.ArenaPair(_m.PairIndex.us, _m.PairIndex.them);
+                Refresh();
+            });
+        }
+
+        void DrawStick()
+        {
+            var walk = WalkModeController.Instance;
+            bool on = walk != null && walk.Coaching && walk.StickHeld;
+            if (_stick.gameObject.activeSelf != on) { _stick.gameObject.SetActive(on); _thumb.gameObject.SetActive(on); }
+            if (!on) return;
+            RectTransformUtility.ScreenPointToLocalPointInRectangle(_root, walk.StickCentre, null, out var centre);
+            RectTransformUtility.ScreenPointToLocalPointInRectangle(_root, walk.StickCentre + Vector2.right * walk.StickRadiusPixels, null, out var edge);
+            float r = edge.x - centre.x;
+            var mid = new Vector2(0.5f, 0.5f);
+            centre -= _root.rect.center;
+            Place(_stick.rectTransform, mid, mid, centre, Vector2.one * (2f * r));
+            Place(_thumb.rectTransform, mid, mid, centre + ThirdPersonMath.Stick(walk.StickCentre, walk.StickThumb, walk.StickRadiusPixels) * r, Vector2.one * (0.8f * r));
         }
 
         void ShowResult()
         {
             if (_result) return;
-            _result = true; _key = _keyPlay = false;
+            _result = true; _key = _keyPlay = _ending = _showing = false;
             _boot.Simulation.League.KeepLive(_m);
             _boot.Save();
             _resultText.text = _m.Won ? $"MATCH WON {_m.GamesUs} : {_m.GamesThem}" : $"MATCH LOST {_m.GamesUs} : {_m.GamesThem}";
@@ -306,18 +450,25 @@ namespace Trainoro
 
         void Close()
         {
+            if (_leaving) return;
+            _leaving = true;
+            string news = null;
             if (!_m.Over || !_result)
             {
                 _m.Finish();
                 _boot.Simulation.League.KeepLive(_m);
                 _boot.Save();
-                if (_hud != null) _hud.Toast($"The team finished without you: {(_m.Won ? "won" : "lost")} {_m.GamesUs}–{_m.GamesThem} against {_m.Opponent}");
+                news = $"The team finished without you: {(_m.Won ? "won" : "lost")} {_m.GamesUs}–{_m.GamesThem} against {_m.Opponent}";
             }
-            if (_boot != null) _boot.Clock.SetSpeed(_speedBefore);
-            if (_hud != null && _hud.club != null) _hud.club.Refresh();
-            ClosedFrame = Time.frameCount;
-            _open = null;
-            Destroy(gameObject);
+            _arena.Leave(() =>
+            {
+                if (news != null && _hud != null) _hud.Toast(news);
+                if (_boot != null) _boot.Clock.SetSpeed(_speedBefore);
+                if (_hud != null && _hud.club != null) _hud.club.Refresh();
+                ClosedFrame = Time.frameCount;
+                _open = null;
+                Destroy(gameObject);
+            });
         }
 
         void OnDestroy() { if (_open == this) _open = null; }

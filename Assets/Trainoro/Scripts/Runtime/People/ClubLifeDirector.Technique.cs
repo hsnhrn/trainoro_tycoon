@@ -78,7 +78,7 @@ namespace Trainoro
             var pa = Participant(t.pair.a, t.pair);
             var pb = Participant(t.pair.b, t.pair);
             t.planner.A = pa; t.planner.B = pb; t.planner.Flawless = null; t.planner.MaxHits = 0;
-            if (t == _matchSlot)
+            if (t == _matchSlot || t == _arenaSlot)
                 t.plan = new List<SessionBlock> { new SessionBlock { kind = BlockKind.Game, share = 1f } };
             else
             {
@@ -341,9 +341,11 @@ namespace Trainoro
             {
                 t.pair.a.BeginReady(); t.pair.b.BeginReady();
                 if (t == _matchSlot) OnMatchPoint(); // MATCH-001: the crowd claps
+                if (t == _arenaSlot) ArenaPointOver(t);
             }
             if (before < 0.7f && t.phaseT >= 0.7f && IsHeard(t.itemId)) ClubAudio.Play(Sfx.BallFloor, pos);
             if (t.phaseT < RallyModel.MissSeconds + 0.2f) return;
+            if (t == _arenaSlot) { ArenaRest(t); return; }
             LeaveBall(t); // LIFE-002
             NextServe(t); // TECH-012
             if (t.pair.a.OutOfPlace || t.pair.b.OutOfPlace) t.phase = RallyPhase.None; // serve once they are back

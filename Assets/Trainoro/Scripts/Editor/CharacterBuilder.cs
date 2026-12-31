@@ -613,6 +613,7 @@ namespace Trainoro.EditorTools
             "TT_Coach_PointHigh", "TT_Coach_PointMid", "TT_Coach_PointLow", "TT_Coach_ShowKnees", "TT_Coach_ShowWaist",
             "TT_Coach_ShowBlade", "TT_Coach_ShowReady", "TT_Coach_ShowToss", "TT_Coach_AdjustRacket", "TT_Coach_Approve",
             "TT_Player_Listen", "TT_Player_OfferRacket", // ANIM-007
+            "TT_Coach_Call", "TT_Coach_TimeOut", // ANIM-010 / MATCH-006
             // ANIM-008 / TECH-013: match moments
             "TT_Match_FistPump", "TT_Match_Frustrated", "TT_Match_PickUpBall", "TT_Match_BounceBall", "TT_Match_TowelWipe",
             "TT_Match_Handshake", "TT_Match_WinCelebrate", "TT_Match_LossStand",
@@ -638,6 +639,7 @@ namespace Trainoro.EditorTools
             ("Coach_ShowReady", "TT_Coach_ShowReady"), ("Coach_ShowToss", "TT_Coach_ShowToss"), ("Coach_AdjustRacket", "TT_Coach_AdjustRacket"),
             ("Coach_Approve", "TT_Coach_Approve"), ("Player_Listen", "TT_Player_Listen"),
             ("Player_OfferRacket", "TT_Player_OfferRacket"), // ANIM-007 / TECH-008
+            ("Coach_Call", "TT_Coach_Call"), ("Coach_TimeOut", "TT_Coach_TimeOut"), // ANIM-010 / MATCH-006
             // ANIM-008 / TECH-013: match moments
             ("Match_FistPump", "TT_Match_FistPump"), ("Match_Frustrated", "TT_Match_Frustrated"), ("Match_PickUpBall", "TT_Match_PickUpBall"),
             ("Match_BounceBall", "TT_Match_BounceBall"), ("Match_TowelWipe", "TT_Match_TowelWipe"), ("Match_Handshake", "TT_Match_Handshake"),

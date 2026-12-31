@@ -75,6 +75,16 @@ namespace Trainoro.Simulation
         public int GameNumber => GamesUs + GamesThem;
         public Fighter Us => At(Ours, _pair.us);
         public Fighter Them => At(Theirs, _pair.them);
+        /// <summary>Who plays: places in <see cref="Ours"/> and <see cref="Theirs"/> (past the end: nobody).</summary>
+        public (int us, int them) PairIndex => _pair;
+        /// <summary>MATCH-006: do we serve the next point? Two serves each, from 10–10 one; the first server changes every game.</summary>
+        public bool WeServe => ServesFirst(PointsUs, PointsThem) == (GameNumber % 2 == 0);
+        /// <summary>Is it the turn of whoever served first in this game?</summary>
+        public static bool ServesFirst(int us, int them)
+        {
+            int n = us + them;
+            return n < 20 ? n / 2 % 2 == 0 : n % 2 == 0;
+        }
         /// <summary>One close late point per game: the manager may play it.</summary>
         public bool KeyPoint => !Over && !_keyDone && Us != null && Them != null && Math.Max(PointsUs, PointsThem) >= 9 && Math.Abs(PointsUs - PointsThem) <= 1;
 

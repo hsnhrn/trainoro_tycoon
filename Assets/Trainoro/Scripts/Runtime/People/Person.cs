@@ -761,6 +761,7 @@ namespace Trainoro
         // PLAY-001: side steps to the ball in your own game. Only the figure moves: the person keeps their place on the walking
         // map, so nobody counts as pushed away and the camera behind you stays still.
         float _side, _sideFrom, _sideTo, _sideT = 1f, _sideSeconds = 1f;
+        float _back, _backFrom, _backTo; // MATCH-006: a defender's step away from the table
         Vector3 _sideOffset;
 
         /// <summary>KI-214: the bought sitting clip has its hips 25 cm behind the person's place, so everybody sat through the
@@ -777,9 +778,11 @@ namespace Trainoro
             ShowGlide();
         }
 
-        /// <summary>Steps to <paramref name="right"/> metres beside their place, there after <paramref name="seconds"/>.</summary>
-        public void SideStep(float right, float seconds)
+        /// <summary>Steps to <paramref name="right"/> metres beside (and <paramref name="back"/> behind) their place, there after
+        /// <paramref name="seconds"/>.</summary>
+        public void SideStep(float right, float seconds, float back = 0f)
         {
+            _backFrom = _back; _backTo = back;
             _sideFrom = _side; _sideTo = right; _sideT = 0f; _sideSeconds = Mathf.Max(0.05f, seconds);
         }
 
@@ -788,7 +791,7 @@ namespace Trainoro
 
         void NoSideStep()
         {
-            _side = _sideTo = 0f; _sideT = 1f;
+            _side = _sideTo = _back = _backTo = 0f; _sideT = 1f;
             _sideOffset = Vector3.zero;
             _holdLine = false; _lineShift = 0f; _sitShift = 0f;
             if (_visual != null) ShowGlide();
@@ -799,8 +802,9 @@ namespace Trainoro
             if (_sideT >= 1f) return;
             _sideT = Mathf.Min(1f, _sideT + dt / _sideSeconds);
             _side = Mathf.Lerp(_sideFrom, _sideTo, Mathf.SmoothStep(0f, 1f, _sideT));
-            float hop = Mathf.Abs(_sideTo - _sideFrom) > 0.12f ? 0.035f * Mathf.Sin(_sideT * Mathf.PI) : 0f; // feet leave the floor
-            _sideOffset = new Vector3(_side, hop, 0f);
+            _back = Mathf.Lerp(_backFrom, _backTo, Mathf.SmoothStep(0f, 1f, _sideT));
+            float hop = Mathf.Abs(_sideTo - _sideFrom) + Mathf.Abs(_backTo - _backFrom) > 0.12f ? 0.035f * Mathf.Sin(_sideT * Mathf.PI) : 0f; // feet leave the floor
+            _sideOffset = new Vector3(_side, hop, -_back);
             ShowGlide();
         }
 
@@ -1378,11 +1382,11 @@ namespace Trainoro
         }
 
         /// <summary>World point where the bat meets the ball in the current stroke.</summary>
-        public Vector3 StrokeContact => transform.TransformPoint(Contact(IsStroke(_play) ? _play : CharacterKit.Play) + new Vector3(_side, 0f, 0f));
+        public Vector3 StrokeContact => transform.TransformPoint(Contact(IsStroke(_play) ? _play : CharacterKit.Play) + new Vector3(_side, 0f, -_back));
         /// <summary>World point where the bat will meet the ball in the queued (or current) stroke.</summary>
-        public Vector3 NextContact => transform.TransformPoint(Contact(_queued != 0 ? _queued : IsStroke(_play) ? _play : CharacterKit.Play) + new Vector3(_side, 0f, 0f));
+        public Vector3 NextContact => transform.TransformPoint(Contact(_queued != 0 ? _queued : IsStroke(_play) ? _play : CharacterKit.Play) + new Vector3(_side, 0f, -_back));
         /// <summary>World point where the bat meets the tossed ball.</summary>
-        public Vector3 ServeContact => transform.TransformPoint(Contact(_serveState) + new Vector3(_side, 0f, 0f));
+        public Vector3 ServeContact => transform.TransformPoint(Contact(_serveState) + new Vector3(_side, 0f, -_back));
 
         static readonly Dictionary<(Avatar, int), Vector3> _contacts = new Dictionary<(Avatar, int), Vector3>();
         /// <summary>How far in front of (behind: negative) their place the hips are at a stroke's contact.</summary>
@@ -1434,6 +1438,7 @@ namespace Trainoro
             if (_timedStroke != 0 && Time.time >= _timedStart) // PLAY-001
             {
                 _play = _timedStroke; _timedStroke = 0;
+                _timedOffset += Time.time - _timedStart; // this frame is a little late: the bat still meets the ball on time
                 _restartAt = _timedOffset;
                 _timedOn = true;
                 _readyAt = Time.time + RallyModel.StrokeSeconds - _timedOffset; // Swing sets it anew at the hit
@@ -1712,14 +1717,14 @@ namespace Trainoro
         /// at a walking pace), turns to <paramref name="lookAt"/>, plays <paramref name="state"/> for
         /// <paramref name="seconds"/>, walks the path back to where it started and faces <paramref name="homeLook"/>.
         /// </summary>
-        public void GoAway(IList<Vector3> path, Vector3 lookAt, int state, float seconds, Vector3 homeLook)
+        public void GoAway(IList<Vector3> path, Vector3 lookAt, int state, float seconds, Vector3 homeLook, int next = 0, float nextSeconds = 0f)
         {
             if (path == null || path.Count == 0 || Current == State.Pooled) return;
             _awayPath.Clear();
             for (int i = 0; i < path.Count; i++) _awayPath.Add(path[i]);
             _awayHome = transform.position;
             _awayLook = lookAt; _awayHomeLook = homeLook;
-            _awayState = state; _awaySeconds = seconds;
+            _awayState = state; _awaySeconds = seconds; _awayNext = next; _awayNextSeconds = nextSeconds;
             _awayIndex = 0; _awayPhase = 1;
             _returning = false;
             if (_agent.enabled) { if (_agent.isOnNavMesh) { _agent.ResetPath(); _agent.isStopped = true; } _agent.enabled = false; }
@@ -1735,6 +1740,8 @@ namespace Trainoro
             _agent.Warp(transform.position);
             if (_agent.isOnNavMesh) _agent.isStopped = true;
         }
+
+        int _awayNext; float _awayNextSeconds; // MATCH-006: a second gesture there
 
         bool AwayUpdate()
         {
@@ -1764,8 +1771,8 @@ namespace Trainoro
                 var look = _awayLook - transform.position; look.y = 0f;
                 if (look.sqrMagnitude > 0.001f) _faceRotation = Quaternion.LookRotation(look, Vector3.up);
                 _awayPhase = 2;
-                _awayUntil = Time.time + _awaySeconds;
-                Gesture(_awayState, _awaySeconds);
+                _awayUntil = Time.time + _awaySeconds + _awayNextSeconds;
+                Gesture(_awayState, _awaySeconds, _awayNext, _awayNextSeconds);
                 return false;
             }
             if (--_awayIndex >= -1) return true;

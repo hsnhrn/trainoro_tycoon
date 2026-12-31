@@ -273,10 +273,87 @@ namespace Trainoro
                 || (_stage != null && _stage.Busy);
         }
 
+        // ---------------------------------------------------------------- MATCH-006: coaching at the barrier
+
+        [Header("Coaching in the arena (MATCH-006)")]
+        public float coachPitch = 14f;
+        public float coachDistance = 3.2f, coachShoulder = 1.1f;
+
+        Person _coach;
+        /// <summary>You stand at the barrier of an arena: the stick walks you along it, a drag looks round.</summary>
+        public bool Coaching => _coach != null;
+        /// <summary>While false the camera is somebody else's (the opening shot).</summary>
+        public bool CoachCamera { get; set; }
+
+        Vector3 _coachWatch;
+        float _coachLooked = -10f;
+        /// <summary>After a look round the camera turns back to the table this long (s) after the finger has gone.</summary>
+        const float CoachLookBack = 2.5f;
+
+        float CoachYaw()
+        {
+            // The table stands beside your figure, not behind it: the camera's line passes the shoulder.
+            var to = _coachWatch - _coach.transform.position;
+            float dist = Mathf.Max(1f, new Vector2(to.x, to.z).magnitude);
+            return Mathf.Atan2(to.x, to.z) * Mathf.Rad2Deg - Mathf.Asin(Mathf.Clamp(coachShoulder / dist, -0.6f, 0.6f)) * Mathf.Rad2Deg;
+        }
+
+        /// <summary><paramref name="watch"/>: the middle of the table; the camera keeps it in view.</summary>
+        public void BeginCoaching(Person coach, Vector3 watch)
+        {
+            Exit();
+            _coach = coach;
+            _coachWatch = watch;
+            _coachLooked = -10f;
+            _yaw = CoachYaw();
+            _pitch = coachPitch; _distance = coachDistance;
+            _stickId = _lookId = -1; _looking = false; _coachPlaced = false;
+            if (_orbit != null) _orbit.enabled = false;
+        }
+
+        public void EndCoaching()
+        {
+            if (_coach == null) return;
+            _coach = null;
+            _stickId = _lookId = -1;
+            if (_orbit != null) _orbit.enabled = true;
+        }
+
+        void CoachFrame()
+        {
+            float dt = Time.unscaledDeltaTime;
+            Vector2 move = Vector2.zero;
+            bool run = false;
+            if (PointerInput.TouchMode) HandleTouch(ref move); else HandleMouse();
+            HandleKeyboard(ref move, ref run);
+            if (ScriptedInput.HasValue) move = ScriptedInput.Value;
+            if (_looking || _lookId >= 0) _coachLooked = Time.unscaledTime;
+            else if (Time.unscaledTime - _coachLooked > CoachLookBack)
+            {
+                _yaw = Mathf.LerpAngle(_yaw, CoachYaw(), 1f - Mathf.Exp(-3f * dt));
+                _pitch = Mathf.Lerp(_pitch, coachPitch, 1f - Mathf.Exp(-3f * dt));
+            }
+            var dir = ThirdPersonMath.MoveDirection(move, _yaw);
+            float strength = Mathf.Clamp01(move.magnitude);
+            if (strength > 0.2f) { _coach.Gesture(0, 0f); _coach.StopActing(); }
+            float speed = ThirdPersonMath.Speed(strength, run, walkSpeed, runSpeed);
+            _coach.Drive(dir.sqrMagnitude > 1e-6f ? dir.normalized * speed : Vector3.zero, dt);
+            if (!CoachCamera) return;
+            var want = ThirdPersonMath.Pivot(_coach.transform.position, _yaw, pivotHeight, coachShoulder);
+            float t = _coachPlaced ? 1f - Mathf.Exp(-followSharpness * dt) : 1f;
+            _coachPlaced = true;
+            _pivot = Vector3.Lerp(_pivot, want, t);
+            float dist = ThirdPersonMath.Unblocked(_distance, Blocker(_pivot, _yaw, _pitch, _distance), 0.1f, 0.5f);
+            var pose = ThirdPersonMath.Follow(_pivot, _yaw, _pitch, dist);
+            transform.SetPositionAndRotation(pose.position, pose.rotation);
+        }
+        bool _coachPlaced;
+
         // ---------------------------------------------------------------- Frame
 
         void Update()
         {
+            if (Coaching) return;
             var kb = Keyboard.current;
             if (kb != null && kb.vKey.wasPressedThisFrame && !UIKit.IsTyping())
             {
@@ -287,6 +364,7 @@ namespace Trainoro
 
         void LateUpdate()
         {
+            if (Coaching) { if (_coach.isActiveAndEnabled) CoachFrame(); return; }
             if (!Active) return;
             if (Blocked() || _manager == null || !_manager.PlayerDriven || !_manager.isActiveAndEnabled) { Exit(); return; }
 

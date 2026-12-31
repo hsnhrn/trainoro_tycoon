@@ -19,6 +19,8 @@ namespace Trainoro
         public FaultId? cause;
         /// <summary>Serve or receive id from the app's catalog (null for rally strokes).</summary>
         public string serveId, receiveId;
+        /// <summary>MATCH-006: in, and out of the other player's reach: the point is won with this ball.</summary>
+        public bool winner;
         public bool IsServe => kind == StrokeKind.Serve;
     }
 
@@ -42,6 +44,10 @@ namespace Trainoro
         public int MaxHits;
         /// <summary>A demonstration by a coach or the manager: the demonstrator's balls never miss.</summary>
         public TechniqueParticipant Flawless;
+        /// <summary>MATCH-006: the score already says who wins this rally (true: A). That player never misses, and from
+        /// <see cref="MaxHits"/> hits on the point ends: with their winner or the other's mistake. Null: chance decides.</summary>
+        public bool? PointTo;
+        bool Safe(TechniqueParticipant p) => p == Flawless || PointTo.HasValue && p == Of(PointTo.Value);
 
         public RallyPlanner(TechniqueCatalog cat, TechniqueSettings s, uint seed)
         {
@@ -97,15 +103,16 @@ namespace Trainoro
             {
                 shot.landX = _rng.Range(25f, 128f);
                 shot.landY = shot.shortBall ? _rng.Range(175f, 215f) : _rng.Range(235f, 262f);
+                Aim(ref shot, server);
             }
             // Fault serve (toss, hidden ball), else the odd serve into the net.
             float law = Math.Max(server.faults.Strength(FaultId.LowToss), server.faults.Strength(FaultId.HiddenBall));
-            if (server != Flawless && law > 0f && _rng.NextFloat() < law * _s.serveFaultChance)
+            if (!Safe(server) && law > 0f && _rng.NextFloat() < law * _s.serveFaultChance)
             {
                 shot.outcome = ShotOutcome.ServeFault;
                 shot.cause = server.faults.Strength(FaultId.LowToss) >= law ? FaultId.LowToss : FaultId.HiddenBall;
             }
-            else if (server != Flawless && _rng.NextFloat() < _s.errorServe * LevelFactor(server.level)) shot.outcome = ShotOutcome.Net;
+            else if (!Safe(server) && _rng.NextFloat() < _s.errorServe * LevelFactor(server.level)) shot.outcome = ShotOutcome.Net;
             server.report.Record(StrokeKind.Serve, shot.outcome, server.faults, shot.cause);
             _last = shot;
             return shot;
@@ -155,11 +162,15 @@ namespace Trainoro
                 shot.shortBall = shot.landY < 205f;
             }
             else Reply(ref shot, prev, hitter);
+            if (Block == null || Block.kind != BlockKind.Warmup && Block.kind != BlockKind.Drill) Aim(ref shot, hitter);
 
             if (shot.outcome == ShotOutcome.In) Miss(ref shot, hitter);
             _hits++;
-            if (MaxHits > 0 && _hits >= MaxHits && shot.outcome == ShotOutcome.In && hitter != Flawless)
-                shot.outcome = _rng.NextFloat() < 0.5f ? ShotOutcome.Net : ShotOutcome.Long; // the point ends here
+            if (MaxHits > 0 && _hits >= MaxHits && shot.outcome == ShotOutcome.In)
+            {
+                if (!Safe(hitter)) shot.outcome = _rng.NextFloat() < 0.5f ? ShotOutcome.Net : ShotOutcome.Long; // the point ends here
+                else if (PointTo.HasValue) shot.winner = _rng.NextFloat() < WinnerChance(shot.kind);
+            }
             if (shot.outcome != ShotOutcome.In) MissLanding(ref shot);
             hitter.report.Record(shot.kind, shot.outcome, hitter.faults, shot.cause);
             _last = shot;
@@ -181,7 +192,7 @@ namespace Trainoro
             float good = r.level == SkillLevel.Advanced ? _s.goodReceiveAdvanced : r.level == SkillLevel.Intermediate ? _s.goodReceiveIntermediate : _s.goodReceiveBeginner;
             float wrongFault = r.faults.Strength(FaultId.WrongReceive);
             good *= 1f - 0.5f * wrongFault;
-            if (r == Flawless) good = 1f;
+            if (Safe(r)) good = 1f;
             if (_answers.Count > 0 && _rng.NextFloat() < good)
             {
                 // Prefer answers on the side the ball comes to, and at or below the receiver's level.
@@ -258,6 +269,7 @@ namespace Trainoro
                 else { fh = StrokeKind.FhSmash; bh = StrokeKind.BhDrive; }
             }
             shot.kind = forehand ? fh : bh;
+            if (h.way == MatchTactic.Attack || h.way == MatchTactic.Defend) shot.kind = InStyle(h.way, prev, forehand, shot.kind);
             shot.spin = TechniqueCatalog.SpinOf(shot.kind);
             shot.high = shot.kind == StrokeKind.FhLob;
             shot.shortBall = (shot.kind == StrokeKind.FhPush || shot.kind == StrokeKind.BhPush) && prev.shortBall && _rng.NextFloat() < 0.6f;
@@ -265,9 +277,48 @@ namespace Trainoro
             shot.landY = shot.shortBall ? _rng.Range(165f, 205f) : shot.high ? _rng.Range(240f, 268f) : _rng.Range(215f, 262f);
         }
 
+        /// <summary>MATCH-006: the stroke an attacker or a defender plays where others play <paramref name="usual"/>.</summary>
+        StrokeKind InStyle(MatchTactic way, Shot prev, bool forehand, StrokeKind usual)
+        {
+            if (prev.high) return usual; // everybody smashes a lob
+            float r = _rng.NextFloat();
+            StrokeKind K(StrokeKind fh, StrokeKind bh) => forehand ? fh : bh;
+            if (way == MatchTactic.Attack)
+            {
+                if (prev.spin == BallSpin.Backspin && prev.shortBall)
+                    return r < 0.75f ? K(StrokeKind.FhFlick, StrokeKind.BhFlick) : K(StrokeKind.FhPush, StrokeKind.BhPush);
+                if (prev.spin == BallSpin.Backspin) return K(StrokeKind.FhTopspin, StrokeKind.BhTopspin);
+                if (prev.spin == BallSpin.Speed) return K(StrokeKind.FhCounter, StrokeKind.BhCounter);
+                if (r < 0.3f) return K(StrokeKind.FhSmash, StrokeKind.BhCounter);
+                return r < 0.8f ? K(StrokeKind.FhTopspin, StrokeKind.BhTopspin) : K(StrokeKind.FhCounter, StrokeKind.BhCounter);
+            }
+            if (prev.spin == BallSpin.Backspin) return r < 0.8f || prev.shortBall ? K(StrokeKind.FhPush, StrokeKind.BhPush) : K(StrokeKind.FhChop, StrokeKind.BhChop);
+            if (prev.spin == BallSpin.Speed) return r < 0.45f ? StrokeKind.FhLob : K(StrokeKind.FhBlock, StrokeKind.BhBlock);
+            return r < 0.65f ? K(StrokeKind.FhChop, StrokeKind.BhChop) : r < 0.9f ? K(StrokeKind.FhBlock, StrokeKind.BhBlock) : StrokeKind.FhLob;
+        }
+
+        /// <summary>MATCH-006: "Target the backhand": nine balls in ten go to the other player's backhand corner.</summary>
+        void Aim(ref Shot shot, TechniqueParticipant h)
+        {
+            if (h.way == MatchTactic.Backhand && _rng.NextFloat() < 0.9f) shot.landX = _rng.Range(104f, 134f);
+        }
+
+        /// <summary>How often the last ball of a point, hit by its winner, is out of reach (else the other one gets there and misses).</summary>
+        static float WinnerChance(StrokeKind k)
+        {
+            switch (k)
+            {
+                case StrokeKind.FhSmash: return 0.9f;
+                case StrokeKind.FhTopspin: case StrokeKind.BhTopspin: case StrokeKind.FhCounter: case StrokeKind.BhCounter: return 0.55f;
+                case StrokeKind.FhFlick: case StrokeKind.BhFlick: return 0.45f;
+                case StrokeKind.FhDrive: case StrokeKind.BhDrive: return 0.35f;
+                default: return 0f;
+            }
+        }
+
         void Miss(ref Shot shot, TechniqueParticipant h)
         {
-            if (h == Flawless) return;
+            if (Safe(h)) return;
             var worst = h.faults.Worst(shot.kind);
             float p = BaseError(shot.kind) * LevelFactor(h.level) * (1f + _s.faultErrorFactor * worst.strength);
             if (Block?.kind == BlockKind.Warmup) p *= 0.5f; // an easy, steady rhythm

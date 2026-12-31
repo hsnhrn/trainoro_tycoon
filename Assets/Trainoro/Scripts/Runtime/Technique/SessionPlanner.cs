@@ -34,6 +34,8 @@ namespace Trainoro
         public readonly TechniqueReport report = new TechniqueReport();
         /// <summary>The last serves (for "not three times in a row").</summary>
         internal string lastServe, lastServe2;
+        /// <summary>MATCH-006: how they play a coached match: attacking, defending, or everything to the backhand.</summary>
+        public MatchTactic way;
     }
 
     /// <summary>
