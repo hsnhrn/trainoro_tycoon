@@ -526,6 +526,25 @@ namespace Trainoro.Simulation
             return p;
         }
 
+        /// <summary>CLUB-LOGO: a computer club's logo in its kit colour, always the same.</summary>
+        public ClubEmblemDesign EmblemOf(MapClub c) => c == null || c.Ours ? Club.Emblem.Design : ClubEmblemDesign.For(c.Id, c.Name, c.Definition.colour * 2 + 1);
+
+        /// <summary>CLUB-LOGO: the opponent's logo in a coached match.</summary>
+        public ClubEmblemDesign EmblemOf(LiveMatch m, League league)
+        {
+            foreach (var r in league.Rivals) if (r.Name == m.Opponent) return EmblemOf(r);
+            return ClubEmblemDesign.For(m.Opponent, m.Opponent, m.Opponent.Length);
+        }
+
+        /// <summary>CLUB-LOGO: a league opponent's logo (its club's on the map, if it has one).</summary>
+        public ClubEmblemDesign EmblemOf(RivalClub r)
+        {
+            if (r == null) return Club.Emblem.Design;
+            if (!string.IsNullOrEmpty(r.MapId))
+                foreach (var c in _mapClubs) if (c.Id == r.MapId) return ClubEmblemDesign.For(c.Id, r.Name, c.Definition.colour * 2 + 1);
+            return ClubEmblemDesign.For("rival" + r.Id, r.Name, (r.Id * 7 + 3) % KitPalette.Count);
+        }
+
         /// <summary>Whether the scene has the club's building (null: not asked).</summary>
         public Func<MapClubDefinition, bool> HasBuilding { get; set; }
 

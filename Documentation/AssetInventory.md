@@ -72,7 +72,9 @@ _Last updated: 2026-11-27_
 | AUD-001 sound set (S-001) | — (original synthesis by Codex) | Own | CC0 1.0 | No | 2026-12-02 | Art/Audio |
 | AUD-003 repair sounds (S-003) | — (original synthesis by Codex) | Own | CC0 1.0 | No | 2026-12-10 | Art/Audio |
 | Liberation Sans (F-001) | TMP Essential Resources | Liberation fonts project (Red Hat) | SIL OFL 1.1 | Yes: licence text (SETTINGS → Licences) | 2026-12-02 | backup font |
-| Hall posters and floor texture (DECOR-001) | — (own script, `ArtSource/ClubItems/posters/make_posters.py`) | Own | Own work | No | 2026-12-26 | Resources/Decor |
+| Hall posters and floor texture (DECOR-001) | — (own script, `ArtSource/ClubItems/posters/make_posters.py`) | Own | Own work | No | 2026-12-26, posters redrawn 2026-12-31 | Resources/Decor |
+| Logo shapes and symbols (CLUB-LOGO) | — (own script, `ArtSource/ClubItems/emblems/make_emblems.py`) | Own | Own work | No | 2026-12-31 | `Resources/Decor/Emblems.png` |
+| Trainoro logo on poster and sponsor sign (CLUB-LOGO) | Copied from the owner's Trainoro app (`assets/icon/app_icon.png`) | Owner | Own brand, used on the owner's request | No | 2026-12-31 | `Resources/Decor/Posters.png`, `TrainoroSign.png` |
 | City models and textures (CITY-001, 18 models) | — (own scripts, `ArtSource/Concepts/FutureCity/scripts`) | Own | Own work | No | 2026-12-29 | Art/Models/Environment, Art/Models/Equipment/Barrier, Art/Textures/City |
 | City furniture and floor textures (CITY-001 step 2, about 65 models, 4 floors; `ReceptionSet` added 2026-12-31, STAFF-009) | — (own scripts, `ArtSource/Concepts/FutureCity/scripts`: `furnkit.py`, `export_furniture.py`, `make_textures.py`; earlier own models reused in part) | Own | Own work | No | 2026-12-29 | Art/Models/{Annex, RoomFurniture, ClubItems, ShopItems, TournamentHall, CrownBay, Equipment}, Art/Textures/City |
 | City buildings, village (CITY-001 step 3, 9 models, 1 front picture) | — (own scripts, `ArtSource/Concepts/FutureCity/scripts`: `export_buildings.py`, `make_textures.py`) | Own | Own work | No | 2026-12-29 | Art/Models/Environment/Sites, Art/Textures/City |

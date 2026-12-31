@@ -152,6 +152,8 @@ namespace Trainoro.Simulation
         public string[] deskDone;
         /// <summary>CHAR-010: club kits per role (empty in older saves: default colours).</summary>
         public List<KitSaveData> kits = new List<KitSaveData>();
+        /// <summary>CLUB-LOGO: the designed logo and flag (own = false in older saves: the default one).</summary>
+        public EmblemSaveData emblem = new EmblemSaveData();
         public List<CoachSaveData> coaches = new List<CoachSaveData>();
         public List<CoachSaveData> coachCandidates = new List<CoachSaveData>();
         public List<PlayerSaveData> players = new List<PlayerSaveData>();
@@ -239,7 +241,7 @@ namespace Trainoro.Simulation
     [Serializable] public class TournamentSaveData { public int day, winnerClub, runnerUpClub, ourBest; public string winner, runnerUp; }
 
     [Serializable]
-    public class CompanySaveData { public int id, category, maxDivision, clubId = -1, color; public string name; }
+    public class CompanySaveData { public int id, category, maxDivision, clubId = -1, color, nextAskDay; public string name; }
 
     /// <summary>REGION-001: a map club the player owns (<see cref="hallId"/>) or sold (<see cref="hasSold"/>: the hall as it was left).</summary>
     [Serializable]

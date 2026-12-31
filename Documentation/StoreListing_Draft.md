@@ -57,7 +57,7 @@ GROW ACROSS THE REGION
 
 Watch your money. If you stay in debt too long, the bank sells your clubs.
 
-One player. Works offline. No ads and no in-app purchases.
+One player. Works offline. No pop-up ads and no in-app purchases. One sponsor in the game is our own app, Trainoro.
 <!-- description end -->
 
 ## Screenshots to take

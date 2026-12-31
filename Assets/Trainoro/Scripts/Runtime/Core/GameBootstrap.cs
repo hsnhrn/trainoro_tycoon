@@ -165,6 +165,7 @@ namespace Trainoro
                 _stage.HallShown += (view, _) => { TrophyShelf.Attach(Simulation.Honours, view); SponsorVisibility.Attach(Simulation.Club, view); HallDecor.Attach(view); HallInterior.Attach(view); };
             }
             if (ui != null) ui.club = clubUI;
+            _current = this;
             regionMap = gameObject.AddComponent<RegionMapUI>();
             regionMap.Bind(this, ui);
             if (ui != null) ui.region = regionMap;
@@ -307,6 +308,10 @@ namespace Trainoro
 
         /// <summary>True while another club's hall is looked at: nothing can be built, repaired or played there.</summary>
         public static bool Visiting { get; private set; }
+        static GameBootstrap _current;
+        /// <summary>CLUB-LOGO: the logo of the club whose hall is shown (the visited one while visiting).</summary>
+        public static ClubEmblemDesign EmblemHere => _current == null || _current.Simulation == null ? default
+            : _current.Visited != null ? _current.Simulation.EmblemOf(_current.Visited) : _current.Simulation.Club.Emblem.Design;
         /// <summary>The club being visited (null: none).</summary>
         public MapClub Visited { get; private set; }
         FacilityState _visitHall;

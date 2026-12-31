@@ -18,7 +18,7 @@ Turn a good reputation into income. Companies offer sponsorship contracts that p
 - **Minimum reputation:** each contract keeps the tier's threshold. Below it, the sponsor gives a **14-day warning** (alert bar + card). If reputation hasn't recovered by then, they leave. There's no penalty beyond the lost income.
 - **Bonus target (optional, one per contract):** for example "Reach 60 members", "A squad player at skill 50" or "Reputation 50". It pays a one-off bonus of 10 days' pay when met during the contract.
 - **Renewal:** at the end the sponsor offers to renew at the current tier's rate. You accept or let it lapse.
-- **Brand names are fictional**, generated from word lists. No real companies.
+- **Brand names are fictional**, generated from word lists. No real companies, except Trainoro, the owner's own app (DR-133).
 - **Money size (estimated):** at reputation 60 two national sponsors add about $500/day. That's a third on top of a well-run L4–L5 hall's fees, so reputation is worth defending.
 
 ## UI touchpoints
@@ -79,3 +79,8 @@ The user asked: show every sponsor (walls, separators, squad shirts), more pay =
 - **Categories:** Title 1 (main banner, 40 % of separator boards, shirts after CHAR-006) · Premium 2 (own wall banner, 20 % each) · Partner 3 (small wall sign, 5 % each) · Supporter 4 (boards only).
 - **Offers only from results** (at most 2 a week, each with a reason); sponsors move to better rivals and back. Pay by division and category.
 - Details and measured balance: DR-035. Q1–Q4 above are superseded where they differ.
+
+## Trainoro (2026-12-31, DR-133)
+- Always the first company to offer once sponsors begin to offer; in older clubs with the next weekly step. Normal Partner rules for pay, length and target.
+- Never sponsors a rival, never leaves for one. All Partner places taken: waits. Declined or run out: asks again after 28 days.
+- Boards and wall sign show its logo on violet (`Resources/Decor/TrainoroSign.png`). A "trainoro.com" button on its row opens the home page in the browser after a question.

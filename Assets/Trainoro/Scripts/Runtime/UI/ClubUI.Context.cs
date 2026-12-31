@@ -18,7 +18,8 @@ namespace Trainoro
         MapClub _visit;        // set while visiting: nothing can be hired, sold or changed
         RivalClub _team;       // the hall's own league team (null: none)
         string _picked, _shownId;
-        GameObject _prev, _next, _renameButton;
+        UnityEngine.UI.RawImage _logo;
+        GameObject _prev, _next, _renameButton, _logoButton;
 
         bool IsMain => _visit == null && _hall != null && _hall == _sim.MainFacility;
         /// <summary>League id the League and Clubs tabs are about.</summary>
@@ -72,6 +73,8 @@ namespace Trainoro
             bool several = _visit == null && _sim.Facilities.Count > 1;
             if (_prev.activeSelf != several) { _prev.SetActive(several); _next.SetActive(several); }
             if (_renameButton.activeSelf != IsMain) _renameButton.SetActive(IsMain);
+            _logo.texture = EmblemArt.Get(_visit != null ? _sim.EmblemOf(_visit) : IsMain || _team == null ? C.Emblem.Design : _sim.EmblemOf(_team), true);
+            if (_logoButton.activeSelf != IsMain) _logoButton.SetActive(IsMain); // CLUB-LOGO
         }
 
         string SubtitleText()

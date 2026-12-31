@@ -23,6 +23,8 @@ Shader "Trainoro/Character"
         _PrintColor("Sponsor print colour", Color) = (1, 1, 1, 1)
         [NoScaleOffset] _PatternMap("Kit pattern masks (ART-022, linear RGBA)", 2D) = "black" {}
         _PatternSelect("Kit pattern channel (one 1, rest 0; all 0 = plain)", Vector) = (0, 0, 0, 0)
+        [NoScaleOffset] _BadgeTex("Club badge (EmblemArt, logo in the lower left quarter)", 2D) = "black" {}
+        _BadgeRect("Club badge rect on design 1 (u0 v0 u1 v1; empty = none)", Vector) = (0, 0, 0, 0)
     }
 
     SubShader
@@ -37,6 +39,7 @@ Shader "Trainoro/Character"
         TEXTURE2D(_ClothMask); SAMPLER(sampler_ClothMask);
         TEXTURE2D(_SponsorLogoTex); SAMPLER(sampler_SponsorLogoTex);
         TEXTURE2D(_PatternMap); SAMPLER(sampler_PatternMap); // CHAR-010 / ART-022
+        TEXTURE2D(_BadgeTex); SAMPLER(sampler_BadgeTex); // CLUB-LOGO
         float4 _SponsorLogoUV; // global
 
         CBUFFER_START(UnityPerMaterial)
@@ -49,6 +52,7 @@ Shader "Trainoro/Character"
             float _PrintRot;
             half4 _PrintColor;
             half4 _PatternSelect;
+            float4 _BadgeRect;
         CBUFFER_END
         ENDHLSL
 
@@ -125,6 +129,22 @@ Shader "Trainoro/Character"
                 return v * edge.x * edge.y;
             }
 
+            // CLUB-LOGO: the club's badge over the heart. The three sport designs are quarters of one atlas with the same layout
+            // (design 1 lower right, 2 upper left, 3 upper right), so one rect serves all; turned like the sponsor's name.
+            half4 Badge(float2 uv)
+            {
+                float2 q = float2(uv.x < 0.5 ? uv.x + 0.5 : uv.x, uv.y >= 0.5 ? uv.y - 0.5 : uv.y);
+                float2 size = max(_BadgeRect.zw - _BadgeRect.xy, 1e-5);
+                float2 p = (q - _BadgeRect.xy) / size, dx = ddx(uv) / size, dy = ddy(uv) / size;
+                int r = (int)round(_PrintRot) & 3;
+                #define TURN(v, o) (r == 0 ? v : r == 1 ? float2(v.y, o - v.x) : r == 2 ? o - v : float2(o - v.y, v.x))
+                float2 st = TURN(p, 1.0);
+                half4 b = SAMPLE_TEXTURE2D_GRAD(_BadgeTex, sampler_BadgeTex, saturate(st) * 0.5, TURN(dx, 0.0) * 0.5, TURN(dy, 0.0) * 0.5);
+                float2 inside = step(0.0, st) * step(st, 1.0);
+                b.a *= inside.x * inside.y * (uv.x < 0.5 && uv.y < 0.5 ? 0.0 : 1.0);
+                return b;
+            }
+
             half4 Frag(Varyings i, FRONT_FACE_TYPE face : FRONT_FACE_SEMANTIC) : SV_Target
             {
                 UNITY_SETUP_INSTANCE_ID(i);
@@ -147,6 +167,7 @@ Shader "Trainoro/Character"
                 }
                 // Ink (main-colour cloth only) replaces the fabric colour; lighting below still shades the folds.
                 c.rgb = lerp(c.rgb, _PrintColor.rgb * 0.85h, ink * step(0.5h, m.r));
+                if (_BadgeRect.z > _BadgeRect.x) { half4 badge = Badge(i.uv); c.rgb = lerp(c.rgb, badge.rgb * 0.9h, badge.a * step(0.5h, m.r + m.g)); }
 
                 half3 n = normalize(i.normalWS) * (IS_FRONT_VFACE(face, 1.0h, -1.0h));
 

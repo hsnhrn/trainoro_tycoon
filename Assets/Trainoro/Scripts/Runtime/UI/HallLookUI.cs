@@ -69,6 +69,8 @@ namespace Trainoro
                 _buy[i] = Btn("Buy", row.transform, "", 22, ButtonBlue, () => Buy(e), out _buyText[i], null);
                 Size(_buy[i].gameObject, 170, 66);
             }
+            var design = Btn("DesignFlag", box, "DESIGN YOUR LOGO AND FLAG  (free)", 22, ButtonBlue, () => EmblemDesignerUI.Show(_boot.Simulation.Club), out _); // CLUB-LOGO
+            design.gameObject.AddComponent<LayoutElement>().preferredHeight = 62f;
             _boot.Simulation.Ledger.MoneyChanged += OnMoney;
             Refresh();
         }
@@ -112,6 +114,7 @@ namespace Trainoro
         void Update()
         {
             if (_boot == null || _boot.Simulation == null) { Destroy(gameObject); return; }
+            if (EmblemDesignerUI.IsOpen || EmblemDesignerUI.ClosedFrame == Time.frameCount) return; // its Esc is its own
             var kb = Keyboard.current;
             if (kb != null && kb.escapeKey.wasPressedThisFrame) Close();
         }

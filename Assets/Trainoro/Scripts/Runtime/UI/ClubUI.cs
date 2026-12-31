@@ -360,11 +360,12 @@ namespace Trainoro
             }
             BarsBottom = alert ? BottomOf(_alert) : show ? BottomOf(_goal) : 0f;
             if (!IsOpen) return;
-            float seen = KitDesignerUI.IsOpen ? 0f : 1f; // its text shone through the kit window on top of it
+            float seen = KitDesignerUI.IsOpen || EmblemDesignerUI.IsOpen ? 0f : 1f; // its text shone through the kit window on top of it
             if (_windowGroup.alpha != seen) _windowGroup.alpha = seen;
             FollowShownHall();
             var kb = Keyboard.current;
             if (KitDesignerUI.IsOpen || KitDesignerUI.ClosedFrame == Time.frameCount) return; // CHAR-010: its Esc is its own
+            if (EmblemDesignerUI.IsOpen || EmblemDesignerUI.ClosedFrame == Time.frameCount) return; // CLUB-LOGO
             if (kb != null && kb.escapeKey.wasPressedThisFrame) { Close(); return; }
             // Never rebuild under a finger / mouse button (or the frame it lifts: the click is handled then).
             var ptr = PointerInput.Current;
@@ -408,6 +409,7 @@ namespace Trainoro
         {
             if (_window != null) _window.SetActive(false);
             if (_rename != null) _rename.SetActive(false);
+            CloseWebsite();
         }
 
         // ------------------------------------------------------------------ Club name (SITE-001 sign)
@@ -874,11 +876,15 @@ namespace Trainoro
             var sub = Row("SubtitleRow", rt, 12);
             var prev = Btn("PrevClub", sub.transform, "<", 24, ButtonBlue, () => Step(-1), out _); _prev = prev.gameObject; Size(_prev, 64, 44);
             var next = Btn("NextClub", sub.transform, ">", 24, ButtonBlue, () => Step(1), out _); _next = next.gameObject; Size(_next, 64, 44);
+            _logo = EmblemArt.Logo(sub.transform, "Logo", default); Size(_logo.gameObject, 52, 52); // CLUB-LOGO
             _subtitle = SingleLine(Txt("Subtitle", sub.transform, 18, TextAnchor.MiddleLeft, FontStyle.Normal, Muted));
             _subtitle.gameObject.AddComponent<LayoutElement>().flexibleWidth = 1;
             var rename = Btn("Rename", sub.transform, "Rename", 18, ButtonDark, ShowRename, out _);
             Size(rename.gameObject, 130, 44);
             _renameButton = rename.gameObject;
+            var logo = Btn("DesignLogo", sub.transform, "Logo & flag", 18, Accent, () => EmblemDesignerUI.Show(C, () => Toast("Your club has a new logo and flag")), out _); // CLUB-LOGO
+            Size(logo.gameObject, 150, 44);
+            _logoButton = logo.gameObject;
             Separator(rt);
 
             // SYS-002: the page scrolls when it is longer than the window (before, rows were squeezed and overlapped).
@@ -1280,6 +1286,7 @@ namespace Trainoro
                     Cell(row, $"{Math.Max(0, s.EndDay - _sim.Day)} days left", 120, 17, FontStyle.Normal, Muted);
                     Cell(row, TargetText(s, ctx), 220, 16, FontStyle.Normal, s.TargetDone && s.TargetKind != SponsorTargetKind.None ? Positive : Muted);
                     Flex(row);
+                    if (s.IsTrainoro) WebsiteButton(row);
                     if (s.Warned) Cell(row, $"May leave in {Math.Max(0, s.LeaveDay - _sim.Day)} days: {s.Reason}", 260, 16, FontStyle.Bold, Negative, TextAnchor.MiddleRight);
                 }
 
@@ -1295,9 +1302,10 @@ namespace Trainoro
                 Cell(row, book.CategoryName(o.Category), 100, 17, FontStyle.Normal, Accent);
                 Cell(row, $"${o.Pay}/day · {o.ContractDays} days", 170, 17, FontStyle.Normal, Color.white);
                 bool can = book.CanSign(o, _sim.Day, C.Reputation, out string reason);
-                Cell(row, can ? (o.Reason ?? "") : reason, 300, 16, FontStyle.Normal, can ? Muted : Warning);
+                Cell(row, can ? (o.Reason ?? "") : reason, o.IsTrainoro ? 160 : 300, 16, FontStyle.Normal, can ? Muted : Warning);
                 Flex(row);
                 int id = o.Id;
+                if (o.IsTrainoro) WebsiteButton(row);
                 SmallButton(row, "No thanks", 120, ButtonDark, true, () => _sim.DeclineSponsor(id), Sfx.UiBack);
                 SmallButton(row, o.SigningBonus > 0 ? $"Sign  +${o.SigningBonus:N0}" : "Renew", 160, ButtonBlue, can, () =>
                 {
@@ -1306,6 +1314,31 @@ namespace Trainoro
             }
             if (_team != null) { Gap(10); BuildTeamSponsors(_team); }
         }
+
+        /// <summary>SPON-002: opens the phone's browser, only after a question. The plain home page, no shop (store rules, DR-133).</summary>
+        const string TrainoroAddress = "https://trainoro.com";
+        void WebsiteButton(HorizontalLayoutGroup row) => SmallButton(row, "trainoro.com", 150, Accent, true, AskWebsite);
+
+        void AskWebsite()
+        {
+            if (_website != null) return;
+            var shade = Img("Website", _rename.transform.parent, new Color(0f, 0f, 0f, 0.6f));
+            _website = shade.gameObject;
+            var srt = shade.rectTransform;
+            srt.anchorMin = Vector2.zero; srt.anchorMax = Vector2.one; srt.offsetMin = srt.offsetMax = Vector2.zero;
+            var panel = ArcadeKit.Window(Img("Panel", shade.transform, Color.white));
+            Place(panel.rectTransform, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(720, 0));
+            VerticalPanel(panel, 30, 18);
+            ArcadeKit.HeaderRibbon(Row("Header", panel.transform, 0).transform, "TRAINORO", 360, 80, 30, 26);
+            Txt("Body", panel.transform, 22, TextAnchor.UpperLeft, FontStyle.Normal, Color.white).text =
+                "Open trainoro.com in your browser? It is the website of our table tennis training app. Your club waits here.";
+            var row = Row("Buttons", panel.transform, 16);
+            NewRect("Spacer", row.transform).gameObject.AddComponent<LayoutElement>().flexibleWidth = 1;
+            Size(Btn("Cancel", row.transform, "Cancel", 22, ButtonDark, CloseWebsite, out _, Sfx.UiBack).gameObject, 180, 64);
+            Size(Btn("Open", row.transform, "Open", 22, Accent, () => { CloseWebsite(); Application.OpenURL(TrainoroAddress); }, out _).gameObject, 180, 64);
+        }
+        GameObject _website;
+        void CloseWebsite() { if (_website != null) Destroy(_website); _website = null; }
 
         static string VisibilityText(SponsorCategory c, float share)
         {
@@ -1403,7 +1436,8 @@ namespace Trainoro
                 Heading($"{lg.Settings.divisions[division].title.ToUpperInvariant()} LEAGUE  ·  season {lg.Season}  ·  top 2 go up, bottom 2 go down");
             var head = NewRow(30f);
             Cell(head, "#", 40, 16, FontStyle.Bold, Muted);
-            Cell(head, "Club", 320, 16, FontStyle.Bold, Muted);
+            Cell(head, "", 32, 16, FontStyle.Bold, Muted);
+            Cell(head, "Club", 300, 16, FontStyle.Bold, Muted);
             foreach (var t in new[] { "P", "W", "L", "Games", "Pts", "Form", "Strength" })
                 Cell(head, t, t == "Games" || t == "Form" || t == "Strength" ? 110 : 60, 16, FontStyle.Bold, Muted);
             var sorted = lg.Sorted(division);
@@ -1416,7 +1450,8 @@ namespace Trainoro
                 bool focus = st.ClubId == FocusId;
                 var col = focus ? Accent : Color.white;
                 Cell(row, $"{i + 1}", 40, 17, FontStyle.Bold, i < 2 ? Positive : i >= sorted.Count - 2 ? Negative : col);
-                Cell(row, us ? (focus ? C.Name : $"{C.Name}  <size=14><color=#{Hex(Accent)}>your squad</color></size>") : r.OwnedByUs && !focus ? $"{r.Name}  <size=14><color=#{Hex(Accent)}>yours</color></size>" : r.Name, 320, 17, focus ? FontStyle.Bold : FontStyle.Normal, col);
+                Size(EmblemArt.Logo(row.transform, "Logo", us ? C.Emblem.Design : _sim.EmblemOf(r)).gameObject, 32, 32); // CLUB-LOGO
+                Cell(row, us ? (focus ? C.Name : $"{C.Name}  <size=14><color=#{Hex(Accent)}>your squad</color></size>") : r.OwnedByUs && !focus ? $"{r.Name}  <size=14><color=#{Hex(Accent)}>yours</color></size>" : r.Name, 300, 17, focus ? FontStyle.Bold : FontStyle.Normal, col);
                 Cell(row, $"{st.Played}", 60, 17, FontStyle.Normal, col);
                 Cell(row, $"{st.Won}", 60, 17, FontStyle.Normal, col);
                 Cell(row, $"{st.Lost}", 60, 17, FontStyle.Normal, col);
@@ -1706,6 +1741,7 @@ namespace Trainoro
         {
             var row = NewRow(44f);
             SmallButton(row, "DESIGN KITS", 200, Accent, true, () => KitDesignerUI.Open(role));
+            SmallButton(row, "DESIGN LOGO & FLAG", 260, Accent, true, () => EmblemDesignerUI.Show(C, MarkDirty));
             Cell(row, "Squad, coach and staff clothes: colours and cut", 420, 15, FontStyle.Normal, Muted);
         }
 

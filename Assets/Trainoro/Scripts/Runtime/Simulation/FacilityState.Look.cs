@@ -12,7 +12,7 @@ namespace Trainoro.Simulation
         public static readonly string[] ExtraNames = { "Posters", "Club flags", "Bright lights", "Fan gallery" };
         public static readonly string[] ExtraTexts =
         {
-            "Six posters on the side walls", "Colourful flags across the hall", "New lamps: a bright, friendly hall", "Fans sit above the hall and cheer. Home matches: +1 skill",
+            "Six posters on the side walls", "Three more big flags and strings of flags in your colours", "New lamps: a bright, friendly hall", "Fans sit above the hall and cheer. Home matches: +1 skill",
         };
         static readonly int[] ExtraPrices = { 350, 300, 900, 1800 };
         /// <summary>SHOP-001: the club's step that unlocks each extra, and the floor paint.</summary>

@@ -242,6 +242,9 @@ namespace Trainoro.Simulation
 
         /// <summary>CHAR-010: the club's kits (squad, coaches, staff); cosmetic.</summary>
         public ClubKits Kits { get; } = new ClubKits();
+        /// <summary>CLUB-LOGO: the club's logo and flag; cosmetic.</summary>
+        public ClubEmblem Emblem => _emblem ??= new ClubEmblem(this);
+        ClubEmblem _emblem;
         /// <summary>Sponsor offers and contracts (SPON-001).</summary>
         public SponsorBook Sponsors { get; }
 
@@ -1318,6 +1321,7 @@ namespace Trainoro.Simulation
             Sponsors.Save(d.sponsors, d.sponsorOffers, d.sponsorCompanies);
             Staff.Save(d.staff, d.staffCandidates); // SYS-002
             Kits.Save(d.kits); // CHAR-010
+            d.emblem = Emblem.Save(); // CLUB-LOGO
             return d;
         }
 
@@ -1347,6 +1351,7 @@ namespace Trainoro.Simulation
             Sponsors.Restore(d.sponsors, d.sponsorOffers, d.sponsorCompanies, Track); // pre-v10 contracts become market companies
             Staff.Restore(d.staff, d.staffCandidates, Track); // SYS-002 (empty in older saves)
             Kits.Restore(d.kits); // CHAR-010 (defaults in older saves)
+            Emblem.Restore(d.emblem); // CLUB-LOGO (default in older saves)
             _nextId = Math.Max(d.nextId, maxId + 1);
             if (Staff.Candidates.Count == 0 && (d.staffCandidates == null || d.staffCandidates.Count == 0))
                 Staff.Refresh(StaffRules, new SimRandom(d.rngState ^ 0x5A17u), MaxCandidateStars, () => _nextId++); // a save from before SYS-002: a market now, the club's own random sequence untouched

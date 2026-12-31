@@ -1,5 +1,15 @@
 # Decision Records
 
+## DR-133: CLUB-LOGO — own club logo and flag, modern posters, Trainoro as a sponsor
+- **Date:** 2026-12-31 · **Status:** plan accepted by the user; built, not yet judged
+- **Logo:** designed from parts (6 shapes, 12 symbols, up to 3 letters, 6 flag patterns, 3 colours of the kit palette), free, changed at any time. It shows on the hall flags, the flagpole outside, the arenas, the squad's shirts and in the menus. Computer clubs' logos are made from their club id, always the same, not saved.
+- **Flags:** one big flag hangs free in every hall. "Club flags" ($300, +1 happiness, both unchanged) adds the other big flags and strings in club colours; clubs that already bought it get them.
+- **Trainoro is the only real company in the game**, because it is the owner's own app. All other companies stay invented. It is always the first to offer, as a normal Partner (same pay, length and target), never sponsors a rival and never leaves for one. If all Partner places are taken it waits; after a "no" it asks again 28 days later.
+- **Link button:** "trainoro.com" on the sponsor's row opens the home page in the phone's browser, after a question. No reward for it, no shop or payment page, no other store's badge or QR code. The game itself still has no internet access.
+- **Stores (rules read 2026-12-31):** nothing found against it at Apple, Google or Steam. Not for Apple's Kids Category. Whether Google counts the button as "Contains ads" is not clearly covered: ask Play support before the release (`ReleaseChecklist.md`).
+- **Shirt badge:** its place is worked out from the measured place of the sponsor's print, so it fits all bodies and all three cuts.
+- **Rejected:** uploading own pictures (needs moderation and permissions), free drawing, more real companies, tapping posters in the hall.
+
 ## DR-132: TEST-001 — a test club for development builds
 - **Date:** 2026-12-31 · **Status:** built on the user's request, not yet judged
 - **Decision:** testing happens in a copy of the club with its own save slot (`test`), opened from the start screen; `TestTools` and `TestClubUI` give money, unlocks, matches in every league and time jumps.
@@ -353,7 +363,7 @@ _2026-11-30_ · **Context:** the capsule people (DR-014) are replaced by the MPF
   - **Warning:** below the minimum, a 14-day warning (alert bar, toast, red in the tab), then the sponsor leaves; recovery lifts the warning.
   - **Bonus target:** one per contract (members, squad skill or reputation a bit above today), paying 10 days of pay once.
   - **Renewal:** at the end, a renewal offer at the tier's rate (no signing bonus, open 7 days).
-  - **Names:** fictional, two word lists; no real companies.
+  - **Names:** fictional, two word lists; no real companies (since DR-133 one exception: Trainoro, the owner's own app).
   - **Banner:** the hall banner shows the best-paying sponsor's name.
   - **Save:** v8; older saves get offers at the next refresh.
 - **Why:**

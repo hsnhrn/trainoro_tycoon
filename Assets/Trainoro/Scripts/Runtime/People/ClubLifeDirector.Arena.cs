@@ -63,9 +63,9 @@ namespace Trainoro
 
             _arena = show;
             show.ours = new Person[m.Ours.Count]; show.theirs = new Person[m.Theirs.Count];
-            for (int i = 0; i < show.ours.Length; i++) show.ours[i] = ArenaPlayer(m.Ours[i], _squadShirt, 0);
-            int kit = Mathf.Abs(m.Opponent.Length * 7 + m.Opponent[0]);
-            for (int i = 0; i < show.theirs.Length; i++) show.theirs[i] = ArenaPlayer(m.Theirs[i], visitorShirt, kit);
+            for (int i = 0; i < show.ours.Length; i++) show.ours[i] = ArenaPlayer(m.Ours[i], _squadShirt);
+            DressRivals(_sim.EmblemOf(m, _sim.League)); // CLUB-LOGO: their own colours and badge
+            for (int i = 0; i < show.theirs.Length; i++) show.theirs[i] = ArenaPlayer(m.Theirs[i], _rivalShirt);
             yield return null;
 
             show.coach = CreateManager(show.root);
@@ -74,8 +74,8 @@ namespace Trainoro
                 show.coach.BeginDriven(Snap(info.coach.position), info.coach.eulerAngles.y);
                 DressManager(show.coach);
             }
-            show.otherCoach = ArenaPerson(null, visitorShirt);
-            show.otherCoach.Dress(Outfit.Sport, 2, kit, visitorShirt);
+            show.otherCoach = ArenaPerson(null, _rivalShirt);
+            show.otherCoach.Dress(Outfit.Sport, 2, 0, _rivalShirt);
             StandAt(show.otherCoach, info.otherCoach);
             show.umpire = ArenaPerson(null, memberShirt);
             show.umpire.Wear(Outfit.Street);
@@ -132,10 +132,9 @@ namespace Trainoro
             return p;
         }
 
-        Person ArenaPlayer(LiveMatch.Fighter f, Material shirt, int kit)
+        Person ArenaPlayer(LiveMatch.Fighter f, Material shirt)
         {
             var p = ArenaPerson(f.Name, shirt);
-            if (shirt == visitorShirt) p.Dress(Outfit.Sport, 1, kit, shirt); // one team, one kit
             var t = new TechniqueParticipant { name = f.Name, level = f.Skill < 30f ? SkillLevel.Intermediate : SkillLevel.Advanced };
             SessionPlanner.Repertoire(TechCat, t.level, true, new SimRandom((uint)(f.Name.GetHashCode() | 1)), t.serves);
             p.Technique = t;

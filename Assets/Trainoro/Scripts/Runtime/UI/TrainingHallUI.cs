@@ -62,6 +62,7 @@ namespace Trainoro
         static readonly string[] SpeedLabels = { "II", "1x", "2x", "4x" };
         static readonly string[] SpeedIcons = { "pause", "play", "fast", "faster" }; // UI-003
 
+        RawImage _brandLogo;
         TMP_Text _brand, _money, _net, _day, _rep, _title, _subtitle, _desc, _statLabels, _statValues, _nextTitle, _nextBody, _upgradeLabel, _toast;
         TMP_Text _memberHappyValue, _visitorHappyValue, _factorLabels, _factorValues, _memberFeeValue, _visitPriceValue;
         TMP_Text _typesValue, _ratingValue, _joinHint, _tableHint, _admitValue, _suppliesValue, _autoLabel;
@@ -230,7 +231,7 @@ namespace Trainoro
         public bool PlaceReady => _shopUi != null && _shopUi.PlaceReady;
         public void ShowHallView() { if (_orbit != null) _orbit.GoHome(); }
         /// <summary>A window the tutorial has nothing to say about (SETTINGS, the map, kits, wardrobe, coaching).</summary>
-        public bool OtherWindowOpen => (_settings != null && _settings.activeSelf) || (region != null && region.IsOpen) || KitDesignerUI.IsOpen || WardrobeUI.IsOpen || CoachingUI.IsOpen || ComputerUI.IsOpen || LiveMatchUI.IsOpen || StoryUI.IsOpen || HallLookUI.IsOpen || ShopStepUI.IsOpen || SceneUI.IsOpen || NewspaperUI.IsOpen;
+        public bool OtherWindowOpen => (_settings != null && _settings.activeSelf) || (region != null && region.IsOpen) || KitDesignerUI.IsOpen || EmblemDesignerUI.IsOpen || WardrobeUI.IsOpen || CoachingUI.IsOpen || ComputerUI.IsOpen || LiveMatchUI.IsOpen || StoryUI.IsOpen || HallLookUI.IsOpen || ShopStepUI.IsOpen || SceneUI.IsOpen || NewspaperUI.IsOpen;
 
         /// <summary>PERF-004: the game stands still, or a window to read or choose in lies over the hall.</summary>
         public bool Paused => _clock != null && _clock.IsPaused;
@@ -243,13 +244,14 @@ namespace Trainoro
         {
             if (_shopUi == null && build != null) _shopUi = FindAnyObjectByType<BuildUI>();
             return (club != null && club.IsOpen) || (region != null && region.IsOpen) || (_shopUi != null && _shopUi.ShopOpen)
-                || KitDesignerUI.IsOpen || WardrobeUI.IsOpen || CoachingUI.IsOpen || ComputerUI.IsOpen || RoomsUI.AnyOpen;
+                || KitDesignerUI.IsOpen || EmblemDesignerUI.IsOpen || WardrobeUI.IsOpen || CoachingUI.IsOpen || ComputerUI.IsOpen || RoomsUI.AnyOpen;
         }
 
         void HandleInput()
         {
             if (LicencesUI.IsOpen || LicencesUI.ClosedFrame == Time.frameCount) return; // its Esc is its own
             if (HallLookUI.IsOpen || HallLookUI.ClosedFrame == Time.frameCount) return;
+            if (EmblemDesignerUI.IsOpen || EmblemDesignerUI.ClosedFrame == Time.frameCount) return; // CLUB-LOGO
             if (SceneUI.IsOpen || SceneUI.ClosedFrame == Time.frameCount || NewspaperUI.IsOpen || NewspaperUI.ClosedFrame == Time.frameCount) return; // UI-018
             if (ShopStepUI.IsOpen || ShopStepUI.ClosedFrame == Time.frameCount) return;
             if (StoryUI.IsOpen || StoryUI.ClosedFrame == Time.frameCount) return;
@@ -516,6 +518,7 @@ namespace Trainoro
         {
             if (_money == null) return;
             if (_brand.text != _sim.Club.Name) _brand.text = _sim.Club.Name;
+            _brandLogo.texture = EmblemArt.Get(_sim.Club.Emblem.Design, true); // CLUB-LOGO
 
             int money = _sim.Ledger.Money;
             _money.text = MoneyText(money);
@@ -807,13 +810,15 @@ namespace Trainoro
             h.childForceExpandWidth = h.childForceExpandHeight = false;
 
             // The club's own name: one line at 24 pt, long names wrap to two lines (down to 16 pt) instead of shrinking.
+            _brandLogo = EmblemArt.Logo(bar, "BrandLogo", default);
+            Size(_brandLogo.gameObject, 58, 58);
             _brand = Txt("Brand", bar, 24, TextAnchor.MiddleLeft, FontStyle.Bold, Accent);
             _brand.fontStyle |= FontStyles.UpperCase;
             _brand.textWrappingMode = TextWrappingModes.Normal;
             _brand.overflowMode = TextOverflowModes.Truncate;
             _brand.enableAutoSizing = true; _brand.fontSizeMin = 16; _brand.fontSizeMax = 24;
             _brand.lineSpacing = -20;
-            Size(_brand.gameObject, 230, 48);
+            Size(_brand.gameObject, 200, 48);
 
             IconIn(bar, "money", 28, Gold); // UI-003
             _money = Txt("Money", bar, 30, TextAnchor.MiddleLeft, FontStyle.Bold, Gold);

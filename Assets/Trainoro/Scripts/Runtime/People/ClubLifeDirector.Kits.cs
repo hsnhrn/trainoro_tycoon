@@ -21,6 +21,7 @@ namespace Trainoro
         readonly Dictionary<Material, string> _kitBody = new Dictionary<Material, string>();
         readonly Dictionary<string, Texture2D> _patternMaps = new Dictionary<string, Texture2D>();
         ClubKits _watchedKits;
+        ClubEmblem _watchedEmblem;
 
         /// <summary>The runtime copy of a body's role material (one per source material), tinted for <paramref name="role"/>.</summary>
         Material OwnKit(Material source, KitRole role, string body = null)
@@ -40,6 +41,9 @@ namespace Trainoro
             if (_watchedKits != null) _watchedKits.Changed -= ApplyKits;
             _watchedKits = kits;
             if (kits != null) kits.Changed += ApplyKits;
+            if (_watchedEmblem != null) _watchedEmblem.Changed -= ApplyKits;
+            _watchedEmblem = _sim?.Club?.Emblem;
+            if (_watchedEmblem != null) _watchedEmblem.Changed += ApplyKits;
             ApplyKits();
         }
 
@@ -47,11 +51,17 @@ namespace Trainoro
         {
             if (_watchedKits != null) _watchedKits.Changed -= ApplyKits;
             _watchedKits = null;
+            if (_watchedEmblem != null) _watchedEmblem.Changed -= ApplyKits;
+            _watchedEmblem = null;
+            foreach (var m in _rivalMats) if (m != null) Destroy(m);
+            _rivalMats.Clear();
+            if (_rivalShirtMade != null) Destroy(_rivalShirtMade);
             foreach (var (_, m) in _kitMats) if (m != null) Destroy(m);
             _kitMats.Clear();
             _kitCopies.Clear();
             _kitBody.Clear();
             _patternMaps.Clear();
+            _badgeRects.Clear();
         }
 
         public static Color KitColour(int paletteIndex)
@@ -70,7 +80,7 @@ namespace Trainoro
                 var k = _watchedKits[role];
                 m.SetColor(ClothColorId, KitColour(k.Main));
                 m.SetColor(ClothColor2Id, KitColour(k.Second));
-                if (role == KitRole.Squad) SetPattern(m, k.Pattern);
+                if (role == KitRole.Squad) { SetPattern(m, k.Pattern); SetBadge(m, _guests != null ? GameBootstrap.EmblemHere : _sim.Club.Emblem.Design); }
             }
             var squad = _watchedKits[KitRole.Squad];
             if (_squadShirt != null) _squadShirt.color = KitColour(squad.Main); // capsule figures (no character art)
@@ -80,6 +90,65 @@ namespace Trainoro
             {
                 _kit.squadDesign = squad.Design;
                 foreach (var p in _pool) if (p != null && p.gameObject.activeSelf && p.InSquadKit) p.SetDesign(squad.Design);
+            }
+        }
+
+        // ---------------------------------------------------------------- CLUB-LOGO: the badge on the chest, the opponents' kit
+
+        static readonly int BadgeTexId = Shader.PropertyToID("_BadgeTex"), BadgeRectId = Shader.PropertyToID("_BadgeRect"), PrintRectId = Shader.PropertyToID("_PrintRect"), PrintRotId = Shader.PropertyToID("_PrintRot");
+        readonly List<Material> _rivalMats = new List<Material>();
+        readonly Dictionary<Material, Vector4> _badgeRects = new Dictionary<Material, Vector4>();
+        Material _rivalShirtMade;
+        /// <summary>The role "opponents in a coached match" (a key only: every body has its own material for it).</summary>
+        Material _rivalShirt => _rivalShirtMade != null ? _rivalShirtMade : _rivalShirtMade = Tinted(visitorShirt, Color.red, "RivalShirt");
+
+        /// <summary>
+        /// Where the badge goes on the sport shirt's texture: over the heart, just above the sponsor's name. Worked out from that
+        /// name's measured place (<paramref name="print"/>, turned <paramref name="turns"/> quarters), so it needs no new art data.
+        /// </summary>
+        public static Vector4 BadgeRect(Vector4 print, int turns)
+        {
+            if (print.z <= print.x) return Vector4.zero;
+            float w = print.z - print.x, h = print.w - print.y;
+            const float aspect = 3f; // the name's place is 3 : 1 on the shirt, whatever its shape on the texture (bodies differ)
+            const float size = 0.30f, left = 0.70f, gap = 0.08f; // parts of the name's width
+            Vector2 a = new Vector2(left, 1f + gap * aspect), b = a + new Vector2(size, size * aspect);
+            Vector2 Uv(Vector2 st)
+            {
+                var p = (turns & 3) == 0 ? st : (turns & 3) == 1 ? new Vector2(1f - st.y, st.x) : (turns & 3) == 2 ? Vector2.one - st : new Vector2(st.y, 1f - st.x);
+                return new Vector2(print.x + p.x * w, print.y + p.y * h);
+            }
+            Vector2 p0 = Uv(a), p1 = Uv(b);
+            return new Vector4(Mathf.Min(p0.x, p1.x), Mathf.Min(p0.y, p1.y), Mathf.Max(p0.x, p1.x), Mathf.Max(p0.y, p1.y));
+        }
+
+        void SetBadge(Material m, ClubEmblemDesign design)
+        {
+            if (!m.HasProperty(BadgeRectId)) return;
+            if (!_badgeRects.TryGetValue(m, out var rect)) _badgeRects[m] = rect = BadgeRect(m.GetVector(PrintRectId), Mathf.RoundToInt(m.GetFloat(PrintRotId)));
+            m.SetTexture(BadgeTexId, EmblemArt.Get(design, true));
+            m.SetVector(BadgeRectId, rect);
+        }
+
+        Material RivalKit(Material squad)
+        {
+            if (squad == null) return null;
+            var copy = new Material(squad) { name = squad.name + " (opponents)" };
+            _rivalMats.Add(copy);
+            return copy;
+        }
+
+        /// <summary>The opponents' shirts for this match: their logo's colours, changed round when they look like ours.</summary>
+        void DressRivals(ClubEmblemDesign e)
+        {
+            int main = e.Main, second = e.Second;
+            if (main == _sim.Club.Kits[KitRole.Squad].Main) (main, second) = (second, main);
+            foreach (var m in _rivalMats)
+            {
+                m.SetColor(ClothColorId, KitColour(main));
+                m.SetColor(ClothColor2Id, KitColour(second));
+                SetBadge(m, e); // needs the sponsor's place, which is empty afterwards: their sponsor isn't ours
+                m.SetVector(PrintRectId, Vector4.zero);
             }
         }
 

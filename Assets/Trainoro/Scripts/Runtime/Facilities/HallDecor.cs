@@ -18,6 +18,9 @@ namespace Trainoro
         TrainingHallView _hall;
         GameObject _root;
         int _shown = -1;
+        ClubEmblemDesign _emblem;
+        Transform _banner; // the red banner with the main sponsor's name in the middle of the east wall (first hall, from level 5)
+        bool _bannerShown;
         readonly List<Object> _made = new List<Object>();
         readonly List<Renderer> _floors = new List<Renderer>();
         readonly List<Material> _floorOriginal = new List<Material>();
@@ -42,8 +45,11 @@ namespace Trainoro
         void LateUpdate()
         {
             if (_hall == null || _hall.State == null) return;
-            int key = _hall.State.LookKey * 16 + PreviewFloor + 1;
-            if (key != _shown) { _shown = key; Build(_hall.State); }
+            if (_banner == null) _banner = _hall.transform.Find("Furniture/ClubBanner");
+            _bannerShown = _banner != null && _banner.gameObject.activeInHierarchy;
+            int key = (_hall.State.LookKey * 16 + PreviewFloor + 1) * 2 + (_bannerShown ? 1 : 0);
+            var emblem = GameBootstrap.EmblemHere; // CLUB-LOGO
+            if (key != _shown || !emblem.Equals(_emblem)) { _shown = key; _emblem = emblem; Build(_hall.State); }
             var cam = Camera.main;
             GalleryVisible = FanSeats.Count > 0 && cam != null && Vector3.Dot(cam.transform.position - _galleryWall, FanFacing) > 0f;
         }
@@ -56,7 +62,7 @@ namespace Trainoro
             _root = null;
             foreach (var o in _made) if (o != null) { if (Application.isPlaying) Destroy(o); else DestroyImmediate(o); }
             _made.Clear();
-            _sheet = null;
+            _sheet = _club = null;
             FanSeats.Clear();
         }
 
@@ -75,6 +81,7 @@ namespace Trainoro
             Paint(PreviewFloor >= 0 ? PreviewFloor : s.FloorColour);
             bool gallery = s.Has(HallExtra.Gallery);
             if (s.Has(HallExtra.Posters)) { Posters(-1f, false); Posters(1f, gallery); }
+            BigFlags(s.Has(HallExtra.Flags), gallery);
             if (s.Has(HallExtra.Flags)) Flags();
             if (s.Has(HallExtra.Lights)) Lights();
             if (gallery) Gallery();
@@ -112,7 +119,7 @@ namespace Trainoro
         /// <summary>Three posters on a side wall: spread over it, or in the two corners beside the gallery.</summary>
         void Posters(float side, bool besideGallery)
         {
-            const float w = 1.25f, h = 1.88f, y = 3.35f;
+            const float w = 1.25f, h = 1.88f, y = 3.82f; // clear of the hall door's arch (2.8 m)
             var v = new List<Vector3>(); var uv = new List<Vector2>(); var t = new List<int>();
             var inward = new Vector3(-side, 0f, 0f);
             var right = Vector3.Cross(Vector3.up, -inward); // the viewer's right
@@ -120,7 +127,8 @@ namespace Trainoro
             {
                 float z = besideGallery ? (i == 0 ? -1f : i == 1 ? 1f : 0f) * (_hz - 1.0f) : (i - 1) * _hz * 0.55f;
                 if (besideGallery && i == 2) continue; // the gallery is there
-                int p = side < 0f ? i : 3 + i;
+                if (!besideGallery && i == 1 && side > 0f && _bannerShown) z = -(_hz - 1f); // the banner is in the middle
+                int p = side < 0f ? (i == 1 ? 4 : i) : i == 1 ? 1 : 3 + i; // trainoro.com (1) on the east wall: the normal view looks there, also with the gallery
                 float u0 = (p % 3) / 3f + 0.002f, v0 = p < 3 ? 0.501f : 0.001f;
                 Face(v, uv, t, new Vector3(side * (_hx - 0.06f), y, z), right * (w / 2f), Vector3.up * (h / 2f), new Rect(u0, v0, 0.329f, 0.498f));
             }
@@ -136,8 +144,53 @@ namespace Trainoro
             t.AddRange(new[] { b, b + 1, b + 2, b, b + 2, b + 3 });
         }
 
-        /// <summary>Plain spots of the poster sheet: orange, blue, cream, green, violet, navy.</summary>
-        static readonly Vector2[] Plain = { new Vector2(0.025f, 0.853f), new Vector2(0.50f, 0.95f), new Vector2(0.69f, 0.75f), new Vector2(0.03f, 0.10f), new Vector2(0.36f, 0.45f), new Vector2(0.70f, 0.04f) };
+        Material _club;
+        /// <summary>CLUB-LOGO: the club's own colours and flags.</summary>
+        Material ClubSheet()
+        {
+            if (_club != null) return _club;
+            _club = new Material(Resources.Load<Material>("SponsorUnlit")) { name = "ClubEmblem" };
+            _club.SetTexture("_BaseMap", EmblemArt.Get(_emblem));
+            _club.SetColor("_BaseColor", new Color(0.92f, 0.92f, 0.92f));
+            _made.Add(_club);
+            return _club;
+        }
+
+        /// <summary>
+        /// CLUB-LOGO: big hanging club flags on the walls, above door height: one in every hall, four with "Club flags". Halls
+        /// from 22 m: at the columns of the north wall (about x ±4, between the sponsor signs) and between the posters of the west
+        /// wall. Small halls: between the posters of both side walls (the gallery takes the east one).
+        /// </summary>
+        void BigFlags(bool all, bool gallery)
+        {
+            bool small = _hx < 9f;
+            float w = small ? 1.15f : 1.45f;
+            var spots = new List<(Vector3 at, Vector3 inward)>();
+            void North(float x) => spots.Add((new Vector3(x, 0f, _hz - NorthDepth), Vector3.back));
+            void Side(float side, float z) => spots.Add((new Vector3(side * (_hx - 0.08f), 0f, z * _hz * 0.275f), new Vector3(-side, 0f, 0f)));
+            float bay = _hx > 16.5f ? 4.6f : _hx > 12f ? 3.6f : 4f; // in the middle of a window or on the wooden slats, never half over a frame
+            float seen = gallery ? -1f : 1f; // the normal view looks at the north and east walls
+            if (!small) North(-bay); else Side(seen, 1f);
+            if (all)
+            {
+                if (!small) { North(bay); Side(-1f, 1f); Side(-1f, -1f); }
+                else { Side(seen, -1f); if (!gallery) { Side(-1f, 1f); Side(-1f, -1f); } }
+            }
+            foreach (var (at, inward) in spots)
+            {
+                var v = new List<Vector3>(); var uv = new List<Vector2>(); var t = new List<int>();
+                float h = w * 1.5f, top = 2.65f + h;
+                var right = Vector3.Cross(Vector3.up, -inward) * (w / 2f);
+                var u = EmblemArt.HangingUV;
+                Face(v, uv, t, at + Vector3.up * (top - h / 2f), right, Vector3.up * (h / 2f), new Rect(u.x + 0.004f, u.y + 0.004f, u.width - 0.008f, u.height - 0.008f));
+                var spot = EmblemArt.Spots[2];
+                Face(v, uv, t, at + inward * 0.02f + Vector3.up * top, right * 1.06f, Vector3.up * 0.03f, new Rect(spot.x, spot.y, 0f, 0f)); // the pole it hangs from
+                var r = Part("ClubFlag", v, uv, t, ClubSheet());
+                var wall = Vector3.Scale(at, new Vector3(Mathf.Abs(inward.x), 0f, Mathf.Abs(inward.z)));
+                r.gameObject.AddComponent<HallWallDetail>().Init(new[] { r }, _root.transform.TransformPoint(wall), _root.transform.TransformDirection(inward));
+            }
+        }
+        const float NorthDepth = 0.45f;
 
         /// <summary>Strings of flags from the north to the south wall, one about every 7 m.</summary>
         void Flags()
@@ -152,15 +205,15 @@ namespace Trainoro
                 for (int i = 0; i < n; i++)
                 {
                     Vector3 a = At(i / (float)n), b = At((i + 1f) / n), m = (a + b) / 2f;
-                    var c = Plain[(i + s) % 5];
+                    var c = EmblemArt.Spots[i % 2]; // CLUB-LOGO: the club's two colours
                     var d = Quaternion.Euler(0f, i % 2 == 0 ? 38f : -38f, 0f) * ((b - a) * 0.40f); // turned in the wind: never all edge-on
                     Tri(v, uv, t, m - d, m + d, m + Vector3.down * 0.42f, c);
                     // The string itself, two thin faces so it shows from above and from the side.
-                    Strip(v, uv, t, a, b, Vector3.up * 0.012f, Plain[5]);
-                    Strip(v, uv, t, a, b, Vector3.right * 0.012f, Plain[5]);
+                    Strip(v, uv, t, a, b, Vector3.up * 0.012f, EmblemArt.Spots[2]);
+                    Strip(v, uv, t, a, b, Vector3.right * 0.012f, EmblemArt.Spots[2]);
                 }
             }
-            Part("Flags", v, uv, t, Sheet());
+            Part("Flags", v, uv, t, ClubSheet());
         }
 
         static void Tri(List<Vector3> v, List<Vector2> uv, List<int> t, Vector3 a, Vector3 b, Vector3 c, Vector2 at)
@@ -214,12 +267,12 @@ namespace Trainoro
             for (int i = 0; i < cloths; i++)
             {
                 float z = -length / 2f + (i + 0.5f) * length / cloths, half = length / cloths * 0.46f;
-                var p = Plain[i % 2 == 0 ? 0 : 1];
+                var p = EmblemArt.Spots[i % 2];
                 Face(v, uv, t, new Vector3(front - 0.012f, DeckHeight + 0.30f, z), new Vector3(0f, 0f, -half), Vector3.up * 0.42f, new Rect(p.x, p.y, 0f, 0f));
             }
             var wood = new Material(template) { name = "GalleryWood", color = new Color(0.42f, 0.27f, 0.16f) }; wood.SetFloat("_Metallic", 0f); wood.SetFloat("_Smoothness", 0.3f); _made.Add(wood);
             var metal = new Material(template) { name = "GallerySteel", color = new Color(0.16f, 0.18f, 0.24f) }; metal.SetFloat("_Metallic", 0.2f); metal.SetFloat("_Smoothness", 0.4f); _made.Add(metal);
-            var parts = new[] { Part("GalleryDeck", solid.V, null, solid.T, wood), Part("GalleryRail", steel.V, null, steel.T, metal), Part("GalleryCloths", v, uv, t, Sheet()) };
+            var parts = new[] { Part("GalleryDeck", solid.V, null, solid.T, wood), Part("GalleryRail", steel.V, null, steel.T, metal), Part("GalleryCloths", v, uv, t, ClubSheet()) };
 
             FanFacing = _hall.transform.TransformDirection(Vector3.left);
             _galleryWall = _root.transform.TransformPoint(new Vector3(_hx, 0f, 0f));

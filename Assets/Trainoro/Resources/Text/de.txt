@@ -917,7 +917,7 @@ Club flags	Vereinsfahnen
 Bright lights	Helles Licht
 Fan gallery	Fantribüne
 Six posters on the side walls	Sechs Poster an den Seitenwänden
-Colourful flags across the hall	Bunte Fahnen quer durch die Halle
+Three more big flags and strings of flags in your colours	Drei weitere große Fahnen und Wimpelketten in deinen Farben
 New lamps: a bright, friendly hall	Neue Lampen: eine helle, freundliche Halle
 Fans sit above the hall and cheer. Home matches: +1 skill	Fans sitzen über der Halle und jubeln. Heimspiele: +1 Können
 Original	Original
@@ -1903,6 +1903,8 @@ Partner	Partner
 Premium	Premium
 contract ends; {0} is doing better ({1} vs {2})	Vertrag endet; {0} ist erfolgreicher ({1} gegen {2})
 {0} is doing better ({1} vs {2})	{0} ist erfolgreicher ({1} gegen {2})
+Leaving {0}: impressed by {1} place, {2} of the last {3} won	Verlässt {0}: beeindruckt von Platz {1}, {2} der letzten {3} gewonnen
+Impressed by {0} place, {1} of the last {2} won	Beeindruckt von Platz {0}, {1} der letzten {2} gewonnen
 Leaving {0}: impressed by {1}	Verlässt {0}: beeindruckt von {1}
 Impressed by {0}	Beeindruckt von {0}
 {0} place, {1} of the last {2} won	Platz {0}, {1} der letzten {2} gewonnen
@@ -3305,3 +3307,49 @@ Closed: {0}	Geschlossen: {0}
 {0} closed	{0} geschlossen
 In the shop under {0}	Im Shop unter {0}
 closed (EDIT HALL → ROOMS)	geschlossen (EINRICHTEN → RÄUME)
+LOGO AND FLAG	LOGO UND FAHNE
+Open	Öffnen
+Supports table tennis clubs	Unterstützt Tischtennisvereine
+Open trainoro.com in your browser? It is the website of our table tennis training app. Your club waits here.	trainoro.com im Browser öffnen? Das ist die Website unserer Tischtennis-Trainingsapp. Dein Verein wartet hier.
+Logo & flag	Logo & Fahne
+DESIGN LOGO & FLAG	LOGO & FAHNE GESTALTEN
+DESIGN YOUR LOGO AND FLAG  (free)	LOGO UND FAHNE GESTALTEN  (gratis)
+Your club has a new logo and flag	Dein Verein hat ein neues Logo und eine neue Fahne
+SURPRISE ME	ÜBERRASCH MICH
+Free. Change it as often as you like.	Gratis. Du kannst es jederzeit ändern.
+Up to three letters or digits	Bis zu drei Buchstaben oder Ziffern
+SAVE	SPEICHERN
+Shape	Form
+Symbol	Symbol
+Flag	Fahne
+Letters	Buchstaben
+Main colour	Hauptfarbe
+Second colour	Zweite Farbe
+Symbol and letters	Symbol und Buchstaben
+Second colour  ·  <color=#FFFFFF>{0}</color>	Zweite Farbe  ·  <color=#FFFFFF>{0}</color>
+Symbol and letters  ·  <color=#FFFFFF>{0}</color>	Symbol und Buchstaben  ·  <color=#FFFFFF>{0}</color>
+Shield	Schild
+Crest	Wappen
+Round	Rund
+Hexagon	Sechseck
+Square	Quadrat
+Pennant	Wimpel
+No symbol	Kein Symbol
+Crossed rackets	Gekreuzte Schläger
+Racket and ball	Schläger und Ball
+Flying ball	Fliegender Ball
+Star	Stern
+Crown	Krone
+Lion	Löwe
+Eagle	Adler
+Lightning	Blitz
+Flame	Flamme
+Cup	Pokal
+Mountains	Berge
+Laurel wreath	Lorbeerkranz
+One colour	Einfarbig
+Three stripes	Drei Querstreifen
+Three columns	Drei Längsstreifen
+Diagonal	Diagonal
+Cross	Kreuz
+Quarters	Viertel

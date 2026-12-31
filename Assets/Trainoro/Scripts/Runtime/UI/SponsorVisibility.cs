@@ -161,6 +161,7 @@ namespace Trainoro
             {
                 var s = sponsors[i];
                 _row[s.Id] = i;
+                var sign = s.IsTrainoro ? Resources.Load<Texture2D>("Decor/TrainoroSign") : null; // SPON-002: its own logo and colours
                 float y = (Rows / 2f - i - 0.5f) * rowH;
                 var bg = GameObject.CreatePrimitive(PrimitiveType.Quad);
                 Object.Destroy(bg.GetComponent<Collider>());
@@ -168,8 +169,9 @@ namespace Trainoro
                 bg.transform.SetParent(root.transform, false);
                 bg.transform.localPosition = new Vector3(0f, y, 1f);
                 bg.transform.localScale = new Vector3(width, rowH * 0.98f, 1f);
-                var m = NewUnlit("SponsorRow"); m.SetColor("_BaseColor", Palette[Mathf.Abs(s.ColorIndex) % Palette.Length]); temp.Add(m);
+                var m = NewUnlit("SponsorRow"); m.SetColor("_BaseColor", sign != null ? Color.white : Palette[Mathf.Abs(s.ColorIndex) % Palette.Length]); temp.Add(m);
                 bg.GetComponent<MeshRenderer>().sharedMaterial = m;
+                if (sign != null) { m.SetTexture("_BaseMap", sign); continue; }
 
                 var tgo = new GameObject("Name") { layer = HiddenLayer };
                 tgo.transform.SetParent(root.transform, false);

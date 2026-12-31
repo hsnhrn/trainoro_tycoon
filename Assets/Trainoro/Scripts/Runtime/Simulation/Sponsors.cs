@@ -34,7 +34,10 @@ namespace Trainoro.Simulation
         [Tooltip("Companies in the market per division level.")]
         public int companiesPerDivision = 9;
 
-        [Header("Fictional names (never real companies)")]
+        [Tooltip("SPON-002: days until Trainoro asks again after its offer was declined or ran out.")]
+        public int trainoroAskAgainDays = 28;
+
+        [Header("Fictional names (never real companies; the one exception is Trainoro, the maker's own app: DR-133)")]
         public string[] nameFirst =
         {
             "Riverside", "Harbor", "Northgate", "Maple", "Silverline", "Bluewater", "Oakridge", "Crestview", "Redwood",
@@ -59,6 +62,9 @@ namespace Trainoro.Simulation
         public int MaxDivision { get; internal set; }
         public int ClubId { get; internal set; } = -1;
         public int ColorIndex { get; internal set; }
+        /// <summary>SPON-002: Trainoro asks again from this day on.</summary>
+        public int NextAskDay { get; internal set; }
+        public bool IsTrainoro => Name == SponsorBook.Trainoro;
     }
 
     /// <summary>One of our contracts, or an offer to us.</summary>
@@ -86,6 +92,7 @@ namespace Trainoro.Simulation
         public int ColorIndex { get; internal set; }
 
         public bool Warned => LeaveDay >= 0;
+        public bool IsTrainoro => Name == SponsorBook.Trainoro;
         public int TargetBonus(SponsorSettings s) => Pay * Math.Max(0, s.targetBonusDays);
     }
 
@@ -112,6 +119,12 @@ namespace Trainoro.Simulation
     /// </summary>
     public sealed class SponsorBook
     {
+        /// <summary>
+        /// SPON-002 (DR-133): the maker's own app, the only real company. In every club it is the first to offer (a normal
+        /// Partner contract), never sponsors a rival and never leaves for one. Invented names always have two words.
+        /// </summary>
+        public const string Trainoro = "Trainoro";
+
         public SponsorSettings Settings { get; }
         public IReadOnlyList<Sponsor> Active => _active;
         public IReadOnlyList<Sponsor> Offers => _offers;
@@ -208,11 +221,16 @@ namespace Trainoro.Simulation
                         _companies.Add(new SponsorCompany { Id = _nextId(), Name = UniqueName(), Category = cat, MaxDivision = div, ColorIndex = _rng.Range(0, 8) });
                     }
             }
+            var own = _companies.Find(c => c.IsTrainoro); // also joins a market from an older save
+            if (own == null) _companies.Add(own = new SponsorCompany { Id = _nextId(), Name = Trainoro, Category = SponsorCategory.Partner });
+            own.MaxDivision = Settings.titlePayByDivision.Length - 1;
+            own.ClubId = _active.Exists(s => s.CompanyId == own.Id) ? League.Us : -1;
             // Rivals of the current division take free companies they can afford (best rivals first).
             var rivals = new List<RivalClub>(league.Rivals);
             rivals.Sort((a, b) => league.RivalStrength(b).CompareTo(league.RivalStrength(a)));
             foreach (var c in _companies)
             {
+                if (c.IsTrainoro) continue;
                 if (c.ClubId > 0 && !league.InOurDivision(c.ClubId)) c.ClubId = -1; // its club left the division
                 if (c.ClubId != -1 || c.MaxDivision < league.Division) continue;
                 foreach (var r in rivals)
@@ -263,6 +281,7 @@ namespace Trainoro.Simulation
             // 1. Our sponsors: warn when a rival with room clearly outperforms us; lift the warning when we catch up.
             foreach (var s in _active)
             {
+                if (s.IsTrainoro) continue; // stays with the club
                 int best = BestOtherClub(league, s.Category, Company(s.CompanyId)?.MaxDivision ?? 99, League.Us, out float bestExp, ourReputation, needSlot: false);
                 bool endingSoon = s.EndDay - day <= 7;
                 if (!s.Warned && best > 0 && endingSoon && bestExp > ours)
@@ -289,13 +308,13 @@ namespace Trainoro.Simulation
 
             // 2. Offers to us: companies we can afford with a category slot free, whose club does clearly worse.
             // At most a couple a week, best categories first, never more pending than free slots.
-            int made = 0;
+            int made = OfferTrainoro(day, league.Division) ? 1 : 0;
             var candidates = new List<SponsorCompany>(_companies);
             candidates.Sort((a, b) => b.Category.CompareTo(a.Category));
             foreach (var c in candidates)
             {
                 if (made >= Settings.maxOffersPerWeek) break;
-                if (c.ClubId == League.Us || c.MaxDivision < league.Division) continue;
+                if (c.IsTrainoro || c.ClubId == League.Us || c.MaxDivision < league.Division) continue;
                 int pending = 0; foreach (var po in _offers) if (po.Category == c.Category) pending++;
                 if (Count(c.Category) + pending >= SlotsFor(c.Category) || _offers.Exists(o => o.CompanyId == c.Id)) continue;
                 float theirs = c.ClubId > 0 ? Exposure(c.ClubId, league, ourReputation) : float.NegativeInfinity;
@@ -317,6 +336,22 @@ namespace Trainoro.Simulation
                 int best = BestOtherClub(league, c.Category, c.MaxDivision, c.ClubId, out float bestExp, ourReputation);
                 if (best > 0 && bestExp - Exposure(c.ClubId, league, ourReputation) > Settings.moveThreshold) c.ClubId = best;
             }
+        }
+
+        /// <summary>SPON-002: Trainoro's offer, as soon as a Partner place is free (it waits for one, nobody has to go).</summary>
+        bool OfferTrainoro(int day, int division)
+        {
+            var c = _companies.Find(x => x.IsTrainoro);
+            if (c == null || c.ClubId == League.Us || day < c.NextAskDay || _offers.Exists(o => o.CompanyId == c.Id)) return false;
+            int pending = 0; foreach (var o in _offers) if (o.Category == c.Category) pending++;
+            if (Count(c.Category) + pending >= SlotsFor(c.Category)) return false;
+            var offer = NewContract(c, division, day);
+            offer.ExpiresDay = day + Math.Max(1, Settings.offerDays);
+            offer.Reason = "Supports table tennis clubs";
+            c.NextAskDay = day + Math.Max(Settings.offerDays, Settings.trainoroAskAgainDays);
+            _offers.Add(offer);
+            Offered?.Invoke(offer);
+            return true;
         }
 
         /// <summary>The rival (not <paramref name="except"/>, not us) with a free slot of the category and the best exposure.</summary>
@@ -449,7 +484,7 @@ namespace Trainoro.Simulation
         {
             foreach (var s in _active) active.Add(ToData(s));
             foreach (var s in _offers) offers.Add(ToData(s));
-            foreach (var c in _companies) companies.Add(new CompanySaveData { id = c.Id, name = c.Name, category = (int)c.Category, maxDivision = c.MaxDivision, clubId = c.ClubId, color = c.ColorIndex });
+            foreach (var c in _companies) companies.Add(new CompanySaveData { id = c.Id, name = c.Name, category = (int)c.Category, maxDivision = c.MaxDivision, clubId = c.ClubId, color = c.ColorIndex, nextAskDay = c.NextAskDay });
         }
 
         internal void Restore(List<SponsorSaveData> active, List<SponsorSaveData> offers, List<CompanySaveData> companies, Action<int> trackId)
@@ -457,7 +492,7 @@ namespace Trainoro.Simulation
             _active.Clear(); _offers.Clear(); _companies.Clear();
             if (companies != null)
                 foreach (var c in companies)
-                    if (c != null) { _companies.Add(new SponsorCompany { Id = c.id, Name = c.name, Category = (SponsorCategory)Mathf.Clamp(c.category, 0, 3), MaxDivision = c.maxDivision, ClubId = c.clubId, ColorIndex = c.color }); trackId(c.id); }
+                    if (c != null) { _companies.Add(new SponsorCompany { Id = c.id, Name = c.name, Category = (SponsorCategory)Mathf.Clamp(c.category, 0, 3), MaxDivision = c.maxDivision, ClubId = c.clubId, ColorIndex = c.color, NextAskDay = c.nextAskDay }); trackId(c.id); }
             if (active != null) foreach (var d in active) if (d != null) { _active.Add(FromData(d)); trackId(d.id); }
             // Offers only from the market (DR-035): pre-v10 random offers have no company and are dropped.
             if (offers != null) foreach (var d in offers) if (d != null && d.companyId > 0 && Company(d.companyId) != null) { _offers.Add(FromData(d)); trackId(d.id); }

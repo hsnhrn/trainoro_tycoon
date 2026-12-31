@@ -81,10 +81,13 @@ namespace Trainoro
             Place(bar.rectTransform, new Vector2(0.5f, 1), new Vector2(0.5f, 1), new Vector2(0, -14), new Vector2(1240, 112));
             _bar = bar.gameObject;
             var t = bar.transform;
-            _us = Label("Us", t, 34, TextAnchor.MiddleLeft, Accent, 28, -10, 420, 50);
-            _usInfo = Label("UsInfo", t, 20, TextAnchor.MiddleLeft, Muted, 28, -62, 420, 34);
-            _them = Label("Them", t, 34, TextAnchor.MiddleRight, Color.white, 792, -10, 420, 50);
-            _themInfo = Label("ThemInfo", t, 20, TextAnchor.MiddleRight, Muted, 792, -62, 420, 34);
+            _us = Label("Us", t, 34, TextAnchor.MiddleLeft, Accent, 112, -10, 340, 50);
+            _usInfo = Label("UsInfo", t, 20, TextAnchor.MiddleLeft, Muted, 112, -62, 340, 34);
+            _them = Label("Them", t, 34, TextAnchor.MiddleRight, Color.white, 788, -10, 340, 50);
+            _themInfo = Label("ThemInfo", t, 20, TextAnchor.MiddleRight, Muted, 788, -62, 340, 34);
+            var sim = _boot.Simulation; // CLUB-LOGO
+            Place(EmblemArt.Logo(t, "UsLogo", sim.Club.Emblem.Design).rectTransform, new Vector2(0, 1), new Vector2(0, 1), new Vector2(12, -10), new Vector2(92, 92));
+            Place(EmblemArt.Logo(t, "ThemLogo", sim.EmblemOf(_m, sim.League)).rectTransform, new Vector2(0, 1), new Vector2(0, 1), new Vector2(1136, -10), new Vector2(92, 92));
             _points = Label("Points", t, 62, TextAnchor.MiddleCenter, Color.white, 480, -2, 280, 72);
             _games = Label("Games", t, 20, TextAnchor.MiddleCenter, Gold, 450, -74, 340, 32);
             _servesUs = Serves(t, 462); _servesThem = Serves(t, 764);

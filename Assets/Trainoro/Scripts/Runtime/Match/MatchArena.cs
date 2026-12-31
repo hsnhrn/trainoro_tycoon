@@ -83,6 +83,13 @@ namespace Trainoro
                     if (_sun != null) { _sunWas = _sun.enabled; _sun.enabled = false; }
                     Info.courtLight.enabled = true;
                 }
+                var boot = FindFirstObjectByType<GameBootstrap>(); // CLUB-LOGO: both clubs' flags beside the score
+                if (boot != null)
+                {
+                    var wall = Info.boardNames.transform.parent;
+                    ClubFlags.Hanging(wall, new Vector3(-2.77f, 0f, -0.16f), 0.92f, boot.Simulation.Club.Emblem.Design);
+                    ClubFlags.Hanging(wall, new Vector3(2.77f, 0f, -0.16f), 0.92f, boot.Simulation.EmblemOf(m, boot.Simulation.League));
+                }
                 yield return Life.EnterArena(Info, m, pick.Value.crowd);
                 Life.ArenaPair(m.PairIndex.us, m.PairIndex.them);
                 WalkModeController.Instance.CoachCamera = false;

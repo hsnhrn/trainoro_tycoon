@@ -811,6 +811,7 @@ namespace Trainoro
                 Map(visitorShirt, c.visitor);
                 Map(_squadShirt, OwnKit(c.squad, KitRole.Squad, c.prefab.name)); // CHAR-010: runtime copies the club's kits tint
                 Map(_coachShirt, OwnKit(c.coach, KitRole.Coach));
+                if (!c.staffBody && !c.hallStaff && !c.coachBody) Map(_rivalShirt, RivalKit(c.squad)); // CLUB-LOGO
                 Map(StaffShirt, OwnKit(c.staff, c.hallStaff ? ClubKits.RoleOf(c.hallJob) : KitRole.Maintenance)); // MAINT-001 / CHAR-007
                 if (c.kits != null) foreach (var k in c.kits) if (k != null) body.kits.Add(k);
                 if (memberShirt != null) body.kitShirts.Add(memberShirt);
