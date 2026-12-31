@@ -465,7 +465,9 @@ namespace Trainoro
         }
 
         /// <summary>Shows a short message under the top bar.</summary>
-        public void Toast(string message)
+        public void Toast(string message) => Toast(message, 3.5f);
+
+        void Toast(string message, float seconds)
         {
             if (_toast == null) return;
             bool bank = _bankToast != null && _toastClock < _bankToastUntil;
@@ -477,7 +479,7 @@ namespace Trainoro
             float h = _toast.GetPreferredValues(Loc.T(message), w - 48f, 0f).y + 22f;
             _toastBg.rectTransform.sizeDelta = new Vector2(w, Mathf.Max(60f, h));
             _toastBg.enabled = true;
-            _toastUntil = Mathf.Max(_toastClock + 3.5f, bank ? _bankToastUntil : 0f);
+            _toastUntil = Mathf.Max(_toastClock + seconds, bank ? _bankToastUntil : 0f);
         }
 
         void OnLevelCompleted(int level)
@@ -684,12 +686,12 @@ namespace Trainoro
                 (b.coaching > 0.05f ? $"<color=#{Hex(Positive)}>+{b.coaching:0}</color>  <size=16>club coaches</size>" : $"<color=#{Hex(Muted)}>+0</color>  <size=16>hire a club coach (CLUB)</size>") + "\n" +
                 (b.overflow == 0 ? $"{Score(100f)}  <size=16>nobody waits</size>"
                                  : $"{Score(b.courtTime)}  <size=16>{b.overflow} wait · {b.waitingPlaces} places</size>") +
-                (!b.hasRooms ? "" : !b.hasChangingRoom ? $"\n{Score(b.changing)}  <size=16>build one (EDIT HALL → ROOMS)</size>"
+                (!b.hasRooms ? "" : !b.hasChangingRoom ? $"\n{Score(b.changing)}  <size=16>{(HasRoom(RoomType.Changing) ? "closed (EDIT HALL → ROOMS)" : "build one (EDIT HALL → ROOMS)")}</size>"
                                   : $"\n{Score(b.changing)}  <size=16>{b.lockers} lockers · {b.lockersNeeded} needed</size>")
                 + (!b.hasRooms ? "" : (b.hasCafe ? $"\n<color=#{Hex(Positive)}>+{b.cafeBonus:0}</color>  <size=16>café open</size>"
-                                                 : $"\n<color=#{Hex(Muted)}>+0</color>  <size=16>{(F.Unlocked(RoomType.Cafe) ? "build one (EDIT HALL → ROOMS)" : "from hall level 2")}</size>")
+                                                 : $"\n<color=#{Hex(Muted)}>+0</color>  <size=16>{(HasRoom(RoomType.Cafe) ? "closed (EDIT HALL → ROOMS)" : F.Unlocked(RoomType.Cafe) ? "build one (EDIT HALL → ROOMS)" : "from hall level 2")}</size>")
                                    + (b.showerBonus > 0.05f ? $"\n<color=#{Hex(Positive)}>+{b.showerBonus:0.#}</color>  <size=16>{b.showers} showers · {b.showersNeeded} wanted</size>"
-                                                            : $"\n<color=#{Hex(Muted)}>+0</color>  <size=16>{(F.Unlocked("room.shower") ? "in a shower room (ROOMS)" : "from hall level 2")}</size>"))
+                                                            : $"\n<color=#{Hex(Muted)}>+0</color>  <size=16>{(HasRoom(RoomType.Showers) ? "closed (EDIT HALL → ROOMS)" : F.Unlocked("room.shower") ? "in a shower room (ROOMS)" : "from hall level 2")}</size>"))
                 + (b.ItemsBonus > 0.05f ? $"\n<color=#{Hex(Positive)}>+{b.ItemsBonus:0.#}</color>  <size=14>{ItemsTip(b)}</size>" : "")
                 + (b.managerBonus > 0.05f ? $"\n<color=#{Hex(Positive)}>+{b.managerBonus:0.#}</color>  <size=16>walk mode · fades</size>" : "");
             string crowd = F.AdmissionLimit > F.OptimalMembers ? $" <color=#{Hex(Warning)}>+{F.AdmissionLimit - F.OptimalMembers}</color>" : "";
@@ -1045,6 +1047,8 @@ namespace Trainoro
             _replaceButton = Action(_itemCard, "Replace", Orange, () => { if (_walk != null) _walk.Replace(); }, out _replaceLabel, "shop", 310); // MAINT-009
             _useButton = Action(_placeCard, "Use", ButtonBlue, () => { if (_walk != null) _walk.Use(); }, out _useLabel, "visitor", 440); // CAM-006
             _workButton = Action(_placeCard, "Work", Accent, () => { if (_walk != null) _walk.Work(); }, out _workLabel, "edit", 440); // HR-001
+            _formBack = Skin(Img("FormBack", root, new Color(0.05f, 0.105f, 0.27f, 0.85f)), "toast"); // KI-218: readable on a light floor
+            _formBack.raycastTarget = false; _formBack.enabled = false;
             _formLine = Txt("FormLine", root, 20, TextAnchor.MiddleCenter, FontStyle.Bold, Gold);
             Place(_formLine.rectTransform, new Vector2(0.5f, 0f), new Vector2(0.5f, 0f), new Vector2(0, 84), new Vector2(1000, 30));
             _formLine.gameObject.AddComponent<Outline>().effectColor = new Color(0, 0, 0, 0.8f);
@@ -1086,9 +1090,45 @@ namespace Trainoro
         // CAM-006: the club's services
         GameObject _useButton, _workButton;
         TMP_Text _useLabel, _formLine, _workLabel;
+        Image _formBack;
+        string _formShown = "";
         (bool at, bool touch)? _workShown;
         (ClubService service, int state, bool touch) _useShown;
         float _nextFormLine;
+
+        /// <summary>KI-218: a finished room for this is there (whether it works or not).</summary>
+        bool HasRoom(RoomType purpose)
+        {
+            foreach (var l in F.RoomLayouts) foreach (var r in l.Rooms) if (r.IsBuilt && r.Purpose == purpose) return true;
+            return false;
+        }
+
+        string _shutText;
+        FacilityState _shutOf;
+        int _shutStamp = -1;
+        RoomsView _shutRooms;
+
+        /// <summary>KI-218: something put into a door shut rooms (or they are shut in a loaded club): said once.</summary>
+        void WatchShut()
+        {
+            var f = F;
+            if (f == null || GameBootstrap.Visiting || _toast == null || _toast.enabled || StartScreenUI.Instance != null && StartScreenUI.Instance.IsOpen || f == _shutOf && f.HallStamp == _shutStamp) return;
+            string text = f.ShutText();
+            if (text != null && (text != _shutText || f != _shutOf)) Toast(text, 8f);
+            _shutOf = f; _shutStamp = f.HallStamp; _shutText = text;
+        }
+
+        /// <summary>KI-218: you stand in a room that doesn't work: why there is nothing to do in it.</summary>
+        string ShutHere()
+        {
+            if (F == null || GameBootstrap.Visiting || _walk.Manager == null) return null;
+            if (_shutRooms == null || _shutRooms.View != hall) _shutRooms = hall.GetComponent<RoomsView>();
+            var room = _shutRooms != null ? _shutRooms.RoomAtWorld(_walk.Manager.transform.position) : null;
+            if (room == null || !room.IsBuilt || !room.HasPurpose) return null;
+            var layout = F.LayoutOf(room.Id);
+            var s = layout.Status(room);
+            return s.Works || s.Problems.Count == 0 ? null : $"{layout.Title(room)} closed\n{s.Problems[0]}";
+        }
 
         void RefreshUse(bool on, bool touch, WalkModeController.Job busy)
         {
@@ -1115,7 +1155,17 @@ namespace Trainoro
             _nextFormLine = Time.unscaledTime + 0.5f;
             var desk = _sim?.Club.Desk;
             if (desk != null && desk.Waiting && F != null && !StoryUI.IsOpen && !ComputerUI.IsOpen && desk.FinishOpened(_sim, F, out float mood)) Toast(ComputerUI.DoneText(null, mood));
-            _formLine.text = on && ClubLifeDirector.Instance != null ? ClubLifeDirector.Instance.FormLine ?? "" : "";
+            _formLine.text = (on ? ShutHere() ?? (ClubLifeDirector.Instance != null ? ClubLifeDirector.Instance.FormLine : null) : null) ?? "";
+            if (_formLine.text != _formShown)
+            {
+                _formShown = _formLine.text;
+                string s = Loc.T(_formShown);
+                float w = Mathf.Min(_formLine.GetPreferredValues(s).x, 860f) + 2f, h = _formLine.GetPreferredValues(s, w, 0f).y;
+                Place(_formLine.rectTransform, new Vector2(0.5f, 0f), new Vector2(0.5f, 0f), new Vector2(0, 84), new Vector2(w, h));
+                Place(_formBack.rectTransform, new Vector2(0.5f, 0f), new Vector2(0.5f, 0f), new Vector2(0, 76), new Vector2(w + 40f, h + 16f));
+                _formBack.enabled = _formShown != "";
+            }
+            WatchShut();
         }
 
         // KI-156: the job buttons' texts are built only when what they show changes.

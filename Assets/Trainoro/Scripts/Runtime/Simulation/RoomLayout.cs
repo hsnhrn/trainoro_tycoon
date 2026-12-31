@@ -323,6 +323,9 @@ namespace Trainoro.Simulation
     public sealed class RoomStatus
     {
         public bool Reached, StreetDoor, Works;
+        /// <summary>KI-218: it has a door at all; what stands in it when that shuts the room (null: nothing does).</summary>
+        public bool HasDoor;
+        public string Blocker;
         public readonly List<string> Problems = new List<string>();
         /// <summary>KI-081: things worth fixing that don't stop the room working (e.g. café seats against a wall).</summary>
         public readonly List<string> Notes = new List<string>();
@@ -1498,10 +1501,12 @@ namespace Trainoro.Simulation
                     if (!o.IsDoor) continue;
                     RoomsOf(o, out var a, out var b);
                     if (a != r && b != r) continue;
+                    s.HasDoor = true;
                     if (IsBlocked(o)) { blocked = true; if (blocker == null) blocker = BlockerOf(o); continue; }
                     if (a == r && LeadsOutside(o)) s.StreetDoor = true;
                 }
                 if (!s.Reached && blocker == null && NextDoorBlockerInto?.Invoke(r) is string into) { blocked = true; blocker = into; } // KI-133
+                if (!s.Reached) s.Blocker = blocker;
                 var def = Settings.Find(r.Purpose);
                 if (!r.IsBuilt) s.Problems.Add($"Under construction: {r.DaysLeft} day{(r.DaysLeft == 1 ? "" : "s")} left");
                 if (!s.Reached) s.Problems.Add(blocked ? (blocker != null ? $"No way in: its door is blocked by {blocker} (keep 1 m free in front of it)"

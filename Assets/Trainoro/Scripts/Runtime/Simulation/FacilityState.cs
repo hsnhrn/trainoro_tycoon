@@ -1782,6 +1782,35 @@ namespace Trainoro.Simulation
             return list;
         }
 
+        /// <summary>
+        /// KI-218: a blocked door shuts rooms (DR-043: allowed): the finished rooms nobody can get into, the one with the
+        /// blocked door first, and what is wrong with it. False: no door is blocked that matters.
+        /// </summary>
+        public bool ShutRooms(List<Room> into, out string problem)
+        {
+            into.Clear(); problem = null;
+            foreach (var l in RoomLayouts)
+                foreach (var r in l.Rooms)
+                {
+                    if (!r.IsBuilt || !r.HasPurpose) continue;
+                    var s = l.Status(r);
+                    if (s.Reached || !s.HasDoor) continue;
+                    if (problem == null && s.Blocker != null) { problem = s.Problems[0]; into.Insert(0, r); }
+                    else into.Add(r);
+                }
+            if (problem == null) into.Clear();
+            return problem != null;
+        }
+
+        /// <summary>"Closed: Reception · Café" and why, on the next line (null: no blocked door shuts a room).</summary>
+        public string ShutText()
+        {
+            var shut = new List<Room>();
+            return ShutRooms(shut, out string problem) ? $"{ShutTitle(shut)}\n{problem}" : null;
+        }
+
+        public string ShutTitle(List<Room> shut) => "Closed: " + string.Join(" · ", shut.ConvertAll(r => LayoutOf(r.Id).Title(r)));
+
         /// <summary>The working reception people come in through (first one, west plot first; null if none).</summary>
         public Room Entrance
         {

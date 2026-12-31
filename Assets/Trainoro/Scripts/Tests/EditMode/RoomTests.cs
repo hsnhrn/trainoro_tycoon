@@ -2436,6 +2436,62 @@ namespace Trainoro.Tests
             Assert.AreEqual((desk.X, desk.Y, desk.Rotation, desk.Definition), (again.X, again.Y, again.Rotation, again.Definition));
         }
 
+        /// <summary>KI-218: the desk in the hall door shut the reception and all behind it without a word.</summary>
+        [Test]
+        public void FurnitureInADoor_ShutsRooms_AndTheGameNamesThem()
+        {
+            var f = Hall();
+            var sim = Sim(f);
+            var shut = new List<Room>();
+            Assert.IsFalse(f.ShutRooms(shut, out _)); Assert.IsNull(f.ShutText());
+            var reception = Of(f, RoomType.Reception);
+            var door = f.Rooms.Openings.First(o => o.IsDoor && f.Rooms.HallDoorRooms().Contains(reception) && f.Rooms.LeadsToHall(o));
+            var zone = f.Rooms.ClearZone(reception, door);
+            var desk = reception.Furniture.Items.First(i => i.Definition.roomRole == RoomRole.ReceptionDesk);
+            foreach (var i in reception.Furniture.Items.Where(i => i != desk).ToList()) Assert.IsTrue(f.TrySellRoomItem(reception.Id, i.Id, sim.Ledger, out _));
+            bool put = false;
+            for (int rot = 0; rot < 4 && !put; rot++) for (int y = 0; y < 16 && !put; y++) for (int x = 0; x < 16 && !put; x++)
+                put = desk.Definition.RectAt(x, y, rot).Overlaps(zone) && f.TryMoveRoomItem(reception.Id, desk.Id, x, y, rot, out _);
+            Assert.IsTrue(put);
+            Assert.IsTrue(f.Rooms.IsBlocked(door));
+            Assert.IsTrue(f.ShutRooms(shut, out string problem));
+            Assert.AreSame(reception, shut[0], "the room with the blocked door comes first");
+            StringAssert.Contains(desk.Definition.displayName.ToLowerInvariant(), problem);
+            StringAssert.StartsWith("Closed: Reception", f.ShutText());
+            var clerk = sim.Club.Staff.Candidates.FirstOrDefault(c => c.Job == StaffJob.Reception);
+            if (clerk != null && sim.TryHireStaff(clerk.Id, f, out _)) Assert.IsFalse(ClubTasks.List(sim, f).Any(x => x.Title.StartsWith("I've nowhere")), "the reception is there, only shut");
+            var task = ClubTasks.List(sim, f).First();
+            Assert.AreEqual(ClubTaskKind.Room, task.Kind, "at the top of the computer's list");
+            Assert.AreEqual(reception.Id, task.Id); Assert.IsTrue(task.Elsewhere);
+            Assert.AreSame(reception, ClubTasks.RoomFor(f, task));
+            var de = new LocTable(UnityEngine.Resources.Load<UnityEngine.TextAsset>("Text/de").text);
+            string g = de.Translate(f.ShutText());
+            StringAssert.StartsWith("Geschlossen: Empfang", g); StringAssert.Contains("blockiert", g);
+            Assert.AreEqual("Geschlossen: Empfang · Café", de.Translate("Closed: Reception · Café"));
+            Assert.AreEqual("Rezeptionist · Im Shop unter Sitzplätze".Split('·')[1], de.Translate("Receptionist · In the shop under Seating").Split('·')[1]);
+        }
+
+        /// <summary>KI-219: no shipped item lands under Decor only because nobody gave it a tab.</summary>
+        [Test]
+        public void ShippedShop_StaffFurnitureIsWhereOneLooksForIt()
+        {
+            var catalog = UnityEditor.AssetDatabase.LoadAssetAtPath<EquipmentCatalog>("Assets/Trainoro/Data/EquipmentCatalog.asset");
+            ShopGroup Tab(string id) => ShopCatalog.GroupOf(catalog.Find(id));
+            Assert.AreEqual(ShopGroup.Seating, Tab("room.staffchair"));
+            Assert.AreEqual(ShopGroup.Seating, Tab("room.stafftable"));
+            Assert.AreEqual(ShopGroup.ClubRooms, Tab("room.worktable.paper"));
+            Assert.AreEqual(ShopGroup.ClubRooms, Tab("room.worktable.screen"));
+            Assert.AreEqual(ShopGroup.ClubRooms, Tab("room.kitchenette"));
+            var decor = new[] { RoomRole.None, RoomRole.TrophyCabinet, RoomRole.NoticeBoard, RoomRole.Plant, RoomRole.TvScreen, RoomRole.InfoScreen, RoomRole.CrownDecor, RoomRole.LedWall, RoomRole.ChampionsWall };
+            foreach (RoomRole role in System.Enum.GetValues(typeof(RoomRole)))
+            {
+                var d = UnityEngine.ScriptableObject.CreateInstance<EquipmentDefinition>();
+                d.id = "x"; d.roomRole = role;
+                if (!decor.Contains(role)) Assert.AreNotEqual(ShopGroup.Decor, ShopCatalog.GroupOf(d), $"{role} needs a shop tab");
+                UnityEngine.Object.DestroyImmediate(d);
+            }
+        }
+
         [Test]
         public void ShippedDesk_HasItsAisle_AndTheSmallOneIsNotSold()
         {

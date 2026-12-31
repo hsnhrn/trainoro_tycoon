@@ -971,8 +971,8 @@ Every table already has a {0}	Jeder Tisch hat das schon: {0}
 Buy a table first	Kaufe zuerst einen Tisch
 Doesn't fit this table	Passt nicht an diesen Tisch
 Sold {0} with add-ons	Verkauft mit Zubehör: {0}
-the {0} inside the door from the {1}	innen an der Tür ({1}): {0}
-the {0} inside the door ({1})	innen an der Tür ({1}): {0}
+the {0} inside the door from the {1}	{0} innen an der Tür ({1})
+the {0} inside the door ({1})	{0} innen an der Tür ({1})
 a fixed part of the hall	ein fester Teil der Halle
 the {0} in the hall	in der Halle: {0}
 the {0} built in front of it	davor gebaut: {0}
@@ -3301,3 +3301,7 @@ New copy of my club	Neue Kopie meines Vereins
 Back to my own club	Zurück zu meinem Verein
 You need a player first (CLUB → Squad)	Du brauchst zuerst einen Spieler (VEREIN → Kader)
 No match can be played now	Jetzt kann kein Spiel gespielt werden
+Closed: {0}	Geschlossen: {0}
+{0} closed	{0} geschlossen
+In the shop under {0}	Im Shop unter {0}
+closed (EDIT HALL → ROOMS)	geschlossen (EINRICHTEN → RÄUME)

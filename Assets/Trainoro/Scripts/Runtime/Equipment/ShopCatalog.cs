@@ -19,6 +19,8 @@ namespace Trainoro
             (ShopGroup.ClubRooms, "Club rooms"), (ShopGroup.Decor, "Decor & screens"), (ShopGroup.Addons, "Court add-ons"),
         };
 
+        public static string TitleOf(ShopGroup g) { foreach (var (group, title) in Groups) if (group == g) return title; return ""; }
+
         /// <summary>A family: one shop card, its looks in order (the first is shown first).</summary>
         public sealed class Family
         {
@@ -63,7 +65,7 @@ namespace Trainoro
             switch (d.roomRole)
             {
                 case RoomRole.Bench: case RoomRole.WaitingChairs: case RoomRole.LoungeSeat: case RoomRole.TeamBench:
-                case RoomRole.VipSeat: case RoomRole.MassageChair:
+                case RoomRole.VipSeat: case RoomRole.MassageChair: case RoomRole.StaffChair: case RoomRole.StaffTable: // KI-219: were under Decor
                     return ShopGroup.Seating;
                 case RoomRole.SpectatorStand: case RoomRole.ScorerTable: case RoomRole.UmpireChair: case RoomRole.Scoreboard:
                 case RoomRole.WinnersPodium: case RoomRole.SpeedDisplay: case RoomRole.PressWall:
@@ -74,7 +76,7 @@ namespace Trainoro
                 case RoomRole.ProShop: case RoomRole.RentalRack: case RoomRole.FanShop: case RoomRole.SmoothieBar:
                     return ShopGroup.CafeShop;
                 case RoomRole.ReceptionDesk: case RoomRole.Locker: case RoomRole.CoatRail: case RoomRole.Shower:
-                case RoomRole.OfficeDesk: case RoomRole.Computer: case RoomRole.StorageShelf: case RoomRole.DoorMat:
+                case RoomRole.OfficeDesk: case RoomRole.WorkDesk: case RoomRole.Kitchenette: case RoomRole.Computer: case RoomRole.StorageShelf: case RoomRole.DoorMat:
                 case RoomRole.SpaPool: case RoomRole.StudioDesk: case RoomRole.StudioCamera: case RoomRole.RobotDock: case RoomRole.AcademyDesk:
                     return ShopGroup.ClubRooms;
                 case RoomRole.None:

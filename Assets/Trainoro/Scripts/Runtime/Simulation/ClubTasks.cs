@@ -3,7 +3,7 @@ using System.Collections.Generic;
 
 namespace Trainoro.Simulation
 {
-    public enum ClubTaskKind { Supplies, Hire, Wish, Talk, Sponsor, Transfer, Letter }
+    public enum ClubTaskKind { Supplies, Hire, Wish, Talk, Sponsor, Transfer, Letter, Room }
 
     /// <summary>HR-001: one line of the club computer's list. The texts are ready to show (English, translated on screen).</summary>
     public sealed class ClubTask
@@ -25,7 +25,9 @@ namespace Trainoro.Simulation
         /// <summary>Gives something away for good: the button asks once more.</summary>
         public bool AskTwice;
         /// <summary>Done somewhere else (the shop, the letter): the button only opens it.</summary>
-        public bool Elsewhere => Kind == ClubTaskKind.Wish || Kind == ClubTaskKind.Letter;
+        public bool Elsewhere => Kind == ClubTaskKind.Wish || Kind == ClubTaskKind.Letter || Kind == ClubTaskKind.Room;
+        /// <summary>KI-219: the shop item a wish is about (null: none in particular).</summary>
+        public EquipmentDefinition Item;
     }
 
     /// <summary>
@@ -40,6 +42,7 @@ namespace Trainoro.Simulation
         {
             var list = new List<ClubTask>();
             if (sim == null || hall == null || sim.GameOver) return list;
+            Shut(hall, list);
             Hiring(sim, hall, list);
             Wishes(sim, hall, list);
             Players(sim, list);
@@ -53,6 +56,14 @@ namespace Trainoro.Simulation
         }
 
         // ---------------------------------------------------------------- What there is to do
+
+        /// <summary>KI-218: something stands in a door and shuts rooms.</summary>
+        static void Shut(FacilityState hall, List<ClubTask> list)
+        {
+            var shut = new List<Room>();
+            if (!hall.ShutRooms(shut, out string problem)) return;
+            list.Add(new ClubTask { Kind = ClubTaskKind.Room, Key = $"room:{hall.Id}:{shut[0].Id}", Id = shut[0].Id, Urgent = true, Title = hall.ShutTitle(shut), Detail = problem, Action = "Rooms" });
+        }
 
         static void Hiring(ClubSimulation sim, FacilityState hall, List<ClubTask> list)
         {
@@ -91,6 +102,8 @@ namespace Trainoro.Simulation
 
         static void Wishes(ClubSimulation sim, FacilityState hall, List<ClubTask> list)
         {
+            var shut = new List<Room>();
+            hall.ShutRooms(shut, out _);
             var seen = new HashSet<string>();
             foreach (var m in sim.Club.Staff.All)
             {
@@ -98,15 +111,23 @@ namespace Trainoro.Simulation
                 foreach (var wish in StaffWishes.For(hall, m.Job))
                 {
                     if (NeedsLevel(wish) || !seen.Add(wish)) continue; // nothing you can do about it here
+                    if (wish.StartsWith("I've nowhere") && shut.Contains(RoomOf(hall, m.Job, wish))) continue; // KI-218: the room is there, only shut: it has its own line
+                    var item = ItemOf(hall, wish);
+                    string who = sim.Club.StaffJobRules(m.Job).title;
                     list.Add(new ClubTask
                     {
-                        Kind = ClubTaskKind.Wish, Key = WishKey(hall, m.Job, wish), Id = RoomOf(hall, m.Job, wish)?.Id ?? 0,
-                        Title = wish, Detail = sim.Club.StaffJobRules(m.Job).title, Action = "Shop",
+                        Item = item, Kind = ClubTaskKind.Wish, Key = WishKey(hall, m.Job, wish), Id = RoomOf(hall, m.Job, wish)?.Id ?? 0,
+                        Title = wish, Detail = item == null ? who : $"{who} · In the shop under {ShopCatalog.TitleOf(ShopCatalog.GroupOf(item))}", Action = "Shop",
                     });
                     break; // one thing at a time from each job
                 }
             }
         }
+
+        /// <summary>KI-219: what to buy for a wish (null: a room, or nothing the shop sells).</summary>
+        static EquipmentDefinition ItemOf(FacilityState hall, string wish) =>
+            wish.StartsWith("A staff chair") ? hall.RoomRules?.FindItem("room.staffchair")
+            : wish.StartsWith("An office table") ? hall.RoomRules?.FindItem(hall.Unlocked("room.worktable.paper") ? "room.worktable.paper" : "room.officedesk") : null;
 
         static bool NeedsLevel(string wish) => wish.Contains("This hall needs level");
         static string WishKey(FacilityState hall, StaffJob job, string wish) => $"wish:{hall.Id}:{job}:{wish}";
@@ -130,7 +151,7 @@ namespace Trainoro.Simulation
         /// <summary>The room of a wish on the list (null: there is none yet).</summary>
         public static Room RoomFor(FacilityState hall, ClubTask t)
         {
-            if (hall != null && t != null && t.Kind == ClubTaskKind.Wish && t.Id != 0)
+            if (hall != null && t != null && t.Elsewhere && t.Id != 0)
                 foreach (var l in hall.RoomLayouts)
                     foreach (var r in l.Rooms) if (r.Id == t.Id) return r;
             return null;

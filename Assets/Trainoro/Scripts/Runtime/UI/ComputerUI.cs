@@ -114,7 +114,7 @@ namespace Trainoro
         static string IconOf(ClubTaskKind k) => k switch
         {
             ClubTaskKind.Hire => "staff", ClubTaskKind.Wish => "shop", ClubTaskKind.Talk => "talk", ClubTaskKind.Sponsor => "sponsor",
-            ClubTaskKind.Transfer => "sell", ClubTaskKind.Letter => "info", _ => "warning",
+            ClubTaskKind.Transfer => "sell", ClubTaskKind.Letter => "info", ClubTaskKind.Room => "rooms", _ => "warning",
         };
 
         void TaskRow(ClubTask t)
@@ -168,6 +168,13 @@ namespace Trainoro
                 StoryUI.Show(_boot);
                 return;
             }
+            if (t.Kind == ClubTaskKind.Room) // KI-218
+            {
+                var build = FindFirstObjectByType<BuildUI>();
+                Close();
+                if (build != null) build.OpenRoomsFor(t.Id);
+                return;
+            }
             if (t.Kind == ClubTaskKind.Wish)
             {
                 sim.Club.Desk.Opened(t.Key);
@@ -175,7 +182,7 @@ namespace Trainoro
                 var room = ClubTasks.RoomFor(hall, t);
                 Close();
                 if (shop == null) return;
-                if (room != null) shop.OpenShopFor(room); else shop.OpenShopForRooms();
+                if (room != null) shop.OpenShopFor(room, t.Item); else shop.OpenShopForRooms();
                 return;
             }
             bool ok = ClubTasks.Do(sim, hall, t, yes, out string said, out float bonus);

@@ -131,7 +131,7 @@ namespace Trainoro
             _roomsUi = gameObject.AddComponent<RoomsUI>();
             _roomsUi.Bind(_sim, _hallUi, _build);
             _roomsUi.OnHallShown(_hall);
-            _roomsUi.ShopRequested += OpenShopFor;
+            _roomsUi.ShopRequested += room => OpenShopFor(room);
             _roomsUi.ShopItemBought += OnBought;
             _build.Bought += OnBought;
             _build.RoomItemPressed = OpenRoomsOnItem; // KI-091
@@ -311,13 +311,21 @@ namespace Trainoro
         }
 
         /// <summary>DR-045: the shop on Room furniture for a room (its needs first); back to that room in ROOMS afterwards.</summary>
-        public void OpenShopFor(Room room)
+        public void OpenShopFor(Room room, EquipmentDefinition item = null)
         {
             if (room == null) return;
             SetShopOpen(true);
             _returnTo = Session.Rooms;
             _returnRoom = _forRoom = room.Id;
-            SelectTab(TabFor(room));
+            SelectTab(item != null ? ShopCatalog.GroupOf(item) : TabFor(room)); // KI-219: where the wished item is
+        }
+
+        /// <summary>KI-218: EDIT HALL → ROOMS on this room's furniture.</summary>
+        public void OpenRoomsFor(int roomId)
+        {
+            if (TrainingHallUI.BlockedByYourGame()) return;
+            if (_session != Session.Rooms) ToggleRooms();
+            if (_session == Session.Rooms) _roomsUi.SelectForFurniture(roomId);
         }
 
         /// <summary>HR-001: the shop on the ready-made rooms (a room the hall doesn't have yet).</summary>

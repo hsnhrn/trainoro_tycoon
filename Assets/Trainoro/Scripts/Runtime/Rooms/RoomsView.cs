@@ -2012,6 +2012,21 @@ namespace Trainoro
         public Vector2 RoomGridAt(Room room, Vector3 local) =>
             (new Vector2(local.x, local.z) - OriginOf(room) - new Vector2(room.Rect.x, room.Rect.y)) / HallLayout.CellSize;
 
+        /// <summary>KI-218: the room at this world position (null: none).</summary>
+        public Room RoomAtWorld(Vector3 world)
+        {
+            var state = View != null ? View.State : null;
+            if (state == null) return null;
+            var p = transform.InverseTransformPoint(world);
+            foreach (var l in state.RoomLayouts)
+            {
+                var o = OriginOf(l);
+                var r = l.RoomAt(Mathf.FloorToInt(p.x - o.x), Mathf.FloorToInt(p.z - o.y));
+                if (r != null) return r;
+            }
+            return null;
+        }
+
         /// <summary>BUILD-010: hall-local point (floor level) of metres from a room's furniture grid corner.</summary>
         public Vector3 RoomPoint(Room room, Vector2 metres)
         {
