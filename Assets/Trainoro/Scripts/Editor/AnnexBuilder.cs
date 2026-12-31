@@ -30,7 +30,7 @@ namespace Trainoro.EditorTools
         static readonly string[] AnnexModels =
         {
             "Annex_Wall_Plain", "Annex_Wall_Window", "Annex_Entrance", "Annex_Corner", "Annex_Partition", "Annex_Partition_Door",
-            "ReceptionDesk", "WaitingChairs", "TrophyCabinet", "NoticeBoard", "PlantPot", "LockerBank", "ChangingBench",
+            "ReceptionDesk", "ReceptionSet", "WaitingChairs", "TrophyCabinet", "NoticeBoard", "PlantPot", "LockerBank", "ChangingBench",
             "CoatRail", "Sign_Reception", "Sign_Changing", "DoorMat",
         };
 

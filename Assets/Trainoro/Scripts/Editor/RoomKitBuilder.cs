@@ -118,7 +118,9 @@ namespace Trainoro.EditorTools
             var furniture = new List<EquipmentDefinition>();
             foreach (var it in RoomItems)
             {
-                string path = $"{AnnexModelFolder}/{it.model}.fbx";
+                bool set = it.role == RoomRole.ReceptionDesk; // STAFF-009: sold as a set, desk and cabinet wall with floor between
+                if (set) BuildSmallDesk(toPlusZ);
+                string path = $"{AnnexModelFolder}/{(set ? "ReceptionSet" : it.model)}.fbx";
                 MakeReadable(path);
                 var asset = AssetDatabase.LoadAssetAtPath<GameObject>(path);
                 if (asset == null) { Debug.LogWarning($"[Trainoro] Room kit: {it.model} missing (ART-003)."); continue; }
@@ -129,11 +131,8 @@ namespace Trainoro.EditorTools
                     var b = Measure(root);
                     var fp = new Vector2Int(Mathf.Max(1, Mathf.CeilToInt(b.size.x / HallLayout.CellSize - 0.1f)),
                                             Mathf.Max(1, Mathf.CeilToInt(b.size.z / HallLayout.CellSize - 0.1f)));
-                    float aisle = it.role == RoomRole.ReceptionDesk ? DeskAisle : 0f; // STAFF-008: the staff's floor behind the desk
-                    if (aisle > 0f) BuildSmallDesk(root, b, fp);
-                    if (aisle > 0f) fp.y += 2;
                     // Centred across; along its depth the back touches the footprint's back edge (a mat sits centred).
-                    float shiftZ = it.role == RoomRole.DoorMat ? b.center.z : b.min.z + fp.y * HallLayout.CellSize / 2f - aisle;
+                    float shiftZ = it.role == RoomRole.DoorMat ? b.center.z : b.min.z + fp.y * HallLayout.CellSize / 2f;
                     foreach (Transform child in root.transform)
                         child.localPosition -= new Vector3(b.center.x, 0f, shiftZ);
                     var prop = SaveRoomProp(root, it.model, !it.onWall && it.role != RoomRole.DoorMat);
@@ -142,9 +141,9 @@ namespace Trainoro.EditorTools
                     def.roomRole = it.role;
                     def.onWall = it.onWall;
                     def.heightRange = new Vector2(Mathf.Max(0f, b.min.y), b.max.y); // KI-086
-                    if (aisle > 0f)
+                    if (set)
                     {
-                        def.staffAisle = new Vector2(0f, aisle);
+                        def.staffAisle = DeskAisle;
                         def.smaller = AssetDatabase.LoadAssetAtPath<EquipmentDefinition>(SmallDeskPath);
                     }
                     // ROOM-003: on the hall floor (hall shop) these count like hall furniture: comfort and waiting places.
@@ -182,17 +181,22 @@ namespace Trainoro.EditorTools
             return kit;
         }
 
-        /// <summary>STAFF-008: metres of floor the reception desk brings behind it (to its back edge).</summary>
-        const float DeskAisle = 1.2f;
+        /// <summary>STAFF-009: the reception set from its back edge: cabinets to 0.25 m, the staff's floor to 1.2 m, then the desk
+        /// (measures of ReceptionSet in ArtSource/Concepts/FutureCity/scripts/export_furniture.py).</summary>
+        static readonly Vector2 DeskAisle = new Vector2(0.25f, 1.2f);
         const string SmallDeskPath = EquipmentDataFolder + "/Equipment_room.desk.small.asset";
 
-        /// <summary>STAFF-008: the desk without its aisle, for saved receptions with no room for more (not in the shop).</summary>
-        static void BuildSmallDesk(GameObject desk, Bounds b, Vector2Int fp)
+        /// <summary>STAFF-008: the desk alone, for saved receptions with no room for more (not in the shop).</summary>
+        static void BuildSmallDesk(Quaternion toPlusZ)
         {
-            var root = Object.Instantiate(desk);
+            string path = $"{AnnexModelFolder}/ReceptionDesk.fbx";
+            MakeReadable(path);
+            var root = new GameObject("ReceptionDesk_Small");
             try
             {
-                root.name = "ReceptionDesk_Small";
+                PlaceAnnex(AssetDatabase.LoadAssetAtPath<GameObject>(path), root.transform, Vector3.zero, toPlusZ, "ReceptionDesk");
+                var b = Measure(root);
+                var fp = new Vector2Int(5, 2);
                 foreach (Transform child in root.transform)
                     child.localPosition -= new Vector3(b.center.x, 0f, b.min.z + fp.y * HallLayout.CellSize / 2f);
                 var prop = SaveRoomProp(root, root.name, true);

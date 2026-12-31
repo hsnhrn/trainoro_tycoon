@@ -379,6 +379,17 @@ namespace Trainoro
             get { var d = ClubLifeDirector.Instance; return !Active || Playing || d == null || d.MpInvitePending ? null : d.Challenger; }
         }
 
+        /// <summary>UI-020: YES to the member who asked for a game, wherever they wait.</summary>
+        public void Accept()
+        {
+            var p = Asking;
+            if (p == null || _manager == null || Busy != Job.None || UiOpen) return;
+            if (p == TalkTarget && !ClubLifeDirector.Instance.HasQuestion(p)) { Talk(); return; }
+            var said = ClubLifeDirector.Instance.AcceptChallenge(_manager, p);
+            WalkAlong();
+            if (said != null) Message?.Invoke(said);
+        }
+
         /// <summary>TECH-015: NOT NOW to the member who asked for a game.</summary>
         public void Decline()
         {

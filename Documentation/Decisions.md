@@ -1,5 +1,11 @@
 # Decision Records
 
+## DR-127: STAFF-009, UI-020 — reception set at the wall, walk-mode buttons in titled groups
+- **Date:** 2026-12-31 · **Status:** built (user's request), not yet judged by the user
+- **Reception set:** the desk with bare floor behind it (DR-126) looked lost in the room. The item is now a set like the café counter: cabinets 0.25 m, staff floor 0.95 m, desk 0.8 m; same id, price and footprint (2.5 × 2.0 m). Saved desks of both earlier kinds are brought to the nearest free stretch of wall **once** (`PlacedItemSaveData.backed`); where a player puts the set afterwards, it stays.
+- **Buttons:** one card per person, request, game, item or place, titled with what it is about; the full name is in the title, so buttons stay short and names are never cut. People and games in the lower row, items and places in the upper one, always. YES and NOT NOW share the request's card; the second PLAY button for the same person is gone. With very much at once the row gets a little smaller.
+- **Rejected:** hiding buttons behind a menu (one more tap, and things get missed); a set that may only stand at a wall (the café counter may stand free too).
+
 ## DR-126: STAFF-008, CAM-006, HR-001 — staff floor behind the desk, services and computer for the manager
 - **Date:** 2026-12-31 · **Status:** plan approved by the user; built, not yet judged on the phone
 - **Desk:** the item is 2.5 × 2.0 m with 1 m of staff floor behind it, like the café counter (DR-076), so placing it always works. Saved desks grow on loading; where nothing fits, the old size stays (`room.desk.small`, not sold).

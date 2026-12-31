@@ -125,8 +125,8 @@ Cleaners	Reinigung
 Café staff	Café-Personal
 Maintenance	Wartung
 Fancy a game?	Lust auf ein Spiel?
-{0} would like a game with you ("Game?"): walk over and press PLAY.	{0} möchte mit dir spielen („Spiel?“): geh hin und drücke SPIELEN.
-{0} is coming over for a game with you: press PLAY to say yes.	{0} kommt zu dir für ein Spiel: drücke SPIELEN, um ja zu sagen.
+{0} would like a game with you ("Game?"): press YES or NOT NOW.	{0} möchte mit dir spielen („Spiel?“): Drücke JA oder JETZT NICHT.
+{0} is coming over for a game with you: press YES or NOT NOW.	{0} kommt für ein Spiel zu dir: Drücke JA oder JETZT NICHT.
 Never mind, maybe next time.	Macht nichts, vielleicht nächstes Mal.
 {0} gave up waiting for a game with you.	{0} wollte nicht länger auf ein Spiel mit dir warten.
 Finish your game first.	Beende erst dein Spiel.
@@ -2260,7 +2260,6 @@ PLAY (P)	SPIELEN (P)
 {0} with {1}	{0} mit {1}
 {0} here	{0} hier
 REPAIRING…  {0}%	REPARIERE…  {0} %
-FIX: no time left today	REPARIEREN: heute keine Zeit mehr
 FIX	REPARIEREN
 FIX (F)	REPARIEREN (F)
 REPLACING…  {0}%	ERSETZE…  {0} %
@@ -2272,13 +2271,12 @@ STAFF (G)	PERSONAL (G)
 STAFF: FIX	PERSONAL: REPARIEREN
 STAFF (G): FIX	PERSONAL (G): REPARIEREN
 COACHING…  {0}%	COACHE…  {0} %
-COACH this game	Dieses Spiel COACHEN
-COACH (C) this game	Dieses Spiel COACHEN (C)
+COACH THEM	COACHEN
+COACH THEM (C)	COACHEN (C)
 CHECK	PRÜFEN
 CHECK (X)	PRÜFEN (X)
 ANSWER (E)	ANTWORTEN (E)
 YES, LET'S PLAY	JA, SPIELEN WIR
-YES, LET'S PLAY (E)	JA, SPIELEN WIR (E)
 TALK	REDEN
 TALK (E)	REDEN (E)
 Vibration: on	Vibration: an
@@ -3254,3 +3252,10 @@ Ordered: it is here already.	Bestellt und schon da.
 {0} stars	{0} Sterne
 1 star	1 Stern
 {0} days	{0} Tage
+{0} asks for a game	{0} möchte mit dir spielen
+PLAY AND COACH	SPIELEN UND COACHEN
+FOR YOU	FÜR DICH
+no time left to fix today	heute keine Zeit mehr zum Reparieren
+YES, LET'S PLAY (P)	JA, SPIELEN WIR (P)
+CANCEL	ABBRECHEN
+CANCEL (P)	ABBRECHEN (P)

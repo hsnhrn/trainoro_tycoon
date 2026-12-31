@@ -22,6 +22,31 @@ def ReceptionDesk(m):
     m.screen(.40, .20, .46, .27, .88, .75, 'white', 'glass', 180); m.keys(.40, .30, .75, .36, 0); m.cup(-.45, .22, .75, 'blue'); m.box((.30, .21, .02), (-.05, .22, .76), 'blue', bottom=False)
     m.turn([(.05, 0), (.05, .02), (.015, .055)], (-.72, -.22, 1.05), 'gold', 8)
 @model('Annex')
+def ReceptionSet(m):
+    """STAFF-009: the desk with a wall of cabinets 0.95 m behind it (2.0 m deep in all, like the cafe counter). y: desk front -.40, desk back .40, wall 1.60."""
+    ReceptionDesk(m); m.place((0, 1.60, 0), 0, lambda: reception_wall(m))
+def reception_wall(m):
+    """Cabinets with doors, a wooden top and a wooden arch: folders and post on the left, the club's sign, room keys and parcels on the right."""
+    m.plate(rr(-1.13, -.24, 1.13, -.01, .06, 3), .08, .86, 'white', bev=.01); m.box((2.14, .19, .08), (0, -.12, .04), 'charcoal', bottom=False); m.plate(rr(-1.15, -.25, 1.15, 0, .07, 3), .86, .90, 'wood', bev=.008)
+    for i in range(5): x = -1.09 + .437 * i; m.slab(rrect(x, .15, x + .417, .80, .05, 3), -.252, -.24, ['blue', 'white', 'white', 'white', 'blue'][i], back=False); m.bar(x + .14, .72, x + .28, .735, -.254, 'orange')
+    m.slab(rrect(-1.11, .90, 1.11, 2.0, (.0, .45, .45, .0), 6), -.03, 0, 'wood', back=False)
+    # the club's sign: a lit round panel with a bat and a ball
+    ring = lambda r, cx=0, cz=1.52, n=20: [(cx + r * math.cos(2 * math.pi * i / n), cz + r * math.sin(2 * math.pi * i / n)) for i in range(n)]
+    m.slab(ring(.33), -.05, -.03, 'glowO', back=False); m.slab(ring(.30), -.07, -.05, 'white', back=False); m.slab(ring(.145, -.03, 1.575), -.082, -.07, 'red', back=False)
+    m.slab([(.035, 1.475), (.075, 1.51), (.165, 1.39), (.125, 1.355)], -.082, -.07, 'wood', back=False); m.slab(ring(.035, .14, 1.63, 10), -.082, -.07, 'orange', back=False)
+    for x0, x1 in ((-1.02, -.42), (.42, 1.02)):
+        for z in (1.24, 1.56): m.box((x1 - x0, .19, .025), ((x0 + x1) / 2, -.12, z), 'white')
+    for i, c in enumerate(['blue', 'blue', 'orange', 'white', 'white', 'teal', 'blue']): m.book(-.97 + .072 * i, -.20, -.04, 1.2525, .24, .06, c) # folders
+    for i, c in enumerate(['orange', 'white', 'blue', 'teal']): m.book(-.95 + .072 * i, -.20, -.04, 1.5725, .24, .06, c)
+    m.box((.20, .14, .12), (-.55, -.12, 1.6325), 'peach', bottom=False); m.bar(-.56, 1.5725, -.54, 1.6925, -.192, 'white') # a parcel
+    for i in range(3): m.turn([(.045, 0), (.045, .15), (.02, .155)], (.52 + .10 * i, -.12, 1.2525), ['white', 'orange', 'blue'][i], 8) # rolled towels
+    m.box((.17, .13, .15), (.91, -.12, 1.3275), 'peach', bottom=False)
+    m.turn([(.03, 0), (.06, .015), (.02, .05), (.02, .09), (.065, .19), (.055, .19)], (.60, -.12, 1.5725), 'gold', 10); m.turn([(.05, 0), (.065, .10), (.055, .10)], (.84, -.12, 1.5725), 'white', 8); m.turn([(.05, 0), (.085, .06), (.06, .13), (.0, .16)], (.84, -.12, 1.665), 'green', 8, top=False)
+    # on the cabinet: printer, letter trays, a cup
+    m.pad(-.98, -.225, -.58, -.045, .90, 1.10, 'white', r=.04, e=.025, k=2); m.bar(-.93, .95, -.63, .975, -.227, 'charcoal'); m.box((.26, .10, .008), (-.78, -.20, .985), 'light'); m.bar(-.68, 1.03, -.62, 1.06, -.227, 'glowT')
+    for z in (.90, .96): m.box((.30, .19, .012), (.62, -.125, z + .006), 'charcoal'); m.box((.25, .15, .018), (.62, -.125, z + .021), 'light', bottom=False)
+    m.cup(.92, -.13, .90, 'blue')
+@model('Annex')
 def WaitingChairs(m):
     m.box((1.40, .07, .05), (0, .02, .33), 'charcoal', bevel=.012)
     for x in (-.57, .57): m.turn([(.21, 0), (.20, .015), (.05, .05), (.035, .31)], (x, 0, 0), 'white', 12, sq=1.2, top=False)
@@ -332,10 +357,12 @@ def StudioDesk(m): m.old(C + 'StudioDesk', {'Gold': 'gold', 'Led': 'glowT', 'Met
 def TableBar(m): m.old(C + 'TableBar', {'Ball': 'orange', 'Glass': 'sky', 'Gold': 'gold', 'Led': 'glowO', 'Net': 'white', 'TableTop': 'blue', 'Velvet': 'navy', 'White': 'white'})
 @model('CrownBay')
 def TableCoffee(m): m.old(C + 'TableCoffee', {'Ball': 'orange', 'Gold': 'gold', 'Net': 'white', 'TableTop': 'blue', 'White': 'white', 'Wood': 'wood'})
+# models that never had an earlier form: their size [low corner, high corner]
+NEW = {'ReceptionSet': ([-1.15, -.40, 0], [1.15, 1.60, 2.0])}
 if __name__ == '__main__':
     a = sys.argv[sys.argv.index('--') + 1:] if '--' in sys.argv else []; write = '--write' in a; pic = next((x[8:] for x in a if x.startswith('--sheet=')), None); names = [x for x in a if not x.startswith('--')] or list(M); bpy.ops.wm.read_factory_settings(use_empty=True); done = []; bad = 0
     for n in names:
-        folder, src, fn = M[n]; m = F(n.split('/')[-1]); fn(m); o = source(f'{src}/export/{m.name}'); P = [q for L in o.values() for c in L for q in (c[3], c[4])]; lo = [min(p[i] for p in P) for i in range(3)]; hi = [max(p[i] for p in P) for i in range(3)]
+        folder, src, fn = M[n]; m = F(n.split('/')[-1]); fn(m); o = {} if n in NEW else source(f'{src}/export/{m.name}'); P = NEW[n] if n in NEW else [q for L in o.values() for c in L for q in (c[3], c[4])]; lo = [min(p[i] for p in P) for i in range(3)]; hi = [max(p[i] for p in P) for i in range(3)]
         t0 = sum(len(f) - 2 for L in o.values() for c in L for f in c[1]); b0, b1 = m.bounds(); ok = m.fit(lo, hi); t = m.tris(); bad += not ok; p0, p1 = len(o), len(m.parts)
         print(f'MODEL {n}: triangles {t0} -> {t}{"  HEAVIER" if t > max(t0, 1500) else ""}, parts {p0} -> {p1}{"  MORE PARTS" if p1 > p0 else ""} {list(m.parts)}'); m.build(); done.append(m)
         if write: 

@@ -134,7 +134,7 @@ namespace Trainoro.Tests
         /// <summary>Width, height, depth of every room prop as before the new furniture (m): footprints, seats and free floor hang on them.</summary>
         static readonly (string key, float w, float h, float d)[] PropSizes =
         {
-            ("LockerBank", 1.200f, 1.900f, 0.534f), ("ChangingBench", 1.600f, 0.450f, 0.400f), ("CoatRail", 1.600f, 0.130f, 0.206f), ("ReceptionDesk", 2.200f, 1.155f, 0.800f),
+            ("LockerBank", 1.200f, 1.900f, 0.534f), ("ChangingBench", 1.600f, 0.450f, 0.400f), ("CoatRail", 1.600f, 0.130f, 0.206f), ("ReceptionDesk", 2.300f, 2.000f, 2.000f),
             ("WaitingChairs", 1.700f, 0.835f, 0.520f), ("NoticeBoard", 1.200f, 0.900f, 0.098f), ("PlantPot", 0.837f, 1.191f, 0.823f), ("DoorMat", 1.800f, 0.009f, 1.000f),
             ("CafeCounter", 2.000f, 2.000f, 2.000f), ("CafeTable", 1.499f, 0.750f, 1.470f), ("ExerciseBike", 0.500f, 1.150f, 1.000f), ("WeightBench", 1.400f, 1.248f, 1.300f),
             ("GymMat", 0.900f, 0.033f, 1.800f), ("TreatmentBed", 1.900f, 0.677f, 0.700f), ("OfficeDesk", 1.400f, 1.150f, 1.249f), ("StorageShelf", 1.000f, 2.000f, 0.420f),

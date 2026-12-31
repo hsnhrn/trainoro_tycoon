@@ -3,6 +3,7 @@ _Last updated: 2026-12-31_
 
 | ID | Issue | Severity | Status | Notes |
 |---|---|---|---|---|
+| KI-212 | Walk mode: long names were cut off on the TALK button, and a member's request showed two buttons for the same yes | Low | fixed | Found 2026-12-31 on the phone. UI-020: names in the card titles, one YES |
 | KI-211 | At the "office desk" people sat bent over under the table top | Low | fixed | Found 2026-12-31 while building HR-001: the item had no typing place. The seats of the Crown Bay academy desk also have none: not checked |
 | KI-210 | The receptionist had no room behind the desk and stood on the visitors' side | Medium | fixed | Reported by the user 2026-12-31. STAFF-008: 1 m of staff floor belongs to the desk; saved desks move by themselves |
 | KI-209 | Reception and café staff walked the hall and picked up balls; the balls appeared from nowhere | Low | fixed | Reported by the user 2026-12-31. LIFE-002: desk staff stay in their room; balls on the floor are balls the players lost |

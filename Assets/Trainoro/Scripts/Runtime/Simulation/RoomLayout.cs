@@ -2258,7 +2258,7 @@ namespace Trainoro.Simulation
             _openings.Clear();
             _walls.Clear();
             NextId = NextOpeningId = IdBase + 1;
-            if (data.freeWalls) { RestoreWalls(data, warnings, hallId); GrowDesks(); Bump(); return; }
+            if (data.freeWalls) { RestoreWalls(data, warnings, hallId); GrowDesks(data); Bump(); return; }
 
             bool ok = data.rooms != null;
             bool designed = data.designed;
@@ -2314,7 +2314,7 @@ namespace Trainoro.Simulation
                     foreach (var r in _rooms) { r.Floor = StarterFloor; AutoFurnish(r); }
                 }
             }
-            GrowDesks(); // STAFF-008
+            GrowDesks(data); // STAFF-008
             Bump();
         }
 
@@ -2342,16 +2342,22 @@ namespace Trainoro.Simulation
             def != null && def.smaller != null && !s.aisle ? def.smaller : def;
 
         /// <summary>
-        /// STAFF-008: after a load, reception desks of the old size (no floor behind them) become the desk with its staff aisle,
-        /// where that has room: with the desk itself staying put, else a little further from the wall, else the nearest spot;
-        /// if need be plants and waiting chairs move aside. Where nothing fits the old desk stays as it was.
+        /// STAFF-008/009: after a load, reception desks from before the set (the desk alone, or the desk with only floor behind
+        /// it) become the set: with its cabinets against the nearest free wall, else where the desk was, else nearest to it; if
+        /// need be plants and waiting chairs move aside. Where nothing fits the old desk stays as it was. Once: a set the
+        /// player puts elsewhere stays there.
         /// </summary>
-        void GrowDesks()
+        void GrowDesks(RoomsSaveData data)
         {
             foreach (var room in _rooms)
                 foreach (var old in new List<PlacedItem>(room.Furniture.Items))
                 {
                     var full = Settings.furniture?.Find(d => d != null && d.smaller != null && d.smaller == old.Definition);
+                    if (full == null && old.Definition.smaller != null && old.Definition.staffAisle.x > 0f)
+                    {
+                        var saved = data.rooms?.Find(r => r != null && r.id == room.Id)?.items?.Find(i => i != null && i.id == old.Id);
+                        if (saved != null && !saved.backed) full = old.Definition;
+                    }
                     if (full != null) Grow(room, old, full);
                 }
         }
@@ -2360,23 +2366,58 @@ namespace Trainoro.Simulation
         {
             var f = room.Furniture;
             bool atDoor = CoversDoor(room, old.Definition, old.X, old.Y, old.Rotation);
-            var spots = GrownSpots(old, full);
             f.Remove(old.Id, out _);
-            if (!PlaceFirst(room, old, full, spots, !atDoor))
+            if (PlaceFirst(room, old, full, WallSpots(room, old, full), !atDoor)) return;
+            var aside = new List<PlacedItem>();
+            foreach (var i in new List<PlacedItem>(f.Items))
+                if (i.Definition.roomRole == RoomRole.Plant || i.Definition.roomRole == RoomRole.WaitingChairs) { aside.Add(i); f.Remove(i.Id, out _); }
+            if (aside.Count > 0 && WithOthersBack(WallSpots(room, old, full))) return;
+            Reset();
+            f.Remove(old.Id, out _);
+            if (PlaceFirst(room, old, full, GrownSpots(old, full), !atDoor)) return;
+            foreach (var i in aside) f.Remove(i.Id, out _);
+            if (aside.Count > 0 && WithOthersBack(GrownSpots(old, full))) return;
+            Reset(); // as it was
+
+            bool WithOthersBack(List<(int x, int y, int rot)> spots)
             {
-                var aside = new List<PlacedItem>();
-                foreach (var i in new List<PlacedItem>(f.Items))
-                    if (i.Definition.roomRole == RoomRole.Plant || i.Definition.roomRole == RoomRole.WaitingChairs) { aside.Add(i); f.Remove(i.Id, out _); }
-                bool ok = aside.Count > 0 && PlaceFirst(room, old, full, spots, !atDoor);
+                bool ok = PlaceFirst(room, old, full, spots, !atDoor);
                 for (int k = 0; ok && k < aside.Count; k++) ok = PlaceFirst(room, aside[k], aside[k].Definition, Rings(aside[k], 12), true);
-                if (!ok) // as it was
-                {
-                    f.Remove(old.Id, out _);
-                    foreach (var i in aside) f.Remove(i.Id, out _);
-                    foreach (var i in aside) PutBack(f, i, i.Definition, i.X, i.Y, i.Rotation);
-                    PutBack(f, old, old.Definition, old.X, old.Y, old.Rotation);
-                }
+                return ok;
             }
+            void Reset()
+            {
+                f.Remove(old.Id, out _);
+                foreach (var i in aside) f.Remove(i.Id, out _);
+                foreach (var i in aside) PutBack(f, i, i.Definition, i.X, i.Y, i.Rotation);
+                PutBack(f, old, old.Definition, old.X, old.Y, old.Rotation);
+            }
+        }
+
+        /// <summary>STAFF-009: every place with the item's back to a plain stretch of wall, the nearest to the old one first;
+        /// facing the same way and with a free metre in front (visitors stand there) counts more than a few steps.</summary>
+        List<(int x, int y, int rot)> WallSpots(Room room, PlacedItem old, EquipmentDefinition def)
+        {
+            var f = room.Furniture;
+            var o = old.Rect;
+            var found = new List<(int cost, int x, int y, int rot)>();
+            for (int turn = 0; turn < 4; turn++)
+            {
+                int rot = (old.Rotation + turn) % 4;
+                var size = def.FootprintFor(rot);
+                for (int y = 0; y <= f.Depth - size.y; y++)
+                    for (int x = 0; x <= f.Width - size.x; x++)
+                    {
+                        if (!AgainstWall(room, def, x, y, rot)) continue;
+                        var front = rot == 0 ? new GridRect(x, y + size.y, size.x, 2) : rot == 2 ? new GridRect(x, y - 2, size.x, 2)
+                                  : rot == 1 ? new GridRect(x + size.x, y, 2, size.y) : new GridRect(x - 2, y, 2, size.y);
+                        int cost = Math.Abs(2 * x + size.x - 2 * o.x - o.w) + Math.Abs(2 * y + size.y - 2 * o.y - o.h) // half cells between the centres
+                                 + (turn == 0 ? 0 : 8) + (f.Check(front) == PlacementError.None ? 0 : 40);
+                        found.Add((cost, x, y, rot));
+                    }
+            }
+            found.Sort(); // by cost, then place: always the same answer
+            return found.ConvertAll(s => (s.x, s.y, s.rot));
         }
 
         /// <summary>Where the grown item may go, best first: its front edge where it was (the aisle takes floor behind it), then
@@ -2515,7 +2556,7 @@ namespace Trainoro.Simulation
                 s.seedX = seed.x; s.seedY = seed.y;
                 foreach (var i in r.Furniture.Items)
                 {
-                    var item = new PlacedItemSaveData { id = i.Id, equipmentId = i.Definition.id, x = i.X, y = i.Y, rotation = i.Rotation, colorIndex = i.ColorIndex, condition = i.Condition, age = i.Age, net = i.Net, aisle = i.Definition.staffAisle.y > 0f };
+                    var item = new PlacedItemSaveData { id = i.Id, equipmentId = i.Definition.id, x = i.X, y = i.Y, rotation = i.Rotation, colorIndex = i.ColorIndex, condition = i.Condition, age = i.Age, net = i.Net, aisle = i.Definition.staffAisle.y > 0f, backed = i.Definition.staffAisle.x > 0f };
                     if (i.Addons.Count > 0) { item.addons = new List<string>(); foreach (var a in i.Addons) item.addons.Add(a.id); } // BUILD-010
                     s.items.Add(item);
                 }

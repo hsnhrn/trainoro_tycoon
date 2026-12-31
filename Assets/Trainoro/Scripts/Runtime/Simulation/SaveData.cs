@@ -413,6 +413,8 @@ namespace Trainoro.Simulation
         public float net = -1f;
         /// <summary>STAFF-008: saved with its own staff aisle (false for an item that grew since: it is put back in its old size).</summary>
         public bool aisle;
+        /// <summary>STAFF-009: saved with cabinets at the back of its staff aisle (false for a reception desk from before: it is brought to a wall once).</summary>
+        public bool backed;
         /// <summary>BUILD-004: equipment ids of the court add-ons on a table (null / missing = none).</summary>
         public List<string> addons;
     }

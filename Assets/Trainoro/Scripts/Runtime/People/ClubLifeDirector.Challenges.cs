@@ -99,7 +99,7 @@ namespace Trainoro
             _challenger = pick; _challengerPair = pickPair; _challengeWalkUp = false;
             _challengeSince = Time.unscaledTime; _challengeWaved = false;
             _nextChallengeAt = Time.unscaledTime + Tech.challengeEverySeconds;
-            Toast($"{pick.DisplayName} would like a game with you (\"Game?\"): walk over and press PLAY.");
+            Toast($"{pick.DisplayName} would like a game with you (\"Game?\"): press YES or NOT NOW.");
         }
 
         /// <summary>Nobody waiting on a bench: a member comes in and walks up to you to ask.</summary>
@@ -118,7 +118,7 @@ namespace Trainoro
             _challengeSince = Time.unscaledTime; _challengeWaved = false;
             _nextChallengeAt = Time.unscaledTime + Tech.challengeEverySeconds;
             ComeTo(m, from);
-            Toast($"{m.DisplayName} is coming over for a game with you: press PLAY to say yes.");
+            Toast($"{m.DisplayName} is coming over for a game with you: press YES or NOT NOW.");
         }
 
         /// <summary>Walks up to you and stands there.</summary>

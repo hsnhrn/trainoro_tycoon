@@ -110,7 +110,9 @@ namespace Trainoro
         int _playLabelKey = -1; Person _playLabelWho; bool _playLabelTouch; // TECH-011b
         TMP_Text _talkLabel, _fixLabel, _replaceLabel, _coachLabel, _callLabel, _checkLabel;
         Person _talkShown;
-        GameObject _declineButton; TMP_Text _declineLabel; Person _declineShown; // TECH-015
+        GameObject _acceptButton, _declineButton; TMP_Text _acceptLabel, _declineLabel; Person _askShown; bool _askNear, _askTouch; // TECH-015
+        ActionCard _askCard, _personCard, _playCard, _itemCard, _placeCard; // UI-020
+        HorizontalLayoutGroup[] _cardRows;
         TMP_Text _walkHint;
         float _walkHintUntil;
         RectTransform _hudRoot;
@@ -964,51 +966,116 @@ namespace Trainoro
             _stickBase.gameObject.SetActive(false);
 
             _walkHint = Txt("WalkHint", root, 22, TextAnchor.MiddleCenter, FontStyle.Bold, Color.white);
-            Place(_walkHint.rectTransform, new Vector2(0.5f, 0f), new Vector2(0.5f, 0f), new Vector2(0, 120), new Vector2(1300, 40));
+            Place(_walkHint.rectTransform, new Vector2(0.5f, 0f), new Vector2(0.5f, 0f), new Vector2(0, 350), new Vector2(1300, 40)); // over the button cards
             _walkHint.gameObject.AddComponent<Outline>().effectColor = new Color(0, 0, 0, 0.8f);
             _walkHint.raycastTarget = false;
             _walkHint.text = "";
 
-            // CAM-003 / CAM-004: TALK, FIX and COACH, each while something is in reach.
-            RectTransform ActionRow(string rowName, float y)
+            // CAM-003 / CAM-004: what you can do with whatever is in reach. UI-020: one titled card per person, game, item or
+            // place, always at the same spot: people and games in the lower row, items and places in the upper one.
+            RectTransform CardRow(string rowName, float y)
             {
-                var r = NewRect(rowName, root);
-                Place(r, new Vector2(0.5f, 0f), new Vector2(0.5f, 0f), new Vector2(0, y), new Vector2(1400, 64));
-                var h = r.gameObject.AddComponent<HorizontalLayoutGroup>();
-                h.spacing = 16;
+                var row = NewRect(rowName, root);
+                Place(row, new Vector2(0.5f, 0f), new Vector2(0.5f, 0f), new Vector2(0, y), new Vector2(1500, 108));
+                Line(row, 18);
+                return row;
+            }
+            void Line(RectTransform rt, float spacing)
+            {
+                var h = rt.gameObject.AddComponent<HorizontalLayoutGroup>();
+                h.spacing = spacing;
                 h.childAlignment = TextAnchor.MiddleCenter;
                 h.childControlWidth = h.childControlHeight = true;
                 h.childForceExpandWidth = h.childForceExpandHeight = false;
-                return r;
             }
-            var row = ActionRow("WalkActions", 170);
-            var wornRow = ActionRow("WornActions", 250); // MAINT-009: fix, replace and call staff together, above the others
-            GameObject Action(string name, Color color, System.Action click, out TMP_Text label, string icon, RectTransform into = null, float width = 330)
+            var people = CardRow("PeopleActions", 118);
+            var things = CardRow("ThingActions", 236);
+            _cardRows = new[] { people.GetComponent<HorizontalLayoutGroup>(), things.GetComponent<HorizontalLayoutGroup>() };
+            ActionCard Card(string name, RectTransform row, string title)
             {
-                var b = Btn(name, into != null ? into : row, name.ToUpper(), 26, color, click, out label);
+                var bg = Skin(Img(name, row, new Color(0.05f, 0.08f, 0.15f, 0.78f)), "panel_fill");
+                bg.raycastTarget = false; // between the buttons you can still look round
+                var v = bg.gameObject.AddComponent<VerticalLayoutGroup>();
+                v.padding = new RectOffset(10, 10, 6, 8);
+                v.spacing = 4;
+                v.childAlignment = TextAnchor.UpperCenter;
+                v.childControlWidth = v.childControlHeight = true;
+                v.childForceExpandWidth = v.childForceExpandHeight = false;
+                var t = Txt("Title", bg.transform, 21, TextAnchor.MiddleCenter, FontStyle.Bold, new Color(0.86f, 0.91f, 1f));
+                t.textWrappingMode = TextWrappingModes.NoWrap; // the card grows with it: a name is never cut off
+                t.raycastTarget = false;
+                t.text = title;
+                t.gameObject.AddComponent<LayoutElement>().minHeight = 26;
+                var buttons = NewRect("Buttons", bg.transform);
+                Line(buttons, 10);
+                bg.gameObject.SetActive(false);
+                return new ActionCard { root = bg.gameObject, buttons = buttons, title = t };
+            }
+            _askCard = Card("AskCard", people, "");
+            _personCard = Card("PersonCard", people, "");
+            _playCard = Card("PlayCard", people, PlayTitle);
+            _itemCard = Card("ItemCard", things, "");
+            _placeCard = Card("PlaceCard", things, "FOR YOU");
+            GameObject Action(ActionCard card, string name, Color color, System.Action click, out TMP_Text label, string icon, float width)
+            {
+                var b = Btn(name, card.buttons, name.ToUpper(), 26, color, click, out label);
                 IconOn(b, label, icon, 34); // UI-003
                 Size(b.gameObject, width, 64);
                 b.gameObject.SetActive(false);
                 return b.gameObject;
             }
-            _talkButton = Action("Talk", Accent, () => { if (_walk != null) _walk.Talk(); }, out _talkLabel, "talk");
-            _fixButton = Action("Fix", ButtonBlue, () => { if (_walk != null) _walk.Fix(); }, out _fixLabel, "fix", wornRow, 420);
-            _replaceButton = Action("Replace", Orange, () => { if (_walk != null) _walk.Replace(); }, out _replaceLabel, "shop", wornRow, 380); // MAINT-009
-            _callButton = Action("Call staff", ButtonDark, () => { if (_walk != null) _walk.CallStaff(); }, out _callLabel, "call", wornRow, 440); // MAINT-001
-            _coachButton = Action("Coach", Positive * 0.8f + Color.black * 0.2f, () => { if (_walk != null) _walk.Coach(); }, out _coachLabel, "coach");
-            _checkButton = Action("Check", Orange, () => { if (_walk != null) _walk.Check(); }, out _checkLabel, "check"); // TECH-005
-            _playButton = Action("Play", ButtonBlue, () => { if (_walk != null) _walk.TogglePlay(); }, out _playLabel, "play_tt"); // TECH-006
-            _declineButton = Action("Decline", ButtonDark, () => { if (_walk != null) _walk.Decline(); }, out _declineLabel, "close"); // TECH-015
-            _alongButton = Action("Walk there", Positive * 0.8f + Color.black * 0.2f, () => { if (_walk != null) _walk.WalkAlong(); }, out var alongLabel, "walk"); // PLAY-002
+            var green = Positive * 0.8f + Color.black * 0.2f;
+            // Their request. "Play": the tutorial's ring looks for that name, and yes is what starts the game.
+            _acceptButton = Action(_askCard, "Play", green, () => { if (_walk != null) _walk.Accept(); }, out _acceptLabel, "play_tt", 310); // TECH-014
+            _declineButton = Action(_askCard, "Decline", ButtonDark, () => { if (_walk != null) _walk.Decline(); }, out _declineLabel, "close", 240); // TECH-015
+            _talkButton = Action(_personCard, "Talk", Accent, () => { if (_walk != null) _walk.Talk(); }, out _talkLabel, "talk", 230);
+            _trainButton = Action(_personCard, "Train", ButtonBlue, () => { if (_walk != null) { Unpause(); _walk.Train(_walk.TrainTarget); } }, out _trainLabel, "star", 230); // PLAY-002
+            _alongButton = Action(_playCard, "Walk there", green, () => { if (_walk != null) _walk.WalkAlong(); }, out var alongLabel, "walk", 260); // PLAY-002
             alongLabel.text = "WALK THERE";
-            _useButton = Action("Use", ButtonBlue, () => { if (_walk != null) _walk.Use(); }, out _useLabel, "visitor", null, 460); // CAM-006
-            _workButton = Action("Work", Accent, () => { if (_walk != null) _walk.Work(); }, out _workLabel, "edit", null, 460); // HR-001
+            _playButton = Action(_playCard, "Play", ButtonBlue, () => { if (_walk != null) _walk.TogglePlay(); }, out _playLabel, "play_tt", 300); // TECH-006
+            _coachButton = Action(_playCard, "Coach", green, () => { if (_walk != null) _walk.Coach(); }, out _coachLabel, "coach", 270);
+            _checkButton = Action(_playCard, "Check", Orange, () => { if (_walk != null) _walk.Check(); }, out _checkLabel, "check", 310); // TECH-005
+            _fixButton = Action(_itemCard, "Fix", ButtonBlue, () => { if (_walk != null) _walk.Fix(); }, out _fixLabel, "fix", 270);
+            _callButton = Action(_itemCard, "Call staff", ButtonDark, () => { if (_walk != null) _walk.CallStaff(); }, out _callLabel, "call", 360); // MAINT-001
+            _replaceButton = Action(_itemCard, "Replace", Orange, () => { if (_walk != null) _walk.Replace(); }, out _replaceLabel, "shop", 310); // MAINT-009
+            _useButton = Action(_placeCard, "Use", ButtonBlue, () => { if (_walk != null) _walk.Use(); }, out _useLabel, "visitor", 440); // CAM-006
+            _workButton = Action(_placeCard, "Work", Accent, () => { if (_walk != null) _walk.Work(); }, out _workLabel, "edit", 440); // HR-001
             _formLine = Txt("FormLine", root, 20, TextAnchor.MiddleCenter, FontStyle.Bold, Gold);
             Place(_formLine.rectTransform, new Vector2(0.5f, 0f), new Vector2(0.5f, 0f), new Vector2(0, 84), new Vector2(1000, 30));
             _formLine.gameObject.AddComponent<Outline>().effectColor = new Color(0, 0, 0, 0.8f);
             _formLine.raycastTarget = false;
             _formLine.text = "";
-            _trainButton = Action("Train", Accent, () => { if (_walk != null) { Unpause(); _walk.Train(_walk.TrainTarget); } }, out _trainLabel, "star"); // PLAY-002
+        }
+
+        const string PlayTitle = "PLAY AND COACH";
+
+        /// <summary>UI-020: a titled group of buttons that belong together; shown while one of them is.</summary>
+        sealed class ActionCard
+        {
+            public GameObject root;
+            public RectTransform buttons;
+            public TMP_Text title;
+
+            public void Title(string text) { if (title.text != text) title.text = text; }
+
+            public void Refresh()
+            {
+                bool any = false;
+                for (int i = 0; i < buttons.childCount && !any; i++) any = buttons.GetChild(i).gameObject.activeSelf;
+                if (root.activeSelf != any) root.SetActive(any);
+            }
+        }
+
+        void RefreshCards()
+        {
+            _askCard.Refresh(); _personCard.Refresh(); _playCard.Refresh(); _itemCard.Refresh(); _placeCard.Refresh();
+            foreach (var row in _cardRows) // very much at once: a little smaller rather than off the screen
+            {
+                var rt = (RectTransform)row.transform;
+                float w = row.preferredWidth, room = Mathf.Min(1800f, ((RectTransform)rt.parent).rect.width - 120f), k = w > room ? room / w : 1f;
+                if (!Mathf.Approximately(rt.sizeDelta.x, Mathf.Max(1500f, w))) rt.sizeDelta = new Vector2(Mathf.Max(1500f, w), rt.sizeDelta.y); // else the layout would squeeze the buttons
+                if (!Mathf.Approximately(rt.localScale.x, k)) rt.localScale = new Vector3(k, k, 1f);
+            }
         }
 
         // CAM-006: the club's services
@@ -1047,7 +1114,7 @@ namespace Trainoro
         }
 
         // KI-156: the job buttons' texts are built only when what they show changes.
-        (PlacedItem item, int value, bool touch) _fixShown, _replaceShown, _callShown;
+        (PlacedItem item, int value, bool touch) _fixShown, _replaceShown, _callShown, _itemShown;
 
         static bool NewLabel(ref (PlacedItem item, int value, bool touch) shown, (PlacedItem item, int value, bool touch) now)
         {
@@ -1073,7 +1140,9 @@ namespace Trainoro
             bool playing = on && _walk.Playing;
             bool lookOn = on && _walk.CanChangeLook && !CoachingUI.IsOpen; // CHAR-009
             if (_lookButton != null && _lookButton.activeSelf != lookOn) _lookButton.SetActive(lookOn);
-            bool playOn = on && !playing && busy == WalkModeController.Job.None && !CoachingUI.IsOpen && _walk.CanPlay;
+            var asking = on && !playing && busy == WalkModeController.Job.None && !CoachingUI.IsOpen && !WardrobeUI.IsOpen ? _walk.Asking : null; // TECH-015
+            bool askNear = asking != null && ClubLifeDirector.Instance.PlayInviteeNear(_walk.Manager.transform.position) == asking; // UI-020: PLAY would say yes to them too
+            bool playOn = on && !playing && busy == WalkModeController.Job.None && !CoachingUI.IsOpen && _walk.CanPlay && !askNear;
             if (_playButton != null && _playButton.activeSelf != playOn) _playButton.SetActive(playOn);
             bool alongOn = playOn && _walk.CanWalkAlong;
             if (_alongButton != null && _alongButton.activeSelf != alongOn) _alongButton.SetActive(alongOn);
@@ -1088,22 +1157,30 @@ namespace Trainoro
                 {
                     _playLabelKey = key; _playLabelWho = who; _playLabelTouch = touch;
                     string p = touch ? "PLAY" : "PLAY (P)";
-                    _playLabel.text = key == 6 ? (touch ? "BALL MACHINE" : "BALL MACHINE (P)") : (key == 5 ? "ON THE WAY" : key >= 2 ? d.MpInviteButton : "") + (key >= 2 ? "  ·  CANCEL" : key == 1 ? $"{p} with {who.DisplayName}" : $"{p} here");
+                    _playLabel.text = key == 6 ? (touch ? "BALL MACHINE" : "BALL MACHINE (P)") : key >= 2 ? (touch ? "CANCEL" : "CANCEL (P)") : key == 1 ? $"{p} with {who.DisplayName}" : $"{p} here";
+                    _playCard.Title(key >= 2 && key != 6 ? (key == 5 ? "ON THE WAY" : d.MpInviteButton) + (who != null ? $"  ·  {who.DisplayName}" : "") : PlayTitle);
                 }
             }
+            else if (_playLabelKey != -1) { _playLabelKey = -1; _playCard.Title(PlayTitle); }
             if (playing && _walkHint != null && _walkHint.text.Length > 0) _walkHint.text = ""; // the keys hint would cover the game's display
             if (playing) on = false;
             if (WardrobeUI.IsOpen) on = false; // CHAR-009: no job buttons while choosing clothes
             RefreshUse(on, touch, busy);
             var target = on && busy == WalkModeController.Job.None ? _walk.TalkTarget : null;
+            if (target != null && target == asking && !ClubLifeDirector.Instance.HasQuestion(target)) target = null; // UI-020: their request has its own card
             if (_talkButton != null && _talkButton.activeSelf != (target != null)) _talkButton.SetActive(target != null);
-            var asking = on && busy == WalkModeController.Job.None && !CoachingUI.IsOpen ? _walk.Asking : null; // TECH-015
-            if (_declineButton != null && _declineButton.activeSelf != (asking != null)) _declineButton.SetActive(asking != null);
-            if (asking != null && asking != _declineShown) _declineLabel.text = $"{(touch ? "NOT NOW" : "NOT NOW (N)")}  ·  {asking.DisplayName}";
-            _declineShown = asking;
+            if (_acceptButton != null && _acceptButton.activeSelf != (asking != null)) { _acceptButton.SetActive(asking != null); _declineButton.SetActive(asking != null); }
+            if (asking != null && (asking != _askShown || askNear != _askNear || touch != _askTouch))
+            {
+                _askNear = askNear; _askTouch = touch;
+                _askCard.Title($"{asking.DisplayName} asks for a game");
+                _acceptLabel.text = touch || !askNear ? "YES, LET'S PLAY" : "YES, LET'S PLAY (P)";
+                _declineLabel.text = touch ? "NOT NOW" : "NOT NOW (N)";
+            }
+            _askShown = asking;
             var pupil = on && busy == WalkModeController.Job.None && !CoachingUI.IsOpen ? _walk.TrainTarget : null; // PLAY-002
             if (_trainButton != null && _trainButton.activeSelf != (pupil != null)) _trainButton.SetActive(pupil != null);
-            if (pupil != null && pupil != _trainShown) _trainLabel.text = (touch ? "TRAIN" : "TRAIN (T)") + $"  ·  {pupil.Name}";
+            if (pupil != null && pupil != _trainShown) { _trainLabel.text = touch ? "TRAIN" : "TRAIN (T)"; if (target == null) _personCard.Title(pupil.Name); }
             _trainShown = pupil;
             // CAM-004: while busy only that job's button shows, with its progress.
             var fix = on && busy == WalkModeController.Job.None ? _walk.FixTarget : null;
@@ -1113,7 +1190,7 @@ namespace Trainoro
             else if (fix != null)
             {
                 int pct = _walk.FixSpent ? -1 : Mathf.RoundToInt(fix.Condition);
-                if (NewLabel(ref _fixShown, (fix, pct, touch))) _fixLabel.text = pct < 0 ? "FIX: no time left today" : $"{(touch ? "FIX" : "FIX (F)")}  ·  {fix.Definition.displayName} {pct}%";
+                if (NewLabel(ref _fixShown, (fix, pct, touch))) _fixLabel.text = touch ? "FIX" : "FIX (F)";
             }
             if (fix == null) _fixShown = default;
             var fresh = on && busy == WalkModeController.Job.None ? _walk.ReplaceTarget : null; // MAINT-009
@@ -1123,6 +1200,9 @@ namespace Trainoro
             else if (fresh != null && F != null && NewLabel(ref _replaceShown, (fresh, F.ReplaceCost(fresh), touch)))
                 _replaceLabel.text = $"{(touch ? "REPLACE" : "REPLACE (R)")}  ·  ${F.ReplaceCost(fresh):N0}";
             if (fresh == null) _replaceShown = default;
+            var shown = fix ?? fresh;
+            if (shown != null && NewLabel(ref _itemShown, (shown, Mathf.RoundToInt(shown.Condition) * 2 + (fix != null && _walk.FixSpent ? 1 : 0), touch)))
+                _itemCard.Title($"{shown.Definition.displayName}  ·  {Mathf.RoundToInt(shown.Condition)}%" + (fix != null && _walk.FixSpent ? "  ·  no time left to fix today" : ""));
             var call = on && busy == WalkModeController.Job.None ? _walk.CallTarget : null;
             if (_callButton != null && _callButton.activeSelf != (call != null)) _callButton.SetActive(call != null);
             if (call == null) _callShown = default;
@@ -1132,7 +1212,7 @@ namespace Trainoro
             bool coachOn = (on && busy == WalkModeController.Job.None && _walk.CoachTable >= 0) || busy == WalkModeController.Job.Coaching;
             if (_coachButton != null && _coachButton.activeSelf != coachOn) _coachButton.SetActive(coachOn);
             if (busy == WalkModeController.Job.Coaching) _coachLabel.text = $"COACHING…  {_walk.JobProgress * 100f:0}%";
-            else if (coachOn) _coachLabel.text = touch ? "COACH this game" : "COACH (C) this game";
+            else if (coachOn) _coachLabel.text = touch ? "COACH THEM" : "COACH THEM (C)";
             // TECH-005: a player showing a fault nearby: CHECK; someone with a question: TALK answers it.
             var check = on && busy == WalkModeController.Job.None && !CoachingUI.IsOpen ? _walk.CheckTarget : null;
             if (_checkButton != null && _checkButton.activeSelf != (check != null)) _checkButton.SetActive(check != null);
@@ -1141,13 +1221,12 @@ namespace Trainoro
             {
                 var life = ClubLifeDirector.Instance;
                 bool asks = life != null && life.HasQuestion(target);
-                bool game = !asks && life != null && life.HasChallenge(target); // TECH-014: TALK says yes to their game
-                string name = string.IsNullOrEmpty(target.DisplayName) ? "" : $"  ·  {target.DisplayName}";
-                string label = (asks ? (touch ? "ANSWER" : "ANSWER (E)") : game ? (touch ? "YES, LET'S PLAY" : "YES, LET'S PLAY (E)")
-                    : (touch ? "TALK" : "TALK (E)")) + name;
+                string label = asks ? (touch ? "ANSWER" : "ANSWER (E)") : touch ? "TALK" : "TALK (E)";
                 if (_talkLabel.text != label) _talkLabel.text = label;
+                if (target != _talkShown) _personCard.Title(target.DisplayName ?? "");
             }
             _talkShown = target;
+            RefreshCards();
             bool stick = on && _walk.StickHeld;
             if (_stickBase.gameObject.activeSelf != stick) _stickBase.gameObject.SetActive(stick);
             if (!stick) return;

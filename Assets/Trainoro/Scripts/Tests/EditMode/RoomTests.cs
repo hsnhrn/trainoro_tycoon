@@ -2274,9 +2274,9 @@ namespace Trainoro.Tests
             Assert.IsFalse(RoomSettings.ItemWorksIn(RoomRole.Kitchenette, RoomType.Gym), "a kitchen does nothing in a gym");
         }
 
-        // ---- STAFF-008: the reception desk with floor behind it ----
+        // ---- STAFF-008/009: the reception set: cabinets at the wall, floor for the staff, the desk ----
 
-        /// <summary>The desk as sold now (2.5 x 2.0 m, 1.2 m of it floor) and the one of older saves.</summary>
+        /// <summary>The set as sold now (2.5 x 2.0 m: cabinets, floor for the staff, desk) and the desk alone of older saves.</summary>
         static void GrownDesk(EquipmentDefinition desk)
         {
             var small = UnityEngine.Object.Instantiate(desk);
@@ -2285,12 +2285,15 @@ namespace Trainoro.Tests
             small.staffAisle = UnityEngine.Vector2.zero;
             small.smaller = null;
             desk.footprint = new UnityEngine.Vector2Int(5, 4);
-            desk.staffAisle = new UnityEngine.Vector2(0f, 1.2f);
+            desk.staffAisle = new UnityEngine.Vector2(0.25f, 1.2f);
             desk.smaller = small;
         }
 
         /// <summary>A reception on the plot like the user's (6 x 8 m), its items at the given cells, saved before STAFF-008 and loaded.</summary>
         Room LoadOldReception(int w, int h, params (EquipmentDefinition def, int x, int y, int rot)[] items) => LoadOldReception(w, h, null, items);
+
+        RoomLayout _loaded; // the last one LoadOldReception made
+        bool _aisleSave;    // STAFF-009: saved with the desk that had only floor behind it
 
         /// <summary>In both save formats (rectangles; drawn walls, what every club saves now): the desk ends up in the same place.</summary>
         Room LoadOldReception(int w, int h, OpeningSaveData[] doors, params (EquipmentDefinition def, int x, int y, int rot)[] items)
@@ -2303,7 +2306,7 @@ namespace Trainoro.Tests
                 var s = new RoomSaveData { id = 1, type = "Room", purpose = "Reception", x = 2, y = 7, w = w, h = h, seedX = 2, seedY = 7, nextItemId = 20 };
                 int id = 1;
                 foreach (var i in items)
-                    s.items.Add(new PlacedItemSaveData { id = id++, equipmentId = i.def.id, x = i.x, y = i.y, rotation = i.rot, condition = 80f, age = 9f });
+                    s.items.Add(new PlacedItemSaveData { id = id++, equipmentId = i.def.id, x = i.x, y = i.y, rotation = i.rot, condition = 80f, age = 9f, aisle = _aisleSave && i.def == _data.Desk });
                 data.rooms.Add(s);
                 if (doors != null) data.openings.AddRange(doors);
                 if (walls)
@@ -2323,8 +2326,9 @@ namespace Trainoro.Tests
                         var o = last.Furniture.Find(i.Id);
                         Assert.AreEqual((o.Definition.id, o.X, o.Y, o.Rotation), (i.Definition.id, i.X, i.Y, i.Rotation));
                     }
-                last = room;
+                last = room; _loaded = layout;
             }
+            _aisleSave = false; // one fixture object runs every test
             return last;
         }
 
@@ -2337,6 +2341,7 @@ namespace Trainoro.Tests
             Assert.AreEqual(rot, desk.Rotation);
             Assert.AreEqual(0, RoomLayout.StaffSide(room, desk), "the receptionist stands behind the desk");
             Assert.IsTrue(RoomLayout.AisleOpen(room, desk.Rect, desk.Rotation, desk.Id));
+            Assert.IsTrue(_loaded.AgainstWall(room, desk.Definition, desk.X, desk.Y, desk.Rotation), "the cabinets stand at the wall");
             Assert.AreEqual(80f, desk.Condition); Assert.AreEqual(9f, desk.Age);
         }
 
@@ -2354,7 +2359,7 @@ namespace Trainoro.Tests
         [Test]
         public void OldSave_TheUsersReception_WithItsDoors()
         {
-            // The door to the café right beside the desk: the aisle can't take that floor, so the desk moves a metre along.
+            // The door to the café right beside the desk and the street door in the same wall.
             var doors = new[]
             {
                 new OpeningSaveData { id = 1, kind = "Door", x = 3, y = 7, vertical = false }, new OpeningSaveData { id = 2, kind = "StreetDoor", x = 2, y = 10, vertical = true },
@@ -2363,15 +2368,37 @@ namespace Trainoro.Tests
                 (_data.Trophies, 0, 10, 1), (_data.Plant, 7, 0, 0), (_data.Plant, 9, 0, 0));
             var desk = room.Furniture.Find(1);
             Assert.AreEqual("room.desk", desk.Definition.id);
-            Assert.AreEqual((2, 2, 1), (desk.X, desk.Y, desk.Rotation));
+            Assert.IsTrue(_loaded.AgainstWall(room, desk.Definition, desk.X, desk.Y, desk.Rotation), $"at a wall, not at {desk.X},{desk.Y} r{desk.Rotation}");
             Assert.AreEqual(0, RoomLayout.StaffSide(room, desk));
         }
 
-        [Test]
-        public void OldSave_DeskAlreadyAwayFromTheWall_StaysWhereItIs()
+        [TestCase(false), TestCase(true)]
+        public void OldSave_DeskAwayFromTheWall_GoesToTheWallBehindIt(bool withFloorBehind)
         {
-            var desk = LoadOldReception(6, 8, (_data.Desk, 4, 4, 1)).Furniture.Items.Single();
-            Assert.AreEqual((2, 4, 1), (desk.X, desk.Y, desk.Rotation), "its front edge where it was, the aisle on the floor behind");
+            _aisleSave = withFloorBehind; // STAFF-009: the desk of 2026-12-31 stood 1.2 m off the wall
+            var desk = LoadOldReception(6, 8, (_data.Desk, 2, 4, 1)).Furniture.Items.Single();
+            Assert.AreEqual(("room.desk", 0, 1), (desk.Definition.id, desk.X, desk.Rotation));
+            Assert.AreEqual(80f, desk.Condition);
+        }
+
+        [Test]
+        public void TheReceptionSet_PutInTheMiddleByThePlayer_StaysThere()
+        {
+            GrownDesk(_data.Desk);
+            var layout = RoomLayout.WithStarterRooms(Plot, Settings);
+            var room = layout.Rooms.First(r => r.Purpose == RoomType.Reception);
+            var desk = room.Furniture.Items.Single(i => i.Definition == _data.Desk);
+            foreach (var i in room.Furniture.Items.Where(i => i != desk).ToList()) room.Furniture.Remove(i.Id, out _);
+            room.Furniture.Remove(desk.Id, out _);
+            int px = -1, py = -1;
+            for (int x = 1; x < 12 && px < 0; x++) for (int y = 1; y < 12 && px < 0; y++)
+                if (layout.CheckItem(room, _data.Desk, x, y, 0) == PlacementError.None && !layout.AgainstWall(room, _data.Desk, x, y, 0)) { px = x; py = y; }
+            Assert.GreaterOrEqual(px, 0, "a spot off the wall");
+            Assert.IsTrue(room.Furniture.TryRestore(desk.Id, _data.Desk, px, py, 0, 0, out _));
+            var copy = RoomLayout.WithStarterRooms(Plot, Settings);
+            copy.Restore(layout.ToSaveData(), new System.Collections.Generic.List<string>(), "test");
+            var again = copy.Find(room.Id).Furniture.Find(desk.Id);
+            Assert.AreEqual((px, py, 0), (again.X, again.Y, again.Rotation));
         }
 
         [Test]
@@ -2414,13 +2441,14 @@ namespace Trainoro.Tests
         {
             var catalog = UnityEditor.AssetDatabase.LoadAssetAtPath<EquipmentCatalog>("Assets/Trainoro/Data/EquipmentCatalog.asset");
             var desk = catalog.Find("room.desk");
-            Assert.AreEqual(1.2f, desk.staffAisle.y, 1e-4f);
+            Assert.AreEqual(1.2f, desk.staffAisle.y, 1e-4f); Assert.AreEqual(0.25f, desk.staffAisle.x, 1e-4f, "cabinets at the back");
+            Assert.Greater(desk.heightRange.y, 1.9f, "with the cabinet wall");
             Assert.AreEqual(4, desk.footprint.y);
             Assert.IsNotNull(desk.smaller); Assert.IsNotNull(desk.smaller.prefab);
             Assert.AreSame(desk.smaller, catalog.Find("room.desk.small"));
             CollectionAssert.DoesNotContain(catalog.items, desk.smaller);
             Assert.AreEqual(desk.price, desk.smaller.price);
-            Assert.AreEqual(0.6f, desk.prefab.transform.GetChild(0).localPosition.z, 1e-3f, "the model stands in front of the aisle");
+            Assert.AreEqual(0.6f, desk.prefab.transform.GetChild(0).localPosition.z, 1e-3f, "the desk part starts where the aisle ends");
         }
 
         [Test]
