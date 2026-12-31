@@ -8,11 +8,12 @@ namespace Trainoro.Simulation
     [Serializable]
     public class TransferSettings
     {
-        [Tooltip("The mid-season window opens after this many days of the season.")]
-        public int midSeasonDay = 49;
-        public int windowDays = 14;
-        [Tooltip("Days of the season-break window that fall in the new season.")]
-        public int breakDaysAfter = 7;
+        [Tooltip("DR-129: the market never closes. After this many days clubs may make their two or three deals again and talk about refused prices.")]
+        public int roundDays = 49;
+        [Tooltip("Computer clubs trade with each other every so many days (0 = never).")]
+        public int tradeEveryDays = 7;
+        [Tooltip("New players without a club every so many days.")]
+        public int freeAgentDays = 14;
         [Tooltip("A player who joined less than this many days ago can't be sold.")]
         public int resaleDays = 30;
         [Tooltip("A player moved over from a club you bought can't be sold for this many days.")]
@@ -20,7 +21,7 @@ namespace Trainoro.Simulation
         [Tooltip("Chance a day that a listed player gets a bid.")]
         public float bidChance = 0.35f;
         [Tooltip("Chance a day that a bigger club asks about one of your best players.")]
-        public float poachChance = 0.12f;
+        public float poachChance = 0.035f; // the market is open all year (DR-129): as often a season as in two windows
         public int offerDays = 5;
         [Tooltip("Morale an ambitious player loses when you refuse a bigger club.")]
         public float refusedMorale = 12f;
@@ -46,7 +47,7 @@ namespace Trainoro.Simulation
     }
 
     /// <summary>
-    /// REGION-001: the transfer market. Two windows a season; clubs of the region buy our players, sell us theirs and trade
+    /// REGION-001: the transfer market, open every day once the league has started (DR-129); clubs of the region buy our players, sell us theirs and trade
     /// among themselves, always with real money and real players (nobody is made up for a deal or lost by it).
     /// </summary>
     public sealed class TransferMarket
@@ -57,8 +58,8 @@ namespace Trainoro.Simulation
         readonly List<TransferOffer> _offers = new List<TransferOffer>();
         readonly List<RivalPlayer> _free = new List<RivalPlayer>();
         readonly List<(int day, string text)> _news = new List<(int, string)>();
-        readonly HashSet<int> _refusedUs = new HashSet<int>(); // players whose club turned our low offer down this window
-        readonly Dictionary<int, int> _bought = new Dictionary<int, int>(); // club id → deals this window
+        readonly HashSet<int> _refusedUs = new HashSet<int>(); // players whose club turned our low offer down this round
+        readonly Dictionary<int, int> _bought = new Dictionary<int, int>(); // club id → deals this round
         int _nextOffer = 1, _day;
         bool _wasOpen;
 
@@ -70,7 +71,7 @@ namespace Trainoro.Simulation
         public IReadOnlyList<(int day, string text)> News => _news;
 
         public event Action Changed;
-        /// <summary>A line for the player: window opened / closing, an offer came in.</summary>
+        /// <summary>A line for the player: the market opened, an offer came in.</summary>
         public event Action<string> Notice;
 
         internal TransferMarket(Club club, League league, Ledger ledger, uint seed)
@@ -79,31 +80,8 @@ namespace Trainoro.Simulation
             Rng = new SimRandom(seed);
         }
 
-        // ---------------------------------------------------------------- Windows
-
-        int Offset(int day) => day - _league.SeasonStartDay;
-        int SeasonDays => _league.SeasonEndDay - _league.SeasonStartDay;
-        int BreakStart => Math.Max(0, SeasonDays - Math.Max(0, Settings.windowDays - Settings.breakDaysAfter));
-
-        /// <summary>Around the season break, and in the middle of the season.</summary>
-        public bool IsOpen(int day)
-        {
-            if (!_league.Started) return false;
-            int o = Offset(day);
-            return o >= 0 && (o < Settings.breakDaysAfter && _league.Season > 1 || o >= Settings.midSeasonDay && o < Settings.midSeasonDay + Settings.windowDays || o >= BreakStart);
-        }
-
-        /// <summary>Days until the open window closes, or until the next one opens.</summary>
-        public int DaysToChange(int day)
-        {
-            if (!_league.Started) return 0;
-            int o = Offset(day);
-            if (o < Settings.breakDaysAfter && _league.Season > 1) return Settings.breakDaysAfter - o;
-            if (o < Settings.midSeasonDay) return Settings.midSeasonDay - o;
-            if (o < Settings.midSeasonDay + Settings.windowDays) return Settings.midSeasonDay + Settings.windowDays - o;
-            if (o < BreakStart) return BreakStart - o;
-            return Math.Max(0, SeasonDays - o) + Settings.breakDaysAfter;
-        }
+        /// <summary>Every day, once there is a league to trade with.</summary>
+        public bool IsOpen => _league.Started;
 
         // ---------------------------------------------------------------- Value
 
@@ -147,7 +125,7 @@ namespace Trainoro.Simulation
             return true;
         }
 
-        /// <summary>Puts a player on the list with our price (0 takes them off). Bids come while a window is open.</summary>
+        /// <summary>Puts a player on the list with our price (0 takes them off). Bids come from the next day on.</summary>
         public bool TryList(int playerId, int price, int day, out string reason)
         {
             var p = Ours(playerId);
@@ -166,7 +144,6 @@ namespace Trainoro.Simulation
             var p = o == null ? null : Ours(o.PlayerId);
             var buyer = o == null ? null : _league.Rival(o.ClubId);
             if (p == null || buyer == null) { reason = "The offer is gone"; return false; }
-            if (!IsOpen(day)) { reason = "The transfer window is closed"; return false; }
             if (!CanSell(p, day, out reason)) return false;
             if (buyer.Money < o.Amount) { _offers.Remove(o); reason = $"{buyer.Name} spent its money"; Raise(); return false; }
             buyer.Money -= o.Amount;
@@ -249,7 +226,7 @@ namespace Trainoro.Simulation
         public bool CanBuy(RivalClub c, RivalPlayer p, int day, out string reason)
         {
             if (p == null) { reason = "No longer available"; return false; }
-            if (!IsOpen(day)) { reason = "Transfer window closed"; return false; }
+            if (!IsOpen) { reason = "Players can be bought and sold once the league has started."; return false; }
             if (_club.Players.Count >= _club.Settings.maxPlayers) { reason = $"Squad full ({_club.Settings.maxPlayers})"; return false; }
             if (c != null && !c.OwnedByUs && c.Players.Count <= _league.Settings.teamSize + 1) { reason = "Needs all its players"; return false; }
             if (c != null && c.OwnedByUs && c.Players.Count <= _league.Settings.teamSize) { reason = "Needs its last players"; return false; }
@@ -263,7 +240,7 @@ namespace Trainoro.Simulation
         public int FreeAgentFee(RivalPlayer p) => Round(ValueOf(p) * Settings.freeAgentFee);
 
         /// <summary>
-        /// Buys a player: at the asking price the club agrees; with 15 % less it may say no, and then not talk again this window.
+        /// Buys a player: at the asking price the club agrees; with 15 % less it may say no, and then not talk about it again for a while.
         /// From our own clubs it's a free move.
         /// </summary>
         public bool TryBuy(int playerId, bool haggle, int day, out string reason)
@@ -291,12 +268,11 @@ namespace Trainoro.Simulation
             return true;
         }
 
-        /// <summary>Sends a squad player to a club we own (window only): they strengthen its league team.</summary>
+        /// <summary>Sends a squad player to a club we own: they strengthen its league team.</summary>
         public bool TrySendTo(int playerId, RivalClub to, int day, out string reason)
         {
             var p = Ours(playerId);
             if (p == null || to == null || !to.OwnedByUs) { reason = "Not possible"; return false; }
-            if (!IsOpen(day)) { reason = "Transfer window closed"; return false; }
             if (to.Players.Count >= Settings.maxClubPlayers) { reason = $"{to.Name} is full"; return false; }
             _club.RemovePlayer(p);
             _offers.RemoveAll(x => x.PlayerId == p.Id);
@@ -320,23 +296,23 @@ namespace Trainoro.Simulation
         {
             _day = day;
             if (!_league.Started) return;
-            bool open = IsOpen(day);
-            if (open != _wasOpen)
+            if (!_wasOpen)
             {
-                _wasOpen = open;
-                _offers.Clear(); _refusedUs.Clear(); _bought.Clear();
-                if (open) { NewFreeAgents(); Notice?.Invoke($"The transfer window is open for {DaysToChange(day)} days (CLUB > Transfers)"); }
-                else Notice?.Invoke("The transfer window has closed");
+                _wasOpen = true;
+                NewFreeAgents(0.4f, 4);
+                Notice?.Invoke("The transfer market is open every day: buy and sell players (CLUB > Transfers)");
                 Raise();
             }
-            if (!open) return;
-            if (DaysToChange(day) == 3) Notice?.Invoke("The transfer window closes in 3 days");
+            else if (Every(day, Settings.freeAgentDays)) { NewFreeAgents(0.2f, 2); Raise(); }
+            if (Every(day, Settings.roundDays)) { _refusedUs.Clear(); _bought.Clear(); }
             int before = _offers.Count;
             _offers.RemoveAll(o => day >= o.ExpiresDay || Ours(o.PlayerId) == null || _league.Rival(o.ClubId) == null);
             Bids(day);
-            if (day % 2 == 0) ClubsTrade(day);
+            if (Every(day, Settings.tradeEveryDays)) ClubsTrade(day);
             if (_offers.Count != before) Raise();
         }
+
+        bool Every(int day, int days) => days > 0 && (day - _league.SeasonStartDay) % days == 0;
 
         void Bids(int day)
         {
@@ -431,10 +407,11 @@ namespace Trainoro.Simulation
             while (_free.Count > Math.Max(1, Settings.freeAgents)) _free.RemoveAt(0);
         }
 
-        void NewFreeAgents()
+        /// <summary>Some of the players without a club give up, <paramref name="come"/> new ones look for one.</summary>
+        void NewFreeAgents(float leave, int come)
         {
-            _free.RemoveAll(p => p.Age >= _league.Settings.rivalRetireAge || Rng.NextFloat() < 0.4f);
-            for (int i = 0; i < 4; i++) AddFree(_league.NewFreeAgent());
+            _free.RemoveAll(p => p.Age >= _league.Settings.rivalRetireAge || Rng.NextFloat() < leave);
+            for (int i = 0; i < come; i++) AddFree(_league.NewFreeAgent());
         }
 
         /// <summary>The players of a club we got rid of, or bought, keep their places; its offers are void.</summary>

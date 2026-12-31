@@ -7,7 +7,7 @@ using UnityEngine;
 
 namespace Trainoro.Tests
 {
-    /// <summary>REGION-001: transfer windows, values, buying and selling players, and training programs.</summary>
+    /// <summary>REGION-001: the transfer market, values, buying and selling players, and training programs.</summary>
     public class TransferTests
     {
         TestData _data;
@@ -27,42 +27,36 @@ namespace Trainoro.Tests
         static ClubPlayer Give(ClubSimulation sim, float skill, int potential = 60, int age = 20) =>
             sim.Club.AddPlayer("Test " + sim.Club.Players.Count, age, skill, potential, sim.Club.MarketWage(skill), 300, sim.Day, 0).Settled();
 
-        static void ToWindow(ClubSimulation sim, bool open = true)
-        {
-            for (int i = 0; i < 200 && sim.Transfers.IsOpen(sim.Day) != open; i++) sim.AdvanceDay();
-            Assert.AreEqual(open, sim.Transfers.IsOpen(sim.Day));
-        }
-
         static List<string> AllPlayers(ClubSimulation sim) => sim.League.Clubs.SelectMany(c => c.Players).Select(p => $"r{p.Id}")
             .Concat(sim.Transfers.FreeAgents.Select(p => $"r{p.Id}")).ToList();
 
-        // ---------------------------------------------------------------- Windows and value
+        // ---------------------------------------------------------------- The open market and value
 
         [Test]
-        public void Windows_TwoOfFourteenDaysASeason()
+        public void Market_IsOpenEveryDay_ForBuyingAndSelling() // DR-129
         {
-            var sim = NewSim();
-            while (sim.League.Season < 2) sim.AdvanceDay();
-            int start = sim.League.SeasonStartDay, open = 0, changes = 0;
-            bool was = sim.Transfers.IsOpen(start);
-            for (int d = start; d < sim.League.SeasonEndDay; d++)
+            var sim = NewSim(10000000);
+            int bids = 0, sellable = 0;
+            for (int i = 0; i < 210; i++)
             {
-                bool o = sim.Transfers.IsOpen(d);
-                if (o) open++;
-                if (o != was) changes++;
-                Assert.Greater(sim.Transfers.DaysToChange(d), 0);
-                was = o;
+                Assert.IsTrue(sim.Transfers.IsOpen, $"day {sim.Day}");
+                Assert.IsTrue(sim.League.Clubs.Any(c => c.Players.Any(p => sim.Transfers.CanBuy(c, p, sim.Day, out _))), $"somebody to buy on day {sim.Day}");
+                if (sim.Club.Players.Count == 0 && i % 10 == 0) { var p = Give(sim, 32, 45); sim.Transfers.TryList(p.Id, sim.Transfers.ValueOf(p), sim.Day, out _); sellable++; }
+                sim.AdvanceDay();
+                if (sim.Transfers.Offers.Count > 0 && sim.Transfers.TryAccept(sim.Transfers.Offers[0].Id, sim.Day, out _)) bids++;
             }
-            Assert.AreEqual(28, open);
-            Assert.AreEqual(4, changes);
-            // The countdown is right: it says when the window changes.
-            for (int d = start; d < sim.League.SeasonEndDay - 7; d++)
-            {
-                int n = sim.Transfers.DaysToChange(d);
-                if (d + n >= sim.League.SeasonEndDay) continue;
-                Assert.AreNotEqual(sim.Transfers.IsOpen(d), sim.Transfers.IsOpen(d + n), $"day {d - start} says {n}");
-                Assert.AreEqual(sim.Transfers.IsOpen(d), sim.Transfers.IsOpen(d + n - 1));
-            }
+            Assert.Greater(bids, sellable * 2 / 3, "a listed player finds a buyer at any time of the season");
+        }
+
+        [Test]
+        public void OldSave_WithAClosedWindow_IsOpenAtOnce()
+        {
+            var sim = NewSim(1000000);
+            var data = sim.CreateSaveData();
+            data.transfers.wasOpen = false;
+            var copy = NewSim(0, 77u);
+            copy.Restore(data);
+            Assert.IsTrue(copy.League.Clubs.Any(c => c.Players.Any(p => copy.Transfers.CanBuy(c, p, copy.Day, out _))));
         }
 
         [Test]
@@ -79,13 +73,11 @@ namespace Trainoro.Tests
         // ---------------------------------------------------------------- Selling
 
         [Test]
-        public void ListedPlayer_GetsBids_OnlyInTheWindow_AndIsSoldForTheMoney()
+        public void ListedPlayer_GetsBids_AndIsSoldForTheMoney()
         {
             var sim = NewSim();
             var p = Give(sim, 32, 45);
             Assert.IsTrue(sim.Transfers.TryList(p.Id, sim.Transfers.ValueOf(p), sim.Day, out string why), why);
-            for (int i = 0; i < 20; i++) { sim.AdvanceDay(); if (!sim.Transfers.IsOpen(sim.Day)) Assert.AreEqual(0, sim.Transfers.Offers.Count); }
-            ToWindow(sim);
             for (int i = 0; i < 12 && sim.Transfers.Offers.Count == 0; i++) sim.AdvanceDay();
             Assert.Greater(sim.Transfers.Offers.Count, 0, "somebody wants a 32 in the Local league");
             var o = sim.Transfers.Offers[0];
@@ -136,7 +128,6 @@ namespace Trainoro.Tests
             var sim = NewSim();
             var p = Give(sim, 32, 45);
             sim.Transfers.TryList(p.Id, 100000, sim.Day, out _);
-            ToWindow(sim);
             for (int i = 0; i < 12 && sim.Transfers.Offers.Count == 0; i++) sim.AdvanceDay();
             var o = sim.Transfers.Offers[0];
             int before = o.Amount;
@@ -148,14 +139,10 @@ namespace Trainoro.Tests
         // ---------------------------------------------------------------- Buying
 
         [Test]
-        public void Buying_MovesThePlayerAndTheMoney_OnlyInTheWindow()
+        public void Buying_MovesThePlayerAndTheMoney()
         {
             var sim = NewSim(1000000);
-            var pick = sim.League.Rivals.SelectMany(c => c.Players.Select(p => (c, p))).First(x => sim.Transfers.Interested(x.p, x.c, out _, out _));
-            ToWindow(sim, false);
-            Assert.IsFalse(sim.Transfers.TryBuy(pick.p.Id, false, sim.Day, out _));
-            ToWindow(sim);
-            pick = sim.League.Clubs.SelectMany(c => c.Players.Select(p => (c, p))).First(x => sim.Transfers.CanBuy(x.c, x.p, sim.Day, out _));
+            var pick = sim.League.Clubs.SelectMany(c => c.Players.Select(p => (c, p))).First(x => sim.Transfers.CanBuy(x.c, x.p, sim.Day, out _));
             int price = sim.Transfers.AskingPrice(pick.c, pick.p), money = sim.Ledger.Money, theirs = pick.c.Money;
             Assert.IsTrue(sim.Transfers.TryBuy(pick.p.Id, false, sim.Day, out string why), why);
             Assert.AreEqual(money - price, sim.Ledger.Money);
@@ -179,7 +166,6 @@ namespace Trainoro.Tests
             var sim = NewSim();
             var c = sim.League.Rivals[0];
             c.OwnedByUs = true;
-            ToWindow(sim);
             c.OwnedByUs = true;
             var p = c.Players[0];
             int money = sim.Ledger.Money;
@@ -207,7 +193,7 @@ namespace Trainoro.Tests
                     Assert.That(c.Players.Count, Is.InRange(4, 8), c.Name);
                     Assert.GreaterOrEqual(c.Money, 0, c.Name);
                 }
-                if (sim.Transfers.News.Any(n => n.day == sim.Day)) { news++; Assert.IsTrue(sim.Transfers.IsOpen(sim.Day)); }
+                if (sim.Transfers.News.Any(n => n.day == sim.Day)) news++;
             }
             Assert.Greater(news, 10);
             var strength = Enumerable.Range(0, 4).Select(d => sim.League.Clubs.Where(c => c.Division == d).Average(c => sim.League.RivalStrength(c))).ToList();
@@ -223,7 +209,6 @@ namespace Trainoro.Tests
             sim.Transfers.TryList(p.Id, 5000, sim.Day, out _);
             sim.Club.SetSquadProgram(TrainingProgram.Fitness);
             sim.Club.SetProgram(p.Id, TrainingProgram.Intensive);
-            ToWindow(sim);
             for (int i = 0; i < 12 && sim.Transfers.Offers.Count == 0; i++) sim.AdvanceDay();
             var json = JsonUtility.ToJson(sim.CreateSaveData());
             var copy = NewSim(0, 77u);

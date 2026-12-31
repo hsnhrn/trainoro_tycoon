@@ -173,8 +173,7 @@ namespace Trainoro.Simulation
                 var buyer = sim.League.Rival(o.ClubId);
                 if (p == null || buyer == null) continue;
                 string blocked = null;
-                if (!sim.Transfers.IsOpen(day)) blocked = "The transfer window is closed";
-                else if (!sim.Transfers.CanSell(p, day, out string reason)) blocked = reason;
+                if (!sim.Transfers.CanSell(p, day, out string reason)) blocked = reason;
                 list.Add(new ClubTask
                 {
                     Kind = ClubTaskKind.Transfer, Key = $"transfer:{o.Id}", Id = o.Id, Blocked = blocked, AskTwice = true,

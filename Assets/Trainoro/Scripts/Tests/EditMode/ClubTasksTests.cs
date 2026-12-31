@@ -113,17 +113,19 @@ namespace Trainoro.Tests
         }
 
         [Test]
-        public void TransferOffer_AsksTwice_AndIsBlockedOutsideTheWindow()
+        public void TransferOffer_AsksTwice_AndCanBeTakenOrRefusedAnyDay() // DR-129
         {
-            var sim = Club((s, was) => s.transfers.offers.Add(new TransferOfferSaveData { id = 5, playerId = 900, clubId = was.League.Rivals.First().Id, amount = 3000, expiresDay = 50 }));
-            var t = One(sim, ClubTaskKind.Transfer);
-            Assert.IsTrue(t.AskTwice);
-            StringAssert.Contains("Player 0", t.Title);
-            Assert.IsNotNull(t.Blocked);
-            Assert.IsFalse(Do(sim, t, true, out _, out _));
-            Assert.AreEqual(4, sim.Club.Players.Count);
-            Assert.IsTrue(Do(sim, t, false, out _, out _), "a no is always possible");
-            Assert.AreEqual(0, sim.Transfers.Offers.Count);
+            foreach (bool sell in new[] { true, false })
+            {
+                var sim = Club((s, was) => s.transfers.offers.Add(new TransferOfferSaveData { id = 5, playerId = 900, clubId = was.League.Rivals.First().Id, amount = 100, expiresDay = 50 }));
+                var t = One(sim, ClubTaskKind.Transfer);
+                Assert.IsTrue(t.AskTwice);
+                StringAssert.Contains("Player 0", t.Title);
+                Assert.IsNull(t.Blocked);
+                Assert.IsTrue(Do(sim, t, sell, out _, out string why), why);
+                Assert.AreEqual(sell ? 3 : 4, sim.Club.Players.Count);
+                Assert.AreEqual(0, sim.Transfers.Offers.Count);
+            }
         }
 
         [Test]

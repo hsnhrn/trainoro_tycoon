@@ -37,7 +37,7 @@ LOOK AFTER YOUR PEOPLE
 TRAIN A TEAM
 • Sign players and choose from seven training programs
 • Watch coaches spot mistakes and show the right technique
-• Buy and sell players in the transfer windows
+• Buy and sell players any day
 • Design your club kit with your own colours and patterns
 
 COMPETE

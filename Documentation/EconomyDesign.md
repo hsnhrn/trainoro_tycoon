@@ -75,6 +75,7 @@ A full court (club table + 16 separators) costs $800. Colours: Blue = base price
 - **Crown Bay** as main club over a year, from a new game in the Local division (simulated, all club costs included): about **$14,600 a day**, so $25M pays back in about 1,700 days. VIPs bring about half of it ($7,500), member fees $5,300. In a higher division the TV show adds up to $9,500 a day.
 - New finance lines: Player transfers, Training programs, VIP members, TV show.
 - Tunables: `RegionSettings`, `LeagueSettings` (Grand Masters), `RoomSettings` (VIP, TV, academy).
+- **Transfer market open every day (ECO-009, 2026-12-31, simulated, 1500 days):** no trading $3.27M, selling trained players $4.73M (1.45x, before 1.6x), buying and selling $0.46M (before $0.75M). See `Feature_Transfers.md`.
 
 ## ECO-002: slower progress (2026-12-25, DR-087, in the game)
 A casual simulated player with the real rules (`Tests/EditMode/BalanceRuns.cs`, explicit; reports in `Logs/Balance/`). Hours at a mixed speed of 2x. Simulated, **not playtested**; real players are slower. The simulated home hall uses the medium suburb site's floor.

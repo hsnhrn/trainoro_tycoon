@@ -307,10 +307,10 @@ You sold this club: it stands as you left it, without staff.	Du hast diesen Vere
 They come with the club if you buy it.	Sie gehören dazu, wenn du den Verein kaufst.
 ${0}/day	${0}/Tag
 TEAM OF {0}  ({1} players)  ·  strength {2}	TEAM: {0}  ({1} Spieler)  ·  Stärke {2}
-This team plays in the league under its own name and trains by itself. Its players can join your main squad in a transfer window.	Dieses Team spielt unter eigenem Namen in der Liga und trainiert allein. Seine Spieler können in einem Transferfenster in deinen Hauptkader wechseln.
-You can buy its players for your squad in a transfer window.	Du kannst diese Spieler in einem Transferfenster für deinen Kader kaufen.
+This team plays in the league under its own name and trains by itself. Its players can join your main squad.	Dieses Team spielt unter eigenem Namen in der Liga und trainiert allein. Seine Spieler können in deinen Hauptkader wechseln.
+You can buy its players for your squad.	Du kannst diese Spieler für deinen Kader kaufen.
 {0}\n<size=15><color=#{1}>age {2}</color></size>	{0}\n<size=15><color=#{1}>Alter {2}</color></size>
-This club's players can move to your main squad for free while a window is open, and squad players can be sent here.	Bei offenem Transferfenster können Spieler gratis in deinen Hauptkader wechseln, und Kaderspieler können hierher geschickt werden.
+This club's players can move to your main squad for free, and squad players can be sent here.	Diese Spieler können gratis in deinen Hauptkader wechseln, und Kaderspieler können hierher geschickt werden.
 {0} can spend {1} on players.	{0} kann {1} für Spieler ausgeben.
 PLAYERS OF {0}	SPIELER: {0}
 {0}  ·  {1} in the {2} league  ·  season {3}, round {4} of {5}	{0}  ·  {1} in der Liga {2}  ·  Saison {3}, Runde {4} von {5}
@@ -389,9 +389,8 @@ List for transfer	Auf die Transferliste
 TRANSFERS	TRANSFERS
 Players can be bought and sold once the league has started.	Spieler können gekauft und verkauft werden, sobald die Liga begonnen hat.
 Clubs bid for the players you list in the Squad tab, and bigger clubs may ask for your best ones.	Vereine bieten für Spieler, die du im Kader auf die Liste setzt, und größere Vereine fragen vielleicht nach deinen besten.
-Two windows a season: around the season break and at half time. List players in the Squad tab now; bids come when the window opens.	Zwei Fenster pro Saison: in der Saisonpause und zur Halbzeit. Setze Spieler jetzt im Kader auf die Liste; Gebote kommen, wenn das Fenster öffnet.
-TRANSFER WINDOW OPEN  ·  closes in {0}	TRANSFERFENSTER OFFEN  ·  schließt in {0}
-TRANSFER WINDOW CLOSED  ·  opens in {0}	TRANSFERFENSTER GESCHLOSSEN  ·  öffnet in {0}
+TRANSFER MARKET	TRANSFERMARKT
+open every day	jeden Tag offen
 TRANSFER NEWS	TRANSFER-NACHRICHTEN
 Day {0}	Tag {0}
 No transfers yet.	Noch keine Transfers.
@@ -419,7 +418,6 @@ Sure?	Sicher?
 Buy	Kaufen
 {0} joins your squad	{0} kommt in deinen Kader
 SEND A SQUAD PLAYER HERE	KADERSPIELER HIERHER SCHICKEN
-Players move between clubs only in a transfer window (opens in {0}).	Spieler wechseln nur in einem Transferfenster (öffnet in {0}).
 Send	Schicken
 {0} now plays for {1}	{0} spielt jetzt für {1}
 YOUTH GROUP	JUGENDGRUPPE
@@ -2333,7 +2331,6 @@ Retiring soon	Hört bald auf
 Came from your own club: can be sold from day {0}	Kommt aus deinem eigenen Verein: verkaufbar ab Tag {0}
 Joined lately: can be sold in {0} day{1}	Erst kurz dabei: verkaufbar in {0} Tag{1?en:}
 The offer is gone	Das Angebot ist weg
-The transfer window is closed	Das Transferfenster ist geschlossen
 {0} spent its money	{0} hat das Geld schon ausgegeben
 Sold {0} to {1}	{0} verkauft an {1}
 {0} ({1}) moves from {2} to {3} for ${4}	{0} ({1}) wechselt von {2} zu {3} für ${4}
@@ -2343,7 +2340,6 @@ They won't talk about the price again	Über den Preis wird nicht mehr verhandelt
 {0} stays with ${1}	{0} bleibt bei ${1}
 Won't leave the {0} league for yours	Verlässt die Liga {0} nicht für deine
 Not interested in your club yet	Noch kein Interesse an deinem Verein
-Transfer window closed	Transferfenster geschlossen
 Needs all its players	Braucht alle seine Spieler
 Needs its last players	Braucht seine letzten Spieler
 {0} wants the full price now	{0} will jetzt den vollen Preis
@@ -2794,9 +2790,7 @@ That's all the repairing you have time for today. Replace it, or call the staff.
 This hall has no maintenance staff: hire some in CLUB → Staff (Available staff: Maintenance).	Diese Halle hat kein Wartungspersonal: stelle welches ein unter VEREIN → Personal.
 You called the game off.	Du hast das Spiel abgesagt.
 You handed the bat back.	Du hast den Schläger zurückgegeben.
-The transfer window closes in 3 days	Das Transferfenster schließt in 3 Tagen
-The transfer window has closed	Das Transferfenster ist geschlossen
-The transfer window is open for {0} days (CLUB > Transfers)	Das Transferfenster ist {0} Tage offen (VEREIN > Transfers)
+The transfer market is open every day: buy and sell players (CLUB > Transfers)	Der Transfermarkt ist jeden Tag offen: kaufe und verkaufe Spieler (VEREIN > Transfers)
 {0} offers ${1} for {2}	{0} bietet ${1} für {2}
 The youth group has lost its mentor	Die Jugendgruppe hat keinen Paten mehr
 {0} is {1} now and may join the squad	{0} ist jetzt {1} und darf in den Kader

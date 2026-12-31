@@ -180,22 +180,13 @@ namespace Trainoro
             if (NoTeam("TRANSFERS")) return;
             if (!IsMain) { BuildTeamTransfers(_team); return; }
             int day = _sim.Day;
-            bool open = WindowHeading(day);
-            Note(open ? "Clubs bid for the players you list in the Squad tab, and bigger clubs may ask for your best ones."
-                      : "Two windows a season: around the season break and at half time. List players in the Squad tab now; bids come when the window opens.");
+            Heading("TRANSFER MARKET  ·  open every day");
+            Note("Clubs bid for the players you list in the Squad tab, and bigger clubs may ask for your best ones.");
             Offers(day);
             Gap(8);
             PlayersToBuy(day);
             Gap(8);
             News(null);
-        }
-
-        /// <summary>Whether the window is open, with the days to its change.</summary>
-        bool WindowHeading(int day)
-        {
-            bool open = Market.IsOpen(day);
-            Heading(open ? $"TRANSFER WINDOW OPEN  ·  closes in {Days(Market.DaysToChange(day))}" : $"TRANSFER WINDOW CLOSED  ·  opens in {Days(Market.DaysToChange(day))}");
-            return open;
         }
 
         /// <summary>Transfer news (<paramref name="about"/>: only one club's).</summary>
@@ -269,7 +260,13 @@ namespace Trainoro
             foreach (var p in Market.FreeAgents) if (_filter != MarketFilter.CanCome || Market.Interested(p, null, out _, out _))
                 if (_filter != MarketFilter.Talents || p.Age <= 21 && p.Potential >= p.Skill + 8f) list.Add((null, p));
             bool talents = _filter == MarketFilter.Talents;
-            list.Sort((a, b) => talents ? b.player.Potential.CompareTo(a.player.Potential) : b.player.Skill.CompareTo(a.player.Skill));
+            var now = new HashSet<int>(); // DR-129: who can be bought right now comes first
+            if (_filter != MarketFilter.All) foreach (var (c, p) in list) if (Market.CanBuy(c, p, day, out _)) now.Add(p.Id);
+            list.Sort((a, b) =>
+            {
+                int first = now.Contains(b.player.Id).CompareTo(now.Contains(a.player.Id));
+                return first != 0 ? first : talents ? b.player.Potential.CompareTo(a.player.Potential) : b.player.Skill.CompareTo(a.player.Skill);
+            });
             int pages = Math.Max(1, (list.Count + MarketRows - 1) / MarketRows);
             _marketPage = Mathf.Clamp(_marketPage, 0, pages - 1);
             Flex(tabs);
@@ -324,7 +321,6 @@ namespace Trainoro
         void SendPlayers(RivalClub to)
         {
             Heading("SEND A SQUAD PLAYER HERE");
-            if (!Market.IsOpen(_sim.Day)) { Note($"Players move between clubs only in a transfer window (opens in {Days(Market.DaysToChange(_sim.Day))})."); return; }
             foreach (var p in C.Players)
             {
                 int id = p.Id;

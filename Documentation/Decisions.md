@@ -1,5 +1,12 @@
 # Decision Records
 
+## DR-129: ECO-009 — the transfer market is open every day
+- **Date:** 2026-12-31 (user: "i always see transfer market closed. make transfer markets always open where we can sell and buy players").
+- **Before:** two windows of 14 days a season; most of the time the tab only said "closed".
+- **Decision:** no windows. What used to happen in a window is spread over the season: computer clubs trade weekly, free agents change every 14 days, refused prices and deal limits reset every 49 days, and clubs ask for unlisted players about as often a season as before (chance 0.12 → 0.035 a day). The 30-day and 210-day resale locks stay, so quick buying and selling is no money machine.
+- **Buy list:** players you can buy right now come first (not under Everybody); before, a small club saw only players it could not pay.
+- **Measured (simulated, one club, 1500 days, before → after):** no trading $3.20M → $3.27M; selling trained players $5.11M → $4.73M; buying and selling $0.75M → $0.46M; no profit from buying a club and selling its players.
+
 ## DR-128: ECO-008 — a talent camp that can't help costs nothing
 - **Date:** 2026-12-31 (user: "yes, start with the Talent Camp trap").
 - **Problem:** the camp only helps players of 21 or younger, below their limit, with a 4-star performance coach. It took its daily fee from everybody in it anyway: in the user's club $136 a day for nothing.

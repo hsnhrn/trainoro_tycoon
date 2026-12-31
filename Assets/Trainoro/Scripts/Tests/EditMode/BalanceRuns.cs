@@ -196,7 +196,7 @@ namespace Trainoro.Tests
                 }
                 foreach (var p in club.Players) if (club.CanTalk(p, Day, out _) && p.Morale < 50f) Sim.TryTalkToPlayer(p.Id, out _);
                 if (club.SquadProgram != Program) club.SetSquadProgram(Program);
-                if (!Sim.Transfers.IsOpen(Day)) return;
+                if (!Sim.Transfers.IsOpen) return;
                 if (Sells)
                 {
                     foreach (var p in club.Players.ToList()) if (p.AskPrice == 0) Sim.Transfers.TryList(p.Id, Sim.Transfers.ValueOf(p), Day, out _);
@@ -372,7 +372,7 @@ namespace Trainoro.Tests
             for (int i = 0; i < 105 * 6; i++)
             {
                 sim.AdvanceDay();
-                if (!sim.Transfers.IsOpen(sim.Day)) continue;
+                if (!sim.Transfers.IsOpen) continue;
                 foreach (var p in club.Team.Players.OrderByDescending(TransferMarket.ValueOf).ToList())
                 {
                     if (sim.Club.Players.Count >= sim.Club.Settings.maxPlayers) break;

@@ -137,8 +137,8 @@ namespace Trainoro
         void BuildTeamSquad(RivalClub r)
         {
             Heading($"TEAM OF {r.Name.ToUpperInvariant()}  ({r.Players.Count} players)  ·  strength {_sim.League.RivalStrength(r):0}");
-            Note(r.OwnedByUs ? $"This team plays in the league under its own name and trains by itself. Its players can join your main squad in a transfer window."
-                             : "You can buy its players for your squad in a transfer window.");
+            Note(r.OwnedByUs ? $"This team plays in the league under its own name and trains by itself. Its players can join your main squad."
+                             : "You can buy its players for your squad.");
             TeamPlayers(r);
             if (r.OwnedByUs) SendPlayers(r);
         }
@@ -159,8 +159,8 @@ namespace Trainoro
         void BuildTeamTransfers(RivalClub r)
         {
             int day = _sim.Day;
-            WindowHeading(day);
-            Note(r.OwnedByUs ? "This club's players can move to your main squad for free while a window is open, and squad players can be sent here."
+            Heading("TRANSFER MARKET  ·  open every day");
+            Note(r.OwnedByUs ? "This club's players can move to your main squad for free, and squad players can be sent here."
                              : $"{r.Name} can spend {TrainingHallUI.MoneyText(Math.Max(0, r.Money))} on players.");
             if (!r.OwnedByUs) { Offers(day, r.Id); Gap(8); }
             Heading($"PLAYERS OF {r.Name.ToUpperInvariant()}");
