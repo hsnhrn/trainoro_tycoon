@@ -1,5 +1,12 @@
 # Decision Records
 
+## DR-132: TEST-001 — a test club for development builds
+- **Date:** 2026-12-31 · **Status:** built on the user's request, not yet judged
+- **Decision:** testing happens in a copy of the club with its own save slot (`test`), opened from the start screen; `TestTools` and `TestClubUI` give money, unlocks, matches in every league and time jumps.
+- **Safety:** the own save is only read. The game always starts with the own club. All of it sits inside `#if DEVELOPMENT_BUILD || UNITY_EDITOR`, so players never get it.
+- **Real rules:** a match is a normal first match of a season in that league, days are normal days, Crown Bay is bought the normal way (with gift money). What is tested is the real game.
+- **Rejected:** cheats in the own club (the save would be spoiled for good), a hidden button in release builds.
+
 ## DR-131: MATCH-006 — coached league matches in 3D arenas
 - **Date:** 2026-12-31 · **Status:** plan accepted by the user; all three steps built, not yet judged
 - **Decision:** a coached match is played in an arena scene of its own, not in the club: Regional, National and International, by the league's division (the Local league uses the Regional one). Home and away look the same. Highlights instead of every point. You stand outside the barrier in third person and coach with buttons.

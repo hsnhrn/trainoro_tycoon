@@ -3279,3 +3279,25 @@ no effect: no help, no harm	keine Wirkung: hilft nicht, schadet nicht
 {0} mixes attack and defence now!	{0} mischt jetzt Angriff und Abwehr!
 YOUR BENCH	DEINE BANK
 In a match you coach live they may change their way: watch the sign and your bench	In einem Spiel, das du live coachst, können sie anders spielen: Achte auf die Anzeige und deine Bank
+TEST CLUB	TESTVEREIN
+A copy to try everything. Your club stays as it is.	Eine Kopie zum Ausprobieren. Dein Verein bleibt, wie er ist.
+A copy of your club: your own club is not touched.	Eine Kopie deines Vereins: Dein eigener Verein bleibt unberührt.
+MONEY AND SHOP	GELD UND SHOP
+Unlock everything	Alles freischalten
+Get Crown Bay	Crown Bay holen
+Money added	Geld dazugegeben
+Everything unlocked, halls at full level, reputation 100	Alles freigeschaltet, Hallen voll ausgebaut, Ruf 100
+Crown Bay is yours	Crown Bay gehört dir
+COACH A MATCH NOW	JETZT EIN SPIEL COACHEN
+TEAM AND TIME	TEAM UND ZEIT
+Players +15 skill	Spieler +15 Können
++7 days	+7 Tage
++30 days	+30 Tage
+Before the tournament	Vor das Turnier
+Every player is 15 points better	Jeder Spieler ist 15 Punkte besser
+The next tournament is tomorrow	Morgen ist das nächste Turnier
+THIS TEST CLUB	DIESER TESTVEREIN
+New copy of my club	Neue Kopie meines Vereins
+Back to my own club	Zurück zu meinem Verein
+You need a player first (CLUB → Squad)	Du brauchst zuerst einen Spieler (VEREIN → Kader)
+No match can be played now	Jetzt kann kein Spiel gespielt werden

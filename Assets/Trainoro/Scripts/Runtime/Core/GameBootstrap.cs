@@ -74,6 +74,10 @@ namespace Trainoro
         {
             if (catalog == null) Debug.LogError("[Trainoro] GameBootstrap has no EquipmentCatalog; saved equipment cannot be restored.", this);
             Saves = new SaveService(Application.persistentDataPath);
+#if DEVELOPMENT_BUILD || UNITY_EDITOR
+            _ownSlot = saveSlot;
+            if (InTestClub) saveSlot = TestSlot; // TEST-001
+#endif
             // REGION-001: a new club after GAME OVER keeps the last club's money.
             if (Saves.TryReadCarry(saveSlot, out var carry))
             {
@@ -175,7 +179,44 @@ namespace Trainoro
             _skipStartScreenOnce = false;
             var start = gameObject.AddComponent<StartScreenUI>();
             start.Bind(this, showStart);
+#if DEVELOPMENT_BUILD || UNITY_EDITOR
+            if (InTestClub) gameObject.AddComponent<TestClubUI>().Bind(this, ui);
+#endif
         }
+
+#if DEVELOPMENT_BUILD || UNITY_EDITOR
+        // ---------------------------------------------------------------- Test club (TEST-001, DR-132)
+
+        public const string TestSlot = "test";
+        /// <summary>The test club is played: everything is saved in its own slot. The game always starts with the player's own club.</summary>
+        public static bool InTestClub { get; private set; }
+        string _ownSlot;
+
+        [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
+        static void StartInOwnClub() => InTestClub = false;
+
+        /// <summary>Goes to the test club; the first time, or when <paramref name="copyAgain"/>, it is made as a copy of the own club.</summary>
+        public void OpenTestClub(bool copyAgain = false)
+        {
+            if (_resetting) return;
+            if (!InTestClub && Saves.Exists(saveSlot)) Save();
+            _resetting = true; // nothing more is written into the club being left
+            if (copyAgain || !Saves.Exists(TestSlot)) Saves.Copy(_ownSlot, TestSlot);
+            InTestClub = true;
+            _skipStartScreenOnce = true;
+            ReloadScene();
+        }
+
+        /// <summary>Back to the start screen of the player's own club.</summary>
+        public void LeaveTestClub()
+        {
+            if (!InTestClub || _resetting) return;
+            Save();
+            _resetting = true;
+            InTestClub = false;
+            ReloadScene();
+        }
+#endif
 
         void Start()
         {

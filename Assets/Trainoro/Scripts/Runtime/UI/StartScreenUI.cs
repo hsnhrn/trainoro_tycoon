@@ -106,6 +106,16 @@ namespace Trainoro
                 var go = Btn("Start", row.transform, "START", 28, Accent, StartNamedClub, out _, null);
                 Size(go.gameObject, 300, 80);
             }
+#if DEVELOPMENT_BUILD || UNITY_EDITOR
+            if (!GameBootstrap.InTestClub && _boot.LoadedSave) // TEST-001
+            {
+                var testRow = Row("Test", panel.transform, 16);
+                testRow.childAlignment = TextAnchor.MiddleCenter;
+                Size(Btn("TestClub", testRow.transform, "TEST CLUB", 20, ArcadeKit.CloseRed * 0.9f, () => _boot.OpenTestClub(), out _, Sfx.UiConfirm).gameObject, 200, 56);
+                Size(SingleLine(Txt("TestHint", testRow.transform, 18, TextAnchor.MiddleLeft, FontStyle.Italic, Muted)).gameObject, 440, 56);
+                testRow.transform.Find("TestHint").GetComponent<TMP_Text>().text = "A copy to try everything. Your club stays as it is.";
+            }
+#endif
         }
 
         /// <summary>"Harbour Spin Club: day 2624 · $1,675,984 · Reputation 76 (International) · 16 members".</summary>

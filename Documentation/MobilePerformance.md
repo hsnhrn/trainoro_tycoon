@@ -37,6 +37,7 @@ M6 reading (measured via `DevStats` logcat, `dumpsys meminfo`, SurfaceFlinger fr
 Cost experiments at 60 fps (same build, `-exp` options): no point/spot lights −1.5 ms GPU; no shadows −0.3 ms GPU / −0.8 ms CPU / −51 draws; no glass ±0; render scale 0.6 −1.6 ms GPU; all off 8.9 ms GPU. Kept everything on (≈3 ms GPU headroom). Runs were ~40 s each — sustained/thermal behaviour over 20 min not yet measured.
 
 ## How to measure (dev builds)
+Since TEST-001 the start screen of a dev build has TEST CLUB (own save): the quickest way to a late-game hall or any arena.
 `Trainoro → DevStats` is created automatically in development builds on a device and logs every 5 s:
 `-exp census` in the options file logs once what draws and what uses memory (`DevCensus`). **Trainoro → Build Phone Dev APK** makes the measured build; `PhoneBuild.PlainApk` (headless) the normal one, without development tools.
 `adb logcat -s Unity | grep DevStats` → fps, worst frame, CPU main/render + GPU ms, draw calls, batches, SetPass, shadow casters, used/GC memory. Options file `/sdcard/Android/data/com.trainoro.ttctycoon/files/devstats_args.txt` (e.g. `-targetFps 60 -exp noShadows`; command-line extras did not reach the player). Script used: push save + options, launch, read 40 s of DevStats. Memory: `adb shell dumpsys meminfo com.trainoro.ttctycoon`.

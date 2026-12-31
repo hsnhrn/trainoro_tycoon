@@ -242,6 +242,15 @@ namespace Trainoro.Persistence
             if (File.Exists(UnreadablePath(slot))) File.Delete(GetPath(slot));
         }
 
+        /// <summary>TEST-001: a copy of one slot's club in another slot (replaces it; without a club there the other slot is empty). The source is only read.</summary>
+        public void Copy(string from, string to)
+        {
+            Delete(to);
+            ClearCarry(to);
+            string source = File.Exists(GetPath(from)) ? GetPath(from) : BackupPath(from);
+            if (File.Exists(source)) File.Copy(source, GetPath(to), true);
+        }
+
         /// <summary>Where <see cref="Archive"/> keeps the replaced club (one copy per slot).</summary>
         public string ArchivePath(string slot) => Path.Combine(Directory, $"save_{slot}_previous.json");
 
