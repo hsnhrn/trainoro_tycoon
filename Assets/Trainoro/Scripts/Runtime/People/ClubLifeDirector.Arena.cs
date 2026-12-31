@@ -384,19 +384,20 @@ namespace Trainoro
             _arena.coach?.TalkTowards(_arenaSlot.pair.a.transform.position, seconds + 2f);
         }
 
-        /// <summary>Round the table's corner to the place inside the barrier nearest to <paramref name="coach"/>, towel, listen.</summary>
+        /// <summary>Round the table's corner to the place inside the barrier nearest to <paramref name="coach"/>, listen.</summary>
         void Come(Person p, Vector3 coach, float seconds)
         {
             var i = _arena.info; var c = i.Centre;
             var to = i.transform.InverseTransformVector(coach - c); var from = i.transform.InverseTransformVector(p.transform.position - c);
-            const float room = 0.45f, clear = 1.75f; // from the barrier; from the table's middle, beside it
+            const float room = 0.75f, clear = 1.75f; // from the barrier; from the table's middle, beside it
+            to.x -= Mathf.Sign(to.x) * 0.8f; // a step towards the middle: not hidden behind your own figure
             to.x = Mathf.Clamp(to.x, -i.courtHalfX + room, i.courtHalfX - room);
             to.z = Mathf.Clamp(to.z, -i.courtHalfZ + room, i.courtHalfZ - room);
             _mpPath.Clear();
             if (Mathf.Abs(to.x) < Mathf.Abs(from.x)) _mpPath.Add(c + i.transform.TransformVector(new Vector3(from.x, 0f, Mathf.Sign(to.z) * clear)));
             _mpPath.Add(c + i.transform.TransformVector(new Vector3(to.x, 0f, to.z)));
             p.SideStep(0f, 0.2f);
-            p.GoAway(_mpPath, coach, CharacterKit.TowelWipe, seconds * 0.45f, c, CharacterKit.Listen, seconds * 0.55f);
+            p.GoAway(_mpPath, coach, CharacterKit.Listen, seconds, c);
         }
 
         // ---------------------------------------------------------------- Frame

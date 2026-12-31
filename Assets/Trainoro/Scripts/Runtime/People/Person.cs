@@ -1717,14 +1717,14 @@ namespace Trainoro
         /// at a walking pace), turns to <paramref name="lookAt"/>, plays <paramref name="state"/> for
         /// <paramref name="seconds"/>, walks the path back to where it started and faces <paramref name="homeLook"/>.
         /// </summary>
-        public void GoAway(IList<Vector3> path, Vector3 lookAt, int state, float seconds, Vector3 homeLook, int next = 0, float nextSeconds = 0f)
+        public void GoAway(IList<Vector3> path, Vector3 lookAt, int state, float seconds, Vector3 homeLook)
         {
             if (path == null || path.Count == 0 || Current == State.Pooled) return;
             _awayPath.Clear();
             for (int i = 0; i < path.Count; i++) _awayPath.Add(path[i]);
             _awayHome = transform.position;
             _awayLook = lookAt; _awayHomeLook = homeLook;
-            _awayState = state; _awaySeconds = seconds; _awayNext = next; _awayNextSeconds = nextSeconds;
+            _awayState = state; _awaySeconds = seconds;
             _awayIndex = 0; _awayPhase = 1;
             _returning = false;
             if (_agent.enabled) { if (_agent.isOnNavMesh) { _agent.ResetPath(); _agent.isStopped = true; } _agent.enabled = false; }
@@ -1740,8 +1740,6 @@ namespace Trainoro
             _agent.Warp(transform.position);
             if (_agent.isOnNavMesh) _agent.isStopped = true;
         }
-
-        int _awayNext; float _awayNextSeconds; // MATCH-006: a second gesture there
 
         bool AwayUpdate()
         {
@@ -1771,8 +1769,8 @@ namespace Trainoro
                 var look = _awayLook - transform.position; look.y = 0f;
                 if (look.sqrMagnitude > 0.001f) _faceRotation = Quaternion.LookRotation(look, Vector3.up);
                 _awayPhase = 2;
-                _awayUntil = Time.time + _awaySeconds + _awayNextSeconds;
-                Gesture(_awayState, _awaySeconds, _awayNext, _awayNextSeconds);
+                _awayUntil = Time.time + _awaySeconds;
+                Gesture(_awayState, _awaySeconds);
                 return false;
             }
             if (--_awayIndex >= -1) return true;

@@ -142,14 +142,15 @@ namespace Trainoro
         /// <summary>KI-213: clips made with the bat in the right hand: without one its fingers would close on nothing.</summary>
         public static bool GripsBat(int state) =>
             state == PointHigh || state == PointMid || state == PointLow || state == ShowKnees || state == ShowWaist || state == ShowBlade
-            || state == ShowReady || state == ShowToss || state == AdjustRacket || state == Approve || state == Listen;
+            || state == ShowReady || state == ShowToss || state == AdjustRacket || state == Approve || state == Listen
+            || state == FistPump || state == Frustrated || state == WinCelebrate || state == LossStand;
         /// <summary>ANIM-010 / MATCH-006: the coach at the barrier calls with the hands at the mouth, or shows the time-out sign.</summary>
         public static readonly int Call = Animator.StringToHash("Coach_Call"), TimeOutSign = Animator.StringToHash("Coach_TimeOut");
         public const float CallSeconds = 1.8f, TimeOutSeconds = 2.2f;
         /// <summary>ANIM-008 / TECH-013: match moments (between points, before a serve, at the end of a match).</summary>
         public static readonly int FistPump = Animator.StringToHash("Match_FistPump"), Frustrated = Animator.StringToHash("Match_Frustrated"),
             PickUpBall = Animator.StringToHash("Match_PickUpBall"), BounceBall = Animator.StringToHash("Match_BounceBall"),
-            TowelWipe = Animator.StringToHash("Match_TowelWipe"), Handshake = Animator.StringToHash("Match_Handshake"),
+            Handshake = Animator.StringToHash("Match_Handshake"),
             WinCelebrate = Animator.StringToHash("Match_WinCelebrate"), LossStand = Animator.StringToHash("Match_LossStand");
         /// <summary>ANIM-008 clip lengths (s) and the pre-serve bounce: the ball leaves the left hand at 0.25 / 0.85 s, meets
         /// the table at 0.40 / 1.00 s, is caught at 0.55 / 1.15 s, at <see cref="BouncePoint"/> (player space, on the table top).</summary>

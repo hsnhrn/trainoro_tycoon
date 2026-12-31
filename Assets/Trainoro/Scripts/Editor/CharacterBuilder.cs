@@ -612,11 +612,11 @@ namespace Trainoro.EditorTools
             // ANIM-006 / TECH-007: coaching gestures
             "TT_Coach_PointHigh", "TT_Coach_PointMid", "TT_Coach_PointLow", "TT_Coach_ShowKnees", "TT_Coach_ShowWaist",
             "TT_Coach_ShowBlade", "TT_Coach_ShowReady", "TT_Coach_ShowToss", "TT_Coach_AdjustRacket", "TT_Coach_Approve",
-            "TT_Player_Listen", "TT_Player_OfferRacket", // ANIM-007
+            "TT_Player_OfferRacket", // ANIM-007
+            "TT_Player_Stand", "TT_Player_Pump", "TT_Player_Down", "TT_Player_Win", "TT_Player_Loss", // ANIM-011 / KI-217
             "TT_Coach_Call", "TT_Coach_TimeOut", // ANIM-010 / MATCH-006
             // ANIM-008 / TECH-013: match moments
-            "TT_Match_FistPump", "TT_Match_Frustrated", "TT_Match_PickUpBall", "TT_Match_BounceBall", "TT_Match_TowelWipe",
-            "TT_Match_Handshake", "TT_Match_WinCelebrate", "TT_Match_LossStand",
+            "TT_Match_PickUpBall", "TT_Match_BounceBall", "TT_Match_Handshake",
             "TT_Staff_Mop", "TT_Staff_DeskWork", "TT_Staff_CafeServe", "TT_Staff_PhysioTreat", // CHAR-008 / SYS-002 hall staff
             "TT_Staff_TidyBed", "TT_Staff_TidyDesk", "TT_Staff_SitRead", "TT_Staff_TidyKitchen", "TT_Staff_TidyCounter" }; // ANIM-009 / STAFF-003 / STAFF-004 / STAFF-005 staff between customers
 
@@ -637,13 +637,13 @@ namespace Trainoro.EditorTools
             ("Coach_PointHigh", "TT_Coach_PointHigh"), ("Coach_PointMid", "TT_Coach_PointMid"), ("Coach_PointLow", "TT_Coach_PointLow"),
             ("Coach_ShowKnees", "TT_Coach_ShowKnees"), ("Coach_ShowWaist", "TT_Coach_ShowWaist"), ("Coach_ShowBlade", "TT_Coach_ShowBlade"),
             ("Coach_ShowReady", "TT_Coach_ShowReady"), ("Coach_ShowToss", "TT_Coach_ShowToss"), ("Coach_AdjustRacket", "TT_Coach_AdjustRacket"),
-            ("Coach_Approve", "TT_Coach_Approve"), ("Player_Listen", "TT_Player_Listen"),
+            ("Coach_Approve", "TT_Coach_Approve"), ("Player_Listen", "TT_Player_Stand"),
             ("Player_OfferRacket", "TT_Player_OfferRacket"), // ANIM-007 / TECH-008
             ("Coach_Call", "TT_Coach_Call"), ("Coach_TimeOut", "TT_Coach_TimeOut"), // ANIM-010 / MATCH-006
             // ANIM-008 / TECH-013: match moments
-            ("Match_FistPump", "TT_Match_FistPump"), ("Match_Frustrated", "TT_Match_Frustrated"), ("Match_PickUpBall", "TT_Match_PickUpBall"),
-            ("Match_BounceBall", "TT_Match_BounceBall"), ("Match_TowelWipe", "TT_Match_TowelWipe"), ("Match_Handshake", "TT_Match_Handshake"),
-            ("Match_WinCelebrate", "TT_Match_WinCelebrate"), ("Match_LossStand", "TT_Match_LossStand"),
+            ("Match_FistPump", "TT_Player_Pump"), ("Match_Frustrated", "TT_Player_Down"), ("Match_PickUpBall", "TT_Match_PickUpBall"),
+            ("Match_BounceBall", "TT_Match_BounceBall"), ("Match_Handshake", "TT_Match_Handshake"),
+            ("Match_WinCelebrate", "TT_Player_Win"), ("Match_LossStand", "TT_Player_Loss"),
             // CHAR-008 / SYS-002: hall staff at work
             ("Staff_Mop", "TT_Staff_Mop"), ("Staff_DeskWork", "TT_Staff_DeskWork"), ("Staff_CafeServe", "TT_Staff_CafeServe"),
             ("Staff_PhysioTreat", "TT_Staff_PhysioTreat"),
@@ -668,7 +668,7 @@ namespace Trainoro.EditorTools
         static void RestFromBody(ModelImporter mi)
         {
             string name = Path.GetFileNameWithoutExtension(mi.assetPath);
-            if (!name.StartsWith("Member_A@TT_Coach_") && name != "Member_A@TT_Player_Listen") return;
+            if (!name.StartsWith("Member_A@TT_Coach_") && (!name.StartsWith("Member_A@TT_Player_") || name == "Member_A@TT_Player_OfferRacket")) return;
             if (!(AssetImporter.GetAtPath($"{CharacterFolder}/Member_A/Member_A.fbx") is ModelImporter body)) return;
             var rest = new Dictionary<string, SkeletonBone>();
             foreach (var b in body.humanDescription.skeleton) rest[b.name] = b;
