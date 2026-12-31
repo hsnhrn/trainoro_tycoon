@@ -18,8 +18,9 @@ namespace Trainoro.Tests
     [Explicit("Slow balance report")]
     public class BalanceRuns
     {
-        static HallSiteCatalog Sites => AssetDatabase.LoadAssetAtPath<HallSiteCatalog>("Assets/Trainoro/Data/HallSites.asset");
-        static FacilityDefinition RealHall => AssetDatabase.LoadAssetAtPath<FacilityDefinition>("Assets/Trainoro/Data/TrainingHallDefinition.asset");
+        static HallSiteCatalog _sites; static FacilityDefinition _hall; // loaded once: the runs can then go side by side on threads
+        static HallSiteCatalog Sites => _sites != null ? _sites : _sites = AssetDatabase.LoadAssetAtPath<HallSiteCatalog>("Assets/Trainoro/Data/HallSites.asset");
+        static FacilityDefinition RealHall => _hall != null ? _hall : _hall = AssetDatabase.LoadAssetAtPath<FacilityDefinition>("Assets/Trainoro/Data/TrainingHallDefinition.asset");
         static EquipmentCatalog _shop;
         static EquipmentDefinition Find(string id)
         {
@@ -239,7 +240,7 @@ namespace Trainoro.Tests
                     else if (Can(RoomTemplates.ListPrice(t, h.RoomRules)))
                     {
                         var purse = new Ledger(100000000);
-                        bool ok = Private<bool>("BuildRoom", h, t, purse, (Func<string, EquipmentDefinition>)Find);
+                        bool ok = Private<bool>("BuildRoom", h, t, 0, purse, (Func<string, EquipmentDefinition>)Find);
                         int price = RoomTemplates.ListPrice(t, h.RoomRules); // the purse also paid for the tries that did not fit
                         if (ok) L.TrySpend(price, "room", FinanceCategory.Equipment);
                         Mark(ok ? $"room: {t.displayName} (${price:N0})" : $"no place for {t.displayName}");

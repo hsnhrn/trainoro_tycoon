@@ -275,6 +275,21 @@ Simulated clubs that follow the tutorial and the goals, with an extra habit from
 | Stages | 137-154 | 13-16 | $363-373 / $612-719 |
 | Stages and better tables | 133-145 | 10-11 | $527-536 / $958-1,012 |
 
+## MAINT-011: long balance check with stronger maintenance staff (2026-12-31)
+Same simulated players with the old rules (`23f1ff7`) and today's, `BalanceRuns` and `EarlyGameRuns`. *Simulated, not playtested*; one club per kind in the long runs, so single days are chance. Day reached, before → after:
+
+| Player | Level 5 started | First club | First National club | All but Crown Bay | Crown Bay |
+|---|---|---|---|---|---|
+| Efficient | 310 → 310 | 322 → 322 | 1,086 → 1,054 | 2,197 → 2,133 | 2,792 → 2,702 |
+| Casual (acts every 10 days) | 400 → 410 | 430 → 440 | 1,440 → 1,320 | 2,880 → 2,490 | 3,540 → 3,050 |
+| Careless (hires too many) | 610 → 580 | 630 → 600 | 1,580 → 1,490 | 3,060 → 2,700 | 3,680 → 3,290 |
+| Careless, fee never changed | 1,110 → 1,150 | 1,130 → 1,270 | 2,480 → 2,630 | 4,130 → 4,030 | 4,790 → 4,610 |
+
+- **First 120-150 days: practically unchanged** (25 clubs over 120 days, 16 over 150); nobody goes bankrupt.
+- **Late game 3-14 % faster**, most for players who look in rarely: bought clubs keep their tables open with one or two workers (casual, day 2,000: 642 → 954 members).
+- Payback of bought clubs 461-723 days, Crown Bay 748: one of the nine clubs checked changed (Millbrook, 512 → 474).
+- Left as it is: no prices or wages changed. The simulated player replaces worn items and repairs by hand, so a player who does neither gains more than shown here.
+
 ## Known balance issues
 - No reason to wait: income only grows; no failure risk → needs wages, reputation, satisfaction.
 - ~~Members join regardless of price/quality~~ → M3a happiness (space, separators, comfort, value). Reputation still to come (M4).

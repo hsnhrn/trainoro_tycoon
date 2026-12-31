@@ -23,8 +23,9 @@ namespace Trainoro.Tests
         [Flags] public enum Habit { None = 0, Scout = 1, Rooms = 2, Drills = 4, Tables = 8, All = 15, Staff = 16, ScoutStaff = 17, Everything = 31, Tip = 32, Better = 64, Club = 128, Stages = 256 }
         const int MidDays = 150, MidFrom = 40;
 
-        static HallSiteCatalog Sites => AssetDatabase.LoadAssetAtPath<HallSiteCatalog>("Assets/Trainoro/Data/HallSites.asset");
-        static FacilityDefinition RealHall => AssetDatabase.LoadAssetAtPath<FacilityDefinition>("Assets/Trainoro/Data/TrainingHallDefinition.asset");
+        static HallSiteCatalog _sites; static FacilityDefinition _hall; // loaded once: the runs can then go side by side on threads
+        static HallSiteCatalog Sites => _sites != null ? _sites : _sites = AssetDatabase.LoadAssetAtPath<HallSiteCatalog>("Assets/Trainoro/Data/HallSites.asset");
+        static FacilityDefinition RealHall => _hall != null ? _hall : _hall = AssetDatabase.LoadAssetAtPath<FacilityDefinition>("Assets/Trainoro/Data/TrainingHallDefinition.asset");
         static EquipmentCatalog _shop;
         static EquipmentDefinition Find(string id)
         {
