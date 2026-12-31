@@ -83,9 +83,12 @@ Give the squad a purpose. Today players train and raise reputation, but never pl
 - **Phase A:** about 1–2 working sessions.
 - **Phases B and C:** about 1 session each.
 
-## Coached match in the arena (MATCH-006, DR-131; steps 1 and 3 of 3)
+## Coached match in the arena (MATCH-006, DR-131)
 - COACH THE MATCH LIVE loads the arena of your division: Local 14 and Regional 28 spectators (Regional arena), National 120, International 380 with a light show in the opening shot.
 - Shown (`MatchHighlights`): the first two points of a game, two after a new tactic or a time-out, close scores from 8 on (two a game), the deciding point, the last point of a game, and one after six points in a row that only passed. "Shown: little" shows fewer.
 - Tactics in the picture (`RallyPlanner`): Attack = more topspins, flicks and smashes, short rallies; Defend = a step back, chops, blocks, lobs, long rallies; Target the backhand = nine balls in ten to the opponent's backhand corner. Opponents play the way their style says.
+- **Opponents react:** everybody starts a game in their usual way. When your tactic has beaten them for 5 points, or they are 4 points down, they may change (20 % per point, at most twice a game), never into a way your tactic beats too. About 1 change a game. A team that finishes alone meets opponents who keep their way.
+- **You notice:** the next two points are shown, then your bench calls what the opponent does now and the match waits 2.8 s. A sign over the buttons says after two points whether the tactic works, has no effect or doesn't work. The line with the answers is gone; the rules stand in CLUB → League.
+- **What coaching is worth** (*simulated*, 3000 matches between equal teams, no time-out, no deciding point by hand): always wrong 38 %, always Balanced 49 %, right at the start and never changed 50 %, only following the sign 61 %, reacting to the bench 62 %, always right at once 66 %.
 - Camera: turns to the table again 2.5 s after you have looked round.
 - The match counts in the league as before; leaving early lets the team finish without you.

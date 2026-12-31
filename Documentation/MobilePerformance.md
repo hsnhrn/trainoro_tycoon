@@ -292,3 +292,15 @@ Two launches each way, alternating (off, on, off, on); 26 s per value, nobody to
 \* The phone lowers the graphics chip's clock at 30 fps; not comparable with 60 fps.
 
 Reading: the game needs about 27 % less processor time, the whole phone about 26 % less. The battery current jumps (5 readings per value, on the charger), but all four runs with the saver were better than all four without: about 200 mA on average. Skin temperature 37.5 °C throughout; the runs were too short to say anything about heat. Not measured: hours of play on battery.
+
+## Coached matches in the arenas (MATCH-006, 2026-12-31, measured, SM-A376B, release build, 60 fps setting, club on day 245)
+One run each, on USB power; 20 s of play, light show 3 s. No picture took longer than 34 ms.
+
+| Arena | Pictures | fps | Memory (PSS) | Graphics memory |
+|---|---|---|---|---|
+| Regional (28 spectators at most) | 1201 in 20 s | 60 | 702 MB | - |
+| National (120) | 1200 in 20 s | 60 | 709 MB | 280 MB |
+| International (380) | 1200 in 20 s | 60 | 735 MB | 294 MB |
+| International, light show | 182 in 3 s | 60 | - | - |
+
+The opening shot was on the screen in the first picture taken 1.5 s after the tap (both new arenas). Battery 23 °C throughout, so nothing is said about heat in long matches. Download 105.0 MB (before the two arenas 103.7).

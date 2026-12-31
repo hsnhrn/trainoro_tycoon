@@ -1369,7 +1369,7 @@ namespace Trainoro
         void TacticRow(League lg, RivalClub opp)
         {
             var styles = League.Best(opp, lg.Settings.teamSize).ConvertAll(p => $"{p.Name} ({MatchTactics.StyleNames[(int)MatchTactics.StyleOf(p.Id)].ToLowerInvariant()})");
-            Note($"They play: {string.Join(", ", styles)}  ·  Defend beats attackers, the backhand beats defenders, Attack beats all-rounders");
+            Note($"They play: {string.Join(", ", styles)}  ·  Defend beats attackers, the backhand beats defenders, Attack beats all-rounders  ·  In a match you coach live they may change their way: watch the sign and your bench");
             var row = NewRow(48f);
             Cell(row, "Tactic", 80, 17, FontStyle.Bold, Muted);
             for (int i = 0; i < MatchTactics.Names.Length; i++)

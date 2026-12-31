@@ -1,3 +1,4 @@
+using System.Collections.Generic;
 using System.Linq;
 using NUnit.Framework;
 using Trainoro.Simulation;
@@ -67,7 +68,7 @@ namespace Trainoro.Tests
                     var c = b.League.PlayLive(b.Club);
                     while (!c.Over)
                     {
-                        if (c.Them != null) c.SetTactic(MatchTactics.Counter(c.Them.Style));
+                        if (c.Them != null) c.SetTactic(MatchTactics.Counter(c.TheirStyle));
                         if (c.PointsUs + 2 < c.PointsThem) c.TakeTimeout();
                         if (c.KeyPoint) c.PlayKeyPoint(LiveMatch.Hit.Good); else c.PlayPoint();
                     }
@@ -181,6 +182,7 @@ namespace Trainoro.Tests
                 Assert.AreEqual(before.KeyPoint, m.KeyPoint);
                 Assert.AreEqual(before.WinChance, m.WinChance, 1e-4f);
                 Assert.AreEqual((before.Us.Name, before.Them.Name, before.Opponent, before.Tactic, before.TimeoutUsed), (m.Us.Name, m.Them.Name, m.Opponent, m.Tactic, m.TimeoutUsed));
+                Assert.AreEqual((before.TheirStyle, before.Switches, before.StylePoints, before.TacticPoints), (m.TheirStyle, m.Switches, m.StylePoints, m.TacticPoints));
                 Assert.AreEqual(before.History, m.History);
                 return m;
             }
@@ -219,7 +221,7 @@ namespace Trainoro.Tests
             var damages = new System.Action<LiveMatchSaveData>[]
             {
                 d => d.pointsUs = 11, d => d.pointsThem = -1, d => d.tactic = 9, d => d.rngState = 0, d => d.form = float.NaN, d => d.ours.Clear(),
-                d => d.ours[0].style = 8, d => d.games.Add(new LiveGameSaveData { pointsUs = 4, pointsThem = 5 }), d => d.round += 1, d => d.season += 1,
+                d => d.ours[0].style = 8, d => d.games.Add(new LiveGameSaveData { pointsUs = 4, pointsThem = 5 }), d => d.round += 1, d => d.season += 1, d => d.styleNow = 4, d => d.switches = -1,
             };
             for (int i = 0; i < damages.Length; i++)
             {
@@ -248,6 +250,88 @@ namespace Trainoro.Tests
             m.Finish();
             Assert.LessOrEqual(m.GamesUs, 3);
             Assert.IsFalse(m.Won);
+        }
+
+        /// <summary>A match between equal teams, so only the coaching counts.</summary>
+        static LiveMatch Even(ClubSimulation sim, uint seed)
+        {
+            List<LiveMatch.Fighter> Team(string n, int first) => Enumerable.Range(0, 3).Select(i => new LiveMatch.Fighter { Name = n + i, Skill = 30f, Style = MatchTactics.StyleOf(first + i) }).ToList();
+            return new LiveMatch(sim.League, seed % 2 == 0, "Them", Team("U", 1), Team("T", (int)seed * 3), 0f, MatchTactic.Balanced, seed * 7919u + 13u);
+        }
+
+        [Test]
+        public void Opponents_ChangeAtMostTwiceAGame_NeverIntoAWayYouBeat_AndOnlyWithAReason()
+        {
+            var sim = Club(30);
+            int games = 0, changed = 0, quiet = 0;
+            for (uint seed = 1; seed <= 300; seed++)
+            {
+                var m = Even(sim, seed);
+                int inGame = 0, game = 0;
+                while (!m.Over)
+                {
+                    if (m.PointsUs + m.PointsThem == 0) { Assert.AreEqual(m.Them.Style, m.TheirStyle, "everybody starts in their usual way"); inGame = 0; game = m.GameNumber; games++; }
+                    m.SetTactic(seed % 3 == 0 ? MatchTactic.Balanced : MatchTactics.Counter(m.TheirStyle));
+                    var was = m.TheirStyle; int points = m.StylePoints; bool beaten = m.TacticEffect > 0f;
+                    m.PlayPoint();
+                    if (m.Over || m.GameNumber != game) continue;
+                    if (m.TheirStyle == was) { if (!beaten) quiet++; continue; }
+                    changed++;
+                    Assert.LessOrEqual(++inGame, LiveMatch.MaxSwitches);
+                    Assert.AreEqual(inGame, m.Switches);
+                    Assert.GreaterOrEqual(points + 1, LiveMatch.NoticeAfter);
+                    Assert.IsTrue(beaten || m.PointsUs - m.PointsThem >= LiveMatch.BehindBy);
+                    Assert.LessOrEqual(m.TacticEffect, 0f);
+                    Assert.IsFalse(m.TacticKnown);
+                }
+            }
+            TestContext.WriteLine($"{games} games, {changed} changes, {changed / (float)games:0.00} a game");
+            Assert.That(changed / (float)games, Is.InRange(0.4f, 1.8f));
+            Assert.Greater(quiet, 0);
+        }
+
+        [Test]
+        public void ATeamAlone_MeetsOpponentsWhoKeepTheirWay()
+        {
+            var sim = Club(30);
+            for (uint seed = 1; seed <= 50; seed++)
+            {
+                var m = Even(sim, seed);
+                m.SetTactic(MatchTactic.Attack);
+                m.Finish();
+                Assert.AreEqual(m.Them?.Style ?? PlayStyle.AllRounder, m.TheirStyle);
+                Assert.AreEqual(0, m.Switches);
+            }
+        }
+
+        [Test]
+        public void GoodCoaching_Pays_AndBadCoachingCosts()
+        {
+            var sim = Club(30);
+            const int N = 3000;
+            float Won(string name, System.Action<LiveMatch> coach)
+            {
+                int w = 0;
+                for (uint seed = 1; seed <= N; seed++)
+                {
+                    var m = Even(sim, seed);
+                    while (!m.Over) { coach(m); if (m.KeyPoint) m.SkipKeyPoint(); m.PlayPoint(); }
+                    if (m.Won) w++;
+                }
+                TestContext.WriteLine($"TACTICS {name}: {w * 100f / N:0.0} %");
+                return w / (float)N;
+            }
+            MatchTactic WrongFor(PlayStyle s) => MatchTactics.Counter((PlayStyle)(((int)s + 1) % 3));
+            bool Fresh(LiveMatch m) => m.PointsUs + m.PointsThem == 0;
+            float balanced = Won("always Balanced", m => m.SetTactic(MatchTactic.Balanced));
+            float right = Won("always right at once", m => m.SetTactic(MatchTactics.Counter(m.TheirStyle)));
+            float late = Won("reacts to the bench's call, two points late", m => { if (Fresh(m) || m.StylePoints >= LiveMatch.ReadAfter) m.SetTactic(MatchTactics.Counter(m.TheirStyle)); });
+            float sign = Won("only watches the sign and tries the next tactic", m => { if (Fresh(m)) m.SetTactic(MatchTactics.Counter(m.Them.Style)); else if (m.TacticKnown && m.TacticEffect < 0f) m.SetTactic((MatchTactic)((int)m.Tactic % 3 + 1)); });
+            float stays = Won("right at the start, never changes", m => m.SetTactic(MatchTactics.Counter(m.Them.Style)));
+            float wrong = Won("always wrong", m => m.SetTactic(WrongFor(m.TheirStyle)));
+            Assert.AreEqual(0.5f, balanced, 0.04f);
+            Assert.Greater(right, late); Assert.Greater(late, stays + 0.03f, "watching pays"); Assert.Greater(sign, balanced); Assert.Greater(balanced, wrong + 0.05f);
+            Assert.GreaterOrEqual(stays, balanced - 0.03f, "a good start is no trap");
         }
     }
 }

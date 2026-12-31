@@ -197,6 +197,9 @@ namespace Trainoro.Simulation
         public string opponent;
         public float bonus, form, boost;
         public uint rngState;
+        /// <summary>MATCH-006: the opponent's style now (+1; 0 = their usual one, older saves), its luck, and the points since each change.</summary>
+        public int styleNow, switches, stylePoints, tacticPoints;
+        public uint moodState;
         public List<LiveFighterSaveData> ours = new List<LiveFighterSaveData>(), theirs = new List<LiveFighterSaveData>();
         public List<LiveGameSaveData> games = new List<LiveGameSaveData>();
     }

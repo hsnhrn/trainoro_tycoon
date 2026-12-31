@@ -197,7 +197,7 @@ namespace Trainoro
 
         // ---------------------------------------------------------------- A point
 
-        /// <summary>How each style of opponent plays (they have no tactic of their own).</summary>
+        /// <summary>How each style of opponent plays.</summary>
         public static MatchTactic WayOf(PlayStyle s) => s == PlayStyle.Attacker ? MatchTactic.Attack : s == PlayStyle.Defender ? MatchTactic.Defend : MatchTactic.Balanced;
 
         /// <summary>Shows one point: who serves, who wins it, and how both play.</summary>
@@ -358,6 +358,14 @@ namespace Trainoro
             l?.Gesture(CharacterKit.LossStand, CharacterKit.MatchEndSeconds);
             foreach (var p in usWon ? _arena.ours : _arena.theirs) if (p != w) p.React(CharacterKit.Cheer, match ? 5f : 2.5f);
             if (ArenaReact(CharacterKit.Cheer, match ? 5f : 3f, usWon ? 0.8f : 0.3f) > 0) ClubAudio.Play(Sfx.CrowdCheer, CrowdPlace);
+        }
+
+        /// <summary>Your bench calls something to the court.</summary>
+        public void ArenaBenchCall()
+        {
+            if (_arena == null) return;
+            for (int i = 0; i < _arena.ours.Length; i++) if (i != _arena.us) _arena.ours[i].React(CharacterKit.Cheer, 1.6f);
+            ClubAudio.Ui(Sfx.UiConfirm);
         }
 
         /// <summary>Both players of the last game shake hands beside the net.</summary>

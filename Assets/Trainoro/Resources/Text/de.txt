@@ -1279,7 +1279,6 @@ Pick a tactic for each opponent: their style is under their name.	Wähle für je
 The match goes on where you left it.	Das Spiel geht dort weiter, wo du aufgehört hast.
 skill {0}  ·  {1}	Können {0}  ·  {1}
 Games {0} : {1}  ·  first to {2}	Spiele {0} : {1}  ·  Sieg bei {2}
-Defend tires out attackers  ·  Target the backhand unsettles defenders  ·  Attack surprises all-rounders	Abwehr ermüdet Angreifer  ·  Auf die Rückhand stört Abwehrspieler  ·  Angriff überrascht Allrounder
 Time-out used	Auszeit genommen
 TIME-OUT: a stronger player for the rest of this game	AUSZEIT: stärkerer Spieler für den Rest dieses Spiels
 Speed: fast	Tempo: schnell
@@ -3267,3 +3266,15 @@ REGIONAL LEAGUE	REGIONALLIGA
 TABLE TENNIS	TISCHTENNIS
 NATIONAL LEAGUE	NATIONALLIGA
 INTERNATIONAL LEAGUE	INTERNATIONALE LIGA
+usually attacker	meist Angreifer
+usually defender	meist Abwehrspieler
+usually all-rounder	meist Allrounder
+watch the next points: does it work?	schau die nächsten Punkte an: Klappt es?
+IT WORKS!	ES KLAPPT!
+DOESN'T WORK: try another tactic	KLAPPT NICHT: Nimm eine andere Taktik
+no effect: no help, no harm	keine Wirkung: hilft nicht, schadet nicht
+{0} attacks every ball now!	{0} greift jetzt jeden Ball an!
+{0} stays back and defends now!	{0} bleibt jetzt hinten und wehrt ab!
+{0} mixes attack and defence now!	{0} mischt jetzt Angriff und Abwehr!
+YOUR BENCH	DEINE BANK
+In a match you coach live they may change their way: watch the sign and your bench	In einem Spiel, das du live coachst, können sie anders spielen: Achte auf die Anzeige und deine Bank

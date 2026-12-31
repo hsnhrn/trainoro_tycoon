@@ -160,7 +160,7 @@ _Last updated: 2026-11-27 · P0 = MVP-critical · P1 = MVP-nice / vertical slice
 | ECO-008 | Talent camp costs nothing where it can't help (user, DR-128) | M7 | P1 | built 2026-12-31, installed on the phone; open: the user's verdict |
 | ECO-009 | Transfer market open every day, players you can buy now first (user, DR-129) | M7 | P1 | built 2026-12-31, installed on the phone; open: the user's verdict |
 | PERF-004 | Battery saving: 30 FPS in menus and pauses with the 60 FPS setting (user, DR-130) | M7 | P1 | done 2026-12-31 (`98f56e7`), installed on the phone; open: the user's verdict |
-| MATCH-006 | Coached matches in 3D: three arenas, coach at the barrier, visible tactics, opponents who react (user, DR-131) | M7 | P1 | in progress: step 1 (Regional arena) `a543cef`, on the phone; step 3 (National and International arenas) built 2026-12-31; step 2 (opponents who react) open |
+| MATCH-006 | Coached matches in 3D: three arenas, coach at the barrier, visible tactics, opponents who react (user, DR-131) | M7 | P1 | step 1 (Regional arena) `a543cef`, on the phone; step 3 (National and International arenas) `74346ee`, on the phone; step 2 (opponents who react) built 2026-12-31; open: phone, the user's verdict |
 | KI-213–215 | Coach hands, sitting in the wall, door between hall and gym (user) | M7 | P1 | fixed 2026-12-31, installed on the phone; open: the user's verdict |
 | CAM-006 | Use the club's services yourself in walk mode (user, DR-126) | M7 | P2 | built 2026-12-31, installed on the phone; open: play check there |
 | HR-001 | Work at the computer: list of pending work, small daily bonus (user, DR-126) | M7 | P2 | built 2026-12-31, installed on the phone; open: play check there |

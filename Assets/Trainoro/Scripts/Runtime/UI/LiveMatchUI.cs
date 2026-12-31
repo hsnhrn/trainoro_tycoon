@@ -24,7 +24,7 @@ namespace Trainoro
         public static bool IsOpen => _open != null;
         public static int ClosedFrame { get; private set; } = -1;
 
-        const float PassSeconds = 0.28f, AfterShown = 0.35f, GamePause = 2.6f, TimeoutSeconds = 7f, ShakeAt = 2.4f, EndSeconds = 7.5f;
+        const float PassSeconds = 0.28f, AfterShown = 0.35f, CallSeconds = 2.8f, GamePause = 2.6f, TimeoutSeconds = 7f, ShakeAt = 2.4f, EndSeconds = 7.5f;
         /// <summary>Timing bar: half widths of the green and yellow zones (0–1 of the bar), seconds per sweep.</summary>
         const float PerfectZone = 0.06f, GoodZone = 0.17f, SweepSeconds = 0.95f;
 
@@ -37,11 +37,13 @@ namespace Trainoro
         bool _brief, _key, _keyPlay, _result, _ending, _shaken, _leaving;
         // The point being shown has been counted already: the screen stays a point behind until the ball is dead.
         bool _showing, _wonIt, _ended;
-        string _sayAfter;
+        string _sayAfter, _call; // your bench calls what the opponent does now
+        PlayStyle _shownStyle; // how they played the point being shown
+        string _sign = ""; Color _signColor = Color.white;
         int _us0, _them0, _gamesUs, _gamesThem;
         LiveMatch.Fighter _usNow, _themNow;
         string _say = "";
-        TMP_Text _games, _points, _us, _them, _usInfo, _themInfo, _feed, _history, _keyText, _timeoutLabel, _briefLabel, _tip, _resultText, _resultSub;
+        TMP_Text _games, _points, _us, _them, _usInfo, _themInfo, _feed, _history, _keyText, _timeoutLabel, _briefLabel, _signText, _resultText, _resultSub;
         Button _timeout;
         readonly Image[] _tactics = new Image[4];
         RectTransform _marker, _root;
@@ -110,10 +112,10 @@ namespace Trainoro
             _controls = NewRect("Controls", root).gameObject;
             var c = (RectTransform)_controls.transform;
             Place(c, new Vector2(0.5f, 0), new Vector2(0.5f, 0), new Vector2(0, 16), new Vector2(1840, 146));
-            var tipBack = Img("TipBack", c, Panel); tipBack.raycastTarget = false;
-            Place(tipBack.rectTransform, new Vector2(0, 1), new Vector2(0, 1), new Vector2(0, 0), new Vector2(1180, 40));
-            _tip = SingleLine(Txt("Tip", tipBack.transform, 20, TextAnchor.MiddleLeft, FontStyle.Bold, OnPanel));
-            Fill(_tip.rectTransform, new Vector2(16, 0), new Vector2(-16, 0));
+            var signBack = Img("SignBack", c, Panel); signBack.raycastTarget = false;
+            Place(signBack.rectTransform, new Vector2(0, 1), new Vector2(0, 1), new Vector2(0, 6), new Vector2(1180, 46));
+            _signText = SingleLine(Txt("Sign", signBack.transform, 25, TextAnchor.MiddleCenter, FontStyle.Bold, OnPanel));
+            Fill(_signText.rectTransform, new Vector2(16, 0), new Vector2(-16, 0));
             const float y = -48f, h = 98f;
             Button Row(string name, string label, int size, Color col, Action act, float x, float w, out TMP_Text text, Sfx? sound = Sfx.UiClick)
             {
@@ -216,18 +218,32 @@ namespace Trainoro
         readonly StringBuilder _log = new StringBuilder();
 
         static string Info(LiveMatch.Fighter f) => f == null ? "" : $"skill {f.Skill:0}  ·  {MatchTactics.StyleNames[(int)f.Style].ToLowerInvariant()}";
+        static readonly string[] Usual = { "usually attacker", "usually defender", "usually all-rounder" };
+        static readonly string[] Doing = { "attacks every ball now!", "stays back and defends now!", "mixes attack and defence now!" };
+
+        /// <summary>MATCH-006 step 2: does the tactic work against what the opponent does now? Known after two points.</summary>
+        void Sign()
+        {
+            string tactic = MatchTactics.Names[(int)_m.Tactic];
+            if (_m.Over || _m.Us == null || _m.Them == null) { _sign = ""; return; }
+            float e = _m.TacticEffect;
+            (_sign, _signColor) = !_m.TacticKnown ? ($"{tactic}  ·  watch the next points: does it work?", OnPanel)
+                : e > 0f ? ($"{tactic}  ·  IT WORKS!", Positive) : e < 0f ? ($"{tactic}  ·  DOESN'T WORK: try another tactic", Negative)
+                : ($"{tactic}  ·  no effect: no help, no harm", Gold);
+        }
 
         /// <summary>The screen catches up with the match.</summary>
         void Take()
         {
             _us0 = _m.PointsUs; _them0 = _m.PointsThem; _gamesUs = _m.GamesUs; _gamesThem = _m.GamesThem;
             _usNow = _m.Us; _themNow = _m.Them;
+            Sign();
         }
 
         void Refresh()
         {
             _us.text = _usNow?.Name ?? "Nobody"; _usInfo.text = Info(_usNow);
-            _them.text = _themNow?.Name ?? "Nobody"; _themInfo.text = Info(_themNow);
+            _them.text = _themNow?.Name ?? "Nobody"; _themInfo.text = _themNow == null ? "" : $"skill {_themNow.Skill:0}  ·  {Usual[(int)_themNow.Style]}";
             _points.text = $"{_us0} : {_them0}";
             _games.text = $"Games {_gamesUs} : {_gamesThem}  ·  first to {_m.Need}";
             bool ours = LiveMatch.ServesFirst(_us0, _them0) == ((_gamesUs + _gamesThem) % 2 == 0);
@@ -243,7 +259,8 @@ namespace Trainoro
                 if (board.boardGames != null) board.boardGames.text = $"{_gamesUs}\n{_gamesThem}";
             }
             for (int i = 0; i < 4; i++) _tactics[i].color = (int)_m.Tactic == i ? Accent : ButtonDark;
-            _tip.text = "Defend tires out attackers  ·  Target the backhand unsettles defenders  ·  Attack surprises all-rounders";
+            _signText.text = _sign; _signText.color = _signColor;
+            if (_signText.transform.parent.gameObject.activeSelf != _sign.Length > 0) _signText.transform.parent.gameObject.SetActive(_sign.Length > 0);
             _timeout.interactable = !_m.TimeoutUsed && !_m.Over;
             _timeoutLabel.text = _m.TimeoutUsed ? "Time-out used" : "TIME-OUT";
             _briefLabel.text = _brief ? "Shown: little" : "Shown: more";
@@ -263,6 +280,7 @@ namespace Trainoro
         {
             if (_m.Tactic == t) return;
             _m.SetTactic(t);
+            Sign();
             _picks.Changed();
             var coach = In3D ? Life.ArenaCoach : null;
             if (coach != null)
@@ -343,19 +361,22 @@ namespace Trainoro
             bool deciding = _trust;
             _trust = false;
             bool serve = _m.WeServe, both = _m.Us != null && _m.Them != null;
-            Played(_m.PlayPoint(), serve, both, deciding, null);
+            int switches = _m.Switches; _shownStyle = _m.TheirStyle;
+            Played(_m.PlayPoint(), serve, both, deciding, null, switches);
         }
 
         /// <summary>The match has counted a point: it is shown in the arena, or passes on the scoreboard.</summary>
-        void Played(bool won, bool weServed, bool both, bool deciding, string say)
+        void Played(bool won, bool weServed, bool both, bool deciding, string say, int switches)
         {
             _wonIt = won; _ended = _m.GameJustEnded; _sayAfter = say;
             bool show = _picks.Shows(_us0, _them0, _ended, deciding);
+            if (!_ended && _m.Switches > switches) _picks.Changed(); // you see the new way before the bench calls it
+            _call = !_ended && both && _m.Switches > 0 && _m.StylePoints == LiveMatch.ReadAfter ? $"{_m.Them.Name} {Doing[(int)_m.TheirStyle]}" : null;
             if (_brief && !_ended && !deciding) show = false;
             if (!show || !In3D || !both) { PointDone(false); return; }
             _showing = true;
             _say = "";
-            Life.ArenaPoint(weServed, won, _m.Tactic, ClubLifeDirector.WayOf(_themNow.Style));
+            Life.ArenaPoint(weServed, won, _m.Tactic, ClubLifeDirector.WayOf(_shownStyle));
             Refresh();
         }
 
@@ -369,11 +390,12 @@ namespace Trainoro
             var h = off <= PerfectZone ? LiveMatch.Hit.Perfect : off <= GoodZone ? LiveMatch.Hit.Good : LiveMatch.Hit.Miss;
             ClubAudio.Ui(h == LiveMatch.Hit.Perfect ? Sfx.PlayPerfect : h == LiveMatch.Hit.Good ? Sfx.PlayGood : Sfx.PlayMiss);
             Haptics.Buzz(h == LiveMatch.Hit.Perfect ? 40 : 15);
+            int switches = _m.Switches; _shownStyle = _m.TheirStyle;
             bool serve = _m.WeServe, won = _m.PlayKeyPoint(h);
             EndKey();
             Played(won, serve, true, true, h == LiveMatch.Hit.Perfect ? (won ? "Perfect timing: a clean winner!" : "Perfect timing, but the ball came back!")
                 : h == LiveMatch.Hit.Good ? (won ? "Good stroke: the point is yours!" : "Good stroke, but not good enough.")
-                : won ? "Badly timed, but the opponent missed too!" : "Badly timed: into the net.");
+                : won ? "Badly timed, but the opponent missed too!" : "Badly timed: into the net.", switches);
         }
 
         void EndKey() { _key = _keyPlay = false; Refresh(); }
@@ -398,6 +420,12 @@ namespace Trainoro
                 return;
             }
             Take();
+            if (_call != null)
+            {
+                _say = "YOUR BENCH  ·  " + _call; _call = null;
+                _wait = CallSeconds; // time to choose another tactic
+                if (In3D) Life.ArenaBenchCall();
+            }
             ClubAudio.Ui(Sfx.BallTable);
             Refresh();
         }

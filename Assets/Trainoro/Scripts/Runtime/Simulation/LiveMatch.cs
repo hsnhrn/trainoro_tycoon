@@ -55,6 +55,14 @@ namespace Trainoro.Simulation
         public enum Hit { Perfect, Good, Miss }
 
         public const float TimeoutBonus = 6f;
+        /// <summary>
+        /// MATCH-006 step 2: opponents may change their style, at most this often in a game: when your tactic has beaten them for
+        /// <see cref="NoticeAfter"/> points or they are <see cref="BehindBy"/> points down, with this chance per point.
+        /// </summary>
+        public const int MaxSwitches = 2, NoticeAfter = 5, BehindBy = 4;
+        public const float SwitchChance = 0.2f;
+        /// <summary>So many points show whether a tactic works.</summary>
+        public const int ReadAfter = 2;
         /// <summary>Chance to win the deciding point after a perfect / good / missed stroke.</summary>
         public static float HitChance(Hit h) => h == Hit.Perfect ? 0.85f : h == Hit.Good ? 0.65f : 0.3f;
 
@@ -67,6 +75,17 @@ namespace Trainoro.Simulation
         public int PointsThem { get; private set; }
         public bool TimeoutUsed { get; private set; }
         public MatchTactic Tactic { get; private set; }
+        /// <summary>How the opponent plays at the moment (<see cref="Fighter.Style"/> is their usual way).</summary>
+        public PlayStyle TheirStyle { get; private set; }
+        /// <summary>Changes of style in the running game.</summary>
+        public int Switches { get; private set; }
+        /// <summary>Points played since the opponent's style / our tactic is as it is now (from 0 in every game).</summary>
+        public int StylePoints { get; private set; }
+        public int TacticPoints { get; private set; }
+        /// <summary>It can be told whether the tactic works.</summary>
+        public bool TacticKnown => Us != null && Them != null && Math.Min(StylePoints, TacticPoints) >= ReadAfter;
+        /// <summary>Skill points the tactic brings at the moment: more than 0 it works, less than 0 it doesn't.</summary>
+        public float TacticEffect => MatchTactics.Bonus(Tactic, TheirStyle);
         public int Need { get; }
         public bool Over => GamesUs >= Need || GamesThem >= Need;
         public bool Won => GamesUs > GamesThem;
@@ -90,16 +109,16 @@ namespace Trainoro.Simulation
 
         readonly StringBuilder _games = new StringBuilder(9);
         readonly League _league;
-        readonly SimRandom _rng;
+        readonly SimRandom _rng, _mood; // the points; the opponents' changes of style
         readonly float _bonus;
         (int us, int them) _pair;
         float _form, _boost, _chance;
-        bool _keyDone;
+        bool _keyDone, _alone;
 
         internal LiveMatch(League league, bool home, string opponent, List<Fighter> ours, List<Fighter> theirs, float bonus, MatchTactic tactic, uint seed)
         {
             _league = league; Home = home; Opponent = opponent; Ours = ours; Theirs = theirs; _bonus = bonus; Tactic = tactic;
-            _rng = new SimRandom(seed);
+            _rng = new SimRandom(seed); _mood = new SimRandom(seed * 2654435761u ^ 0x5BD1E995u);
             Need = league.Settings.teamSize * league.Settings.teamSize / 2 + 1;
             NextGame();
         }
@@ -111,8 +130,10 @@ namespace Trainoro.Simulation
             Ours = d.ours.ConvertAll(Load); Theirs = d.theirs.ConvertAll(Load);
             Need = league.Settings.teamSize * league.Settings.teamSize / 2 + 1;
             foreach (var g in d.games) AddGame((g.us, g.them, g.pointsUs, g.pointsThem));
-            _rng = new SimRandom(d.rngState);
+            _rng = new SimRandom(d.rngState); _mood = new SimRandom(d.moodState != 0 ? d.moodState : d.rngState * 2654435761u);
             SetPair();
+            if (d.styleNow > 0) TheirStyle = (PlayStyle)(d.styleNow - 1);
+            Switches = d.switches; StylePoints = d.stylePoints; TacticPoints = d.tacticPoints;
             PointsUs = d.pointsUs; PointsThem = d.pointsThem; TimeoutUsed = d.timeoutUsed;
             _form = d.form; _boost = d.boost; _keyDone = d.keyDone;
             UpdateChance();
@@ -126,6 +147,7 @@ namespace Trainoro.Simulation
             home = Home, opponent = Opponent, bonus = _bonus, tactic = (int)Tactic, ours = Ours.ConvertAll(Save), theirs = Theirs.ConvertAll(Save),
             games = _history.ConvertAll(g => new LiveGameSaveData { us = g.us, them = g.them, pointsUs = g.pointsUs, pointsThem = g.pointsThem }),
             pointsUs = PointsUs, pointsThem = PointsThem, timeoutUsed = TimeoutUsed, form = _form, boost = _boost, keyDone = _keyDone, rngState = _rng.State,
+            styleNow = (int)TheirStyle + 1, switches = Switches, stylePoints = StylePoints, tacticPoints = TacticPoints, moodState = _mood.State,
         };
 
         /// <summary>The saved match, or null when there is none or it can't be true (a damaged save).</summary>
@@ -135,6 +157,7 @@ namespace Trainoro.Simulation
             int size = league.Settings.teamSize, need = size * size / 2 + 1;
             if (d.ours.Count == 0 || d.ours.Count > size || d.theirs.Count > size) return null;
             if (!Enum.IsDefined(typeof(MatchTactic), d.tactic) || !Fine(d.bonus) || !Fine(d.form) || !Fine(d.boost)) return null;
+            if (d.styleNow < 0 || d.styleNow > 3 || d.switches < 0 || d.stylePoints < 0 || d.tacticPoints < 0) return null;
             foreach (var l in new[] { d.ours, d.theirs })
                 foreach (var f in l) if (f == null || !Fine(f.skill) || !Enum.IsDefined(typeof(PlayStyle), f.style)) return null;
             int us = 0, them = 0;
@@ -168,6 +191,8 @@ namespace Trainoro.Simulation
         {
             var (h, a) = MatchDayModel.Pairing(GameNumber, _league.Settings.teamSize);
             _pair = Home ? (h, a) : (a, h);
+            TheirStyle = Them?.Style ?? PlayStyle.AllRounder; // everybody starts in their usual way
+            Switches = StylePoints = TacticPoints = 0;
         }
 
         static Fighter At(List<Fighter> l, int i) => i < l.Count ? l[i] : null;
@@ -187,14 +212,32 @@ namespace Trainoro.Simulation
         {
             if (Us == null) { _chance = 0f; return; }
             if (Them == null) { _chance = 1f; return; }
-            float d = Us.Skill + _bonus + _form + _boost + MatchTactics.Bonus(Tactic, Them.Style) - Them.Skill;
+            float d = Us.Skill + _bonus + _form + _boost + TacticEffect - Them.Skill;
             _chance = MatchTactics.PointChance(League.WinChance(d, 0f, _league.Settings.gameK));
         }
 
         /// <summary>Our chance to win the running game from 0–0, for display and tests.</summary>
         public float WinChance => MatchTactics.GameChance(_chance);
 
-        public void SetTactic(MatchTactic t) { Tactic = t; UpdateChance(); }
+        public void SetTactic(MatchTactic t)
+        {
+            if (t != Tactic) TacticPoints = 0;
+            Tactic = t;
+            UpdateChance();
+        }
+
+        /// <summary>After a point: an opponent who is beaten by the tactic or far behind may play another way (never one it beats too).</summary>
+        void React()
+        {
+            StylePoints++; TacticPoints++;
+            if (_alone || Us == null || Them == null || Switches >= MaxSwitches || StylePoints < NoticeAfter) return;
+            bool beaten = TacticEffect > 0f && TacticPoints >= NoticeAfter;
+            if (!beaten && PointsUs - PointsThem < BehindBy || _mood.NextFloat() >= SwitchChance) return;
+            var next = (PlayStyle)(((int)TheirStyle + _mood.Range(1, 3)) % 3);
+            if (MatchTactics.Bonus(Tactic, next) > 0f) next = (PlayStyle)(3 - (int)next - (int)TheirStyle); // the third one
+            TheirStyle = next; Switches++; StylePoints = 0;
+            UpdateChance();
+        }
 
         public bool TakeTimeout()
         {
@@ -220,7 +263,7 @@ namespace Trainoro.Simulation
             bool won = Us != null && (Them == null || _rng.NextFloat() < chance);
             if (won) PointsUs++; else PointsThem++;
             GameJustEnded = Ended(PointsUs, PointsThem);
-            if (!GameJustEnded) return won;
+            if (!GameJustEnded) { React(); return won; }
             AddGame((Us?.Name ?? "Nobody", Them?.Name ?? "Nobody", PointsUs, PointsThem));
             if (!Over) NextGame();
             return won;
@@ -230,7 +273,7 @@ namespace Trainoro.Simulation
         public bool GameJustEnded { get; private set; }
         public (string us, string them, int pointsUs, int pointsThem) LastGame { get; private set; }
 
-        /// <summary>The team plays the rest without help.</summary>
-        public void Finish() { while (!Over) PlayPoint(); }
+        /// <summary>The team plays the rest without help; the opponents then keep their way, so it is as hard as a calculated match.</summary>
+        public void Finish() { _alone = true; while (!Over) PlayPoint(); }
     }
 }
