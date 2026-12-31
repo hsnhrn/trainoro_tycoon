@@ -188,6 +188,20 @@ namespace Trainoro.Simulation
         public LiveMatchSaveData liveMatch;
         /// <summary>REGION-001: Crown Bay's last Grand Masters.</summary>
         public TournamentSaveData lastGrandMasters;
+        /// <summary>MATCH-007 (no version bump): tickets for matches of other leagues, and the guesses who wins.</summary>
+        public List<WatchTicketSaveData> tickets = new List<WatchTicketSaveData>();
+        public int guesses, guessesRight;
+    }
+
+    /// <summary>MATCH-007: a ticket, the match from its first point, and its result.</summary>
+    [Serializable]
+    public class WatchTicketSaveData
+    {
+        public int season, round, division, home, away, price, seat, guess;
+        public bool forHome, seen, learned;
+        public List<int> squad = new List<int>();
+        public string games;
+        public LiveMatchSaveData start;
     }
 
     /// <summary>KI-179: a live match in the middle, so that Android closing the game doesn't start it again.</summary>
@@ -308,6 +322,8 @@ namespace Trainoro.Simulation
         /// <summary>REGION-001 (v11): training program (−1: the squad's), freshness (0 in older saves: the start value), points of
         /// potential from talent camps, asking price (0: not for sale), first day the player may be sold again.</summary>
         public int program = -1, campGain, askPrice, lockedUntil;
+        /// <summary>MATCH-007: day of the last match watched with a gain (0: never).</summary>
+        public int watchDay;
         /// <summary>REGION-001: found by the star academy.</summary>
         public bool academy;
         /// <summary>YOUTH-001: grew up in our youth group.</summary>

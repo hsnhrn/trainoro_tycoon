@@ -92,3 +92,10 @@ Give the squad a purpose. Today players train and raise reputation, but never pl
 - **What coaching is worth** (*simulated*, 3000 matches between equal teams, no time-out, no deciding point by hand): always wrong 38 %, always Balanced 49 %, right at the start and never changed 50 %, only following the sign 61 %, reacting to the bench 62 %, always right at once 66 %.
 - Camera: turns to the table again 2.5 s after you have looked round.
 - The match counts in the league as before; leaving early lets the team finish without you.
+
+## Watching other leagues (MATCH-007, DR-134)
+- **Where:** CLUB → League → another league. Leagues above yours show WHAT WAITS FOR YOU HERE; every other league shows its four next matches.
+- **Ticket:** for one match until its match day; one per match. Seat, team to cheer for, guess, squad (the line-up, one seat each).
+- **Arena:** the same three as for coached matches. Stand: your seat, from above. Court: your seat, behind the table, from above. A drag looks round. No coaching, no deciding point by hand.
+- **Mood** (`CrowdMood`): starts at 0.3; clap +0.09, cheer +0.13, flag +0.11, × 1.5 for your team's point, × 1.5 at the end of a game; within 3 s after a point; noise in a rally −0.15; full = wave, back to 0.4. It changes how many join in and how loud the hall is, nothing else.
+- **Code:** `League.Watch.cs` (tickets, results), `ClubUI.Watch.cs` (page, ticket window), `WatchMatchUI.cs` (screen), `WatchSeats.cs` (seats, views), `ClubLifeDirector.Watch.cs` (you, squad, wave, flag), `MatchScoreBar.cs` (score line shared with the coached match).

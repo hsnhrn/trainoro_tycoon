@@ -54,6 +54,8 @@ namespace Trainoro.Simulation
         public int LastTalkDay { get; internal set; } = -9999;
         /// <summary>PLAY-002: the last day the manager trained with this player.</summary>
         public int LastSessionDay { get; internal set; } = -9999;
+        /// <summary>MATCH-007: the last day they learned from watching a match.</summary>
+        public int LastWatchDay { get; internal set; } = -9999;
         /// <summary>League matches benched in a row; the last league match day played (−1 none).</summary>
         public int BenchRun { get; internal set; }
         public int LastPlayedDay { get; internal set; } = -1;
@@ -1396,7 +1398,7 @@ namespace Trainoro.Simulation
             id = p.Id, name = p.Name, age = p.Age, skill = p.Skill, potential = p.Potential, wage = p.Wage, signedDay = p.SignedDay, lastGain = p.LastGain, contractEndDay = p.ContractEndDay,
             faults = new List<FaultState>(p.Faults.list), faultsRolled = true, recentDrills = new List<string>(p.RecentDrills),
             careerSet = true, morale = p.Morale, birthDay = p.BirthDay, quitDay = p.QuitDay, retireDay = p.RetireDay, // PLAYER-002
-            lastTalkDay = p.LastTalkDay, lastSessionDay = p.LastSessionDay, benchRun = p.BenchRun, lastPlayedDay = p.LastPlayedDay,
+            lastTalkDay = p.LastTalkDay, lastSessionDay = p.LastSessionDay, watchDay = Math.Max(0, p.LastWatchDay), benchRun = p.BenchRun, lastPlayedDay = p.LastPlayedDay,
             program = p.OwnProgram.HasValue ? (int)p.OwnProgram.Value : -1, freshness = Mathf.Max(0.1f, p.Freshness), campGain = p.CampGain, askPrice = p.AskPrice, lockedUntil = p.LockedUntilDay, academy = p.FromAcademy, homeGrown = p.HomeGrown, // REGION-001
         };
         static ClubPlayer Load(PlayerSaveData p)
@@ -1420,6 +1422,7 @@ namespace Trainoro.Simulation
                 c.LastTalkDay = p.lastTalkDay; c.LastSessionDay = p.lastSessionDay; c.BenchRun = Math.Max(0, p.benchRun); c.LastPlayedDay = p.lastPlayedDay;
             }
             else { c.Morale = k.start; c.BirthDay = BirthDayOf(c.Id, k.daysPerYear); }
+            if (p.watchDay > 0) c.LastWatchDay = p.watchDay;
             // REGION-001: older saves have no freshness.
             if (p.freshness > 0f)
             {

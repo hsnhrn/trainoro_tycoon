@@ -19,13 +19,16 @@ namespace Trainoro
             public Mesh sit, clap, cheer;
             public bool cheers;
             public float until, phase;
+            /// <summary>MATCH-007: when the wave reaches them, and where they sit (degrees round the court).</summary>
+            public float wave = -10f, angle;
         }
 
         readonly List<Group> _groups = new List<Group>();
         public int Count { get; private set; }
 
         /// <summary>Puts a figure on each of these seats (numbers in <see cref="ArenaInfo.seats"/>).</summary>
-        public static CrowdFigures Create(ArenaInfo info, List<int> seats, Transform parent)
+        /// <param name="slices">MATCH-007: parts a stand is cut into from left to right, for a wave (more parts are more draw calls).</param>
+        public static CrowdFigures Create(ArenaInfo info, List<int> seats, Transform parent, int slices = 1)
         {
             if (seats.Count == 0 || info.crowdSit.Length == 0 || info.crowdMaterial == null) return null;
             var go = new GameObject("CrowdFigures");
@@ -33,9 +36,19 @@ namespace Trainoro
             var crowd = go.AddComponent<CrowdFigures>();
             crowd.Count = seats.Count;
             var parts = new Dictionary<int, List<(int seat, int body, int variant, float turn)>>();
+            var ends = new Dictionary<int, (float from, float to)>(); // each stand's angles round the court
+            if (slices > 1)
+                foreach (int s in seats)
+                {
+                    int stand = StandOf(info, s); float at = Angle(info, info.seats[s].position);
+                    ends[stand] = ends.TryGetValue(stand, out var e) ? (Mathf.Min(e.from, at), Mathf.Max(e.to, at)) : (at, at);
+                }
+            int groups = slices > 1 ? Groups - 1 : Groups;
             foreach (int s in seats)
             {
-                int stand = s < info.seatStand.Length ? info.seatStand[s] : 0, key = stand * Groups + Random.Range(0, Groups);
+                int stand = StandOf(info, s), slice = 0;
+                if (slices > 1) { var e = ends[stand]; slice = Mathf.Clamp(Mathf.FloorToInt((Angle(info, info.seats[s].position) - e.from) / Mathf.Max(1f, e.to - e.from) * slices), 0, slices - 1); }
+                int key = (stand * slices + slice) * groups + Random.Range(0, groups);
                 if (!parts.TryGetValue(key, out var list)) parts[key] = list = new List<(int, int, int, float)>();
                 list.Add((s, Random.Range(0, info.crowdSit.Length), Random.Range(0, 1 << 15), Random.Range(-14f, 14f)));
             }
@@ -51,9 +64,30 @@ namespace Trainoro
                 r.sharedMaterial = info.crowdMaterial;
                 r.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
                 r.receiveShadows = false;
+                foreach (var who in part.Value) g.angle += Angle(info, info.seats[who.seat].position) / part.Value.Count;
                 crowd._groups.Add(g);
             }
             return crowd;
+        }
+
+        static int StandOf(ArenaInfo info, int seat) => seat < info.seatStand.Length ? info.seatStand[seat] : 0;
+
+        /// <summary>A place round the court, clockwise from your side (−180 … 180, 0: opposite you), for the wave.</summary>
+        public static float Angle(ArenaInfo info, Vector3 at)
+        {
+            var p = info.transform.InverseTransformVector(at - info.Centre);
+            return Mathf.Atan2(p.x, p.z) * Mathf.Rad2Deg;
+        }
+
+        /// <summary>MATCH-007: everybody stands up when the wave passes them: <paramref name="when"/> gives the time for an angle.</summary>
+        public void Wave(System.Func<float, float> when) { foreach (var g in _groups) g.wave = when(g.angle); }
+        public const float WaveSeconds = 0.9f;
+
+        public (float from, float to) Angles()
+        {
+            float from = 180f, to = -180f;
+            foreach (var g in _groups) { from = Mathf.Min(from, g.angle); to = Mathf.Max(to, g.angle); }
+            return (from, to);
         }
 
         static Mesh Merge(ArenaInfo info, Mesh[] bodies, List<(int seat, int body, int variant, float turn)> who)
@@ -100,10 +134,12 @@ namespace Trainoro
             foreach (var g in _groups)
             {
                 float t = Time.time + g.phase;
+                float up = (Time.time - g.wave) / WaveSeconds;
+                bool wave = up > 0f && up < 1f;
                 bool busy = Time.time < g.until;
-                var mesh = !busy ? g.sit : g.cheers ? g.cheer : Mathf.Repeat(t, 2f * ClapBeat) < ClapBeat ? g.clap : g.sit;
+                var mesh = wave ? g.cheer : !busy ? g.sit : g.cheers ? g.cheer : Mathf.Repeat(t, 2f * ClapBeat) < ClapBeat ? g.clap : g.sit;
                 if (g.filter.sharedMesh != mesh) g.filter.sharedMesh = mesh;
-                g.at.localPosition = new Vector3(0.012f * Mathf.Sin(t * 0.9f), busy && g.cheers ? 0.07f * Mathf.Abs(Mathf.Sin(t * 7f)) : 0f, 0f);
+                g.at.localPosition = new Vector3(0.012f * Mathf.Sin(t * 0.9f), wave ? 0.38f * Mathf.Sin(up * Mathf.PI) : busy && g.cheers ? 0.07f * Mathf.Abs(Mathf.Sin(t * 7f)) : 0f, 0f);
             }
         }
 

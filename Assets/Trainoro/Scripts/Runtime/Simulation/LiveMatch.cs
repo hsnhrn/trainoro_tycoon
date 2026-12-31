@@ -273,6 +273,9 @@ namespace Trainoro.Simulation
         public bool GameJustEnded { get; private set; }
         public (string us, string them, int pointsUs, int pointsThem) LastGame { get; private set; }
 
+        /// <summary>MATCH-007: nobody coaches from here on: the opponents keep their way.</summary>
+        internal void PlayAlone() => _alone = true;
+
         /// <summary>The team plays the rest without help; the opponents then keep their way, so it is as hard as a calculated match.</summary>
         public void Finish() { _alone = true; while (!Over) PlayPoint(); }
     }

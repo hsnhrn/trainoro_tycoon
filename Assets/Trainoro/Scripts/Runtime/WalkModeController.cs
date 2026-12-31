@@ -282,6 +282,8 @@ namespace Trainoro
         Person _coach;
         /// <summary>You stand at the barrier of an arena: the stick walks you along it, a drag looks round.</summary>
         public bool Coaching => _coach != null;
+        /// <summary>MATCH-007: you sit in an arena and watch: no stick, a drag looks round.</summary>
+        public bool Watching { get; private set; }
         /// <summary>While false the camera is somebody else's (the opening shot).</summary>
         public bool CoachCamera { get; set; }
 
@@ -311,8 +313,46 @@ namespace Trainoro
             if (_orbit != null) _orbit.enabled = false;
         }
 
+        /// <summary>MATCH-007: the camera stands at <paramref name="from"/> and looks at <paramref name="at"/>; called again for another view.</summary>
+        public void BeginWatching(Vector3 from, Vector3 at)
+        {
+            if (!Watching) Exit();
+            Watching = true;
+            _watchFrom = from;
+            var e = Quaternion.LookRotation(at - from).eulerAngles;
+            _yaw = _watchYaw = e.y;
+            _pitch = _watchPitch = Mathf.DeltaAngle(0f, e.x);
+            _coachLooked = -10f;
+            _stickId = _lookId = -1; _looking = false;
+            if (_orbit != null) _orbit.enabled = false;
+        }
+        Vector3 _watchFrom;
+        float _watchYaw, _watchPitch;
+
+        void WatchFrame()
+        {
+            float dt = Time.unscaledDeltaTime;
+            var none = Vector2.zero;
+            if (PointerInput.TouchMode) HandleTouch(ref none); else HandleMouse();
+            _yaw = _watchYaw + Mathf.Clamp(Mathf.DeltaAngle(_watchYaw, _yaw), -80f, 80f); // nobody turns right round on a chair
+            if (_looking || _lookId >= 0) _coachLooked = Time.unscaledTime;
+            else if (Time.unscaledTime - _coachLooked > CoachLookBack)
+            {
+                float k = 1f - Mathf.Exp(-3f * dt);
+                _yaw = Mathf.Lerp(_yaw, _watchYaw, k);
+                _pitch = Mathf.Lerp(_pitch, _watchPitch, k);
+            }
+            if (CoachCamera) transform.SetPositionAndRotation(_watchFrom, Quaternion.Euler(_pitch, _yaw, 0f));
+        }
+
         public void EndCoaching()
         {
+            if (Watching)
+            {
+                Watching = false;
+                _stickId = _lookId = -1;
+                if (_orbit != null) _orbit.enabled = true;
+            }
             if (_coach == null) return;
             _coach = null;
             _stickId = _lookId = -1;
@@ -353,7 +393,7 @@ namespace Trainoro
 
         void Update()
         {
-            if (Coaching) return;
+            if (Coaching || Watching) return;
             var kb = Keyboard.current;
             if (kb != null && kb.vKey.wasPressedThisFrame && !UIKit.IsTyping())
             {
@@ -364,6 +404,7 @@ namespace Trainoro
 
         void LateUpdate()
         {
+            if (Watching) { WatchFrame(); return; }
             if (Coaching) { if (_coach.isActiveAndEnabled) CoachFrame(); return; }
             if (!Active) return;
             if (Blocked() || _manager == null || !_manager.PlayerDriven || !_manager.isActiveAndEnabled) { Exit(); return; }
@@ -978,9 +1019,10 @@ namespace Trainoro
             var mouse = Mouse.current;
             if (mouse == null) return;
             var pos = mouse.position.ReadValue();
+            if (Watching && mouse.leftButton.wasPressedThisFrame && !PointerInput.IsOverUI(pos)) _looking = true;
             bool pressed = mouse.rightButton.wasPressedThisFrame || mouse.middleButton.wasPressedThisFrame;
             if (pressed && !PointerInput.IsOverUI(pos)) _looking = true;
-            if (!mouse.rightButton.isPressed && !mouse.middleButton.isPressed) _looking = false;
+            if (!mouse.rightButton.isPressed && !mouse.middleButton.isPressed && !(Watching && mouse.leftButton.isPressed)) _looking = false;
             if (_looking)
             {
                 var d = mouse.delta.ReadValue();
@@ -1003,7 +1045,7 @@ namespace Trainoro
                 if (t.press.wasPressedThisFrame)
                 {
                     if (PointerInput.IsOverUI(pos)) continue; // buttons keep their fingers
-                    if (_stickId < 0 && pos.x < Screen.width * stickArea)
+                    if (_stickId < 0 && !Watching && pos.x < Screen.width * stickArea)
                     {
                         _stickId = id;
                         StickCentre = StickThumb = pos;

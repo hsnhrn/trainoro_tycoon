@@ -366,7 +366,7 @@ namespace Trainoro
             var kb = Keyboard.current;
             if (KitDesignerUI.IsOpen || KitDesignerUI.ClosedFrame == Time.frameCount) return; // CHAR-010: its Esc is its own
             if (EmblemDesignerUI.IsOpen || EmblemDesignerUI.ClosedFrame == Time.frameCount) return; // CLUB-LOGO
-            if (kb != null && kb.escapeKey.wasPressedThisFrame) { Close(); return; }
+            if (kb != null && kb.escapeKey.wasPressedThisFrame) { if (_ticket != null) CloseTicket(); else Close(); return; } // MATCH-007: the ticket window first
             // Never rebuild under a finger / mouse button (or the frame it lifts: the click is handled then).
             var ptr = PointerInput.Current;
             if (ptr.active && (ptr.isDown || ptr.releasedThisFrame)) _pointerHeldUntil = Time.unscaledTime + 0.3f;
@@ -410,6 +410,7 @@ namespace Trainoro
             if (_window != null) _window.SetActive(false);
             if (_rename != null) _rename.SetActive(false);
             CloseWebsite();
+            CloseTicket();
         }
 
         // ------------------------------------------------------------------ Club name (SITE-001 sign)
@@ -1434,6 +1435,8 @@ namespace Trainoro
             float ours = lg.OurStrength(C);
             if (heading)
                 Heading($"{lg.Settings.divisions[division].title.ToUpperInvariant()} LEAGUE  ·  season {lg.Season}  ·  top 2 go up, bottom 2 go down");
+            if (heading) WhatWaits(division); // MATCH-007
+            NextMatches(division);
             var head = NewRow(30f);
             Cell(head, "#", 40, 16, FontStyle.Bold, Muted);
             Cell(head, "", 32, 16, FontStyle.Bold, Muted);

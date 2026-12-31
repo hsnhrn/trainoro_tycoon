@@ -55,7 +55,10 @@ namespace Trainoro
             _watchedEmblem = null;
             foreach (var m in _rivalMats) if (m != null) Destroy(m);
             _rivalMats.Clear();
+            foreach (var m in _hostMats) if (m != null) Destroy(m);
+            _hostMats.Clear();
             if (_rivalShirtMade != null) Destroy(_rivalShirtMade);
+            if (_hostShirtMade != null) Destroy(_hostShirtMade);
             foreach (var (_, m) in _kitMats) if (m != null) Destroy(m);
             _kitMats.Clear();
             _kitCopies.Clear();
@@ -96,11 +99,13 @@ namespace Trainoro
         // ---------------------------------------------------------------- CLUB-LOGO: the badge on the chest, the opponents' kit
 
         static readonly int BadgeTexId = Shader.PropertyToID("_BadgeTex"), BadgeRectId = Shader.PropertyToID("_BadgeRect"), PrintRectId = Shader.PropertyToID("_PrintRect"), PrintRotId = Shader.PropertyToID("_PrintRot");
-        readonly List<Material> _rivalMats = new List<Material>();
+        readonly List<Material> _rivalMats = new List<Material>(), _hostMats = new List<Material>();
         readonly Dictionary<Material, Vector4> _badgeRects = new Dictionary<Material, Vector4>();
-        Material _rivalShirtMade;
+        Material _rivalShirtMade, _hostShirtMade;
         /// <summary>The role "opponents in a coached match" (a key only: every body has its own material for it).</summary>
         Material _rivalShirt => _rivalShirtMade != null ? _rivalShirtMade : _rivalShirtMade = Tinted(visitorShirt, Color.red, "RivalShirt");
+        /// <summary>MATCH-007: the home team of a match we only watch.</summary>
+        Material _hostShirt => _hostShirtMade != null ? _hostShirtMade : _hostShirtMade = Tinted(visitorShirt, Color.blue, "HostShirt");
 
         /// <summary>
         /// Where the badge goes on the sport shirt's texture: over the heart, just above the sponsor's name. Worked out from that
@@ -130,20 +135,46 @@ namespace Trainoro
             m.SetVector(BadgeRectId, rect);
         }
 
-        Material RivalKit(Material squad)
+        Material RivalKit(Material squad, List<Material> into)
         {
             if (squad == null) return null;
             var copy = new Material(squad) { name = squad.name + " (opponents)" };
-            _rivalMats.Add(copy);
+            into.Add(copy);
             return copy;
         }
 
         /// <summary>The opponents' shirts for this match: their logo's colours, changed round when they look like ours.</summary>
-        void DressRivals(ClubEmblemDesign e)
+        void DressRivals(ClubEmblemDesign e) => DressTeam(_rivalMats, e, _sim.Club.Kits[KitRole.Squad].Main);
+
+        /// <summary>MATCH-007: two other clubs, each in its logo's colours; one or both change theirs round when they look alike.</summary>
+        void DressBoth(ClubEmblemDesign home, ClubEmblemDesign away)
+        {
+            var (h, a) = ShirtColours(home, away);
+            DressTeam(_hostMats, home, h == home.Main ? -1 : home.Main);
+            DressTeam(_rivalMats, away, a == away.Main ? -1 : away.Main);
+        }
+
+        /// <summary>The main colours of both shirts: the logos' own if they can be told apart, else the first change that can.</summary>
+        public static (int home, int away) ShirtColours(ClubEmblemDesign home, ClubEmblemDesign away)
+        {
+            const float clear = 0.5f;
+            var best = (home.Main, away.Main); float far = -1f;
+            foreach (var pick in new[] { best, (home.Main, away.Second), (home.Second, away.Main), (home.Second, away.Second) })
+            {
+                Color x = KitColour(pick.Item1), y = KitColour(pick.Item2);
+                float d = new Vector3(x.r - y.r, x.g - y.g, x.b - y.b).magnitude;
+                if (d >= clear) return pick;
+                if (d > far) { far = d; best = pick; }
+            }
+            return best;
+        }
+
+        /// <summary>A team in its logo's colours, changed round when its main one is <paramref name="taken"/>.</summary>
+        void DressTeam(List<Material> shirts, ClubEmblemDesign e, int taken)
         {
             int main = e.Main, second = e.Second;
-            if (main == _sim.Club.Kits[KitRole.Squad].Main) (main, second) = (second, main);
-            foreach (var m in _rivalMats)
+            if (main == taken) (main, second) = (second, main);
+            foreach (var m in shirts)
             {
                 m.SetColor(ClothColorId, KitColour(main));
                 m.SetColor(ClothColor2Id, KitColour(second));

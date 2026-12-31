@@ -23,6 +23,8 @@ namespace Trainoro
             public Transform root;
             public Person[] ours, theirs;
             public Person coach, otherCoach, umpire;
+            public Person you; // MATCH-007: a spectator, with the squad players who came along
+            public readonly List<Person> friends = new List<Person>();
             public readonly List<Person> crowd = new List<Person>();
             public CrowdFigures figures; // the back rows of a big arena
             public AudioSource murmur;
@@ -49,7 +51,8 @@ namespace Trainoro
         const int RealPeople = 24;
 
         /// <summary>Fills the arena with people, a few each frame (the screen is black meanwhile).</summary>
-        public IEnumerator<object> EnterArena(ArenaInfo info, LiveMatch m, int crowd)
+        /// <param name="visit">MATCH-007: two other clubs play, and you sit on <paramref name="seats"/>.</param>
+        public IEnumerator<object> EnterArena(ArenaInfo info, LiveMatch m, int crowd, ArenaVisit visit = null, WatchSeats seats = null)
         {
             foreach (var p in _pool) if (p.Current != Person.State.Pooled) p.SetSpeedFactor(0f);
             var show = new ArenaShow { info = info, root = new GameObject("People").transform };
@@ -63,13 +66,20 @@ namespace Trainoro
 
             _arena = show;
             show.ours = new Person[m.Ours.Count]; show.theirs = new Person[m.Theirs.Count];
-            for (int i = 0; i < show.ours.Length; i++) show.ours[i] = ArenaPlayer(m.Ours[i], _squadShirt);
-            DressRivals(_sim.EmblemOf(m, _sim.League)); // CLUB-LOGO: their own colours and badge
+            for (int i = 0; i < show.ours.Length; i++) show.ours[i] = ArenaPlayer(m.Ours[i], visit != null ? _hostShirt : _squadShirt);
+            if (visit != null) DressBoth(visit.homeLogo, visit.awayLogo);
+            else DressRivals(_sim.EmblemOf(m, _sim.League)); // CLUB-LOGO: their own colours and badge
             for (int i = 0; i < show.theirs.Length; i++) show.theirs[i] = ArenaPlayer(m.Theirs[i], _rivalShirt);
             yield return null;
 
-            show.coach = CreateManager(show.root);
-            if (show.coach != null)
+            if (visit != null)
+            {
+                show.coach = ArenaPerson(null, _hostShirt);
+                show.coach.Dress(Outfit.Sport, 2, 0, _hostShirt);
+                StandAt(show.coach, info.coach);
+                EnterVisitors(show, visit, seats);
+            }
+            else if ((show.coach = CreateManager(show.root)) != null)
             {
                 show.coach.BeginDriven(Snap(info.coach.position), info.coach.eulerAngles.y);
                 DressManager(show.coach);
@@ -85,10 +95,10 @@ namespace Trainoro
             // The taken seats are spread over the stands; in a big arena only the front ones get real people.
             var back = new List<int>();
             int real = info.crowdSit.Length > 0 ? RealPeople : int.MaxValue;
-            int seats = info.seats.Length, wanted = Mathf.Min(crowd, seats);
-            for (int i = 0, taken = 0; i < seats && taken < wanted; i++)
+            int places = info.seats.Length, wanted = Mathf.Min(crowd, places);
+            for (int i = 0, taken = 0; i < places && taken < wanted; i++)
             {
-                if ((seats - i) * Random.value > wanted - taken) continue;
+                if ((places - i) * Random.value > wanted - taken) continue;
                 if (taken >= real) { back.Add(i); taken++; continue; }
                 var p = ArenaPerson(null, visitorShirt);
                 p.Wear(Outfit.Street);
@@ -96,7 +106,7 @@ namespace Trainoro
                 show.crowd.Add(p);
                 if (++taken % 4 == 0) yield return null;
             }
-            show.figures = CrowdFigures.Create(info, back, show.root);
+            show.figures = CrowdFigures.Create(info, back, show.root, visit != null ? 3 : 1);
             _arenaSlot = new TableSlot
             {
                 itemId = ArenaTableId, spotA = info.spotA.position, spotB = info.spotB.position, centre = info.Centre, reachable = true, paused = true,
@@ -111,6 +121,7 @@ namespace Trainoro
             if (_arenaSlot != null && _arenaSlot.ball != null) Destroy(_arenaSlot.ball);
             _arenaSlot = null;
             _arena = null;
+            _visit = null; _fanFlag = null; _waving.Clear(); ArenaMood = 0f;
         }
 
         Person ArenaPerson(string name, Material shirt)
@@ -325,7 +336,8 @@ namespace Trainoro
             winner.SideStep(0f, 0.6f); loser.SideStep(0f, 0.6f);
             if (Random.value < 0.7f) winner.Gesture(CharacterKit.FistPump, CharacterKit.FistPumpSeconds);
             if (Random.value < 0.45f) loser.Gesture(CharacterKit.Frustrated, CharacterKit.FrustratedSeconds);
-            if (ArenaReact(CharacterKit.Clap, 2f, _arena.usWin ? 0.5f : 0.25f) > 0) ClubAudio.Play(Sfx.CrowdApplause, CrowdPlace);
+            foreach (var p in _arena.friends) if (_visit != null && _arena.usWin == _visit.ticket.ForHome) p.React(CharacterKit.Clap, Random.Range(1.2f, 2f));
+            if (ArenaReact(CharacterKit.Clap, 2f, (_arena.usWin ? 0.5f : 0.25f) + 0.3f * ArenaMood) > 0) ClubAudio.Play(Sfx.CrowdApplause, CrowdPlace);
         }
 
         /// <summary>The ball has rolled out: the scoreboard may go on.</summary>
@@ -407,7 +419,10 @@ namespace Trainoro
             if (_arenaSlot == null || _arena.info == null) return;
             AnimateTable(_arenaSlot, 1f);
             ClubAudio.Loop(ref _arena.murmur, Sfx.CrowdMurmur, CrowdPlace, _arena.crowd.Count > 0);
-            if (_arena.murmur != null) _arena.murmur.volume = Mathf.Clamp01(_arena.murmur.volume * _arena.info.loudness);
+            // MATCH-007: louder in a good mood, hushed when the umpire has asked for quiet.
+            float loud = _arena.info.loudness * (_visit == null ? 1f : Time.time < _quietUntil ? 0.3f : 0.7f + 0.6f * ArenaMood);
+            if (_arena.murmur != null) _arena.murmur.volume = Mathf.Clamp01(_arena.murmur.volume * loud);
+            UpdateVisitors();
         }
     }
 }

@@ -75,6 +75,14 @@ namespace Trainoro.Simulation
         public float venueWinReputation = 0.2f;
         public float hostReputation = 1f;
 
+        [Header("Watching other leagues (MATCH-007)")]
+        [Tooltip("A seat at the court costs this many times a seat in the stand (ticketPrice).")]
+        public int courtSeatFactor = 4;
+        [Tooltip("A squad player who saw this many games of a higher league learns: days of normal training, and mood; once in so many days.")]
+        public int watchGames = 2;
+        public float watchDays = 1f, watchMorale = 3f;
+        public int watchPauseDays = 7;
+
         [Header("Grand Masters (REGION-001): once a season at Crown Bay")]
         [Tooltip("Days after the season start: a league match day, so its show never cuts one of ours in half (moved by weeks when the monthly tournament is close).")]
         public int grandMastersDay = 49;
@@ -190,7 +198,7 @@ namespace Trainoro.Simulation
     /// monthly tournaments. Matches are statistical (9 singles, first to 5). Plain C#, deterministic with its own RNG.
     /// Owned by <see cref="ClubSimulation"/>; off unless <see cref="ClubSimulation.LeagueEnabled"/>.
     /// </summary>
-    public sealed class League
+    public sealed partial class League
     {
         public const int Us = 0;
         public LeagueSettings Settings { get; }
@@ -432,6 +440,7 @@ namespace Trainoro.Simulation
                 if (r.OwnedByUs && ds.entryFee > 0 && ledger != null) ledger.Add(-ds.entryFee, $"{ds.title} league entry ({r.Name})", FinanceCategory.League, r.HallId);
             }
             _results.Clear();
+            _tickets.Clear();
             if (Current.entryFee > 0 && ledger != null) ledger.Add(-Current.entryFee, $"{Current.title} league entry", FinanceCategory.League);
         }
 
@@ -704,7 +713,7 @@ namespace Trainoro.Simulation
         {
             foreach (var (home, away) in Pairings(_tables[division], round))
             {
-                var res = Play(home, away, null, day);
+                var res = Watched(Play(home, away, null, day));
                 Book(res);
                 AfterRivals(res, division, ledger);
             }
@@ -767,6 +776,7 @@ namespace Trainoro.Simulation
                 AfterRivals(res, Division, ledger);
             }
             for (int d = 0; d < _tables.Count; d++) if (d != Division) PlayOthers(d, RoundsPlayed, day, ledger);
+            EndTickets(); // MATCH-007
             RoundsPlayed++;
         }
 
@@ -1028,6 +1038,7 @@ namespace Trainoro.Simulation
             if (RunningMatch != null) { d.liveMatch = _running.Save(); d.liveMatch.season = _runningSeason; d.liveMatch.round = _runningRound; }
             d.lastTournament = Save(LastTournament);
             d.lastGrandMasters = Save(LastGrandMasters);
+            SaveWatch(d);
             return d;
         }
 
@@ -1082,6 +1093,7 @@ namespace Trainoro.Simulation
             Season = 0; LastTournament = null; LastGrandMasters = null; SeasonVenuePoints = 0f;
             TotalWins = Math.Max(0, d?.totalWins ?? 0); BestDivision = Math.Max(d?.bestDivision ?? 0, d?.division ?? 0);
             Tactic = MatchTactic.Balanced; _liveGames = ""; _running = null;
+            _tickets.Clear(); Guesses = GuessesRight = 0;
             if (d == null) return; // not started: starts on the next day
             if (Enum.IsDefined(typeof(MatchTactic), d.tactic)) Tactic = (MatchTactic)d.tactic;
             if (ValidGames(d.liveGames)) { _liveGames = d.liveGames; _liveRound = d.liveRound; _liveSeason = d.liveSeason; }
@@ -1114,6 +1126,7 @@ namespace Trainoro.Simulation
             if (d.results != null) foreach (var m in d.results) _results.Add(new MatchResult { Round = m.round, Day = m.day, HomeId = m.home, AwayId = m.away, HomeGames = m.homeGames, AwayGames = m.awayGames });
             LastTournament = Load(d.lastTournament, false);
             LastGrandMasters = Load(d.lastGrandMasters, true);
+            RestoreWatch(d);
         }
     }
 }

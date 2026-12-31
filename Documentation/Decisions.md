@@ -1,5 +1,15 @@
 # Decision Records
 
+## DR-134: MATCH-007 — watch matches of the other leagues as a spectator
+- **Date:** 2027-01-01 · **Status:** built; not yet judged by the user, not yet on the phone
+- **Decision (user):** the result counts in that league's table; two kinds of seat (stand = the league's ticket price $4 / 6 / 10 / 15, at the court four times that); clap, cheer, change the view, and all four extras: crowd mood, guess the winner without money, squad along, fan flag. Cheering never changes the result.
+- **Match:** a `LiveMatch` between two computer clubs, fixed when the ticket is bought (start and result are saved). It has its own luck, and the calculated match still takes its random numbers, so every other match of the round stays as it would have been. Leaving early costs nothing: the same match from the start, until the match day.
+- **Squad:** a player who saw two games of a higher league gains one day of training and +3 mood, at most once in 7 days.
+- **Mood:** clapping, cheering and the flag count just after a point, each once; noise in a rally lowers it and the umpire asks for quiet. Full = a wave.
+- **Seats:** made while you watch; the arena scenes were not rebuilt.
+- **Shirts:** the two teams' colours must be clearly different (distance of the colours, not only the same number); coached matches keep their rule.
+- **Rejected:** bets with money (age rating), cheering that helps a team, watching other matches of the own league.
+
 ## DR-133: CLUB-LOGO — own club logo and flag, modern posters, Trainoro as a sponsor
 - **Date:** 2026-12-31 · **Status:** plan accepted by the user; built, not yet judged
 - **Logo:** designed from parts (6 shapes, 12 symbols, up to 3 letters, 6 flag patterns, 3 colours of the kit palette), free, changed at any time. It shows on the hall flags, the flagpole outside, the arenas, the squad's shirts and in the menus. Computer clubs' logos are made from their club id, always the same, not saved.

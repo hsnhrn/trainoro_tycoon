@@ -21,8 +21,10 @@ namespace Trainoro
         /// <summary>This screen's place over the others (the club's screens below it are hidden meanwhile).</summary>
         public const int Order = 45;
         static LiveMatchUI _open;
-        public static bool IsOpen => _open != null;
-        public static int ClosedFrame { get; private set; } = -1;
+        /// <summary>A league match is on the screen: coached here, or watched (<see cref="WatchMatchUI"/>, MATCH-007).</summary>
+        public static bool IsOpen => _open != null || WatchMatchUI.IsOpen;
+        public static int ClosedFrame => Mathf.Max(_closedFrame, WatchMatchUI.ClosedFrame);
+        static int _closedFrame = -1;
 
         const float PassSeconds = 0.28f, AfterShown = 0.35f, CallSeconds = 2.8f, GamePause = 2.6f, TimeoutSeconds = 7f, ShakeAt = 2.4f, EndSeconds = 7.5f;
         /// <summary>Timing bar: half widths of the green and yellow zones (0–1 of the bar), seconds per sweep.</summary>
@@ -43,16 +45,17 @@ namespace Trainoro
         int _us0, _them0, _gamesUs, _gamesThem;
         LiveMatch.Fighter _usNow, _themNow;
         string _say = "";
-        TMP_Text _games, _points, _us, _them, _usInfo, _themInfo, _feed, _history, _keyText, _timeoutLabel, _briefLabel, _signText, _resultText, _resultSub;
+        MatchScoreBar _score;
+        TMP_Text _feed, _history, _keyText, _timeoutLabel, _briefLabel, _signText, _resultText, _resultSub;
         Button _timeout;
         readonly Image[] _tactics = new Image[4];
         RectTransform _marker, _root;
         Image _stick, _thumb;
-        GameObject _keyBox, _keyChoice, _keyBar, _controls, _resultBox, _bar, _servesUs, _servesThem, _feedBack, _close;
+        GameObject _keyBox, _keyChoice, _keyBar, _controls, _resultBox, _feedBack, _close;
 
         public static void Show(GameBootstrap boot, TrainingHallUI hud)
         {
-            if (_open != null || boot == null || boot.Simulation == null) return;
+            if (IsOpen || boot == null || boot.Simulation == null) return;
             var sim = boot.Simulation;
             if (!sim.LeagueEnabled || !sim.League.CanPlayLive(sim.Day, sim.Club)) return;
             bool goesOn = sim.League.RunningMatch != null;
@@ -68,7 +71,7 @@ namespace Trainoro
             _open._arena.Open(m, sim.League.Division, () => _open?._root.gameObject.SetActive(true));
         }
 
-        static readonly Color Panel = new Color(0.04f, 0.07f, 0.16f, 0.93f);
+        static readonly Color Panel = MatchScoreBar.Back;
 
         void Build(string club, int division)
         {
@@ -76,21 +79,8 @@ namespace Trainoro
             var root = _root = SafeRoot(CreateCanvas("LiveMatchCanvas", transform, Order));
             root.gameObject.SetActive(false); // until the arena is there
 
-            // The score line.
-            var bar = Img("Score", root, Panel);
-            Place(bar.rectTransform, new Vector2(0.5f, 1), new Vector2(0.5f, 1), new Vector2(0, -14), new Vector2(1240, 112));
-            _bar = bar.gameObject;
-            var t = bar.transform;
-            _us = Label("Us", t, 34, TextAnchor.MiddleLeft, Accent, 112, -10, 340, 50);
-            _usInfo = Label("UsInfo", t, 20, TextAnchor.MiddleLeft, Muted, 112, -62, 340, 34);
-            _them = Label("Them", t, 34, TextAnchor.MiddleRight, Color.white, 788, -10, 340, 50);
-            _themInfo = Label("ThemInfo", t, 20, TextAnchor.MiddleRight, Muted, 788, -62, 340, 34);
-            var sim = _boot.Simulation; // CLUB-LOGO
-            Place(EmblemArt.Logo(t, "UsLogo", sim.Club.Emblem.Design).rectTransform, new Vector2(0, 1), new Vector2(0, 1), new Vector2(12, -10), new Vector2(92, 92));
-            Place(EmblemArt.Logo(t, "ThemLogo", sim.EmblemOf(_m, sim.League)).rectTransform, new Vector2(0, 1), new Vector2(0, 1), new Vector2(1136, -10), new Vector2(92, 92));
-            _points = Label("Points", t, 62, TextAnchor.MiddleCenter, Color.white, 480, -2, 280, 72);
-            _games = Label("Games", t, 20, TextAnchor.MiddleCenter, Gold, 450, -74, 340, 32);
-            _servesUs = Serves(t, 462); _servesThem = Serves(t, 764);
+            var sim = _boot.Simulation;
+            _score = new MatchScoreBar(root, sim.Club.Emblem.Design, sim.EmblemOf(_m, sim.League));
 
             _history = Label("History", root, 20, TextAnchor.UpperLeft, Color.white, 24, -20, 300, 150);
             _history.enableAutoSizing = false;
@@ -109,7 +99,7 @@ namespace Trainoro
 
             // The stick under the left thumb.
             _stick = Img("Stick", root, new Color(1f, 1f, 1f, 0.18f)); _thumb = Img("Thumb", root, new Color(1f, 1f, 1f, 0.45f));
-            foreach (var i in new[] { _stick, _thumb }) { i.sprite = CircleSprite(); i.raycastTarget = false; i.gameObject.SetActive(false); }
+            foreach (var i in new[] { _stick, _thumb }) { i.sprite = MatchScoreBar.Circle(); i.raycastTarget = false; i.gameObject.SetActive(false); }
 
             // Tactics, time-out, speed: one row at the lower edge.
             _controls = NewRect("Controls", root).gameObject;
@@ -173,27 +163,6 @@ namespace Trainoro
         static readonly Color OnPanel = new Color(0.86f, 0.92f, 1f);
         bool _trust; // the deciding point is your player's: it is shown like yours
 
-        static GameObject Serves(Transform parent, float x)
-        {
-            var ball = Img("Serves", parent, Orange);
-            ball.sprite = CircleSprite();
-            Place(ball.rectTransform, new Vector2(0, 1), new Vector2(0.5f, 0.5f), new Vector2(x, -38), new Vector2(20, 20));
-            return ball.gameObject;
-        }
-
-        static Sprite _circle;
-        static Sprite CircleSprite()
-        {
-            if (_circle != null) return _circle;
-            const int n = 64;
-            var tex = new Texture2D(n, n, TextureFormat.RGBA32, false) { name = "Circle", hideFlags = HideFlags.HideAndDontSave };
-            for (int y = 0; y < n; y++)
-                for (int x = 0; x < n; x++)
-                    tex.SetPixel(x, y, new Color(1f, 1f, 1f, Mathf.Clamp01(n / 2f - new Vector2(x - n / 2f + 0.5f, y - n / 2f + 0.5f).magnitude)));
-            tex.Apply(false, true);
-            return _circle = Sprite.Create(tex, new Rect(0, 0, n, n), new Vector2(0.5f, 0.5f));
-        }
-
         /// <summary>KI-179: back in a match that was left in the middle.</summary>
         void GoOn()
         {
@@ -210,13 +179,8 @@ namespace Trainoro
 
         static void Fill(RectTransform rt, Vector2 min, Vector2 max) { rt.anchorMin = Vector2.zero; rt.anchorMax = Vector2.one; rt.offsetMin = min; rt.offsetMax = max; }
 
-        /// <summary>A one-line label at a fixed place, from its parent's top left corner.</summary>
-        static TMP_Text Label(string name, Transform parent, int size, TextAnchor anchor, Color color, float x, float y, float w, float h)
-        {
-            var l = SingleLine(Txt(name, parent, size, anchor, FontStyle.Bold, color));
-            Place(l.rectTransform, new Vector2(0, 1), new Vector2(0, 1), new Vector2(x, y), new Vector2(w, h));
-            return l;
-        }
+        static TMP_Text Label(string name, Transform parent, int size, TextAnchor anchor, Color color, float x, float y, float w, float h) =>
+            MatchScoreBar.Label(name, parent, size, anchor, color, x, y, w, h);
 
         readonly StringBuilder _log = new StringBuilder();
 
@@ -245,22 +209,12 @@ namespace Trainoro
 
         void Refresh()
         {
-            _us.text = _usNow?.Name ?? "Nobody"; _usInfo.text = Info(_usNow);
-            _them.text = _themNow?.Name ?? "Nobody"; _themInfo.text = _themNow == null ? "" : $"skill {_themNow.Skill:0}  ·  {Usual[(int)_themNow.Style]}";
-            _points.text = $"{_us0} : {_them0}";
-            _games.text = $"Games {_gamesUs} : {_gamesThem}  ·  first to {_m.Need}";
-            bool ours = LiveMatch.ServesFirst(_us0, _them0) == ((_gamesUs + _gamesThem) % 2 == 0);
-            _servesUs.SetActive(ours && !_ending); _servesThem.SetActive(!ours && !_ending);
+            _score.Show(_arena != null ? _arena.Info : null, _usNow?.Name ?? "Nobody", Info(_usNow),
+                _themNow?.Name ?? "Nobody", _themNow == null ? "" : $"skill {_themNow.Skill:0}  ·  {Usual[(int)_themNow.Style]}",
+                _us0, _them0, _gamesUs, _gamesThem, _m.Need, _ending);
             _feed.text = _say;
             if (_feedBack.activeSelf != _say.Length > 0) _feedBack.SetActive(_say.Length > 0);
             _history.text = _log.ToString();
-            var board = _arena != null ? _arena.Info : null;
-            if (board != null)
-            {
-                if (board.boardNames != null) board.boardNames.text = $"{_us.text}\n{_them.text}";
-                if (board.boardPoints != null) board.boardPoints.text = $"{_us0}\n{_them0}";
-                if (board.boardGames != null) board.boardGames.text = $"{_gamesUs}\n{_gamesThem}";
-            }
             for (int i = 0; i < 4; i++) _tactics[i].color = (int)_m.Tactic == i ? Accent : ButtonDark;
             _signText.text = _sign; _signText.color = _signColor;
             if (_signText.transform.parent.gameObject.activeSelf != _sign.Length > 0) _signText.transform.parent.gameObject.SetActive(_sign.Length > 0);
@@ -496,7 +450,7 @@ namespace Trainoro
                 if (news != null && _hud != null) _hud.Toast(news);
                 if (_boot != null) _boot.Clock.SetSpeed(_speedBefore);
                 if (_hud != null && _hud.club != null) _hud.club.Refresh();
-                ClosedFrame = Time.frameCount;
+                _closedFrame = Time.frameCount;
                 _open = null;
                 Destroy(gameObject);
             });

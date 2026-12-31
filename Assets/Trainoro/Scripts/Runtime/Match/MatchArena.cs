@@ -49,13 +49,17 @@ namespace Trainoro
 
         ClubLifeDirector Life => ClubLifeDirector.Instance;
 
-        public void Open(LiveMatch m, int division, Action shown)
+        /// <summary>MATCH-007: the seats and views of a spectator (null: you coach).</summary>
+        public WatchSeats Seats { get; private set; }
+
+        /// <param name="visit">MATCH-007: two other clubs play and you watch.</param>
+        public void Open(LiveMatch m, int division, Action shown, ArenaVisit visit = null)
         {
             BuildFade();
-            _run = StartCoroutine(OpenRoutine(m, division, shown));
+            _run = StartCoroutine(OpenRoutine(m, division, shown, visit));
         }
 
-        IEnumerator OpenRoutine(LiveMatch m, int division, Action shown)
+        IEnumerator OpenRoutine(LiveMatch m, int division, Action shown, ArenaVisit visit)
         {
             Dark = true;
             yield return Fade(1f, FadeSeconds);
@@ -87,13 +91,14 @@ namespace Trainoro
                 if (boot != null)
                 {
                     var wall = Info.boardNames.transform.parent;
-                    ClubFlags.Hanging(wall, new Vector3(-2.77f, 0f, -0.16f), 0.92f, boot.Simulation.Club.Emblem.Design);
-                    ClubFlags.Hanging(wall, new Vector3(2.77f, 0f, -0.16f), 0.92f, boot.Simulation.EmblemOf(m, boot.Simulation.League));
+                    ClubFlags.Hanging(wall, new Vector3(-2.77f, 0f, -0.16f), 0.92f, visit != null ? visit.homeLogo : boot.Simulation.Club.Emblem.Design);
+                    ClubFlags.Hanging(wall, new Vector3(2.77f, 0f, -0.16f), 0.92f, visit != null ? visit.awayLogo : boot.Simulation.EmblemOf(m, boot.Simulation.League));
                 }
-                yield return Life.EnterArena(Info, m, pick.Value.crowd);
+                if (visit != null) Seats = WatchSeats.Create(Info, visit.ticket.Seat);
+                yield return Life.EnterArena(Info, m, pick.Value.crowd, visit, Seats);
                 Life.ArenaPair(m.PairIndex.us, m.PairIndex.them);
                 WalkModeController.Instance.CoachCamera = false;
-                WalkModeController.Instance.BeginCoaching(Life.ArenaCoach, Info.Centre);
+                if (visit != null) View(0); else WalkModeController.Instance.BeginCoaching(Life.ArenaCoach, Info.Centre);
                 Shot(0f);
                 yield return null; // one frame for everybody to take their pose
                 yield return null;
@@ -140,6 +145,9 @@ namespace Trainoro
         }
 
         public void SkipIntro() => _skip = true;
+
+        /// <summary>MATCH-007: another place to look from (behind a cut, except at the start).</summary>
+        public void View(int i) => WalkModeController.Instance.BeginWatching(Seats.views[i].from, Seats.views[i].at);
 
         /// <summary>A short black cut; <paramref name="change"/> happens in the dark.</summary>
         public void Cut(Action change)

@@ -3353,3 +3353,64 @@ Three columns	Drei Längsstreifen
 Diagonal	Diagonal
 Cross	Kreuz
 Quarters	Viertel
+WHAT WAITS FOR YOU HERE  ·  your matches are played in the {0} arena	DAS ERWARTET DICH HIER  ·  deine Spiele finden in der Arena {0} statt
+<color=#{0}>Win bonus</color>\n<size=28><b>${1}</b></size>\n<color=#{2}>now ${3}</color>	<color=#{0}>Siegprämie</color>\n<size=28><b>${1}</b></size>\n<color=#{2}>jetzt ${3}</color>
+<color=#{0}>Prize for the champions</color>\n<size=28><b>${1}</b></size>\n<color=#{2}>now ${3}</color>	<color=#{0}>Preis für den Meister</color>\n<size=28><b>${1}</b></size>\n<color=#{2}>jetzt ${3}</color>
+<color=#{0}>Tournament prize</color>\n<size=28><b>${1}</b></size>\n<color=#{2}>now ${3}</color>	<color=#{0}>Turnierpreis</color>\n<size=28><b>${1}</b></size>\n<color=#{2}>jetzt ${3}</color>
+<color=#{0}>Title sponsor</color>\n<size=28><b>${1}/day</b></size>\n<color=#{2}>now ${3}/day</color>	<color=#{0}>Hauptsponsor</color>\n<size=28><b>${1}/Tag</b></size>\n<color=#{2}>jetzt ${3}/Tag</color>
+<color=#{0}>Fans at a home match</color>\n<size=28><b>{1} × ${2}</b></size>\n<color=#{3}>now {4} × ${5}</color>	<color=#{0}>Fans beim Heimspiel</color>\n<size=28><b>{1} × ${2}</b></size>\n<color=#{3}>jetzt {4} × ${5}</color>
+<color=#{0}>Strength of the clubs</color>\n<size=28><b>{1}</b></size>\n<color=#{2}>your team {3}</color>	<color=#{0}>Stärke der Vereine</color>\n<size=28><b>{1}</b></size>\n<color=#{2}>dein Team {3}</color>
+The way here: be one of the first two of your league at the season's end. You are {0}, <color=#{1}>reputation {2} of {3}</color>	Der Weg hierher: Werde am Saisonende Erster oder Zweiter deiner Liga. Du bist {0}, <color=#{1}>Ansehen {2} von {3}</color>
+The way here goes one league at a time: first {0}. You need <color=#{1}>reputation {2} of {3}</color>	Der Weg hierher geht Liga für Liga: zuerst {0}. Du brauchst <color=#{1}>Ansehen {2} von {3}</color>
+The season is over. New matches to watch in {0} day{1}.	Die Saison ist vorbei. Neue Spiele zum Zuschauen in {0} Tag{1?en:}.
+NEXT MATCHES  ·  in {0} day{1}  ·  sit in the hall and watch  ·  seats ${2} or ${3}	NÄCHSTE SPIELE  ·  in {0} Tag{1?en:}  ·  setz dich in die Halle und schau zu  ·  Plätze ${2} oder ${3}
+NEXT MATCHES  ·  in {0} day{1}  ·  sit in the hall and watch  ·  seats ${2} or ${3}  ·  {4} of {5} guesses right	NÄCHSTE SPIELE  ·  in {0} Tag{1?en:}  ·  setz dich in die Halle und schau zu  ·  Plätze ${2} oder ${3}  ·  {4} von {5} Tipps richtig
+{0}  <size=16><color=#{1}>strength {2}</color></size>	{0}  <size=16><color=#{1}>Stärke {2}</color></size>
+{0}  <size=16><color=#{1}>yours</color></size>	{0}  <size=16><color=#{1}>deiner</color></size>
+You saw it: {0} : {1}	Gesehen: {0} : {1}
+YOUR TICKET: GO IN	DEIN TICKET: HINEIN
+WATCH	ZUSCHAUEN
+TICKET	TICKET
+Your seat	Dein Platz
+In the stand  ${0}	Auf der Tribüne  ${0}
+At the court  ${0}	Direkt am Feld  ${0}
+You cheer for	Du feuerst an
+Who wins?	Wer gewinnt?
+No guess	Kein Tipp
+Your squad	Dein Kader
+You go alone	Du gehst allein
+The guess is just for fun. This league is below yours: your players enjoy it, but learn nothing here.	Der Tipp ist nur zum Spaß. Diese Liga ist unter deiner: Deine Spieler haben Freude daran, lernen hier aber nichts.
+The guess is just for fun. Your players learned from a match this week already: they learn again next week.	Der Tipp ist nur zum Spaß. Deine Spieler haben diese Woche schon bei einem Spiel gelernt: nächste Woche wieder.
+The guess is just for fun. Players who see {0} games learn as much as on a day of training and are happier, once a week.	Der Tipp ist nur zum Spaß. Spieler, die {0} Spiele sehen, lernen so viel wie an einem Trainingstag und sind besser gelaunt, einmal pro Woche.
+BUY AND GO IN  ${0}	KAUFEN UND HINEIN  ${0}
+Your own league: you play there yourself	Deine eigene Liga: Da spielst du selbst
+This match is over	Dieses Spiel ist vorbei
+The league hasn't started	Die Liga hat noch nicht begonnen
+You have a ticket for this match	Du hast schon ein Ticket für dieses Spiel
+Tickets for a league match	Tickets für ein Ligaspiel
+CLAP	KLATSCHEN
+CHEER	JUBELN
+WAVE FLAG	FAHNE
+View: Your seat	Ansicht: dein Platz
+View: Behind the table	Ansicht: hinter dem Tisch
+View: From above	Ansicht: von oben
+NOW! Clap, cheer, wave your flag	JETZT! Klatschen, jubeln, Fahne
+Quiet, please: a rally	Bitte leise: Ballwechsel
+Mood in the hall	Stimmung in der Halle
+{0} vs {1}  ·  you cheer for {2}	{0} gegen {1}  ·  du feuerst {2} an
+{0}  ·  skill {1}	{0}  ·  Können {1}
+The umpire asks for quiet during the rally, please.	Der Schiedsrichter bittet um Ruhe während des Ballwechsels.
+A WAVE goes through the hall!	Eine WELLE geht durch die Halle!
+Close game: {0} : {1}	Enges Spiel: {0} : {1}
+Point for {0}!	Punkt für {0}!
+Now you can be loud again.	Jetzt darfst du wieder laut sein.
+{0} wins the game: {1} {2}–{3} {4}	{0} gewinnt das Spiel: {1} {2}–{3} {4}
+{0} wins, and you were there!	{0} gewinnt, und du warst dabei!
+{0} loses this time.	{0} verliert dieses Mal.
+<color=#{0}>Your guess was right!</color>  {1} of {2} right so far.	<color=#{0}>Dein Tipp war richtig!</color>  Bisher {1} von {2} richtig.
+Your guess was wrong.  {0} of {1} right so far.	Dein Tipp war falsch.  Bisher {0} von {1} richtig.
+Your players learned: {0}	Deine Spieler haben gelernt: {0}
+<color=#{0}>Your team could play here: ${1} for a win, ${2} for the champions.</color>	<color=#{0}>Hier könnte dein Team spielen: ${1} für einen Sieg, ${2} für den Meister.</color>
+Finish in the first two of your league, with reputation {0}.	Werde Erster oder Zweiter deiner Liga, mit Ansehen {0}.
+The next step: the {0} league.	Der nächste Schritt: die Liga {0}.
+Your ticket stays valid until the match day: you can go in again.	Dein Ticket gilt bis zum Spieltag: Du kannst wieder hinein.

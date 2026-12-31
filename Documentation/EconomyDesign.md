@@ -332,3 +332,8 @@ Every change: update this table, run EditMode balance simulation (M1+), note rea
 | 2026-11-29 | M4 club: reputation, coaches, squad, goals (values above) | DR-015. Estimated; balance run shows late-game money surplus (ECO-001) |
 | 2026-11-27 | M3a: no table limit; space tiers; happiness (weights 0.25/0.35/0.20/0.20); player-set fee + visit price (fair = level base × table quality); visitors (demand 0.6–0.8); comfort bench 1 / basket 1 / desk 0.5 | DR-013. Value floor −100 added after measuring that a perfect hall could overcharge with no penalty. All numbers estimated, not playtested |
 | 2026-11-27 | Modular courts: tables $400/$700/$1,200 (quality 1.0/1.1/1.25), mini $180 (half capacity, 0.9), separator $25, scorer desk $60; fee and training quality scale with table quality | DR-012. Estimated (not playtested): a Training table repays its +$300 over a Club table in ~30 days at L2 (+0.1 × $10 × 10 members), a Competition table its +$800 in ~22 days at L3 (+0.25 × $12 × 12); fee rounding to whole dollars blurs small differences. Check in an M4 balance sim |
+
+## Watching other leagues (MATCH-007, 2027-01-01)
+- Ticket: `ticketPrice` of the league ($4 / 6 / 10 / 15), at the court × `courtSeatFactor` (4): $16 / 24 / 40 / 60. Each squad player who comes along pays the same seat. Booked under League.
+- Squad: `watchGames` 2 games seen in a higher league = `watchDays` 1 day of training and `watchMorale` +3, once in `watchPauseDays` 7 days. *Simulated*, 14 weeks, a visit every week: 13.4 instead of 12.0 skill points for three players together (+12 %).
+- The guess has no stake and no reward.
