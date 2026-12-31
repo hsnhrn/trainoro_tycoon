@@ -145,6 +145,11 @@ namespace Trainoro.Simulation
         /// <summary>CHAR-009: the manager's look (body prefab name, outfit 0 street / 1–3 sport, kit colour); empty in older saves.</summary>
         public string managerBody;
         public int managerOutfit, managerKit;
+        /// <summary>CAM-006: the days you last used the club's services (<see cref="ManagerForm"/>; empty in older saves).</summary>
+        public int[] managerForm;
+        /// <summary>HR-001: the day and the tasks finished at the computer (<see cref="DeskWork"/>; empty in older saves).</summary>
+        public int deskDay;
+        public string[] deskDone;
         /// <summary>CHAR-010: club kits per role (empty in older saves: default colours).</summary>
         public List<KitSaveData> kits = new List<KitSaveData>();
         public List<CoachSaveData> coaches = new List<CoachSaveData>();
@@ -406,6 +411,8 @@ namespace Trainoro.Simulation
         public float age;
         /// <summary>SYS-003: tables: net left, 0–100 (-1: older save, a new net).</summary>
         public float net = -1f;
+        /// <summary>STAFF-008: saved with its own staff aisle (false for an item that grew since: it is put back in its old size).</summary>
+        public bool aisle;
         /// <summary>BUILD-004: equipment ids of the court add-ons on a table (null / missing = none).</summary>
         public List<string> addons;
     }

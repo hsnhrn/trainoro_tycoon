@@ -1690,11 +1690,12 @@ namespace Trainoro.Simulation
             {
                 var role = d.roomRole;
                 int rot = ((rotation0 % 4) + 4) % 4;
-                if (role == RoomRole.CafeCounter && room.Purpose == RoomType.Cafe && HasAisle(d))
+                if ((role == RoomRole.CafeCounter && room.Purpose == RoomType.Cafe || role == RoomRole.ReceptionDesk && room.Purpose == RoomType.Reception) && HasAisle(d))
                 {
                     bool vertical = rot == 1 || rot == 3;
-                    var a = Zone(room, items, vertical ? new GridRect(r.x, r.y - 2, r.w, 2) : new GridRect(r.x - 2, r.y, 2, r.h), id, "café counter way in");
-                    var b = Zone(room, items, vertical ? new GridRect(r.x, r.YMax, r.w, 2) : new GridRect(r.XMax, r.y, 2, r.h), id, "café counter way in");
+                    string wayIn = role == RoomRole.CafeCounter ? "café counter way in" : "reception desk way in";
+                    var a = Zone(room, items, vertical ? new GridRect(r.x, r.y - 2, r.w, 2) : new GridRect(r.x - 2, r.y, 2, r.h), id, wayIn);
+                    var b = Zone(room, items, vertical ? new GridRect(r.x, r.YMax, r.w, 2) : new GridRect(r.XMax, r.y, 2, r.h), id, wayIn);
                     if (!a.Blocked) list.Add(a);
                     if (!b.Blocked) list.Add(b);
                     if (a.Blocked && b.Blocked) { list.Add(a); list.Add(b); }
@@ -2257,7 +2258,7 @@ namespace Trainoro.Simulation
             _openings.Clear();
             _walls.Clear();
             NextId = NextOpeningId = IdBase + 1;
-            if (data.freeWalls) { RestoreWalls(data, warnings, hallId); Bump(); return; }
+            if (data.freeWalls) { RestoreWalls(data, warnings, hallId); GrowDesks(); Bump(); return; }
 
             bool ok = data.rooms != null;
             bool designed = data.designed;
@@ -2313,6 +2314,7 @@ namespace Trainoro.Simulation
                     foreach (var r in _rooms) { r.Floor = StarterFloor; AutoFurnish(r); }
                 }
             }
+            GrowDesks(); // STAFF-008
             Bump();
         }
 
@@ -2335,11 +2337,95 @@ namespace Trainoro.Simulation
             return false;
         }
 
+        /// <summary>STAFF-008: an item saved before it got its staff aisle comes back in its old size first.</summary>
+        internal static EquipmentDefinition SavedSize(EquipmentDefinition def, PlacedItemSaveData s) =>
+            def != null && def.smaller != null && !s.aisle ? def.smaller : def;
+
+        /// <summary>
+        /// STAFF-008: after a load, reception desks of the old size (no floor behind them) become the desk with its staff aisle,
+        /// where that has room: with the desk itself staying put, else a little further from the wall, else the nearest spot;
+        /// if need be plants and waiting chairs move aside. Where nothing fits the old desk stays as it was.
+        /// </summary>
+        void GrowDesks()
+        {
+            foreach (var room in _rooms)
+                foreach (var old in new List<PlacedItem>(room.Furniture.Items))
+                {
+                    var full = Settings.furniture?.Find(d => d != null && d.smaller != null && d.smaller == old.Definition);
+                    if (full != null) Grow(room, old, full);
+                }
+        }
+
+        void Grow(Room room, PlacedItem old, EquipmentDefinition full)
+        {
+            var f = room.Furniture;
+            bool atDoor = CoversDoor(room, old.Definition, old.X, old.Y, old.Rotation);
+            var spots = GrownSpots(old, full);
+            f.Remove(old.Id, out _);
+            if (!PlaceFirst(room, old, full, spots, !atDoor))
+            {
+                var aside = new List<PlacedItem>();
+                foreach (var i in new List<PlacedItem>(f.Items))
+                    if (i.Definition.roomRole == RoomRole.Plant || i.Definition.roomRole == RoomRole.WaitingChairs) { aside.Add(i); f.Remove(i.Id, out _); }
+                bool ok = aside.Count > 0 && PlaceFirst(room, old, full, spots, !atDoor);
+                for (int k = 0; ok && k < aside.Count; k++) ok = PlaceFirst(room, aside[k], aside[k].Definition, Rings(aside[k], 12), true);
+                if (!ok) // as it was
+                {
+                    f.Remove(old.Id, out _);
+                    foreach (var i in aside) f.Remove(i.Id, out _);
+                    foreach (var i in aside) PutBack(f, i, i.Definition, i.X, i.Y, i.Rotation);
+                    PutBack(f, old, old.Definition, old.X, old.Y, old.Rotation);
+                }
+            }
+        }
+
+        /// <summary>Where the grown item may go, best first: its front edge where it was (the aisle takes floor behind it), then
+        /// its back edge where it was, then round about.</summary>
+        static List<(int x, int y, int rot)> GrownSpots(PlacedItem old, EquipmentDefinition full)
+        {
+            var spots = new List<(int, int, int)>();
+            int more = full.footprint.y - old.Definition.footprint.y, rot = old.Rotation;
+            for (int back = more; back >= 0; back--) // how much of it goes behind
+            {
+                int front = more - back;
+                spots.Add(rot == 0 ? (old.X, old.Y - back, rot) : rot == 1 ? (old.X - back, old.Y, rot)
+                        : rot == 2 ? (old.X, old.Y - front, rot) : (old.X - front, old.Y, rot));
+            }
+            spots.AddRange(Rings(old, 6));
+            return spots;
+        }
+
+        static List<(int x, int y, int rot)> Rings(PlacedItem i, int far)
+        {
+            var spots = new List<(int, int, int)>();
+            for (int d = 0; d <= far; d++)
+                for (int turn = 0; turn < 4; turn++)
+                    for (int dy = -d; dy <= d; dy++)
+                        for (int dx = -d; dx <= d; dx++)
+                            if (Math.Max(Math.Abs(dx), Math.Abs(dy)) == d) spots.Add((i.X + dx, i.Y + dy, (i.Rotation + turn) % 4));
+            return spots;
+        }
+
+        bool PlaceFirst(Room room, PlacedItem was, EquipmentDefinition def, List<(int x, int y, int rot)> spots, bool doorsClear)
+        {
+            foreach (var (x, y, rot) in spots)
+                if (CheckItem(room, def, x, y, rot, keepDoorsClear: doorsClear) == PlacementError.None && PutBack(room.Furniture, was, def, x, y, rot)) return true;
+            return false;
+        }
+
+        static bool PutBack(HallLayout f, PlacedItem was, EquipmentDefinition def, int x, int y, int rot)
+        {
+            if (!f.TryRestore(was.Id, def, x, y, rot, was.ColorIndex, out _)) return false;
+            var now = f.Find(was.Id);
+            now.Condition = was.Condition; now.Age = was.Age; now.Net = was.Net;
+            return true;
+        }
+
         void RestoreItems(Room room, RoomSaveData s, List<string> warnings, string hallId)
         {
             foreach (var it in s.items)
             {
-                var def = Settings.FindItem(it.equipmentId);
+                var def = SavedSize(Settings.FindItem(it.equipmentId), it);
                 if (def != null && !room.Furniture.TryRestore(it.id, def, it.x, it.y, it.rotation, it.colorIndex, out _)
                     && Nudge(room, it, def))
                     warnings?.Add($"{hallId}: room item '{it.equipmentId}' grew (STAFF-004) and was moved a little to fit.");
@@ -2429,7 +2515,7 @@ namespace Trainoro.Simulation
                 s.seedX = seed.x; s.seedY = seed.y;
                 foreach (var i in r.Furniture.Items)
                 {
-                    var item = new PlacedItemSaveData { id = i.Id, equipmentId = i.Definition.id, x = i.X, y = i.Y, rotation = i.Rotation, colorIndex = i.ColorIndex, condition = i.Condition, age = i.Age, net = i.Net };
+                    var item = new PlacedItemSaveData { id = i.Id, equipmentId = i.Definition.id, x = i.X, y = i.Y, rotation = i.Rotation, colorIndex = i.ColorIndex, condition = i.Condition, age = i.Age, net = i.Net, aisle = i.Definition.staffAisle.y > 0f };
                     if (i.Addons.Count > 0) { item.addons = new List<string>(); foreach (var a in i.Addons) item.addons.Add(a.id); } // BUILD-010
                     s.items.Add(item);
                 }

@@ -97,6 +97,9 @@ namespace Trainoro
                  "from its back edge (café counter: 0.25–1.30 between the back bar and the counter). Zero: none. Staff " +
                  "always have room there, and the aisle is no obstacle.")]
         public Vector2 staffAisle;
+        [Tooltip("STAFF-008: the same item in its older, smaller size (not sold): what a saved club keeps where this one, which " +
+                 "grew, has no room (the reception desk before it brought its staff aisle).")]
+        public EquipmentDefinition smaller;
         [Tooltip("Room items only: lowest and highest point above the floor in metres, measured from the model by the room kit " +
                  "builder (0, 0 = not measured). KI-086: a wall item may hang over a floor item that ends below it.")]
         public Vector2 heightRange;

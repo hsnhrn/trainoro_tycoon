@@ -227,7 +227,7 @@ namespace Trainoro
         public bool PlaceReady => _shopUi != null && _shopUi.PlaceReady;
         public void ShowHallView() { if (_orbit != null) _orbit.GoHome(); }
         /// <summary>A window the tutorial has nothing to say about (SETTINGS, the map, kits, wardrobe, coaching).</summary>
-        public bool OtherWindowOpen => (_settings != null && _settings.activeSelf) || (region != null && region.IsOpen) || KitDesignerUI.IsOpen || WardrobeUI.IsOpen || CoachingUI.IsOpen || LiveMatchUI.IsOpen || StoryUI.IsOpen || HallLookUI.IsOpen || ShopStepUI.IsOpen || SceneUI.IsOpen || NewspaperUI.IsOpen;
+        public bool OtherWindowOpen => (_settings != null && _settings.activeSelf) || (region != null && region.IsOpen) || KitDesignerUI.IsOpen || WardrobeUI.IsOpen || CoachingUI.IsOpen || ComputerUI.IsOpen || LiveMatchUI.IsOpen || StoryUI.IsOpen || HallLookUI.IsOpen || ShopStepUI.IsOpen || SceneUI.IsOpen || NewspaperUI.IsOpen;
 
         bool _windowWasOver;
         BuildUI _shopUi;
@@ -236,7 +236,7 @@ namespace Trainoro
         {
             if (_shopUi == null && build != null) _shopUi = FindAnyObjectByType<BuildUI>();
             return (club != null && club.IsOpen) || (region != null && region.IsOpen) || (_shopUi != null && _shopUi.ShopOpen)
-                || KitDesignerUI.IsOpen || WardrobeUI.IsOpen || CoachingUI.IsOpen || RoomsUI.AnyOpen;
+                || KitDesignerUI.IsOpen || WardrobeUI.IsOpen || CoachingUI.IsOpen || ComputerUI.IsOpen || RoomsUI.AnyOpen;
         }
 
         void HandleInput()
@@ -246,6 +246,7 @@ namespace Trainoro
             if (SceneUI.IsOpen || SceneUI.ClosedFrame == Time.frameCount || NewspaperUI.IsOpen || NewspaperUI.ClosedFrame == Time.frameCount) return; // UI-018
             if (ShopStepUI.IsOpen || ShopStepUI.ClosedFrame == Time.frameCount) return;
             if (StoryUI.IsOpen || StoryUI.ClosedFrame == Time.frameCount) return;
+            if (ComputerUI.IsOpen || ComputerUI.ClosedFrame == Time.frameCount) return; // HR-001
             if (LiveMatchUI.IsOpen || LiveMatchUI.ClosedFrame == Time.frameCount) return; // MATCH-005: it also holds the clock
             var kb = Keyboard.current;
             // KI-159: a window on top takes Esc / the phone's back button for itself (it may close before or after this runs).
@@ -947,7 +948,7 @@ namespace Trainoro
             {
                 _walkHint.text = !on ? "" : PointerInput.TouchMode
                     ? "Left thumb: walk  ·  drag: look round  ·  RUN  ·  top button: back to the club view"
-                    : "WASD walk  ·  Shift run  ·  right mouse: look  ·  E talk  ·  L your look  ·  X check  ·  P play  ·  F fix  ·  R replace  ·  G call staff  ·  C coach  ·  V club view";
+                    : "WASD walk  ·  Shift run  ·  right mouse: look  ·  E talk  ·  L your look  ·  X check  ·  U use  ·  O computer  ·  P play  ·  F fix  ·  R replace  ·  G call staff  ·  C coach  ·  V club view";
                 _walkHintUntil = on ? Time.unscaledTime + 7f : 0f;
             }
         }
@@ -1000,7 +1001,49 @@ namespace Trainoro
             _declineButton = Action("Decline", ButtonDark, () => { if (_walk != null) _walk.Decline(); }, out _declineLabel, "close"); // TECH-015
             _alongButton = Action("Walk there", Positive * 0.8f + Color.black * 0.2f, () => { if (_walk != null) _walk.WalkAlong(); }, out var alongLabel, "walk"); // PLAY-002
             alongLabel.text = "WALK THERE";
+            _useButton = Action("Use", ButtonBlue, () => { if (_walk != null) _walk.Use(); }, out _useLabel, "visitor", null, 460); // CAM-006
+            _workButton = Action("Work", Accent, () => { if (_walk != null) _walk.Work(); }, out _workLabel, "edit", null, 460); // HR-001
+            _formLine = Txt("FormLine", root, 20, TextAnchor.MiddleCenter, FontStyle.Bold, Gold);
+            Place(_formLine.rectTransform, new Vector2(0.5f, 0f), new Vector2(0.5f, 0f), new Vector2(0, 84), new Vector2(1000, 30));
+            _formLine.gameObject.AddComponent<Outline>().effectColor = new Color(0, 0, 0, 0.8f);
+            _formLine.raycastTarget = false;
+            _formLine.text = "";
             _trainButton = Action("Train", Accent, () => { if (_walk != null) { Unpause(); _walk.Train(_walk.TrainTarget); } }, out _trainLabel, "star"); // PLAY-002
+        }
+
+        // CAM-006: the club's services
+        GameObject _useButton, _workButton;
+        TMP_Text _useLabel, _formLine, _workLabel;
+        (bool at, bool touch)? _workShown;
+        (ClubService service, int state, bool touch) _useShown;
+        float _nextFormLine;
+
+        void RefreshUse(bool on, bool touch, WalkModeController.Job busy)
+        {
+            bool using_ = on && busy == WalkModeController.Job.Using;
+            var service = using_ ? _walk.Using : on && busy == WalkModeController.Job.None && !CoachingUI.IsOpen ? _walk.UseTarget.service : ClubService.None;
+            bool show = service != ClubService.None;
+            if (_useButton != null && _useButton.activeSelf != show) _useButton.SetActive(show);
+            var now = (service, !using_ ? -1 : _walk.UseDone ? 101 : Mathf.FloorToInt(_walk.JobProgress * 100f), touch);
+            if (show && now != _useShown)
+            {
+                _useShown = now;
+                _useLabel.text = !using_ ? ClubServices.Label(service) + (touch ? "" : " (U)")
+                    : (touch ? "STOP" : "STOP (U)") + (_walk.UseDone ? "" : $"  ·  {now.Item2}%");
+            }
+            bool atWork = on && busy == WalkModeController.Job.Working; // HR-001
+            bool work = !ComputerUI.IsOpen && (atWork || on && busy == WalkModeController.Job.None && !CoachingUI.IsOpen && _walk.WorkTarget.found);
+            if (_workButton != null && _workButton.activeSelf != work) _workButton.SetActive(work);
+            if (work && _workShown != (atWork, touch))
+            {
+                _workShown = (atWork, touch);
+                _workLabel.text = atWork ? (touch ? "STOP" : "STOP (O)") : touch ? "WORK AT THE COMPUTER" : "WORK AT THE COMPUTER (O)";
+            }
+            if (_formLine == null || Time.unscaledTime < _nextFormLine) return;
+            _nextFormLine = Time.unscaledTime + 0.5f;
+            var desk = _sim?.Club.Desk;
+            if (desk != null && desk.Waiting && F != null && !StoryUI.IsOpen && !ComputerUI.IsOpen && desk.FinishOpened(_sim, F, out float mood)) Toast(ComputerUI.DoneText(null, mood));
+            _formLine.text = on && ClubLifeDirector.Instance != null ? ClubLifeDirector.Instance.FormLine ?? "" : "";
         }
 
         // KI-156: the job buttons' texts are built only when what they show changes.
@@ -1051,6 +1094,7 @@ namespace Trainoro
             if (playing && _walkHint != null && _walkHint.text.Length > 0) _walkHint.text = ""; // the keys hint would cover the game's display
             if (playing) on = false;
             if (WardrobeUI.IsOpen) on = false; // CHAR-009: no job buttons while choosing clothes
+            RefreshUse(on, touch, busy);
             var target = on && busy == WalkModeController.Job.None ? _walk.TalkTarget : null;
             if (_talkButton != null && _talkButton.activeSelf != (target != null)) _talkButton.SetActive(target != null);
             var asking = on && busy == WalkModeController.Job.None && !CoachingUI.IsOpen ? _walk.Asking : null; // TECH-015

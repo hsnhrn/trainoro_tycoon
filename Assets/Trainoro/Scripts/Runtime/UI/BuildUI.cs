@@ -320,6 +320,13 @@ namespace Trainoro
             SelectTab(TabFor(room));
         }
 
+        /// <summary>HR-001: the shop on the ready-made rooms (a room the hall doesn't have yet).</summary>
+        public void OpenShopForRooms()
+        {
+            SetShopOpen(true);
+            SelectReadyTab();
+        }
+
         /// <summary>The shop session ended (bought, cancelled, closed): back to where it was opened from.</summary>
         void EndShopSession()
         {

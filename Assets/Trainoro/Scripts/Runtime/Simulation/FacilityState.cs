@@ -95,7 +95,8 @@ namespace Trainoro.Simulation
         public ClubEffects Effects { get; private set; } = ClubEffects.Neutral;
         HappinessSettings Rules => Definition.happiness ?? (Definition.happiness = new HappinessSettings());
         public RoomSettings RoomRules => Definition.rooms ?? (Definition.rooms = new RoomSettings());
-        MaintenanceSettings Upkeep => Definition.maintenance ?? (Definition.maintenance = new MaintenanceSettings());
+        public HappinessSettings HappinessRules => Rules;
+        public MaintenanceSettings Upkeep => Definition.maintenance ?? (Definition.maintenance = new MaintenanceSettings());
         CrowdingSettings Crowd => Definition.crowding ?? (Definition.crowding = new CrowdingSettings());
 
         // ---------------------------------------------------------------- Admissions (HAP-006)
@@ -2178,7 +2179,7 @@ namespace Trainoro.Simulation
             foreach (var p in _sidePlots) data.sidePlots.Add(new SidePlotSaveData { side = (int)p.Plot.side, rooms = p.ToSaveData() });
             foreach (var i in Layout.Items)
             {
-                var s = new PlacedItemSaveData { id = i.Id, equipmentId = i.Definition.id, x = i.X, y = i.Y, rotation = i.Rotation, colorIndex = i.ColorIndex, condition = i.Condition, age = i.Age, net = i.Net };
+                var s = new PlacedItemSaveData { id = i.Id, equipmentId = i.Definition.id, x = i.X, y = i.Y, rotation = i.Rotation, colorIndex = i.ColorIndex, condition = i.Condition, age = i.Age, net = i.Net, aisle = i.Definition.staffAisle.y > 0f };
                 if (i.Addons.Count > 0) { s.addons = new List<string>(); foreach (var a in i.Addons) s.addons.Add(a.id); }
                 data.items.Add(s);
             }
@@ -2206,6 +2207,7 @@ namespace Trainoro.Simulation
                     foreach (var s in data.items)
                     {
                         var def = equipmentLookup?.Invoke(s.equipmentId) ?? RoomRules.FindItem(s.equipmentId); // ROOM-003: room items on the hall floor
+                        def = RoomLayout.SavedSize(def, s);
                         if (def == null) { warnings.Add($"{Id}: unknown equipment '{s.equipmentId}' skipped."); continue; }
                         if (!Layout.TryRestore(s.id, def, s.x, s.y, s.rotation, s.colorIndex, out var error))
                             warnings.Add($"{Id}: {def.displayName} #{s.id} could not be placed ({error}); skipped.");
@@ -2323,6 +2325,7 @@ namespace Trainoro.Simulation
                 {
                     if (Layout.Find(d.id) != null) continue;
                     var def = equipmentLookup?.Invoke(d.equipmentId) ?? RoomRules.FindItem(d.equipmentId);
+                    def = RoomLayout.SavedSize(def, d);
                     if (def == null || !Layout.TryRestore(d.id, def, d.x, d.y, d.rotation, d.colorIndex, out _)) continue;
                     var restored = Layout.Find(d.id);
                     restored.Condition = d.condition >= 0f ? Math.Min(100f, d.condition) : 100f;

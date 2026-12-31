@@ -229,7 +229,7 @@ namespace Trainoro.Simulation
         }
 
         /// <summary>STAFF-004: a café counter's staff aisle needs a way in at one end.</summary>
-        public const string StaffWayText = "Keep 1 m of floor free at one end of a café counter: the staff walk in there";
+        public const string StaffWayText = "Keep 1 m of floor free at one end of the counter or desk: the staff walk in there";
 
         public static string Describe(PlacementError e)
         {

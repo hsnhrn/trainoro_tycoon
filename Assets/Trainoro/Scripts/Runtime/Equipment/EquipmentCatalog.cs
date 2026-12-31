@@ -14,6 +14,8 @@ namespace Trainoro
             if (string.IsNullOrEmpty(id)) return null;
             foreach (var item in items)
                 if (item != null && item.id == id) return item;
+            foreach (var item in items)
+                if (item != null && item.smaller != null && item.smaller.id == id) return item.smaller; // STAFF-008
             return null;
         }
     }

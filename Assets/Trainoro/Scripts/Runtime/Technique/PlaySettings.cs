@@ -80,6 +80,12 @@ namespace Trainoro
         [Tooltip("Share of the stars that are the golden x2 (once a match).")]
         public float doubleShare = 0.25f;
 
+        [Header("Your form (CAM-006: what you used in the club today)")]
+        [Tooltip("Your ball is this much faster and harder to return / you get this much more time / flames you start a match with.")]
+        public float formPower = 0.05f;
+        public float formTime = 0.05f;
+        public int formFlames = 1;
+
         [Header("Kinds of opponent (OpponentKind order)")]
         public OpponentStyle[] styles =
         {

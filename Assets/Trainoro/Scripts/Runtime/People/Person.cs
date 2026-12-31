@@ -1823,6 +1823,41 @@ namespace Trainoro
             Current = State.Waiting;
         }
 
+        /// <summary>
+        /// CAM-006: you use a place of the club (a seat, a machine, a shower) like a member does, from where you stand beside
+        /// it, until <see cref="EndDrivenUse"/>.
+        /// </summary>
+        public bool BeginDrivenUse(Errand errand)
+        {
+            if (!PlayerDriven || errand == null || OnErrand || Current != State.Waiting) return false;
+            _crossing = false;
+            _drivenVelocity = Vector3.zero;
+            _talkUntil = 0f;
+            Gesture(0, 0f);
+            errand.seconds = 1e9f;
+            _hasNext = false;
+            _errand = errand;
+            ArrivedAtErrand(this);
+            return OnErrand;
+        }
+
+        /// <summary>CAM-006: gets up (off the machine, out of the shower) and stands beside the place again.</summary>
+        public void EndDrivenUse()
+        {
+            if (!PlayerDriven || !OnErrand) return;
+            var beside = _errand.approach;
+            bool away = !_agent.enabled && !_actClip; // with a clip, EndActivity steps back by itself
+            var wasAt = transform.position;
+            if (away)
+            {
+                transform.position = beside;
+                GlideFrom(wasAt, transform.rotation);
+            }
+            FinishErrand();
+            if (_agent.enabled && _agent.isOnNavMesh) { _agent.ResetPath(); _agent.isStopped = true; }
+            _drivenVelocity = Vector3.zero;
+        }
+
         /// <summary>CAM-002: the player let go of the figure: it goes back into the pool.</summary>
         public void EndDriven()
         {

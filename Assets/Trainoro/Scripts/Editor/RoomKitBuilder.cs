@@ -129,8 +129,11 @@ namespace Trainoro.EditorTools
                     var b = Measure(root);
                     var fp = new Vector2Int(Mathf.Max(1, Mathf.CeilToInt(b.size.x / HallLayout.CellSize - 0.1f)),
                                             Mathf.Max(1, Mathf.CeilToInt(b.size.z / HallLayout.CellSize - 0.1f)));
+                    float aisle = it.role == RoomRole.ReceptionDesk ? DeskAisle : 0f; // STAFF-008: the staff's floor behind the desk
+                    if (aisle > 0f) BuildSmallDesk(root, b, fp);
+                    if (aisle > 0f) fp.y += 2;
                     // Centred across; along its depth the back touches the footprint's back edge (a mat sits centred).
-                    float shiftZ = it.role == RoomRole.DoorMat ? b.center.z : b.min.z + fp.y * HallLayout.CellSize / 2f;
+                    float shiftZ = it.role == RoomRole.DoorMat ? b.center.z : b.min.z + fp.y * HallLayout.CellSize / 2f - aisle;
                     foreach (Transform child in root.transform)
                         child.localPosition -= new Vector3(b.center.x, 0f, shiftZ);
                     var prop = SaveRoomProp(root, it.model, !it.onWall && it.role != RoomRole.DoorMat);
@@ -139,6 +142,11 @@ namespace Trainoro.EditorTools
                     def.roomRole = it.role;
                     def.onWall = it.onWall;
                     def.heightRange = new Vector2(Mathf.Max(0f, b.min.y), b.max.y); // KI-086
+                    if (aisle > 0f)
+                    {
+                        def.staffAisle = new Vector2(0f, aisle);
+                        def.smaller = AssetDatabase.LoadAssetAtPath<EquipmentDefinition>(SmallDeskPath);
+                    }
                     // ROOM-003: on the hall floor (hall shop) these count like hall furniture: comfort and waiting places.
                     (def.comfort, def.waitingPlaces) = HallFloorEffect(it.role);
                     EditorUtility.SetDirty(def);
@@ -172,6 +180,28 @@ namespace Trainoro.EditorTools
             Debug.Log($"[Trainoro] Room kit: {kit.props.Count} props.");
             RenderTemplateIcons(); // ROOM-008: ready-made room pictures
             return kit;
+        }
+
+        /// <summary>STAFF-008: metres of floor the reception desk brings behind it (to its back edge).</summary>
+        const float DeskAisle = 1.2f;
+        const string SmallDeskPath = EquipmentDataFolder + "/Equipment_room.desk.small.asset";
+
+        /// <summary>STAFF-008: the desk without its aisle, for saved receptions with no room for more (not in the shop).</summary>
+        static void BuildSmallDesk(GameObject desk, Bounds b, Vector2Int fp)
+        {
+            var root = Object.Instantiate(desk);
+            try
+            {
+                root.name = "ReceptionDesk_Small";
+                foreach (Transform child in root.transform)
+                    child.localPosition -= new Vector3(b.center.x, 0f, b.min.z + fp.y * HallLayout.CellSize / 2f);
+                var prop = SaveRoomProp(root, root.name, true);
+                var def = Equip("room.desk.small", "Reception desk", "A reception needs one: visitors sign in here.", 800, fp, 1, EquipmentCategory.Room, prop.prefab);
+                def.roomRole = RoomRole.ReceptionDesk;
+                def.heightRange = new Vector2(Mathf.Max(0f, b.min.y), b.max.y);
+                EditorUtility.SetDirty(def);
+            }
+            finally { Object.DestroyImmediate(root); }
         }
 
         /// <summary>CITY-001: a room floor with one of our own 2 x 2 m pictures (one even colour, no patches).</summary>

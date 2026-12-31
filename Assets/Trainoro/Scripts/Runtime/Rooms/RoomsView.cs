@@ -1397,7 +1397,8 @@ namespace Trainoro
                             part2.transform.localPosition = c + f * ((def.staffAisle.y + deep) / 2f - deep / 2f) + Vector3.up * 0.6f;
                             part2.GetComponent<BoxCollider>().size = Size(deep - def.staffAisle.y);
                         }
-                        go.GetComponent<BoxCollider>().size = Size(def.staffAisle.x);
+                        if (def.staffAisle.x > 0.01f) go.GetComponent<BoxCollider>().size = Size(def.staffAisle.x);
+                        else { go.SetActive(false); Destroy(go); } // STAFF-008: a reception desk has nothing at the back
                     }
                     // KI-096: its top is not floor (the NavMesh made walkable islands on big items: the manager was put on the
                     // competition table and couldn't get off).
@@ -1489,6 +1490,7 @@ namespace Trainoro
         void VisitSpots(Room room, PlacedItem item, EquipmentDefinition def, Vector3 c, Vector3 front, Vector3 along, Vector2Int fp, int rotation)
         {
             if (_visits == null) return;
+            _visitItem = def;
             const float cell = HallLayout.CellSize, gap = 0.35f;
             bool turned = rotation % 2 == 1;
             float halfW = (turned ? fp.y : fp.x) * cell / 2f, halfD = (turned ? fp.x : fp.y) * cell / 2f; // along / front extents
@@ -1548,8 +1550,15 @@ namespace Trainoro
                     break;
                 }
                 case RoomRole.ReceptionDesk when room.Purpose == RoomType.Reception:
-                    StaffSpot("StaffWork_Reception", def, c, rotation, StaffDeskAt, CharacterKit.StaffDesk, RoomLayout.StaffSide(room, item));
+                {
+                    // STAFF-008: in the desk's own aisle; with its way in blocked, from the visitors' side like a closed-in counter.
+                    int deskSide = RoomLayout.StaffSide(room, item);
+                    var clerk = StaffDeskAt;
+                    if (deskSide == 2 && def.staffAisle.y > 0f)
+                        clerk = new Vector3(0f, 0f, -(halfD + 0.3f) - ModelOffset(def).z);
+                    StaffSpot("StaffWork_Reception", def, c, rotation, clerk, CharacterKit.StaffDesk, deskSide);
                     break;
+                }
                 case RoomRole.CafeCounter when room.Purpose == RoomType.Cafe:
                     // STAFF-004: a counter with its own aisle: the barista stands in it, 0.174 m behind the counter part.
                     var barista = def.staffAisle.y > 0f ? new Vector3(0f, 0f, def.staffAisle.y + StaffCounterAt.z) : StaffCounterAt;
@@ -1698,12 +1707,22 @@ namespace Trainoro
         /// <summary>ROOM-007 treadmill: height of the belt people stand on.</summary>
         const float TreadmillBelt = 0.26f;
 
+        EquipmentDefinition _visitItem; // CAM-006: the item whose places are being marked
+
         /// <summary>Marks a visit spot with its walk-up points ("Approach", "Approach_1"…) in order of preference; people
         /// use the first one they can reach.</summary>
         Transform Visit(string name, Vector3 spot, Vector3 facing, params Vector3[] approaches)
         {
             Mark(_visits, name, spot, facing);
             var marker = _visits.GetChild(_visits.childCount - 1);
+            var service = ClubServices.For(name.Split('_')[0], _visitItem.roomRole, _visitItem.id);
+            bool computer = (name == "Office_Seat" || name == "StaffWork_Reception" || name.StartsWith("StaffIdle_Desk"))
+                && _visitItem.id != "room.worktable.paper" && _visitItem.roomRole != RoomRole.AcademyDesk; // HR-001: with a screen and a chair to type at
+            if (service != ClubService.None || computer)
+            {
+                var use = marker.gameObject.AddComponent<ServiceSpot>();
+                use.service = service; use.computer = computer;
+            }
             for (int i = 0; i < approaches.Length; i++)
             {
                 var a = new GameObject(i == 0 ? "Approach" : $"Approach_{i}").transform;
@@ -1739,6 +1758,9 @@ namespace Trainoro
             a.state = state;
             return a;
         }
+
+        static Vector3 ModelOffset(EquipmentDefinition def) =>
+            def.prefab != null && def.prefab.transform.childCount > 0 ? def.prefab.transform.GetChild(0).localPosition : Vector3.zero;
 
         /// <summary>A point in the item's model space (prefab centre <paramref name="c"/>, turned by <paramref name="rotation"/>), on the floor.</summary>
         static Vector3 ModelPoint(EquipmentDefinition def, Vector3 c, int rotation, Vector3 modelPos)

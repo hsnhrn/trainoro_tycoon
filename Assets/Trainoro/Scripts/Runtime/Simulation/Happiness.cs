@@ -86,6 +86,8 @@ namespace Trainoro.Simulation
         [Header("The manager in walk mode (CAM-003 / CAM-004): a boost on both targets that fades")]
         [Tooltip("Boost points for talking to a member or visitor (once per person per visit).")]
         public float managerChatHappiness = 0.5f;
+        [Tooltip("HR-001: happiness target points per task finished at a computer, and the most of them in one day.")]
+        public float managerDeskHappiness = 0.5f, managerDeskMaxPerDay = 1f;
         [Tooltip("Boost points for coaching one game at a table.")]
         public float managerCoachHappiness = 1f;
         [Tooltip("The boost never goes above this.")]

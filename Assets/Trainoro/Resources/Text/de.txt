@@ -1068,7 +1068,7 @@ Win league matches: sponsors follow results. Then CLUB → Sponsors.	Gewinne Lig
 Full detail: sharpest image, shadows, all lights	Volle Details: schärfstes Bild, Schatten, alle Lichter
 Slightly softer image, shorter shadows	Etwas weicheres Bild, kürzere Schatten
 Softest image, no shadows or extra lights. Best battery and heat	Weichstes Bild, keine Schatten und Zusatzlichter. Am besten für Akku und Wärme
-Keep 1 m of floor free at one end of a café counter: the staff walk in there	Halte 1 m Boden an einem Ende der Cafétheke frei: dort geht das Personal hinein
+Keep 1 m of floor free at one end of the counter or desk: the staff walk in there	Halte 1 m Boden an einem Ende der Theke oder des Tresens frei: dort geht das Personal hinein
 Doesn't fit inside the hall	Passt nicht in die Halle
 In the way: keep the entrance, door fronts and rooms clear	Im Weg: halte Eingang, Türen und Räume frei
 Overlaps another item	Überlappt etwas anderes
@@ -1577,6 +1577,7 @@ in {0}	in: {0}
 on the hall floor only	nur auf dem Hallenboden
 {0}, or on the hall floor	{0} oder auf dem Hallenboden
 café counter way in	Zugang zur Cafétheke
+reception desk way in	Zugang zum Empfangstresen
 staff place	Personalplatz
 café seat	Caféplatz
 table seat	Tischplatz
@@ -2249,7 +2250,7 @@ SETTINGS	OPTIONEN
 RUN	RENNEN
 LOOK	LOOK
 Left thumb: walk  ·  drag: look round  ·  RUN  ·  top button: back to the club view	Linker Daumen: gehen  ·  ziehen: umsehen  ·  RENNEN  ·  Knopf oben: zurück zur Vereinsansicht
-WASD walk  ·  Shift run  ·  right mouse: look  ·  E talk  ·  L your look  ·  X check  ·  P play  ·  F fix  ·  R replace  ·  G call staff  ·  C coach  ·  V club view	WASD gehen  ·  Shift rennen  ·  rechte Maus: umsehen  ·  E reden  ·  L Aussehen  ·  X prüfen  ·  P spielen  ·  F reparieren  ·  R ersetzen  ·  G Personal rufen  ·  C coachen  ·  V Vereinsansicht
+WASD walk  ·  Shift run  ·  right mouse: look  ·  E talk  ·  L your look  ·  X check  ·  U use  ·  O computer  ·  P play  ·  F fix  ·  R replace  ·  G call staff  ·  C coach  ·  V club view	WASD gehen  ·  Shift rennen  ·  rechte Maus: umsehen  ·  E reden  ·  L Aussehen  ·  X prüfen  ·  U benutzen  ·  O Computer  ·  P spielen  ·  F reparieren  ·  R ersetzen  ·  G Personal rufen  ·  C coachen  ·  V Vereinsansicht
 Call staff	Personal rufen
 Check	Prüfen
 Play	Spielen
@@ -3150,3 +3151,106 @@ A table went out of use.	Ein Tisch ist jetzt außer Betrieb.
 1 member left: no table to play on.	1 Mitglied ist gegangen: kein Tisch zum Spielen.
 {0} members left: no table to play on.	{0} Mitglieder sind gegangen: kein Tisch zum Spielen.
 Too few maintenance staff: hire {0} more (CLUB → Staff) or press FIX in walk mode (free).	Zu wenig Wartungspersonal: Stelle {0} mehr ein (VEREIN → Personal) oder drücke beim Herumlaufen REPARIEREN (gratis).
+DRINK A COFFEE	KAFFEE TRINKEN
+DRINK A COFFEE (U)	KAFFEE TRINKEN (U)
+DRINK A SMOOTHIE	SMOOTHIE TRINKEN
+DRINK A SMOOTHIE (U)	SMOOTHIE TRINKEN (U)
+GET A SNACK	SNACK HOLEN
+GET A SNACK (U)	SNACK HOLEN (U)
+DRINK SOME WATER	WASSER TRINKEN
+DRINK SOME WATER (U)	WASSER TRINKEN (U)
+SIT DOWN	HINSETZEN
+SIT DOWN (U)	HINSETZEN (U)
+TRAIN ON THE BIKE	AUF DEM RAD TRAINIEREN
+TRAIN ON THE BIKE (U)	AUF DEM RAD TRAINIEREN (U)
+RUN ON THE TREADMILL	AUF DEM LAUFBAND LAUFEN
+RUN ON THE TREADMILL (U)	AUF DEM LAUFBAND LAUFEN (U)
+TRAIN ON THE ROWER	AM RUDERGERÄT TRAINIEREN
+TRAIN ON THE ROWER (U)	AM RUDERGERÄT TRAINIEREN (U)
+TRAIN ON THE BENCH	AUF DER HANTELBANK TRAINIEREN
+TRAIN ON THE BENCH (U)	AUF DER HANTELBANK TRAINIEREN (U)
+LIFT DUMBBELLS	HANTELN STEMMEN
+LIFT DUMBBELLS (U)	HANTELN STEMMEN (U)
+WARM UP ON THE MAT	AUF DER MATTE AUFWÄRMEN
+WARM UP ON THE MAT (U)	AUF DER MATTE AUFWÄRMEN (U)
+TRY THE REACTION WALL	REAKTIONSWAND TESTEN
+TRY THE REACTION WALL (U)	REAKTIONSWAND TESTEN (U)
+TAKE A SHOWER	DUSCHEN
+TAKE A SHOWER (U)	DUSCHEN (U)
+GET A TREATMENT	BEHANDELN LASSEN
+GET A TREATMENT (U)	BEHANDELN LASSEN (U)
+USE A LOCKER	SPIND BENUTZEN
+USE A LOCKER (U)	SPIND BENUTZEN (U)
+TIE YOUR SHOES	SCHUHE BINDEN
+TIE YOUR SHOES (U)	SCHUHE BINDEN (U)
+LOOK ROUND THE PRO SHOP	IM PRO-SHOP UMSEHEN
+LOOK ROUND THE PRO SHOP (U)	IM PRO-SHOP UMSEHEN (U)
+LOOK AT THE RENTAL BATS	LEIHSCHLÄGER ANSEHEN
+LOOK AT THE RENTAL BATS (U)	LEIHSCHLÄGER ANSEHEN (U)
+LOOK ROUND THE FAN SHOP	IM FANSHOP UMSEHEN
+LOOK ROUND THE FAN SHOP (U)	IM FANSHOP UMSEHEN (U)
+STOP  ·  {0}%	AUFHÖREN  ·  {0} %
+STOP (U)  ·  {0}%	AUFHÖREN (U)  ·  {0} %
+STOP (U)	AUFHÖREN (U)
+Somebody was quicker.	Jemand war schneller.
+Your things are in the locker.	Deine Sachen sind im Spind.
+Shoes tied, ready to play.	Schuhe gebunden, bereit zum Spielen.
+Nice things here. You bought nothing.	Schöne Sachen hier. Du hast nichts gekauft.
+That was nice. It has already helped you today.	Das war schön. Geholfen hat es dir heute schon.
+That did you good: your shots are {0}% stronger in your own games today.	Das hat gutgetan: Deine Schläge sind heute in deinen eigenen Spielen {0} % stärker.
+That woke you up: {0}% more time to react in your own games today.	Das macht wach: Heute hast du in deinen eigenen Spielen {0} % mehr Zeit zum Reagieren.
+Refreshed: your power shot is ready a little sooner in your own games today.	Erfrischt: Dein Power-Schlag ist heute in deinen eigenen Spielen etwas früher bereit.
+Relaxed: what helped you today still helps you tomorrow.	Entspannt: Was dir heute geholfen hat, hilft dir auch morgen noch.
+stronger shots	stärkere Schläge
+more time to react	mehr Zeit zum Reagieren
+power shot sooner	Power-Schlag früher bereit
+lasts until tomorrow	wirkt bis morgen
+Your games today: {0}	Deine Spiele heute: {0}
+Your games today: {0} · {1}	Deine Spiele heute: {0} · {1}
+Your games today: {0} · {1} · {2}	Deine Spiele heute: {0} · {1} · {2}
+Your games today: {0} · {1} · {2} · {3}	Deine Spiele heute: {0} · {1} · {2} · {3}
+WORK AT THE COMPUTER	AM COMPUTER ARBEITEN
+WORK AT THE COMPUTER (O)	AM COMPUTER ARBEITEN (O)
+CLUB COMPUTER	VEREINSCOMPUTER
+1 thing to do	1 Aufgabe
+{0} things to do	{0} Aufgaben
+All done for today.	Für heute ist alles erledigt.
+Finished work makes the members happier: up to +{0} a day.	Erledigte Arbeit macht die Mitglieder zufriedener: bis zu +{0} am Tag.
+Task done.	Aufgabe erledigt.
++{0} happiness	+{0} Zufriedenheit
+Answer until day {0}.	Antworte bis Tag {0}.
+Read	Lesen
+Too few maintenance staff: {0} more needed.	Zu wenig Wartungspersonal, noch nötig: {0}.
+Nobody works at the reception.	Am Empfang arbeitet niemand.
+Nobody serves in the café.	Im Café bedient niemand.
+Nobody treats your players.	Niemand behandelt deine Spieler.
+Nobody cleans the hall.	Niemand putzt die Halle.
+Hire	Einstellen
+{0} wants to leave on day {1}.	{0} will an Tag {1} gehen.
+{0} is unhappy.	{0} ist unzufrieden.
+Mood {0}. A talk gives +{1}.	Stimmung {0}. Ein Gespräch bringt +{1}.
+{0} wants to stay your sponsor.	{0} möchte dein Sponsor bleiben.
+{0} wants to be your sponsor.	{0} möchte dein Sponsor werden.
++${0} now	+${0} sofort
+Sign	Unterschreiben
+{0} offers ${1} for {2}.	{0} bietet ${1} für {2}.
+{0}% of value	{0}% vom Wert
+wants to go	möchte gehen
+SURE?	SICHER?
+1 table has no net.	1 Tisch hat kein Netz.
+{0} tables have no net.	{0} Tische haben kein Netz.
+Nobody can play there.	Dort kann niemand spielen.
+There are no balls left.	Es sind keine Bälle mehr da.
+Only {0} balls left.	Nur noch {0} Bälle da.
+A box of {0} balls.	Eine Kiste mit {0} Bällen.
+Order	Bestellen
+That is settled already.	Das ist schon erledigt.
+You said no.	Du hast abgesagt.
+{0} starts today.	{0} fängt heute an.
+You had a good talk.	Ihr habt gut geredet.
+The contract is signed.	Der Vertrag ist unterschrieben.
+The transfer is done.	Der Wechsel ist perfekt.
+Ordered: it is here already.	Bestellt und schon da.
+{0} stars	{0} Sterne
+1 star	1 Stern
+{0} days	{0} Tage

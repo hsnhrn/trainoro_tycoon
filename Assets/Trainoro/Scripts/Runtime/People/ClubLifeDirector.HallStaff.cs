@@ -17,7 +17,7 @@ namespace Trainoro
         /// <summary>At most this many cleaners are drawn (more can be hired; they all clean).</summary>
         const int MaxCleanersShown = 2;
 
-        sealed class StaffWorkSpot
+        internal sealed class StaffWorkSpot
         {
             public StaffJob job;
             public Vector3 approach;
@@ -26,9 +26,11 @@ namespace Trainoro
             /// <summary>KI-122: a physio's treatment bed (the patient's place), found once.</summary>
             public VisitSpot bed;
             public bool bedFound;
+            /// <summary>HR-001: a computer you can work at; you are there: nobody else.</summary>
+            public bool computer, yours;
         }
 
-        sealed class HallStaffFigure
+        internal sealed class HallStaffFigure
         {
             public int id;
             public StaffJob job;
@@ -50,13 +52,15 @@ namespace Trainoro
         }
 
         /// <summary>STAFF-003: a staff chair ("Seat") or office table / computer ("Desk") in a room, for the staff only.</summary>
-        sealed class StaffIdleSpot
+        internal sealed class StaffIdleSpot
         {
             public string kind;
             public RoomType purpose;
             public Vector3 approach;
             public Person.Activity activity;
             public HallStaffFigure taken;
+            /// <summary>HR-001: as <see cref="StaffWorkSpot.computer"/>.</summary>
+            public bool computer, yours;
         }
 
         readonly List<StaffIdleSpot> _staffIdle = new List<StaffIdleSpot>();
@@ -83,12 +87,13 @@ namespace Trainoro
             var act = t.GetComponent<ActivitySpot>();
             if (act == null) return;
             var parts = t.name.Split('_');
+            bool computer = t.TryGetComponent(out ServiceSpot sv) && sv.computer;
             if (parts[0] == "StaffIdle") // STAFF-003: "StaffIdle_<Seat|Desk>_<RoomType>_n"
             {
                 if (parts.Length < 3 || !System.Enum.TryParse(parts[2], out RoomType purpose) || !FirstReachableApproach(t, out var near)) return;
                 _staffIdle.Add(new StaffIdleSpot
                 {
-                    kind = parts[1], purpose = purpose, approach = near,
+                    kind = parts[1], purpose = purpose, approach = near, computer = computer,
                     activity = new Person.Activity { state = act.state, pos = root.TransformPoint(act.rootPos), rot = root.rotation * act.rootRot, prop = act.prop },
                 });
                 return;
@@ -101,7 +106,7 @@ namespace Trainoro
                 && Person.IsAt(_path.corners[_path.corners.Length - 1], stand, 3f)) stand = _path.corners[_path.corners.Length - 1];
             _staffSpots.Add(new StaffWorkSpot
             {
-                job = job,
+                job = job, computer = computer,
                 approach = stand,
                 activity = new Person.Activity { state = act.state, pos = root.TransformPoint(act.rootPos), rot = root.rotation * act.rootRot, prop = act.prop },
             });
@@ -121,6 +126,7 @@ namespace Trainoro
             foreach (var h in _hallStaffShown) UpdateBucket(h); // every frame: it follows the cleaner's spot
             if (Time.unscaledTime < _nextStaffPlan) return;
             _nextStaffPlan = Time.unscaledTime + 0.5f;
+            FreeLeftDesk(false); // HR-001
             var f = _hall != null ? _hall.State : null;
             if (f == null || _sim == null) return;
             var staff = StaffHere;
@@ -229,7 +235,7 @@ namespace Trainoro
             if (room.HasValue)
                 foreach (var s in _staffIdle)
                 {
-                    if (s.taken != null || s.purpose != room.Value) continue;
+                    if (s.taken != null || s.yours || s.purpose != room.Value) continue;
                     if (s.kind == "Seat" && seat == null) seat = s;
                     else if (s.kind == "Desk" && desk == null) desk = s;
                 }
@@ -301,7 +307,7 @@ namespace Trainoro
         {
             StaffIdleSpot pick = null; int free = 0;
             foreach (var s in _staffIdle)
-                if (s.kind == kind && s.purpose == RoomType.StaffRoom && s.taken == null && Random.Range(0, ++free) == 0) pick = s;
+                if (s.kind == kind && s.purpose == RoomType.StaffRoom && s.taken == null && !s.yours && Random.Range(0, ++free) == 0) pick = s;
             return pick;
         }
 
@@ -365,7 +371,7 @@ namespace Trainoro
         {
             if (h.spot != null) return;
             StaffWorkSpot free = null;
-            foreach (var s in _staffSpots) if (s.job == h.job && s.taken == null) { free = s; break; }
+            foreach (var s in _staffSpots) if (s.job == h.job && s.taken == null && !s.yours) { free = s; break; }
             if (free == null)
             {
                 Stroll(h); // no working room of theirs (or every place is taken)
@@ -530,7 +536,7 @@ namespace Trainoro
             h.nextJob = Time.time + RoundLimit;
             var room = StaffSettings.RoomFor(h.job);
             StaffIdleSpot pick = null; int n = 0;
-            foreach (var s in _staffIdle) if (room.HasValue && s.purpose == room.Value && s.taken == null && Random.Range(0, ++n) == 0) pick = s;
+            foreach (var s in _staffIdle) if (room.HasValue && s.purpose == room.Value && s.taken == null && !s.yours && Random.Range(0, ++n) == 0) pick = s;
             if (pick != null && Random.value < 0.7f) { DoAt(h, pick.approach, pick.activity, pick, Random.Range(20f, 40f), done); return true; }
             for (int i = 0; i < 12; i++)
             {

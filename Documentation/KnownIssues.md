@@ -3,6 +3,8 @@ _Last updated: 2026-12-31_
 
 | ID | Issue | Severity | Status | Notes |
 |---|---|---|---|---|
+| KI-211 | At the "office desk" people sat bent over under the table top | Low | fixed | Found 2026-12-31 while building HR-001: the item had no typing place. The seats of the Crown Bay academy desk also have none: not checked |
+| KI-210 | The receptionist had no room behind the desk and stood on the visitors' side | Medium | fixed | Reported by the user 2026-12-31. STAFF-008: 1 m of staff floor belongs to the desk; saved desks move by themselves |
 | KI-209 | Reception and café staff walked the hall and picked up balls; the balls appeared from nowhere | Low | fixed | Reported by the user 2026-12-31. LIFE-002: desk staff stay in their room; balls on the floor are balls the players lost |
 | KI-208 | PLAY with a member waited for a table for minutes when none could come free (closed tables, or only the one with the ball machine open) | High | fixed | Reported by the user 2026-12-31. The game is called off at once with the reason; at most 75 s without a table in sight. Members don't ask while no table can be played on |
 | KI-207 | The name plate over the big orange hall doors was mostly hidden by the orange ring | Low | fixed | Reported by the user 2026-12-31. The ring (CITY-001) reaches 20 cm above the door and stands 7 cm out of the wall. The plate now hangs above it and is larger (1.3 x 0.3 m). 20 plates in three halls looked at on the PC |

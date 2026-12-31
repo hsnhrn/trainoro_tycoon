@@ -103,7 +103,7 @@ namespace Trainoro
             if (!sameOpponent) _mpKind = _sim == null ? OpponentKind.Friendly : Opponents.Pick(TechRng, _sim.Club.ManagerStars);
             MpStars = 0; _mpRematchWanted = false;
             _mpMatch = new TableMatch(youServe, 1, Play.pointsToWin, true);
-            _mpRally = new SwipeRally(Play, TechRng.NextUInt(), _mpKind, true);
+            _mpRally = InForm(new SwipeRally(Play, TechRng.NextUInt(), _mpKind, true));
             MpYou = MpThem = 0; _mpHits = 0;
             _mpBannerUntil = _mpMatchSfxAt = _mpReactAt = _mpCalmUntil = -1f;
             _mpBanner = null; _mpCheer = false; MpWord = null;

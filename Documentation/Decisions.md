@@ -1,5 +1,13 @@
 # Decision Records
 
+## DR-126: STAFF-008, CAM-006, HR-001 — staff floor behind the desk, services and computer for the manager
+- **Date:** 2026-12-31 · **Status:** plan approved by the user; built, not yet judged on the phone
+- **Desk:** the item is 2.5 × 2.0 m with 1 m of staff floor behind it, like the café counter (DR-076), so placing it always works. Saved desks grow on loading; where nothing fits, the old size stays (`room.desk.small`, not sold).
+- **Services (user: animation plus small effect, free):** each effect once a day, for your own games and drills only: gym 5 % stronger shots, coffee 5 % more time, water/snack/lounge an earlier power shot, shower/physio keep the day's effects for the next day. Numbers in `PlaySettings`, rules in `ManagerForm`.
+- **Computer (user: to-do list of real work, small daily bonus):** `ClubTasks` only collects what other systems know and acts by their rules. +0.5 happiness per task, at most +1 a day, through the manager boost with its limit of 4 (`HappinessSettings`). The same work counts once a day. Selling a player asks twice.
+- **Added to the plan:** jobs nobody does (empty reception, café, physio room, no cleaner) are on the list too. Players about to leave, closed tables, missing nets and no balls come first.
+- **Staff:** whoever sits there steps aside and returns once you have walked off.
+
 ## DR-125: LIFE-002 — lost balls are real, desk staff stay at their desks
 - **Date:** 2026-12-31 · **Status:** built (user's request), not yet judged by the user
 - **Decision:** a missed ball that has rolled away usually stays on the floor (at most 3 a table, 10 a hall). Coaches, cleaners and repair workers collect it after it has lain for 12 s; players pick up the balls round their table when their game ends. Reception, café and physio staff no longer make rounds: they serve, tidy, do desk work or sit in their room; a second receptionist without a desk stays beside the first.

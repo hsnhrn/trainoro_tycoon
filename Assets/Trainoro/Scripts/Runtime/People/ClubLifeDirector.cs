@@ -202,7 +202,7 @@ namespace Trainoro
         }
 
         /// <summary>A changing-room bench seat or locker spot (markers under Annex/ChangingRoom).</summary>
-        class ChangeSpot
+        internal class ChangeSpot
         {
             public Vector3 approach, spot, facing;
             public bool bench;
@@ -210,7 +210,7 @@ namespace Trainoro
         }
 
         /// <summary>ROOM-006: a place in a café, gym, physio room, office or shower room (markers under Annex/RoomSpots).</summary>
-        class VisitSpot
+        internal class VisitSpot
         {
             public string kind;
             public Vector3 approach, spot, facing;
@@ -221,6 +221,10 @@ namespace Trainoro
             public bool hall;
             /// <summary>ANIM-003: what is done there (clip, exact place, machine, prop, sounds); null = sit / stand.</summary>
             public Person.Activity activity;
+            /// <summary>CAM-006: what you can do here yourself.</summary>
+            public ClubService service;
+            /// <summary>HR-001: a computer you can work at.</summary>
+            public bool computer;
         }
 
         /// <summary>A place to wait in the foyer for a free changing spot (markers under Annex/Foyer, DR-027).</summary>
@@ -738,6 +742,8 @@ namespace Trainoro
             _tables.Clear();
             _seats.Clear();
             foreach (var s in _standSpots) s.taken = null;
+            EndService();
+            LeaveComputer(); FreeLeftDesk(true);
             foreach (var s in _changeSpots) s.taken = null;
             foreach (var s in _foyerSpots) s.taken = null;
             _pendingQuits = _pendingJoins = 0;
@@ -1524,6 +1530,8 @@ namespace Trainoro
 
         void BuildVisitSpots()
         {
+            EndService(); // CAM-006: your place is being built anew
+            LeaveComputer(); FreeLeftDesk(true); // HR-001
             _visitSpots.Clear();
             ClearStaffSpots(); // SYS-002
             var root = _hall.transform.Find(VisitSpotsPath);
@@ -1549,7 +1557,8 @@ namespace Trainoro
                         state = act.state, pos = root.TransformPoint(act.rootPos), rot = root.rotation * act.rootRot, machine = act.machine,
                         prop = act.prop, loop = act.loop, cycle = act.cycle, cycleAt = act.cycleAt, arrive = act.arrive,
                     };
-                _visitSpots.Add(new VisitSpot { kind = kind, approach = approach, spot = spot, facing = facing, sit = t.name.Contains("_Seat"), standOn = t.name.Contains("_On"), lift = Mathf.Max(0f, lp.y), activity = activity });
+                _visitSpots.Add(new VisitSpot { kind = kind, approach = approach, spot = spot, facing = facing, sit = t.name.Contains("_Seat"), standOn = t.name.Contains("_On"), lift = Mathf.Max(0f, lp.y), activity = activity,
+                    service = t.TryGetComponent(out ServiceSpot sv) ? sv.service : ClubService.None, computer = sv != null && sv.computer });
             }
         }
 
@@ -1577,7 +1586,7 @@ namespace Trainoro
                 if (used || !Reachable(spot)) continue;
                 var facing = _hall.transform.TransformDirection(new Vector3(-front.x, 0f, -front.y));
                 var activity = role == RoomRole.VendingMachine ? new Person.Activity { arrive = Sfx.VendingDrop } : null; // AUD-005
-                _visitSpots.Add(new VisitSpot { kind = "Snack", approach = spot, spot = spot, facing = facing, hall = true, activity = activity });
+                _visitSpots.Add(new VisitSpot { kind = "Snack", approach = spot, spot = spot, facing = facing, hall = true, activity = activity, service = ClubServices.For("Snack", role, item.Definition.id) });
             }
         }
 

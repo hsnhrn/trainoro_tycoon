@@ -110,7 +110,7 @@ namespace Trainoro
         {
             _trChoosing = false; _trMissed = false;
             _trDrill = SquadDrill.WithMachine(kind, Play);
-            _mpRally = _trDrill.NewRally(Play, TechRng.NextUInt(), Play.machineSkill);
+            _mpRally = InForm(_trDrill.NewRally(Play, TechRng.NextUInt(), Play.machineSkill));
             _mpHits = 0; MpStars = 0; _bmStreak = 0;
             _mpStopAt = -1f; _mpBanner = null; MpWord = null;
             MachineIdle();

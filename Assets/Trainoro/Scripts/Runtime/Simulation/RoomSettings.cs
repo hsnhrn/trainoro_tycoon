@@ -264,6 +264,7 @@ namespace Trainoro.Simulation
         public EquipmentDefinition FindItem(string id)
         {
             if (furniture != null) foreach (var d in furniture) if (d != null && d.id == id) return d;
+            if (furniture != null) foreach (var d in furniture) if (d != null && d.smaller != null && d.smaller.id == id) return d.smaller; // STAFF-008
             return catalogLookup?.Invoke(id); // BUILD-010: every item goes in a room (a table, a separator…)
         }
 

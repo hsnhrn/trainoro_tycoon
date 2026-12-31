@@ -46,6 +46,14 @@ namespace Trainoro
         public Sfx? arrive;
     }
 
+    /// <summary>CAM-006: the furniture a visit place belongs to.</summary>
+    public sealed class ServiceSpot : MonoBehaviour
+    {
+        public Simulation.ClubService service;
+        /// <summary>HR-001: a computer you can work at.</summary>
+        public bool computer;
+    }
+
     /// <summary>
     /// ANIM-003 use points (room_anims.json; the bike's from ART-014 moving_parts.json): the person's root in the
     /// furniture model's own axes (metres, yaw in degrees; 0 = facing the model's +Z), per room item.
@@ -110,6 +118,7 @@ namespace Trainoro
                 case "room.weightbench": u = new Use { pos = new Vector3(0f, 0f, 0.763f), state = CharacterKit.GymBench, cycle = Sfx.GymWeight, cycleAt = 0.5f }; return true;
                 case "room.dumbbells": u = new Use { pos = new Vector3(0f, 0f, 0.97f), yaw = -180f, state = CharacterKit.GymDumbbell, prop = HeldProp.Dumbbells, cycle = Sfx.GymWeight, cycleAt = 0.95f }; return true;
                 case "room.computer": u = new Use { pos = new Vector3(0f, 0f, 0.95f), yaw = -180f, state = CharacterKit.DeskType }; return true;
+                case "room.officedesk": u = new Use { pos = DeskChair, yaw = -180f, state = CharacterKit.DeskType }; return true; // KI-211: sat bent under the table top
                 // STAFF-003 office tables: on their chair (1.0 m in front of the back edge), facing the table.
                 case "room.worktable.screen": u = new Use { pos = new Vector3(0f, 0f, 1.0f), yaw = -180f, state = CharacterKit.DeskType }; return true;
                 case "room.worktable.paper": u = new Use { pos = new Vector3(0f, 0f, 1.0f), yaw = -180f, state = CharacterKit.StaffDesk }; return true;

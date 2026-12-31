@@ -223,6 +223,10 @@ namespace Trainoro.Simulation
 
         /// <summary>CHAR-009: the manager's walk-mode look (body, outfit, kit colour).</summary>
         public ManagerLook Look { get; private set; } = ManagerLook.Default;
+        /// <summary>CAM-006: what you used in the club today helps you in your own games.</summary>
+        public ManagerForm Form { get; } = new ManagerForm();
+        /// <summary>HR-001: today's finished work at the computer.</summary>
+        public DeskWork Desk { get; } = new DeskWork();
 
         /// <summary>CHAR-009: changes the manager's look; raises <see cref="LookChanged"/> (not <see cref="Changed"/>: no club panel needs it).</summary>
         public void SetLook(ManagerLook look)
@@ -1295,6 +1299,8 @@ namespace Trainoro.Simulation
                 managerLosses = ManagerLosses,
                 managerStars = (int[])_managerStars.Clone(),
                 managerBody = Look.Body, managerOutfit = Look.Outfit, managerKit = Look.Kit, // CHAR-009
+                managerForm = Form.ToSaveData(),
+                deskDay = Desk.SavedDay, deskDone = Desk.SavedDone, // HR-001
             };
             foreach (var c in _coaches) d.coaches.Add(Save(c));
             foreach (var c in _coachCandidates) d.coachCandidates.Add(Save(c));
@@ -1321,6 +1327,8 @@ namespace Trainoro.Simulation
             Array.Clear(_managerStars, 0, _managerStars.Length);
             for (int i = 0; d.managerStars != null && i < d.managerStars.Length; i++) RecordManagerStars(i, d.managerStars[i]);
             Look = new ManagerLook(d.managerBody, d.managerOutfit, d.managerKit); // CHAR-009 (default in older saves)
+            Form.Restore(d.managerForm);
+            Desk.Restore(d.deskDay, d.deskDone);
             int maxId = 0;
             void Track(int id) { if (id > maxId) maxId = id; }
             if (d.coaches != null) foreach (var c in d.coaches) if (c != null) { _coaches.Add(Load(c)); Track(c.id); }

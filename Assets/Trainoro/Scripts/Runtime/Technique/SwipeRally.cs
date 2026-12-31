@@ -65,6 +65,15 @@ namespace Trainoro
         }
         readonly DrillKind _drill;
 
+        /// <summary>CAM-006: what you used in the club today: stronger shots, more time, a flame to start with.</summary>
+        public void SetForm(bool stronger, bool moreTime, bool headStart)
+        {
+            _power = stronger ? 1f + _s.formPower : 1f;
+            _time = moreTime ? 1f + _s.formTime : 1f;
+            if (headStart) AddFlames(_s.formFlames);
+        }
+        float _power = 1f, _time = 1f;
+
         /// <summary>Flames collected; when full, the next good swipe is a power shot.</summary>
         public int Flames { get; private set; }
         public bool PowerReady => _extras && Flames >= _s.flamesFull;
@@ -115,7 +124,7 @@ namespace Trainoro
         public RallyBall ServeByThem()
         {
             Begin();
-            return new RallyBall { target = _rng.Range(-0.6f, 0.6f) * _s.aimWidth, seconds = _s.serveFlight * Pace(), reached = true };
+            return new RallyBall { target = _rng.Range(-0.6f, 0.6f) * _s.aimWidth, seconds = _s.serveFlight * Pace() * _time, reached = true };
         }
 
         float Pace() => _them.pace * Mathf.Lerp(1f, _s.pushPace, Push) * (1f + _rng.Range(-_them.paceRange, _them.paceRange));
@@ -141,7 +150,7 @@ namespace Trainoro
             var b = new RallyBall
             {
                 target = s.aim * _s.aimWidth * (soft ? 0.6f : 1f), soft = soft, hard = power > 0.6f, reached = true,
-                seconds = Flight * (soft ? _s.softShare : Mathf.Lerp(1f, _s.hardShare, power)),
+                seconds = Flight * (soft ? _s.softShare : Mathf.Lerp(1f, _s.hardShare, power) / _power),
             };
             if (PowerReady && !soft && !chop)
             {
@@ -184,7 +193,7 @@ namespace Trainoro
         {
             _lastSoft = b.soft; _lastChop = b.chop;
             float right = -b.target, way = Mathf.Abs(right - _themAt) / (_s.aimWidth * 1.5f); // 1: from one side to the other
-            float miss = (_s.missBase + _s.missWay * way * way + extra + _s.missPerHit * Hits) * share * _them.miss * Mathf.Lerp(1f, _s.pushMiss, Push);
+            float miss = (_s.missBase + _s.missWay * way * way + extra + _s.missPerHit * Hits) * share * _them.miss * Mathf.Lerp(1f, _s.pushMiss, Push) * (b.soft || b.chop ? 1f : _power);
             if (b.power) miss = Mathf.Max(miss, _s.missPower * _them.power * Mathf.Lerp(1f, _s.pushPower, Push));
             _theirNext = ShotOutcome.In;
             if (_rng.NextFloat() < miss)
@@ -204,7 +213,7 @@ namespace Trainoro
             var b = new RallyBall
             {
                 target = _rng.Range(-1f, 1f) * _s.aimWidth, hard = hard, reached = true, outcome = _theirNext,
-                seconds = Mathf.Max(_s.smashFlight, Flight * (hard ? _s.hardShare : 1f) * Pace()),
+                seconds = Mathf.Max(_s.smashFlight, Flight * (hard ? _s.hardShare : 1f) * Pace()) * _time,
             };
             if (b.outcome != ShotOutcome.In) return b;
             if (_them.feint > 0f && _rng.NextFloat() < _them.feint)

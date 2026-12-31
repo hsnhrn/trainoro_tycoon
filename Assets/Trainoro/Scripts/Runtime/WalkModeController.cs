@@ -81,16 +81,27 @@ namespace Trainoro
         public Simulation.PlacedItem CallTarget { get; private set; }
         /// <summary>CAM-004: a table with a game on within reach (−1: none).</summary>
         public int CoachTable { get; private set; } = -1;
+        [Header("Using the club (CAM-006)")]
+        [Tooltip("How near (metres) a free seat, machine or shower must be.")]
+        public float useRange = 1.3f;
+        /// <summary>CAM-006: a free place in reach that you can use (service None: nothing).</summary>
+        public ClubLifeDirector.ServicePlace UseTarget { get; private set; }
+        /// <summary>CAM-006: what you are using now, and whether it has done you good already.</summary>
+        public Simulation.ClubService Using { get; private set; }
+        public bool UseDone { get; private set; }
+        /// <summary>HR-001: a computer in reach that you can work at.</summary>
+        public ClubLifeDirector.ComputerPlace WorkTarget { get; private set; }
+
         /// <summary>TECH-005: a player near the manager showing a fault ("!"): CHECK (X) asks what is wrong.</summary>
         public Person CheckTarget { get; private set; }
         /// <summary>TECH-006: a game near enough to join with PLAY (P).</summary>
         public bool CanPlay { get; private set; }
         /// <summary>TECH-006: the manager is playing at a table (walking and the other actions wait).</summary>
         /// <summary>A question (TECH-005) or the wardrobe (CHAR-009) is open: the manager stands still.</summary>
-        static bool UiOpen => CoachingUI.IsOpen || WardrobeUI.IsOpen;
+        static bool UiOpen => CoachingUI.IsOpen || WardrobeUI.IsOpen || ComputerUI.IsOpen;
 
         public bool Playing => Active && ClubLifeDirector.Instance != null && ClubLifeDirector.Instance.ManagerPlaying;
-        public enum Job { None, Fixing, Coaching, Replacing }
+        public enum Job { None, Fixing, Coaching, Replacing, Using, Working }
         /// <summary>CAM-004: what the manager is busy with (walking off stops it).</summary>
         public Job Busy { get; private set; }
         /// <summary>CAM-004: how far the current job is (0–1).</summary>
@@ -194,6 +205,9 @@ namespace Trainoro
             FixTarget = ReplaceTarget = CallTarget = null;
             CoachTable = -1;
             CheckTarget = null;
+            UseTarget = default;
+            WorkTarget = default;
+            if (Busy == Job.Using || Busy == Job.Working) StopJob(null);
             Busy = Job.None;
             Vector3 at = _manager != null ? _manager.transform.position : _pivot;
             if (_manager != null) _manager.EndDriven();
@@ -291,7 +305,7 @@ namespace Trainoro
 
             float strength = Mathf.Clamp01(move.magnitude);
             if (strength > 0.2f) WalkingAlong = false; // PLAY-002: you take over
-            if (Busy != Job.None && strength > 0.2f) StopJob("Stopped: walked away."); // CAM-004
+            if (Busy != Job.None && strength > 0.2f) StopJob(Busy == Job.Using || Busy == Job.Working ? null : "Stopped: walked away."); // CAM-004
             var dir = ThirdPersonMath.MoveDirection(move, _yaw);
             float speed = ThirdPersonMath.Speed(strength, run, walkSpeed, runSpeed);
             if (WalkingAlong && !playing && !UiOpen) { dir = AlongStep(dt); speed = Mathf.Min(RunToggle ? runSpeed : walkSpeed, _alongReach / dt); }
@@ -306,6 +320,8 @@ namespace Trainoro
             if (kb != null && !UIKit.IsTyping() && !UiOpen && !playing)
             {
                 if (kb.xKey.wasPressedThisFrame) Check();
+                if (kb.uKey.wasPressedThisFrame) Use(); // CAM-006
+                if (kb.oKey.wasPressedThisFrame) Work(); // HR-001
                 if (kb.eKey.wasPressedThisFrame) Talk();
                 if (kb.tKey.wasPressedThisFrame && TrainTarget != null) Train(TrainTarget); // PLAY-002
                 if (kb.fKey.wasPressedThisFrame) Fix();
@@ -333,6 +349,14 @@ namespace Trainoro
             CoachTable = director != null && _manager != null ? director.NearestPlayingTable(_manager.transform.position, coachRange, out _) : -1;
             CheckTarget = director != null && _manager != null ? director.NearestFaultyPlayer(_manager.transform.position, coachRange) : null;
             CanPlay = director != null && _manager != null && director.CanPlayNear(_manager.transform.position, coachRange);
+            ClubLifeDirector.ServicePlace place = default;
+            if (director != null && _manager != null && Busy == Job.None && !_manager.OffPath && !director.MpInvitePending)
+                director.NearestService(_manager.transform.position, _manager.transform.forward, useRange, out place);
+            UseTarget = place;
+            ClubLifeDirector.ComputerPlace computer = default;
+            if (director != null && _manager != null && Busy == Job.None && !_manager.OffPath && !director.MpInvitePending)
+                director.NearestComputer(_manager.transform.position, _manager.transform.forward, useRange, out computer);
+            WorkTarget = computer;
         }
 
         /// <summary>TECH-006: PLAY takes the nearer player's place at the table in reach; again (or STOP) hands it back.</summary>
@@ -638,6 +662,77 @@ namespace Trainoro
             StartJob(Job.Coaching, Rules(director).managerCoachSeconds, centre, false);
         }
 
+        /// <summary>CAM-006: USE sits down, gets on the machine, takes the shower…; again: STOP.</summary>
+        public void Use()
+        {
+            var director = ClubLifeDirector.Instance;
+            if (!Active || director == null || _manager == null || GameBootstrap.Visiting) return;
+            if (Busy == Job.Using) { StopJob(null); return; }
+            var place = UseTarget;
+            if (Busy != Job.None || Playing || UiOpen || place.service == Simulation.ClubService.None) return;
+            UseTarget = default;
+            if (!director.BeginService(_manager, place)) { Message?.Invoke("Somebody was quicker."); return; }
+            Busy = Job.Using;
+            Using = place.service;
+            UseDone = false;
+            _jobStart = Time.unscaledTime;
+            _jobSeconds = Simulation.ClubServices.Seconds(Using);
+        }
+
+        void UpdateUse(ClubLifeDirector director)
+        {
+            if (director == null || !_manager.OnErrand) { StopJob(null); return; } // the rooms were built anew
+            if (UseDone || JobProgress < 1f) return;
+            UseDone = true;
+            var said = director.ServiceDone(Using);
+            if (!Simulation.ClubServices.Stays(Using)) StopJob(said);
+            else if (said != null) Message?.Invoke(said);
+        }
+
+        // ---------------------------------------------------------------- Work at the computer (HR-001)
+
+        enum WorkStep { Waiting, SittingDown, List }
+        WorkStep _workStep;
+        /// <summary>Real seconds between sitting down and the list on the screen.</summary>
+        const float SitDownSeconds = 1.1f;
+
+        /// <summary>WORK: to the computer in reach (whoever is there makes room), then its list; again: STOP.</summary>
+        public void Work()
+        {
+            var director = ClubLifeDirector.Instance;
+            if (!Active || director == null || _manager == null || GameBootstrap.Visiting) return;
+            if (Busy == Job.Working) { StopJob(null); return; }
+            var place = WorkTarget;
+            if (Busy != Job.None || Playing || UiOpen || !place.found) return;
+            WorkTarget = default;
+            UseTarget = default;
+            director.AskForComputer(_manager, place);
+            Busy = Job.Working;
+            _workStep = WorkStep.Waiting;
+        }
+
+        void UpdateWork(ClubLifeDirector director)
+        {
+            if (!director.AtComputer) { StopJob(null); return; } // the rooms were built anew
+            switch (_workStep)
+            {
+                case WorkStep.Waiting:
+                    if (!director.ComputerFree) return;
+                    if (!director.SitAtComputer()) { StopJob(null); return; }
+                    _jobStart = Time.unscaledTime;
+                    _workStep = WorkStep.SittingDown;
+                    return;
+                case WorkStep.SittingDown:
+                    if (Time.unscaledTime < _jobStart + SitDownSeconds) return;
+                    _workStep = WorkStep.List;
+                    ComputerUI.Show(FindFirstObjectByType<GameBootstrap>());
+                    return;
+                default:
+                    if (!ComputerUI.IsOpen) StopJob(null);
+                    return;
+            }
+        }
+
         void StartJob(Job job, float seconds, Vector3 at, bool work, bool kneel = false)
         {
             Busy = job;
@@ -651,6 +746,18 @@ namespace Trainoro
 
         void StopJob(string message)
         {
+            if (Busy == Job.Using)
+            {
+                Using = Simulation.ClubService.None;
+                _nextTalkScan = Time.unscaledTime + 0.4f;
+                if (ClubLifeDirector.Instance != null) ClubLifeDirector.Instance.EndService();
+            }
+            else if (Busy == Job.Working)
+            {
+                _nextTalkScan = Time.unscaledTime + 0.4f;
+                ComputerUI.Hide();
+                if (ClubLifeDirector.Instance != null) ClubLifeDirector.Instance.LeaveComputer();
+            }
             Busy = Job.None;
             _jobItem = null;
             _jobTable = -1;
@@ -664,6 +771,8 @@ namespace Trainoro
             var director = ClubLifeDirector.Instance;
             var hall = director != null ? director.ShownHall : null;
             if (hall == null) { StopJob(null); return; }
+            if (Busy == Job.Using) { UpdateUse(director); return; }
+            if (Busy == Job.Working) { UpdateWork(director); return; }
             if (Busy == Job.Coaching && !director.TableIsPlaying(_jobTable)) { StopJob("The game ended before the coaching was done."); return; }
             if (JobProgress < 1f) return;
 
