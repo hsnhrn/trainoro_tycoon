@@ -154,7 +154,7 @@ namespace Trainoro
 
             _sim.Ledger.MoneyChanged += OnMoneyChanged;
             _sim.Restored += Refresh;
-            _sim.Club.Changed += MarkStale;
+            _sim.Club.Changed += MarkStale; _sim.Club.Emblem.Changed += MarkStale; _sim.Club.Kits.Changed += MarkStale; // CLUB-LOGO: also while paused
             _clock.SpeedChanged += RefreshSpeedButtons;
             if (build != null) build.StateChanged += OnBuildStateChanged;
             _sim.HallsChanged += OnHallsChanged;
@@ -174,7 +174,7 @@ namespace Trainoro
             {
                 _sim.Ledger.MoneyChanged -= OnMoneyChanged;
                 _sim.Restored -= Refresh;
-                _sim.Club.Changed -= MarkStale;
+                _sim.Club.Changed -= MarkStale; _sim.Club.Emblem.Changed -= MarkStale; _sim.Club.Kits.Changed -= MarkStale;
             }
             if (_clock != null) _clock.SpeedChanged -= RefreshSpeedButtons;
             if (build != null) build.StateChanged -= OnBuildStateChanged;

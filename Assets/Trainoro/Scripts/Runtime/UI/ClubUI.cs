@@ -93,7 +93,7 @@ namespace Trainoro
             _window.SetActive(false);
             if (life != null) life.PersonTapped += OnPersonTapped;
 
-            C.Changed += MarkDirty;
+            C.Changed += MarkDirty; C.Emblem.Changed += MarkDirty; C.Kits.Changed += MarkDirty;
             _sim.Ledger.MoneyChanged += OnMoney;
             _sim.DayAdvanced += OnDay;
             _sim.Restored += MarkDirty;
@@ -119,7 +119,7 @@ namespace Trainoro
         {
             if (life != null) life.PersonTapped -= OnPersonTapped;
             if (_sim == null) return;
-            C.Changed -= MarkDirty;
+            C.Changed -= MarkDirty; C.Emblem.Changed -= MarkDirty; C.Kits.Changed -= MarkDirty;
             _sim.Ledger.MoneyChanged -= OnMoney;
             _sim.DayAdvanced -= OnDay;
             _sim.Restored -= MarkDirty;

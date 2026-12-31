@@ -12,7 +12,7 @@ namespace Trainoro
     public static class EmblemArt
     {
         // Layout in 1/512 of the texture, from the bottom left.
-        public static readonly Rect LogoUV = new Rect(0f, 0f, 0.5f, 0.5f);
+        public static readonly Rect LogoUV = new Rect(0.012f, 0.012f, 0.476f, 0.476f); // a little inside: the flag beside it showed as a thin line in small pictures
         public static readonly Rect HangingUV = new Rect(0.5f, 0f, 0.5f, 0.75f);
         public static readonly Rect PoleUV = new Rect(0f, 0.5f, 0.5f, 170f / 512f);
         /// <summary>The middle of the plain spots: main, second and ink colour.</summary>
