@@ -155,8 +155,8 @@ _Last updated: 2026-11-27 · P0 = MVP-critical · P1 = MVP-nice / vertical slice
 | MAINT-011 | Maintenance staff that keep up, warnings and losses when tables are closed (user, DR-124) | M7 | P1 | built 2026-12-31, EditMode, simulated, Play Mode on the PC; installed on the phone; open: play check there |
 | TECH-015 | Say no to a member who asks for a game: NOT NOW (user) | M7 | P1 | built 2026-12-31, Play Mode on the PC; open: phone |
 | STAFF-008 | Reception desk with staff floor behind it (user, DR-126, KI-210) | M7 | P1 | built 2026-12-31, installed on the phone; open: play check there |
-| STAFF-009 | Reception set: desk and cabinet wall in one item, stands at the wall (user, DR-127) | M7 | P1 | built 2026-12-31; open: phone |
-| UI-020 | Walk-mode buttons in titled groups (user, DR-127, KI-212) | M7 | P1 | built 2026-12-31; open: phone |
+| STAFF-009 | Reception set: desk and cabinet wall in one item, stands at the wall (user, DR-127) | M7 | P1 | built 2026-12-31, installed on the phone; open: the user's verdict |
+| UI-020 | Walk-mode buttons in titled groups (user, DR-127, KI-212) | M7 | P1 | built 2026-12-31, installed on the phone; open: the user's verdict |
 | CAM-006 | Use the club's services yourself in walk mode (user, DR-126) | M7 | P2 | built 2026-12-31, installed on the phone; open: play check there |
 | HR-001 | Work at the computer: list of pending work, small daily bonus (user, DR-126) | M7 | P2 | built 2026-12-31, installed on the phone; open: play check there |
 | LIFE-002 | Lost balls stay on the floor and are collected; desk staff stay in their rooms (user, DR-125) | M7 | P2 | built 2026-12-31, Play Mode on the PC; installed on the phone; open: play check there |
