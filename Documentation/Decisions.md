@@ -1,11 +1,12 @@
 # Decision Records
 
 ## DR-131: MATCH-006 — coached league matches in 3D arenas
-- **Date:** 2026-12-31 · **Status:** plan accepted by the user; step 1 (Regional arena) built, not yet judged
+- **Date:** 2026-12-31 · **Status:** plan accepted by the user; steps 1 and 3 (all three arenas) built, not yet judged
 - **Decision:** a coached match is played in an arena scene of its own, not in the club: Regional, National and International, by the league's division (the Local league uses the Regional one). Home and away look the same. Highlights instead of every point. You stand outside the barrier in third person and coach with buttons.
 - **The score decides the picture:** `LiveMatch` works out who wins a point, then `RallyPlanner` plays a rally to that end. Both always agree, and the results stay as balanced as before.
 - **Tactics are visible:** they change the choice of strokes, the distance to the table, the length of the rallies and where the ball lands. Strength unchanged (+3 / -2).
 - **Arena scenes** are made by `ArenaBuilder` (batch: `BuildAndBakeArenas`), loaded in addition to the club 2000 m away and unloaded afterwards. While one is loaded the club's clock stands still.
+- **Crowd in the big arenas:** 24 real people in the front seats, the rest light figures of about 450 triangles, joined to three groups per stand that sit, clap or cheer (`CrowdFigures`). Real people for all would be far too heavy for the phone (estimated).
 - **Why:** the drawn table did not show what a tactic does, and the user wanted a match as on TV.
 - **Rejected:** matches in the club's own hall (no room for a stand in most halls), every point shown (too long), walking onto the court.
 

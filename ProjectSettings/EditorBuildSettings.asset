@@ -44,6 +44,12 @@ EditorBuildSettings:
   - enabled: 1
     path: Assets/Trainoro/Scenes/Arenas/Arena_Regional.unity
     guid: 76a280dfee0becee2812834432e40c32
+  - enabled: 1
+    path: Assets/Trainoro/Scenes/Arenas/Arena_National.unity
+    guid: 2d65d7d316b73a7e498dc88675a655d6
+  - enabled: 1
+    path: Assets/Trainoro/Scenes/Arenas/Arena_International.unity
+    guid: 542767b9c0d6135219db26ce26a84909
   m_configObjects:
     com.unity.input.settings.actions: {fileID: -944628639613478452, guid: 052faaac586de48259a63d0c4782560b, type: 3}
   m_UseUCBPForAssetBundles: 0

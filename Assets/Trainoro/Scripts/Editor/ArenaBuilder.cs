@@ -26,9 +26,18 @@ namespace Trainoro.EditorTools
         {
             if (SceneManagerPath() != MainScenePath) EditorSceneManager.OpenScene(MainScenePath);
             AssetDatabase.Refresh();
-            BuildRegionalArena();
+            // "-arenas National,International" on the command line: only these.
+            var args = System.Environment.GetCommandLineArgs();
+            int at = System.Array.IndexOf(args, "-arenas");
+            var which = at >= 0 && at + 1 < args.Length ? args[at + 1].Split(',') : new[] { "Regional", "National", "International" };
+            var paths = new List<string>();
+            foreach (var w in which)
+            {
+                if (w == "Regional") BuildRegionalArena(); else if (w == "National") BuildNationalArena(); else BuildInternationalArena();
+                paths.Add($"{ArenaFolder}/Arena_{w}.unity");
+            }
             _siteBakesDone = () => EditorApplication.delayCall += () => EditorApplication.Exit(0);
-            BakeSites(new List<string> { $"{ArenaFolder}/Arena_Regional.unity" });
+            BakeSites(paths);
         }
 
         sealed class ArenaParts
@@ -36,11 +45,14 @@ namespace Trainoro.EditorTools
             public Transform root, shell, props, colliders, places, lighting;
             public ArenaInfo info;
             public readonly List<Transform> seats = new List<Transform>();
+            public readonly List<int> stands = new List<int>();
+            /// <summary>Glowing advertising boards round the court instead of the club's barriers.</summary>
+            public bool led;
             /// <summary>Half the hall (m), its height, and the box the light probes fill.</summary>
             public float halfX, halfZ0, halfZ1, height;
         }
 
-        static void BuildArena(string name, string title, System.Action<ArenaParts> hall)
+        static void BuildArena(string name, string title, System.Action<ArenaParts> hall, bool led = false)
         {
             if (SiteBuildBlocked()) return;
             LoadMaterials();
@@ -55,13 +67,14 @@ namespace Trainoro.EditorTools
             try
             {
                 var root = new GameObject(name).transform;
-                var a = new ArenaParts { root = root, info = root.gameObject.AddComponent<ArenaInfo>() };
+                var a = new ArenaParts { root = root, info = root.gameObject.AddComponent<ArenaInfo>(), led = led };
                 a.shell = Child("Shell", root); a.props = Child("Props", root); a.colliders = Child("Colliders", root);
                 a.places = Child("Places", root); a.lighting = Child("Lighting", root);
                 a.info.title = title;
                 Court(a);
                 hall(a);
                 a.info.seats = a.seats.ToArray();
+                a.info.seatStand = a.stands.ToArray();
                 ArenaProbes(a);
                 MetreUVsUnder(a.shell);
                 MarkStaticForBake(root);
@@ -145,10 +158,10 @@ namespace Trainoro.EditorTools
             Prop(a, "CompetitionTable", Vector3.zero, 0f, new Vector3(2.74f, 0.9f, 1.6f));
             for (int k = 0; k < 5; k++)
                 foreach (float s in new[] { -1f, 1f })
-                    Prop(a, "CourtBarrier", new Vector3(-4f + 2f * k, 0f, s * CourtZ), s < 0f ? 180f : 0f, new Vector3(2f, 0.7f, 0.06f));
+                    Barrier(a, new Vector3(-4f + 2f * k, 0f, s * CourtZ), s < 0f ? 180f : 0f, k);
             for (int k = 0; k < 3; k++)
                 foreach (float s in new[] { -1f, 1f })
-                    Prop(a, "CourtBarrier", new Vector3(s * CourtX, 0f, -2f + 2f * k), 90f, new Vector3(2f, 0.7f, 0.06f));
+                    Barrier(a, new Vector3(s * CourtX, 0f, -2f + 2f * k), 90f * s, k);
 
             // Floor to walk on: the court, the coach's strip, and the corner of the other coach.
             Solid(a, "Court", new Vector3(0f, -0.05f, 0f), new Vector3(2f * CourtX, 0.1f, 2f * CourtZ));
@@ -224,10 +237,11 @@ namespace Trainoro.EditorTools
         }
 
         /// <summary>The board with names, games and points; it faces −z.</summary>
-        static void ScoreWall(ArenaParts a, Vector3 at)
+        static void ScoreWall(ArenaParts a, Vector3 at, float scale = 1f)
         {
             var g = Child("ScoreBoard", a.props);
             g.localPosition = at;
+            g.localScale = Vector3.one * scale;
             Box("Panel", g, Vector3.zero, new Vector3(4.4f, 1.5f, 0.12f), "Arena_Board", false);
             Box("Frame", g, new Vector3(0f, 0f, 0.03f), new Vector3(4.56f, 1.66f, 0.1f), "Metal", false);
             a.info.boardNames = WallText(g, "Names", new Vector3(-0.75f, 0f, -0.12f), 0f, new Vector2(2.6f, 1.3f), 6f, Color.white, "", TextAlignmentOptions.Left);

@@ -24,6 +24,7 @@ namespace Trainoro
             public Person[] ours, theirs;
             public Person coach, otherCoach, umpire;
             public readonly List<Person> crowd = new List<Person>();
+            public CrowdFigures figures; // the back rows of a big arena
             public AudioSource murmur;
             public int us = -1, them = -1;
             public bool usWin, playing;
@@ -43,6 +44,9 @@ namespace Trainoro
         static bool Away(Person p) => p != null && p.IsAway;
 
         // ---------------------------------------------------------------- In and out
+
+        /// <summary>Spectators with a body and movements of their own; the rest are light figures.</summary>
+        const int RealPeople = 24;
 
         /// <summary>Fills the arena with people, a few each frame (the screen is black meanwhile).</summary>
         public IEnumerator<object> EnterArena(ArenaInfo info, LiveMatch m, int crowd)
@@ -78,17 +82,21 @@ namespace Trainoro
             SeatAt(show.umpire, info.umpire);
             yield return null;
 
-            // The front rows fill first; the free seats are spread over the rest.
+            // The taken seats are spread over the stands; in a big arena only the front ones get real people.
+            var back = new List<int>();
+            int real = info.crowdSit.Length > 0 ? RealPeople : int.MaxValue;
             int seats = info.seats.Length, wanted = Mathf.Min(crowd, seats);
             for (int i = 0, taken = 0; i < seats && taken < wanted; i++)
             {
                 if ((seats - i) * Random.value > wanted - taken) continue;
+                if (taken >= real) { back.Add(i); taken++; continue; }
                 var p = ArenaPerson(null, visitorShirt);
                 p.Wear(Outfit.Street);
                 SeatAt(p, info.seats[i]);
                 show.crowd.Add(p);
                 if (++taken % 4 == 0) yield return null;
             }
+            show.figures = CrowdFigures.Create(info, back, show.root);
             _arenaSlot = new TableSlot
             {
                 itemId = ArenaTableId, spotA = info.spotA.position, spotB = info.spotB.position, centre = info.Centre, reachable = true, paused = true,
@@ -329,6 +337,7 @@ namespace Trainoro
         int ArenaReact(int state, float seconds, float share)
         {
             int n = 0;
+            if (_arena.figures != null) _arena.figures.React(state == CharacterKit.Cheer, seconds, share);
             foreach (var p in _arena.crowd)
             {
                 if (p.Reacting || Random.value >= share) continue;
@@ -390,6 +399,7 @@ namespace Trainoro
             if (_arenaSlot == null || _arena.info == null) return;
             AnimateTable(_arenaSlot, 1f);
             ClubAudio.Loop(ref _arena.murmur, Sfx.CrowdMurmur, CrowdPlace, _arena.crowd.Count > 0);
+            if (_arena.murmur != null) _arena.murmur.volume = Mathf.Clamp01(_arena.murmur.volume * _arena.info.loudness);
         }
     }
 }

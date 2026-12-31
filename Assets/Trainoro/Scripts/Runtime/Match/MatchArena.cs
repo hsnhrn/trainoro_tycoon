@@ -19,7 +19,10 @@ namespace Trainoro
         const float FadeSeconds = 0.25f, CutSeconds = 0.15f, IntroSeconds = 5f;
 
         /// <summary>The arenas by league (the Local league plays in the Regional one, with fewer people).</summary>
-        static readonly (string scene, int crowd)[] Arenas = { ("Arena_Regional", 14), ("Arena_Regional", 28), ("Arena_National", 60), ("Arena_International", 120) };
+        static readonly (string scene, int crowd)[] Arenas = { ("Arena_Regional", 14), ("Arena_Regional", 28), ("Arena_National", 120), ("Arena_International", 380) };
+
+        /// <summary>The arena made for a league, whether it is in this build or not.</summary>
+        public static (string scene, int crowd) Planned(int division) => Arenas[Mathf.Clamp(division, 0, Arenas.Length - 1)];
 
         /// <summary>The arena of a league that is in this build: its own, else the next smaller one (null: none).</summary>
         public static (string scene, int crowd)? For(int division)
@@ -71,6 +74,7 @@ namespace Trainoro
             if (Info != null)
             {
                 LightProbes.TetrahedralizeAsync();
+                Info.boardNames.textWrappingMode = TMPro.TextWrappingModes.NoWrap; // a long name gets smaller, so names and points stay in line
                 foreach (var text in Info.GetComponentsInChildren<TMPro.TMP_Text>(true))
                     if (text != Info.boardNames) text.textPreprocessor = Loc.Shared; // LANG-001: banners and boards; names stay
                 if (Info.courtLight != null)
@@ -97,6 +101,7 @@ namespace Trainoro
                 Intro = false;
                 yield return light;
                 yield return Fade(1f, CutSeconds);
+                Beams(false);
                 WalkModeController.Instance.CoachCamera = true;
                 yield return null;
             }
@@ -112,6 +117,19 @@ namespace Trainoro
             k = Mathf.SmoothStep(0f, 1f, k);
             cam.position = Vector3.Lerp(Info.shotFrom.position, Info.shotTo.position, k);
             cam.LookAt(Info.shotLook);
+            Beams(true);
+        }
+
+        /// <summary>The light show of a big arena: only in the opening shot.</summary>
+        void Beams(bool on)
+        {
+            for (int i = 0; i < Info.beams.Length; i++)
+            {
+                var b = Info.beams[i];
+                if (b.gameObject.activeSelf != on) b.gameObject.SetActive(on);
+                float t = Time.unscaledTime * 1.1f + i * 1.7f;
+                if (on) b.localRotation = Quaternion.Euler(34f * Mathf.Sin(t), 0f, 34f * Mathf.Cos(t * 0.8f));
+            }
         }
 
         public void SkipIntro() => _skip = true;

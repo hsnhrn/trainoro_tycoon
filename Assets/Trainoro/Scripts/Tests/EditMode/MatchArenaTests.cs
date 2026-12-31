@@ -2,6 +2,8 @@ using System.Collections.Generic;
 using System.Linq;
 using NUnit.Framework;
 using Trainoro.Simulation;
+using UnityEditor.SceneManagement;
+using UnityEngine;
 
 namespace Trainoro.Tests
 {
@@ -128,6 +130,47 @@ namespace Trainoro.Tests
                 Assert.LessOrEqual(ClubLifeDirector.RallyLength(MatchTactic.Attack, MatchTactic.Attack, roll), even);
                 Assert.GreaterOrEqual(ClubLifeDirector.RallyLength(MatchTactic.Attack, MatchTactic.Attack, roll), 2);
             }
+        }
+
+        [TestCase(0, "Arena_Regional"), TestCase(1, "Arena_Regional"), TestCase(2, "Arena_National"), TestCase(3, "Arena_International")]
+        public void EveryLeague_HasItsArena_WithFreeSeatsForItsCrowd(int division, string scene)
+        {
+            var pick = MatchArena.Planned(division);
+            Assert.AreEqual(scene, pick.scene);
+            string path = $"Assets/Trainoro/Scenes/Arenas/{scene}.unity";
+            Assert.IsTrue(UnityEditor.EditorBuildSettings.scenes.Any(x => x.enabled && x.path == path), "the arena is in the build");
+            var open = EditorSceneManager.OpenPreviewScene(path);
+            try
+            {
+                var info = open.GetRootGameObjects().Select(r => r.GetComponent<ArenaInfo>()).First(x => x != null);
+                Assert.GreaterOrEqual(info.seats.Length, pick.crowd);
+                Assert.IsTrue(info.seats.All(t => t != null));
+                foreach (var t in new[] { info.spotA, info.spotB, info.coach, info.otherCoach, info.umpire, info.shotFrom, info.shotTo, info.shotLook }) Assert.IsNotNull(t);
+                Assert.IsNotNull(info.courtLight); Assert.IsNotNull(info.boardNames);
+                var at = info.seats.Select(t => info.transform.InverseTransformPoint(t.position)).ToArray();
+                for (int i = 0; i < at.Length; i++)
+                {
+                    Assert.IsFalse(Mathf.Abs(at[i].x) < info.courtHalfX && Mathf.Abs(at[i].z) < info.courtHalfZ, $"seat {i} is on the court");
+                    Assert.Greater(Vector3.Distance(at[i], info.transform.InverseTransformPoint(info.coach.position)), 1.5f, $"seat {i} is in the coach's way");
+                    for (int k = 0; k < i; k++) Assert.Greater(Vector3.Distance(at[i], at[k]), 0.4f, $"seats {i} and {k}");
+                }
+                if (division < 2) return;
+                Assert.AreEqual(info.seats.Length, info.seatStand.Length);
+                Assert.IsNotNull(info.crowdMaterial);
+                Assert.That(new[] { info.crowdSit.Length, info.crowdClap.Length, info.crowdCheer.Length }, Is.All.EqualTo(info.crowdSit.Length).And.GreaterThan(0));
+                var host = new GameObject("CrowdTest");
+                try
+                {
+                    var figures = CrowdFigures.Create(info, Enumerable.Range(0, pick.crowd).ToList(), host.transform);
+                    Assert.AreEqual(pick.crowd, figures.Count);
+                    long tris = host.GetComponentsInChildren<MeshFilter>().Sum(f => (long)f.sharedMesh.GetIndexCount(0) / 3);
+                    int drawn = host.GetComponentsInChildren<MeshRenderer>().Length;
+                    TestContext.WriteLine($"{scene}: {info.seats.Length} seats, {figures.Count} figures, {tris} triangles in {drawn} meshes");
+                    Assert.LessOrEqual(tris, 200000); Assert.LessOrEqual(drawn, 15);
+                }
+                finally { Object.DestroyImmediate(host); }
+            }
+            finally { EditorSceneManager.ClosePreviewScene(open); }
         }
     }
 }

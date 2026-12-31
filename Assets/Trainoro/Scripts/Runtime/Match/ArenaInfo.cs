@@ -24,6 +24,15 @@ namespace Trainoro
         public TMP_Text boardNames, boardPoints, boardGames;
         [Tooltip("Lights the people and the court while the arena is shown (the club's sun is off then).")]
         public Light courtLight;
+        [Tooltip("Light figures for the back rows (CrowdFigures), one mesh per body and pose; empty: only real people come.")]
+        public Mesh[] crowdSit = new Mesh[0], crowdClap = new Mesh[0], crowdCheer = new Mesh[0];
+        public Material crowdMaterial;
+        [Tooltip("Seats of the stand with the same number belong together (seen or not seen at once).")]
+        public int[] seatStand = new int[0];
+        [Tooltip("Light beams that sweep over the hall in the opening shot.")]
+        public Transform[] beams = new Transform[0];
+        [Tooltip("The murmur of the crowd, 1 = a small hall.")]
+        public float loudness = 1f;
 
         /// <summary>The middle of the table, on the floor.</summary>
         public Vector3 Centre => (spotA.position + spotB.position) * 0.5f;
