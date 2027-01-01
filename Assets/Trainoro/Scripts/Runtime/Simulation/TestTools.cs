@@ -62,6 +62,19 @@ namespace Trainoro.Simulation
             return sim.League.Division == division && sim.League.CanPlayLive(sim.Day, sim.Club);
         }
 
+        /// <summary>MATCH-008: a free pass now; the four kinds (court or stand, squad or alone) one after the other.</summary>
+        public static bool FreePass(ClubSimulation sim)
+        {
+            if (!sim.LeagueEnabled) return false;
+            int k = sim.League.PassesGiven;
+            for (int i = 0; i < 30 && !sim.GameOver; i++)
+            {
+                if (sim.League.Started && sim.League.GivePass(k / 2 % 2 == 0 ? WatchSeat.Court : WatchSeat.Stand, k % 2 == 0, sim.Club)) return true;
+                sim.AdvanceDay(); // the season break
+            }
+            return false;
+        }
+
         /// <summary>To the day before the next tournament.</summary>
         public static void ToTournament(ClubSimulation sim)
         {

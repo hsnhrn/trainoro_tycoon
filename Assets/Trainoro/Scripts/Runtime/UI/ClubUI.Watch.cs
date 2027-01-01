@@ -71,7 +71,8 @@ namespace Trainoro
                 Flex(row);
                 var t = lg.TicketFor(home, away);
                 if (t != null && t.Seen) { Cell(row, $"You saw it: {t.HomeGames} : {t.AwayGames}", 260, 18, FontStyle.Bold, Gold, TextAnchor.MiddleRight); continue; }
-                if (t != null) { SmallButton(row, "YOUR TICKET: GO IN", 260, Accent, true, () => Watch(t)).name = "Watch"; continue; }
+                if (t != null) { SmallButton(row, t.Begun ? $"GO ON at {t.HomeSoFar} : {t.AwaySoFar}" : "YOUR TICKET: GO IN", 260, Accent, true, () => Watch(t)).name = "Watch"; continue; }
+                if (IsPass(home, away)) { SmallButton(row, "FREE PASS", 200, PassGold, true, () => AskTicket(division, home, away)).name = "Watch"; continue; }
                 SmallButton(row, "WATCH", 160, ButtonBlue, true, () => AskTicket(division, home, away)).name = "Watch";
             }
             Gap(8);
@@ -89,6 +90,10 @@ namespace Trainoro
 
         // ------------------------------------------------------------------ The ticket window
 
+        static readonly Color PassGold = new Color(0.72f, 0.50f, 0.05f, 1f);
+        /// <summary>MATCH-008: is our free pass for this match?</summary>
+        bool IsPass(int home, int away) => _sim.League.OpenPass is FreePass p && p.HomeId == home && p.AwayId == away;
+
         GameObject _ticket;
         WatchSeat _seat;
         bool _forHome = true, _squadComes;
@@ -101,6 +106,7 @@ namespace Trainoro
             if (_ticket != null) return;
             _forHome = true; _guess = 0;
             var lg = _sim.League;
+            var pass = IsPass(home, away) ? lg.OpenPass : null;
             var shade = Img("Ticket", _rename.transform.parent, new Color(0f, 0f, 0f, 0.6f));
             _ticket = shade.gameObject;
             var srt = shade.rectTransform;
@@ -118,7 +124,7 @@ namespace Trainoro
                 panel = img.rectTransform;
                 Place(panel, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(1240, 0));
                 VerticalPanel(img, 30, 14);
-                ArcadeKit.HeaderRibbon(Row("Header", panel, 0).transform, "TICKET", 360, 80, 30, 26);
+                ArcadeKit.HeaderRibbon(Row("Header", panel, 0).transform, pass != null ? "FREE PASS" : "TICKET", 360, 80, 30, 26);
 
                 var teams = Row("Teams", panel, 14);
                 TMP_Text Name(string text, TextAnchor side)
@@ -146,9 +152,15 @@ namespace Trainoro
                     SingleLine(text);
                     Size(b.gameObject, width, 62);
                 }
+                void Fixed(HorizontalLayoutGroup r, string text)
+                {
+                    var t = SingleLine(Txt("Fixed", r.transform, 22, TextAnchor.MiddleLeft, FontStyle.Bold, Gold));
+                    t.text = text; Size(t.gameObject, 890, 62);
+                }
                 var seat = Line("Your seat");
-                Choice(seat, "Stand", $"In the stand  ${lg.SeatPrice(division, WatchSeat.Stand)}", 440, _seat == WatchSeat.Stand, () => _seat = WatchSeat.Stand);
-                Choice(seat, "Court", $"At the court  ${lg.SeatPrice(division, WatchSeat.Court)}", 440, _seat == WatchSeat.Court, () => _seat = WatchSeat.Court);
+                if (pass != null) Fixed(seat, pass.Seat == WatchSeat.Court ? "At the court: free" : "In the stand: free");
+                else Choice(seat, "Stand", $"In the stand  ${lg.SeatPrice(division, WatchSeat.Stand)}", 440, _seat == WatchSeat.Stand, () => _seat = WatchSeat.Stand);
+                if (pass == null) Choice(seat, "Court", $"At the court  ${lg.SeatPrice(division, WatchSeat.Court)}", 440, _seat == WatchSeat.Court, () => _seat = WatchSeat.Court);
                 var cheer = Line("You cheer for");
                 Choice(cheer, "ForHome", h.Name, 440, _forHome, () => _forHome = true);
                 Choice(cheer, "ForAway", a.Name, 440, !_forHome, () => _forHome = false);
@@ -158,7 +170,8 @@ namespace Trainoro
                 Choice(guess, "NoGuess", "No guess", 208, _guess == 0, () => _guess = 0);
 
                 var squad = _sim.WatchSquad();
-                if (squad.Count == 0) _squadComes = false;
+                if (pass != null) Fixed(Line("Your squad"), pass.Squad && squad.Count > 0 ? $"{string.Join(", ", squad.ConvertAll(p => p.Name))}: free" : "This pass is for you alone");
+                else if (squad.Count == 0) _squadComes = false;
                 else
                 {
                     var with = Line("Your squad");
@@ -167,20 +180,21 @@ namespace Trainoro
                 }
                 int ready = 0; foreach (var p in squad) if (lg.CanLearn(p, _sim.Day)) ready++;
                 var hint = Txt("Hint", panel, 19, TextAnchor.UpperLeft, FontStyle.Normal, Muted);
-                hint.text = division < lg.Division ? "The guess is just for fun. This league is below yours: your players enjoy it, but learn nothing here."
+                hint.text = pass != null && !pass.Squad ? "The guess is just for fun." : division < lg.Division ? "The guess is just for fun. This league is below yours: your players enjoy it, but learn nothing here."
                     : ready == 0 && squad.Count > 0 ? "The guess is just for fun. Your players learned from a match this week already: they learn again next week."
                     : $"The guess is just for fun. Players who see {lg.Settings.watchGames} games learn as much as on a day of training and are happier, once a week.";
 
-                int price = _sim.WatchPrice(division, _seat, _squadComes);
+                int price = pass != null ? 0 : _sim.WatchPrice(division, _seat, _squadComes);
                 bool can = _sim.Ledger.CanAfford(price);
                 var buttons = Row("Buttons", panel, 16);
                 var why = Txt("Why", buttons.transform, 20, TextAnchor.MiddleLeft, FontStyle.Bold, Warning);
                 why.text = can ? "" : "Not enough money"; why.gameObject.AddComponent<LayoutElement>().flexibleWidth = 1f;
                 Size(Btn("Cancel", buttons.transform, "Cancel", 22, ButtonDark, CloseTicket, out _, Sfx.UiBack).gameObject, 200, 70);
-                var buy = Btn("Buy", buttons.transform, $"BUY AND GO IN  ${price:N0}", 24, ButtonBlue, () =>
+                var buy = Btn("Buy", buttons.transform, pass != null ? "GO IN FREE" : $"BUY AND GO IN  ${price:N0}", 24, ButtonBlue, () =>
                 {
-                    if (!_sim.TryBuyTicket(division, home, away, _seat, _forHome, _guess, _squadComes, out var t, out string reason)) { ClubAudio.Ui(Sfx.UiError); Toast(reason); return; }
-                    ClubAudio.Ui(Sfx.UiCash);
+                    WatchTicket t; string reason;
+                    if (!(pass != null ? _sim.TryUsePass(_forHome, _guess, out t, out reason) : _sim.TryBuyTicket(division, home, away, _seat, _forHome, _guess, _squadComes, out t, out reason))) { ClubAudio.Ui(Sfx.UiError); Toast(reason); return; }
+                    ClubAudio.Ui(pass != null ? Sfx.UiConfirm : Sfx.UiCash);
                     CloseTicket();
                     Watch(t);
                 }, out _, null);

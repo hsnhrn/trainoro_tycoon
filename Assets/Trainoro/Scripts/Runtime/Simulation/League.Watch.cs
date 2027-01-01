@@ -25,6 +25,12 @@ namespace Trainoro.Simulation
         /// <summary>The squad has learned from it.</summary>
         public bool Learned;
         internal LiveMatchSaveData Start;
+        /// <summary>MATCH-008: where we left the match (null: not begun).</summary>
+        internal LiveMatchSaveData Left;
+        /// <summary>MATCH-008: we have seen a part of it; the games until then.</summary>
+        public bool Begun => Left != null;
+        public int HomeSoFar => Left == null ? 0 : Left.games.FindAll(g => g.pointsUs > g.pointsThem).Count;
+        public int AwaySoFar => Left == null ? 0 : Left.games.Count - HomeSoFar;
 
         public int HomeGames { get { int n = 0; foreach (char c in Games) if (c == 'H') n++; return n; } }
         public int AwayGames => Games.Length - HomeGames;
@@ -96,15 +102,18 @@ namespace Trainoro.Simulation
             Best(r, Settings.teamSize).ConvertAll(p => new LiveMatch.Fighter { Name = p.Name, Skill = p.Skill, Style = MatchTactics.StyleOf(p.Id) });
 
         /// <summary>
-        /// The match of a ticket from its first point, always the same one: the home team in the place of "ours", and no one
+        /// The match of a ticket, always the same one, from its first point or from where we left it (MATCH-008): the home team in the place of "ours", and no one
         /// changes their style, as in the kept result.
         /// </summary>
         public LiveMatch WatchMatch(WatchTicket t)
         {
-            var m = t == null ? null : LiveMatch.From(this, t.Start);
+            var m = t == null ? null : LiveMatch.From(this, t.Left ?? t.Start);
             m?.PlayAlone();
             return m;
         }
+
+        /// <summary>MATCH-008: the next visit goes on here. All finished games up to here were seen.</summary>
+        public void KeepPlace(WatchTicket t, LiveMatch m) { if (t != null && m != null && !m.Over && m.GameNumber + m.PointsUs + m.PointsThem > 0) t.Left = m.Save(); }
 
         /// <summary>We leave the hall after <paramref name="games"/> seen games; <paramref name="toTheEnd"/>: we know the result.</summary>
         internal WatchReport LeaveMatch(WatchTicket t, int games, bool toTheEnd, Club club, int day, float hallQuality)
@@ -157,11 +166,12 @@ namespace Trainoro.Simulation
         void SaveWatch(LeagueSaveData d)
         {
             d.guesses = Guesses; d.guessesRight = GuessesRight;
+            SavePass(d);
             foreach (var t in _tickets)
                 d.tickets.Add(new WatchTicketSaveData
                 {
                     season = t.Season, round = t.Round, division = t.Division, home = t.HomeId, away = t.AwayId, price = t.Price, seat = (int)t.Seat, guess = t.Guess,
-                    forHome = t.ForHome, seen = t.Seen, learned = t.Learned, squad = new List<int>(t.Squad), games = t.Games, start = t.Start,
+                    forHome = t.ForHome, seen = t.Seen, learned = t.Learned, squad = new List<int>(t.Squad), games = t.Games, start = t.Start, left = t.Left,
                 });
         }
 
@@ -169,7 +179,7 @@ namespace Trainoro.Simulation
         void RestoreWatch(LeagueSaveData d)
         {
             Guesses = Math.Max(0, d.guesses); GuessesRight = Mathf.Clamp(d.guessesRight, 0, Guesses);
-            if (d.tickets == null) return;
+            if (d.tickets == null) d.tickets = new List<WatchTicketSaveData>();
             foreach (var s in d.tickets)
             {
                 if (s == null || s.season != Season || s.round != RoundsPlayed || !Enum.IsDefined(typeof(WatchSeat), s.seat) || !ValidGames(s.games)) continue;
@@ -180,12 +190,21 @@ namespace Trainoro.Simulation
                     Guess = Mathf.Clamp(s.guess, 0, 2), ForHome = s.forHome, Seen = s.seen, Learned = s.learned, Games = s.games, Start = s.start,
                 };
                 if (s.squad != null) t.Squad.AddRange(s.squad);
-                var m = WatchMatch(t);
-                if (m == null) continue;
-                m.Finish();
-                if (m.Games != t.Games) continue; // what would be shown is not what counts
+                if (!TrueTo(t)) continue;
+                t.Left = s.left;
+                if (!TrueTo(t)) t.Left = null; // MATCH-008: none or damaged: from the start
                 _tickets.Add(t);
             }
+            RestorePass(d);
+        }
+
+        /// <summary>Does what would be shown end with the result that counts?</summary>
+        bool TrueTo(WatchTicket t)
+        {
+            var m = WatchMatch(t);
+            if (m == null) return false;
+            m.Finish();
+            return m.Games == t.Games;
         }
     }
 

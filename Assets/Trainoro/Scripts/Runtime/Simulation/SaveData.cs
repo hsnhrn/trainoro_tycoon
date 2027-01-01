@@ -191,7 +191,13 @@ namespace Trainoro.Simulation
         /// <summary>MATCH-007 (no version bump): tickets for matches of other leagues, and the guesses who wins.</summary>
         public List<WatchTicketSaveData> tickets = new List<WatchTicketSaveData>();
         public int guesses, guessesRight;
+        /// <summary>MATCH-008 (no version bump): the free pass (season 0: none), and when the next one comes.</summary>
+        public FreePassSaveData pass;
+        public int nextPassDay, passesGiven;
+        public uint passRng;
     }
+
+    [Serializable] public class FreePassSaveData { public int season, round, division, home, away, seat; public bool squad; }
 
     /// <summary>MATCH-007: a ticket, the match from its first point, and its result.</summary>
     [Serializable]
@@ -202,6 +208,8 @@ namespace Trainoro.Simulation
         public List<int> squad = new List<int>();
         public string games;
         public LiveMatchSaveData start;
+        /// <summary>MATCH-008: where we left it (empty: not begun).</summary>
+        public LiveMatchSaveData left;
     }
 
     /// <summary>KI-179: a live match in the middle, so that Android closing the game doesn't start it again.</summary>

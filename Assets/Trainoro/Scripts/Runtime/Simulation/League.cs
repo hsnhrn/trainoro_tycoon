@@ -82,6 +82,8 @@ namespace Trainoro.Simulation
         public int watchGames = 2;
         public float watchDays = 1f, watchMorale = 3f;
         public int watchPauseDays = 7;
+        [Tooltip("MATCH-008: a free pass for a match of the highest other league comes every so many match weeks.")]
+        public int passWeeksMin = 3, passWeeksMax = 5;
 
         [Header("Grand Masters (REGION-001): once a season at Crown Bay")]
         [Tooltip("Days after the season start: a league match day, so its show never cuts one of ours in half (moved by weeks when the monthly tournament is close).")]
@@ -1093,7 +1095,7 @@ namespace Trainoro.Simulation
             Season = 0; LastTournament = null; LastGrandMasters = null; SeasonVenuePoints = 0f;
             TotalWins = Math.Max(0, d?.totalWins ?? 0); BestDivision = Math.Max(d?.bestDivision ?? 0, d?.division ?? 0);
             Tactic = MatchTactic.Balanced; _liveGames = ""; _running = null;
-            _tickets.Clear(); Guesses = GuessesRight = 0;
+            _tickets.Clear(); Guesses = GuessesRight = 0; ForgetPass();
             if (d == null) return; // not started: starts on the next day
             if (Enum.IsDefined(typeof(MatchTactic), d.tactic)) Tactic = (MatchTactic)d.tactic;
             if (ValidGames(d.liveGames)) { _liveGames = d.liveGames; _liveRound = d.liveRound; _liveSeason = d.liveSeason; }

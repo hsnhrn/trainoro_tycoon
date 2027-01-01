@@ -70,6 +70,7 @@ namespace Trainoro
             Tool(row, "Tournament", "Before the tournament", () => { TestTools.ToTournament(Sim); return "The next tournament is tomorrow"; });
 
             row = Section(panel.transform, "THIS TEST CLUB");
+            Tool(row, "Pass", "Free pass now", () => TestTools.FreePass(Sim) ? "A free pass is here: see the bar at the top" : "No match to watch now");
             Tool(row, "Fresh", "New copy of my club", () => { _boot.OpenTestClub(true); return null; });
             Tool(row, "Back", "Back to my own club", () => { _boot.LeaveTestClub(); return null; });
             _window.SetActive(false);

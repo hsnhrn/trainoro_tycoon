@@ -22,11 +22,17 @@ namespace Trainoro
 
         void SubscribeHonours(bool on)
         {
-            if (on) { H.AmbitionDone += OnAmbition; H.Achieved += OnAchieved; H.TrophyWon += OnTrophy; H.Changed += MarkDirty; _sim.ShopStepReached += OnShopStep; _sim.Restored += ForgetNews; _sim.SeasonBook.Ready += OnReview; _sim.Stories.Changed += MarkDirty; _sim.Stories.News += Toast; _sim.Stories.Arrived += OnLetter; _sim.Youth.News += OnYouth; _sim.Youth.Changed += MarkDirty; }
-            else { H.AmbitionDone -= OnAmbition; H.Achieved -= OnAchieved; H.TrophyWon -= OnTrophy; H.Changed -= MarkDirty; _sim.ShopStepReached -= OnShopStep; _sim.Restored -= ForgetNews; _sim.SeasonBook.Ready -= OnReview; _sim.Stories.Changed -= MarkDirty; _sim.Stories.News -= Toast; _sim.Stories.Arrived -= OnLetter; _sim.Youth.News -= OnYouth; _sim.Youth.Changed -= MarkDirty; }
+            if (on) { H.AmbitionDone += OnAmbition; H.Achieved += OnAchieved; H.TrophyWon += OnTrophy; H.Changed += MarkDirty; _sim.ShopStepReached += OnShopStep; _sim.Restored += ForgetNews; _sim.SeasonBook.Ready += OnReview; _sim.Stories.Changed += MarkDirty; _sim.Stories.News += Toast; _sim.Stories.Arrived += OnLetter; _sim.League.PassArrived += OnPass; _sim.Youth.News += OnYouth; _sim.Youth.Changed += MarkDirty; }
+            else { H.AmbitionDone -= OnAmbition; H.Achieved -= OnAchieved; H.TrophyWon -= OnTrophy; H.Changed -= MarkDirty; _sim.ShopStepReached -= OnShopStep; _sim.Restored -= ForgetNews; _sim.SeasonBook.Ready -= OnReview; _sim.Stories.Changed -= MarkDirty; _sim.Stories.News -= Toast; _sim.Stories.Arrived -= OnLetter; _sim.League.PassArrived -= OnPass; _sim.Youth.News -= OnYouth; _sim.Youth.Changed -= MarkDirty; }
         }
 
         void OnLetter(StoryCase c) => ClubAudio.Ui(Sfx.UiConfirm);
+        void OnPass(FreePass p) // MATCH-008
+        {
+            ClubAudio.Ui(Sfx.UiConfirm);
+            Toast(p.Squad ? "Somebody sends you free passes for a big match: for you and your team!" : "Somebody sends you a free pass for a big match!");
+            MarkDirty();
+        }
         void OnAmbition(Ambition a) { if (a.Size == AmbitionSize.Large) Celebrate.Big(); else ClubAudio.Ui(Sfx.UiGoal); Toast($"Goal reached: {a.Title}   +${a.Reward:N0}"); }
         void OnAchieved(Achievement a) { ClubAudio.Ui(Sfx.UiGoal); Toast($"Achievement: {a.Title}  ·  {a.Text}"); }
         void OnTrophy(Trophy t) => Toast($"New trophy on the shelf: {t.Text}");

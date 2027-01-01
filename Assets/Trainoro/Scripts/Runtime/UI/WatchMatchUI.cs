@@ -12,7 +12,7 @@ namespace Trainoro
     /// MATCH-007 (DR-134): a match of another league from the stand or from a seat at the court. The club's clock stands still;
     /// the rallies worth seeing are played as in a coached match, but there is nothing to decide. You clap, cheer and wave the flag of
     /// your team; at the right moment the crowd joins in (<see cref="CrowdMood"/>). The result was fixed with the ticket, so
-    /// leaving early costs nothing: the ticket lets you in again until the match day.
+    /// leaving early costs nothing: until the match day the ticket lets you in again, where you left (MATCH-008).
     /// </summary>
     public sealed class WatchMatchUI : MonoBehaviour
     {
@@ -124,6 +124,9 @@ namespace Trainoro
 
             _wait = 0.6f;
             _say = $"{_visit.home} vs {_visit.away}  ·  you cheer for {Ours}";
+            _seen = _m.History.Count; // MATCH-008: seen on the last visit
+            foreach (var g in _m.History) LogGame(g);
+            if (_ticket.Begun) _say = "The match goes on where you left it.";
             Take();
             Refresh();
         }
@@ -217,6 +220,7 @@ namespace Trainoro
             if (_nextPair) { _nextPair = false; NextPair(); return; }
             bool serve = _m.WeServe, both = _m.Us != null && _m.Them != null;
             bool deciding = _m.KeyPoint;
+            _boot.Simulation.League.KeepPlace(_ticket, _m); // before the point: one cut short is played again
             if (deciding) _m.SkipKeyPoint(); // shown, not played by hand
             PlayStyle us = _m.Us?.Style ?? PlayStyle.AllRounder, them = _m.TheirStyle;
             _wonIt = _m.PlayPoint(); _ended = _m.GameJustEnded;
@@ -245,8 +249,9 @@ namespace Trainoro
                 _us0 = g.pointsUs; _them0 = g.pointsThem; _gamesUs = _m.GamesUs; _gamesThem = _m.GamesThem;
                 _seen++;
                 _say = $"{TeamOf(home)} wins the game: {g.us} {g.pointsUs}–{g.pointsThem} {g.them}";
-                if (_log.Length > 0) _log.Append("\n");
-                _log.Append($"<color=#{Hex(home == _ticket.ForHome ? Positive : Negative)}>{g.pointsUs}–{g.pointsThem}</color>\u00a0{(home ? g.us : g.them).Replace(' ', '\u00a0')}");
+                LogGame(g);
+                _boot.Simulation.League.KeepPlace(_ticket, _m);
+                if (!_m.Over) _boot.Save();
                 ClubAudio.Ui(home == _ticket.ForHome ? Sfx.MatchGameWon : Sfx.MatchGameLost);
                 if (In3D) Life.ArenaGameOver(home, _m.Over);
                 if (_m.Over) { _ending = true; _wait = In3D ? EndSeconds : GamePause; }
@@ -257,6 +262,13 @@ namespace Trainoro
             Take();
             ClubAudio.Ui(Sfx.BallTable);
             Refresh();
+        }
+
+        void LogGame((string us, string them, int pointsUs, int pointsThem) g)
+        {
+            bool home = g.pointsUs > g.pointsThem;
+            if (_log.Length > 0) _log.Append("\n");
+            _log.Append($"<color=#{Hex(home == _ticket.ForHome ? Positive : Negative)}>{g.pointsUs}–{g.pointsThem}</color>\u00a0{(home ? g.us : g.them).Replace(' ', '\u00a0')}");
         }
 
         void NextPair()
@@ -320,7 +332,7 @@ namespace Trainoro
             {
                 var r = _boot.Simulation.LeaveMatch(_ticket, _seen, false);
                 _boot.Save();
-                news = Learned(r) ?? "Your ticket stays valid until the match day: you can go in again.";
+                news = Learned(r) ?? "You can go on where you left until the match day.";
             }
             int division = _ticket.Division;
             _arena.Leave(() =>

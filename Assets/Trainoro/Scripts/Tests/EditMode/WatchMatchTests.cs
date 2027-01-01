@@ -272,5 +272,181 @@ namespace Trainoro.Tests
             Assert.Greater(with, without);
             Assert.Less(with, without * 1.35f);
         }
+
+        // ---------------------------------------------------------------- MATCH-008
+
+        static string Points(LiveMatch m) { var s = ""; while (!m.Over) { if (m.KeyPoint) m.SkipKeyPoint(); s += m.PlayPoint() ? "1" : "0"; } return s + m.Games; }
+
+        [Test]
+        public void AMatchGoesOnWhereWeLeftIt_AlsoAfterLoading()
+        {
+            for (uint seed = 1; seed <= 6; seed++)
+            {
+                var sim = Club(seed);
+                var t = Buy(sim, 2, 1);
+                string whole = Points(sim.League.WatchMatch(t));
+                int all = whole.Length - t.Games.Length;
+                Assert.IsFalse(t.Begun);
+                for (int stop = 1; stop < all; stop += 7)
+                {
+                    t.Left = null;
+                    var m = sim.League.WatchMatch(t); string first = "";
+                    for (int i = 0; i < stop; i++) { if (m.KeyPoint) m.SkipKeyPoint(); first += m.PlayPoint() ? "1" : "0"; }
+                    sim.League.KeepPlace(t, m);
+                    Assert.IsTrue(t.Begun); Assert.AreEqual((m.GamesUs, m.GamesThem), (t.HomeSoFar, t.AwaySoFar));
+                    Assert.AreEqual(whole, first + Points(sim.League.WatchMatch(t)));
+                    var copy = Reload(sim); var u = copy.League.Tickets[0];
+                    var on = copy.League.WatchMatch(u);
+                    Assert.AreEqual((m.GamesUs, m.GamesThem, m.PointsUs, m.PointsThem, m.Us.Name), (on.GamesUs, on.GamesThem, on.PointsUs, on.PointsThem, on.Us.Name));
+                    Assert.AreEqual(whole, first + Points(on));
+                }
+                PlayTheRound(sim);
+                Assert.AreEqual((t.HomeGames, t.AwayGames), (sim.League.Row(t.HomeId).GamesFor, sim.League.Row(t.HomeId).GamesAgainst));
+            }
+        }
+
+        [Test]
+        public void ADamagedOrFinishedPlaceStartsFromTheBeginning()
+        {
+            var sim = Club(); var t = Buy(sim, 1);
+            var m = sim.League.WatchMatch(t);
+            sim.League.KeepPlace(t, m); Assert.IsFalse(t.Begun, "nothing seen yet");
+            for (int i = 0; i < 30; i++) m.PlayPoint();
+            sim.League.KeepPlace(t, m);
+            bool Begun(System.Action<WatchTicketSaveData> change) { var l = Reload(sim, s => change(s.league.tickets[0])).League; Assert.AreEqual(1, l.Tickets.Count); return l.Tickets[0].Begun; }
+            Assert.IsTrue(Begun(_ => { }));
+            Assert.IsFalse(Begun(s => s.left = null));
+            Assert.IsFalse(Begun(s => s.left = new LiveMatchSaveData()));
+            Assert.IsFalse(Begun(s => s.left.form = float.NaN));
+            Assert.IsFalse(Begun(s => s.left.pointsUs = 40));
+            m.Finish(); int before = t.HomeSoFar + t.AwaySoFar;
+            sim.League.KeepPlace(t, m);
+            Assert.AreEqual(before, t.HomeSoFar + t.AwaySoFar, "a finished match is no place to go on");
+        }
+
+        static bool AllPassesOf(ClubSimulation sim, int days, List<(int day, FreePass pass)> got)
+        {
+            sim.League.PassArrived += p => got.Add((sim.Day, p));
+            for (int i = 0; i < days; i++) { sim.Ledger.Add(3000, "test"); sim.AdvanceDay(); }
+            return got.Count > 0;
+        }
+
+        [Test]
+        public void PassesComeEveryThreeToFiveWeeks_TheFirstIsTheBest()
+        {
+            var kinds = new HashSet<(WatchSeat, bool)>(); var gaps = new HashSet<int>();
+            for (uint seed = 1; seed <= 8; seed++)
+            {
+                var sim = Club(seed); sim.League.PassesOn = true;
+                int start = sim.League.SeasonStartDay;
+                var got = new List<(int day, FreePass pass)>();
+                sim.League.PassArrived += p =>
+                {
+                    var lg = sim.League;
+                    Assert.AreEqual(6, lg.RoundDay(lg.RoundsPlayed) - sim.Day, "nearly a week to use it");
+                    Assert.AreEqual(lg.Division == 3 ? 2 : 3, p.Division);
+                    Assert.IsTrue(lg.NextMatches(p.Division).Contains((p.HomeId, p.AwayId)));
+                    float Of((int home, int away) m) => lg.RivalStrength(lg.Rival(m.home)) + lg.RivalStrength(lg.Rival(m.away));
+                    Assert.AreEqual(lg.NextMatches(p.Division).Max(Of), Of((p.HomeId, p.AwayId)), 1e-3f);
+                };
+                Assert.IsTrue(AllPassesOf(sim, 400, got));
+                Assert.That(got[0].day - start, Is.InRange(7, 14));
+                Assert.AreEqual((WatchSeat.Court, true), (got[0].pass.Seat, got[0].pass.Squad));
+                for (int i = 1; i < got.Count; i++) { int g = got[i].day - got[i - 1].day; gaps.Add(g); Assert.GreaterOrEqual(g, 21); Assert.LessOrEqual(g, 35 + 7 + sim.League.Settings.breakDays); }
+                foreach (var g in got.Skip(1)) kinds.Add((g.pass.Seat, g.pass.Squad));
+            }
+            Assert.AreEqual(4, kinds.Count); Assert.IsTrue(gaps.IsSupersetOf(new[] { 21, 28, 35 }));
+        }
+
+        [Test]
+        public void APassIsFree_UsedOnce_AndEndsWithTheMatchDay()
+        {
+            var sim = Club(); var lg = sim.League;
+            Assert.IsFalse(sim.TryUsePass(true, 0, out _, out string no)); Assert.IsNotEmpty(no);
+            sim.Ledger.Add(-sim.Ledger.Money, "test");
+            Assert.IsTrue(lg.GivePass(WatchSeat.Court, true, sim.Club));
+            sim = Reload(sim); lg = sim.League;
+            var p = lg.OpenPass; Assert.IsNotNull(p, "saved");
+            Assert.IsTrue(sim.TryUsePass(false, 2, out var t, out _));
+            Assert.AreEqual((0, 0, WatchSeat.Court, 3, false, 2, 3), (sim.Ledger.Money, t.Price, t.Seat, t.Squad.Count, t.ForHome, t.Guess, t.Division));
+            Assert.IsNull(lg.OpenPass); Assert.IsFalse(sim.TryUsePass(true, 0, out _, out _), "once");
+            Assert.AreEqual(3, sim.LeaveMatch(t, 2, false).Learned.Count);
+
+            Assert.IsTrue(lg.GivePass(WatchSeat.Stand, false, sim.Club), "another match");
+            Assert.AreNotEqual(p.HomeId, lg.OpenPass.HomeId); Assert.IsFalse(lg.OpenPass.Squad);
+            PlayTheRound(sim);
+            Assert.IsNull(lg.OpenPass, "it ends with the match day");
+            Assert.IsNull(Reload(sim).League.OpenPass);
+
+            sim.Ledger.Add(5000, "test");
+            for (int i = 0; i < 4; i++) Buy(sim, 3, i);
+            Assert.IsFalse(lg.GivePass(WatchSeat.Stand, false, sim.Club), "we have them all");
+            lg.StartSeason(sim.Day, 3, null);
+            Assert.IsTrue(lg.GivePass(WatchSeat.Stand, true, sim.Club)); Assert.AreEqual(2, lg.OpenPass.Division, "our own league can't be visited");
+        }
+
+        [Test]
+        public void WithoutASquadAPassIsForUsAlone_DamagedPassesAreDropped()
+        {
+            var sim = Club(); var lg = sim.League;
+            lg.GivePass(WatchSeat.Court, true, sim.Club);
+            bool There(System.Action<LeagueSaveData> change) => Reload(sim, s => change(s.league)).League.OpenPass != null;
+            Assert.IsTrue(There(_ => { }));
+            Assert.IsFalse(There(s => s.pass = null));
+            Assert.IsFalse(There(s => s.pass.seat = 7));
+            Assert.IsFalse(There(s => s.pass.round = 3));
+            Assert.IsFalse(There(s => s.pass.division = 9));
+            Assert.IsFalse(There(s => s.pass.away = s.pass.home));
+            var late = Reload(sim, s => s.league.nextPassDay = 99999999); late.League.PassesOn = true;
+            Assert.IsTrue(AllPassesOf(late, 60, new List<(int, FreePass)>()));
+            var alone = Reload(sim, s => s.club.players.Clear());
+            Assert.IsTrue(alone.League.GivePass(WatchSeat.Court, true, alone.Club)); Assert.IsFalse(alone.League.OpenPass.Squad);
+        }
+
+        [Test]
+        public void PassesChangeNoOtherResult()
+        {
+            for (uint seed = 1; seed <= 4; seed++)
+            {
+                var a = Club(seed); var b = Club(seed); b.League.PassesOn = true;
+                for (int i = 0; i < 80; i++) { a.AdvanceDay(); b.AdvanceDay(); }
+                Assert.Greater(b.League.PassesGiven, 1); Assert.AreEqual(0, a.League.PassesGiven);
+                Assert.AreEqual(a.League.Rng.State, b.League.Rng.State); Assert.AreEqual(a.Ledger.Money, b.Ledger.Money);
+                foreach (int id in a.League.Clubs.Select(c => c.Id)) Assert.AreEqual(Row(a.League, id), Row(b.League, id));
+            }
+        }
+
+        /// <summary>*Simulated:* every pass used for a season.</summary>
+        [Test]
+        public void UsingEveryPassIsASmallGift()
+        {
+            float Season(bool use, out int money, out int n)
+            {
+                var sim = Club(3u); sim.League.PassesOn = true; n = 0;
+                for (int day = 0; day < 98; day++)
+                {
+                    sim.AdvanceDay();
+                    if (use && sim.TryUsePass(true, 0, out var t, out _)) { n++; sim.LeaveMatch(t, 5, true); }
+                }
+                money = sim.Ledger.Money;
+                return sim.Club.Players.Where(p => p.Id >= 900 && p.Id < 903).Sum(p => p.Skill - 24f);
+            }
+            float with = Season(true, out int rich, out int used), without = Season(false, out int plain, out _);
+            TestContext.WriteLine($"{used} passes in 14 weeks: skill {without:0.00} -> {with:0.00}, money {plain} -> {rich}");
+            Assert.That(used, Is.InRange(2, 5));
+            Assert.Less(with, without * 1.1f);
+        }
+
+        [Test]
+        public void ThePassTextsAreGerman()
+        {
+            var de = new LocTable(System.IO.File.ReadAllText("Assets/Trainoro/Resources/Text/de.txt"));
+            Assert.AreEqual("<b>FREIKARTEN</b> für dich und dein Team: A Club gegen B Club, Liga International. <b>Tippe zum Hingehen</b> (noch 6 Tage).",
+                de.Translate("<b>FREE PASS</b> for you and your team: A Club vs B Club, International league. <b>Tap to go</b> (6 days left)."));
+            Assert.AreEqual("<b>FREIKARTE</b> für dich: A Club gegen B Club, Liga National. <b>Tippe zum Hingehen</b> (noch 1 Tag).",
+                de.Translate("<b>FREE PASS</b> for you: A Club vs B Club, National league. <b>Tap to go</b> (1 day left)."));
+            Assert.AreEqual("FREIKARTE", de.Translate("FREE PASS"));
+            Assert.AreEqual("WEITER bei 2 : 1", de.Translate("GO ON at 2 : 1"));
+        }
     }
 }

@@ -1,9 +1,17 @@
 # Decision Records
 
+## DR-135: MATCH-008 — free passes for big matches, and a watched match goes on where you left
+- **Date:** 2027-01-01 · **Status:** plan accepted by the user; built, not yet judged, not on the phone
+- **Decision (user):** going back into a watched match always goes on where you left, after closing the app and after leaving with X. Now and then a message in the game gives a free pass, alone or with the team, at the court or in the stand, so players get to know the big halls for free. One every 3 to 5 match weeks.
+- **Going on:** the place is kept before each point, so a point cut short is played again and ends the same way. The kept result never changes. A damaged place starts the match from the beginning.
+- **Pass:** comes on the day after a round and ends with the match day; the best match of the International league (National for a club that plays International itself, because nobody can visit their own league). The first pass is always at the court with the team; without players it is for you alone. Its luck is its own and saved.
+- **Bar at the top:** our own match first; a letter and a pass take turns every 7 seconds.
+- **Rejected:** messages outside the game (permission, store declaration), adverts for passes, passes for tournaments.
+
 ## DR-134: MATCH-007 — watch matches of the other leagues as a spectator
-- **Date:** 2027-01-01 · **Status:** built; not yet judged by the user, not yet on the phone
+- **Date:** 2027-01-01 · **Status:** built, on the phone; the user likes match length, cheering and prices (2027-01-01)
 - **Decision (user):** the result counts in that league's table; two kinds of seat (stand = the league's ticket price $4 / 6 / 10 / 15, at the court four times that); clap, cheer, change the view, and all four extras: crowd mood, guess the winner without money, squad along, fan flag. Cheering never changes the result.
-- **Match:** a `LiveMatch` between two computer clubs, fixed when the ticket is bought (start and result are saved). It has its own luck, and the calculated match still takes its random numbers, so every other match of the round stays as it would have been. Leaving early costs nothing: the same match from the start, until the match day.
+- **Match:** a `LiveMatch` between two computer clubs, fixed when the ticket is bought (start and result are saved). It has its own luck, and the calculated match still takes its random numbers, so every other match of the round stays as it would have been. Leaving early costs nothing: the same match until the match day (since DR-135 from where you left).
 - **Squad:** a player who saw two games of a higher league gains one day of training and +3 mood, at most once in 7 days.
 - **Mood:** clapping, cheering and the flag count just after a point, each once; noise in a rally lowers it and the umpire asks for quiet. Full = a wave.
 - **Seats:** made while you watch; the arena scenes were not rebuilt.

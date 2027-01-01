@@ -50,7 +50,7 @@ namespace Trainoro
         TMP_Text _renameError;
         TMP_Text _alertText;
         bool _alertWanted, _alertShown;
-        bool _alertTurns, _alertOther; float _alertTurnAt; // MAINT-011
+        bool _alertTurns; int _alertStep; float _alertTurnAt; // MAINT-011
         Action _alertAction;
         RectTransform _content, _goalFill;
         TMP_Text _goalTitle, _goalHint, _goalStatus, _subtitle;
@@ -341,7 +341,7 @@ namespace Trainoro
         {
             if (_sim == null) return; // KI-064: scripts reloaded during Play Mode
             UpdateCard();
-            if (_alertTurns && Time.unscaledTime >= _alertTurnAt) { _alertTurnAt = Time.unscaledTime + 7f; _alertOther = !_alertOther; _goalDirty = true; }
+            if (_alertTurns && Time.unscaledTime >= _alertTurnAt) { _alertTurnAt = Time.unscaledTime + 7f; _alertStep++; _goalDirty = true; }
             if (_goalDirty) { _goalDirty = false; RefreshGoal(); }
             ShowNews();
             // Hidden in build mode, while this window is open and when all goals are done.
@@ -746,8 +746,10 @@ namespace Trainoro
             var tables = TableTrouble.Worst(_sim.Facilities, out var tableHall); // MAINT-010
             // MAINT-011: members without a table come first, by turns with a match or a letter that waits for an answer.
             bool shut = tables.level == TableLevel.NoneLeft && tableHall == _sim.MainFacility || tables.Urgent && tableHall.ShutOut > 0;
-            _alertTurns = shut && (_sim.Stories.Open != null || _sim.LeagueEnabled && _sim.League.CanPlayLive(_sim.Day, C));
-            if (shut && !(_alertTurns && _alertOther)) { TableAlert(tables, tableHall); return; }
+            var letter = _sim.Stories.Open;
+            var pass = _sim.LeagueEnabled ? _sim.League.OpenPass : null; // MATCH-008: takes turns with a letter
+            _alertTurns = shut && (letter != null || pass != null || _sim.LeagueEnabled && _sim.League.CanPlayLive(_sim.Day, C));
+            if (shut && !(_alertTurns && _alertStep % 2 == 1)) { TableAlert(tables, tableHall); return; }
             if (_sim.LeagueEnabled && _sim.League.CanPlayLive(_sim.Day, C)) // MATCH-005: only on the last days before a match
             {
                 var next = _sim.League.NextOpponentPairing().Value;
@@ -767,7 +769,17 @@ namespace Trainoro
                 _alertAction = PlayLive;
                 return;
             }
-            var letter = _sim.Stories.Open;
+            bool both = pass != null && letter != null;
+            _alertTurns |= both;
+            if (pass != null && (!both || (shut ? _alertStep / 2 : _alertStep) % 2 == 1))
+            {
+                int left = Math.Max(1, _sim.League.RoundDay(pass.Round) - _sim.Day);
+                _alertWanted = true;
+                _alertBg.color = AlertLetter;
+                _alertText.text = $"<b>FREE PASS</b> {(pass.Squad ? "for you and your team" : "for you")}: {_sim.League.Rival(pass.HomeId)?.Name} vs {_sim.League.Rival(pass.AwayId)?.Name}, {_sim.League.Settings.divisions[pass.Division].title} league. <b>Tap to go</b> ({left} day{(left == 1 ? "" : "s")} left).";
+                _alertAction = () => { OpenLeague(pass.Division); AskTicket(pass.Division, pass.HomeId, pass.AwayId); };
+                return;
+            }
             if (letter != null) // STORY-001
             {
                 int left = Math.Max(1, letter.ExpiresDay - _sim.Day);

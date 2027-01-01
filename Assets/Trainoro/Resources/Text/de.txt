@@ -3413,4 +3413,17 @@ Your players learned: {0}	Deine Spieler haben gelernt: {0}
 <color=#{0}>Your team could play here: ${1} for a win, ${2} for the champions.</color>	<color=#{0}>Hier könnte dein Team spielen: ${1} für einen Sieg, ${2} für den Meister.</color>
 Finish in the first two of your league, with reputation {0}.	Werde Erster oder Zweiter deiner Liga, mit Ansehen {0}.
 The next step: the {0} league.	Der nächste Schritt: die Liga {0}.
-Your ticket stays valid until the match day: you can go in again.	Dein Ticket gilt bis zum Spieltag: Du kannst wieder hinein.
+You can go on where you left until the match day.	Bis zum Spieltag kannst du dort weiterschauen, wo du aufgehört hast.
+GO ON at {0} : {1}	WEITER bei {0} : {1}
+FREE PASS	FREIKARTE
+<b>FREE PASS</b> for you and your team: {0} vs {1}, {2} league. <b>Tap to go</b> ({3} day{4} left).	<b>FREIKARTEN</b> für dich und dein Team: {0} gegen {1}, Liga {2}. <b>Tippe zum Hingehen</b> (noch {3} Tag{4?e:}).
+<b>FREE PASS</b> for you: {0} vs {1}, {2} league. <b>Tap to go</b> ({3} day{4} left).	<b>FREIKARTE</b> für dich: {0} gegen {1}, Liga {2}. <b>Tippe zum Hingehen</b> (noch {3} Tag{4?e:}).
+Somebody sends you free passes for a big match: for you and your team!	Jemand schickt dir Freikarten für ein großes Spiel: für dich und dein Team!
+Somebody sends you a free pass for a big match!	Jemand schickt dir eine Freikarte für ein großes Spiel!
+GO IN FREE	GRATIS HINEIN
+At the court: free	Am Spielfeld: gratis
+In the stand: free	Auf der Tribüne: gratis
+{0}: free	{0}: gratis
+This pass is for you alone	Diese Karte gilt nur für dich
+The guess is just for fun.	Der Tipp ist nur zum Spaß.
+This pass is no longer valid	Diese Freikarte gilt nicht mehr
