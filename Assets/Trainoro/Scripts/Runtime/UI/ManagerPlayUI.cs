@@ -307,7 +307,7 @@ namespace Trainoro
         {
             var d = ClubLifeDirector.Instance;
             bool on = d != null && d.ManagerPlaying;
-            if (_root.activeSelf != on) { _root.SetActive(on); _reader = null; _shownYou = _shownFlames = _shownStars = _shownRally = -1; }
+            if (_root.activeSelf != on) { _root.SetActive(on); _reader = null; _shownYou = _shownFlames = _shownStars = _shownRally = -1; Show(_drills, false); } // the next training fills its own card
             if (!on) return;
             if (_reader == null) _reader = new SwipeReader(d.PlayRules);
 
