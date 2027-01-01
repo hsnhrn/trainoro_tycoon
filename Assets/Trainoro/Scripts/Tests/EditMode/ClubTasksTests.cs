@@ -106,7 +106,7 @@ namespace Trainoro.Tests
             var t = One(sim, ClubTaskKind.Sponsor);
             int money = sim.Ledger.Money;
             Assert.IsTrue(Do(sim, t, yes, out float bonus, out _));
-            Assert.AreEqual(yes ? 1 : 0, sim.Club.Sponsors.SignedCount);
+            Assert.AreEqual(yes ? 1 : 0, sim.Club.Sponsors.Active.Count);
             Assert.AreEqual(0, sim.Club.Sponsors.Offers.Count);
             Assert.AreEqual(yes ? money + 60 : money, sim.Ledger.Money);
             Assert.Greater(bonus, 0f);

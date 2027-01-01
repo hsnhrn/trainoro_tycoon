@@ -89,6 +89,9 @@ namespace Trainoro.Simulation
         public string Reason { get; internal set; }
         public int ColorIndex { get; internal set; }
 
+        /// <summary>BRAND-003: an offer that stays on the page but doesn't ask any more.</summary>
+        public bool Quiet { get; internal set; }
+
         public bool Warned => LeaveDay >= 0;
         public bool IsTrainoro => Name == SponsorBook.Trainoro;
         public int TargetBonus(SponsorSettings s) => Pay * Math.Max(0, s.targetBonusDays);
@@ -118,9 +121,8 @@ namespace Trainoro.Simulation
     public sealed class SponsorBook
     {
         /// <summary>
-        /// SPON-002 (DR-133), BRAND-001 (DR-136): the maker's own app, the only real company. It is every club's first sponsor:
-        /// signed by itself when the league starts, with a Partner's pay, a place of its own and no end
-        /// (<see cref="EnsureTrainoro"/>). Never with a rival. Invented names always have two words.
+        /// SPON-002 (DR-133), BRAND-003 (DR-137): the maker's own app, the only real company. It is the first to offer, after the
+        /// first league match, with a Partner's pay, a place of its own and no end (<see cref="KeepTrainoro"/>). Never with a rival. Invented names always have two words.
         /// </summary>
         public const string Trainoro = "Trainoro";
 
@@ -158,8 +160,10 @@ namespace Trainoro.Simulation
         public int SlotsFor(SponsorCategory c) => Settings.slots[Mathf.Clamp((int)c, 0, Settings.slots.Length - 1)];
         public int TotalSlots { get { int n = 0; foreach (var s in Settings.slots) n += s; return n; } }
         public int Count(SponsorCategory c) { int n = 0; foreach (var s in _active) if (s.Category == c && !s.IsTrainoro) n++; return n; }
-        /// <summary>The sponsors the player has signed (all but Trainoro, which comes by itself).</summary>
-        public int SignedCount { get { int n = 0; foreach (var s in _active) if (!s.IsTrainoro) n++; return n; } }
+        /// <summary>The sponsors without Trainoro, which has a place of its own.</summary>
+        public int OthersCount { get { int n = 0; foreach (var s in _active) if (!s.IsTrainoro) n++; return n; } }
+
+        public bool AnyOtherOffer => _offers.Exists(o => !o.IsTrainoro);
 
         public int PayFor(SponsorCategory c, int division)
         {
@@ -313,7 +317,7 @@ namespace Trainoro.Simulation
             {
                 if (made >= Settings.maxOffersPerWeek) break;
                 if (c.IsTrainoro || c.ClubId == League.Us || c.MaxDivision < league.Division) continue;
-                int pending = 0; foreach (var po in _offers) if (po.Category == c.Category) pending++;
+                int pending = 0; foreach (var po in _offers) if (po.Category == c.Category && !po.IsTrainoro) pending++;
                 if (Count(c.Category) + pending >= SlotsFor(c.Category) || _offers.Exists(o => o.CompanyId == c.Id)) continue;
                 float theirs = c.ClubId > 0 ? Exposure(c.ClubId, league, ourReputation) : float.NegativeInfinity;
                 bool better = c.ClubId <= 0 ? ours > 0f && league.Row(League.Us).Played > 0 : ours - theirs > Settings.moveThreshold;
@@ -337,32 +341,62 @@ namespace Trainoro.Simulation
         }
 
         /// <summary>
-        /// BRAND-001: every day of the league. Signs Trainoro when it isn't yet (also in clubs from before: a waiting offer or a
-        /// running contract becomes the one without an end) and keeps its pay at our division's Partner rate.
+        /// BRAND-003 (DR-137): every day of the league. After the first league match Trainoro offers to support the club (also in clubs
+        /// from before); the offer waits until it is signed. Keeps the pay of the offer or the contract at our division's Partner rate.
         /// Uses no luck, so the market goes on as it would without it.
         /// </summary>
-        public void EnsureTrainoro(int day, League league, Ledger ledger)
+        public void KeepTrainoro(int day, League league)
         {
             if (league == null || !league.Started) return;
-            var c = _companies.Find(x => x.IsTrainoro);
-            if (c == null) _companies.Add(c = new SponsorCompany { Id = _nextId(), Name = Trainoro, Category = SponsorCategory.Partner });
-            c.MaxDivision = Settings.titlePayByDivision.Length - 1;
-            c.ClubId = League.Us;
-            _offers.RemoveAll(o => o.IsTrainoro);
             var s = _active.Find(x => x.IsTrainoro);
-            bool isNew = s == null;
-            if (isNew) _active.Insert(0, s = new Sponsor { Id = _nextId(), Name = Trainoro, SignedDay = day });
+            if (s != null) _offers.RemoveAll(o => o.IsTrainoro);
+            else if ((s = _offers.Find(o => o.IsTrainoro)) == null && league.Season <= 1 && league.RoundsPlayed == 0) return;
+            var c = _companies.Find(x => x.IsTrainoro);
+            if (c == null) _companies.Add(c = new SponsorCompany { Id = _nextId(), Name = Trainoro });
+            c.Category = SponsorCategory.Partner;
+            c.MaxDivision = Settings.titlePayByDivision.Length - 1;
+            bool signed = s != null && _active.Contains(s), isNew = s == null || (!signed && s.ExpiresDay != NoEnd); // an old offer ran out after some days
+            if (!signed) c.ClubId = -1; else c.ClubId = League.Us;
+            if (s == null) _offers.Insert(0, s = new Sponsor { Id = _nextId(), Name = Trainoro });
             s.CompanyId = c.Id;
             s.Category = SponsorCategory.Partner;
             s.Pay = PayFor(SponsorCategory.Partner, league.Division);
             s.TargetKind = SponsorTargetKind.None; s.TargetDone = true;
-            s.LeaveDay = -1; s.MovingToClubId = -1; s.Reason = null;
+            s.LeaveDay = -1; s.MovingToClubId = -1;
             s.ContractDays = Math.Max(1, Settings.contractDays);
-            s.EndDay = NoEnd;
-            if (!isNew) return;
-            s.SigningBonus = s.Pay * Math.Max(0, Settings.signingBonusDays);
-            if (s.SigningBonus > 0) ledger?.Add(s.SigningBonus, $"Signed sponsor {s.Name}", FinanceCategory.Sponsors);
-            Signed?.Invoke(s, s.SigningBonus);
+            s.ExpiresDay = s.EndDay = NoEnd;
+            if (signed) { s.Reason = null; return; }
+            if (isNew || s.SigningBonus > 0) s.SigningBonus = s.Pay * Math.Max(0, Settings.signingBonusDays); // 0: it was paid before
+            s.Reason = "Wants to support new talents and clubs of the region";
+            if (isNew) { s.Quiet = false; Offered?.Invoke(s); }
+        }
+
+        /// <summary>Trainoro's offer that the player hasn't answered yet (null: none, signed, or "No thanks").</summary>
+        public Sponsor TrainoroAsks => _offers.Find(o => o.IsTrainoro && !o.Quiet);
+
+        // ---------------------------------------------------------------- Leaving (BRAND-003)
+
+        /// <summary>A contract can be ended at any time; the signing bonus goes back to the sponsor.</summary>
+        public bool CanLeave(Sponsor s, Ledger ledger, out string reason)
+        {
+            reason = s == null || !_active.Contains(s) ? "No such contract" : s.SigningBonus > 0 && !ledger.CanAfford(s.SigningBonus) ? $"You need ${s.SigningBonus:N0} to pay back the signing bonus" : null;
+            return reason == null;
+        }
+
+        public bool TryLeave(int id, Ledger ledger, out string reason)
+        {
+            var s = _active.Find(x => x.Id == id);
+            if (!CanLeave(s, ledger, out reason)) return false;
+            if (s.SigningBonus > 0) ledger.TrySpend(s.SigningBonus, $"Left sponsor {s.Name}", FinanceCategory.Sponsors);
+            _active.Remove(s);
+            var company = Company(s.CompanyId);
+            if (company != null) company.ClubId = -1;
+            if (s.IsTrainoro) // it can be signed again at any time, without a second bonus and without asking
+            {
+                s.Id = _nextId(); s.SigningBonus = 0; s.Quiet = true; s.Reason = "You can come back at any time";
+                _offers.Insert(0, s);
+            }
+            return true;
         }
 
         const int NoEnd = 9999999;
@@ -459,7 +493,7 @@ namespace Trainoro.Simulation
         {
             if (offer == null || !_offers.Contains(offer)) { reason = "Offer no longer available"; return false; }
             if (day > offer.ExpiresDay) { reason = "Offer expired"; return false; }
-            if (!HasSlot(League.Us, offer.Category)) { reason = $"All {SlotsFor(offer.Category)} {CategoryName(offer.Category)} slot{(SlotsFor(offer.Category) == 1 ? "" : "s")} used"; return false; }
+            if (!offer.IsTrainoro && !HasSlot(League.Us, offer.Category)) { reason = $"All {SlotsFor(offer.Category)} {CategoryName(offer.Category)} slot{(SlotsFor(offer.Category) == 1 ? "" : "s")} used"; return false; }
             reason = null;
             return true;
         }
@@ -470,7 +504,8 @@ namespace Trainoro.Simulation
             if (!CanSign(o, day, reputation, out reason)) return false;
             _offers.Remove(o);
             o.SignedDay = day;
-            o.EndDay = day + o.ContractDays;
+            o.EndDay = o.IsTrainoro ? NoEnd : day + o.ContractDays;
+            o.Quiet = false;
             o.LeaveDay = -1; o.MovingToClubId = -1; o.Reason = null;
             o.TargetDone = o.TargetKind == SponsorTargetKind.None;
             _active.Add(o);
@@ -481,7 +516,14 @@ namespace Trainoro.Simulation
             return true;
         }
 
-        public bool Decline(int offerId) => _offers.RemoveAll(x => x.Id == offerId) > 0;
+        /// <summary>"No thanks". Trainoro's offer stays on the page, but doesn't ask any more.</summary>
+        public bool Decline(int offerId)
+        {
+            var o = _offers.Find(x => x.Id == offerId);
+            if (o == null) return false;
+            if (o.IsTrainoro) o.Quiet = true; else _offers.Remove(o);
+            return true;
+        }
 
         // ---------------------------------------------------------------- Daily
 
@@ -574,7 +616,7 @@ namespace Trainoro.Simulation
         {
             id = s.Id, companyId = s.CompanyId, name = s.Name, category = (int)s.Category, tier = -1, pay = s.Pay, contractDays = s.ContractDays,
             signingBonus = s.SigningBonus, targetKind = (int)s.TargetKind, targetValue = s.TargetValue, targetDone = s.TargetDone,
-            renewal = s.Renewal, expiresDay = s.ExpiresDay, signedDay = s.SignedDay, endDay = s.EndDay, leaveDay = s.LeaveDay,
+            renewal = s.Renewal, quiet = s.Quiet, expiresDay = s.ExpiresDay, signedDay = s.SignedDay, endDay = s.EndDay, leaveDay = s.LeaveDay,
             movingTo = s.MovingToClubId, reason = s.Reason, color = s.ColorIndex,
         };
 
@@ -588,7 +630,7 @@ namespace Trainoro.Simulation
                 Id = d.id, CompanyId = d.companyId, Name = string.IsNullOrEmpty(d.name) ? "Sponsor" : d.name, Category = cat, Pay = Math.Max(0, d.pay),
                 ContractDays = Math.Max(1, d.contractDays), SigningBonus = Math.Max(0, d.signingBonus),
                 TargetKind = (SponsorTargetKind)Mathf.Clamp(d.targetKind, 0, 5), TargetValue = d.targetValue, TargetDone = d.targetDone,
-                Renewal = d.renewal, ExpiresDay = d.expiresDay, SignedDay = d.signedDay, EndDay = d.endDay, LeaveDay = d.leaveDay,
+                Renewal = d.renewal, Quiet = d.quiet, ExpiresDay = d.expiresDay, SignedDay = d.signedDay, EndDay = d.endDay, LeaveDay = d.leaveDay,
                 MovingToClubId = d.movingTo, Reason = d.reason, ColorIndex = d.color,
             };
         }

@@ -1,5 +1,15 @@
 # Decision Records
 
+## DR-137: BRAND-003 — Trainoro asks to support the club; every sponsor can be left
+- **Date:** 2027-01-01 (user's wish, plan approved). Replaces "signs itself, can't be left" and the barriers before the league in DR-136.
+- **Decision:** after the first league match (older clubs: next game day) a front page says that Trainoro wants to support new talents and clubs of the region. Its button opens CLUB → Sponsors, where the player signs. The offer never runs out. The message bar says it too until it is answered.
+- **"No thanks" or leaving:** the offer stays on the page without reminders. The signing bonus is paid only the first time.
+- **Leaving any sponsor:** at once, the signing bonus is paid back; without the money it is not possible. Reached target bonuses are kept. A renewed contract had no bonus, so leaving it is free.
+- **Violet barriers** in the own club only while Trainoro is signed; the three arenas keep theirs.
+- **Goal** "Sign your first sponsor" counts Trainoro; the ambition and "n/10" on the page count only the others, so leaving and signing again earns nothing.
+- **Start of the game** (*simulated*, 5 seeds, 120 days): no faster (first hall upgrade about a day later, similar money), so the $300 reward stays.
+- **Rejected:** notice periods, reputation loss for leaving, reminders after a "No thanks".
+
 ## DR-136: BRAND-001 — Trainoro in the logo, on barriers and always a sponsor; up to four sponsors on a shirt
 - **Date:** 2027-01-01 · **Status:** plan accepted by the user; built, on the phone, not yet judged
 - **Decision (user):** Trainoro is always a sponsor and becomes the first one when the league starts. Other sponsors are printed on the shirts as well. Other teams wear their own sponsors. Barriers in all three arenas and in the club. "powered by Trainoro" on the start screen and the store banner, not on the app icon.

@@ -419,6 +419,14 @@ namespace Trainoro.Simulation
             return true;
         }
 
+        /// <summary>BRAND-003: ends a contract at once; the signing bonus is paid back.</summary>
+        public bool TryLeaveSponsor(int id, Ledger ledger, out string reason)
+        {
+            if (!Sponsors.TryLeave(id, ledger, out reason)) return false;
+            Changed?.Invoke();
+            return true;
+        }
+
         public void DeclineSponsor(int offerId)
         {
             if (Sponsors.Decline(offerId)) Changed?.Invoke();

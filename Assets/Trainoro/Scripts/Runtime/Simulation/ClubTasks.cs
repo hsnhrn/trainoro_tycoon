@@ -178,12 +178,13 @@ namespace Trainoro.Simulation
             var club = sim.Club; int day = sim.Day;
             foreach (var o in club.Sponsors.Offers)
             {
+                if (o.Quiet) continue; // BRAND-003: already answered, it only waits on the sponsor page
                 bool can = club.Sponsors.CanSign(o, day, club.Reputation, out string reason);
                 list.Add(new ClubTask
                 {
                     Kind = ClubTaskKind.Sponsor, Key = $"sponsor:{o.Id}", Id = o.Id, Blocked = can ? null : reason,
                     Title = o.Renewal ? $"{o.Name} wants to stay your sponsor." : $"{o.Name} wants to be your sponsor.",
-                    Detail = $"${club.Sponsors.PaidBy(o):N0}/day · {o.ContractDays} days" + (o.SigningBonus > 0 ? $" · +${o.SigningBonus:N0} now" : ""),
+                    Detail = $"${club.Sponsors.PaidBy(o):N0}/day · {(o.IsTrainoro ? "no end" : $"{o.ContractDays} days")}" + (o.SigningBonus > 0 ? $" · +${o.SigningBonus:N0} now" : ""),
                     Action = "Sign", Decline = "No thanks",
                 });
             }

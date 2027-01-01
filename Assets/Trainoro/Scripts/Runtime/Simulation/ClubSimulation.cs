@@ -163,7 +163,7 @@ namespace Trainoro.Simulation
                 League.AdvanceDay(Day, Club, Ledger, MainFacility?.TrainingQuality ?? 1f); // SYS-004
                 League.PassDay(Day, Club); // MATCH-008
                 Transfers.AdvanceDay(Day);
-                Club.Sponsors.EnsureTrainoro(Day, League, Ledger); // BRAND-001
+                Club.Sponsors.KeepTrainoro(Day, League); // BRAND-003
                 if (Day % 7 == 0) Club.Sponsors.MarketStep(Day, League, Club.Reputation); // DR-035: offers and moves follow results
             }
             DayCost.End("league", t);
@@ -354,6 +354,7 @@ namespace Trainoro.Simulation
         public bool TryTrainWithPlayer(int playerId, int stars, out float gained, out string reason) =>
             Club.TrainWith(playerId, Day, stars, MainFacility?.TrainingQuality ?? 1f, out gained, out reason);
         public bool TrySignSponsor(int offerId, out string reason) => Club.TrySignSponsor(offerId, Day, Ledger, out reason);
+        public bool TryLeaveSponsor(int id, out string reason) => Club.TryLeaveSponsor(id, Ledger, out reason);
         public void DeclineSponsor(int offerId) => Club.DeclineSponsor(offerId);
         void OnClubChanged()
         {

@@ -227,7 +227,8 @@ namespace Trainoro
         void OnSponsorSigned(Sponsor s, int bonus)
         {
             ClubAudio.Ui(Sfx.UiCash);
-            Toast(s.IsTrainoro ? $"Trainoro is your first sponsor: ${C.Sponsors.PaidBy(s)}/day  +${bonus:N0} now" : bonus > 0 ? $"Signed {s.Name}: ${C.Sponsors.PaidBy(s)}/day  +${bonus:N0} now" : $"Renewed {s.Name}: ${C.Sponsors.PaidBy(s)}/day");
+            if (s.IsTrainoro && bonus > 0) Celebrate.Big(); // BRAND-003
+            Toast(s.IsTrainoro && bonus <= 0 ? $"Trainoro supports you again: ${C.Sponsors.PaidBy(s)}/day" : s.IsTrainoro && C.Sponsors.Active.Count == 1 ? $"Trainoro is your first sponsor: ${C.Sponsors.PaidBy(s)}/day  +${bonus:N0} now" : bonus > 0 ? $"Signed {s.Name}: ${C.Sponsors.PaidBy(s)}/day  +${bonus:N0} now" : $"Renewed {s.Name}: ${C.Sponsors.PaidBy(s)}/day");
             MarkDirty();
         }
 
@@ -247,7 +248,12 @@ namespace Trainoro
             MarkDirty();
         }
 
-        void OnSponsorOffered(Sponsor s) { Toast($"Sponsor offer: {s.Name} ({C.Sponsors.CategoryName(s.Category)}, ${C.Sponsors.PaidBy(s)}/day): {s.Reason}"); MarkDirty(); }
+        void OnSponsorOffered(Sponsor s)
+        {
+            MarkDirty();
+            if (s.IsTrainoro && Desk.Post(NewsDesk.TrainoroAsks(_sim, s, () => Open(Tab.Sponsors)))) return; // BRAND-003: on the front page
+            Toast($"Sponsor offer: {s.Name} ({C.Sponsors.CategoryName(s.Category)}, ${C.Sponsors.PaidBy(s)}/day): {s.Reason}");
+        }
 
         // ------------------------------------------------------------------ League news (SYS-004)
 
@@ -366,7 +372,7 @@ namespace Trainoro
             var kb = Keyboard.current;
             if (KitDesignerUI.IsOpen || KitDesignerUI.ClosedFrame == Time.frameCount) return; // CHAR-010: its Esc is its own
             if (EmblemDesignerUI.IsOpen || EmblemDesignerUI.ClosedFrame == Time.frameCount) return; // CLUB-LOGO
-            if (kb != null && kb.escapeKey.wasPressedThisFrame) { if (_ticket != null) CloseTicket(); else Close(); return; } // MATCH-007: the ticket window first
+            if (kb != null && kb.escapeKey.wasPressedThisFrame) { if (_ticket != null) CloseTicket(); else if (_website != null) CloseWebsite(); else Close(); return; } // MATCH-007: the ticket window first
             // Never rebuild under a finger / mouse button (or the frame it lifts: the click is handled then).
             var ptr = PointerInput.Current;
             if (ptr.active && (ptr.isDown || ptr.releasedThisFrame)) _pointerHeldUntil = Time.unscaledTime + 0.3f;
@@ -806,6 +812,14 @@ namespace Trainoro
                 string head = hall.LastDayLeft > 0 ? $"<b>{hall.LastDayLeft} member{(hall.LastDayLeft == 1 ? "" : "s")} left yesterday.</b>" : "<b>Members are getting unhappy.</b>";
                 _alertText.text = $"{head} {(problem.advice ?? "Check the Training Hall panel.")}";
                 _alertAction = () => { if (_hud != null) _hud.ShowPanel(); };
+                return;
+            }
+            if (C.Sponsors.TrainoroAsks != null) // BRAND-003: until it is answered
+            {
+                _alertWanted = true;
+                _alertBg.color = AlertLetter;
+                _alertText.text = $"<b>Trainoro</b> wants to support {C.Name}. <b>Tap to see the offer.</b>";
+                _alertAction = () => Open(Tab.Sponsors);
                 return;
             }
             Sponsor soonest = null;
@@ -1282,8 +1296,8 @@ namespace Trainoro
             var book = C.Sponsors;
             var lg = _sim.League;
             var ctx = C.SponsorContext(_sim.MainFacility);
-            Heading($"YOUR SPONSORS  ({book.SignedCount}/{book.TotalSlots})   ·   ${book.DailyIncome:N0}/day   ·   sponsors follow your squad's results");
-            if (book.SignedCount == 0)
+            Heading($"YOUR SPONSORS  ({book.OthersCount}/{book.TotalSlots})   ·   ${book.DailyIncome:N0}/day   ·   sponsors follow your squad's results");
+            if (book.OthersCount == 0)
                 Note(_sim.LeagueEnabled ? "Win league matches and tournaments: companies notice clubs that do well, and some leave rivals for you."
                                         : "Sponsors come with league results.");
             int extra = Mathf.RoundToInt((book.PayFactor - 1f) * 100f); // KI-224
@@ -1299,11 +1313,12 @@ namespace Trainoro
                     Cell(row, s.Name, 250, 18, FontStyle.Bold, Color.white);
                     Cell(row, $"{book.CategoryName(s.Category)}  <size=16><color=#{Hex(Muted)}>{VisibilityText(s.Category, share, Array.IndexOf(onShirts, s.Name) >= 0)}</color></size>", 250, 17, FontStyle.Normal, Accent);
                     Cell(row, $"${book.PaidBy(s)}/day", 90, 17, FontStyle.Normal, Color.white);
-                    Cell(row, s.IsTrainoro ? "Always with you" : $"{Math.Max(0, s.EndDay - _sim.Day)} days left", 120, 17, FontStyle.Normal, Muted);
-                    Cell(row, TargetText(s, ctx), 220, 16, FontStyle.Normal, s.TargetDone && s.TargetKind != SponsorTargetKind.None ? Positive : Muted);
+                    Cell(row, s.IsTrainoro ? "No end" : $"{Math.Max(0, s.EndDay - _sim.Day)} days left", 120, 17, FontStyle.Normal, Muted);
+                    Cell(row, TargetText(s, ctx), s.Warned ? 180 : 220, 16, FontStyle.Normal, s.TargetDone && s.TargetKind != SponsorTargetKind.None ? Positive : Muted);
                     Flex(row);
                     if (s.IsTrainoro) WebsiteButton(row);
-                    if (s.Warned) Cell(row, $"May leave in {Math.Max(0, s.LeaveDay - _sim.Day)} days: {s.Reason}", 260, 16, FontStyle.Bold, Negative, TextAnchor.MiddleRight);
+                    if (s.Warned) Cell(row, $"May leave in {Math.Max(0, s.LeaveDay - _sim.Day)} days: {s.Reason}", 220, 16, FontStyle.Bold, Negative, TextAnchor.MiddleRight);
+                    SmallButton(row, "Leave", 110, ButtonDark, true, () => AskLeave(s));
                 }
 
             ScoreboardNote();
@@ -1316,13 +1331,13 @@ namespace Trainoro
                 var row = NewRow(66f);
                 Cell(row, o.Renewal ? $"{o.Name}  <size=16><color=#{Hex(Muted)}>renewal</color></size>" : o.Name, 230, 18, FontStyle.Bold, Color.white);
                 Cell(row, book.CategoryName(o.Category), 100, 17, FontStyle.Normal, Accent);
-                Cell(row, $"${book.PaidBy(o)}/day · {o.ContractDays} days", 170, 17, FontStyle.Normal, Color.white);
+                Cell(row, $"${book.PaidBy(o)}/day · {(o.IsTrainoro ? "no end" : $"{o.ContractDays} days")}", 190, 17, FontStyle.Normal, Color.white);
                 bool can = book.CanSign(o, _sim.Day, C.Reputation, out string reason);
                 Cell(row, can ? (o.Reason ?? "") : reason, 300, 16, FontStyle.Normal, can ? Muted : Warning);
                 Flex(row);
                 int id = o.Id;
-                SmallButton(row, "No thanks", 120, ButtonDark, true, () => _sim.DeclineSponsor(id), Sfx.UiBack);
-                SmallButton(row, o.SigningBonus > 0 ? $"Sign  +${o.SigningBonus:N0}" : "Renew", 160, ButtonBlue, can, () =>
+                if (!o.Quiet) SmallButton(row, "No thanks", 120, ButtonDark, true, () => _sim.DeclineSponsor(id), Sfx.UiBack);
+                SmallButton(row, o.SigningBonus > 0 ? $"Sign  +${o.SigningBonus:N0}" : o.IsTrainoro ? "Sign" : "Renew", 160, ButtonBlue, can, () =>
                 {
                     if (!_sim.TrySignSponsor(id, out string r)) { ClubAudio.Ui(Sfx.UiError); Toast(r); }
                 });
@@ -1334,7 +1349,24 @@ namespace Trainoro
         const string TrainoroAddress = "https://trainoro.com";
         void WebsiteButton(HorizontalLayoutGroup row) => SmallButton(row, "trainoro.com", 150, Accent, true, AskWebsite);
 
-        void AskWebsite()
+        void AskWebsite() => AskOver("TRAINORO", "Open trainoro.com in your browser? It is the website of our table tennis training app. Your club waits here.",
+            "Cancel", "Open", Accent, true, () => Application.OpenURL(TrainoroAddress));
+
+        /// <summary>BRAND-003: a contract can be ended at once; the signing bonus goes back.</summary>
+        void AskLeave(Sponsor s)
+        {
+            bool can = C.Sponsors.CanLeave(s, _sim.Ledger, out string why);
+            string price = s.SigningBonus > 0 ? $"You pay back the signing bonus of ${s.SigningBonus:N0} and lose ${C.Sponsors.PaidBy(s):N0} a day." : $"It costs nothing, but you lose ${C.Sponsors.PaidBy(s):N0} a day.";
+            string body = $"End the contract with {s.Name}? {price}" + (s.IsTrainoro ? "\nThe offer stays here, so you can come back at any time." : "") + (can ? "" : $"\n<color=#{Hex(Warning)}>{why}.</color>");
+            int id = s.Id; string name = s.Name;
+            AskOver("LEAVE SPONSOR", body, "Stay", "Leave", ArcadeKit.CloseRed * 0.9f, can, () =>
+            {
+                if (_sim.TryLeaveSponsor(id, out string r)) Toast($"You left {name}"); else { ClubAudio.Ui(Sfx.UiError); Toast(r); }
+            });
+        }
+
+        /// <summary>A question over the window.</summary>
+        void AskOver(string title, string body, string no, string yes, Color yesColour, bool can, Action then)
         {
             if (_website != null) return;
             var shade = Img("Website", _rename.transform.parent, new Color(0f, 0f, 0f, 0.6f));
@@ -1344,13 +1376,14 @@ namespace Trainoro
             var panel = ArcadeKit.Window(Img("Panel", shade.transform, Color.white));
             Place(panel.rectTransform, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(720, 0));
             VerticalPanel(panel, 30, 18);
-            ArcadeKit.HeaderRibbon(Row("Header", panel.transform, 0).transform, "TRAINORO", 360, 80, 30, 26);
-            Txt("Body", panel.transform, 22, TextAnchor.UpperLeft, FontStyle.Normal, Color.white).text =
-                "Open trainoro.com in your browser? It is the website of our table tennis training app. Your club waits here.";
+            ArcadeKit.HeaderRibbon(Row("Header", panel.transform, 0).transform, title, 420, 80, 30, 26);
+            Txt("Body", panel.transform, 22, TextAnchor.UpperLeft, FontStyle.Normal, Color.white).text = body;
             var row = Row("Buttons", panel.transform, 16);
             NewRect("Spacer", row.transform).gameObject.AddComponent<LayoutElement>().flexibleWidth = 1;
-            Size(Btn("Cancel", row.transform, "Cancel", 22, ButtonDark, CloseWebsite, out _, Sfx.UiBack).gameObject, 180, 64);
-            Size(Btn("Open", row.transform, "Open", 22, Accent, () => { CloseWebsite(); Application.OpenURL(TrainoroAddress); }, out _).gameObject, 180, 64);
+            Size(Btn("Cancel", row.transform, no, 22, ButtonDark, CloseWebsite, out _, Sfx.UiBack).gameObject, 180, 64);
+            var ok = Btn("Open", row.transform, yes, 22, yesColour, () => { CloseWebsite(); then(); }, out _);
+            ok.interactable = can;
+            Size(ok.gameObject, 180, 64);
         }
         GameObject _website;
         void CloseWebsite() { if (_website != null) Destroy(_website); _website = null; }

@@ -52,7 +52,7 @@ namespace Trainoro.Simulation
             New("rep10", "Reach reputation 10", "Reputation grows with hall level, happy members, squad skill and coaches.", 300, s => (int)s.Club.Reputation, 10),
             New("hall3", "Upgrade to Training Center", "Open the Training Hall panel and press Upgrade.", 800, Level, 3),
             Later(New("comptables", "Put in two competition tables", "EDIT HALL → tap a table → the button with the better table. Members pay more to play on it.", 500, CompetitionTables, 2)), // ECO-007
-            Later(New("sponsor", "Sign your first sponsor", "Win league matches: sponsors follow results. Then CLUB → Sponsors.", 300, s => s.Club.Sponsors.SignedCount, 1)),
+            Later(New("sponsor", "Sign your first sponsor", "The offers are in CLUB → Sponsors. Win league matches: sponsors follow results.", 300, s => s.Club.Sponsors.Active.Count, 1)),
             Later(New("rep25", "Reach reputation 25", "Reputation grows with hall level, happy members, squad skill and coaches.", 500, s => (int)s.Club.Reputation, 25)),
             Later(New("members40", "Grow to 40 members", "More tables, a bigger hall and a good reputation bring more members.", 1000, Members, 40)),
             Later(New("skill40", "Train a player to skill 40", "Sign players who can get that far. Coaches and better tables speed up training.", 600, s => (int)BestSkill(s), 40)),

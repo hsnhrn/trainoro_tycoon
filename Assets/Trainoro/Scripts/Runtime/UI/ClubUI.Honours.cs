@@ -55,7 +55,8 @@ namespace Trainoro
         void ShowNews()
         {
             if (Desk.Waiting == 0 || !NewsMayOpen) return;
-            NewsDesk.Show(FindAnyObjectByType<GameBootstrap>(), Desk.Next());
+            var news = Desk.Next();
+            if (news.still == null || news.still()) NewsDesk.Show(FindAnyObjectByType<GameBootstrap>(), news);
         }
 
         /// <summary>The three rows under the goal box; the whole box opens the Honours tab.</summary>

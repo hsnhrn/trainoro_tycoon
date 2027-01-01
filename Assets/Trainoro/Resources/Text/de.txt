@@ -578,7 +578,33 @@ Mood {0}{1}{2}	Laune {0}{1}{2}
 SPONSORS	SPONSOREN
 YOUR SPONSORS  ({0}/{1})   ·   ${2}/day   ·   sponsors follow your squad's results	DEINE SPONSOREN  ({0}/{1})   ·   ${2}/Tag   ·   Sponsoren folgen den Ergebnissen deines Kaders
 Win league matches and tournaments: companies notice clubs that do well, and some leave rivals for you.	Gewinne Ligaspiele und Turniere: Firmen achten auf erfolgreiche Vereine, und manche verlassen Rivalen für dich.
-Always with you	Immer dabei
+No end	Ohne Ende
+${0}/day · no end	${0}/Tag · ohne Ende
+Trainoro supports you again: ${0}/day	Trainoro unterstützt dich wieder: ${0}/Tag
+<b>Trainoro</b> wants to support {0}. <b>Tap to see the offer.</b>	<b>Trainoro</b> möchte {0} unterstützen. <b>Tippe, um das Angebot zu sehen.</b>
+Wants to support new talents and clubs of the region	Möchte neue Talente und Vereine der Region unterstützen
+You can come back at any time	Du kannst jederzeit zurückkommen
+Leave	Verlassen
+LEAVE SPONSOR	VERTRAG BEENDEN
+Stay	Bleiben
+You left {0}	Vertrag beendet: {0}
+End the contract with {0}? {1}	Den Vertrag mit {0} beenden? {1}
+You pay back the signing bonus of ${0} and lose ${1} a day.	Du zahlst den Bonus von ${0} zurück und verlierst ${1} am Tag.
+It costs nothing, but you lose ${0} a day.	Es kostet nichts, aber du verlierst ${0} am Tag.
+The offer stays here, so you can come back at any time.	Das Angebot bleibt hier, du kannst jederzeit zurückkommen.
+You need ${0} to pay back the signing bonus	Du brauchst ${0}, um den Bonus zurückzuzahlen
+TRAINORO WANTS TO SUPPORT {0}!	TRAINORO MÖCHTE {0} UNTERSTÜTZEN!
+New talents of the region	Neue Talente der Region
+Trainoro wants to support new talents and clubs of the region. The first choice is {0}.	Trainoro möchte neue Talente und Vereine der Region unterstützen. Die erste Wahl ist {0}.
+"This club has just started, and you can already see how much they love the game."	„Dieser Verein hat gerade erst angefangen, und man sieht schon, wie sehr sie das Spiel lieben.“
+"We have watched this club for a while, and you can see how much they love the game."	„Wir beobachten diesen Verein schon eine Weile, und man sieht, wie sehr sie das Spiel lieben.“
+The offer is on the table.	Das Angebot liegt auf dem Tisch.
+SEE THE OFFER	ZUM ANGEBOT
+Pay	Bezahlung
+Signing bonus	Bonus beim Unterschreiben
+Contract	Vertrag
+As long as you want	Solange du willst
+The offers are in CLUB → Sponsors. Win league matches: sponsors follow results.	Die Angebote stehen in VEREIN → Sponsoren. Gewinne Ligaspiele: Sponsoren folgen den Ergebnissen.
 Your halls and extras bring +{0} % sponsor pay. It is included here.	Deine Hallen und Extras bringen +{0} % Sponsorengeld. Das ist hier schon dabei.
 Trainoro is your first sponsor: ${0}/day  +${1} now	Trainoro ist dein erster Sponsor: ${0}/Tag  +${1} sofort
 Sponsors come with league results.	Sponsoren kommen mit guten Ligaergebnissen.

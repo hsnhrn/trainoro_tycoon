@@ -163,7 +163,7 @@ namespace Trainoro.Simulation
             },
             new TutorialStep
             {
-                Id = "sponsor", Title = "A sponsor is interested", When = s => s.Club.Sponsors.Offers.Count > 0 && s.Club.Sponsors.SignedCount == 0,
+                Id = "sponsor", Title = "A sponsor is interested", When = s => s.Club.Sponsors.AnyOtherOffer && s.Club.Sponsors.OthersCount == 0,
                 Text = "Sponsors pay you every day. Compare the offers in CLUB, Sponsors. An offer goes away after some days.",
                 Targets = new[] { new TutorialTarget("TycoonCanvas/OpenClub", null) },
             },

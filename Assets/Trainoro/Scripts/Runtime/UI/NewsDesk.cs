@@ -16,6 +16,8 @@ namespace Trainoro
         public int from, to;
         /// <summary>Confetti and a cheer.</summary>
         public bool party;
+        /// <summary>Still true when its turn comes? (null: always)</summary>
+        public System.Func<bool> still;
     }
 
     /// <summary>
@@ -119,6 +121,21 @@ namespace Trainoro
             p.results.Add(("Age", $"{who.Age}"));
             p.results.Add(("Wage", $"${who.Wage:N0}/day"));
             return new NewsItem { form = NewsForm.Paper, page = p };
+        }
+
+        /// <summary>BRAND-003: after the first league match Trainoro wants to support the club; the page leads to its offer.</summary>
+        public static NewsItem TrainoroAsks(ClubSimulation sim, Sponsor offer, System.Action seeOffer)
+        {
+            var p = new FrontPage
+            {
+                picture = "trainoro", date = Date(sim), headline = $"TRAINORO WANTS TO SUPPORT {sim.Club.Name.ToUpperInvariant()}!", caption = "New talents of the region",
+                story = $"Trainoro wants to support new talents and clubs of the region. The first choice is {sim.Club.Name}.\n{(sim.Day <= 60 ? "\"This club has just started, and you can already see how much they love the game.\"" : "\"We have watched this club for a while, and you can see how much they love the game.\"")}\nThe offer is on the table.",
+                button = "SEE THE OFFER", then = seeOffer,
+            };
+            p.results.Add(("Pay", $"${sim.Club.Sponsors.PaidBy(offer):N0}/day"));
+            if (offer.SigningBonus > 0) p.results.Add(("Signing bonus", $"${offer.SigningBonus:N0}"));
+            p.results.Add(("Contract", "As long as you want"));
+            return new NewsItem { form = NewsForm.Paper, page = p, still = () => sim.Club.Sponsors.TrainoroAsks != null }; // answered already on the sponsor page: no news
         }
 
         public static NewsItem SeasonOver(ClubSimulation sim, SeasonReview r) =>

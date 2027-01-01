@@ -287,7 +287,7 @@ namespace Trainoro.Simulation
         public string name;
         public int tier, pay, contractDays, minReputation, signingBonus;
         public int targetKind, targetValue;
-        public bool targetDone, renewal;
+        public bool targetDone, renewal, quiet;
         public int expiresDay, signedDay, endDay;
         public int leaveDay = -1;
     }

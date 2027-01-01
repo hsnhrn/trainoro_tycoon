@@ -14,6 +14,9 @@ namespace Trainoro
         public string picture, date, headline, caption, story;
         /// <summary>The results column on the right: what, value.</summary>
         public readonly List<(string what, string value)> results = new List<(string, string)>();
+        /// <summary>BRAND-003: what the button says and opens (null: CONTINUE, just closes).</summary>
+        public string button;
+        public Action then;
     }
 
     /// <summary>UI-018: big club news as a newspaper that lands on a desk. The clock stands still.</summary>
@@ -34,7 +37,7 @@ namespace Trainoro
             if (_open != null || boot == null || boot.Simulation == null || page == null) return;
             _open = new GameObject("NewspaperUI").AddComponent<NewspaperUI>();
             _open._boot = boot;
-            _open._then = then;
+            _open._then = then ?? page.then;
             _open._speedBefore = boot.Clock.Speed;
             boot.Clock.SetSpeed(0f);
             _open.Build(page);
@@ -102,7 +105,7 @@ namespace Trainoro
             }
             Pop.In(sheet, 0.45f, 200f);
 
-            var b = ArcadeKit.Gloss(Btn("Continue", root, "CONTINUE", 32, Accent, Close, out _, Sfx.UiConfirm), Accent);
+            var b = ArcadeKit.Gloss(Btn("Continue", root, p.button ?? "CONTINUE", 32, Accent, Close, out _, Sfx.UiConfirm), Accent);
             Place((RectTransform)b.transform, new Vector2(1f, 0f), new Vector2(1f, 0f), new Vector2(-36f, 36f), new Vector2(340f, 96f));
         }
 

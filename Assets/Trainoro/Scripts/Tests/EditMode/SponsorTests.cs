@@ -77,37 +77,58 @@ namespace Trainoro.Tests
             Assert.AreEqual(0, sim.Club.Sponsors.Offers.Count, "no random offers (user, 2026-12-02)");
         }
 
-        // ---------------------------------------------------------------- BRAND-001: Trainoro, always the first sponsor
+        // ---------------------------------------------------------------- BRAND-003: Trainoro asks, the player signs; leaving
 
         static Sponsor Own(ClubSimulation sim) => sim.Club.Sponsors.Active.SingleOrDefault(s => s.IsTrainoro);
+        static Sponsor Asks(ClubSimulation sim) => sim.Club.Sponsors.Offers.SingleOrDefault(s => s.IsTrainoro);
 
-        [TestCase(1u)] [TestCase(7u)] [TestCase(20u)]
-        public void Trainoro_SignsByItself_OnTheFirstDayOfTheLeague(uint seed)
-        {
-            var sim = Club(seed % 2 == 0 ? 80 : 20, seed: seed); // also for a weak team
-            var signed = new System.Collections.Generic.List<Sponsor>();
-            sim.Club.Sponsors.Signed += (s, _) => signed.Add(s);
-            sim.Club.Sponsors.Offered += o => Assert.IsFalse(o.IsTrainoro, "nothing to accept");
-            sim.LeagueEnabled = false;
-            for (int d = 0; d < 10; d++) sim.AdvanceDay();
-            Assert.IsNull(Own(sim), "not before the league");
-            sim.LeagueEnabled = true;
-            for (int d = 0; d < 10 && !sim.League.Started; d++) sim.AdvanceDay();
-            Assert.IsNotNull(Own(sim), "with the league's first day");
-            Assert.AreSame(Own(sim), signed[0]);
-            for (int d = 0; d < 60; d++) sim.AdvanceDay();
-            Assert.AreEqual(1, signed.Count(s => s.IsTrainoro), "once");
-            var b = sim.Club.Sponsors;
-            Assert.AreEqual(b.PayFor(SponsorCategory.Partner, sim.League.Division), Own(sim).Pay);
-            Assert.AreEqual(0, b.Count(SponsorCategory.Partner), "the Partner places stay free");
-            Assert.AreEqual(0, b.SignedCount, "the goal is about sponsors you sign");
-        }
-
-        [Test]
-        public void Trainoro_StaysForGood_AndItsPayFollowsTheDivision()
+        /// <summary>A club some weeks into the league, with Trainoro signed or not.</summary>
+        ClubSimulation League3Weeks(bool signed = true)
         {
             var sim = Club(80);
             for (int d = 0; d < 21; d++) sim.AdvanceDay();
+            if (signed) Assert.IsTrue(sim.TrySignSponsor(Asks(sim).Id, out string why), why);
+            return sim;
+        }
+
+        ClubSimulation Reload(ClubSimulation sim)
+        {
+            Assert.IsTrue(SaveService.TryFromJson(SaveService.ToJson(sim.CreateSaveData()), out var data, out string error), error);
+            sim.Restore(data);
+            sim.LeagueEnabled = true;
+            return sim;
+        }
+
+        [TestCase(1u)] [TestCase(7u)] [TestCase(20u)]
+        public void Trainoro_AsksOnce_AfterTheFirstMatch_AndIsSignedByHand(uint seed)
+        {
+            var sim = Club(seed % 2 == 0 ? 80 : 20, seed: seed); // also for a weak team
+            int asked = 0, signed = 0;
+            sim.Club.Sponsors.Offered += o => { if (o.IsTrainoro) { asked++; Assert.Greater(sim.League.RoundsPlayed, 0, "after the first match"); } };
+            sim.Club.Sponsors.Signed += (s, _) => signed++;
+            for (int d = 0; d < 60 && sim.League.RoundsPlayed == 0; d++) { Assert.IsNull(Asks(sim), $"day {sim.Day}"); sim.AdvanceDay(); }
+            sim.AdvanceDay();
+            Assert.AreEqual(1, asked);
+            for (int d = 0; d < 60; d++) sim.AdvanceDay();
+            var b = sim.Club.Sponsors;
+            Assert.AreEqual(1, asked, "the news comes once");
+            Assert.AreEqual(0, signed, "nothing signs itself");
+            Assert.AreSame(b.Offers[0], Asks(sim), "waits, as the first offer");
+            Assert.AreSame(Asks(sim), b.TrainoroAsks);
+            int pay = b.PayFor(SponsorCategory.Partner, sim.League.Division), money = sim.Ledger.Money, bonus = Asks(sim).SigningBonus;
+            Assert.AreEqual(pay, Asks(sim).Pay);
+            Assert.AreEqual(5 * pay, bonus);
+            Assert.IsTrue(sim.TrySignSponsor(Asks(sim).Id, out string why), why);
+            Assert.AreEqual(money + bonus, sim.Ledger.Money);
+            Assert.IsNull(Asks(sim)); Assert.IsNull(b.TrainoroAsks);
+            Assert.AreEqual(0, b.Count(SponsorCategory.Partner), "the Partner places stay free");
+            Assert.AreEqual(0, b.OthersCount); Assert.AreEqual(1, b.Active.Count);
+        }
+
+        [Test]
+        public void Trainoro_Signed_NeverEnds_AndItsPayFollowsTheDivision()
+        {
+            var sim = League3Weeks();
             var book = sim.Club.Sponsors;
             book.Left += s => Assert.IsFalse(s.IsTrainoro); book.Warned += s => Assert.IsFalse(s.IsTrainoro); book.Ended += (s, _) => Assert.IsFalse(s.IsTrainoro);
             var divisions = new System.Collections.Generic.HashSet<int>();
@@ -120,6 +141,46 @@ namespace Trainoro.Tests
                 Assert.AreEqual(League.Us, book.Companies.Single(c => c.IsTrainoro).ClubId, "never with a rival");
             }
             Assert.Greater(divisions.Count, 1, "the club was promoted in between");
+        }
+
+        [Test]
+        public void Trainoro_NoThanks_KeepsAQuietOffer()
+        {
+            var sim = League3Weeks(false);
+            int asked = 0; sim.Club.Sponsors.Offered += o => { if (o.IsTrainoro) asked++; };
+            sim.DeclineSponsor(Asks(sim).Id);
+            for (int i = 0; i < 2; i++)
+            {
+                for (int d = 0; d < 30; d++) sim.AdvanceDay();
+                Assert.IsTrue(Asks(sim).Quiet); Assert.IsNull(sim.Club.Sponsors.TrainoroAsks);
+                Assert.IsFalse(ClubTasks.List(sim, sim.MainFacility).Any(t => t.Kind == ClubTaskKind.Sponsor && t.Id == Asks(sim).Id), "no reminder on the desk");
+                Reload(sim);
+            }
+            Assert.AreEqual(0, asked);
+            Assert.Greater(Asks(sim).SigningBonus, 0, "never had it: the bonus is still there");
+            Assert.IsTrue(sim.TrySignSponsor(Asks(sim).Id, out string why), why);
+        }
+
+        [Test]
+        public void Trainoro_LeaveAndComeBack_GivesNoSecondBonus()
+        {
+            var sim = League3Weeks();
+            var book = sim.Club.Sponsors;
+            int money = sim.Ledger.Money, bonus = Own(sim).SigningBonus;
+            Assert.IsTrue(sim.TryLeaveSponsor(Own(sim).Id, out string why), why);
+            Assert.AreEqual(money - bonus, sim.Ledger.Money);
+            Assert.IsNull(Own(sim));
+            Assert.IsTrue(SponsorVisibility.BoardOrder(book.BoardShares(), 16, out var violet).All(s => s == null));
+            Assert.IsFalse(violet.Any(x => x), "no violet barriers without the contract");
+            CollectionAssert.DoesNotContain(book.ShirtNames(League.Us, sim.League), SponsorBook.Trainoro);
+            Reload(sim);
+            for (int d = 0; d < 20; d++) sim.AdvanceDay();
+            Assert.IsTrue(Asks(sim).Quiet); Assert.AreEqual(0, Asks(sim).SigningBonus);
+            money = sim.Ledger.Money;
+            Assert.IsTrue(sim.TrySignSponsor(Asks(sim).Id, out why), why);
+            Assert.AreEqual(money, sim.Ledger.Money, "the bonus is paid only once");
+            Assert.IsTrue(sim.TryLeaveSponsor(Own(sim).Id, out why), why);
+            Assert.AreEqual(money, sim.Ledger.Money, "and there is nothing to pay back");
         }
 
         [TestCase("nothing")] [TestCase("offer")] [TestCase("contract")] [TestCase("full")]
@@ -142,23 +203,64 @@ namespace Trainoro.Tests
                 }
             sim.Restore(save);
             sim.LeagueEnabled = true;
-            int bonuses = 0;
-            sim.Club.Sponsors.Signed += (s, bonus) => { if (s.IsTrainoro) bonuses++; };
+            int asked = 0;
+            sim.Club.Sponsors.Offered += o => { if (o.IsTrainoro) asked++; };
+            sim.AdvanceDay();
+            Assert.AreEqual(was == "contract" ? 0 : 1, asked, "the news comes on the next day; a running contract just goes on");
             for (int d = 0; d < 20; d++) sim.AdvanceDay();
+            Reload(sim);
+            for (int d = 0; d < 3; d++) sim.AdvanceDay();
+            Assert.AreEqual(was == "contract" ? 0 : 1, asked, "once, also after loading");
             var book = sim.Club.Sponsors;
-            Assert.IsNotNull(Own(sim));
-            Assert.AreEqual(was == "contract" ? 0 : 1, bonuses, "a running contract just goes on");
+            Assert.AreEqual(was == "contract", Own(sim) != null);
+            if (was != "contract") Assert.IsTrue(sim.TrySignSponsor(Asks(sim).Id, out string why), why);
             Assert.AreEqual(book.PayFor(SponsorCategory.Partner, sim.League.Division), Own(sim).Pay);
-            Assert.IsFalse(book.Offers.Any(o => o.IsTrainoro));
+            Assert.IsNull(Asks(sim));
             Assert.AreEqual(1, book.Companies.Count(c => c.IsTrainoro));
             if (was == "full") Assert.AreEqual(3, book.Count(SponsorCategory.Partner), "nobody had to go");
+            Assert.IsTrue(sim.TryLeaveSponsor(Own(sim).Id, out string no), no);
+        }
 
-            Assert.IsTrue(SaveService.TryFromJson(SaveService.ToJson(sim.CreateSaveData()), out var data, out string error), error);
-            sim.Restore(data);
-            sim.LeagueEnabled = true;
-            sim.AdvanceDay();
-            Assert.IsNotNull(Own(sim), "saved");
-            Assert.AreEqual(was == "contract" ? 0 : 1, bonuses, "no second bonus after loading");
+        [Test]
+        public void Leaving_PaysTheBonusBack_AndNeedsTheMoney()
+        {
+            var sim = League3Weeks();
+            Give(sim, SponsorCategory.Title);
+            void Set(int money, int bonus)
+            {
+                var save = sim.CreateSaveData();
+                save.money = money; save.club.sponsors.First(s => s.name != SponsorBook.Trainoro).signingBonus = bonus;
+                sim.Restore(save); sim.LeagueEnabled = true;
+            }
+            Sponsor Title() => sim.Club.Sponsors.Active.SingleOrDefault(s => s.Category == SponsorCategory.Title);
+            Set(299, 300);
+            Assert.IsFalse(sim.TryLeaveSponsor(Title().Id, out string why));
+            Assert.AreEqual("You need $300 to pay back the signing bonus", why);
+            Assert.AreEqual(299, sim.Ledger.Money); Assert.IsNotNull(Title());
+            Set(300, 300);
+            int company = Title().CompanyId;
+            Assert.IsTrue(sim.TryLeaveSponsor(Title().Id, out why), why);
+            Assert.AreEqual(0, sim.Ledger.Money);
+            Assert.AreEqual(0, sim.Club.Sponsors.Count(SponsorCategory.Title), "the place is free again");
+            Assert.AreEqual(-1, sim.Club.Sponsors.Company(company).ClubId, "the company too");
+            Assert.IsNotNull(Own(sim), "the others stay");
+            Give(sim, SponsorCategory.Title);
+            Set(0, 0); // a renewed contract had no bonus
+            Assert.IsTrue(sim.TryLeaveSponsor(Title().Id, out why), why);
+            Assert.AreEqual(0, sim.Ledger.Money);
+            Assert.IsFalse(sim.TryLeaveSponsor(123456, out _));
+        }
+
+        [Test]
+        public void LeaveTexts_AreInGerman()
+        {
+            var t = new LocTable(Resources.Load<TextAsset>("Text/de").text);
+            Assert.AreEqual("Den Vertrag mit Volt Water beenden? Du zahlst den Bonus von $300 zurück und verlierst $60 am Tag.",
+                t.Translate("End the contract with Volt Water? You pay back the signing bonus of $300 and lose $60 a day."));
+            Assert.AreEqual("Den Vertrag mit Trainoro beenden? Es kostet nichts, aber du verlierst $15 am Tag.\nDas Angebot bleibt hier, du kannst jederzeit zurückkommen.",
+                t.Translate("End the contract with Trainoro? It costs nothing, but you lose $15 a day.\nThe offer stays here, so you can come back at any time."));
+            Assert.AreEqual("TRAINORO MÖCHTE TTC SMASH UNTERSTÜTZEN!", t.Translate("TRAINORO WANTS TO SUPPORT TTC SMASH!"));
+            Assert.AreEqual("$15/Tag · ohne Ende", t.Translate("$15/day · no end"));
         }
 
         /// <summary>Signs invented companies of these categories directly.</summary>
@@ -181,8 +283,7 @@ namespace Trainoro.Tests
         [Test]
         public void Shirts_TrainoroFirst_ThenEverySponsorByPay()
         {
-            var sim = Club(80);
-            for (int d = 0; d < 21; d++) sim.AdvanceDay();
+            var sim = League3Weeks();
             string[] Names() => sim.Club.Sponsors.ShirtNames(League.Us, sim.League);
             string Name(SponsorCategory c, int nth = 0) => sim.Club.Sponsors.Active.Where(s => !s.IsTrainoro && s.Category == c).ElementAt(nth).Name;
             const string own = SponsorBook.Trainoro;
@@ -235,8 +336,8 @@ namespace Trainoro.Tests
             var sim = Club(80);
             var book = sim.Club.Sponsors;
             Assert.IsTrue(SponsorVisibility.BoardOrder(book.BoardShares(), 16, out var before).All(s => s == null));
-            Assert.AreEqual(4, before.Count(x => x), "before the league one in four");
-            for (int d = 0; d < 21; d++) sim.AdvanceDay();
+            Assert.AreEqual(0, before.Count(x => x), "none without the contract");
+            sim = League3Weeks();
             Give(sim);
             book = sim.Club.Sponsors;
             SponsorVisibility.BoardOrder(book.BoardShares(), 16, out var alone);
@@ -285,7 +386,7 @@ namespace Trainoro.Tests
         [Test]
         public void SponsorPage_RowsAddUpToTheTotal() // KI-224
         {
-            var sim = Club(80); for (int d = 0; d < 21; d++) sim.AdvanceDay(); // then there are companies
+            var sim = League3Weeks();
             Give(sim, SponsorCategory.Title, SponsorCategory.Premium, SponsorCategory.Partner);
             var book = sim.Club.Sponsors;
             foreach (float factor in new[] { 1f, 1.07f, 1.5f })

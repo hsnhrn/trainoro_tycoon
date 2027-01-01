@@ -284,16 +284,17 @@ namespace Trainoro
         }
 
         /// <summary>
-        /// Who is on which separator, along the line: runs by share. Trainoro alone: one in three, or by its share; without any
-        /// sponsor (before the league): one in four. The others stay plain.
+        /// Who is on which separator, along the line: runs by share. Trainoro alone: one in three, or by its share, the
+        /// others stay plain. Without any sponsor all are plain (BRAND-003).
         /// </summary>
         public static Sponsor[] BoardOrder(List<(Sponsor sponsor, float share)> shares, int count, out bool[] trainoro)
         {
             var order = new Sponsor[count];
             trainoro = new bool[count];
-            if (shares.Count == 0 || (shares.Count == 1 && shares[0].sponsor.IsTrainoro))
+            if (shares.Count == 0) return order;
+            if (shares.Count == 1 && shares[0].sponsor.IsTrainoro)
             {
-                int step = shares.Count == 0 ? 4 : Mathf.Max(1, Mathf.RoundToInt(1f / Mathf.Max(0.05f, shares[0].share)));
+                int step = Mathf.Max(1, Mathf.RoundToInt(1f / Mathf.Max(0.05f, shares[0].share)));
                 for (int i = Mathf.Min(1, count - 1); i >= 0 && i < count; i += step) trainoro[i] = true;
                 return order;
             }

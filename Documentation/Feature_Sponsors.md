@@ -80,18 +80,22 @@ The user asked: show every sponsor (walls, separators, squad shirts), more pay =
 - **Offers only from results** (at most 2 a week, each with a reason); sponsors move to better rivals and back. Pay by division and category.
 - Details and measured balance: DR-035. Q1–Q4 above are superseded where they differ.
 
-## Trainoro (BRAND-001, DR-136; replaces the offer rules of DR-133)
-- **Always a sponsor:** signed by itself on the league's first day (older clubs: next game day; a waiting offer or running contract becomes the permanent one). Partner pay of the current league ($15 / 40 / 100 / 225 a day), signing bonus once, no end, no target, can't be declined. Page: "Always with you".
-- **Own place:** the three Partner places stay free. `SignedCount` counts only companies the player signed (goal, tutorial, ambition).
+## Trainoro (BRAND-001, DR-136; signing and leaving since BRAND-003, DR-137)
+- **Asks first:** after the first league match (older clubs: next game day) a front page (`NewsDesk.TrainoroAsks`, picture `UI/Scenes/trainoro.jpg`) leads to its offer on the sponsor page; the message bar says it too until it is answered. Partner pay of the current league ($15 / 40 / 100 / 225 a day), signing bonus once, no end, no target.
+- **"No thanks" or leaving:** the offer stays on the page (`Sponsor.Quiet`), no reminder, no second bonus after leaving.
+- **Own place:** the three Partner places stay free. `OthersCount` leaves Trainoro out (page "n/10", ambition, tutorial); the goal "Sign your first sponsor" counts it.
 - Never sponsors a rival. Boards and wall sign show its logo on violet (`Resources/Decor/TrainoroSign.png`). A "trainoro.com" button on its row opens the home page in the browser after a question.
-- **Separators:** prints from `Resources/Decor/TrainoroBarrier.png`; about 1 in 4 before the league, 1 in 3 while it is the only sponsor (`trainoroAloneShare`), then the normal share.
+- **Separators:** prints from `Resources/Decor/TrainoroBarrier.png`; none without the contract, 1 in 3 while it is the only sponsor (`trainoroAloneShare`), then the normal share.
+
+## Leaving a sponsor (BRAND-003, DR-137)
+Every signed sponsor has a **Leave** button with a question. The contract ends at once and the signing bonus is paid back (`SponsorBook.CanLeave` / `TryLeave`); without that money it is refused. The place and the company are free again.
 
 ## Shirts (BRAND-001, DR-136)
 | Place | Who |
 |---|---|
 | Chest | Title sponsor; until one is signed Trainoro |
 | Front, below the chest | best-paying other sponsor |
-| Back, top | Trainoro |
+| Back, top | Trainoro, while it is signed |
 | Back, below | next best-paying sponsor |
 
 - Code: `SponsorBook.ShirtNames(clubId, league)` → `UI/ShirtPrints.cs` (one picture per team) → `Shaders/Character.shader`. Places per body: `*_PrintRects.json` (`ArtSource/Characters/scripts/brand001_print_places.py`), into the materials with `CharacterBuilder`.

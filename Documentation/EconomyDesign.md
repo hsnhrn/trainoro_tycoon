@@ -67,7 +67,7 @@ A full court (club table + 16 separators) costs $800. Colours: Blue = base price
 | National | $3,000 | $500 | $15,000 / 8,000 / 4,000 | $9,000 | 45–66 | $260–550 | $400 | 45 |
 | International | $10,000 | $1,500 | $50,000 / 25,000 / 12,000 | $30,000 | 62–84 | $800–1,600 | $900 | 70 |
 - Sponsor pay = title pay × category share (Title 1 · Premium 0.5 · Partner 0.25 · Supporter 0.1); signing bonus 5 days' pay; 120-day contracts; travel = 10 % of the win bonus per away match.
-- Trainoro (DR-136): always a sponsor from the league's first day, own place, Partner pay of the division ($15 / 40 / 100 / 225 a day), signing bonus once. *Simulated* in Local on a copy of the user's club: $1,575 per 105 days, 3 to 4.5 % of the money gained.
+- Trainoro (DR-136, DR-137): offers after the first league match, signed by the player, can be left (every sponsor: signing bonus paid back), own place, Partner pay of the division ($15 / 40 / 100 / 225 a day), signing bonus once. *Simulated* in Local on a copy of the user's club: $1,575 per 105 days, 3 to 4.5 % of the money gained.
 - Match bonus: 2 per performance-coach star (ours, main club) / per $60 of rival budget (max 5 stars).
 - Measured (EditMode, 2 seasons): coaching $50,554 prizes + sponsors vs no coaching $14,616. Members stay the main income (DR-034).
 
