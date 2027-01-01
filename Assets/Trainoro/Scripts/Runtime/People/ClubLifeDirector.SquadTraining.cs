@@ -155,6 +155,7 @@ namespace Trainoro
             var d = t.centre - man.transform.position; d.y = 0f;
             var p = (pair.b == _trFigure ? t.spotA : t.spotB) - man.transform.position; p.y = 0f; // the partner's place
             if (p.sqrMagnitude > 1.6f * 1.6f && (walk.WalkingAlong ? !walk.AtGoal : d.sqrMagnitude > InviteMeet * InviteMeet)) return;
+            if (WindowOverHall) return;
             var partner = pair.a == _trFigure ? pair.b : pair.a;
             _trJoin = null; _mpInviter = null;
             if (StartManagerPlay(man, man.transform.position, 99f, partner) != null) { ResetTraining(); return; }

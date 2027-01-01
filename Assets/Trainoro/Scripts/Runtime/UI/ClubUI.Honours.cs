@@ -43,10 +43,12 @@ namespace Trainoro
         void OnShopStep(int from, int to) => Desk.Post(new NewsItem { form = NewsForm.ShopStep, from = from, to = to }); // SHOP-001
         void ForgetNews() => Desk.Clear();
 
-        /// <summary>Nothing may open over a window, the shop, EDIT HALL, a visit, the tutorial, a loading hall or a match the player plays in the hall.</summary>
+        /// <summary>Nothing may open over a window, the shop, EDIT HALL, a visit, the tutorial, a loading hall, or a match, training or lesson in the hall.</summary>
         bool NewsMayOpen => (_hud == null || (!_hud.OtherWindowOpen && !_hud.WindowOver() && !_hud.SettingsOpen && (_hud.build == null || !_hud.build.IsActive)))
-            && !IsOpen && !TutorialUI.Active && !GameBootstrap.Visiting && (ClubLifeDirector.Instance == null || !ClubLifeDirector.Instance.ManagerPlaying)
-            && !HallLoading;
+            && !IsOpen && !TutorialUI.Active && !GameBootstrap.Visiting && !LifeBusy && !_goingToTrain && !HallLoading;
+
+        /// <summary>You play, are on the way to a table, or watch a lesson: news would call it off (TRAIN-001).</summary>
+        static bool LifeBusy { get { var d = ClubLifeDirector.Instance; return d != null && (d.ManagerPlaying || d.MpInvitePending || d.LessonShowing); } }
 
         /// <summary>The dark screen while another hall loads would hide the page.</summary>
         bool HallLoading { get { if (_stage == null) _stage = FindAnyObjectByType<HallStage>(); return _stage != null && _stage.Busy; } }

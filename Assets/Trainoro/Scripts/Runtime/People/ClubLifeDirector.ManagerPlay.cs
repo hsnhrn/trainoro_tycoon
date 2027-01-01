@@ -337,6 +337,16 @@ namespace Trainoro
             GoHome(m);
         }
 
+        /// <summary>A window lies over the hall (CLUB, shop, news): a game must not start under it.</summary>
+        bool WindowOverHall
+        {
+            get
+            {
+                if (_hallUi == null) _hallUi = FindFirstObjectByType<TrainingHallUI>();
+                return _hallUi != null && _hallUi.WindowToRead;
+            }
+        }
+
         /// <summary>Each frame while an invite is pending: find them a table, then start once you are at it.</summary>
         void UpdateInvite()
         {
@@ -383,6 +393,7 @@ namespace Trainoro
             bool there = _mpInviteMIsA ? inv.arrivedA : inv.arrivedB;
             var d = t.centre - man.transform.position; d.y = 0f;
             if (!there || (walk.WalkingAlong ? !walk.AtGoal : d.sqrMagnitude > InviteMeet * InviteMeet)) return;
+            if (WindowOverHall) return; // it waits until you can see the table
             // You are both at the table: the game starts.
             bool theirA = _mpInviteMIsA;
             _mpInvite = null; _mpInvitee = null; _mpInviter = null;

@@ -101,8 +101,16 @@ namespace Trainoro
         /// <summary>PLAY-002: closes the window, goes to the player's hall in walk mode, and calls the player to a table.</summary>
         void TrainTogether(Trainee p, PlayerAttribute? focus = null)
         {
+            _goingToTrain = true; // before the window closes: waiting news would open now and call the training off
             Close();
-            StartCoroutine(GoTraining(p, focus));
+            StartCoroutine(TrainingWay(p, focus));
+        }
+
+        bool _goingToTrain;
+        System.Collections.IEnumerator TrainingWay(Trainee p, PlayerAttribute? focus)
+        {
+            try { yield return GoTraining(p, focus); }
+            finally { _goingToTrain = false; }
         }
 
         System.Collections.IEnumerator GoTraining(Trainee p, PlayerAttribute? focus)
