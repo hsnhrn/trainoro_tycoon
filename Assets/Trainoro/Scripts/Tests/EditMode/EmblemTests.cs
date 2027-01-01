@@ -110,6 +110,31 @@ namespace Trainoro.Tests
         }
 
         [Test]
+        public void LogoDrawnOnAnotherCore_IsTheSamePicture()
+        {
+            var designs = new List<ClubEmblemDesign>();
+            for (int i = 0; i < 4; i++) designs.Add(new ClubEmblemDesign(i, 3 + i, "KI" + i, i, 2, 5, 8));
+            var got = new Dictionary<ClubEmblemDesign, Texture2D>();
+            var clock = System.Diagnostics.Stopwatch.StartNew();
+            while (got.Count < designs.Count && clock.ElapsedMilliseconds < 10000)
+            {
+                foreach (var d in designs) { var t = EmblemArt.TryGet(d); if (t != null) got[d] = t; }
+                System.Threading.Thread.Sleep(5);
+                var frame = typeof(EmblemArt).GetField("_finishedFrame", System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Static);
+                frame.SetValue(null, -1); // no frames pass in a test
+            }
+            Assert.AreEqual(designs.Count, got.Count, "all are drawn");
+            var direct = EmblemArt.New(256);
+            foreach (var d in designs)
+            {
+                EmblemArt.Draw(d, direct);
+                CollectionAssert.AreEqual(direct.GetPixels32(), got[d].GetPixels32());
+                Assert.AreSame(got[d], EmblemArt.Get(d, true), "drawn once only");
+            }
+            Object.DestroyImmediate(direct);
+        }
+
+        [Test]
         public void Badge_SitsAboveTheSponsorsName_OnEveryBody()
         {
             // Upright name (Member_B) and one turned by 270 degrees (Member_E): the badge is square on the shirt (the name's place is 3 : 1) and doesn't touch the name.

@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using System.Threading.Tasks;
 using Trainoro.Simulation;
 using UnityEngine;
 
@@ -45,7 +46,38 @@ namespace Trainoro
         public static void Draw(ClubEmblemDesign d, Texture2D t)
         {
             if (!Load()) return;
-            int n = t.width;
+            t.SetPixels32(Paint(d, t.width));
+            t.Apply(true, false);
+        }
+
+        static readonly Dictionary<ClubEmblemDesign, Task<Color32[]>> _painting = new Dictionary<ClubEmblemDesign, Task<Color32[]>>();
+        static int _finishedFrame = -1;
+
+        /// <summary>KI-225: the small picture of a design, or null while another processor core still draws it: ask again next frame.
+        /// Seven logos in one frame stopped the League page for 0.4 s on the phone. At most two are drawn at a time, one is finished per frame.</summary>
+        public static Texture2D TryGet(ClubEmblemDesign d)
+        {
+            if (_made.TryGetValue((d, true), out var t) && t != null) { _painting.Remove(d); return t; }
+            if (!_painting.TryGetValue(d, out var job))
+            {
+                int busy = 0;
+                foreach (var p in _painting.Values) if (!p.IsCompleted) busy++;
+                if (busy < 2 && Load()) _painting[d] = Task.Run(() => Paint(d, 256)); // Load reads the sheet: main thread only
+                return null;
+            }
+            if (!job.IsCompleted || _finishedFrame == Time.frameCount) return null;
+            _painting.Remove(d);
+            if (job.IsFaulted) { Debug.LogException(job.Exception); return Get(d, true); }
+            _finishedFrame = Time.frameCount;
+            t = New(256);
+            t.SetPixels32(job.Result);
+            t.Apply(true, false);
+            return _made[(d, true)] = t;
+        }
+
+        /// <summary>The pixels of a picture of n × n. Touches nothing of Unity's, so it can run on any thread; needs <see cref="Load"/> before.</summary>
+        static Color32[] Paint(ClubEmblemDesign d, int n)
+        {
             var px = new Color32[n * n];
             Color main = Col(d.Main), second = Col(d.Second), ink = Col(d.Ink);
             for (int i = 0; i < px.Length; i++) px[i] = main;
@@ -66,8 +98,18 @@ namespace Trainoro
             int s = n / 8;
             for (int y = n - s; y < n; y++)
                 for (int x = 0; x < 3 * s; x++) px[y * n + x] = x < s ? main : x < 2 * s ? second : ink;
-            t.SetPixels32(px);
-            t.Apply(true, false);
+            return px;
+        }
+
+        /// <summary>A small logo for a page with many: shows nothing until it is drawn, and the page doesn't wait for it.</summary>
+        public static UnityEngine.UI.RawImage LogoSoon(Transform parent, string name, ClubEmblemDesign d)
+        {
+            var p = UIKit.NewRect(name, parent).gameObject.AddComponent<UnityEngine.UI.RawImage>();
+            p.raycastTarget = false;
+            p.uvRect = LogoUV;
+            p.texture = TryGet(d);
+            if (p.texture == null) { p.color = Color.clear; var v = p.gameObject.AddComponent<EmblemView>(); v.image = p; v.design = d; }
+            return p;
         }
 
         /// <summary>A logo picture for a window.</summary>
@@ -194,6 +236,19 @@ namespace Trainoro
                 case 5: { float q = Mathf.Min(Mathf.Abs(x - w / 2f), Mathf.Abs(y - h / 2f)); return Cover((u > 0.5f) == (v > 0.5f) ? q : -q, pixel); }
                 default: return Cover(0.05f - Mathf.Min(Mathf.Min(x, w - x), Mathf.Min(y, h - y)), pixel); // a hem round one colour
             }
+        }
+    }
+
+    /// <summary>Shows a logo as soon as it has been drawn.</summary>
+    public sealed class EmblemView : MonoBehaviour
+    {
+        internal UnityEngine.UI.RawImage image; internal ClubEmblemDesign design;
+        void Update()
+        {
+            var t = EmblemArt.TryGet(design);
+            if (t == null) return;
+            image.texture = t; image.color = Color.white;
+            Destroy(this);
         }
     }
 }

@@ -135,7 +135,7 @@ namespace Trainoro
                     var z = zone.rectTransform; z.anchorMin = new Vector2(0f, 0f); z.anchorMax = new Vector2(0f, 1f); z.offsetMin = new Vector2(2f, 5f); z.offsetMax = new Vector2(9f, -5f);
                 }
                 Cell(row, $"{i + 1}", 36, 20, FontStyle.Bold, up ? Positive : down ? Negative : Color.white, TextAnchor.MiddleCenter);
-                Size(EmblemArt.Logo(row.transform, "Logo", us ? C.Emblem.Design : _sim.EmblemOf(r)).gameObject, 38, 38); // CLUB-LOGO
+                Size(EmblemArt.LogoSoon(row.transform, "Logo", us ? C.Emblem.Design : _sim.EmblemOf(r)).gameObject, 38, 38); // CLUB-LOGO
                 string tag = focus ? "" : us ? $"  <size=18><color=#{Hex(Accent)}>your squad</color></size>" : r.OwnedByUs ? $"  <size=18><color=#{Hex(Accent)}>yours</color></size>" : "";
                 var name = SingleLine(Cell(row, (us ? C.Name : r.Name) + tag, 200, 20, focus ? FontStyle.Bold : FontStyle.Normal, Color.white)).GetComponent<LayoutElement>(); name.flexibleWidth = 1f;
                 void N(string text, float w, bool bold = false) => Cell(row, text, w, 20, bold ? FontStyle.Bold : FontStyle.Normal, bold ? Gold : Color.white, TextAnchor.MiddleCenter);

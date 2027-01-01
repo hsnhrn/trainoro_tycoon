@@ -88,7 +88,7 @@ namespace Trainoro
         /// <summary>One team of a match: logo, name, strength.</summary>
         void Side(HorizontalLayoutGroup row, RivalClub r, bool logoFirst)
         {
-            void Logo() => Size(EmblemArt.Logo(row.transform, "Logo", _sim.EmblemOf(r)).gameObject, 42, 42);
+            void Logo() => Size(EmblemArt.LogoSoon(row.transform, "Logo", _sim.EmblemOf(r)).gameObject, 42, 42);
             string name = $"{r.Name}  <size=16><color=#{Hex(r.OwnedByUs ? Accent : Muted)}>{(r.OwnedByUs ? "yours" : $"strength {_sim.League.RivalStrength(r):0}")}</color></size>";
             if (!logoFirst) Logo();
             Cell(row, name, 400, 19, FontStyle.Bold, Color.white, logoFirst ? TextAnchor.MiddleRight : TextAnchor.MiddleLeft);
@@ -141,9 +141,9 @@ namespace Trainoro
                     Size(t.gameObject, 440, 64); return t;
                 }
                 Name(h.Name, TextAnchor.MiddleRight);
-                Size(EmblemArt.Logo(teams.transform, "Home", _sim.EmblemOf(h)).gameObject, 64, 64);
+                Size(EmblemArt.LogoSoon(teams.transform, "Home", _sim.EmblemOf(h)).gameObject, 64, 64);
                 var dash = Txt("Dash", teams.transform, 28, TextAnchor.MiddleCenter, FontStyle.Bold, Muted); dash.text = "–"; Size(dash.gameObject, 30, 64);
-                Size(EmblemArt.Logo(teams.transform, "Away", _sim.EmblemOf(a)).gameObject, 64, 64);
+                Size(EmblemArt.LogoSoon(teams.transform, "Away", _sim.EmblemOf(a)).gameObject, 64, 64);
                 Name(a.Name, TextAnchor.MiddleLeft);
 
                 HorizontalLayoutGroup Line(string label)

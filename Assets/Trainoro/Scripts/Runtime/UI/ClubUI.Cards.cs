@@ -217,7 +217,7 @@ namespace Trainoro
 
         static RawImage LogoAt(Transform card, ClubEmblemDesign d, float x, float y, float size)
         {
-            var l = EmblemArt.Logo(card, "Logo", d); l.raycastTarget = false;
+            var l = EmblemArt.LogoSoon(card, "Logo", d); l.raycastTarget = false;
             Place(l.rectTransform, new Vector2(0, 1), new Vector2(0, 1), new Vector2(x, -y), new Vector2(size, size));
             return l;
         }

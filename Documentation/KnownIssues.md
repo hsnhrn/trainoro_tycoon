@@ -3,6 +3,7 @@ _Last updated: 2026-12-31_
 
 | ID | Issue | Severity | Status | Notes |
 |---|---|---|---|---|
+| KI-225 | CLUB → MATCHES → League stopped for 0.4 s at its first opening on the phone | Low | fixed 2027-01-01 (EditMode, PC); not yet measured on the phone | Seven club logos were computed pixel by pixel in one frame (51 ms on the PC, *measured*). Now `EmblemArt.TryGet` draws them on another core, two at a time, one finished per frame; `LogoSoon` shows them when ready. Shirt badges in portraits wait for it too |
 | KI-224 | Sponsor page: with extras (TV studio, press wall, boards, hall stages) the total ($60/day) was higher than the sum of the rows ($40/day) | Low | fixed, seen on the phone 2027-01-01 | Seen on the phone 2027-01-01; older than BRAND-001. The rows showed the contract's pay, the total what is really paid. Rows, offers, messages and the office task now show what is paid (`PaidBy`), and a line names the extra percent |
 | KI-223 | The Title sponsor's name was printed on only one of the three shirt cuts | Low | fixed, in the build installed 2027-01-01 | Found 2027-01-01 with BRAND-001, older than it (CHAR-006). Cuts 2 and 3 lie in other quarters of the atlas; the shader now finds the place in every quarter. Seen on all 5 bodies and 3 cuts |
 | KI-222 | After a watched match: "Your players learned … +0.00" for players who can't get any better | Low | fixed, in the build installed 2027-01-01 (not looked at on the phone) | Seen on the phone 2027-01-01. Only players who really got better are named; if nobody did: "Your players enjoyed the match." |

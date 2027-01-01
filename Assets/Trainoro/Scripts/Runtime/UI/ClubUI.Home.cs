@@ -130,7 +130,7 @@ namespace Trainoro
             float Strength(int id) => id == League.Us ? lg.OurStrength(C) : lg.RivalStrength(lg.Rival(id));
             void Logo(ClubEmblemDesign d, float x)
             {
-                var l = EmblemArt.Logo(card, "Logo", d);
+                var l = EmblemArt.LogoSoon(card, "Logo", d);
                 Place(l.rectTransform, new Vector2(0, 1), new Vector2(0, 1), new Vector2(x, -54f), new Vector2(84f, 84f));
             }
             Logo(us == League.Us ? C.Emblem.Design : _sim.EmblemOf(_team), 20f);

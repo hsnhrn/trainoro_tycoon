@@ -65,6 +65,7 @@ namespace Trainoro
             PictureKit kit = null;
             if (e.who.Wear == PictureWear.Ours || e.who.Wear == PictureWear.Theirs)
             {
+                if (EmblemArt.TryGet(d.PictureLogo(e.team)) == null) return; // the badge is still being drawn
                 string of = d.PictureKitKey(e.team);
                 if (_kitOf != of) { ReleaseKit(); _kit = d.MakePictureKit(e.team); _kitOf = of; }
                 kit = _kit;

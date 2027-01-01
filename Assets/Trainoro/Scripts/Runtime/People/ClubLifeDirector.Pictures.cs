@@ -58,6 +58,9 @@ namespace Trainoro
             return body;
         }
 
+        /// <summary>The logo on that team's shirts (null: the main squad).</summary>
+        public ClubEmblemDesign PictureLogo(RivalClub team) => team != null ? _sim.EmblemOf(team) : _sim.Club.Emblem.Design;
+
         /// <summary>Changes when that team's shirts, logo or sponsor names change.</summary>
         public string PictureKitKey(RivalClub team)
         {
