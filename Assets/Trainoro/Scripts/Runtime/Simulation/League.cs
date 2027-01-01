@@ -121,6 +121,8 @@ namespace Trainoro.Simulation
         public int Age { get; internal set; } = 20;
         /// <summary>Day of the year they get older (−1: from the id). A transfer keeps it.</summary>
         public int BirthDay { get; internal set; } = -1;
+        /// <summary>MATCH-009: the day the manager last trained with them (in a bought club's team).</summary>
+        public int LastSessionDay { get; internal set; } = -1;
         public int BirthDayOrDefault => BirthDay >= 0 ? BirthDay : Club.BirthDayOf(Id, 365);
     }
 
@@ -339,8 +341,8 @@ namespace Trainoro.Simulation
             bool home = pairing.Value.home == Us;
             var r = Rival(home ? pairing.Value.away : pairing.Value.home);
             if (r == null) return null;
-            var ours = OurLineup(club).ConvertAll(p => new LiveMatch.Fighter { Name = p.Name, Skill = club.MatchSkill(p, IsBigMatch(r.Id)), Style = MatchTactics.StyleOf(p.Id) });
-            var theirs = Best(r, Settings.teamSize).ConvertAll(p => new LiveMatch.Fighter { Name = p.Name, Skill = p.Skill, Style = MatchTactics.StyleOf(p.Id) });
+            var ours = OurLineup(club).ConvertAll(p => new LiveMatch.Fighter { Id = p.Id, Name = p.Name, Skill = club.MatchSkill(p, IsBigMatch(r.Id)), Style = MatchTactics.StyleOf(p.Id) });
+            var theirs = LineupOf(r).ConvertAll(p => new LiveMatch.Fighter { Id = p.Id, Name = p.Name, Skill = p.Skill, Style = MatchTactics.StyleOf(p.Id) });
             float bonus = OurBonus(club) + (home ? club.VenueHomeBonus + club.FanBonus : 0f) - RivalBonus(r);
             // Its own luck, fixed for this round: closing the app and trying again deals the same cards.
             return new LiveMatch(this, home, r.Name, ours, theirs, bonus, Tactic, Rng.State ^ (uint)(Season * 7919 + RoundsPlayed * 104729 + 1));
@@ -407,7 +409,7 @@ namespace Trainoro.Simulation
 
         public float RivalStrength(RivalClub r)
         {
-            var l = Best(r, Settings.teamSize);
+            var l = LineupOf(r);
             float sum = 0f; foreach (var p in l) sum += p.Skill;
             return sum / Mathf.Max(1, Settings.teamSize) + RivalBonus(r);
         }
@@ -520,10 +522,10 @@ namespace Trainoro.Simulation
         internal void SeenId(int id) => _nextId = Math.Max(_nextId, id + 1);
         internal static RivalPlayer Load(RivalPlayerSaveData p) => new RivalPlayer
         {
-            Id = p.id, Name = p.name, Skill = Mathf.Clamp(p.skill, 0f, 100f), Potential = Mathf.Clamp(p.potential, 0, 100), BirthDay = p.birthDay,
+            Id = p.id, Name = p.name, Skill = Mathf.Clamp(p.skill, 0f, 100f), Potential = Mathf.Clamp(p.potential, 0, 100), BirthDay = p.birthDay, LastSessionDay = p.lastSessionDay,
             Age = p.age > 0 ? p.age : 17 + (int)((uint)p.id * 7u % 13u), // older saves: an age from the id
         };
-        internal static RivalPlayerSaveData Save(RivalPlayer p) => new RivalPlayerSaveData { id = p.Id, name = p.Name, skill = p.Skill, potential = p.Potential, age = p.Age, birthDay = p.BirthDay };
+        internal static RivalPlayerSaveData Save(RivalPlayer p) => new RivalPlayerSaveData { id = p.Id, name = p.Name, skill = p.Skill, potential = p.Potential, age = p.Age, birthDay = p.BirthDay, lastSessionDay = p.LastSessionDay };
 
         /// <summary>
         /// Fills every division to its size (ours has one place less for the others). Clubs in <paramref name="keep"/>
@@ -693,7 +695,7 @@ namespace Trainoro.Simulation
         {
             foreach (var r in _clubs)
             {
-                float factor = 0.4f + 0.2f * Mathf.Min(5f, r.CoachBudget / Mathf.Max(1f, Settings.budgetPerStar)); // like Club.TrainingFactor
+                float factor = TeamFactor(r);
                 for (int i = 0; i < r.Players.Count; i++)
                 {
                     var p = r.Players[i];
@@ -701,7 +703,7 @@ namespace Trainoro.Simulation
                     if (p.Age >= Settings.rivalRetireAge) { r.Players[i] = Youngster(r.Division); continue; }
                     if (p.Age > 30) { p.Skill = Mathf.Max(1f, p.Skill - 1.5f * (p.Age - 30) * 7f / 365f); continue; }
                     float gap = Mathf.Clamp01((p.Potential - p.Skill) / 25f);
-                    p.Skill = Mathf.Min(p.Potential, p.Skill + 0.3f * 7f * factor * gap);
+                    p.Skill = Mathf.Min(p.Potential, p.Skill + 0.3f * 7f * (r.OwnedByUs && TeamCoaching != null ? factor + TeamCoaching(r, p) : factor) * gap);
                 }
                 while (r.Players.Count < Settings.teamSize + 1) r.Players.Add(Youngster(r.Division));
                 if (r.OwnedByUs) continue;
@@ -715,7 +717,7 @@ namespace Trainoro.Simulation
         {
             foreach (var (home, away) in Pairings(_tables[division], round))
             {
-                var res = Watched(Play(home, away, null, day));
+                var res = Watched(Coached(Play(home, away, null, day)));
                 Book(res);
                 AfterRivals(res, division, ledger);
             }
@@ -746,6 +748,7 @@ namespace Trainoro.Simulation
             foreach (var (home, away) in Pairings(_table, RoundsPlayed))
             {
                 var res = Play(home, away, club, day);
+                if (!res.Involves(Us)) res = Coached(res); // MATCH-009
                 res.Round = RoundsPlayed;
                 _results.Add(res);
                 Book(res);
@@ -824,15 +827,17 @@ namespace Trainoro.Simulation
                 string played = _liveGames; _liveGames = "";
                 return new MatchResult { Day = day, HomeId = home, AwayId = away, HomeGames = hg, AwayGames = ag, Games = played, Live = true };
             }
-            var styles = Tactic == MatchTactic.Balanced || (home != Us && away != Us) ? null : Best(Rival(home == Us ? away : home), Settings.teamSize);
-            float Plan(int i) => styles == null || i >= styles.Count ? 0f : MatchTactics.Bonus(Tactic, MatchTactics.StyleOf(styles[i].Id));
+            int ours = CoachedTeam(home, away); // MATCH-009: the main squad's or a bought team's tactic
+            var tactic = ours < 0 ? MatchTactic.Balanced : TacticOf(ours);
+            var styles = tactic == MatchTactic.Balanced ? null : LineupOf(Rival(home == ours ? away : home));
+            float Plan(int i) => styles == null || i >= styles.Count ? 0f : MatchTactics.Bonus(tactic, MatchTactics.StyleOf(styles[i].Id));
             var games = new System.Text.StringBuilder(9);
             for (int i = 0; i < Settings.teamSize && hg < need && ag < need; i++)
                 for (int j = 0; j < Settings.teamSize && hg < need && ag < need; j++)
                 {
                     float a = (i < hs.Count ? hs[i] + hb : -999f) + Noise();
                     float b = (j < aw.Count ? aw[j] + ab : -999f) + Noise();
-                    if (home == Us) a += Plan(j); else if (away == Us) b += Plan(i);
+                    if (home == ours) a += Plan(j); else if (away == ours) b += Plan(i);
                     if (Rng.NextFloat() < WinChance(a, b, Settings.gameK)) { hg++; games.Append('H'); } else { ag++; games.Append('A'); }
                 }
             return new MatchResult { Day = day, HomeId = home, AwayId = away, HomeGames = hg, AwayGames = ag, Games = games.ToString() };
@@ -844,7 +849,7 @@ namespace Trainoro.Simulation
         {
             var l = new List<float>();
             if (id == Us) { foreach (var p in OurLineup(club)) l.Add(club.MatchSkill(p, big)); bonus = OurBonus(club); } // PLAYER-002: morale
-            else { var r = Rival(id); foreach (var p in Best(r, Settings.teamSize)) l.Add(p.Skill); bonus = RivalBonus(r); }
+            else { var r = Rival(id); foreach (var p in LineupOf(r)) l.Add(p.Skill); bonus = RivalBonus(r); }
             return l;
         }
 
@@ -1040,6 +1045,7 @@ namespace Trainoro.Simulation
             if (RunningMatch != null) { d.liveMatch = _running.Save(); d.liveMatch.season = _runningSeason; d.liveMatch.round = _runningRound; }
             d.lastTournament = Save(LastTournament);
             d.lastGrandMasters = Save(LastGrandMasters);
+            SaveTeams(d); // MATCH-009
             SaveWatch(d);
             return d;
         }
@@ -1094,7 +1100,7 @@ namespace Trainoro.Simulation
             _rivals.Clear(); _clubs.Clear(); foreach (var t in _tables) t.Clear(); _results.Clear(); OurForm.Clear(); _lineup.Clear();
             Season = 0; LastTournament = null; LastGrandMasters = null; SeasonVenuePoints = 0f;
             TotalWins = Math.Max(0, d?.totalWins ?? 0); BestDivision = Math.Max(d?.bestDivision ?? 0, d?.division ?? 0);
-            Tactic = MatchTactic.Balanced; _liveGames = ""; _running = null;
+            Tactic = MatchTactic.Balanced; _liveGames = ""; _running = null; _books.Clear();
             _tickets.Clear(); Guesses = GuessesRight = 0; ForgetPass();
             if (d == null) return; // not started: starts on the next day
             if (Enum.IsDefined(typeof(MatchTactic), d.tactic)) Tactic = (MatchTactic)d.tactic;
@@ -1128,6 +1134,7 @@ namespace Trainoro.Simulation
             if (d.results != null) foreach (var m in d.results) _results.Add(new MatchResult { Round = m.round, Day = m.day, HomeId = m.home, AwayId = m.away, HomeGames = m.homeGames, AwayGames = m.awayGames });
             LastTournament = Load(d.lastTournament, false);
             LastGrandMasters = Load(d.lastGrandMasters, true);
+            RestoreTeams(d); // MATCH-009
             RestoreWatch(d);
         }
     }

@@ -93,6 +93,28 @@ Give the squad a purpose. Today players train and raise reputation, but never pl
 - Camera: turns to the table again 2.5 s after you have looked round.
 - The match counts in the league as before; leaving early lets the team finish without you.
 
+## Time-out talk (MATCH-010, DR-138)
+- TIME-OUT: the player comes to you, the match waits, you choose one of four sentences. It counts as used only when you choose.
+
+| Sentence | Fits when |
+|---|---|
+| Forget the score. One point at a time. | behind |
+| You are the better player today. Keep going! | leading |
+| Breathe. Play safe and let them make the mistake. | close score, 8 points or more; also level early in the game |
+| Be brave: attack the first ball! | 3 or more points lost in a row |
+
+- If more than one fits: lost in a row, close late score, behind, leading.
+- Effect on the next point: +18 skill points for the fitting sentence, +10 for the others, fading over 8 points of that game (`LiveMatch.TalkFits`, `TalkOther`, `TalkPoints`). A main squad player also gets +2 morale (`ClubSettings.timeoutTalk`).
+- The player's answer shows how well it worked.
+
+## Coaching a bought club's team (MATCH-009, DR-138)
+- **Hall:** the team trains there in its own shirts, the performance coach comes once both players are at the table. TALK, TRAIN, PLAY, COACH THEM, FIX, USE and WORK as in the main hall.
+- **CLUB window of that club:** Squad (line-up, TRAIN TOGETHER), Staff (performance coaches: "Training n/4 players here"), League (tactic, COACH THE MATCH LIVE in the last two days).
+- **Message bar** names the club; with several matches the messages take turns. A match left in the middle goes on later, for each team.
+- Your own team's match can't be watched with a ticket any more; the button says COACH.
+- In the test club: TEST → My second team.
+- **Code:** `League.Teams.cs` (record per team, `Trainee`), `LiveMatchUI.cs`, `ClubLifeDirector.SquadTraining.cs`, `.Kits.cs`, `.Arena.cs`. Tests: `TeamCoachingTests`, `LiveMatchTests`.
+
 ## Watching other leagues (MATCH-007, DR-134)
 - **Where:** CLUB → League → another league. Leagues above yours show WHAT WAITS FOR YOU HERE; every other league shows its four next matches.
 - **Ticket:** for one match until its match day; one per match. Seat, team to cheer for, guess, squad (the line-up, one seat each).

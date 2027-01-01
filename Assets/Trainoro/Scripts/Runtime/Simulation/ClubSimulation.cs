@@ -96,6 +96,12 @@ namespace Trainoro.Simulation
             Club = new Club(clubSettings, seed);
             Club.BindHalls(_facilities);
             League = new League(Club.Settings.league ?? (Club.Settings.league = new LeagueSettings()), seed ^ 0x5EA5u);
+            Club.HasTeam = id => _byId.TryGetValue(id, out var h) && TeamIn(h) != null; // MATCH-009
+            League.TeamCoaching = (r, p) =>
+            {
+                var c = r.OwnedByUs ? Club.TeamCoach(r.HallId, r.Players.IndexOf(p)) : null;
+                return c == null ? 0f : 0.2f * c.Stars * Club.OfficeFactor(r.HallId);
+            };
             Transfers = new TransferMarket(Club, League, Ledger, seed ^ 0x7A3Fu);
             Honours = new Honours(this, seed ^ 0x3B1Du);
             Stories = new Stories(this, seed ^ 0x51C7u);
@@ -535,7 +541,7 @@ namespace Trainoro.Simulation
         /// <summary>CLUB-LOGO: the opponent's logo in a coached match.</summary>
         public ClubEmblemDesign EmblemOf(LiveMatch m, League league)
         {
-            foreach (var r in league.Rivals) if (r.Name == m.Opponent) return EmblemOf(r);
+            foreach (var r in league.Clubs) if (r.Name == m.Opponent) return EmblemOf(r);
             return ClubEmblemDesign.For(m.Opponent, m.Opponent, m.Opponent.Length);
         }
 
@@ -678,7 +684,7 @@ namespace Trainoro.Simulation
                 }
                 c.HallId = null;
                 c.StagesPaid = 0; // ECO-006: buying it back starts from the first stage
-                if (c.Team != null) { c.Team.OwnedByUs = false; c.Team.HallId = null; }
+                if (c.Team != null) { c.Team.OwnedByUs = false; c.Team.HallId = null; League.ForgetTeam(c.Team); }
             }
             if (_facilities.Count > 1) { RemoveHall(hall); return; }
             GameOver = true; // the hall stays drawn behind the GAME OVER screen

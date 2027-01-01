@@ -61,7 +61,8 @@ namespace Trainoro
 
             row = Section(panel.transform, "COACH A MATCH NOW");
             string[] leagues = { "Local", "Regional", "National", "International" };
-            for (int i = 0; i < leagues.Length; i++) { int d = i; Tool(row, "Match" + d, leagues[d], () => Match(d)); }
+            for (int i = 0; i < leagues.Length; i++) { int d = i; Tool(row, "Match" + d, leagues[d], () => Match(d), 202f); }
+            Tool(row, "MatchTeam", "My second team", TeamMatch, 202f);
 
             row = Section(panel.transform, "TEAM AND TIME");
             Tool(row, "Team", "Players +15 skill", () => { TestTools.BetterTeam(Sim); return "Every player is 15 points better"; });
@@ -83,14 +84,14 @@ namespace Trainoro
             return Row(title, panel, 12).transform;
         }
 
-        void Tool(Transform row, string name, string label, Func<string> run) =>
+        void Tool(Transform row, string name, string label, Func<string> run, float width = 256f) =>
             Size(Btn(name, row, label, 20, ButtonBlue, () =>
             {
                 string said = run();
                 if (_window == null) return;
                 Refresh();
                 if (said != null && _hud != null) _hud.Toast(said);
-            }, out _).gameObject, 256, 64);
+            }, out _).gameObject, width, 64);
 
         string GetCrownBay()
         {
@@ -110,6 +111,15 @@ namespace Trainoro
             if (!TestTools.MatchIn(Sim, division)) return "No match can be played now";
             Close();
             LiveMatchUI.Show(_boot, _hud);
+            return null;
+        }
+
+        string TeamMatch()
+        {
+            int team = TestTools.TeamMatch(Sim);
+            if (team == 0) return "You need a second club with a team (Get Crown Bay)";
+            Close();
+            LiveMatchUI.Show(_boot, _hud, team);
             return null;
         }
 

@@ -69,7 +69,14 @@ namespace Trainoro
                 Cell(row, "–", 40, 20, FontStyle.Bold, Muted, TextAnchor.MiddleCenter);
                 Side(row, a, false);
                 Flex(row);
+                int ours = lg.CoachedTeam(home, away); // MATCH-009: our own teams are coached, not watched
                 var t = lg.TicketFor(home, away);
+                if (t == null && ours > League.Us)
+                {
+                    if (lg.CanPlayLive(_sim.Day, C, ours)) SmallButton(row, "COACH", 160, Accent, true, () => PlayLive(ours)).name = "Coach";
+                    else Cell(row, lg.LiveDoneBy(ours) ? "Played" : $"Coach it from {League.LiveDays} days before", 260, 17, FontStyle.Normal, lg.LiveDoneBy(ours) ? Gold : Muted, TextAnchor.MiddleRight);
+                    continue;
+                }
                 if (t != null && t.Seen) { Cell(row, $"You saw it: {t.HomeGames} : {t.AwayGames}", 260, 18, FontStyle.Bold, Gold, TextAnchor.MiddleRight); continue; }
                 if (t != null) { SmallButton(row, t.Begun ? $"GO ON at {t.HomeSoFar} : {t.AwaySoFar}" : "YOUR TICKET: GO IN", 260, Accent, true, () => Watch(t)).name = "Watch"; continue; }
                 if (IsPass(home, away)) { SmallButton(row, "FREE PASS", 200, PassGold, true, () => AskTicket(division, home, away)).name = "Watch"; continue; }

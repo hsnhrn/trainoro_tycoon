@@ -474,7 +474,7 @@ namespace Trainoro
                     if (_sim.TrySetMainHall(hall.Id, out string why)) { ClubAudio.Ui(Sfx.UiConfirm); _hud?.Toast($"The squad now trains at {hall.DisplayName}"); }
                     else _hud?.Toast(why);
                 });
-                Line("The squad and its performance coaches train in the main club.", 16, Muted);
+                Line(_sim.TeamIn(hall) != null ? "This club's own team trains here. Your main squad trains in the main club." : "The squad and its performance coaches train in the main club.", 16, Muted);
             }
             bool last = _sim.IsLastHall(hall), asked = _confirm == "sell:" + c.Id;
             if (hall.Tenure == HallTenure.Rented)

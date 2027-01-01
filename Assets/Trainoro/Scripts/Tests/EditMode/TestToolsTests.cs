@@ -88,6 +88,9 @@ namespace Trainoro.Tests
             Assert.IsTrue(hall.IsCrown);
             Assert.AreEqual(money, sim.Ledger.Money, "a gift");
             Assert.IsFalse(TestTools.GetCrownBay(sim, out _, out _), "only once");
+            int team = TestTools.TeamMatch(sim); // MATCH-009
+            Assert.AreEqual(hall.Id, sim.League.Rival(team).HallId);
+            Assert.IsTrue(sim.League.CanPlayLive(sim.Day, sim.Club, team));
         }
 
         [Test]

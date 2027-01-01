@@ -57,7 +57,7 @@ namespace Trainoro.Simulation
             FreePass best = null; float strongest = float.MinValue;
             foreach (var (home, away) in NextMatches(division))
             {
-                if (TicketFor(home, away) != null) continue;
+                if (TicketFor(home, away) != null || CoachedTeam(home, away) >= 0) continue; // MATCH-009: our own teams are coached
                 float s = RivalStrength(Rival(home)) + RivalStrength(Rival(away));
                 if (s <= strongest) continue;
                 strongest = s;

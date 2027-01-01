@@ -284,6 +284,19 @@ namespace Trainoro.Simulation
         /// <summary>Works where the squad trains.</summary>
         public bool TrainsSquad(Coach c) => c.Role == CoachRole.Performance && HallOf(c) == MainHallId;
 
+        /// <summary>MATCH-009: does a bought club's own team train in this hall? (set by ClubSimulation)</summary>
+        internal Func<string, bool> HasTeam;
+
+        /// <summary>MATCH-009: the performance coach of the <paramref name="index"/>-th player of the team in a bought club's hall (null: none left for them).</summary>
+        public Coach TeamCoach(string hallId, int index)
+        {
+            if (hallId == null || hallId == MainHallId || index < 0) return null;
+            var perf = _coaches.FindAll(c => c.Role == CoachRole.Performance && HallOf(c) == hallId);
+            perf.Sort((a, b) => b.Stars != a.Stars ? b.Stars.CompareTo(a.Stars) : a.Id.CompareTo(b.Id));
+            int at = index / Math.Max(1, Settings.performanceCoach.capacity);
+            return at < perf.Count ? perf[at] : null;
+        }
+
         public int CoachCount(string hallId)
         {
             int n = 0;
@@ -653,7 +666,7 @@ namespace Trainoro.Simulation
             if (hall == null) { reason = "Unknown hall"; return false; }
             var role = Role(candidate.Role);
             int hallLevel = hall.Level;
-            if (candidate.Role == CoachRole.Performance && MainHallId != null && hall.Id != MainHallId) { reason = "Hire in your main club: the squad trains there"; return false; }
+            if (candidate.Role == CoachRole.Performance && MainHallId != null && hall.Id != MainHallId && !(HasTeam?.Invoke(hall.Id) ?? false)) { reason = "No team trains here: hire in your main club"; return false; } // MATCH-009
             if (hallLevel < role.minHallLevel) { reason = $"Requires hall level {role.minHallLevel}"; return false; }
             if (CoachCount(hall.Id) >= CoachSlots(hallLevel)) { reason = $"All {CoachSlots(hallLevel)} coach slots used here (upgrade the hall)"; return false; }
             int fee = CoachSigningFee(candidate);
@@ -670,7 +683,7 @@ namespace Trainoro.Simulation
             if (!ledger.TrySpend(CoachSigningFee(c), $"Signed coach {c.Name}", FinanceCategory.Signings, hall.Id)) { reason = "Not enough money"; return false; }
             _coachCandidates.Remove(c);
             c.HiredDay = day;
-            c.HallId = c.Role == CoachRole.Performance ? null : hall.Id; // the squad's coaches go where the squad goes
+            c.HallId = c.Role == CoachRole.Performance && hall.Id == MainHallId ? null : hall.Id; // the squad's coaches go where the squad goes
             c.ContractEndDay = day + Math.Max(1, Settings.contractDays);
             _coaches.Add(c);
             AssignTraining();
@@ -994,6 +1007,8 @@ namespace Trainoro.Simulation
         // STORY-001: what the letters change.
         ClubPlayer InSquad(int id) => _players.Find(x => x.Id == id);
         internal void NudgeMorale(int id, float d) { var p = InSquad(id); if (p == null) return; p.Morale = Mathf.Clamp(p.Morale + d, 0f, 100f); Changed?.Invoke(); }
+        /// <summary>MATCH-010: a talk in the time-out lifts a squad player's morale a little.</summary>
+        public void TalkedInTimeout(int playerId, bool fits) => NudgeMorale(playerId, fits ? Career.timeoutTalk : Career.timeoutTalk * 0.5f);
         internal void NudgeFreshness(int id, float d) { var p = InSquad(id); if (p == null) return; p.Freshness = TrainingPrograms.Clamp(p.Freshness + d); Changed?.Invoke(); }
         internal void NudgeSkill(int id, float d) { var p = InSquad(id); if (p == null) return; p.Skill = Mathf.Clamp(p.Skill + d, 0f, p.Potential); Changed?.Invoke(); }
         internal void NudgeReputation(float d) { Reputation = Mathf.Clamp(Reputation + d, 0f, 100f); Changed?.Invoke(); }

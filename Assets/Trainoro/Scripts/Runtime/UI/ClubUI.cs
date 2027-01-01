@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using Trainoro.Simulation;
 using TMPro;
 using UnityEngine;
@@ -689,10 +690,10 @@ namespace Trainoro
         public static float MessageY(float usual, float barsBottom) => Mathf.Min(usual, -barsBottom - 10f);
 
         /// <summary>MATCH-005: the match window; the club window closes for it.</summary>
-        void PlayLive()
+        void PlayLive(int team)
         {
             Close();
-            LiveMatchUI.Show(FindAnyObjectByType<GameBootstrap>(), _hud);
+            LiveMatchUI.Show(FindAnyObjectByType<GameBootstrap>(), _hud, team);
         }
 
         void BuildAlert(Transform root)
@@ -754,25 +755,30 @@ namespace Trainoro
             bool shut = tables.level == TableLevel.NoneLeft && tableHall == _sim.MainFacility || tables.Urgent && tableHall.ShutOut > 0;
             var letter = _sim.Stories.Open;
             var pass = _sim.LeagueEnabled ? _sim.League.OpenPass : null; // MATCH-008: takes turns with a letter
-            _alertTurns = shut && (letter != null || pass != null || _sim.LeagueEnabled && _sim.League.CanPlayLive(_sim.Day, C));
+            var teams = _sim.LeagueEnabled ? _sim.League.TeamsToCoach(_sim.Day, C) : null; // MATCH-009: the main squad and the bought clubs' teams
+            bool match = teams != null && teams.Count > 0;
+            _alertTurns = shut && (letter != null || pass != null || match);
             if (shut && !(_alertTurns && _alertStep % 2 == 1)) { TableAlert(tables, tableHall); return; }
-            if (_sim.LeagueEnabled && _sim.League.CanPlayLive(_sim.Day, C)) // MATCH-005: only on the last days before a match
+            if (match) // MATCH-005: only on the last days before a match
             {
-                var next = _sim.League.NextOpponentPairing().Value;
-                bool home = next.home == League.Us;
+                int team = teams[(shut ? _alertStep / 2 : _alertStep) % teams.Count];
+                _alertTurns |= teams.Count > 1;
+                var next = _sim.League.NextPairing(team).Value;
+                bool home = next.home == team;
+                string who = team != League.Us ? _sim.League.Rival(team).Name + ": " : teams.Count > 1 ? C.Name + ": " : "";
                 int left = _sim.League.RoundDay(_sim.League.RoundsPlayed) - _sim.Day;
                 _alertWanted = true;
                 _alertBg.color = AlertMatch;
                 int opp = home ? next.away : next.home;
-                var running = _sim.League.RunningMatch;
+                var running = _sim.League.RunningMatchOf(team);
                 if (running != null) // KI-179: the game was closed in the middle of it
                 {
-                    _alertText.text = $"<b>MATCH PAUSED</b> at {running.GamesUs} : {running.GamesThem} against {running.Opponent}. <b>Tap to go on.</b>";
-                    _alertAction = PlayLive;
+                    _alertText.text = $"<b>{who}MATCH PAUSED</b> at {running.GamesUs} : {running.GamesThem} against {running.Opponent}. <b>Tap to go on.</b>";
+                    _alertAction = () => PlayLive(team);
                     return;
                 }
-                _alertText.text = $"<b>{(opp == _sim.League.ArchRivalId ? "DERBY" : "MATCH")} {(left <= 1 ? "TOMORROW" : $"IN {left} DAYS")}</b> {(home ? "vs" : "at")} {_sim.League.Rival(opp)?.Name}. <b>Tap to coach your team live.</b>";
-                _alertAction = PlayLive;
+                _alertText.text = $"<b>{who}{(team == League.Us && opp == _sim.League.ArchRivalId ? "DERBY" : "MATCH")} {(left <= 1 ? "TOMORROW" : $"IN {left} DAYS")}</b> {(home ? "vs" : "at")} {(opp == League.Us ? C.Name : _sim.League.Rival(opp)?.Name)}. <b>Tap to coach your team live.</b>";
+                _alertAction = () => PlayLive(team);
                 return;
             }
             bool both = pass != null && letter != null;
@@ -987,7 +993,7 @@ namespace Trainoro
             int count = 0, wages = 0;
             foreach (var c in C.Coaches) if (C.HallOf(c) == hall.Id) { count++; wages += c.Wage; }
             Heading($"COACHES IN {hall.DisplayName.ToUpperInvariant()}  ({count}, room for {C.CoachSlots(hall.Level)}{(hall.IsMaxLevel ? "" : " · more with hall upgrades")})  ·  ${wages:N0}/day");
-            if (count == 0) Note("No coaches here yet. A club coach makes this club's members happier; a performance coach trains your squad.");
+            if (count == 0) Note($"No coaches here yet. A club coach makes this club's members happier; a performance coach trains {(_sim.TeamIn(hall) is RivalClub own ? "the team of " + own.Name : "your squad")}.");
             else Note($"In the hall: coaches wear {KitPalette.Name(C.Kits[KitRole.Coach].Main).ToLower()}. Club coaches visit member tables; performance coaches stand beside the squad's table.");
             KitsButton(KitRole.Coach); // CHAR-010
             foreach (var c in C.Coaches)
@@ -1180,6 +1186,14 @@ namespace Trainoro
             string tail = office > 1f ? $" · office +{(office - 1f) * 100f:0.#} %" : "";
             if (c.Role == CoachRole.Performance)
             {
+                var team = _sim.TeamIn(hall);
+                if (team != null && !C.TrainsSquad(c)) // MATCH-009
+                {
+                    int with = 0; float more = 0f;
+                    for (int i = 0; i < team.Players.Count; i++) if (C.TeamCoach(hall.Id, i) == c) { with++; more = _sim.League.TeamCoachingShare(team, team.Players[i]); }
+                    return with == 0 ? $"<color=#{Hex(Warning)}>Not needed yet: the other performance coaches train all players</color>"
+                                     : $"Training {with}/{C.Settings.performanceCoach.capacity} players here (+{more * 100f:0} % faster)" + tail;
+                }
                 if (!C.TrainsSquad(c)) return $"<color=#{Hex(Warning)}>Not training: the squad trains in {_sim.MainFacility?.DisplayName}</color>";
                 int n = 0;
                 foreach (var p in C.Players) if (p.CoachId == c.Id) n++;
@@ -1437,30 +1451,33 @@ namespace Trainoro
                 string record = _sim.Stories.RecordText(opp.Id); // STORY-001
                 if (opp.Id == lg.ArchRivalId || record.Length > 0)
                     Note($"{(opp.Id == lg.ArchRivalId ? $"<color=#{Hex(Accent)}>Your arch-rivals</color>  ·  " : "")}{(record.Length > 0 ? record : "never met before")}");
-                TacticRow(lg, opp);
+                TacticRow(lg, lg.LineupOf(opp), League.Us);
             }
             else Note($"Season finished. The next season starts in {Math.Max(0, lg.SeasonEndDay - _sim.Day)} days.");
 
             BuildDivisionTable(lg.Division, false);
             BuildOurMatches(lg, div);
             if (_team != null)
-                Note($"{_team.Name}, the bought team of this hall, plays on by itself: {League.Ordinal(lg.Position(_team.Id))} in the {lg.Settings.divisions[_team.Division].title} league.");
+            {
+                Note($"{_team.Name}, the bought team of this hall: {League.Ordinal(lg.Position(_team.Id))} in the {lg.Settings.divisions[_team.Division].title} league.");
+                TeamMatch(_team);
+            }
         }
 
         /// <summary>MATCH-005: the team's tactic for matches without the manager, the opponents' styles, and the live match.</summary>
-        void TacticRow(League lg, RivalClub opp)
+        void TacticRow(League lg, List<RivalPlayer> opponents, int team)
         {
-            var styles = League.Best(opp, lg.Settings.teamSize).ConvertAll(p => $"{p.Name} ({MatchTactics.StyleNames[(int)MatchTactics.StyleOf(p.Id)].ToLowerInvariant()})");
+            var styles = opponents.ConvertAll(p => $"{p.Name} ({MatchTactics.StyleNames[(int)MatchTactics.StyleOf(p.Id)].ToLowerInvariant()})");
             Note($"They play: {string.Join(", ", styles)}  ·  Defend beats attackers, the backhand beats defenders, Attack beats all-rounders  ·  In a match you coach live they may change their way: watch the sign and your bench");
             var row = NewRow(48f);
             Cell(row, "Tactic", 80, 17, FontStyle.Bold, Muted);
             for (int i = 0; i < MatchTactics.Names.Length; i++)
             {
                 var t = (MatchTactic)i;
-                SmallButton(row, MatchTactics.Names[i], i == 3 ? 240 : 150, lg.Tactic == t ? Accent : ButtonDark, true, () => { lg.Tactic = t; _dirty = true; });
+                SmallButton(row, MatchTactics.Names[i], i == 3 ? 240 : 150, lg.TacticOf(team) == t ? Accent : ButtonDark, true, () => { lg.SetTactic(team, t); _dirty = true; });
             }
-            if (lg.LiveDone) Cell(row, "Played: the result counts on the match day", 480, 17, FontStyle.Normal, Gold);
-            else if (lg.CanPlayLive(_sim.Day, C)) SmallButton(row, "COACH THE MATCH LIVE", 300, ButtonBlue, true, PlayLive);
+            if (lg.LiveDoneBy(team)) Cell(row, "Played: the result counts on the match day", 480, 17, FontStyle.Normal, Gold);
+            else if (lg.CanPlayLive(_sim.Day, C, team)) SmallButton(row, lg.RunningMatchOf(team) != null ? "GO ON COACHING" : "COACH THE MATCH LIVE", 300, ButtonBlue, true, () => PlayLive(team));
             else Cell(row, $"Coach it live from {League.LiveDays} days before the match", 480, 17, FontStyle.Normal, Muted);
         }
 
@@ -1562,7 +1579,7 @@ namespace Trainoro
             var lg = _sim.League;
             if (!_sim.LeagueEnabled || !lg.Started) { Heading("CLUBS"); Note("Rival clubs appear when the league starts."); return; }
             int ourCoaching = 0;
-            foreach (var c in C.Coaches) if (c.Role == CoachRole.Performance) ourCoaching += c.Wage;
+            foreach (var c in C.Coaches) if (IsMain ? C.TrainsSquad(c) : c.Role == CoachRole.Performance && C.HallOf(c) == _hall?.Id) ourCoaching += c.Wage;
             DivisionButtons();
             int division = _division < 0 ? FocusDivision : _division;
             Heading($"CLUBS IN THE {lg.Settings.divisions[division].title.ToUpperInvariant()} LEAGUE  ·  your performance coaching ${ourCoaching:N0}/day  ·  tap a club for its squad and sponsors");

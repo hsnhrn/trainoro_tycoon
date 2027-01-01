@@ -339,3 +339,9 @@ Every change: update this table, run EditMode balance simulation (M1+), note rea
 - Squad: `watchGames` 2 games seen in a higher league = `watchDays` 1 day of training and `watchMorale` +3, once in `watchPauseDays` 7 days. *Simulated*, 14 weeks, a visit every week: 13.4 instead of 12.0 skill points for three players together (+12 %).
 - Free passes (MATCH-008): worth $15 to $240 each, 3 to 5 in a season of 14 weeks. *Simulated*, every pass used: 12.3 instead of 12.0 skill points for three players together (+2 %), money practically the same.
 - The guess has no stake and no reward.
+
+## Second team and time-out talk (MATCH-009 / MATCH-010, 2027-01-01)
+- Prizes of a coached match are the normal ones of that league. A performance coach costs the same as in the main club.
+- *Simulated*, 4 seasons each (56 matches), win bonus per season: Crown Bay wins 49 alone and 54 coached, $18,375 against $20,250. A weak bought team wins 2 alone and 15 coached, $750 against $5,625.
+- *Simulated*, 360 matches over mixed teams, coached with the right tactic and the fitting sentence: 247 wins, 185 when the live match is left alone, 178 calculated. That is 19 percentage points more than calculated; the test limit is 35.
+- Time-out between equal teams (*simulated*, 6000 matches): none 49.4 %, other sentence 50.3 %, fitting sentence 51.1 %. The next point goes from about 50 % to 60 % (fitting) or 56 % (other), *calculated*.

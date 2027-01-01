@@ -62,6 +62,18 @@ namespace Trainoro.Simulation
             return sim.League.Division == division && sim.League.CanPlayLive(sim.Day, sim.Club);
         }
 
+        /// <summary>MATCH-009: to the next match of a bought club's team that can be coached (0: none).</summary>
+        public static int TeamMatch(ClubSimulation sim)
+        {
+            if (!sim.LeagueEnabled) return 0;
+            for (int i = 0; i < 60 && !sim.GameOver; i++)
+            {
+                foreach (int t in sim.League.TeamsToCoach(sim.Day, sim.Club)) if (t != League.Us) return t;
+                sim.AdvanceDay();
+            }
+            return 0;
+        }
+
         /// <summary>MATCH-008: a free pass now; the four kinds (court or stand, squad or alone) one after the other.</summary>
         public static bool FreePass(ClubSimulation sim)
         {

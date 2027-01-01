@@ -44,6 +44,9 @@ namespace Trainoro.Simulation
         }
     }
 
+    /// <summary>MATCH-010: what the manager says in the time-out. Every sentence helps; the one that fits the score helps most.</summary>
+    public enum TimeoutTalk { ForgetTheScore, KeepGoing, Breathe, BeBrave }
+
     /// <summary>
     /// MATCH-005 (DR-096): our next league match played point by point with the manager at the table: a tactic per game, one
     /// time-out, and one deciding point per close game that can be played by hand. Without any help a game is won exactly as
@@ -51,10 +54,14 @@ namespace Trainoro.Simulation
     /// </summary>
     public sealed class LiveMatch
     {
-        public sealed class Fighter { public string Name; public float Skill; public PlayStyle Style; }
+        public sealed class Fighter { public int Id; public string Name; public float Skill; public PlayStyle Style; }
         public enum Hit { Perfect, Good, Miss }
 
-        public const float TimeoutBonus = 6f;
+        /// <summary>MATCH-010: skill points in the first point after the time-out, for the sentence that fits / another one; gone after <see cref="TalkPoints"/> points.</summary>
+        public const float TalkFits = 18f, TalkOther = 10f;
+        public const int TalkPoints = 8;
+        /// <summary>So many points lost one after the other call for courage; from this score on a close game is a nervous one.</summary>
+        public const int LostRun = 3, LateFrom = 8;
         /// <summary>
         /// MATCH-006 step 2: opponents may change their style, at most this often in a game: when your tactic has beaten them for
         /// <see cref="NoticeAfter"/> points or they are <see cref="BehindBy"/> points down, with this chance per point.
@@ -112,7 +119,8 @@ namespace Trainoro.Simulation
         readonly SimRandom _rng, _mood; // the points; the opponents' changes of style
         readonly float _bonus;
         (int us, int them) _pair;
-        float _form, _boost, _chance;
+        float _form, _boost, _boostStep, _chance;
+        int _lostRun; // points lost one after the other in this game
         bool _keyDone, _alone;
 
         internal LiveMatch(League league, bool home, string opponent, List<Fighter> ours, List<Fighter> theirs, float bonus, MatchTactic tactic, uint seed)
@@ -135,18 +143,18 @@ namespace Trainoro.Simulation
             if (d.styleNow > 0) TheirStyle = (PlayStyle)(d.styleNow - 1);
             Switches = d.switches; StylePoints = d.stylePoints; TacticPoints = d.tacticPoints;
             PointsUs = d.pointsUs; PointsThem = d.pointsThem; TimeoutUsed = d.timeoutUsed;
-            _form = d.form; _boost = d.boost; _keyDone = d.keyDone;
+            _form = d.form; _boost = d.boost; _boostStep = d.boostStep; _lostRun = d.lostRun; _keyDone = d.keyDone;
             UpdateChance();
         }
 
-        static Fighter Load(LiveFighterSaveData f) => new Fighter { Name = f.name, Skill = f.skill, Style = (PlayStyle)f.style };
-        static LiveFighterSaveData Save(Fighter f) => new LiveFighterSaveData { name = f.Name, skill = f.Skill, style = (int)f.Style };
+        static Fighter Load(LiveFighterSaveData f) => new Fighter { Id = f.id, Name = f.name, Skill = f.skill, Style = (PlayStyle)f.style };
+        static LiveFighterSaveData Save(Fighter f) => new LiveFighterSaveData { id = f.Id, name = f.Name, skill = f.Skill, style = (int)f.Style };
 
         internal LiveMatchSaveData Save() => new LiveMatchSaveData
         {
             home = Home, opponent = Opponent, bonus = _bonus, tactic = (int)Tactic, ours = Ours.ConvertAll(Save), theirs = Theirs.ConvertAll(Save),
             games = _history.ConvertAll(g => new LiveGameSaveData { us = g.us, them = g.them, pointsUs = g.pointsUs, pointsThem = g.pointsThem }),
-            pointsUs = PointsUs, pointsThem = PointsThem, timeoutUsed = TimeoutUsed, form = _form, boost = _boost, keyDone = _keyDone, rngState = _rng.State,
+            pointsUs = PointsUs, pointsThem = PointsThem, timeoutUsed = TimeoutUsed, form = _form, boost = _boost, boostStep = _boostStep, lostRun = _lostRun, keyDone = _keyDone, rngState = _rng.State,
             styleNow = (int)TheirStyle + 1, switches = Switches, stylePoints = StylePoints, tacticPoints = TacticPoints, moodState = _mood.State,
         };
 
@@ -156,7 +164,7 @@ namespace Trainoro.Simulation
             if (d == null || d.ours == null || d.theirs == null || d.games == null || d.rngState == 0) return null;
             int size = league.Settings.teamSize, need = size * size / 2 + 1;
             if (d.ours.Count == 0 || d.ours.Count > size || d.theirs.Count > size) return null;
-            if (!Enum.IsDefined(typeof(MatchTactic), d.tactic) || !Fine(d.bonus) || !Fine(d.form) || !Fine(d.boost)) return null;
+            if (!Enum.IsDefined(typeof(MatchTactic), d.tactic) || !Fine(d.bonus) || !Fine(d.form) || !Fine(d.boost) || !Fine(d.boostStep) || d.boostStep < 0f || d.lostRun < 0) return null;
             if (d.styleNow < 0 || d.styleNow > 3 || d.switches < 0 || d.stylePoints < 0 || d.tacticPoints < 0) return null;
             foreach (var l in new[] { d.ours, d.theirs })
                 foreach (var f in l) if (f == null || !Fine(f.skill) || !Enum.IsDefined(typeof(PlayStyle), f.style)) return null;
@@ -201,7 +209,7 @@ namespace Trainoro.Simulation
         {
             SetPair();
             PointsUs = PointsThem = 0;
-            _boost = 0f; _keyDone = false;
+            _boost = _boostStep = 0f; _lostRun = 0; _keyDone = false;
             _form = Noise() - Noise();
             UpdateChance();
         }
@@ -218,6 +226,8 @@ namespace Trainoro.Simulation
 
         /// <summary>Our chance to win the running game from 0–0, for display and tests.</summary>
         public float WinChance => MatchTactics.GameChance(_chance);
+        /// <summary>Our chance to win the next point.</summary>
+        public float NextPointChance => _chance;
 
         public void SetTactic(MatchTactic t)
         {
@@ -239,11 +249,32 @@ namespace Trainoro.Simulation
             UpdateChance();
         }
 
-        public bool TakeTimeout()
+        /// <summary>MATCH-010: the sentence that fits now.</summary>
+        public TimeoutTalk FittingTalk
         {
-            if (TimeoutUsed || Over || Us == null) return false;
+            get
+            {
+                int lead = PointsUs - PointsThem;
+                if (_lostRun >= LostRun) return TimeoutTalk.BeBrave;
+                if (Math.Abs(lead) <= 1 && Math.Max(PointsUs, PointsThem) >= LateFrom) return TimeoutTalk.Breathe;
+                return lead < 0 ? TimeoutTalk.ForgetTheScore : lead > 0 ? TimeoutTalk.KeepGoing : TimeoutTalk.Breathe;
+            }
+        }
+        /// <summary>Points lost one after the other until now.</summary>
+        public int LostInARow => _lostRun;
+        public bool CanTakeTimeout => !TimeoutUsed && !Over && Us != null;
+        /// <summary>MATCH-010: for so many more points the talk helps.</summary>
+        public int TalkHelpsFor => _boost > 0f && _boostStep > 0f ? (int)Math.Ceiling(_boost / _boostStep - 0.01f) : 0;
+
+        /// <summary>The time-out with what the manager says; <paramref name="fits"/>: it was the right sentence for now.</summary>
+        public bool TakeTimeout(TimeoutTalk talk, out bool fits)
+        {
+            fits = false;
+            if (!CanTakeTimeout) return false;
+            fits = talk == FittingTalk;
             TimeoutUsed = true;
-            _boost = TimeoutBonus;
+            _boost = fits ? TalkFits : TalkOther;
+            _boostStep = _boost / TalkPoints;
             UpdateChance();
             return true;
         }
@@ -261,7 +292,8 @@ namespace Trainoro.Simulation
         {
             if (Over) return false;
             bool won = Us != null && (Them == null || _rng.NextFloat() < chance);
-            if (won) PointsUs++; else PointsThem++;
+            if (won) { PointsUs++; _lostRun = 0; } else { PointsThem++; _lostRun++; }
+            if (_boostStep > 0f) { _boost = _boost < _boostStep * 1.01f ? 0f : _boost - _boostStep; if (_boost <= 0f) _boostStep = 0f; UpdateChance(); }
             GameJustEnded = Ended(PointsUs, PointsThem);
             if (!GameJustEnded) { React(); return won; }
             AddGame((Us?.Name ?? "Nobody", Them?.Name ?? "Nobody", PointsUs, PointsThem));

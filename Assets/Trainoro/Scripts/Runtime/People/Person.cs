@@ -32,6 +32,9 @@ namespace Trainoro
         public string DisplayName { get; set; }
         public MoodReason Reason { get; set; }
         public Trainoro.Simulation.ClubPlayer Player { get; set; }
+        /// <summary>MATCH-009: the main squad's player or the bought team's one behind this figure, to train with (null: neither).</summary>
+        public Trainoro.Simulation.Trainee Trainee { get; private set; }
+        public void Be(Trainoro.Simulation.Trainee t) { Trainee = t; Player = t?.Squad; if (t != null) DisplayName = t.Name; }
         public Trainoro.Simulation.Coach Coach { get; set; }
         /// <summary>Member who really quit yesterday / visitor who signed up (L1 / L2).</summary>
         public bool Quitting { get; set; }
@@ -386,7 +389,7 @@ namespace Trainoro
             Role = visitor ? MoodRole.Visitor : MoodRole.Member;
             Membership = Trainoro.Simulation.MembershipType.Regular;
             HasMembership = false;
-            DisplayName = null; Player = null; Coach = null; Quitting = Joining = false; Owner = null;
+            DisplayName = null; Player = null; Trainee = null; Coach = null; Quitting = Joining = false; Owner = null;
             Reason = default;
             NextReasonTime = NextBubbleTime = 0f;
             Chatted = false;
@@ -1728,6 +1731,13 @@ namespace Trainoro
             _awayIndex = 0; _awayPhase = 1;
             _returning = false;
             if (_agent.enabled) { if (_agent.isOnNavMesh) { _agent.ResetPath(); _agent.isStopped = true; } _agent.enabled = false; }
+        }
+
+        /// <summary>MATCH-010: the talk ends in <paramref name="seconds"/> (or that long after they arrive); then they walk back.</summary>
+        public void ReturnIn(float seconds)
+        {
+            if (_awayPhase == 1) _awaySeconds = seconds;
+            else if (_awayPhase == 2) _awayUntil = Time.time + seconds;
         }
 
         /// <summary>TECH-013b: stops a walk away where the figure stands (back on the NavMesh; a player walks home from there).</summary>

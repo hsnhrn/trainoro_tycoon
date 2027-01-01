@@ -159,15 +159,16 @@ namespace Trainoro
             : k == DrillKind.HardBalls ? $"{r.star1} / {r.star2} / {r.star3} balls back" : $"{r.star1} / {r.star2} / {r.star3} hits";
 
         /// <summary>PLAY-002: the drill card, and in a drill the counter, its goals and the stars so far.</summary>
-        void ShowDrill(ClubLifeDirector d, Simulation.ClubPlayer who)
+        void ShowDrill(ClubLifeDirector d, Simulation.Trainee who)
         {
             bool choose = d.MpChoosingDrill;
             if (choose && !_drills.activeSelf)
             {
                 bool machine = who == null; // PLAY-003
                 _drillTitle.text = machine ? "BALL MACHINE" : $"TRAINING WITH {who.Name}";
-                _drillAbout.text = machine ? "Practise alone: pick a drill. Just for fun, as often as you like." : d.MpGainPerStar < 0.005f ? $"Skill {who.Skill:0.0}  ·  Fresh {who.Freshness:0}  ·  at full potential: each star lifts the mood"
-                    : $"Skill {who.Skill:0.0}  ·  Fresh {who.Freshness:0}  ·  each star: +{d.MpGainPerStar:0.00} skill";
+                string fresh = who?.Squad != null ? $"  ·  Fresh {who.Squad.Freshness:0}" : "";
+                _drillAbout.text = machine ? "Practise alone: pick a drill. Just for fun, as often as you like." : d.MpGainPerStar < 0.005f ? $"Skill {who.Skill:0.0}{fresh}  ·  at full potential" + (who.Squad != null ? ": each star lifts the mood" : "")
+                    : $"Skill {who.Skill:0.0}{fresh}  ·  each star: +{d.MpGainPerStar:0.00} skill";
                 for (int i = 0; i < Drills.Length; i++)
                 {
                     _drillTasks[i].text = DrillTask(Drills[i], machine);

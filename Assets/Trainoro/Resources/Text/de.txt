@@ -3458,3 +3458,54 @@ In the stand: free	Auf der Tribüne: gratis
 This pass is for you alone	Diese Karte gilt nur für dich
 The guess is just for fun.	Der Tipp ist nur zum Spaß.
 This pass is no longer valid	Diese Freikarte gilt nicht mehr
+Forget the score. One point at a time.	Vergiss den Spielstand. Ein Punkt nach dem anderen.
+You are the better player today. Keep going!	Du bist heute besser. Mach weiter so!
+Breathe. Play safe and let them make the mistake.	Atme durch. Spiel sicher, den Fehler macht der Gegner.
+Be brave: attack the first ball!	Sei mutig: greif den ersten Ball an!
+You are right. The next point is all that counts!	Stimmt. Nur der nächste Punkt zählt!
+Yes! I feel it too!	Ja! Das spüre ich auch!
+Good. I stay calm and wait for my ball.	Gut. Ich bleibe ruhig und warte auf meinen Ball.
+Yes! No more waiting!	Ja! Schluss mit Warten!
+All right, I'll try.	Na gut, ich versuche es.
+If you say so, coach.	Wenn du meinst, Coach.
+Hm. I'll do my best.	Hm. Ich gebe mein Bestes.
+TIME-OUT  ·  what do you say to {0}?	AUSZEIT  ·  was sagst du zu {0}?
+You lead {0} : {1}	Du führst {0} : {1}
+You are behind {0} : {1}	Du liegst {0} : {1} zurück
+The score is {0} : {1}	Es steht {0} : {1}
+  ·  {0} points lost in a row	  ·  {0} Punkte in Folge verloren
+Just the right words!	Genau die richtigen Worte!
+That helps a little.	Das hilft ein wenig.
+Next point: {0} % → {1} %	Nächster Punkt: {0} % → {1} %
+Your talk helps:\n1 more point	Dein Rat hilft:\nnoch 1 Punkt
+Your talk helps:\n{0} more points	Dein Rat hilft:\nnoch {0} Punkte
+Time-out\nafter this point	Auszeit\nnach diesem Punkt
+{0} trains in another hall.	{0} trainiert in einer anderen Halle.
+{0} is at full potential and can't get better	{0} hat das volle Potenzial erreicht und kann nicht besser werden
+Your own team plays: coach it from the bench	Dein eigenes Team spielt: betreue es von der Bank
+No team trains here: hire in your main club	Hier trainiert kein Team: stelle im Hauptverein ein
+Not needed yet: the other performance coaches train all players	Noch nicht nötig: die anderen Leistungstrainer trainieren alle Spieler
+Training {0}/{1} players here (+{2} % faster)	Trainiert hier {0}/{1} Spieler (+{2} % schneller)
+No coaches here yet. A club coach makes this club's members happier; a performance coach trains the team of {0}.	Noch keine Trainer hier. Ein Vereinstrainer macht die Mitglieder zufriedener; ein Leistungstrainer trainiert das Team von {0}.
+{0}, the bought team of this hall: {1} in the {2} league.	{0}, das gekaufte Team dieser Halle: {1} in der Liga {2}.
+GO ON COACHING	WEITER BETREUEN
+Your second team plays in the league under its own name and trains in this hall. In walk mode you can TRAIN with its players, once a day each.	Dein zweites Team spielt unter eigenem Namen in der Liga und trainiert in dieser Halle. Im Laufmodus kannst du mit den Spielern TRAINIEREN, mit jedem einmal am Tag.
+This team plays in the league under its own name. The main squad has its hall, so it trains by itself.	Dieses Team spielt unter eigenem Namen in der Liga. Der Hauptkader nutzt seine Halle, darum trainiert es allein.
+trains with {0}	trainiert mit {0}
+trains without your coach	trainiert ohne deinen Trainer
+can't get better	kann nicht besser werden
+Plays as no. {0}	Spielt als Nr. {0}
+Let play	Spielen lassen
+{0} plays for {1}	{0} spielt für {1}
+Your two teams play each other: you coach your main squad.	Deine beiden Teams spielen gegeneinander: du betreust deinen Hauptkader.
+Two of your teams play each other: you coach {0}, who play at home.	Zwei deiner Teams spielen gegeneinander: du betreust das Heimteam {0}.
+You have a ticket for this match: you watch it this time.	Du hast eine Karte für dieses Spiel: diesmal schaust du zu.
+COACH	BETREUEN
+Coach it from {0} days before	Betreuen ab {0} Tage vorher
+This club's own team trains here. Your main squad trains in the main club.	Hier trainiert das eigene Team dieses Vereins. Dein Hauptkader trainiert im Hauptverein.
+<b>{0}: MATCH PAUSED</b> at {1} : {2} against {3}. <b>Tap to go on.</b>	<b>{0}: SPIEL UNTERBROCHEN</b> bei {1} : {2} gegen {3}. <b>Tippe, um weiterzuspielen.</b>
+<b>{0}: {1}</b> {2} {3}. <b>Tap to coach your team live.</b>	<b>{0}: {1}</b> {2} {3}. <b>Tippe, um live zu coachen.</b>
+They play: {0}	Sie spielen: {0}
+Defend beats attackers, the backhand beats defenders, Attack beats all-rounders	Abwehr schlägt Angreifer, die Rückhand schlägt Abwehrspieler, Angriff schlägt Allrounder
+{0} (here)	{0} (hier)
+age {0}	{0} Jahre alt

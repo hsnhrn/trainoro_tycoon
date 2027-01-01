@@ -51,6 +51,11 @@ namespace Trainoro
                 t.faults = p.Player.Faults; // the same list: corrections are saved
                 SessionPlanner.Repertoire(cat, t.level, true, new SimRandom((uint)(p.Player.Id * 4099 + 3)), t.serves);
             }
+            else if (p.Trainee != null) // MATCH-009
+            {
+                t.level = SessionPlanner.LevelFromSkill(p.Trainee.Skill);
+                SessionPlanner.Repertoire(cat, t.level, true, new SimRandom((uint)(p.Trainee.Id * 4099 + 3)), t.serves);
+            }
             else
             {
                 bool staff = p.Role == MoodRole.ClubCoach || p.Role == MoodRole.PerformanceCoach || p.Role == MoodRole.Robot;

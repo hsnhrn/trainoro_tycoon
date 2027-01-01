@@ -26,7 +26,7 @@ namespace Trainoro
         public static int ClosedFrame => Mathf.Max(_closedFrame, WatchMatchUI.ClosedFrame);
         static int _closedFrame = -1;
 
-        const float PassSeconds = 0.28f, AfterShown = 0.35f, CallSeconds = 2.8f, GamePause = 2.6f, TimeoutSeconds = 7f, ShakeAt = 2.4f, EndSeconds = 7.5f;
+        const float PassSeconds = 0.28f, AfterShown = 0.35f, CallSeconds = 2.8f, GamePause = 2.6f, TalkSeconds = 4.4f, AnswerAfter = 2f, ShakeAt = 2.4f, EndSeconds = 7.5f;
         /// <summary>Timing bar: half widths of the green and yellow zones (0–1 of the bar), seconds per sweep.</summary>
         const float PerfectZone = 0.06f, GoodZone = 0.17f, SweepSeconds = 0.95f;
 
@@ -46,41 +46,44 @@ namespace Trainoro
         LiveMatch.Fighter _usNow, _themNow;
         string _say = "";
         MatchScoreBar _score;
-        TMP_Text _feed, _history, _keyText, _timeoutLabel, _briefLabel, _signText, _resultText, _resultSub;
+        TMP_Text _feed, _history, _keyText, _timeoutLabel, _briefLabel, _signText, _resultText, _resultSub, _talkText, _talkScore;
         Button _timeout;
         readonly Image[] _tactics = new Image[4];
         RectTransform _marker, _root;
         Image _stick, _thumb;
-        GameObject _keyBox, _keyChoice, _keyBar, _controls, _resultBox, _feedBack, _close;
+        GameObject _keyBox, _keyChoice, _keyBar, _controls, _resultBox, _feedBack, _close, _talkBox;
 
-        public static void Show(GameBootstrap boot, TrainingHallUI hud)
+        int _team; // MATCH-009: whose match: the main squad's (0) or a bought club's team
+
+        public static void Show(GameBootstrap boot, TrainingHallUI hud, int team = League.Us)
         {
             if (IsOpen || boot == null || boot.Simulation == null) return;
             var sim = boot.Simulation;
-            if (!sim.LeagueEnabled || !sim.League.CanPlayLive(sim.Day, sim.Club)) return;
-            bool goesOn = sim.League.RunningMatch != null;
-            var m = sim.League.BeginLive(sim.Club);
+            if (!sim.LeagueEnabled || !sim.League.CanPlayLive(sim.Day, sim.Club, team)) return;
+            bool goesOn = sim.League.RunningMatchOf(team) != null;
+            var m = sim.League.BeginLive(sim.Club, team);
+            var club = sim.League.OwnTeam(team);
             if (m == null) return;
             _open = new GameObject("LiveMatchUI").AddComponent<LiveMatchUI>();
-            _open._m = m; _open._boot = boot; _open._hud = hud;
+            _open._m = m; _open._team = team; _open._boot = boot; _open._hud = hud;
             _open._speedBefore = boot.Clock.Speed;
             boot.Clock.SetSpeed(0f);
-            _open.Build(sim.Club.Name, sim.League.Division);
+            _open.Build(club != null ? club.Name : sim.Club.Name);
             if (goesOn) _open.GoOn();
             _open._arena = new GameObject("MatchArena").AddComponent<MatchArena>();
-            _open._arena.Open(m, sim.League.Division, () => _open?._root.gameObject.SetActive(true));
+            _open._arena.Open(m, club != null ? club.Division : sim.League.Division, () => _open?._root.gameObject.SetActive(true), team: club);
         }
 
         static readonly Color Panel = MatchScoreBar.Back;
 
-        void Build(string club, int division)
+        void Build(string club)
         {
             EnsureEventSystem();
             var root = _root = SafeRoot(CreateCanvas("LiveMatchCanvas", transform, Order));
             root.gameObject.SetActive(false); // until the arena is there
 
             var sim = _boot.Simulation;
-            _score = new MatchScoreBar(root, sim.Club.Emblem.Design, sim.EmblemOf(_m, sim.League));
+            _score = new MatchScoreBar(root, sim.EmblemOf(sim.League.OwnTeam(_team)), sim.EmblemOf(_m, sim.League));
 
             _history = Label("History", root, 20, TextAnchor.UpperLeft, Color.white, 24, -20, 300, 150);
             _history.enableAutoSizing = false;
@@ -144,6 +147,20 @@ namespace Trainoro
             Place(_marker = Img("Marker", _keyBar.transform, Color.white).rectTransform, new Vector2(0, 1), new Vector2(0.5f, 1), new Vector2(60, -82), new Vector2(12, 80));
             var hit = Btn("HitIt", _keyBar.transform, PointerInput.TouchMode ? "HIT" : "HIT (Space)", 40, Positive * 0.7f + Color.black * 0.3f, Hit, out _, null);
             Place((RectTransform)hit.transform, new Vector2(0, 1), new Vector2(0, 1), new Vector2(360, -178), new Vector2(600, 134));
+
+            // MATCH-010: the talk in the time-out.
+            var talk = Img("Talk", root, Panel);
+            Place(talk.rectTransform, new Vector2(0.5f, 0), new Vector2(0.5f, 0), new Vector2(0, 16), new Vector2(1640, 322));
+            _talkBox = talk.gameObject;
+            _talkText = Label("TalkText", talk.transform, 30, TextAnchor.MiddleCenter, Gold, 20, -10, 1600, 46);
+            _talkScore = Label("TalkScore", talk.transform, 24, TextAnchor.MiddleCenter, Color.white, 20, -56, 1600, 38);
+            for (int i = 0; i < 4; i++)
+            {
+                int k = i;
+                var b = Btn("Talk" + i, talk.transform, Talks[i], 27, ButtonBlue, () => Talk((TimeoutTalk)k), out _, Sfx.UiConfirm);
+                Place((RectTransform)b.transform, new Vector2(0, 1), new Vector2(0, 1), new Vector2(20 + i % 2 * 806, -102 - i / 2 * 106), new Vector2(794, 98));
+            }
+            _talkBox.SetActive(false);
 
             var res = Img("Result", root, Panel);
             Place(res.rectTransform, new Vector2(0.5f, 0), new Vector2(0.5f, 0), new Vector2(0, 16), new Vector2(1100, 330));
@@ -218,13 +235,15 @@ namespace Trainoro
             for (int i = 0; i < 4; i++) _tactics[i].color = (int)_m.Tactic == i ? Accent : ButtonDark;
             _signText.text = _sign; _signText.color = _signColor;
             if (_signText.transform.parent.gameObject.activeSelf != _sign.Length > 0) _signText.transform.parent.gameObject.SetActive(_sign.Length > 0);
-            _timeout.interactable = !_m.TimeoutUsed && !_m.Over;
-            _timeoutLabel.text = _m.TimeoutUsed ? "Time-out used" : "TIME-OUT";
+            _timeout.interactable = _m.CanTakeTimeout && !_timeoutDue;
+            int helps = _m.TalkHelpsFor;
+            _timeoutLabel.text = helps > 0 ? helps == 1 ? "Your talk helps:\n1 more point" : $"Your talk helps:\n{helps} more points" : _m.TimeoutUsed ? "Time-out used" : _timeoutDue ? "Time-out\nafter this point" : "TIME-OUT";
+            if (_talkBox.activeSelf != _talk) _talkBox.SetActive(_talk);
             _briefLabel.text = _brief ? "Shown: little" : "Shown: more";
             if (_keyBox.activeSelf != _key) _keyBox.SetActive(_key);
             if (_keyChoice.activeSelf == _keyPlay) _keyChoice.SetActive(!_keyPlay);
             if (_keyBar.activeSelf != _keyPlay) _keyBar.SetActive(_keyPlay);
-            bool controls = !_key && !_result && !_ending;
+            bool controls = !_key && !_talk && !_result && !_ending;
             if (_controls.activeSelf != controls) _controls.SetActive(controls);
             if (_resultBox.activeSelf != _result) _resultBox.SetActive(_result);
         }
@@ -256,15 +275,52 @@ namespace Trainoro
                 Life.ArenaCoach.TalkTowards(_arena.Info.Centre, 0.1f);
                 Life.ArenaCoach.Gesture(CharacterKit.TimeOutSign, CharacterKit.TimeOutSeconds);
             }
-            if (_showing || !_m.TakeTimeout()) { if (!_m.TimeoutUsed) _timeoutDue = true; return; }
+            // Only with a dead ball and both players at the table.
+            if (_showing || _nextPair || _arena.Dark || !_m.CanTakeTimeout || In3D && Life.ArenaBusy) { if (!_m.TimeoutUsed) { _timeoutDue = true; Refresh(); } return; }
             _timeoutDue = false;
             _picks.Changed();
-            _say = $"Time-out! {_m.Us.Name} listens to you and goes back calmer.";
-            _wait = In3D ? TimeoutSeconds : 1.4f;
-            if (In3D) Life.ArenaTimeout(TimeoutSeconds - 3f);
+            _talk = true;
+            _say = "";
+            int us = _m.PointsUs, them = _m.PointsThem;
+            _talkText.text = $"TIME-OUT  ·  what do you say to {_m.Us.Name}?";
+            _talkScore.text = (us > them ? $"You lead {us} : {them}" : us < them ? $"You are behind {us} : {them}" : $"The score is {us} : {them}")
+                            + (_m.LostInARow > 1 ? $"  ·  {_m.LostInARow} points lost in a row" : "");
+            if (In3D) Life.ArenaTimeout(600f); // until you have spoken
             Refresh();
         }
         bool _timeoutDue; // called during a rally: taken when the ball is dead
+
+        /// <summary>MATCH-010: what you can say, in the order of <see cref="TimeoutTalk"/>, and the answers: it fits / it helps a little.</summary>
+        public static readonly string[] Talks =
+        {
+            "Forget the score. One point at a time.", "You are the better player today. Keep going!",
+            "Breathe. Play safe and let them make the mistake.", "Be brave: attack the first ball!",
+        };
+        public static readonly string[] GladAnswers =
+        {
+            "You are right. The next point is all that counts!", "Yes! I feel it too!", "Good. I stay calm and wait for my ball.", "Yes! No more waiting!",
+        };
+        public static readonly string[] SoSoAnswers = { "All right, I'll try.", "If you say so, coach.", "Hm. I'll do my best." };
+
+        void Talk(TimeoutTalk t)
+        {
+            if (!_talk) return;
+            _talk = false;
+            var who = _m.Us;
+            float before = _m.NextPointChance;
+            if (!_m.TakeTimeout(t, out bool fits)) { Refresh(); return; }
+            string answer = fits ? GladAnswers[(int)t] : SoSoAnswers[_m.PointsThem % SoSoAnswers.Length];
+            string chance = $"Next point: {before * 100f:0} % → {_m.NextPointChance * 100f:0} %";
+            _sayAnswer = (In3D ? "" : $"{who.Name}: {answer}  ·  ") + (fits ? "Just the right words!" : "That helps a little.") + "  ·  " + chance;
+            if (_team == League.Us) _boot.Simulation.Club.TalkedInTimeout(who.Id, fits);
+            _say = In3D ? "" : _sayAnswer;
+            _wait = In3D ? TalkSeconds : 2.6f;
+            if (In3D) { Life.ArenaTalk(Talks[(int)t], answer, AnswerAfter, TalkSeconds); _answerIn = AnswerAfter; }
+            ClubAudio.Ui(fits ? Sfx.PlayPerfect : Sfx.PlayGood);
+            Refresh();
+        }
+        bool _talk;
+        string _sayAnswer; float _answerIn; // the message bar waits for the answer
 
         void ToTheResult() { _m.Finish(); Take(); ShowResult(); }
 
@@ -288,8 +344,9 @@ namespace Trainoro
                 if (kb != null && kb.spaceKey.wasPressedThisFrame) Hit();
                 return;
             }
-            if (_key) return;
+            if (_key || _talk) return;
             _wait -= dt;
+            if (_answerIn > 0f && (_answerIn -= dt) <= 0f) { _say = _sayAnswer; Refresh(); }
             if (_ending)
             {
                 if (!_shaken && _wait < EndSeconds - ShakeAt) { _shaken = true; if (In3D) Life.ArenaHandshake(); }
@@ -305,7 +362,7 @@ namespace Trainoro
             }
             if (_wait > 0f || In3D && Life.ArenaBusy) return;
             if (_nextPair) { _nextPair = false; NextPair(); return; }
-            if (_timeoutDue && !_m.TimeoutUsed) { Timeout(); return; }
+            if (_timeoutDue && _m.CanTakeTimeout) { Timeout(); return; }
             if (_m.KeyPoint)
             {
                 _key = true;
@@ -418,8 +475,8 @@ namespace Trainoro
         void ShowResult()
         {
             if (_result) return;
-            _result = true; _key = _keyPlay = _ending = _showing = false;
-            _boot.Simulation.League.KeepLive(_m);
+            _result = true; _key = _keyPlay = _ending = _showing = _talk = false;
+            _boot.Simulation.League.KeepLive(_m, _team);
             _boot.Save();
             _resultText.text = _m.Won ? $"MATCH WON {_m.GamesUs} : {_m.GamesThem}" : $"MATCH LOST {_m.GamesUs} : {_m.GamesThem}";
             _resultText.color = _m.Won ? Gold : Negative;
@@ -441,7 +498,7 @@ namespace Trainoro
             if (!_m.Over || !_result)
             {
                 _m.Finish();
-                _boot.Simulation.League.KeepLive(_m);
+                _boot.Simulation.League.KeepLive(_m, _team);
                 _boot.Save();
                 news = $"The team finished without you: {(_m.Won ? "won" : "lost")} {_m.GamesUs}–{_m.GamesThem} against {_m.Opponent}";
             }

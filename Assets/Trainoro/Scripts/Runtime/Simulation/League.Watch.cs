@@ -99,7 +99,7 @@ namespace Trainoro.Simulation
         }
 
         List<LiveMatch.Fighter> Fighters(RivalClub r) =>
-            Best(r, Settings.teamSize).ConvertAll(p => new LiveMatch.Fighter { Name = p.Name, Skill = p.Skill, Style = MatchTactics.StyleOf(p.Id) });
+            LineupOf(r).ConvertAll(p => new LiveMatch.Fighter { Id = p.Id, Name = p.Name, Skill = p.Skill, Style = MatchTactics.StyleOf(p.Id) });
 
         /// <summary>
         /// The match of a ticket, always the same one, from its first point or from where we left it (MATCH-008): the home team in the place of "ours", and no one
@@ -221,6 +221,7 @@ namespace Trainoro.Simulation
             ticket = null;
             if (!LeagueEnabled || !League.Started) { reason = "The league hasn't started"; return false; }
             if (!League.CanWatch(division, home, away, out reason)) return false;
+            if (League.CoachedTeam(home, away) >= 0) { reason = "Your own team plays: coach it from the bench"; return false; } // MATCH-009
             if (League.TicketFor(home, away) != null) { reason = "You have a ticket for this match"; return false; }
             int price = WatchPrice(division, seat, squad);
             if (!Ledger.TrySpend(price, "Tickets for a league match", FinanceCategory.League)) { reason = $"Not enough money: ${price:N0}"; return false; }

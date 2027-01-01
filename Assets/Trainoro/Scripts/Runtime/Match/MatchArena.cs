@@ -53,13 +53,14 @@ namespace Trainoro
         public WatchSeats Seats { get; private set; }
 
         /// <param name="visit">MATCH-007: two other clubs play and you watch.</param>
-        public void Open(LiveMatch m, int division, Action shown, ArenaVisit visit = null)
+        /// <param name="team">MATCH-009: the bought club's team you coach (null: the main squad).</param>
+        public void Open(LiveMatch m, int division, Action shown, ArenaVisit visit = null, RivalClub team = null)
         {
             BuildFade();
-            _run = StartCoroutine(OpenRoutine(m, division, shown, visit));
+            _run = StartCoroutine(OpenRoutine(m, division, shown, visit, team));
         }
 
-        IEnumerator OpenRoutine(LiveMatch m, int division, Action shown, ArenaVisit visit)
+        IEnumerator OpenRoutine(LiveMatch m, int division, Action shown, ArenaVisit visit, RivalClub team)
         {
             Dark = true;
             yield return Fade(1f, FadeSeconds);
@@ -91,11 +92,11 @@ namespace Trainoro
                 if (boot != null)
                 {
                     var wall = Info.boardNames.transform.parent;
-                    ClubFlags.Hanging(wall, new Vector3(-2.77f, 0f, -0.16f), 0.92f, visit != null ? visit.homeLogo : boot.Simulation.Club.Emblem.Design);
+                    ClubFlags.Hanging(wall, new Vector3(-2.77f, 0f, -0.16f), 0.92f, visit != null ? visit.homeLogo : boot.Simulation.EmblemOf(team));
                     ClubFlags.Hanging(wall, new Vector3(2.77f, 0f, -0.16f), 0.92f, visit != null ? visit.awayLogo : boot.Simulation.EmblemOf(m, boot.Simulation.League));
                 }
                 if (visit != null) Seats = WatchSeats.Create(Info, visit.ticket.Seat);
-                yield return Life.EnterArena(Info, m, pick.Value.crowd, visit, Seats);
+                yield return Life.EnterArena(Info, m, pick.Value.crowd, visit, Seats, team);
                 Life.ArenaPair(m.PairIndex.us, m.PairIndex.them);
                 WalkModeController.Instance.CoachCamera = false;
                 if (visit != null) View(0); else WalkModeController.Instance.BeginCoaching(Life.ArenaCoach, Info.Centre);

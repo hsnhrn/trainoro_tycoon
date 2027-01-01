@@ -10,7 +10,7 @@ namespace Trainoro
     /// </summary>
     public partial class ClubLifeDirector
     {
-        ClubPlayer _trPlayer;     // you agreed to train with them (on the way, at the table, and while the result shows)
+        Trainee _trPlayer;     // you agreed to train with them (on the way, at the table, and while the result shows)
         Person _trFigure;
         Pair _trJoin;             // they train here already: you are on the way to their partner's place
         bool _trOut;              // they left the squad's own session for you (or came in for you)
@@ -19,7 +19,7 @@ namespace Trainoro
         const float TrainResultSeconds = 7f;
 
         /// <summary>The squad player you train with at the table (null: a match, a demonstration, or no game).</summary>
-        public ClubPlayer MpTrainee => ManagerPlaying ? _trPlayer : null;
+        public Trainee MpTrainee => ManagerPlaying ? _trPlayer : null;
         /// <summary>You agreed to train and are on your way.</summary>
         public bool MpTrainingPending => _trPlayer != null && MpInvitePending;
         /// <summary>At the table: the drill is to be picked.</summary>
@@ -29,29 +29,32 @@ namespace Trainoro
         /// <summary>The drill is over and its result shows.</summary>
         public bool MpTrainOver => MpDrill != null && _mpStopAt > 0f;
         /// <summary>Skill points one star would bring now.</summary>
-        public float MpGainPerStar => _trPlayer == null ? 0f : _sim.Club.SessionGain(_trPlayer, 1, _sim.MainFacility?.TrainingQuality ?? 1f);
+        public float MpGainPerStar => _trPlayer == null ? 0f : _sim.SessionGain(_trPlayer, 1);
 
         /// <summary>Why you can't train with <paramref name="p"/> right now (null: you can).</summary>
-        public string TrainingBlocked(ClubPlayer p)
+        public string TrainingBlocked(Trainee p)
         {
             if (_sim == null || _guests != null || TechCat == null) return "You can't train here.";
-            if (!_sim.Club.CanTrainWith(p, _sim.Day, out string why)) return why;
+            if (!_sim.CanTrainWith(p, out string why)) return why;
             if (ManagerPlaying) return "Finish your game first.";
             if (MpInvitePending) return "You already invited someone.";
-            if (_hall == null || _hall.State != _sim.MainFacility) return "The squad trains in your first hall.";
+            if (_hall == null || (p.Squad != null ? _hall.State != _sim.MainFacility : p.Club != TeamHere)) return $"{p.Name} trains in another hall.";
             var f = FigureOf(p); // changing, or in the gym on the way home: they finish that, then come
             if (f != null && !(f.Owner is Pair)) return $"{p.Name} is busy just now: try again in a moment.";
             return null;
         }
 
-        Person FigureOf(ClubPlayer p)
+        Person FigureOf(Trainee p) => FigureOf(p.Squad, p.Player);
+
+        Person FigureOf(ClubPlayer squad, RivalPlayer team)
         {
-            foreach (var q in _pool) if (q.Current != Person.State.Pooled && q.Player == p) return q;
+            foreach (var q in _pool)
+                if (q.Current != Person.State.Pooled && q.Trainee != null && q.Trainee.Squad == squad && q.Trainee.Player == team) return q;
             return null;
         }
 
         /// <summary>TRAIN: they and you go to a table. Null when agreed, else why not.</summary>
-        public string StartTraining(ClubPlayer p, Person manager)
+        public string StartTraining(Trainee p, Person manager)
         {
             var why = TrainingBlocked(p);
             if (why != null) return why;
@@ -73,8 +76,7 @@ namespace Trainoro
                 if (m == null) return "Nobody is free for a game right now.";
                 m.Spawn(_insideDoor, false, _squadShirt);
                 m.Role = MoodRole.Squad;
-                m.Player = p;
-                m.DisplayName = p.Name;
+                m.Be(p);
             }
             var inv = new Pair { a = m, b = manager, since = Time.time };
             m.Owner = inv; // out of their session (on the robot, or on the way home): the others of it go home
@@ -201,10 +203,10 @@ namespace Trainoro
             int stars = _trDrill.Stars;
             float before = _trPlayer.Skill;
             _mpStopAt = Time.time + TrainResultSeconds; // the result shows, then you hand the bat back
-            if (!_sim.TryTrainWithPlayer(_trPlayer.Id, stars, out float gained, out string reason)) { Banner(reason, false, TrainResultSeconds); return; }
+            if (!_sim.TryTrainWith(_trPlayer, stars, out float gained, out string reason)) { Banner(reason, false, TrainResultSeconds); return; }
             MpStars = stars;
             Banner(stars == 3 ? "Great session!" : stars == 2 ? "Good session!" : stars == 1 ? "A start!" : "Not enough for a star", stars > 0, TrainResultSeconds);
-            Feedback(stars > 0 && gained < 0.005f ? $"{_trPlayer.Name} is at full potential: the session lifted the mood  ·  again tomorrow"
+            Feedback(stars > 0 && gained < 0.005f ? (_trPlayer.Squad != null ? $"{_trPlayer.Name} is at full potential: the session lifted the mood  ·  again tomorrow" : $"{_trPlayer.Name} is at full potential and can't get better")
                 : stars > 0 ? $"{_trPlayer.Name}: skill {before:0.00} → {_trPlayer.Skill:0.00}  ·  like {stars * _sim.Club.Settings.managerTraining.daysPerStar:0.0} days of training  ·  again tomorrow"
                 : $"{_trPlayer.Name} learned nothing new today  ·  again tomorrow", stars > 0);
             MatchSfx(stars > 0 ? Sfx.MatchWon : Sfx.MatchLost, 0.5f);

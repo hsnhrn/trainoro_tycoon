@@ -87,6 +87,7 @@ namespace Trainoro.Simulation
         {
             _sim = sim; _rng = new SimRandom(seed);
             sim.League.MatchPlayed += OnMatch;
+            sim.League.TeamCoached += (team, m) => { LivePlayed++; if (m.Won(team.Id)) LiveWon++; }; // MATCH-009
             sim.League.SeasonEnded += OnSeason;
             sim.League.TournamentPlayed += OnTournament;
         }

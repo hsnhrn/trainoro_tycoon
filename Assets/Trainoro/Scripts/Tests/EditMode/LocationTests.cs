@@ -206,7 +206,7 @@ namespace Trainoro.Tests
 
             var perf = sim.Club.CoachCandidates.First(c => c.Role == CoachRole.Performance);
             Assert.IsFalse(sim.TryHireCoach(perf.Id, away, out r));
-            StringAssert.Contains("squad trains", r);
+            StringAssert.Contains("No team trains here", r);
             Assert.IsTrue(sim.TryHireCoach(perf.Id, home, out r), r);
         }
 

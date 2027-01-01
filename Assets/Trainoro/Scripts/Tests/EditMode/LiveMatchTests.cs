@@ -69,7 +69,7 @@ namespace Trainoro.Tests
                     while (!c.Over)
                     {
                         if (c.Them != null) c.SetTactic(MatchTactics.Counter(c.TheirStyle));
-                        if (c.PointsUs + 2 < c.PointsThem) c.TakeTimeout();
+                        if (c.PointsUs + 2 < c.PointsThem) c.TakeTimeout(c.FittingTalk, out _);
                         if (c.KeyPoint) c.PlayKeyPoint(LiveMatch.Hit.Good); else c.PlayPoint();
                     }
                     if (c.Won) coached++;
@@ -139,9 +139,9 @@ namespace Trainoro.Tests
             ToLiveDay(sim);
             var m = sim.League.PlayLive(sim.Club);
             float before = m.WinChance;
-            Assert.IsTrue(m.TakeTimeout());
+            Assert.IsTrue(m.TakeTimeout(m.FittingTalk, out bool fits)); Assert.IsTrue(fits);
             Assert.Greater(m.WinChance, before);
-            Assert.IsFalse(m.TakeTimeout());
+            Assert.IsFalse(m.TakeTimeout(m.FittingTalk, out _));
             int game = -1;
             while (!m.Over)
             {
@@ -169,7 +169,7 @@ namespace Trainoro.Tests
                 ToLiveDay(sim);
                 var m = sim.League.BeginLive(sim.Club);
                 m.SetTactic(MatchTactic.Defend);
-                m.TakeTimeout();
+                m.TakeTimeout(TimeoutTalk.Breathe, out _);
                 for (int i = 0; i < points; i++) { if (m.KeyPoint) m.SkipKeyPoint(); m.PlayPoint(); }
                 Assert.IsFalse(m.Over, "the test needs a running match");
                 if (!leave) return m;
@@ -332,6 +332,113 @@ namespace Trainoro.Tests
             Assert.AreEqual(0.5f, balanced, 0.04f);
             Assert.Greater(right, late); Assert.Greater(late, stays + 0.03f, "watching pays"); Assert.Greater(sign, balanced); Assert.Greater(balanced, wrong + 0.05f);
             Assert.GreaterOrEqual(stays, balanced - 0.03f, "a good start is no trap");
+        }
+
+        // ---------------------------------------------------------------- MATCH-010: the talk in the time-out
+
+        /// <summary>A match in which these points were won (+) and lost (−) in order, in its first game.</summary>
+        static LiveMatch At(ClubSimulation sim, string points)
+        {
+            for (uint seed = 1; seed < 400000; seed++)
+            {
+                var m = Even(sim, seed);
+                bool same = true;
+                foreach (char c in points) { if (m.KeyPoint) m.SkipKeyPoint(); if (m.PlayPoint() != (c == '+')) { same = false; break; } }
+                if (same && m.GameNumber == 0) return m;
+            }
+            Assert.Fail("no such match: " + points);
+            return null;
+        }
+
+        [TestCase("", TimeoutTalk.Breathe)]
+        [TestCase("+-", TimeoutTalk.Breathe)]
+        [TestCase("-+-", TimeoutTalk.ForgetTheScore)]
+        [TestCase("+-+", TimeoutTalk.KeepGoing)]
+        [TestCase("++++---", TimeoutTalk.BeBrave)]
+        [TestCase("+-+-+-+-+-+-+-+", TimeoutTalk.Breathe)]
+        [TestCase("+-+-+-+-+-+--+-", TimeoutTalk.Breathe)]
+        public void TheSentenceThatFits_FollowsTheScore(string points, TimeoutTalk best)
+        {
+            var sim = Club(30);
+            Assert.AreEqual(best, At(sim, points).FittingTalk);
+            foreach (TimeoutTalk t in System.Enum.GetValues(typeof(TimeoutTalk)))
+            {
+                var m = At(sim, points);
+                float before = m.NextPointChance;
+                Assert.IsTrue(m.TakeTimeout(t, out bool fits));
+                Assert.AreEqual(t == best, fits);
+                Assert.Greater(m.NextPointChance, before + 0.02f, "every sentence helps in the next point");
+                if (t == best) continue;
+                var b = At(sim, points); b.TakeTimeout(best, out _);
+                Assert.Greater(b.NextPointChance, m.NextPointChance + 0.01f, "the right one most");
+            }
+        }
+
+        [Test]
+        public void TheTalk_Fades_AndEndsWithTheGame()
+        {
+            var sim = Club(30);
+            int faded = 0, cut = 0;
+            for (uint seed = 1; seed <= 60; seed++)
+            {
+                var m = Even(sim, seed);
+                for (uint i = 0; i < seed % 15 && m.GameNumber == 0; i++) m.PlayPoint();
+                int game = m.GameNumber;
+                float before = m.NextPointChance;
+                m.TakeTimeout(m.FittingTalk, out _);
+                Assert.AreEqual(LiveMatch.TalkPoints, m.TalkHelpsFor);
+                for (int left = LiveMatch.TalkPoints - 1; left >= 0 && !m.Over; left--)
+                {
+                    float was = m.NextPointChance; var style = m.TheirStyle;
+                    m.PlayPoint();
+                    if (m.GameNumber != game) { Assert.AreEqual(0, m.TalkHelpsFor); cut++; break; }
+                    Assert.AreEqual(left, m.TalkHelpsFor);
+                    if (m.TheirStyle == style) Assert.Less(m.NextPointChance, was);
+                    if (left == 0) { faded++; Assert.AreEqual(before, m.NextPointChance, 1e-4f); }
+                }
+            }
+            Assert.Greater(faded, 5); Assert.Greater(cut, 5);
+        }
+
+        [Test]
+        public void AnOlderPausedMatch_KeepsItsTimeoutForTheGame()
+        {
+            var sim = Club(30);
+            ToLiveDay(sim);
+            sim.League.BeginLive(sim.Club);
+            var save = UnityEngine.JsonUtility.FromJson<SaveData>(UnityEngine.JsonUtility.ToJson(sim.CreateSaveData()));
+            var d = save.league.liveMatch;
+            d.boost = 6f; d.boostStep = 0f; d.timeoutUsed = true;
+            sim.Restore(save);
+            var m = sim.League.RunningMatch;
+            float with = m.NextPointChance;
+            m.PlayPoint();
+            Assert.AreEqual(with, m.NextPointChance, 1e-5f);
+            Assert.IsFalse(m.CanTakeTimeout);
+        }
+
+        [Test]
+        public void TheTalk_IsWorthAboutWhatTheTimeoutWas()
+        {
+            var sim = Club(30);
+            const int N = 6000;
+            float Won(string name, System.Action<LiveMatch> timeout)
+            {
+                int w = 0;
+                for (uint seed = 1; seed <= N; seed++)
+                {
+                    var m = Even(sim, seed);
+                    while (!m.Over) { if (m.CanTakeTimeout && m.PointsUs + 2 < m.PointsThem) timeout(m); if (m.KeyPoint) m.SkipKeyPoint(); m.PlayPoint(); }
+                    if (m.Won) w++;
+                }
+                TestContext.WriteLine($"TALK {name}: {w * 100f / N:0.0} %");
+                return w / (float)N;
+            }
+            float none = Won("no time-out", m => { });
+            float other = Won("another sentence", m => m.TakeTimeout((TimeoutTalk)(((int)m.FittingTalk + 1) % 4), out _));
+            float best = Won("the sentence that fits", m => m.TakeTimeout(m.FittingTalk, out _));
+            Assert.Greater(other, none); Assert.Greater(best, other);
+            Assert.Less(best, none + 0.08f);
         }
     }
 }

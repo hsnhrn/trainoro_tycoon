@@ -1,5 +1,15 @@
 # Decision Records
 
+## DR-138: MATCH-009 / MATCH-010 — coach the team of your second club; choose what to say in the time-out
+- **Date:** 2027-01-01 (user's wish, plan approved). Changes REGION-001: the team of a bought club no longer only trains and plays by itself.
+- **Coaching a bought club's team:** its players train in its hall, you train with them in walk mode (once a day each, never past their potential), performance coaches can be hired there, you pick line-up and tactic and coach its league matches live, with its own name, logo and shirts. Every team you own can be coached in the same round. Your teams against each other: you coach the main squad; between two bought clubs, the home team.
+- **Only the main squad has** contracts, wages, morale and training programmes. Halls without a team still can't hire performance coaches.
+- **A coached result replaces the calculated one**, which still uses its random numbers, so all other matches stay the same.
+- **Coached wins of a bought team count** for the goal "Win 3 matches as the coach at the table" and the achievements.
+- **Time-out talk:** one time-out a match, four sentences. Each one helps, the one that fits the situation helps most. The effect fades over 8 points and ends with the game. It replaces the flat +6 skill points to the end of the game.
+- **Balance:** see EconomyDesign. Nothing had to be lowered.
+- **Rejected:** moving the main squad between halls; sentences that do harm; more than one time-out.
+
 ## DR-137: BRAND-003 — Trainoro asks to support the club; every sponsor can be left
 - **Date:** 2027-01-01 (user's wish, plan approved). Replaces "signs itself, can't be left" and the barriers before the league in DR-136.
 - **Decision:** after the first league match (older clubs: next game day) a front page says that Trainoro wants to support new talents and clubs of the region. Its button opens CLUB → Sponsors, where the player signs. The offer never runs out. The message bar says it too until it is answered.

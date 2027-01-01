@@ -98,7 +98,7 @@ namespace Trainoro
             ProgramButton(row, p.Id, p.OwnProgram.HasValue ? TrainingPrograms.Rules(p.OwnProgram.Value).title : $"Squad: {TrainingPrograms.Rules(C.SquadProgram).title}");
             Cell(row, $"Fresh {p.Freshness:0}", 90, 16, FontStyle.Normal, p.Freshness < 40f ? Negative : p.Freshness < 65f ? Warning : Positive);
             bool train = C.CanTrainWith(p, _sim.Day, out string later); // PLAY-002
-            SmallButton(row, train ? "Train together" : p.LastSessionDay >= _sim.Day ? "Trained today" : "Too tired to train", 190, Accent, train, () => TrainTogether(p)).name = "Train";
+            SmallButton(row, train ? "Train together" : p.LastSessionDay >= _sim.Day ? "Trained today" : "Too tired to train", 190, Accent, train, () => TrainTogether(new Trainee(p))).name = "Train";
             if (_sim.LeagueEnabled)
             {
                 int value = Market.ValueOf(p), id = p.Id;
@@ -134,16 +134,17 @@ namespace Trainoro
             if (_programFor == p.Id) ProgramChoices(p);
         }
 
-        /// <summary>PLAY-002: closes the window, goes to the first hall in walk mode, and calls the player to a table.</summary>
-        void TrainTogether(ClubPlayer p)
+        /// <summary>PLAY-002: closes the window, goes to the player's hall in walk mode, and calls the player to a table.</summary>
+        void TrainTogether(Trainee p)
         {
             Close();
             StartCoroutine(GoTraining(p));
         }
 
-        System.Collections.IEnumerator GoTraining(ClubPlayer p)
+        System.Collections.IEnumerator GoTraining(Trainee p)
         {
             var hall = _sim.MainFacility;
+            if (p.Squad == null && _sim.TryGetFacility(p.Club.HallId, out var own)) hall = own; // MATCH-009
             var stage = FindAnyObjectByType<HallStage>();
             if (stage != null && stage.Hall != hall)
             {

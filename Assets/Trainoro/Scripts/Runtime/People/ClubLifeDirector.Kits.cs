@@ -35,6 +35,10 @@ namespace Trainoro
             return copy;
         }
 
+        /// <summary>MATCH-009: whose shirts "ours" are: a bought club's team in its hall or its coached match (null: the main squad's).</summary>
+        RivalClub KitTeam => _arenaKit ? _arenaTeam : TeamHere;
+        RivalClub _arenaTeam; bool _arenaKit;
+
         void WatchKits()
         {
             var kits = _guests != null ? _guests.Kits : _sim != null && _sim.Club != null ? _sim.Club.Kits : null;
@@ -77,17 +81,25 @@ namespace Trainoro
         void ApplyKits()
         {
             if (_watchedKits == null) return;
+            var team = KitTeam; // MATCH-009: a bought club's team plays in its own logo's colours
+            var logo = team != null ? _sim.EmblemOf(team) : _guests != null ? GameBootstrap.EmblemHere : _sim.Club.Emblem.Design;
             _ourPrints.Show(OurShirtNames());
             foreach (var (role, m) in _kitMats)
             {
                 if (m == null) continue;
                 var k = _watchedKits[role];
+                if (team != null && role == KitRole.Squad)
+                {
+                    m.SetColor(ClothColorId, KitColour(logo.Main)); m.SetColor(ClothColor2Id, KitColour(logo.Second));
+                    SetPattern(m, 0); SetBadge(m, logo); _ourPrints.PutOn(m, KitColour(logo.Main), KitColour(logo.Second));
+                    continue;
+                }
                 m.SetColor(ClothColorId, KitColour(k.Main));
                 m.SetColor(ClothColor2Id, KitColour(k.Second));
-                if (role == KitRole.Squad) { SetPattern(m, k.Pattern); SetBadge(m, _guests != null ? GameBootstrap.EmblemHere : _sim.Club.Emblem.Design); _ourPrints.PutOn(m, KitColour(k.Main), KitColour(k.Second)); }
+                if (role == KitRole.Squad) { SetPattern(m, k.Pattern); SetBadge(m, logo); _ourPrints.PutOn(m, KitColour(k.Main), KitColour(k.Second)); }
             }
             var squad = _watchedKits[KitRole.Squad];
-            if (_squadShirt != null) _squadShirt.color = KitColour(squad.Main); // capsule figures (no character art)
+            if (_squadShirt != null) _squadShirt.color = KitColour(team != null ? logo.Main : squad.Main); // capsule figures (no character art)
             if (_coachShirt != null) _coachShirt.color = KitColour(_watchedKits[KitRole.Coach].Main);
             if (_kit == null) return;
             if (_kit.squadDesign != squad.Design)
@@ -146,7 +158,7 @@ namespace Trainoro
         void DressRivals(ClubEmblemDesign e, int clubId)
         {
             _rivalPrints.Show(NamesOf(clubId));
-            DressTeam(_rivalMats, e, _sim.Club.Kits[KitRole.Squad].Main, _rivalPrints);
+            DressTeam(_rivalMats, e, _arenaTeam != null ? _sim.EmblemOf(_arenaTeam).Main : _sim.Club.Kits[KitRole.Squad].Main, _rivalPrints);
         }
 
         // ---------------------------------------------------------------- BRAND-001: sponsors on the shirts
@@ -156,7 +168,7 @@ namespace Trainoro
 
         string[] NamesOf(int clubId) => _sim?.Club?.Sponsors.ShirtNames(clubId, _sim.League);
         /// <summary>In another club's hall the squad on the floor isn't ours.</summary>
-        string[] OurShirtNames() => _guests != null ? null : NamesOf(League.Us);
+        string[] OurShirtNames() => _guests != null ? null : NamesOf(KitTeam?.Id ?? League.Us);
 
         /// <summary>A sponsor came or went: about once a second the shirts look whether their names are still right.</summary>
         void WatchShirtPrints()

@@ -186,6 +186,8 @@ namespace Trainoro.Simulation
         public string liveGames;
         /// <summary>KI-179 (no version bump): the match being played live when the game was left (season 0: none).</summary>
         public LiveMatchSaveData liveMatch;
+        /// <summary>MATCH-009 (no version bump): tactic, line-up and live match of the bought clubs' teams.</summary>
+        public List<TeamLiveSaveData> teams = new List<TeamLiveSaveData>();
         /// <summary>REGION-001: Crown Bay's last Grand Masters.</summary>
         public TournamentSaveData lastGrandMasters;
         /// <summary>MATCH-007 (no version bump): tickets for matches of other leagues, and the guesses who wins.</summary>
@@ -220,6 +222,9 @@ namespace Trainoro.Simulation
         public bool home, timeoutUsed, keyDone;
         public string opponent;
         public float bonus, form, boost;
+        /// <summary>MATCH-010: how much the time-out talk loses per point (0: none, or from before: stays for the game); points lost in a row.</summary>
+        public float boostStep;
+        public int lostRun;
         public uint rngState;
         /// <summary>MATCH-006: the opponent's style now (+1; 0 = their usual one, older saves), its luck, and the points since each change.</summary>
         public int styleNow, switches, stylePoints, tacticPoints;
@@ -228,7 +233,17 @@ namespace Trainoro.Simulation
         public List<LiveGameSaveData> games = new List<LiveGameSaveData>();
     }
 
-    [Serializable] public class LiveFighterSaveData { public string name; public float skill; public int style; }
+    /// <summary>MATCH-009: what the manager decided for a bought club's team.</summary>
+    [Serializable]
+    public class TeamLiveSaveData
+    {
+        public int club, tactic, liveRound, liveSeason;
+        public List<int> lineup = new List<int>();
+        public string liveGames;
+        public LiveMatchSaveData liveMatch;
+    }
+
+    [Serializable] public class LiveFighterSaveData { public int id; public string name; public float skill; public int style; }
     [Serializable] public class LiveGameSaveData { public string us, them; public int pointsUs, pointsThem; }
 
     [Serializable]
@@ -243,7 +258,7 @@ namespace Trainoro.Simulation
         public List<int> form = new List<int>();
     }
 
-    [Serializable] public class RivalPlayerSaveData { public int id, potential, age, birthDay = -1; public string name; public float skill; }
+    [Serializable] public class RivalPlayerSaveData { public int id, potential, age, birthDay = -1, lastSessionDay = -1; public string name; public float skill; }
     /// <summary>REGION-001 (v11): the transfer market.</summary>
     [Serializable]
     public class TransferSaveData

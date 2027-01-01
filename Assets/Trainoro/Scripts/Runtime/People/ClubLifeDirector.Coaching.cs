@@ -110,7 +110,8 @@ namespace Trainoro
                 if (!on) continue;
                 float scale = 1f;
                 var at = s.who.transform.position + Vector3.up * 3.1f; // above the mood icon and the ?/! marker
-                if (cam != null && WalkModeController.Instance != null && WalkModeController.Instance.Active)
+                if (_arena != null) at.y -= 0.75f; // MATCH-010: close to the head, under the scoreboard
+                if (cam != null && (_arena != null || WalkModeController.Instance != null && WalkModeController.Instance.Active))
                     at = cam.ViewportToWorldPoint(BelowBars(cam.WorldToViewportPoint(at), s.text.rectTransform.sizeDelta.x * 0.5f,
                         2f * Mathf.Tan(cam.fieldOfView * 0.5f * Mathf.Deg2Rad) * cam.aspect, out scale));
                 s.text.transform.localScale = Vector3.one * scale;

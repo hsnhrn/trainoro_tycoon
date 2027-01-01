@@ -765,6 +765,18 @@ namespace Trainoro
         /// <summary>The squad trains in the club's first hall only.</summary>
         bool AtHome => _guests != null || _hall.State == _sim.MainFacility;
 
+        /// <summary>MATCH-009: the bought club's own team that trains in the shown hall (null: the main squad's hall, a visit, or no team).</summary>
+        RivalClub TeamHere { get; set; }
+
+        /// <summary>The hall, the main club or the owner may have changed.</summary>
+        void LookForTeam()
+        {
+            var t = _guests == null && _hall != null ? _sim.TeamIn(_hall.State) : null;
+            if (t == TeamHere) return;
+            TeamHere = t;
+            if (_path != null) ApplyKits(); // the team's own shirts
+        }
+
         ClubPeople _guests;
         /// <summary>The people of the club being visited (null: at home).</summary>
         public ClubPeople Guests => _guests;
@@ -774,6 +786,7 @@ namespace Trainoro
         {
             if (_guests == people) return;
             _guests = people;
+            LookForTeam();
             if (_path != null) WatchKits();
         }
 
@@ -1101,6 +1114,7 @@ namespace Trainoro
         void RefreshSlots() // (every 2 s and after layout changes)
         {
             _layoutDirty = false;
+            LookForTeam();
             var layout = _hall.State.Layout;
             var seen = new HashSet<int>();
             foreach (var (room, item) in TrainingTableItems())
@@ -1961,8 +1975,8 @@ namespace Trainoro
             var club = _sim.Club;
             int perf = 0;
             foreach (var c in CoachesHere) if (c.Role == CoachRole.Performance && WorksHere(c)) perf++;
-            int squad = _guests != null ? _guests.Players.Count : club.Players.Count - TraineesOut; // PLAY-002: one trains with you
-            int wanted = AtHome ? ClubLifeModel.SquadSessions(squad, perf > 0) : 0;
+            int squad = _guests != null ? _guests.Players.Count : (TeamHere != null ? TeamHere.Players.Count : club.Players.Count) - TraineesOut; // PLAY-002: one trains with you
+            int wanted = AtHome || TeamHere != null ? ClubLifeModel.SquadSessions(squad, perf > 0) : 0;
             int active = 0;
             foreach (var pr in _pairs) if (pr.squad && !pr.leaving) active++;
             for (int i = _pairs.Count - 1; i >= 0 && active > wanted; i--) // squad shrank: end sessions
@@ -2021,12 +2035,12 @@ namespace Trainoro
             p.Role = MoodRole.Squad;
             var name = NextSquad(out var player);
             if (name == null) { Name(p); return; }
-            p.Player = player;
+            p.Be(player);
             p.DisplayName = name;
         }
 
         /// <summary>The squad player who comes next (not on show yet): their name, and in the own club the player.</summary>
-        string NextSquad(out ClubPlayer player)
+        string NextSquad(out Trainee player)
         {
             player = null;
             if (_guests != null)
@@ -2034,8 +2048,13 @@ namespace Trainoro
                 foreach (var name in _guests.Players) if (!ShownName(name)) return name;
                 return null;
             }
+            if (TeamHere != null)
+            {
+                foreach (var pl in TeamHere.Players) if (FigureOf(null, pl) == null) { player = new Trainee(pl, TeamHere); return pl.Name; }
+                return null;
+            }
             foreach (var pl in _sim.Club.Players)
-                if (!Shown(pl, null)) { player = pl; return pl.Name; }
+                if (!Shown(pl, null)) { player = new Trainee(pl); return pl.Name; }
             return null;
         }
 
@@ -2658,6 +2677,15 @@ namespace Trainoro
                 c.atPotential = pl.Skill >= pl.Potential - 0.01f;
                 c.renewInDays = pl.ContractEndDay - _sim.Day;
                 c.wage = pl.Wage; c.marketWage = club.MarketWage(pl);
+            }
+            else if (p.Trainee?.Player != null) // MATCH-009: no contract, no wage
+            {
+                var t = p.Trainee;
+                var coach = club.TeamCoach(t.Club.HallId, t.Club.Players.IndexOf(t.Player));
+                c.coached = coach != null;
+                c.coachName = coach?.Name;
+                c.gainPerDay = _sim.League.TeamDailyGain(t.Club, t.Player);
+                c.atPotential = t.Skill >= t.Potential - 0.01f;
             }
             else if (p.Coach != null)
             {

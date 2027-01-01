@@ -198,6 +198,8 @@ namespace Trainoro.Simulation
         [Tooltip("A talk with the manager: morale gained, and days before the same player can be talked to again.")]
         public float talkBoost = 10f;
         public int talkCooldownDays = 14;
+        [Tooltip("MATCH-010: morale from the right words in a time-out (half with other words).")]
+        public float timeoutTalk = 2f;
 
         [Header("Morale effects")]
         public float low = 40f;

@@ -520,17 +520,17 @@ namespace Trainoro
         // ---------------------------------------------------------------- Going to the table together (PLAY-002)
 
         /// <summary>The squad player in reach whom you can train with (null: nobody, or a game is agreed already).</summary>
-        public Simulation.ClubPlayer TrainTarget
+        public Simulation.Trainee TrainTarget
         {
             get
             {
                 var d = ClubLifeDirector.Instance;
-                return !Active || Playing || TalkTarget == null || TalkTarget.Player == null || d == null || d.MpInvitePending || GameBootstrap.Visiting ? null : TalkTarget.Player;
+                return !Active || Playing || TalkTarget == null || TalkTarget.Trainee == null || d == null || d.MpInvitePending || GameBootstrap.Visiting ? null : TalkTarget.Trainee;
             }
         }
 
         /// <summary>TRAIN: the player and you go to a table for a session.</summary>
-        public void Train(Simulation.ClubPlayer p)
+        public void Train(Simulation.Trainee p)
         {
             var d = ClubLifeDirector.Instance;
             if (!Active || d == null || _manager == null || p == null || Busy != Job.None || UiOpen) return;

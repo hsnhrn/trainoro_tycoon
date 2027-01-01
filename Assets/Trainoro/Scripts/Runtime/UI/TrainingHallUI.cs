@@ -107,7 +107,7 @@ namespace Trainoro
         GameObject _playButton; TMP_Text _playLabel; // TECH-006
         GameObject _alongButton, _trainButton; // PLAY-002
         TMP_Text _trainLabel;
-        ClubPlayer _trainShown;
+        Trainee _trainShown;
         int _playLabelKey = -1; Person _playLabelWho; bool _playLabelTouch; // TECH-011b
         TMP_Text _talkLabel, _fixLabel, _replaceLabel, _coachLabel, _callLabel, _checkLabel;
         Person _talkShown;

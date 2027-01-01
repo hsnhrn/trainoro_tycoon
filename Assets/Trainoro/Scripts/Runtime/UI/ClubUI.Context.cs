@@ -140,7 +140,9 @@ namespace Trainoro
         void BuildTeamSquad(RivalClub r)
         {
             Heading($"TEAM OF {r.Name.ToUpperInvariant()}  ({r.Players.Count} players)  ·  strength {_sim.League.RivalStrength(r):0}");
-            Note(r.OwnedByUs ? $"This team plays in the league under its own name and trains by itself. Its players can join your main squad."
+            var coached = r.OwnedByUs ? _sim.TeamIn(_hall) : null; // MATCH-009: null while the main squad trains in its hall
+            Note(r.OwnedByUs ? (coached != null ? "Your second team plays in the league under its own name and trains in this hall. In walk mode you can TRAIN with its players, once a day each."
+                                                : "This team plays in the league under its own name. The main squad has its hall, so it trains by itself.")
                              : "You can buy its players for your squad.");
             TeamPlayers(r);
             if (r.OwnedByUs) SendPlayers(r);
@@ -150,13 +152,59 @@ namespace Trainoro
         {
             var players = new List<RivalPlayer>(r.Players);
             players.Sort((a, b) => b.Skill.CompareTo(a.Skill));
+            var lineup = r.OwnedByUs ? _sim.League.LineupOf(r) : null;
+            bool trains = r.OwnedByUs && _sim.TeamIn(_hall) == r;
             foreach (var p in players)
             {
                 var row = NewRow(TwoLineRow);
-                Cell(row, $"{p.Name}\n<size=15><color=#{Hex(Muted)}>age {p.Age}</color></size>", 260, 17, FontStyle.Bold, Color.white);
+                string about = $"age {p.Age}";
+                if (trains)
+                {
+                    var coach = C.TeamCoach(r.HallId, r.Players.IndexOf(p));
+                    about += p.Skill >= p.Potential - 0.01f ? "  ·  can't get better" : coach != null ? $"  ·  trains with {coach.Name}" : "  ·  trains without your coach";
+                }
+                Cell(row, $"{p.Name}\n<size=15><color=#{Hex(Muted)}>{about}</color></size>", trains ? 330 : 260, 17, FontStyle.Bold, Color.white);
                 SkillBar(row, p.Skill, p.Potential);
+                if (lineup != null) LineupButton(row, r, lineup, p);
+                if (trains)
+                {
+                    var who = new Trainee(p, r);
+                    bool can = _sim.CanTrainWith(who, out _);
+                    SmallButton(row, can ? "Train together" : "Trained today", 180, Accent, can, () => TrainTogether(who)).name = "Train";
+                }
                 BuyButtons(row, r, p, _sim.Day); // REGION-001
             }
+        }
+
+        /// <summary>MATCH-009: who plays the league matches: a tap puts a player in, for the weakest of the three.</summary>
+        void LineupButton(HorizontalLayoutGroup row, RivalClub r, List<RivalPlayer> lineup, RivalPlayer p)
+        {
+            int place = lineup.IndexOf(p);
+            if (place >= 0) { Cell(row, $"Plays as no. {place + 1}", 150, 16, FontStyle.Bold, Positive, TextAnchor.MiddleCenter); return; }
+            SmallButton(row, "Let play", 150, ButtonDark, true, () =>
+            {
+                var l = new List<RivalPlayer>(lineup);
+                RivalPlayer weakest = null;
+                foreach (var x in l) if (weakest == null || x.Skill < weakest.Skill) weakest = x;
+                if (l.Count >= _sim.League.Settings.teamSize && weakest != null) l[l.IndexOf(weakest)] = p; else l.Add(p);
+                _sim.League.SetTeamLineup(r.Id, l.ConvertAll(x => x.Id));
+                _dirty = true;
+                Toast(weakest != null ? $"{p.Name} plays for {weakest.Name}" : $"{p.Name} plays");
+            });
+        }
+
+        /// <summary>MATCH-009: tactic and live match of a bought club's team.</summary>
+        void TeamMatch(RivalClub r)
+        {
+            var lg = _sim.League;
+            var next = r.OwnedByUs ? lg.NextPairing(r.Id) : null;
+            if (!next.HasValue) return;
+            int other = next.Value.home == r.Id ? next.Value.away : next.Value.home;
+            if (other == League.Us) { Note("Your two teams play each other: you coach your main squad."); return; }
+            var opp = lg.Rival(other);
+            if (lg.CoachedTeam(next.Value.home, next.Value.away) != r.Id) { Note($"Two of your teams play each other: you coach {opp.Name}, who play at home."); return; }
+            if (lg.TicketFor(next.Value.home, next.Value.away) != null) { Note("You have a ticket for this match: you watch it this time."); return; }
+            TacticRow(lg, lg.LineupOf(opp), r.Id);
         }
 
         void BuildTeamTransfers(RivalClub r)
@@ -189,8 +237,9 @@ namespace Trainoro
                      (r.OwnedByUs ? $"  ·  win bonus ${div.winBonus:N0} for you" : ""));
             }
             else Note($"Season finished. The next season starts in {Days(Math.Max(0, lg.SeasonEndDay - _sim.Day))}.");
+            TeamMatch(r);
             BuildDivisionTable(r.Division, false);
-            var best = League.Best(r, lg.Settings.teamSize);
+            var best = lg.LineupOf(r);
             Gap(8);
             Note($"Lineup: {string.Join(", ", best.ConvertAll(p => $"{p.Name} ({p.Skill:0})"))}  ·  coaches' match bonus +{lg.RivalBonus(r):0}  ·  form {FormText(r.Form)}");
             HeadToHead(r);

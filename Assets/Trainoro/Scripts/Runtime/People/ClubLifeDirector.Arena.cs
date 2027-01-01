@@ -44,7 +44,7 @@ namespace Trainoro
         public bool ArenaPlaying => _arena != null && _arena.playing;
         public bool ArenaBusy => _arena != null && (Away(PlayerOf(true)) || Away(PlayerOf(false)));
         static bool Away(Person p) => p != null && p.IsAway;
-        int OpponentId(LiveMatch m) { foreach (var r in _sim.League.Rivals) if (r.Name == m.Opponent) return r.Id; return -1; }
+        int OpponentId(LiveMatch m) { foreach (var r in _sim.League.Clubs) if (r.Name == m.Opponent) return r.Id; return -1; }
 
         // ---------------------------------------------------------------- In and out
 
@@ -52,9 +52,11 @@ namespace Trainoro
         const int RealPeople = 24;
 
         /// <summary>Fills the arena with people, a few each frame (the screen is black meanwhile).</summary>
+        /// <param name="team">MATCH-009: the bought club's team we coach (null: the main squad).</param>
         /// <param name="visit">MATCH-007: two other clubs play, and you sit on <paramref name="seats"/>.</param>
-        public IEnumerator<object> EnterArena(ArenaInfo info, LiveMatch m, int crowd, ArenaVisit visit = null, WatchSeats seats = null)
+        public IEnumerator<object> EnterArena(ArenaInfo info, LiveMatch m, int crowd, ArenaVisit visit = null, WatchSeats seats = null, RivalClub team = null)
         {
+            _arenaKit = true; _arenaTeam = team; ApplyKits(); // MATCH-009: our side's shirts
             foreach (var p in _pool) if (p.Current != Person.State.Pooled) p.SetSpeedFactor(0f);
             var show = new ArenaShow { info = info, root = new GameObject("People").transform };
             show.root.SetParent(info.transform, false);
@@ -117,11 +119,12 @@ namespace Trainoro
         /// <summary>Everybody forgets the arena; its scene (with the people in it) is unloaded by the caller.</summary>
         public void LeaveArena()
         {
+            if (_arenaKit) { _arenaKit = false; _arenaTeam = null; ApplyKits(); } // MATCH-009
             if (_arena == null) return;
             ClubAudio.Loop(ref _arena.murmur, Sfx.CrowdMurmur, Vector3.zero, false);
             if (_arenaSlot != null && _arenaSlot.ball != null) Destroy(_arenaSlot.ball);
             _arenaSlot = null;
-            _arena = null;
+            _arena = null; _answer = null;
             _visit = null; _fanFlag = null; _waving.Clear(); ArenaMood = 0f;
         }
 
@@ -386,6 +389,17 @@ namespace Trainoro
             if (_arena != null && _arenaSlot.pair != null) ShakeHands(_arenaSlot.pair.a, _arenaSlot.pair.b, _arenaSlot, _arena.info.coach.position); // your side: the umpire sits on the other
         }
 
+        /// <summary>MATCH-010: what you say in the time-out, and after <paramref name="pause"/> seconds the player's answer; then both go back.</summary>
+        public void ArenaTalk(string sentence, string answer, float pause, float seconds)
+        {
+            if (_arena == null || _arenaSlot.pair == null) return;
+            var p = _arenaSlot.pair.a;
+            if (_arena.coach != null) { Say(_arena.coach, sentence, pause); _arena.coach.Gesture(CharacterKit.Talk, pause); }
+            _answer = answer; _answerAt = Time.time + pause; _answerFor = seconds - pause;
+            p.ReturnIn(seconds); _arenaSlot.pair.b.ReturnIn(seconds);
+        }
+        string _answer; float _answerAt, _answerFor;
+
         /// <summary>Time-out: our player comes to you at the barrier, the other one to their coach.</summary>
         public void ArenaTimeout(float seconds)
         {
@@ -419,6 +433,8 @@ namespace Trainoro
         {
             if (_arenaSlot == null || _arena.info == null) return;
             AnimateTable(_arenaSlot, 1f);
+            UpdateSpeech();
+            if (_answer != null && Time.time >= _answerAt) { var who = PlayerOf(true); if (who != null) Say(who, _answer, _answerFor + 1.5f); _answer = null; }
             ClubAudio.Loop(ref _arena.murmur, Sfx.CrowdMurmur, CrowdPlace, _arena.crowd.Count > 0);
             // MATCH-007: louder in a good mood, hushed when the umpire has asked for quiet.
             float loud = _arena.info.loudness * (_visit == null ? 1f : Time.time < _quietUntil ? 0.3f : 0.7f + 0.6f * ArenaMood);
