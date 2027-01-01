@@ -134,6 +134,18 @@ namespace Trainoro.Tests
             Object.DestroyImmediate(direct);
         }
 
+        /// <summary>KI-225: a letter that isn't prepared makes its page stop when it is first shown.</summary>
+        [Test]
+        public void EveryLetterOfTheGame_IsPrepared()
+        {
+            var missing = new HashSet<char>();
+            string ready = FontWarmup.Letters + FontWarmup.Signs;
+            foreach (char c in Resources.Load<TextAsset>("Text/de").text) if (c >= ' ' && ready.IndexOf(c) < 0) missing.Add(c);
+            for (char c = ' '; c <= '~'; c++) if (ready.IndexOf(c) < 0) missing.Add(c);
+            Assert.IsEmpty(missing, string.Join(" ", missing));
+            Assert.AreEqual(ready.Length, new HashSet<char>(ready).Count, "each once");
+        }
+
         [Test]
         public void Badge_SitsAboveTheSponsorsName_OnEveryBody()
         {

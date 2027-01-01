@@ -384,7 +384,10 @@ namespace Trainoro
             {
                 _dirty = false; _moneyDirty = false;
                 _nextMoneyRebuild = Time.unscaledTime + MoneyRebuildSeconds;
+                float t = Time.realtimeSinceStartup;
                 Rebuild();
+                t = (Time.realtimeSinceStartup - t) * 1000f;
+                if (t > 50f && Debug.isDebugBuild) Debug.Log($"[DevStats] page {_tab} built in {t:0} ms"); // KI-225
             }
         }
 
