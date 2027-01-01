@@ -1,7 +1,7 @@
 # Decision Records
 
 ## DR-135: MATCH-008 — free passes for big matches, and a watched match goes on where you left
-- **Date:** 2027-01-01 · **Status:** plan accepted by the user; built, not yet judged, not on the phone
+- **Date:** 2027-01-01 · **Status:** plan accepted by the user; built, on the phone, not yet judged
 - **Decision (user):** going back into a watched match always goes on where you left, after closing the app and after leaving with X. Now and then a message in the game gives a free pass, alone or with the team, at the court or in the stand, so players get to know the big halls for free. One every 3 to 5 match weeks.
 - **Going on:** the place is kept before each point, so a point cut short is played again and ends the same way. The kept result never changes. A damaged place starts the match from the beginning.
 - **Pass:** comes on the day after a round and ends with the match day; the best match of the International league (National for a club that plays International itself, because nobody can visit their own league). The first pass is always at the court with the team; without players it is for you alone. Its luck is its own and saved.
