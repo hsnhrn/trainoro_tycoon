@@ -242,7 +242,7 @@ namespace Trainoro.Simulation
                     O("Sorry, no", "Word gets around", () => { s.Rep(-1f); return $"{c.Name} doesn't come back. Some members are disappointed in the club."; }),
                 } },
             new StoryKind { Id = "advert", Title = "A star for the camera",
-                Fits = (s, c) => { var a = s._sim.Club.Sponsors.Active; if (a.Count == 0 || s.Best == null) return false; c.PlayerId = s.Best.Id; c.Name = a[s._rng.Range(0, a.Count)].Name; c.Amount = s.Sum(1.2f, 200); return true; },
+                Fits = (s, c) => { var a = new List<Sponsor>(s._sim.Club.Sponsors.Active); a.RemoveAll(x => x.IsTrainoro); if (a.Count == 0 || s.Best == null) return false; c.PlayerId = s.Best.Id; c.Name = a[s._rng.Range(0, a.Count)].Name; c.Amount = s.Sum(1.2f, 200); return true; },
                 Text = (s, c) => $"{c.Name} wants {s.N(c)} in their new advert. That means two long days in front of the camera instead of at the table.",
                 Options = (s, c) => new[]
                 {

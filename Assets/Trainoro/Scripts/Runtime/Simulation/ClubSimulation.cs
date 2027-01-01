@@ -163,6 +163,7 @@ namespace Trainoro.Simulation
                 League.AdvanceDay(Day, Club, Ledger, MainFacility?.TrainingQuality ?? 1f); // SYS-004
                 League.PassDay(Day, Club); // MATCH-008
                 Transfers.AdvanceDay(Day);
+                Club.Sponsors.EnsureTrainoro(Day, League, Ledger); // BRAND-001
                 if (Day % 7 == 0) Club.Sponsors.MarketStep(Day, League, Club.Reputation); // DR-035: offers and moves follow results
             }
             DayCost.End("league", t);

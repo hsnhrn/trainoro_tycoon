@@ -9,6 +9,7 @@ namespace Trainoro
     {
         public WatchTicket ticket;
         public string home, away;
+        public int homeId, awayId;
         public ClubEmblemDesign homeLogo, awayLogo;
         /// <summary>Squad players who come along.</summary>
         public List<string> squad = new List<string>();

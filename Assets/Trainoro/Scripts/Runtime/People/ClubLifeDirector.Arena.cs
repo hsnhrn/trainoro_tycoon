@@ -44,6 +44,7 @@ namespace Trainoro
         public bool ArenaPlaying => _arena != null && _arena.playing;
         public bool ArenaBusy => _arena != null && (Away(PlayerOf(true)) || Away(PlayerOf(false)));
         static bool Away(Person p) => p != null && p.IsAway;
+        int OpponentId(LiveMatch m) { foreach (var r in _sim.League.Rivals) if (r.Name == m.Opponent) return r.Id; return -1; }
 
         // ---------------------------------------------------------------- In and out
 
@@ -67,8 +68,8 @@ namespace Trainoro
             _arena = show;
             show.ours = new Person[m.Ours.Count]; show.theirs = new Person[m.Theirs.Count];
             for (int i = 0; i < show.ours.Length; i++) show.ours[i] = ArenaPlayer(m.Ours[i], visit != null ? _hostShirt : _squadShirt);
-            if (visit != null) DressBoth(visit.homeLogo, visit.awayLogo);
-            else DressRivals(_sim.EmblemOf(m, _sim.League)); // CLUB-LOGO: their own colours and badge
+            if (visit != null) DressBoth(visit.homeLogo, visit.awayLogo, visit.homeId, visit.awayId);
+            else DressRivals(_sim.EmblemOf(m, _sim.League), OpponentId(m)); // CLUB-LOGO: their own colours and badge
             for (int i = 0; i < show.theirs.Length; i++) show.theirs[i] = ArenaPlayer(m.Theirs[i], _rivalShirt);
             yield return null;
 

@@ -162,6 +162,7 @@ namespace Trainoro.EditorTools
             for (int k = 0; k < 3; k++)
                 foreach (float s in new[] { -1f, 1f })
                     Barrier(a, new Vector3(s * CourtX, 0f, -2f + 2f * k), 90f * s, k);
+            BrandBarriers(a.props, a.led); // BRAND-001
 
             // Floor to walk on: the court, the coach's strip, and the corner of the other coach.
             Solid(a, "Court", new Vector3(0f, -0.05f, 0f), new Vector3(2f * CourtX, 0.1f, 2f * CourtZ));

@@ -1,5 +1,15 @@
 # Decision Records
 
+## DR-136: BRAND-001 — Trainoro in the logo, on barriers and always a sponsor; up to four sponsors on a shirt
+- **Date:** 2027-01-01 · **Status:** plan accepted by the user; built, not on the phone yet, not yet judged
+- **Decision (user):** Trainoro is always a sponsor and becomes the first one when the league starts. Other sponsors are printed on the shirts as well. Other teams wear their own sponsors. Barriers in all three arenas and in the club. "powered by Trainoro" on the start screen and the store banner, not on the app icon.
+- **Trainoro as a sponsor (replaces the offer rules of DR-133):** signs itself on the league's first day, in older clubs on the next game day. Partner pay of the current league, signing bonus once, no end, no target, can't be declined. It has its own place, so the three Partner places stay free. It doesn't count for the goal "Sign your first sponsor", the tutorial tip or the ambition. It uses no luck, so the sponsor market goes on as before.
+- **Shirt places:** chest = Title sponsor, until then Trainoro; front below = best-paying other; back top = Trainoro always; back below = next best. Print is white on dark and dark on light shirts.
+- **Other clubs:** never Trainoro. Clubs in leagues you only watch have no sponsors in the rules; they get invented names fixed by their club id, not saved.
+- **Barriers:** two violet prints. In the club about every fourth separator before the league, every third while Trainoro is alone, then each sponsor's normal share.
+- **Technical:** one small picture per team in the team's material, still one print texture read per pixel. Arena barriers are one added object per scene (props are lit by probes), so no new light bake.
+- **Not included:** app icon, a shop item, coaches' and staff clothes, shirts while visiting another hall, new store screenshots.
+
 ## DR-135: MATCH-008 — free passes for big matches, and a watched match goes on where you left
 - **Date:** 2027-01-01 · **Status:** plan accepted by the user; built, on the phone, not yet judged
 - **Decision (user):** going back into a watched match always goes on where you left, after closing the app and after leaving with X. Now and then a message in the game gives a free pass, alone or with the team, at the court or in the stand, so players get to know the big halls for free. One every 3 to 5 match weeks.
@@ -22,6 +32,7 @@
 - **Date:** 2026-12-31 · **Status:** plan accepted by the user; built, not yet judged
 - **Logo:** designed from parts (6 shapes, 12 symbols, up to 3 letters, 6 flag patterns, 3 colours of the kit palette), free, changed at any time. It shows on the hall flags, the flagpole outside, the arenas, the squad's shirts and in the menus. Computer clubs' logos are made from their club id, always the same, not saved.
 - **Flags:** one big flag hangs free in every hall. "Club flags" ($300, +1 happiness, both unchanged) adds the other big flags and strings in club colours; clubs that already bought it get them.
+- _(Trainoro's offer rules below are replaced by DR-136.)_
 - **Trainoro is the only real company in the game**, because it is the owner's own app. All other companies stay invented. It is always the first to offer, as a normal Partner (same pay, length and target), never sponsors a rival and never leaves for one. If all Partner places are taken it waits; after a "no" it asks again 28 days later.
 - **Link button:** "trainoro.com" on the sponsor's row opens the home page in the phone's browser, after a question. No reward for it, no shop or payment page, no other store's badge or QR code. The game itself still has no internet access.
 - **Stores (rules read 2026-12-31):** nothing found against it at Apple, Google or Steam. Not for Apple's Kids Category. Whether Google counts the button as "Contains ads" is not clearly covered: ask Play support before the release (`ReleaseChecklist.md`).

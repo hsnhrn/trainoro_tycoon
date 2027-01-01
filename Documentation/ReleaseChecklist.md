@@ -47,7 +47,7 @@ Google Play will not accept the game, or the papers would be wrong, until these 
 | Android backup | OWNER | Android normally copies app data to the player's own Google account [G13]. That can include the save. Keep it (recommended, it protects saves) or switch it off |
 | Data safety form | OWNER | Needed even when nothing is collected, and also for the closed test [G7]. Fill in after the traffic test |
 | Content rating | OWNER | Fill in Google's questionnaire [G9] |
-| Target age, ads | OWNER | Choosing children under 13 brings Google's Families rules [G14]. The game has no ad network and no pop-ups, but shows the owner's own brand Trainoro (posters, sponsor, link button; DR-133). Google calls promotion of your own apps "house ads"; a button on a sponsor page is not clearly covered: **ask Play support whether to declare "Contains ads"** before filling in the form. Don't enter Apple's Kids Category (no links out there) |
+| Target age, ads | OWNER | Choosing children under 13 brings Google's Families rules [G14]. The game has no ad network and no pop-ups, but shows the owner's own brand Trainoro (logo line on the start screen, posters, always a sponsor, barriers in club and arenas, squad shirts, link button; DR-133, DR-136). Google calls promotion of your own apps "house ads"; a button on a sponsor page is not clearly covered: **ask Play support whether to declare "Contains ads"** before filling in the form. Don't enter Apple's Kids Category (no links out there) |
 | Developer identity and package name | OWNER | Identity must be verified and the package registered in Play Console [G15] |
 
 ## Legal and licences

@@ -54,7 +54,7 @@ namespace Trainoro
             if (m == null || home == null || away == null) return;
             _open = new GameObject("WatchMatchUI").AddComponent<WatchMatchUI>();
             _open._m = m; _open._ticket = ticket; _open._boot = boot; _open._hud = hud;
-            var visit = _open._visit = new ArenaVisit { ticket = ticket, home = home.Name, away = away.Name, homeLogo = sim.EmblemOf(home), awayLogo = sim.EmblemOf(away) };
+            var visit = _open._visit = new ArenaVisit { ticket = ticket, home = home.Name, away = away.Name, homeId = home.Id, awayId = away.Id, homeLogo = sim.EmblemOf(home), awayLogo = sim.EmblemOf(away) };
             foreach (var p in sim.Club.Players) if (ticket.Squad.Contains(p.Id)) visit.squad.Add(p.Name);
             boot.Save(); // the ticket is paid
             _open._speedBefore = boot.Clock.Speed;

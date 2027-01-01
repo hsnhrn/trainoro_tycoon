@@ -33,7 +33,7 @@ namespace Trainoro.Tests
             {
                 var view = TitleView.Create(root.transform, 150f);
                 var images = view.GetComponentsInChildren<UnityEngine.UI.RawImage>();
-                Assert.AreEqual(8, images.Length);
+                Assert.AreEqual(9, images.Length);
                 foreach (var img in images)
                 {
                     Assert.AreEqual(1024, img.texture.width); Assert.AreEqual(256, img.texture.height);

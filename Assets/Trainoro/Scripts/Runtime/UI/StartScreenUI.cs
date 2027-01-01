@@ -72,7 +72,7 @@ namespace Trainoro
 
             var titleRow = Row("TitleRow", panel.transform, 0);
             titleRow.childAlignment = TextAnchor.MiddleCenter;
-            TitleView.Create(titleRow.transform, fresh ? 150f : 240f); // ART-030; smaller when the keyboard needs the room
+            TitleView.Create(titleRow.transform, fresh ? 168f : 269f); // ART-030; smaller when the keyboard needs the room
             Separator(panel.transform);
 
             var sim = _boot.Simulation;

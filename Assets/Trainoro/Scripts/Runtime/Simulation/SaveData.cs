@@ -263,7 +263,7 @@ namespace Trainoro.Simulation
     [Serializable] public class TournamentSaveData { public int day, winnerClub, runnerUpClub, ourBest; public string winner, runnerUp; }
 
     [Serializable]
-    public class CompanySaveData { public int id, category, maxDivision, clubId = -1, color, nextAskDay; public string name; }
+    public class CompanySaveData { public int id, category, maxDivision, clubId = -1, color; public string name; }
 
     /// <summary>REGION-001: a map club the player owns (<see cref="hallId"/>) or sold (<see cref="hasSold"/>: the hall as it was left).</summary>
     [Serializable]

@@ -373,12 +373,12 @@ namespace Trainoro.EditorTools
                 return mat;
             }
             Make($"{dir}/{character}_Body.mat", bodyAtlas, null, Color.white, Color.white);
-            // CHAR-006: only the squad uniform (design 1, CharacterBody.DesignFor) prints the Title sponsor.
+            // CHAR-006: only the squad uniform carries sponsors.
             var print = LoadPrintRect($"{dir}/{character}_PrintRects.json", "Sport1");
             foreach (var (role, colour, second) in Roles)
             {
                 var mat = Make($"{dir}/{character}_{role}.mat", atlas, mask, colour, second);
-                SetPrint(mat, role == "Squad" ? print : null);
+                SetPrint(mat, role == "Squad" ? print : null, role == "Squad" ? PrintPlacesOf($"{dir}/{character}_PrintRects.json") : null);
             }
             foreach (var (kit, colour, second) in Kits) SetPrint(Make($"{dir}/{character}_Kit_{kit}.mat", atlas, mask, colour, second), null);
 
@@ -389,7 +389,8 @@ namespace Trainoro.EditorTools
 
         [System.Serializable] public class PrintDesign { public float[] rect; public int rotation; public string upright; }
         [System.Serializable] public class PrintDesigns { public PrintDesign Sport1, Sport2, Sport3; }
-        [System.Serializable] public class PrintRects { public string body; public int texture; public PrintDesigns designs; }
+        [System.Serializable] public class PrintPlaces { public PrintDesign belly, back, backlow; }
+        [System.Serializable] public class PrintRects { public string body; public int texture; public PrintDesigns designs; public PrintPlaces places; }
 
         /// <summary>CHAR-006: (u0, v0, u1, v1) and quarter turns CCW of one design's chest print area, or null.</summary>
         public static (Vector4 rect, int quarterTurns)? ParsePrintRect(string json, string design)
@@ -409,8 +410,31 @@ namespace Trainoro.EditorTools
             return r;
         }
 
-        static void SetPrint(Material mat, (Vector4 rect, int quarterTurns)? print)
+        /// <summary>BRAND-001: the places besides the chest (front below it, back, back below), written by brand001_print_places.py.</summary>
+        public static Vector4[] PrintPlacesOf(string path)
         {
+            var d = File.Exists(path) ? JsonUtility.FromJson<PrintRects>(File.ReadAllText(path))?.places : null;
+            Vector4 R(PrintDesign p) => p?.rect != null && p.rect.Length == 4 ? new Vector4(p.rect[0], p.rect[1], p.rect[2], p.rect[3]) : Vector4.zero;
+            return d == null ? null : new[] { R(d.belly), R(d.back), R(d.backlow) };
+        }
+
+        /// <summary>BRAND-001: only the print places of the squad materials (no new import of the people).</summary>
+        [MenuItem("Trainoro/Characters/Update shirt print places")]
+        public static void UpdatePrintPlaces()
+        {
+            foreach (var guid in AssetDatabase.FindAssets("t:Material _Squad", new[] { CharacterFolder }))
+            {
+                string path = AssetDatabase.GUIDToAssetPath(guid), json = path.Replace("_Squad.mat", "_PrintRects.json");
+                if (!path.EndsWith("_Squad.mat") || !File.Exists(json)) continue;
+                SetPrint(AssetDatabase.LoadAssetAtPath<Material>(path), LoadPrintRect(json, "Sport1"), PrintPlacesOf(json));
+                var q = PrintPlacesOf(json); Debug.Log($"[Trainoro] Print places: {path} {q[0]} {q[1]} {q[2]}");
+            }
+            AssetDatabase.SaveAssets();
+        }
+
+        static void SetPrint(Material mat, (Vector4 rect, int quarterTurns)? print, Vector4[] more = null)
+        {
+            for (int i = 0; i < 3; i++) mat.SetVector("_PrintRect" + (i + 1), more != null ? more[i] : Vector4.zero);
             mat.SetVector("_PrintRect", print?.rect ?? Vector4.zero);
             mat.SetFloat("_PrintRot", print?.quarterTurns ?? 0);
             mat.SetColor("_PrintColor", Color.white);

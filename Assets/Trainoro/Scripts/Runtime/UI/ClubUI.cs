@@ -227,7 +227,7 @@ namespace Trainoro
         void OnSponsorSigned(Sponsor s, int bonus)
         {
             ClubAudio.Ui(Sfx.UiCash);
-            Toast(bonus > 0 ? $"Signed {s.Name}: ${s.Pay}/day  +${bonus:N0} now" : $"Renewed {s.Name}: ${s.Pay}/day");
+            Toast(s.IsTrainoro ? $"Trainoro is your first sponsor: ${s.Pay}/day  +${bonus:N0} now" : bonus > 0 ? $"Signed {s.Name}: ${s.Pay}/day  +${bonus:N0} now" : $"Renewed {s.Name}: ${s.Pay}/day");
             MarkDirty();
         }
 
@@ -1282,11 +1282,12 @@ namespace Trainoro
             var book = C.Sponsors;
             var lg = _sim.League;
             var ctx = C.SponsorContext(_sim.MainFacility);
-            Heading($"YOUR SPONSORS  ({book.Active.Count}/{book.TotalSlots})   ·   ${book.DailyIncome:N0}/day   ·   sponsors follow your squad's results");
-            if (book.Active.Count == 0)
-                Note(_sim.LeagueEnabled ? "No sponsors yet. Win league matches and tournaments: companies notice clubs that do well, and some leave rivals for you."
+            Heading($"YOUR SPONSORS  ({book.SignedCount}/{book.TotalSlots})   ·   ${book.DailyIncome:N0}/day   ·   sponsors follow your squad's results");
+            if (book.SignedCount == 0)
+                Note(_sim.LeagueEnabled ? "Win league matches and tournaments: companies notice clubs that do well, and some leave rivals for you."
                                         : "Sponsors come with league results.");
             var shares = book.BoardShares();
+            var onShirts = book.ShirtNames(League.Us, lg); // BRAND-001
             foreach (SponsorCategory cat in new[] { SponsorCategory.Title, SponsorCategory.Premium, SponsorCategory.Partner, SponsorCategory.Supporter })
                 foreach (var s in book.Active)
                 {
@@ -1294,9 +1295,9 @@ namespace Trainoro
                     float share = 0f; foreach (var e in shares) if (e.sponsor == s) share = e.share;
                     var row = NewRow();
                     Cell(row, s.Name, 250, 18, FontStyle.Bold, Color.white);
-                    Cell(row, $"{book.CategoryName(s.Category)}  <size=16><color=#{Hex(Muted)}>{VisibilityText(s.Category, share)}</color></size>", 250, 17, FontStyle.Normal, Accent);
+                    Cell(row, $"{book.CategoryName(s.Category)}  <size=16><color=#{Hex(Muted)}>{VisibilityText(s.Category, share, Array.IndexOf(onShirts, s.Name) >= 0)}</color></size>", 250, 17, FontStyle.Normal, Accent);
                     Cell(row, $"${s.Pay}/day", 90, 17, FontStyle.Normal, Color.white);
-                    Cell(row, $"{Math.Max(0, s.EndDay - _sim.Day)} days left", 120, 17, FontStyle.Normal, Muted);
+                    Cell(row, s.IsTrainoro ? "Always with you" : $"{Math.Max(0, s.EndDay - _sim.Day)} days left", 120, 17, FontStyle.Normal, Muted);
                     Cell(row, TargetText(s, ctx), 220, 16, FontStyle.Normal, s.TargetDone && s.TargetKind != SponsorTargetKind.None ? Positive : Muted);
                     Flex(row);
                     if (s.IsTrainoro) WebsiteButton(row);
@@ -1315,10 +1316,9 @@ namespace Trainoro
                 Cell(row, book.CategoryName(o.Category), 100, 17, FontStyle.Normal, Accent);
                 Cell(row, $"${o.Pay}/day · {o.ContractDays} days", 170, 17, FontStyle.Normal, Color.white);
                 bool can = book.CanSign(o, _sim.Day, C.Reputation, out string reason);
-                Cell(row, can ? (o.Reason ?? "") : reason, o.IsTrainoro ? 160 : 300, 16, FontStyle.Normal, can ? Muted : Warning);
+                Cell(row, can ? (o.Reason ?? "") : reason, 300, 16, FontStyle.Normal, can ? Muted : Warning);
                 Flex(row);
                 int id = o.Id;
-                if (o.IsTrainoro) WebsiteButton(row);
                 SmallButton(row, "No thanks", 120, ButtonDark, true, () => _sim.DeclineSponsor(id), Sfx.UiBack);
                 SmallButton(row, o.SigningBonus > 0 ? $"Sign  +${o.SigningBonus:N0}" : "Renew", 160, ButtonBlue, can, () =>
                 {
@@ -1353,16 +1353,17 @@ namespace Trainoro
         GameObject _website;
         void CloseWebsite() { if (_website != null) Destroy(_website); _website = null; }
 
-        static string VisibilityText(SponsorCategory c, float share)
+        static string VisibilityText(SponsorCategory c, float share, bool shirt)
         {
-            string boards = $"{share * 100f:0}% of boards";
+            string text, boards = $"{share * 100f:0}% of boards";
             switch (c)
             {
-                case SponsorCategory.Title: return $"squad shirts, main banner, {boards}";
-                case SponsorCategory.Premium: return $"own wall banner, {boards}";
-                case SponsorCategory.Partner: return $"wall sign, {boards}";
-                default: return boards;
+                case SponsorCategory.Title: text = $"main banner, {boards}"; break;
+                case SponsorCategory.Premium: text = $"own wall banner, {boards}"; break;
+                case SponsorCategory.Partner: text = $"wall sign, {boards}"; break;
+                default: text = boards; break;
             }
+            return shirt ? $"squad shirts, {text}" : text;
         }
 
         string TargetText(Sponsor s, SponsorContext ctx)

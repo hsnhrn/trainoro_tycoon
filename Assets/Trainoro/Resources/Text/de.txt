@@ -577,7 +577,9 @@ Leaves day {0}!	Geht am Tag {0}!
 Mood {0}{1}{2}	Laune {0}{1}{2}
 SPONSORS	SPONSOREN
 YOUR SPONSORS  ({0}/{1})   ·   ${2}/day   ·   sponsors follow your squad's results	DEINE SPONSOREN  ({0}/{1})   ·   ${2}/Tag   ·   Sponsoren folgen den Ergebnissen deines Kaders
-No sponsors yet. Win league matches and tournaments: companies notice clubs that do well, and some leave rivals for you.	Noch keine Sponsoren. Gewinne Ligaspiele und Turniere: Firmen achten auf erfolgreiche Vereine, und manche verlassen Rivalen für dich.
+Win league matches and tournaments: companies notice clubs that do well, and some leave rivals for you.	Gewinne Ligaspiele und Turniere: Firmen achten auf erfolgreiche Vereine, und manche verlassen Rivalen für dich.
+Always with you	Immer dabei
+Trainoro is your first sponsor: ${0}/day  +${1} now	Trainoro ist dein erster Sponsor: ${0}/Tag  +${1} sofort
 Sponsors come with league results.	Sponsoren kommen mit guten Ligaergebnissen.
 {0} days left	noch {0} Tage
 May leave in {0} days: {1}	Geht vielleicht in {0} Tagen: {1}
@@ -590,7 +592,8 @@ No thanks	Nein danke
 Sign  +${0}	Zusagen  +${0}
 Renew	Verlängern
 {0}% of boards	{0} % der Banden
-squad shirts, main banner, {0}	Trikots, Hauptbanner, {0}
+squad shirts, {0}	Trikots, {0}
+main banner, {0}	Hauptbanner, {0}
 own wall banner, {0}	eigenes Wandbanner, {0}
 wall sign, {0}	Wandschild, {0}
 No bonus target	Kein Bonusziel

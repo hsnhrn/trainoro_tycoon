@@ -77,80 +77,205 @@ namespace Trainoro.Tests
             Assert.AreEqual(0, sim.Club.Sponsors.Offers.Count, "no random offers (user, 2026-12-02)");
         }
 
-        // ---------------------------------------------------------------- SPON-002: Trainoro
+        // ---------------------------------------------------------------- BRAND-001: Trainoro, always the first sponsor
 
-        [TestCase(1u)] [TestCase(7u)] [TestCase(21u)] [TestCase(99u)]
-        public void Trainoro_IsTheFirstOffer_AsANormalPartner(uint seed)
+        static Sponsor Own(ClubSimulation sim) => sim.Club.Sponsors.Active.SingleOrDefault(s => s.IsTrainoro);
+
+        [TestCase(1u)] [TestCase(7u)] [TestCase(20u)]
+        public void Trainoro_SignsByItself_OnTheFirstDayOfTheLeague(uint seed)
         {
             var sim = Club(seed % 2 == 0 ? 80 : 20, seed: seed); // also for a weak team
-            Sponsor first = null;
-            sim.Club.Sponsors.Offered += o => first ??= o;
-            for (int d = 0; d < 5 * 7 && first == null; d++) sim.AdvanceDay();
-            Assert.IsNotNull(first);
-            Assert.IsTrue(first.IsTrainoro, first.Name);
-            Assert.AreEqual(SponsorCategory.Partner, first.Category);
-            Assert.AreEqual(sim.Club.Sponsors.PayFor(SponsorCategory.Partner, sim.League.Division), first.Pay);
-            Assert.AreEqual(sim.Club.Sponsors.Settings.contractDays, first.ContractDays);
+            var signed = new System.Collections.Generic.List<Sponsor>();
+            sim.Club.Sponsors.Signed += (s, _) => signed.Add(s);
+            sim.Club.Sponsors.Offered += o => Assert.IsFalse(o.IsTrainoro, "nothing to accept");
+            sim.LeagueEnabled = false;
+            for (int d = 0; d < 10; d++) sim.AdvanceDay();
+            Assert.IsNull(Own(sim), "not before the league");
+            sim.LeagueEnabled = true;
+            for (int d = 0; d < 10 && !sim.League.Started; d++) sim.AdvanceDay();
+            Assert.IsNotNull(Own(sim), "with the league's first day");
+            Assert.AreSame(Own(sim), signed[0]);
+            for (int d = 0; d < 60; d++) sim.AdvanceDay();
+            Assert.AreEqual(1, signed.Count(s => s.IsTrainoro), "once");
+            var b = sim.Club.Sponsors;
+            Assert.AreEqual(b.PayFor(SponsorCategory.Partner, sim.League.Division), Own(sim).Pay);
+            Assert.AreEqual(0, b.Count(SponsorCategory.Partner), "the Partner places stay free");
+            Assert.AreEqual(0, b.SignedCount, "the goal is about sponsors you sign");
         }
 
         [Test]
-        public void Trainoro_NeverSponsorsARival_AndNeverLeaves()
+        public void Trainoro_StaysForGood_AndItsPayFollowsTheDivision()
         {
             var sim = Club(80);
-            for (int d = 0; d < 6 * 7; d++) { sim.AdvanceDay(); SignEverything(sim); }
-            Assert.IsTrue(sim.Club.Sponsors.Active.Any(s => s.IsTrainoro), "signed");
-            SetSquadSkill(sim, 1f);
+            for (int d = 0; d < 21; d++) sim.AdvanceDay();
             var book = sim.Club.Sponsors;
-            book.Left += s => Assert.IsFalse(s.IsTrainoro, "it stays");
-            for (int d = 0; d < 30 * 7; d++)
+            book.Left += s => Assert.IsFalse(s.IsTrainoro); book.Warned += s => Assert.IsFalse(s.IsTrainoro); book.Ended += (s, _) => Assert.IsFalse(s.IsTrainoro);
+            var divisions = new System.Collections.Generic.HashSet<int>();
+            for (int d = 0; d < 60 * 7; d++)
             {
                 sim.AdvanceDay();
-                foreach (var s in book.Active) if (s.IsTrainoro) Assert.IsFalse(s.Warned);
-                foreach (var c in book.Companies) if (c.IsTrainoro) Assert.LessOrEqual(c.ClubId, 0, "never with a rival");
-                foreach (var o in book.Offers.ToArray()) if (o.IsTrainoro) Assert.IsTrue(sim.TrySignSponsor(o.Id, out _), "renewed");
+                divisions.Add(sim.League.Division);
+                Assert.IsNotNull(Own(sim), $"day {sim.Day}");
+                Assert.AreEqual(book.PayFor(SponsorCategory.Partner, sim.League.Division), Own(sim).Pay);
+                Assert.AreEqual(League.Us, book.Companies.Single(c => c.IsTrainoro).ClubId, "never with a rival");
             }
-            Assert.AreEqual(1, book.Companies.Count(c => c.IsTrainoro));
-            Assert.IsTrue(book.Active.Any(s => s.IsTrainoro), "still here after several contracts");
+            Assert.Greater(divisions.Count, 1, "the club was promoted in between");
         }
 
-        [Test]
-        public void Trainoro_JoinsAnOlderSave_AndWaitsForAPlace()
+        [TestCase("nothing")] [TestCase("offer")] [TestCase("contract")] [TestCase("full")]
+        public void Trainoro_JoinsAnOlderSave(string was)
         {
             var sim = Club(80);
-            for (int d = 0; d < 9 * 7; d++) { sim.AdvanceDay(); foreach (var o in sim.Club.Sponsors.Offers.ToArray()) if (!o.IsTrainoro) sim.TrySignSponsor(o.Id, out _); }
-            var save = sim.CreateSaveData(); // as if saved before Trainoro existed, with three other Partners
+            for (int d = 0; d < 6 * 7; d++) sim.AdvanceDay();
+            var save = sim.CreateSaveData(); // as it would have been saved before BRAND-001
             int id = save.club.sponsorCompanies.First(c => c.name == SponsorBook.Trainoro).id;
-            save.club.sponsorCompanies.RemoveAll(c => c.id == id); save.club.sponsorOffers.Clear();
-            save.club.sponsors.RemoveAll(s => s.category == (int)SponsorCategory.Partner);
-            foreach (var c in save.club.sponsorCompanies.Where(c => c.category == (int)SponsorCategory.Partner).Take(3))
+            save.club.sponsors.Clear(); save.club.sponsorOffers.Clear();
+            var old = new SponsorSaveData { id = 60000, companyId = id, name = SponsorBook.Trainoro, category = (int)SponsorCategory.Partner, pay = 7, contractDays = 120, endDay = sim.Day + 3, expiresDay = sim.Day + 5, leaveDay = -1, targetKind = (int)SponsorTargetKind.LeagueWins, targetValue = 8 };
+            if (was == "nothing" || was == "full") save.club.sponsorCompanies.RemoveAll(c => c.id == id);
+            if (was == "offer") save.club.sponsorOffers.Add(old);
+            if (was == "contract") save.club.sponsors.Add(old);
+            if (was == "full")
+                foreach (var c in save.club.sponsorCompanies.Where(c => c.category == (int)SponsorCategory.Partner).Take(3))
+                {
+                    c.clubId = 0;
+                    save.club.sponsors.Add(new SponsorSaveData { id = 50000 + c.id, companyId = c.id, name = c.name, category = c.category, pay = 40, contractDays = 120, endDay = sim.Day + 60, leaveDay = -1 });
+                }
+            sim.Restore(save);
+            sim.LeagueEnabled = true;
+            int bonuses = 0;
+            sim.Club.Sponsors.Signed += (s, bonus) => { if (s.IsTrainoro) bonuses++; };
+            for (int d = 0; d < 20; d++) sim.AdvanceDay();
+            var book = sim.Club.Sponsors;
+            Assert.IsNotNull(Own(sim));
+            Assert.AreEqual(was == "contract" ? 0 : 1, bonuses, "a running contract just goes on");
+            Assert.AreEqual(book.PayFor(SponsorCategory.Partner, sim.League.Division), Own(sim).Pay);
+            Assert.IsFalse(book.Offers.Any(o => o.IsTrainoro));
+            Assert.AreEqual(1, book.Companies.Count(c => c.IsTrainoro));
+            if (was == "full") Assert.AreEqual(3, book.Count(SponsorCategory.Partner), "nobody had to go");
+
+            Assert.IsTrue(SaveService.TryFromJson(SaveService.ToJson(sim.CreateSaveData()), out var data, out string error), error);
+            sim.Restore(data);
+            sim.LeagueEnabled = true;
+            sim.AdvanceDay();
+            Assert.IsNotNull(Own(sim), "saved");
+            Assert.AreEqual(was == "contract" ? 0 : 1, bonuses, "no second bonus after loading");
+        }
+
+        /// <summary>Signs invented companies of these categories directly.</summary>
+        static void Give(ClubSimulation sim, params SponsorCategory[] cats)
+        {
+            var save = sim.CreateSaveData();
+            var free = save.club.sponsorCompanies.Where(c => c.name != SponsorBook.Trainoro).ToList();
+            save.club.sponsors.RemoveAll(s => s.name != SponsorBook.Trainoro);
+            int n = 0;
+            foreach (var cat in cats)
             {
+                var c = free.First(x => x.category == (int)cat); free.Remove(c);
                 c.clubId = 0;
-                save.club.sponsors.Add(new SponsorSaveData { id = 50000 + c.id, companyId = c.id, name = c.name, category = c.category, pay = 40, contractDays = 120, endDay = sim.Day + 25, leaveDay = -1 });
+                save.club.sponsors.Add(new SponsorSaveData { id = 70000 + n++, companyId = c.id, name = c.name, category = c.category, pay = 10 + 20 * (int)cat, contractDays = 120, signedDay = n, endDay = sim.Day + 60, leaveDay = -1 });
             }
             sim.Restore(save);
             sim.LeagueEnabled = true;
-            var book = sim.Club.Sponsors;
-            Assert.AreEqual(3, book.Count(SponsorCategory.Partner));
-            for (int d = 0; d < 14; d++) { sim.AdvanceDay(); Assert.IsFalse(book.Offers.Any(o => o.IsTrainoro), "all places taken"); }
-            Assert.AreEqual(3, book.Count(SponsorCategory.Partner), "nobody had to go");
-            bool came = false;
-            for (int d = 0; d < 20 * 7 && !came; d++) { sim.AdvanceDay(); came = book.Offers.Any(o => o.IsTrainoro); }
-            Assert.IsTrue(came, "it asks once a place is free");
         }
 
         [Test]
-        public void Trainoro_Declined_AsksAgainLater_NotNextWeek()
+        public void Shirts_TrainoroFirst_ThenEverySponsorByPay()
         {
             var sim = Club(80);
-            var asked = new System.Collections.Generic.List<int>();
-            sim.Club.Sponsors.Offered += o => { if (o.IsTrainoro) asked.Add(sim.Day); };
-            for (int d = 0; d < 20 * 7; d++)
+            for (int d = 0; d < 21; d++) sim.AdvanceDay();
+            string[] Names() => sim.Club.Sponsors.ShirtNames(League.Us, sim.League);
+            string Name(SponsorCategory c, int nth = 0) => sim.Club.Sponsors.Active.Where(s => !s.IsTrainoro && s.Category == c).ElementAt(nth).Name;
+            const string own = SponsorBook.Trainoro;
+            Give(sim);
+            Assert.AreEqual(new[] { own, null, own, null }, Names());
+            Give(sim, SponsorCategory.Supporter);
+            Assert.AreEqual(new[] { own, Name(SponsorCategory.Supporter), own, null }, Names(), "even a small one is printed");
+            Give(sim, SponsorCategory.Supporter, SponsorCategory.Premium);
+            Assert.AreEqual(new[] { own, Name(SponsorCategory.Premium), own, Name(SponsorCategory.Supporter) }, Names());
+            Give(sim, SponsorCategory.Partner, SponsorCategory.Title, SponsorCategory.Premium);
+            Assert.AreEqual(new[] { Name(SponsorCategory.Title), Name(SponsorCategory.Premium), own, Name(SponsorCategory.Partner) }, Names(), "the Title sponsor takes the chest, Trainoro keeps the back");
+            Give(sim, SponsorCategory.Title, SponsorCategory.Premium, SponsorCategory.Premium, SponsorCategory.Partner, SponsorCategory.Partner, SponsorCategory.Partner, SponsorCategory.Supporter, SponsorCategory.Supporter, SponsorCategory.Supporter);
+            var all = Names();
+            Assert.AreEqual(4, all.Distinct().Count(), "full: four different names");
+            Assert.IsFalse(all.Any(string.IsNullOrEmpty));
+        }
+
+        [Test]
+        public void Shirts_OfOtherClubs_ShowTheirOwnSponsors_NeverTrainoro()
+        {
+            var sim = Club(80);
+            for (int d = 0; d < 21; d++) sim.AdvanceDay();
+            var book = sim.Club.Sponsors;
+            int printed = 0, watched = 0;
+            foreach (var r in sim.League.Rivals)
             {
-                sim.AdvanceDay();
-                foreach (var o in sim.Club.Sponsors.Offers.ToArray()) sim.DeclineSponsor(o.Id);
+                var names = book.ShirtNames(r.Id, sim.League).Where(n => n != null).ToList();
+                CollectionAssert.IsSubsetOf(names, book.SponsorsOf(r.Id).Select(c => c.Name));
+                Assert.AreEqual(Mathf.Min(4, book.SponsorsOf(r.Id).Count()), names.Count);
+                printed += names.Count;
             }
-            Assert.GreaterOrEqual(asked.Count, 2);
-            for (int i = 1; i < asked.Count; i++) Assert.GreaterOrEqual(asked[i] - asked[i - 1], 28);
+            Assert.Greater(printed, 5);
+            for (int id = 1; id < 400; id++)
+            {
+                if (sim.League.Rival(id) == null || sim.League.InOurDivision(id)) continue;
+                var names = book.ShirtNames(id, sim.League);
+                Assert.IsNotEmpty(names[0]);
+                CollectionAssert.DoesNotContain(names, SponsorBook.Trainoro);
+                var filled = names.Where(n => n != null).ToList();
+                Assert.AreEqual(filled.Count, filled.Distinct().Count());
+                CollectionAssert.AreEqual(names, book.ShirtNames(id, sim.League), "always the same");
+                watched++;
+            }
+            Assert.GreaterOrEqual(watched, 5);
+        }
+
+        [Test]
+        public void Separators_SomeForTrainoro_TheOthersStayPlain()
+        {
+            var sim = Club(80);
+            var book = sim.Club.Sponsors;
+            Assert.IsTrue(SponsorVisibility.BoardOrder(book.BoardShares(), 16, out var before).All(s => s == null));
+            Assert.AreEqual(4, before.Count(x => x), "before the league one in four");
+            for (int d = 0; d < 21; d++) sim.AdvanceDay();
+            Give(sim);
+            book = sim.Club.Sponsors;
+            SponsorVisibility.BoardOrder(book.BoardShares(), 16, out var alone);
+            Assert.That(alone.Count(x => x), Is.InRange(5, 6), "alone one in three");
+            for (int i = 1; i < 16; i++) Assert.IsFalse(alone[i] && alone[i - 1], "never side by side");
+            Give(sim, SponsorCategory.Title, SponsorCategory.Premium);
+            var order = SponsorVisibility.BoardOrder(sim.Club.Sponsors.BoardShares(), 16, out var with);
+            Assert.IsTrue(order.All(s => s != null), "with contracts every board is sold");
+            Assert.That(with.Count(x => x), Is.InRange(1, 2));
+            foreach (int n in new[] { 0, 1, 2 }) Assert.AreEqual(n, SponsorVisibility.BoardOrder(book.BoardShares(), n, out _).Length);
+        }
+
+        [Test]
+        public void EveryBody_HasFourPrintPlaces_ApartFromEachOther()
+        {
+            foreach (var body in new[] { "Member_A_v2", "Member_B", "Member_C", "Member_D", "Member_E" })
+            {
+                var m = UnityEditor.AssetDatabase.LoadAssetAtPath<Material>($"Assets/Trainoro/Art/Characters/{body}/{body}_Squad.mat");
+                var r = new[] { "_PrintRect", "_PrintRect1", "_PrintRect2", "_PrintRect3" }.Select(n => m.GetVector(n)).ToArray();
+                for (int i = 0; i < 4; i++)
+                {
+                    Assert.Greater(r[i].z, r[i].x, $"{body} place {i}"); Assert.Greater(r[i].w, r[i].y, $"{body} place {i}");
+                    Assert.IsTrue(r[i].x > 0.5f && r[i].w < 0.5f, $"{body} place {i}: in cut 1's quarter");
+                    for (int k = 0; k < i; k++) Assert.IsTrue(r[i].x >= r[k].z || r[k].x >= r[i].z || r[i].y >= r[k].w || r[k].y >= r[i].w, $"{body}: places {k} and {i} overlap");
+                }
+            }
+        }
+
+        [Test]
+        public void ShirtPrint_IsReadableOnEveryColour()
+        {
+            foreach (var (name, r, g, b) in KitPalette.Colours)
+            {
+                var ink = ShirtPrints.Ink(new Color(r, g, b));
+                float d = Mathf.Abs(0.299f * (ink.r - r) + 0.587f * (ink.g - g) + 0.114f * (ink.b - b));
+                Assert.Greater(d, 0.35f, name);
+            }
+            Assert.AreEqual("RIVERSIDE TABLE\nTENNIS GEAR", ShirtPrints.TwoLines("RIVERSIDE TABLE TENNIS GEAR"));
+            Assert.AreEqual("VOLT WATER", ShirtPrints.TwoLines("VOLT WATER"));
         }
 
         [Test]

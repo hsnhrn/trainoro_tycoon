@@ -3,11 +3,12 @@
 // Tint = the baked role atlases' rule (CharacterBuilder): keep the fabric's shading (value), take the colour's hue and
 // saturation; done in sRGB so colours match the old atlases. Lighting: URP Blinn-Phong with wrapped light and a rim (GFX-001) (main + additional lights,
 // clustered or not), no received shadows (KI-049), alpha clip for hair cards, two-sided.
-// CHAR-006 / DR-035: squad kits print the Title sponsor on the chest. _PrintRect = that design's UV rect (u0, v0, u1, v1),
+// CHAR-006 / BRAND-001: squad kits carry the sponsors' names: _PrintRect on the chest, _PrintRect1 below it, _PrintRect2 and 3 on
+// the back (UV rects u0, v0, u1, v1 on design 1; the other designs are quarters with the same layout).
 // _PrintRot = quarter turns CCW of the text in UV. Codex's B print area fills that rect exactly, so the shader uses the
 // rect (on main-colour cloth only) and the game copy of the mask has no B: ASTC encodes RGB together, and B's hard edge
-// left a visible outline in the R tint. The name comes from the
-// global sponsor atlas (_SponsorLogoTex, slot _SponsorLogoUV = x, y, w, h; w = 0 → no print), set by SponsorVisibility.
+// left a visible outline in the R tint. The names come from the
+// team's own picture (_PrintTex, four strips from below, one per place; _PrintOn = 1 where there is a name), made by ShirtPrints.
 Shader "Trainoro/Character"
 {
     Properties
@@ -18,7 +19,12 @@ Shader "Trainoro/Character"
         _ClothColor("Cloth colour", Color) = (0.95, 0.45, 0.1, 1)
         _ClothColor2("Second cloth colour", Color) = (1, 1, 1, 1)
         _Cutoff("Alpha cutoff", Range(0, 1)) = 0.5
-        _PrintRect("Sponsor print rect (u0 v0 u1 v1)", Vector) = (0, 0, 0, 0)
+        _PrintRect("Print place: chest (u0 v0 u1 v1)", Vector) = (0, 0, 0, 0)
+        _PrintRect1("Print place: front, below the chest", Vector) = (0, 0, 0, 0)
+        _PrintRect2("Print place: back, above", Vector) = (0, 0, 0, 0)
+        _PrintRect3("Print place: back, below", Vector) = (0, 0, 0, 0)
+        _PrintOn("Places with a name (chest, front, back, back below)", Vector) = (0, 0, 0, 0)
+        [NoScaleOffset] _PrintTex("The team's names (ShirtPrints)", 2D) = "black" {}
         _PrintRot("Sponsor print quarter turns CCW", Float) = 0
         _PrintColor("Sponsor print colour", Color) = (1, 1, 1, 1)
         [NoScaleOffset] _PatternMap("Kit pattern masks (ART-022, linear RGBA)", 2D) = "black" {}
@@ -37,10 +43,9 @@ Shader "Trainoro/Character"
 
         TEXTURE2D(_BaseMap);   SAMPLER(sampler_BaseMap);
         TEXTURE2D(_ClothMask); SAMPLER(sampler_ClothMask);
-        TEXTURE2D(_SponsorLogoTex); SAMPLER(sampler_SponsorLogoTex);
+        TEXTURE2D(_PrintTex); SAMPLER(sampler_PrintTex);
         TEXTURE2D(_PatternMap); SAMPLER(sampler_PatternMap); // CHAR-010 / ART-022
         TEXTURE2D(_BadgeTex); SAMPLER(sampler_BadgeTex); // CLUB-LOGO
-        float4 _SponsorLogoUV; // global
 
         CBUFFER_START(UnityPerMaterial)
             float4 _BaseMap_ST;
@@ -48,7 +53,8 @@ Shader "Trainoro/Character"
             half4 _ClothColor;
             half4 _ClothColor2;
             half _Cutoff;
-            float4 _PrintRect;
+            float4 _PrintRect, _PrintRect1, _PrintRect2, _PrintRect3;
+            half4 _PrintOn;
             float _PrintRot;
             half4 _PrintColor;
             half4 _PatternSelect;
@@ -113,20 +119,28 @@ Shader "Trainoro/Character"
                 return HsvToRgb(half3(t.x, lerp(f.y, t.y, 0.85h), saturate(f.z * (0.55h + t.z * 0.6h))));
             }
 
-            // Sponsor name alpha at this uv (0 outside the print rect or with no title sponsor). No divergent branch before
-            // the sample: st is affine in uv, so its gradients stay correct right up to the rect edge (an early return
-            // there left helper pixels with garbage derivatives → blurred mips as speckles along the edges).
-            half SponsorPrint(float2 uv)
+            // A place's own (0 to 1) directions: turned by the quarter turns r.
+            #define QUARTER(v, o) (r == 0 ? v : r == 1 ? float2(v.y, o - v.x) : r == 2 ? o - v : float2(o - v.y, v.x))
+
+            // How much ink at this uv (0 outside the places). One sample: a pixel lies in one place at most. The gradients come from
+            // uv itself, which is smooth, never from the chosen place (derivatives of that would be garbage along its edge → speckles).
+            // soft > 1 blurs.
+            half SponsorPrint(float2 uv, float soft)
             {
-                float2 size = max(_PrintRect.zw - _PrintRect.xy, 1e-5);
-                float2 p = (uv - _PrintRect.xy) / size;
+                float2 q = float2(uv.x < 0.5 ? uv.x + 0.5 : uv.x, uv.y >= 0.5 ? uv.y - 0.5 : uv.y);
+                #define INSIDE(R) (q.x > R.x && q.x < R.z && q.y > R.y && q.y < R.w)
+                float4 rect = _PrintRect; float strip = 0.0; half on = _PrintOn.x;
+                if (INSIDE(_PrintRect1)) { rect = _PrintRect1; strip = 1.0; on = _PrintOn.y; }
+                else if (INSIDE(_PrintRect2)) { rect = _PrintRect2; strip = 2.0; on = _PrintOn.z; }
+                else if (INSIDE(_PrintRect3)) { rect = _PrintRect3; strip = 3.0; on = _PrintOn.w; }
+                float2 size = max(rect.zw - rect.xy, 1e-5), p = (q - rect.xy) / size, dx = ddx(uv) / size, dy = ddy(uv) / size;
                 int r = (int)round(_PrintRot) & 3;
-                float2 st = r == 0 ? p : r == 1 ? float2(p.y, 1.0 - p.x) : r == 2 ? 1.0 - p : float2(1.0 - p.y, p.x);
-                float2 a = _SponsorLogoUV.xy + saturate(st) * _SponsorLogoUV.zw;
-                half v = SAMPLE_TEXTURE2D_GRAD(_SponsorLogoTex, sampler_SponsorLogoTex, a, ddx(st) * _SponsorLogoUV.zw, ddy(st) * _SponsorLogoUV.zw).r;
-                // Outside the rect min(st, 1 - st) < 0 → 0; the outer 8 % fade out so the slot border never shows.
-                float2 edge = saturate(min(st, 1.0 - st) * 12.5);
-                return v * edge.x * edge.y;
+                float2 st = QUARTER(p, 1.0);
+                float2 s = saturate(st), slot = float2(1.0, 0.25);
+                half v = SAMPLE_TEXTURE2D_GRAD(_PrintTex, sampler_PrintTex, float2(s.x, (s.y + strip) * 0.25), QUARTER(dx, 0.0) * slot * soft, QUARTER(dy, 0.0) * slot * soft).r;
+                // The outer 4 % fade out, so a strip never shows its neighbour; the free quarter of the street clothes has no print.
+                float2 edge = saturate(min(st, 1.0 - st) * 25.0);
+                return v * edge.x * edge.y * on * (uv.x < 0.5 && uv.y < 0.5 ? 0.0 : 1.0);
             }
 
             // CLUB-LOGO: the club's badge over the heart. The three sport designs are quarters of one atlas with the same layout
@@ -137,9 +151,8 @@ Shader "Trainoro/Character"
                 float2 size = max(_BadgeRect.zw - _BadgeRect.xy, 1e-5);
                 float2 p = (q - _BadgeRect.xy) / size, dx = ddx(uv) / size, dy = ddy(uv) / size;
                 int r = (int)round(_PrintRot) & 3;
-                #define TURN(v, o) (r == 0 ? v : r == 1 ? float2(v.y, o - v.x) : r == 2 ? o - v : float2(o - v.y, v.x))
-                float2 st = TURN(p, 1.0);
-                half4 b = SAMPLE_TEXTURE2D_GRAD(_BadgeTex, sampler_BadgeTex, saturate(st) * 0.5, TURN(dx, 0.0) * 0.5, TURN(dy, 0.0) * 0.5);
+                float2 st = QUARTER(p, 1.0);
+                half4 b = SAMPLE_TEXTURE2D_GRAD(_BadgeTex, sampler_BadgeTex, saturate(st) * 0.5, QUARTER(dx, 0.0) * 0.5, QUARTER(dy, 0.0) * 0.5);
                 float2 inside = step(0.0, st) * step(st, 1.0);
                 b.a *= inside.x * inside.y * (uv.x < 0.5 && uv.y < 0.5 ? 0.0 : 1.0);
                 return b;
@@ -154,10 +167,14 @@ Shader "Trainoro/Character"
                 half2 m = SAMPLE_TEXTURE2D(_ClothMask, sampler_ClothMask, i.uv).rg;
                 // Uniform condition (material + global), so the sample inside keeps valid derivatives.
                 half ink = 0.0h;
-                if (_PrintRect.z > _PrintRect.x && _SponsorLogoUV.z > 0.0) ink = SponsorPrint(i.uv);
+                if (dot(_PrintOn, 1.0h) > 0.5h) ink = SponsorPrint(i.uv, 1.0);
+                // Dark ink on light cloth looks thinner than white on dark (the blend is linear): make its edges fuller.
+                if (_PrintColor.g < 0.5h) { half gap = 1.0h - ink; ink = 1.0h - gap * gap * gap; }
                 // CHAR-010: a kit pattern shows the second colour on the main cloth (uniform condition: plain kits skip the sample).
                 half pattern = 0.0h;
                 if (dot(_PatternSelect, 1.0h) > 0.5h) pattern = dot(SAMPLE_TEXTURE2D(_PatternMap, sampler_PatternMap, i.uv), _PatternSelect);
+                // A pattern fades out round the letters, or nobody could read them (the print once more, much softer).
+                if (dot(_PatternSelect, 1.0h) > 0.5h && dot(_PrintOn, 1.0h) > 0.5h) pattern *= 1.0h - saturate(SponsorPrint(i.uv, 14.0) * 5.0h);
                 if (m.r + m.g > 0.004h)
                 {
                     half3 srgb = LinearToSRGB(c.rgb);
@@ -165,8 +182,8 @@ Shader "Trainoro/Character"
                     srgb = lerp(srgb, TintFabric(srgb, _ClothColor2.rgb), m.g);
                     c.rgb = SRGBToLinear(srgb);
                 }
-                // Ink (main-colour cloth only) replaces the fabric colour; lighting below still shades the folds.
-                c.rgb = lerp(c.rgb, _PrintColor.rgb * 0.85h, ink * step(0.5h, m.r));
+                // Ink replaces the fabric colour; lighting below still shades the folds.
+                c.rgb = lerp(c.rgb, _PrintColor.rgb * 0.85h, ink * step(0.5h, m.r + m.g));
                 if (_BadgeRect.z > _BadgeRect.x) { half4 badge = Badge(i.uv); c.rgb = lerp(c.rgb, badge.rgb * 0.9h, badge.a * step(0.5h, m.r + m.g)); }
 
                 half3 n = normalize(i.normalWS) * (IS_FRONT_VFACE(face, 1.0h, -1.0h));

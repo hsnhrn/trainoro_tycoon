@@ -80,7 +80,19 @@ The user asked: show every sponsor (walls, separators, squad shirts), more pay =
 - **Offers only from results** (at most 2 a week, each with a reason); sponsors move to better rivals and back. Pay by division and category.
 - Details and measured balance: DR-035. Q1–Q4 above are superseded where they differ.
 
-## Trainoro (2026-12-31, DR-133)
-- Always the first company to offer once sponsors begin to offer; in older clubs with the next weekly step. Normal Partner rules for pay, length and target.
-- Never sponsors a rival, never leaves for one. All Partner places taken: waits. Declined or run out: asks again after 28 days.
-- Boards and wall sign show its logo on violet (`Resources/Decor/TrainoroSign.png`). A "trainoro.com" button on its row opens the home page in the browser after a question.
+## Trainoro (BRAND-001, DR-136; replaces the offer rules of DR-133)
+- **Always a sponsor:** signed by itself on the league's first day (older clubs: next game day; a waiting offer or running contract becomes the permanent one). Partner pay of the current league ($15 / 40 / 100 / 225 a day), signing bonus once, no end, no target, can't be declined. Page: "Always with you".
+- **Own place:** the three Partner places stay free. `SignedCount` counts only companies the player signed (goal, tutorial, ambition).
+- Never sponsors a rival. Boards and wall sign show its logo on violet (`Resources/Decor/TrainoroSign.png`). A "trainoro.com" button on its row opens the home page in the browser after a question.
+- **Separators:** prints from `Resources/Decor/TrainoroBarrier.png`; about 1 in 4 before the league, 1 in 3 while it is the only sponsor (`trainoroAloneShare`), then the normal share.
+
+## Shirts (BRAND-001, DR-136)
+| Place | Who |
+|---|---|
+| Chest | Title sponsor; until one is signed Trainoro |
+| Front, below the chest | best-paying other sponsor |
+| Back, top | Trainoro |
+| Back, below | next best-paying sponsor |
+
+- Code: `SponsorBook.ShirtNames(clubId, league)` → `UI/ShirtPrints.cs` (one picture per team) → `Shaders/Character.shader`. Places per body: `*_PrintRects.json` (`ArtSource/Characters/scripts/brand001_print_places.py`), into the materials with `CharacterBuilder`.
+- Other clubs wear their own sponsors; clubs in leagues you only watch get invented names fixed by club id.

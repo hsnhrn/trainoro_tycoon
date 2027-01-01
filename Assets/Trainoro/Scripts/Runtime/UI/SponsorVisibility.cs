@@ -13,19 +13,14 @@ namespace Trainoro
     /// <item>Separator boards on both faces of every separator, shared by category (Title 40 %, Premium 20 % each,
     /// Partner 5 % each, Supporters the rest), in runs along the lines.</item>
     /// </list>
-    /// Walls and boards are one combined mesh with one unlit material (+1 draw call). The Title sponsor is on the main
-    /// club banner (<see cref="SponsorBannerView"/>) and, after CHAR-006, on the squad shirts. Rebuilt when the sponsor list
+    /// <item>BRAND-001: Trainoro's separators show its big barrier print; before the league (no sponsors yet) every fourth one.</item>
+    /// Walls and boards are one combined mesh with one unlit material (+1 draw call, the Trainoro prints +1). The best-paying sponsor
+    /// is on the main club banner (<see cref="SponsorBannerView"/>), the shirts are <see cref="ShirtPrints"/>. Rebuilt when the sponsor list
     /// or the separators change (checked about once a second).
     /// </summary>
     public sealed class SponsorVisibility : MonoBehaviour
     {
         const int AtlasW = 512, AtlasH = 1024, Rows = 16, HiddenLayer = 31;
-        /// <summary>The last atlas row holds the shirt print: the Title name in white on black in a 3:1 slot at its left (CHAR-006). The row above stays black as a filtering margin, so sponsors use rows 0–13.</summary>
-        const int ShirtRow = Rows - 1;
-        const float ShirtSlotWidth = 3f; // atlas units (a row is 8 × 1)
-        static readonly int LogoTexId = Shader.PropertyToID("_SponsorLogoTex"), LogoUVId = Shader.PropertyToID("_SponsorLogoUV");
-        /// <summary>Atlas UV (x, y, w, h) of the shirt slot, read by Trainoro/Character's squad kits.</summary>
-        public static readonly Vector4 ShirtSlotUV = new Vector4(0f, 0f, ShirtSlotWidth / 8f, 1f / Rows);
         static readonly Color[] Palette =
         {
             new Color(0.70f, 0.08f, 0.10f), new Color(0.10f, 0.30f, 0.70f), new Color(0.08f, 0.45f, 0.20f), new Color(0.90f, 0.45f, 0.05f),
@@ -37,7 +32,9 @@ namespace Trainoro
         RenderTexture _atlas;
         Material _mat;
         Mesh _mesh;
-        MeshRenderer _renderer;
+        MeshRenderer _renderer, _printRenderer;
+        Mesh _printMesh;
+        Material _printMat;
         string _signature;
         float _nextCheck;
         readonly Dictionary<int, int> _row = new Dictionary<int, int>(); // sponsor id → atlas row
@@ -51,12 +48,11 @@ namespace Trainoro
             if (v == null) v = hall.gameObject.AddComponent<SponsorVisibility>();
             v._club = club;
             v._hall = hall;
-            v._signature = null; // the shirts may still show another hall's print
             return v;
         }
 
         public Texture Atlas => _atlas;
-        /// <summary>UV rect of a sponsor's row in the atlas (for the shirt print, CHAR-006).</summary>
+        /// <summary>UV rect of a sponsor's row in the atlas.</summary>
         public Rect RowRect(Sponsor s) => _row.TryGetValue(s.Id, out int r) ? new Rect(0f, 1f - (r + 1f) / Rows, 1f, 1f / Rows) : Rect.zero;
 
         void LateUpdate()
@@ -86,25 +82,35 @@ namespace Trainoro
         {
             var sponsors = new List<Sponsor>(_club.Sponsors.Active);
             if (_renderer == null && !CreateRenderer()) return;
-            if (sponsors.Count == 0 || GameBootstrap.Visiting) { _renderer.enabled = false; SetShirtPrint(null); return; }
-            var title = sponsors.Find(x => x.Category == SponsorCategory.Title);
-            RenderAtlas(sponsors, title);
-            SetShirtPrint(title);
+            if (GameBootstrap.Visiting) { _renderer.enabled = _printRenderer.enabled = false; return; }
+            if (sponsors.Count > 0) RenderAtlas(sponsors);
 
             var v = new List<Vector3>(); var uv = new List<Vector2>(); var tris = new List<int>();
             BuildWallSigns(sponsors, v, uv, tris);
-            BuildBoards(v, uv, tris);
+            var print = new PrintMesh();
+            BuildBoards(v, uv, tris, print);
             _mesh.Clear();
             _mesh.SetVertices(v); _mesh.SetUVs(0, uv); _mesh.SetTriangles(tris, 0);
             _mesh.RecalculateBounds();
             _renderer.enabled = v.Count > 0;
+            _printMesh.Clear();
+            _printMesh.SetVertices(print.v); _printMesh.SetNormals(print.n); _printMesh.SetUVs(0, print.uv); _printMesh.SetTriangles(print.tris, 0);
+            _printMesh.RecalculateBounds();
+            _printRenderer.enabled = print.v.Count > 0;
+        }
+
+        sealed class PrintMesh
+        {
+            public readonly List<Vector3> v = new List<Vector3>(), n = new List<Vector3>();
+            public readonly List<Vector2> uv = new List<Vector2>();
+            public readonly List<int> tris = new List<int>();
         }
 
         /// <summary>
         /// A URP Unlit material. Built from <c>Resources/SponsorUnlit.mat</c> so the shader ships in player builds:
         /// <c>Shader.Find</c> alone returned null on the phone (no asset referenced URP Unlit, so the build stripped it).
         /// </summary>
-        static Material NewUnlit(string name)
+        internal static Material NewUnlit(string name)
         {
             if (_unlitTemplate == null) _unlitTemplate = Resources.Load<Material>(UnlitTemplatePath);
             if (_unlitTemplate != null) return new Material(_unlitTemplate) { name = name };
@@ -133,18 +139,23 @@ namespace Trainoro
             _renderer.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
             _renderer.receiveShadows = false;
             _renderer.sharedMaterial = _mat;
+
+            var prints = new GameObject("TrainoroBarriers");
+            prints.transform.SetParent(go.transform, false);
+            _printMesh = new Mesh { name = "TrainoroBarriers" };
+            prints.AddComponent<MeshFilter>().sharedMesh = _printMesh;
+            _printRenderer = prints.AddComponent<MeshRenderer>();
+            _printRenderer.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
+            _printRenderer.receiveShadows = false;
+            _printMat = NewUnlit("TrainoroBarriers");
+            _printMat.SetTexture("_BaseMap", Resources.Load<Texture2D>(BarrierPrint.Texture));
+            _printMat.SetColor("_BaseColor", new Color(0.86f, 0.86f, 0.86f)); // unlit: a little darker, so it does not shine
+            _printRenderer.sharedMaterial = _printMat;
             return true;
         }
 
-        /// <summary>Squad shirts print the Title sponsor (globals, so no kit material is changed at runtime).</summary>
-        void SetShirtPrint(Sponsor title)
-        {
-            Shader.SetGlobalTexture(LogoTexId, _atlas != null ? (Texture)_atlas : Texture2D.blackTexture);
-            Shader.SetGlobalVector(LogoUVId, title != null && _atlas != null ? ShirtSlotUV : Vector4.zero);
-        }
-
         /// <summary>One row per sponsor: its colour with the name in white. A hidden camera renders it once.</summary>
-        void RenderAtlas(List<Sponsor> sponsors, Sponsor title)
+        void RenderAtlas(List<Sponsor> sponsors)
         {
             if (_atlas == null)
             {
@@ -157,7 +168,7 @@ namespace Trainoro
             root.transform.position = new Vector3(0f, -500f, 0f);
             var temp = new List<Object>();
             float rowH = 1f, width = rowH * AtlasW / (AtlasH / (float)Rows); // 8 units wide per 1 unit row
-            for (int i = 0; i < sponsors.Count && i < ShirtRow - 1; i++)
+            for (int i = 0; i < sponsors.Count && i < Rows; i++)
             {
                 var s = sponsors[i];
                 _row[s.Id] = i;
@@ -179,31 +190,6 @@ namespace Trainoro
                 var t = tgo.AddComponent<TextMeshPro>();
                 t.rectTransform.sizeDelta = new Vector2(width * 0.84f, rowH * 0.7f); // margin so long names never touch the board edge
                 t.text = s.Name.ToUpperInvariant();
-                t.fontStyle = FontStyles.Bold;
-                t.alignment = TextAlignmentOptions.Center;
-                t.color = Color.white;
-                t.enableAutoSizing = true; t.fontSizeMin = 1f; t.fontSizeMax = 9f;
-                t.textWrappingMode = TextWrappingModes.NoWrap;
-            }
-            if (title != null)
-            {
-                float y = (Rows / 2f - ShirtRow - 0.5f) * rowH, x = -width / 2f + ShirtSlotWidth / 2f;
-                var bg = GameObject.CreatePrimitive(PrimitiveType.Quad);
-                Object.Destroy(bg.GetComponent<Collider>());
-                bg.layer = HiddenLayer;
-                bg.transform.SetParent(root.transform, false);
-                // Black under the slot and the row above it, so filtering and mips only ever blend black into the slot.
-                bg.transform.localPosition = new Vector3(0f, y + rowH / 2f, 1f);
-                bg.transform.localScale = new Vector3(width, rowH * 2f, 1f);
-                var m = NewUnlit("SponsorRow"); m.SetColor("_BaseColor", Color.black); temp.Add(m);
-                bg.GetComponent<MeshRenderer>().sharedMaterial = m;
-
-                var tgo = new GameObject("ShirtName") { layer = HiddenLayer };
-                tgo.transform.SetParent(root.transform, false);
-                tgo.transform.localPosition = new Vector3(x, y, 0.5f);
-                var t = tgo.AddComponent<TextMeshPro>();
-                t.rectTransform.sizeDelta = new Vector2(ShirtSlotWidth * 0.86f, rowH * 0.62f); // margin inside the chest band
-                t.text = title.Name.ToUpperInvariant();
                 t.fontStyle = FontStyles.Bold;
                 t.alignment = TextAlignmentOptions.Center;
                 t.color = Color.white;
@@ -261,7 +247,7 @@ namespace Trainoro
         }
 
         /// <summary>Separator boards: shares by category, contiguous runs along the separator order, both faces.</summary>
-        void BuildBoards(List<Vector3> v, List<Vector2> uv, List<int> tris)
+        void BuildBoards(List<Vector3> v, List<Vector2> uv, List<int> tris, PrintMesh print)
         {
             var seps = new List<Transform>();
             var thick = new HashSet<Transform>(); // SHOP-001: an LED board is thicker than a cloth one
@@ -274,23 +260,50 @@ namespace Trainoro
             if (seps.Count == 0) return;
             seps.Sort((a, b) => a.position.z != b.position.z ? a.position.z.CompareTo(b.position.z) : a.position.x.CompareTo(b.position.x));
 
-            var shares = _club.Sponsors.BoardShares();
-            var order = new List<Sponsor>();
-            int assigned = 0;
-            for (int k = 0; k < shares.Count; k++)
+            var order = BoardOrder(_club.Sponsors.BoardShares(), seps.Count, out var trainoro);
+            int prints = 0;
+            for (int i = 0; i < seps.Count; i++)
             {
-                int n = k == shares.Count - 1 ? seps.Count - assigned : Mathf.Max(1, Mathf.RoundToInt(shares[k].share * seps.Count));
-                for (int j = 0; j < n && assigned < seps.Count; j++, assigned++) order.Add(shares[k].sponsor);
-            }
-            for (int i = 0; i < seps.Count && i < order.Count; i++)
-            {
+                if (order[i] == null && !trainoro[i]) continue;
                 var t = seps[i];
                 var n = new Vector3(t.forward.x, 0f, t.forward.z).normalized;
                 var centre = new Vector3(t.position.x, _hall.FloorPlane.ClosestPointOnPlane(t.position).y + 0.40f, t.position.z);
                 float off = thick.Contains(t) ? 0.036f : 0.011f;
+                if (trainoro[i])
+                {
+                    var middle = centre + Vector3.down * 0.02f;
+                    off += 0.006f; // in front of the separator's white stripe
+                    int design = prints++ % 2;
+                    BarrierPrint.Quad(middle + n * off, n, 1.4f, 0.43f, design, print.v, print.n, print.uv, print.tris);
+                    BarrierPrint.Quad(middle - n * off, -n, 1.4f, 0.43f, design, print.v, print.n, print.uv, print.tris);
+                    continue;
+                }
                 Quad(centre + n * off, n, 1.3f, 0.26f, order[i], v, uv, tris);
                 Quad(centre - n * off, -n, 1.3f, 0.26f, order[i], v, uv, tris);
             }
+        }
+
+        /// <summary>
+        /// Who is on which separator, along the line: runs by share. Trainoro alone: one in three, or by its share; without any
+        /// sponsor (before the league): one in four. The others stay plain.
+        /// </summary>
+        public static Sponsor[] BoardOrder(List<(Sponsor sponsor, float share)> shares, int count, out bool[] trainoro)
+        {
+            var order = new Sponsor[count];
+            trainoro = new bool[count];
+            if (shares.Count == 0 || (shares.Count == 1 && shares[0].sponsor.IsTrainoro))
+            {
+                int step = shares.Count == 0 ? 4 : Mathf.Max(1, Mathf.RoundToInt(1f / Mathf.Max(0.05f, shares[0].share)));
+                for (int i = Mathf.Min(1, count - 1); i >= 0 && i < count; i += step) trainoro[i] = true;
+                return order;
+            }
+            int at = 0;
+            for (int k = 0; k < shares.Count; k++)
+            {
+                int n = k == shares.Count - 1 ? count - at : Mathf.Max(1, Mathf.RoundToInt(shares[k].share * count));
+                for (int j = 0; j < n && at < count; j++, at++) { order[at] = shares[k].sponsor; trainoro[at] = shares[k].sponsor.IsTrainoro; }
+            }
+            return order;
         }
 
         /// <summary>A quad facing <paramref name="normal"/>, readable from that side, showing the sponsor's atlas row.</summary>
@@ -310,8 +323,8 @@ namespace Trainoro
 
         void OnDestroy()
         {
-            Shader.SetGlobalVector(LogoUVId, Vector4.zero);
             if (_atlas != null) _atlas.Release();
+            if (_printMat != null) Destroy(_printMat);
         }
     }
 }

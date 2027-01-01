@@ -37,6 +37,10 @@ Material:
   m_SavedProperties:
     serializedVersion: 3
     m_TexEnvs:
+    - _BadgeTex:
+        m_Texture: {fileID: 0}
+        m_Scale: {x: 1, y: 1}
+        m_Offset: {x: 0, y: 0}
     - _BaseMap:
         m_Texture: {fileID: 2800000, guid: b3551dd211f63a038a7fe34739b4b2b7, type: 3}
         m_Scale: {x: 1, y: 1}
@@ -78,6 +82,14 @@ Material:
         m_Scale: {x: 1, y: 1}
         m_Offset: {x: 0, y: 0}
     - _ParallaxMap:
+        m_Texture: {fileID: 0}
+        m_Scale: {x: 1, y: 1}
+        m_Offset: {x: 0, y: 0}
+    - _PatternMap:
+        m_Texture: {fileID: 0}
+        m_Scale: {x: 1, y: 1}
+        m_Offset: {x: 0, y: 0}
+    - _PrintTex:
         m_Texture: {fileID: 0}
         m_Scale: {x: 1, y: 1}
         m_Offset: {x: 0, y: 0}
@@ -133,13 +145,19 @@ Material:
     - _XRMotionVectorsPass: 1
     - _ZWrite: 1
     m_Colors:
+    - _BadgeRect: {r: 0, g: 0, b: 0, a: 0}
     - _BaseColor: {r: 1, g: 1, b: 1, a: 1}
     - _ClothColor: {r: 0.2, g: 0.45, b: 0.95, a: 1}
     - _ClothColor2: {r: 1, g: 1, b: 1, a: 1}
     - _Color: {r: 1, g: 1, b: 1, a: 1}
     - _EmissionColor: {r: 0, g: 0, b: 0, a: 1}
+    - _PatternSelect: {r: 0, g: 0, b: 0, a: 0}
     - _PrintColor: {r: 1, g: 1, b: 1, a: 1}
+    - _PrintOn: {r: 0, g: 0, b: 0, a: 0}
     - _PrintRect: {r: 0.74609375, g: 0.4423828, b: 0.81152344, a: 0.45703125}
+    - _PrintRect1: {r: 0.75, g: 0.41992188, b: 0.8066406, a: 0.43164062}
+    - _PrintRect2: {r: 0.5605469, g: 0.45117188, b: 0.6220703, a: 0.46484375}
+    - _PrintRect3: {r: 0.5625, g: 0.41796875, b: 0.62109375, a: 0.43066406}
     - _SpecColor: {r: 0.19999996, g: 0.19999996, b: 0.19999996, a: 1}
   m_BuildTextureStacks: []
   m_AllowLocking: 1

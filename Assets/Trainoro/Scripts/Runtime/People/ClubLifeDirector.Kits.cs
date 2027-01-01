@@ -57,6 +57,7 @@ namespace Trainoro
             _rivalMats.Clear();
             foreach (var m in _hostMats) if (m != null) Destroy(m);
             _hostMats.Clear();
+            _ourPrints.Release(); _rivalPrints.Release(); _hostPrints.Release();
             if (_rivalShirtMade != null) Destroy(_rivalShirtMade);
             if (_hostShirtMade != null) Destroy(_hostShirtMade);
             foreach (var (_, m) in _kitMats) if (m != null) Destroy(m);
@@ -77,13 +78,14 @@ namespace Trainoro
         void ApplyKits()
         {
             if (_watchedKits == null) return;
+            _ourPrints.Show(OurShirtNames());
             foreach (var (role, m) in _kitMats)
             {
                 if (m == null) continue;
                 var k = _watchedKits[role];
                 m.SetColor(ClothColorId, KitColour(k.Main));
                 m.SetColor(ClothColor2Id, KitColour(k.Second));
-                if (role == KitRole.Squad) { SetPattern(m, k.Pattern); SetBadge(m, _guests != null ? GameBootstrap.EmblemHere : _sim.Club.Emblem.Design); }
+                if (role == KitRole.Squad) { SetPattern(m, k.Pattern); SetBadge(m, _guests != null ? GameBootstrap.EmblemHere : _sim.Club.Emblem.Design); _ourPrints.PutOn(m, KitColour(k.Main)); }
             }
             var squad = _watchedKits[KitRole.Squad];
             if (_squadShirt != null) _squadShirt.color = KitColour(squad.Main); // capsule figures (no character art)
@@ -144,14 +146,36 @@ namespace Trainoro
         }
 
         /// <summary>The opponents' shirts for this match: their logo's colours, changed round when they look like ours.</summary>
-        void DressRivals(ClubEmblemDesign e) => DressTeam(_rivalMats, e, _sim.Club.Kits[KitRole.Squad].Main);
+        void DressRivals(ClubEmblemDesign e, int clubId)
+        {
+            _rivalPrints.Show(NamesOf(clubId));
+            DressTeam(_rivalMats, e, _sim.Club.Kits[KitRole.Squad].Main, _rivalPrints);
+        }
+
+        // ---------------------------------------------------------------- BRAND-001: sponsors on the shirts
+
+        readonly ShirtPrints _ourPrints = new ShirtPrints("ours"), _rivalPrints = new ShirtPrints("opponents"), _hostPrints = new ShirtPrints("hosts");
+        float _nextPrintCheck;
+
+        string[] NamesOf(int clubId) => _sim?.Club?.Sponsors.ShirtNames(clubId, _sim.League);
+        /// <summary>In another club's hall the squad on the floor isn't ours.</summary>
+        string[] OurShirtNames() => _guests != null ? null : NamesOf(League.Us);
+
+        /// <summary>A sponsor came or went: about once a second the shirts look whether their names are still right.</summary>
+        void WatchShirtPrints()
+        {
+            if (Time.unscaledTime < _nextPrintCheck || _watchedKits == null) return;
+            _nextPrintCheck = Time.unscaledTime + 1f;
+            if (_ourPrints.Show(OurShirtNames())) ApplyKits();
+        }
 
         /// <summary>MATCH-007: two other clubs, each in its logo's colours; one or both change theirs round when they look alike.</summary>
-        void DressBoth(ClubEmblemDesign home, ClubEmblemDesign away)
+        void DressBoth(ClubEmblemDesign home, ClubEmblemDesign away, int homeId, int awayId)
         {
+            _hostPrints.Show(NamesOf(homeId)); _rivalPrints.Show(NamesOf(awayId));
             var (h, a) = ShirtColours(home, away);
-            DressTeam(_hostMats, home, h == home.Main ? -1 : home.Main);
-            DressTeam(_rivalMats, away, a == away.Main ? -1 : away.Main);
+            DressTeam(_hostMats, home, h == home.Main ? -1 : home.Main, _hostPrints);
+            DressTeam(_rivalMats, away, a == away.Main ? -1 : away.Main, _rivalPrints);
         }
 
         /// <summary>The main colours of both shirts: the logos' own if they can be told apart, else the first change that can.</summary>
@@ -170,7 +194,7 @@ namespace Trainoro
         }
 
         /// <summary>A team in its logo's colours, changed round when its main one is <paramref name="taken"/>.</summary>
-        void DressTeam(List<Material> shirts, ClubEmblemDesign e, int taken)
+        void DressTeam(List<Material> shirts, ClubEmblemDesign e, int taken, ShirtPrints prints)
         {
             int main = e.Main, second = e.Second;
             if (main == taken) (main, second) = (second, main);
@@ -178,8 +202,8 @@ namespace Trainoro
             {
                 m.SetColor(ClothColorId, KitColour(main));
                 m.SetColor(ClothColor2Id, KitColour(second));
-                SetBadge(m, e); // needs the sponsor's place, which is empty afterwards: their sponsor isn't ours
-                m.SetVector(PrintRectId, Vector4.zero);
+                SetBadge(m, e);
+                prints.PutOn(m, KitColour(main));
             }
         }
 

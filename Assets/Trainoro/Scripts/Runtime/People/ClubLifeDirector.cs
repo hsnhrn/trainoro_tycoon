@@ -922,6 +922,7 @@ namespace Trainoro
             _crew?.Update(_hall.State, speed); // MAINT-001
             UpdateHallStaff();                 // SYS-002
             UpdateOutOfOrder();                // MAINT-004
+            WatchShirtPrints();                // BRAND-001
 
             if (_layoutDirty || Time.time >= _nextRefresh) { RefreshSlots(); _nextRefresh = Time.time + 2f; }
             UpdateFans(); // DECOR-001

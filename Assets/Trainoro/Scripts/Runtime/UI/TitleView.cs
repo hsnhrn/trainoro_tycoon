@@ -5,7 +5,8 @@ namespace Trainoro
 {
     /// <summary>
     /// ART-030: the game's 3D title on the start screen. "TABLE TENNIS" pops in, the letters of TYCOON drop in and bounce,
-    /// then a small wave runs through them now and then. One texture (Resources/UI/TitleParts), made by
+    /// then "powered by Trainoro" opens under
+    /// them (BRAND-001). A small wave runs through the letters now and then. One texture (Resources/UI/TitleParts), made by
     /// ArtSource/AppIcon/scripts (build_title.py parts, pack_title_parts.py), which also prints the table below.
     /// Runs on unscaled time: the game clock is stopped on the start screen.
     /// </summary>
@@ -14,8 +15,8 @@ namespace Trainoro
         /// <summary>Place in the texture (pixels) and centre in the title (title units, from its middle).</summary>
         readonly struct Part
         {
-            public readonly Rect Pixels; public readonly Vector2 Centre;
-            public Part(int x, int y, int w, int h, float cx, float cy) { Pixels = new Rect(x, y, w, h); Centre = new Vector2(cx, cy); }
+            public readonly Rect Pixels; public readonly Vector2 Centre; public readonly float PixelsPerUnit;
+            public Part(int x, int y, int w, int h, float cx, float cy, float pixelsPerUnit = 1020f / 108f) { Pixels = new Rect(x, y, w, h); Centre = new Vector2(cx, cy); PixelsPerUnit = pixelsPerUnit; }
         }
 
         static readonly Part[] Parts =
@@ -28,11 +29,14 @@ namespace Trainoro
             new Part(711, 142, 103, 110, 2.70f, -3.18f), // big3
             new Part(818, 142, 102, 110, 11.22f, -3.71f), // big4
             new Part(4, 9, 113, 122, 19.43f, -4.87f), // big5
+            new Part(130, 18, 560, 93, 0f, -12.1f, 24.35f), // BRAND-001: powered by Trainoro (sharper than the rest: it is small)
         };
 
-        const int Words = 2;                 // the first two parts are TABLE and TENNIS, the rest are the letters of TYCOON
-        const float PixelsPerUnit = 1020f / 108f;
-        static readonly Vector2 Units = new Vector2(50.82f, 22.66f);
+        const int Words = 2;                 // the first two parts are TABLE and TENNIS, the next six are the letters of TYCOON, the last is the small line
+        const int Line = Words + 6;
+        static readonly Vector2 Units = new Vector2(50.82f, 25.42f);
+        /// <summary>The line hangs below the letters, so everything moves up to stay in the middle.</summary>
+        const float Up = 1.38f;
         const float WaveEvery = 4.5f;
         const float DropHeight = 70f; // from outside the screen
 
@@ -60,7 +64,7 @@ namespace Trainoro
                 img.uvRect = new Rect(p.Pixels.x / tex.width, p.Pixels.y / tex.height, p.Pixels.width / tex.width, p.Pixels.height / tex.height);
                 var r = view._parts[i] = img.rectTransform;
                 r.anchorMin = r.anchorMax = r.pivot = new Vector2(0.5f, 0.5f);
-                r.sizeDelta = p.Pixels.size / PixelsPerUnit * view._scale;
+                r.sizeDelta = p.Pixels.size / p.PixelsPerUnit * view._scale;
             }
             view.Show();
             return view;
@@ -77,13 +81,14 @@ namespace Trainoro
             for (int i = 0; i < _parts.Length; i++)
             {
                 var pose = Pose(i, _time);
-                _parts[i].anchoredPosition = (Parts[i].Centre + new Vector2(0f, pose.x)) * _scale;
+                _parts[i].anchoredPosition = (Parts[i].Centre + new Vector2(0f, pose.x + Up)) * _scale;
                 _parts[i].localScale = new Vector3(pose.y, pose.z, 1f);
             }
         }
 
         // Each key: seconds, height above the resting place, width, height
         static readonly Vector4[] Pop = { new(0f, 0f, 0f, 0f), new(0.17f, 0f, 1.25f, 1.25f), new(0.3f, 0f, 1f, 1f) };
+        static readonly Vector4[] Open = { new(0f, 0f, 0f, 0f), new(0.2f, 0f, 1.06f, 1.06f), new(0.32f, 0f, 1f, 1f) };
         static readonly Vector4[] Drop =
         {
             new(0f, DropHeight, 0.9f, 1.15f), new(0.25f, -1.2f, 1.18f, 0.78f), new(0.375f, 3.2f, 0.94f, 1.08f),
@@ -95,6 +100,7 @@ namespace Trainoro
         public static Vector3 Pose(int part, float time)
         {
             if (part < Words) return At(Pop, time - 0.1f - part * 0.15f);
+            if (part == Line) return At(Open, time - 1.45f);
             int letter = part - Words;
             if (time < IntroSeconds) return At(Drop, time - 0.45f - letter * 0.125f);
             return At(Wave, Mathf.Repeat(time - IntroSeconds, WaveEvery) - letter * 0.083f);
