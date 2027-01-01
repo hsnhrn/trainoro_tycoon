@@ -200,7 +200,7 @@ namespace Trainoro
             if (coaches.Count == 0)
                 Lines(r, e.Easy ? "Hire a coach for your main club: club coaches give the easy exercises, performance coaches all of them." : "Only a performance coach of your main club can give this exercise.", 20, ArcadeKit.OnBlue, 20f, 58f, right - 40f, 110f);
             const float own = WithYouHeight;
-            float ch = Mathf.Min(92f, (h - 64f - (coaches.Count > 3 ? 82f : 130f) - own) / Mathf.Max(1, coaches.Count));
+            float ch = Mathf.Min(92f, (h - 64f - 130f - own) / Mathf.Max(1, coaches.Count));
             for (int i = 0; i < coaches.Count; i++)
             {
                 var c = coaches[i]; var busy = tr.BusyWith(c); bool on = c == coach, knows = CoachFields.Knows(c, e.Attribute);
