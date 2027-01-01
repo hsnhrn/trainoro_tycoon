@@ -22,6 +22,7 @@ namespace Trainoro
         MeshRenderer _red, _green;
         Mesh _redMesh, _greenMesh;
         float _nextUiCheck;
+        int _stamp; // WARN-001: the hall floor as drawn
 
         void Awake() => _rooms = GetComponent<RoomsView>();
 
@@ -50,6 +51,8 @@ namespace Trainoro
             if (_ui == null) _ui = FindFirstObjectByType<RoomsUI>();
             bool editing = _ui != null && _ui.IsOpen;
             if (_green.enabled != editing) _green.enabled = editing;
+            var hall = _rooms.View != null ? _rooms.View.State : null;
+            if (hall != null && hall.HallStamp != _stamp) OnRebuilt(_rooms); // WARN-001: something moved in front of a hall door
         }
 
         void OnRebuilt(RoomsView view)
@@ -80,6 +83,7 @@ namespace Trainoro
                         Runs(red, view, room, _redCells);
                         Runs(green, view, room, _greenCells);
                     }
+            if (state != null) { _stamp = state.HallStamp; HallFronts(red, view, state); }
             red.Fill(_redMesh);
             green.Fill(_greenMesh);
             _red.enabled = red.Count > 0;
@@ -135,6 +139,33 @@ namespace Trainoro
                     while (end < w && cells.Contains(new Vector2Int(end, y))) end++;
                     q.Add(view.RoomCellPoint(room, x, y) + Vector3.up * Lift, view.RoomCellPoint(room, end, y + 1) + Vector3.up * Lift);
                     x = end;
+                }
+        }
+
+        /// <summary>WARN-001: the hall floor in front of a hall door, red while something is in it, with a frame round what stands there.</summary>
+        static void HallFronts(Quads q, RoomsView view, FacilityState state)
+        {
+            var origin = view.View.gridOrigin;
+            Vector3 At(float x, float y, float lift) => new Vector3(origin.x + x * HallLayout.CellSize, lift, origin.z + y * HallLayout.CellSize);
+            var framed = new HashSet<int>();
+            foreach (var layout in state.RoomLayouts)
+                foreach (var o in layout.Openings)
+                {
+                    if (!o.IsDoor || !layout.LeadsToHall(o) || layout.HallSideFree == null || layout.HallSideFree(o)) continue;
+                    layout.RoomsOf(o, out var a, out var b);
+                    if ((a == null || !a.IsBuilt) && (b == null || !b.IsBuilt)) continue;
+                    var z = state.HallFrontOf(layout, o);
+                    if (z.IsEmpty) continue;
+                    q.Add(At(z.x, z.y, Lift), At(z.XMax, z.YMax, Lift));
+                    foreach (var i in state.Layout.Items)
+                    {
+                        var r = i.Rect;
+                        if (!r.Overlaps(z) || !framed.Add(i.Id)) continue;
+                        Vector3 c = At(r.x, r.y, Lift + 0.005f), d = At(r.XMax, r.YMax, Lift + 0.005f);
+                        q.Add(c, new Vector3(d.x, c.y, c.z + FrameW)); q.Add(new Vector3(c.x, c.y, d.z - FrameW), d);
+                        q.Add(new Vector3(c.x, c.y, c.z + FrameW), new Vector3(c.x + FrameW, c.y, d.z - FrameW));
+                        q.Add(new Vector3(d.x - FrameW, c.y, c.z + FrameW), new Vector3(d.x, c.y, d.z - FrameW));
+                    }
                 }
         }
 

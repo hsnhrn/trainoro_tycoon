@@ -1,5 +1,13 @@
 # Decision Records
 
+## DR-142: WARN-001 — a warning sign at every place that doesn't work
+- **Date:** 2027-01-01 · **Status:** asked for by the user ("always warn user when there is something not accessible … clicking on it tells what's the problem and how to fix it")
+- **One list:** `ClubProblems.Find` (plain C#) collects what the hall's own rules already know; signs never have rules of their own, so they can't disagree with the game. Each entry has a place, what is wrong, how to put it right and the tool for it.
+- **What it covers:** blocked doors (all things in the way, both sides), closed rooms, rooms behind closed rooms, missing purpose or furniture, tournament hall faults, furniture that can't be used or does nothing where it stands, tables without space, worn-out equipment, nets, balls, reception / café / physio without staff (from hall level 2), no entrance. `ClubLifeDirector.AddCutOff` adds what only the walkable floor knows after 5 s: tables, seats, machines and rooms nobody can walk to.
+- **Red / orange:** red can't be used, orange could be better. An empty room without a purpose is orange.
+- **Screen:** `ProblemSigns`: signs under the HUD, close ones share one with a number; a counter beside SHOP steps through all halls' problems; hidden in windows, matches, visits and your own game; only to look at while editing. `KeepFreeOverlay` also paints the blocked hall floor in front of a hall door red.
+- **New kinds of rooms or items:** a new rule goes into `RoomStatus.Problems` / `Note(text, item)` and gets its sign by itself.
+
 ## DR-141: TRAIN-001 — 13 attributes around the unchanged skill, lessons, own challenges
 - **Date:** 2027-01-01 (user's wish, plan approved; look of the player's page approved).
 - **The skill stays the overall rating.** Attributes are distances from it, so wages, growth, decline and old saves need no change.

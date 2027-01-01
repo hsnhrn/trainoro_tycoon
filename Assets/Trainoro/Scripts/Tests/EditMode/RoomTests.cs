@@ -2471,6 +2471,108 @@ namespace Trainoro.Tests
             Assert.AreEqual("Rezeptionist · Im Shop unter Sitzplätze".Split('·')[1], de.Translate("Receptionist · In the shop under Seating").Split('·')[1]);
         }
 
+        /// <summary>KI-226: mini tables in an unnamed room behind a blocked hall door: nobody played there and nobody said why.</summary>
+        [Test]
+        public void ShutTrainingRoom_IsNamed_AndSaysWhatToClear()
+        {
+            var f = HallWithFloor();
+            var sim = Sim(f);
+            var room = ReachableHallRoom(f, sim);
+            var shut = new List<Room>();
+            PlaceIn(f, f.HallRooms, room, _data.Mini, sim);
+            Assert.IsTrue(room.InUse); Assert.IsFalse(room.HasPurpose);
+            Assert.IsFalse(f.ShutRooms(shut, out _));
+            int tables = f.Tables;
+            var door = f.HallRooms.Openings.First(o => o.IsDoor && f.HallRooms.LeadsToHall(o));
+            var zone = f.HallRooms.ClearZone(room, door);
+            var table = room.Furniture.Items.First(i => i.Definition.isTable);
+            bool put = false;
+            for (int rot = 0; rot < 4 && !put; rot++) for (int y = 0; y < 8 && !put; y++) for (int x = 0; x < 8 && !put; x++)
+                put = table.Definition.RectAt(x, y, rot).Overlaps(zone) && f.TryMoveRoomItem(room.Id, table.Id, x, y, rot, out _);
+            Assert.IsTrue(put);
+            Assert.AreEqual(tables - 1, f.Tables, "nobody trains in a shut room");
+            Assert.IsTrue(f.ShutRooms(shut, out string problem));
+            Assert.AreSame(room, shut[0]);
+            StringAssert.StartsWith("Closed: Training room", f.ShutText());
+            StringAssert.Contains("keep 1 m free", problem);
+            var de = new LocTable(UnityEngine.Resources.Load<UnityEngine.TextAsset>("Text/de").text);
+            StringAssert.StartsWith("Geschlossen: Trainingsraum", de.Translate(f.ShutText()));
+            string far = de.Translate("No way in: its door is blocked by the playing space of the club table in the hall (keep 2 m free in front of it)");
+            StringAssert.Contains("2 m davor", far); StringAssert.Contains("Spielfläche", far);
+            Assert.AreEqual("1 Tisch ohne Platz", de.Translate("1 table without space"));
+        }
+
+        static ClubProblem Problem(ClubSimulation sim, FacilityState f, string key) => ClubProblems.Find(sim, f).FirstOrDefault(p => p.Key.StartsWith(key));
+
+        /// <summary>WARN-001: every problem says what is wrong and how to put it right, in both languages.</summary>
+        static void Complete(IEnumerable<ClubProblem> list)
+        {
+            var de = new LocTable(UnityEngine.Resources.Load<UnityEngine.TextAsset>("Text/de").text);
+            var keys = new HashSet<string>();
+            foreach (var p in list)
+            {
+                Assert.IsTrue(keys.Add(p.Key), "twice: " + p.Key);
+                Assert.IsNotNull(p.Hall);
+                foreach (var text in new[] { p.Title, p.What, p.Fix })
+                {
+                    Assert.IsFalse(string.IsNullOrEmpty(text), p.Key);
+                    foreach (var line in text.Split('\n'))
+                        if (line.Contains(" ") && !line.StartsWith("In the way: ")) Assert.AreNotEqual(line, de.Translate(line), "not in German");
+                }
+            }
+        }
+
+        /// <summary>WARN-001: a blocked hall door, all that stands in it, and the table that loses its space.</summary>
+        [Test]
+        public void Warnings_BlockedHallDoor_NameEverythingInTheWay()
+        {
+            var f = HallWithFloor();
+            var sim = Sim(f);
+            var room = ReachableHallRoom(f, sim);
+            PlaceIn(f, f.HallRooms, room, _data.Mini, sim);
+            Assert.IsNull(Problem(sim, f, "door:"));
+            Assert.IsFalse(ClubProblems.Find(sim, f).Any(p => p.Room == room && p.Stops), "an open training room has no red sign");
+            var door = f.HallRooms.Openings.First(o => o.IsDoor && f.HallRooms.LeadsToHall(o));
+            var zone = f.HallRooms.ClearZone(room, door);
+            var table = room.Furniture.Items.First(i => i.Definition.isTable);
+            bool put = false;
+            for (int rot = 0; rot < 4 && !put; rot++) for (int y = 0; y < 8 && !put; y++) for (int x = 0; x < 8 && !put; x++)
+                put = table.Definition.RectAt(x, y, rot).Overlaps(zone) && f.TryMoveRoomItem(room.Id, table.Id, x, y, rot, out _);
+            Assert.IsTrue(put);
+            var p1 = Problem(sim, f, "door:");
+            Assert.IsNotNull(p1); Assert.IsTrue(p1.Stops); Assert.AreSame(room, p1.Room); Assert.AreSame(door, p1.Door);
+            Assert.AreEqual("Closed: Training room", p1.Title);
+            StringAssert.Contains(table.Definition.displayName, p1.What);
+            Assert.AreEqual(ProblemFix.Rooms, p1.Action);
+            Complete(ClubProblems.Find(sim, f));
+        }
+
+        /// <summary>WARN-001: worn tables, missing nets and balls, an unnamed room, furniture without effect.</summary>
+        [Test]
+        public void Warnings_CoverEquipmentRoomsAndSupplies()
+        {
+            var f = HallWithFloor();
+            var sim = Sim(f);
+            var tables = f.Layout.Items.Where(i => i.Definition.isTable).ToList();
+            tables[0].Condition = 10f; tables[1].Net = 0f;
+            var worn = Problem(sim, f, $"item:{f.Id}:0:{tables[0].Id}:worn"); Assert.IsTrue(worn.Stops); Assert.AreSame(tables[0], worn.Item);
+            var net = Problem(sim, f, $"item:{f.Id}:0:{tables[1].Id}:worn"); StringAssert.Contains("net", net.What); Assert.AreEqual(ProblemFix.HallPanel, net.Action);
+            tables[0].Condition = 100f; tables[1].Net = 100f;
+            Assert.IsNull(Problem(sim, f, "item:"));
+
+            var room = ReachableHallRoom(f, sim);
+            var unnamed = Problem(sim, f, $"room:{f.Id}:{room.Id}:needs");
+            Assert.IsFalse(unnamed.Stops, "an empty room only wants a purpose");
+            f.HallRooms.SetPurpose(room, RoomType.Gym, null);
+            unnamed = Problem(sim, f, $"room:{f.Id}:{room.Id}:needs");
+            Assert.IsTrue(unnamed == null || unnamed.Stops, "a gym without machines is not in use");
+            Complete(ClubProblems.Find(sim, f));
+
+            // What only the floor knows.
+            Complete(new[] { ClubProblems.CutOff(f, null, tables[0]), ClubProblems.RoomCutOff(f, room) });
+            Assert.AreEqual(ProblemFix.EditHall, ClubProblems.CutOff(f, null, tables[0]).Action);
+        }
+
         /// <summary>KI-219: no shipped item lands under Decor only because nobody gave it a tab.</summary>
         [Test]
         public void ShippedShop_StaffFurnitureIsWhereOneLooksForIt()

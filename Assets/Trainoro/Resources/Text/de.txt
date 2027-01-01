@@ -1005,6 +1005,9 @@ the {0} inside the door from the {1}	{0} innen an der Tür ({1})
 the {0} inside the door ({1})	{0} innen an der Tür ({1})
 a fixed part of the hall	ein fester Teil der Halle
 the {0} in the hall	in der Halle: {0}
+the playing space of the {0} in the hall	Spielfläche in der Halle: {0}
+{0} table without space	{0} Tisch ohne Platz
+{0} tables without space	{0} Tische ohne Platz
 the {0} built in front of it	davor gebaut: {0}
 the {0} in the {1}	{0} ({1})
 the {0}'s wall	die Wand von: {0}
@@ -1583,7 +1586,7 @@ Can't go there	Geht hier nicht
 No hall door: put one in the hall's wall from a room	Keine Hallentür: setze von einem Raum aus eine in die Hallenwand
 No entrance: name a room Reception, give it a reception desk and a street door, and join it to the hall with doors	Kein Eingang: nenne einen Raum Empfang, gib ihm Empfangstresen und Straßentür und verbinde ihn mit Türen zur Halle
 Under construction: {0} day{1} left	Im Bau: noch {0} Tag{1?e:}
-No way in: its door is blocked by {0} (keep 1 m free in front of it)	Kein Zugang: die Tür ist blockiert durch {0} (halte 1 m davor frei)
+No way in: its door is blocked by {0} (keep {1} m free in front of it)	Kein Zugang: die Tür ist blockiert durch {0} (halte {1} m davor frei)
 No way in: a door is blocked (furniture inside it, or something in front of it in the hall)	Kein Zugang: eine Tür ist blockiert (Möbel innen oder etwas davor in der Halle)
 No way in: give it a door onto the hall floor, or a door to a room that has one	Kein Zugang: gib ihm eine Tür zum Hallenboden oder zu einem Raum, der eine hat
 No way in: give it a door in the hall's wall, or a door to a room that leads to the hall	Kein Zugang: gib ihm eine Tür in der Hallenwand oder zu einem Raum, der zur Halle führt
@@ -1599,7 +1602,7 @@ Players can't walk to the match table: leave a gap of at least ½ m in the court
 {0} does nothing here: it works {1}	Hier ohne Wirkung: {0}. Funktioniert {1}
 A {0} has no room for the staff: keep 0.5 m of floor free behind or in front of it	Kein Platz für das Personal: {0}. Halte 0,5 m Boden dahinter oder davor frei
 A {0} can't be reached: keep 0.5 m of floor free in front of it or beside it	Nicht erreichbar: {0}. Halte 0,5 m Boden davor oder daneben frei
-in any room with a name plate{0}	in jedem Raum mit Türschild{0}
+in any room with a purpose (gym, café…){0}	in jedem Raum mit einem Zweck (Kraftraum, Café …){0}
 , or on the hall floor	 oder auf dem Hallenboden
 in {0}	in: {0}
 on the hall floor only	nur auf dem Hallenboden
@@ -1612,6 +1615,8 @@ table seat	Tischplatz
 staff seat	Personalsitz
 A staff table seat can't be used: keep 1 m of floor free beside each side	Ein Platz am Personaltisch ist nicht nutzbar: halte 1 m Boden an jeder Seite frei
 A {0} can't be used: keep 1 m of floor free {1}	Nicht nutzbar: {0}. Halte 1 m Boden frei ({1})
+An {0} can't be used: keep 1 m of floor free {1}	Nicht nutzbar: {0}. Halte 1 m Boden frei ({1})
+Some {0} can't be used: keep 1 m of floor free {1}	Nicht nutzbar: {0}. Halte 1 m Boden frei ({1})
 beside it	daneben
 in front of it	davor
 {0} front	{0} Vorderseite
@@ -3848,3 +3853,44 @@ Market value  ·  won {0} of {1} games	Marktwert  ·  {0} von {1} Spielen gewonn
 SELL PLAYER	SPIELER VERKAUFEN
 {0} is having a lesson: the ${1} for it are lost.	{0} hat gerade eine Stunde: Die ${1} dafür sind verloren.
 {0} leaves the club at once. You get no money for it, and the running lesson is lost.	{0} verlässt den Verein sofort. Du bekommst kein Geld dafür, und die laufende Stunde ist verloren.
+WHAT IS WRONG	WAS IST LOS?
+HOW TO PUT IT RIGHT	SO BEHEBST DU ES
+Solved: {0}	Gelöst: {0}
+Blocked door: {0}	Blockierte Tür: {0}
+Nobody can use this door. There is another way in.	Niemand kann diese Tür benutzen. Es gibt noch einen anderen Zugang.
+Nobody can get in: the door is blocked.	Niemand kommt hinein: Die Tür ist blockiert.
+In the way: {0}	Im Weg: {0}
+playing space of the {0}	Spielfläche: {0}
+Keep {0} m of floor free in front of the door.	Halte vor der Tür {0} m Boden frei.
+Tap EDIT HALL, then move or sell it. The floor that must stay free is red.	Tippe auf EINRICHTEN und verschiebe oder verkaufe es. Der Boden, der frei bleiben muss, ist rot.
+Tap ROOMS, then move or sell it. The floor that must stay free is red.	Tippe auf RÄUME und verschiebe oder verkaufe es. Der Boden, der frei bleiben muss, ist rot.
+Nobody can get in: no open way leads from the hall to its door.	Niemand kommt hinein: Von der Halle führt kein offener Weg zur Tür.
+Open the closed room in front of it, or give this room its own door to the hall.	Öffne den geschlossenen Raum davor oder gib diesem Raum eine eigene Tür zur Halle.
+Tap ROOMS and change the door or what stands around it.	Tippe auf RÄUME und ändere die Tür oder was um sie herum steht.
+Not in use: {0}	Nicht in Betrieb: {0}
+Tap ROOMS and add what is missing. Furniture is in the SHOP.	Tippe auf RÄUME und ergänze, was fehlt. Möbel gibt es im SHOP.
+Tap ROOMS and choose what the room is for.	Tippe auf RÄUME und lege fest, wofür der Raum ist.
+Tap ROOMS. Sell it here and put one where it works.	Tippe auf RÄUME. Verkaufe es hier und stelle eins auf, wo es funktioniert.
+Tap ROOMS, then move it or what stands around it. The floor that must stay free is red.	Tippe auf RÄUME und verschiebe es oder was um es herum steht. Der Boden, der frei bleiben muss, ist rot.
+No staff: {0}	Kein Personal: {0}
+Hire someone: CLUB → Staff.	Stelle jemanden ein: VEREIN → Personal.
+Tap EDIT HALL, then ROOMS.	Tippe auf EINRICHTEN, dann auf RÄUME.
+Nobody can play.	Niemand kann spielen.
+Buy a box in the hall panel.	Kaufe eine Kiste im Hallenfenster.
+Nobody can play at this table	An diesem Tisch kann niemand spielen
+It has no space: a door needs the floor beside it.	Er hat keinen Platz: Eine Tür braucht den Boden daneben.
+It has no space: a wall or a room is too close.	Er hat keinen Platz: Eine Wand oder ein Raum ist zu nah.
+Move the table further away from the door.	Stelle den Tisch weiter weg von der Tür.
+Move the table to where there is more room.	Stelle den Tisch dorthin, wo mehr Platz ist.
+Out of use: {0}	Außer Betrieb: {0}
+It is too worn to be used.	Zu abgenutzt, um benutzt zu werden.
+The net is worn through.	Das Netz ist durchgescheuert.
+It is too old to repair: sell it and buy a new one.	Zu alt für eine Reparatur: Verkaufe es und kaufe ein neues.
+Press FIX in walk mode (free) or hire maintenance staff.	Drücke REPARIEREN beim Herumlaufen (kostenlos) oder stelle Wartungspersonal ein.
+Sell it here and put one where it works.	Verkaufe es hier und stelle eins auf, wo es funktioniert.
+Nobody gets here: {0}	Hier kommt niemand hin: {0}
+Nobody can walk to it: something closes the way.	Niemand kann hingehen: Etwas versperrt den Weg.
+Nobody can walk to its door: something closes the way.	Niemand kann zur Tür gehen: Etwas versperrt den Weg.
+Leave a gap of 1 m in the separators or furniture around it.	Lass zwischen den Trennwänden oder Möbeln ringsum eine Lücke von 1 m.
+Leave a gap of 1 m in the separators or furniture on the way to the door.	Lass auf dem Weg zur Tür eine Lücke von 1 m zwischen Trennwänden oder Möbeln.
+Next	Weiter

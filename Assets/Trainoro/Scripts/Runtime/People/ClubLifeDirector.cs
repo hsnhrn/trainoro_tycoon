@@ -1176,16 +1176,18 @@ namespace Trainoro
                 var d = item.Definition;
                 var list = ClubLifeModel.SeatsOf(d, item.Rect, item.Rotation, out var facing2);
                 var facing = _hall.transform.TransformDirection(new Vector3(facing2.x, 0, facing2.y));
+                bool anySeat = list.Count == 0; // WARN-001
                 foreach (var p in list)
                 {
                     var sit = GridToWorld(room, p);
                     bool occupied = false;
                     foreach (var k in keep)
                         if ((k.sit - sit).sqrMagnitude < 0.05f && Vector3.Dot(k.facing, facing) > 0.9f) { occupied = true; lost.Remove(k); }
-                    if (occupied) continue;
+                    if (occupied) { anySeat = true; continue; }
                     var approach = Snap(sit + facing * 0.45f);
-                    if (Reachable(approach)) _seats.Add(new Seat { sit = sit, approach = approach, facing = facing });
+                    if (Reachable(approach)) { anySeat = true; _seats.Add(new Seat { sit = sit, approach = approach, facing = facing }); }
                 }
+                NoteWay(item, anySeat); // WARN-001
             }
             foreach (var s in lost) _seats.Remove(s);
             foreach (var s in lost) LeaveLostSeat(s);

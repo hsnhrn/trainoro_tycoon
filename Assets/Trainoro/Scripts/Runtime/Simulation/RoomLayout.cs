@@ -121,6 +121,8 @@ namespace Trainoro.Simulation
         /// <summary>Square metres (cells).</summary>
         public int Area { get; }
         public bool HasPurpose => Purpose != RoomType.Room;
+        /// <summary>KI-226: the club uses it: it has a purpose, or tables make it a training room (BUILD-010). Such a room has a plate and is named when it is shut.</summary>
+        public bool InUse => HasPurpose || HasTable;
 
         readonly bool[] _mask;
 
@@ -329,6 +331,10 @@ namespace Trainoro.Simulation
         public readonly List<string> Problems = new List<string>();
         /// <summary>KI-081: things worth fixing that don't stop the room working (e.g. café seats against a wall).</summary>
         public readonly List<string> Notes = new List<string>();
+        /// <summary>WARN-001: the piece of furniture each note is about.</summary>
+        public readonly Dictionary<string, int> NoteItems = new Dictionary<string, int>();
+        internal void Note(string text, PlacedItem item) => Note(text, item?.Id ?? 0);
+        internal void Note(string text, int itemId) { Notes.Add(text); if (itemId > 0) NoteItems[text] = itemId; }
     }
 
     /// <summary>
@@ -1112,6 +1118,21 @@ namespace Trainoro.Simulation
         public string BlockerAt(OpeningKind kind, int x, int y, bool vertical) =>
             BlockerOf(new RoomOpening(-1, kind, x, y, vertical, LengthOf(kind), 0));
 
+        /// <summary>KI-226: metres of floor to keep free at a blocked door: 2 m on the hall side of a plot's hall door, else 1 m.</summary>
+        int KeepFreeOf(RoomOpening o)
+        {
+            if (Plot.inHall || !LeadsToHall(o) || HallSideFree == null || HallSideFree(o)) return 1;
+            RoomsOf(o, out var a, out var b);
+            foreach (var room in new[] { a, b })
+            {
+                if (room == null) continue;
+                var zone = ClearZone(room, o);
+                foreach (var item in room.Furniture.Items)
+                    if (!item.Definition.onWall && item.Definition.roomRole != RoomRole.DoorMat && item.Rect.Overlaps(zone)) return 1; // named first
+            }
+            return HallDoorClearDepth;
+        }
+
         /// <summary>KI-120: what blocks this door, in words ("the treatment bed inside the door", "the weight bench in the Gym"); null if free.</summary>
         public string BlockerOf(RoomOpening o)
         {
@@ -1496,20 +1517,21 @@ namespace Trainoro.Simulation
                 var s = new RoomStatus { Reached = reached.Contains(r.Id) || (ReachedAcrossPlots?.Invoke(r) ?? false) }; // KI-121
                 bool blocked = false;
                 string blocker = null; // KI-120: name what is in the way
+                int keepFree = 1; // KI-226: a hall door of a plot needs 2 m on the hall floor
                 foreach (var o in _openings)
                 {
                     if (!o.IsDoor) continue;
                     RoomsOf(o, out var a, out var b);
                     if (a != r && b != r) continue;
                     s.HasDoor = true;
-                    if (IsBlocked(o)) { blocked = true; if (blocker == null) blocker = BlockerOf(o); continue; }
+                    if (IsBlocked(o)) { blocked = true; if (blocker == null) { blocker = BlockerOf(o); keepFree = KeepFreeOf(o); } continue; }
                     if (a == r && LeadsOutside(o)) s.StreetDoor = true;
                 }
                 if (!s.Reached && blocker == null && NextDoorBlockerInto?.Invoke(r) is string into) { blocked = true; blocker = into; } // KI-133
                 if (!s.Reached) s.Blocker = blocker;
                 var def = Settings.Find(r.Purpose);
                 if (!r.IsBuilt) s.Problems.Add($"Under construction: {r.DaysLeft} day{(r.DaysLeft == 1 ? "" : "s")} left");
-                if (!s.Reached) s.Problems.Add(blocked ? (blocker != null ? $"No way in: its door is blocked by {blocker} (keep 1 m free in front of it)"
+                if (!s.Reached) s.Problems.Add(blocked ? (blocker != null ? $"No way in: its door is blocked by {blocker} (keep {keepFree} m free in front of it)"
                                                                    : "No way in: a door is blocked (furniture inside it, or something in front of it in the hall)")
                                              : Plot.inHall ? "No way in: give it a door onto the hall floor, or a door to a room that has one"
                                                            : "No way in: give it a door in the hall's wall, or a door to a room that leads to the hall");
@@ -1518,16 +1540,16 @@ namespace Trainoro.Simulation
                     s.Problems.Add($"Needs {RoleName(def.requiredRole, true)}{(def.requiredRole == RoomRole.StaffChair ? " or a staff table" : "")}"); // STAFF-004
                 if (r.Purpose == RoomType.Reception && !s.StreetDoor) s.Problems.Add("Needs a door to the street on an outside wall");
                 if (r.Purpose == RoomType.TournamentHall) TournamentProblems(r, s.Problems); // ROOM-001 step 6
-                if (r.Purpose == RoomType.TournamentHall && s.Reached) TournamentWalkNotes(r, s.Notes); // KI-098
+                if (r.Purpose == RoomType.TournamentHall && s.Reached) TournamentWalkNotes(r, s); // KI-098
                 s.Works = s.Problems.Count == 0;
                 if (r.Purpose == RoomType.Cafe)
                 {
                     int lost = BlockedCafeSeats(r);
                     if (lost > 0)
-                        s.Notes.Add($"{lost} café seat{(lost == 1 ? " is" : "s are")} unusable: leave 1 m of free floor beside each side of a table (walls and furniture block it)");
+                        s.Note($"{lost} café seat{(lost == 1 ? " is" : "s are")} unusable: leave 1 m of free floor beside each side of a table (walls and furniture block it)", KeepFreeZones(r).Find(z => z.Blocked && z.What == "café seat")?.Owner ?? 0);
                 }
-                ItemNotes(r, s.Notes); // ROOM-007
-                UseNotes(r, s.Notes); // KEEP-002
+                ItemNotes(r, s); // ROOM-007
+                UseNotes(r, s); // KEEP-002
                 _status[r.Id] = s;
             }
         }
@@ -1556,22 +1578,23 @@ namespace Trainoro.Simulation
         /// KI-098: on a match day nobody shows up where they can't walk to from the door: spectators need the front of a
         /// stand, players the match table. Barriers leave a way through at a gap of ½ m or more.
         /// </summary>
-        void TournamentWalkNotes(Room r, List<string> notes)
+        void TournamentWalkNotes(Room r, RoomStatus s)
         {
             var zones = ClearZones(r);
             if (zones.Count == 0) return;
             RoomWalk walk = null;
             bool anyStand = false, standOk = false, anyTable = false, tableOk = false;
+            PlacedItem stand = null, table = null;
             foreach (var i in r.Furniture.Items)
             {
                 var role = i.Definition.roomRole;
                 if (role != RoomRole.SpectatorStand && role != RoomRole.CompetitionTable) continue;
                 if (walk == null) walk = new RoomWalk(r, zones);
-                if (role == RoomRole.SpectatorStand) { anyStand = true; standOk |= walk.ReachesFront(i, WalkUpReach); }
-                else { anyTable = true; tableOk |= walk.ReachesAround(i, WalkUpReach); }
+                if (role == RoomRole.SpectatorStand) { anyStand = true; stand = i; standOk |= walk.ReachesFront(i, WalkUpReach); }
+                else { anyTable = true; table = i; tableOk |= walk.ReachesAround(i, WalkUpReach); }
             }
-            if (anyStand && !standOk) notes.Add(StandUnreachableNote);
-            if (anyTable && !tableOk) notes.Add(TableUnreachableNote);
+            if (anyStand && !standOk) s.Note(StandUnreachableNote, stand);
+            if (anyTable && !tableOk) s.Note(TableUnreachableNote, table);
         }
 
         /// <summary>KI-098: how far in front of a stand (or round the match table) people stand to use it, metres.</summary>
@@ -1580,7 +1603,7 @@ namespace Trainoro.Simulation
         public const string TableUnreachableNote = "Players can't walk to the match table: leave a gap of at least ½ m in the court barriers (match days aren't shown)";
 
         /// <summary>ROOM-007: a note for each kind of club item standing in a room where it does nothing.</summary>
-        void ItemNotes(Room r, List<string> notes)
+        void ItemNotes(Room r, RoomStatus s)
         {
             List<RoomRole> seen = null;
             foreach (var i in r.Furniture.Items)
@@ -1588,13 +1611,14 @@ namespace Trainoro.Simulation
                 var role = i.Definition.roomRole;
                 if (i.Definition.isTable || i.Definition.waitingPlaces > 0) continue; // BUILD-010: tables train, seats seat, anywhere
                 if (!RoomSettings.ItemWorks(role, out var purposes, out bool hallFloor)) continue;
-                if (!r.HasPurpose || RoomSettings.ItemWorksIn(role, r.Purpose)) continue; // unnamed: the plate problem says it
+                if (!r.InUse || r.HasPurpose && RoomSettings.ItemWorksIn(role, r.Purpose)) continue;
+                if (!r.HasPurpose && i.Definition.category == EquipmentCategory.Separator) continue; // they enclose its courts // unnamed: the plate problem says it
                 // STAFF-003: the staff room's sofa / TV are for the staff; staff use a computer in their own rooms.
                 if (r.Purpose == RoomType.StaffRoom || (role == RoomRole.Computer && RoomSettings.StaffOnlySeat(r.Purpose))) continue;
                 if (seen == null) seen = new List<RoomRole>();
                 if (seen.Contains(role)) continue;
                 seen.Add(role);
-                notes.Add($"{RoleName(role)} does nothing here: it works {WhereItWorks(purposes, hallFloor)}");
+                s.Note($"{RoleName(role)} does nothing here: it works {WhereItWorks(purposes, hallFloor)}", i);
             }
             // KI-122: staff need somewhere to stand at their desk / counter / bed.
             List<RoomRole> cramped = null;
@@ -1606,8 +1630,8 @@ namespace Trainoro.Simulation
                 if (roomToWork || (cramped != null && cramped.Contains(role))) continue;
                 if (cramped == null) cramped = new List<RoomRole>();
                 cramped.Add(role);
-                notes.Add(HasAisle(i.Definition) ? HallLayout.StaffWayText
-                    : $"A {RoleName(role).ToLowerInvariant()} has no room for the staff: keep 0.5 m of floor free behind or in front of it");
+                s.Note(HasAisle(i.Definition) ? HallLayout.StaffWayText
+                    : $"A {RoleName(role).ToLowerInvariant()} has no room for the staff: keep 0.5 m of floor free behind or in front of it", i);
             }
             // KI-124 (STAFF-005): a seat walked up to from its front or a side, boxed in on all three: nobody can use it.
             List<RoomRole> boxed = null;
@@ -1617,14 +1641,14 @@ namespace Trainoro.Simulation
                 if (!SatAtFromFrontOrSide(role, r) || Reachable(r, i) || (boxed != null && boxed.Contains(role))) continue;
                 if (boxed == null) boxed = new List<RoomRole>();
                 boxed.Add(role);
-                notes.Add($"A {RoleName(role).ToLowerInvariant()} can't be reached: keep 0.5 m of floor free in front of it or beside it");
+                s.Note($"A {RoleName(role).ToLowerInvariant()} can't be reached: keep 0.5 m of floor free in front of it or beside it", i);
             }
         }
 
         /// <summary>"in a café or a reception, or on the hall floor"…</summary>
         public string WhereItWorks(RoomType[] purposes, bool hallFloor)
         {
-            if (purposes == null) return "in any room with a name plate" + (hallFloor ? ", or on the hall floor" : "");
+            if (purposes == null) return "in any room with a purpose (gym, café…)" + (hallFloor ? ", or on the hall floor" : "");
             var names = new List<string>();
             foreach (var p in purposes)
             {
@@ -1673,6 +1697,8 @@ namespace Trainoro.Simulation
             public bool Blocked;
             /// <summary>What needs it ("door", "café counter way in", "staff place", "café seat", "staff seat").</summary>
             public string What;
+            /// <summary>WARN-001: the furniture the floor is for (0: a door).</summary>
+            public int Owner;
             /// <summary>Ids of the room's furniture standing in it.</summary>
             public readonly List<int> Blockers = new List<int>();
         }
@@ -1755,7 +1781,7 @@ namespace Trainoro.Simulation
         }
 
         /// <summary>KEEP-002: a note per kind of item that can't be used (its front, or every side, blocked).</summary>
-        void UseNotes(Room r, List<string> notes)
+        void UseNotes(Room r, RoomStatus s)
         {
             List<string> seen = null;
             foreach (var z in KeepFreeZones(r))
@@ -1764,10 +1790,13 @@ namespace Trainoro.Simulation
                 if (seen == null) seen = new List<string>();
                 if (seen.Contains(z.What)) continue;
                 seen.Add(z.What);
-                notes.Add(z.What == "table seat" ? "A staff table seat can't be used: keep 1 m of floor free beside each side"
-                    : $"A {z.What.Substring(0, z.What.Length - 6)} can't be used: keep 1 m of floor free {(z.What.StartsWith("gym") || z.What.StartsWith("bench") ? "beside it" : "in front of it")}");
+                s.Note(z.What == "table seat" ? "A staff table seat can't be used: keep 1 m of floor free beside each side"
+                    : $"{OneOf(z.What.Substring(0, z.What.Length - 6))} can't be used: keep 1 m of floor free {(z.What.StartsWith("gym") || z.What.StartsWith("bench") ? "beside it" : "in front of it")}", z.Owner);
             }
         }
+
+        /// <summary>"A water cooler", "Some lockers".</summary>
+        static string OneOf(string name) => (name.EndsWith("s") ? "Some " : "aeiou".IndexOf(name[0]) >= 0 ? "An " : "A ") + name;
 
         /// <summary>KEEP-001: how many keep-free patches are blocked (with <paramref name="def"/> placed too, if given).</summary>
         public int BlockedZoneCount(Room room, EquipmentDefinition def = null, int x = 0, int y = 0, int rotation = 0)
@@ -1820,7 +1849,7 @@ namespace Trainoro.Simulation
         /// <summary>KEEP-001: one patch: blocked by a cell outside the room or by standing furniture (other than <paramref name="selfId"/>).</summary>
         static KeepFreeZone Zone(Room room, List<(int id, EquipmentDefinition def, GridRect rect, int rot)> items, GridRect strip, int selfId, string what)
         {
-            var z = new KeepFreeZone { Cells = strip, What = what };
+            var z = new KeepFreeZone { Cells = strip, What = what, Owner = selfId };
             var g = room.Rect;
             for (int y = strip.y; y < strip.YMax && !z.Blocked; y++)
                 for (int x = strip.x; x < strip.XMax; x++)

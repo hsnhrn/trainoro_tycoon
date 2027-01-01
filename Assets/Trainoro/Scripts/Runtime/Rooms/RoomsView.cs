@@ -1873,7 +1873,7 @@ namespace Trainoro
                        List<Renderer> closedTexts, Transform root)
         {
             if (kit.plateFont == null) return;
-            if (string.IsNullOrEmpty(room.Name) && (!room.HasPurpose || room.Purpose == RoomType.Corridor)) return;
+            if (string.IsNullOrEmpty(room.Name) && (!room.InUse || room.Purpose == RoomType.Corridor)) return; // KI-226: "Training room"
             // The door people come in by: to the neighbour nearest the hall door (fewest doors away), else the hall / street door.
             var depth = DoorDepths(rooms, doors);
             RoomDoor? pick = null;
@@ -1893,7 +1893,17 @@ namespace Trainoro
             if (rooms.Entrance == room)
                 foreach (var d in doors) if (d.otherId == -1 && d.roomId == room.Id) { pick = d; break; }
             if (pick == null) return;
-            var door = pick.Value;
+            // KI-226: a room with several doors onto the hall has its name over each of them.
+            if (pick.Value.otherId == -2)
+            {
+                foreach (var d in doors) if (d.otherId == -2 && d.roomId == room.Id) Plate(rooms, room, d, inside, closed, closedTexts, root);
+            }
+            else Plate(rooms, room, pick.Value, inside, closed, closedTexts, root);
+        }
+
+        /// <summary>The name plate over one door (see <see cref="NamePlate"/>).</summary>
+        void Plate(RoomLayout rooms, Room room, RoomDoor door, RoomMeshes inside, RoomMeshes closed, List<Renderer> closedTexts, Transform root)
+        {
             var side = door.roomId == room.Id ? door.side : Opposite(door.side);
             bool inHall = rooms.Plot.inHall;
             bool hallDoor = door.otherId == -2, street = door.otherId == -1;
@@ -2025,6 +2035,13 @@ namespace Trainoro
                 if (r != null) return r;
             }
             return null;
+        }
+
+        /// <summary>WARN-001: world point on the floor in the middle of a door.</summary>
+        public Vector3 DoorWorld(RoomLayout layout, RoomOpening o)
+        {
+            var p = OriginOf(layout) + (o.Vertical ? new Vector2(o.X, o.Y + o.Length / 2f) : new Vector2(o.X + o.Length / 2f, o.Y));
+            return transform.TransformPoint(new Vector3(p.x, 0f, p.y));
         }
 
         /// <summary>BUILD-010: hall-local point (floor level) of metres from a room's furniture grid corner.</summary>

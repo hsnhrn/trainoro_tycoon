@@ -172,6 +172,7 @@ namespace Trainoro
             if (ui != null) ui.region = regionMap;
             if (clubUI != null) clubUI.region = regionMap;
             if (ui != null) gameObject.AddComponent<TutorialUI>().Bind(this, ui); // UI-015
+            if (ui != null) gameObject.AddComponent<ProblemSigns>().Bind(this, ui, clubUI, buildUI, life); // WARN-001
             var quality = GetComponent<GraphicsQuality>();
             if (quality == null) quality = gameObject.AddComponent<GraphicsQuality>(); // applies the saved tier
             if (ui != null) ui.quality = quality;

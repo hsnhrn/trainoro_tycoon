@@ -131,6 +131,8 @@ namespace Trainoro.Simulation
         /// <summary>Capacity-weighted share of table zone perimeters that is enclosed (0–1).</summary>
         public float separatorCoverage;
         public int optimalTables, mediumTables, smallTables;
+        /// <summary>KI-226: tables with no playing space left (a door front, wall or room across it): nobody plays there.</summary>
+        public int noSpaceTables;
         public int fairMemberFee, fairVisitPrice;
         /// <summary>ROOM-001: the hall has a plot with rooms; lockers vs lockers needed at peak, the 0–100 score and its penalty.</summary>
         public bool hasRooms, hasChangingRoom;
@@ -264,6 +266,7 @@ namespace Trainoro.Simulation
                     case SpaceTier.Optimal: b.optimalTables++; break;
                     case SpaceTier.Medium: b.mediumTables++; break;
                     case SpaceTier.Small: b.smallTables++; break;
+                    case SpaceTier.None: if (d.HasPlayZone) b.noSpaceTables++; break;
                 }
                 int c = Math.Max(1, capacityOf(d));
                 capSum += c;

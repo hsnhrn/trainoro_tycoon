@@ -1546,8 +1546,10 @@ namespace Trainoro.Simulation
         {
             if (cells.IsEmpty) return null;
             if (Layout.OverlapsFixedBlock(cells)) return "a fixed part of the hall";
+            foreach (var i in Layout.Items) // KI-226: what really stands there first, then the space a table needs
+                if (cells.Overlaps(i.Rect)) return $"the {i.Definition.displayName.ToLowerInvariant()} in the hall";
             foreach (var i in Layout.Items)
-                if (cells.Overlaps(i.Rect) || cells.Overlaps(i.MinZone)) return $"the {i.Definition.displayName.ToLowerInvariant()} in the hall";
+                if (cells.Overlaps(i.MinZone)) return $"the playing space of the {i.Definition.displayName.ToLowerInvariant()} in the hall";
             if (HallRooms == null) return null;
             Room into = null;
             foreach (var r in HallRooms.Rooms)
@@ -1792,7 +1794,7 @@ namespace Trainoro.Simulation
             foreach (var l in RoomLayouts)
                 foreach (var r in l.Rooms)
                 {
-                    if (!r.IsBuilt || !r.HasPurpose) continue;
+                    if (!r.IsBuilt || !r.InUse) continue; // KI-226: a training room has no purpose
                     var s = l.Status(r);
                     if (s.Reached || !s.HasDoor) continue;
                     if (problem == null && s.Blocker != null) { problem = s.Problems[0]; into.Insert(0, r); }

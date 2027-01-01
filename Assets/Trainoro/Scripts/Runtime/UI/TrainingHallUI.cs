@@ -675,6 +675,7 @@ namespace Trainoro
             string spaceTip = b.mediumTables + b.smallTables == 0
                 ? "all tables optimal"
                 : $"{(b.mediumTables > 0 ? $"{b.mediumTables} medium" : "")}{(b.mediumTables > 0 && b.smallTables > 0 ? ", " : "")}{(b.smallTables > 0 ? $"{b.smallTables} small" : "")} space";
+            if (b.noSpaceTables > 0) spaceTip = $"{b.noSpaceTables} table{(b.noSpaceTables == 1 ? "" : "s")} without space"; // KI-226: nobody plays there
             string sepTip = $"courts {b.separatorCoverage * 100f:0}% enclosed";
             string comfortTip = b.comfort >= 99.5f ? "well equipped" : F.Unlocked("ball_basket") ? "add benches / ball baskets" : F.Unlocked("bench") ? "add benches" : "benches: hall level 2";
             _factorLabels.text = "Space\nSeparators\nComfort\nMember fee value\nVisit price value\nCoaching (members)\nCourt time (waiting)"
@@ -1130,7 +1131,7 @@ namespace Trainoro
             if (F == null || GameBootstrap.Visiting || _walk.Manager == null) return null;
             if (_shutRooms == null || _shutRooms.View != hall) _shutRooms = hall.GetComponent<RoomsView>();
             var room = _shutRooms != null ? _shutRooms.RoomAtWorld(_walk.Manager.transform.position) : null;
-            if (room == null || !room.IsBuilt || !room.HasPurpose) return null;
+            if (room == null || !room.IsBuilt || !room.InUse) return null;
             var layout = F.LayoutOf(room.Id);
             var s = layout.Status(room);
             return s.Works || s.Problems.Count == 0 ? null : $"{layout.Title(room)} closed\n{s.Problems[0]}";
