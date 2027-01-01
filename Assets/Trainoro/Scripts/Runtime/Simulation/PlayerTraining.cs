@@ -176,12 +176,24 @@ namespace Trainoro.Simulation
                 : p.Lesson != null ? $"{p.Name} has a lesson until day {p.Lesson.endDay}"
                 : p.RetireDay >= 0 ? $"{p.Name} is about to stop playing"
                 : p.Freshness < MinFreshness ? $"{p.Name} is too tired for a lesson: a rest helps"
-                : p.Skill >= p.Potential - 0.01f || Athlete.Of(p).Ceiling(e.Attribute) - Athlete.Of(p)[e.Attribute] < 0.05f ? $"{p.Name} can't get better at this"
+                : p.Skill >= p.Potential - 0.01f || Athlete.Of(p).Ceiling(e.Attribute) - Athlete.Of(p)[e.Attribute] < 0.05f ? LittleRoom(p, e.Attribute)
                 : !CanTeach(c, e) ? "No coach for this exercise"
                 : BusyWith(c) is ClubPlayer other ? $"{c.Name} is busy with {other.Name}"
                 : ledger == null || !ledger.CanAfford(Cost(p, e, c)) ? "Not enough money" : null;
             return reason == null;
         }
+
+        /// <summary>Why training <paramref name="a"/> brings (almost) nothing, and what to do instead.</summary>
+        public static string LittleRoom(ClubPlayer p, PlayerAttribute a) =>
+            NearPotential(p) ? $"{p.Name}: {p.Skill:0} of {p.Potential} at most. Train a player with more room to grow."
+            : NearCeiling(p, a) ? $"{p.Name}: at most {Athlete.Of(p).Ceiling(a):0} here. Train another skill."
+            : $"{p.Name}: this brings almost nothing now. Try another exercise or skill.";
+        /// <summary>The same in a few words, for a session with the manager.</summary>
+        public static string LittleRoomShort(ClubPlayer p, PlayerAttribute a) =>
+            NearPotential(p) ? $"almost nothing  ·  {p.Skill:0} of {p.Potential} at most"
+            : NearCeiling(p, a) ? $"almost nothing  ·  at most {Athlete.Of(p).Ceiling(a):0} here" : "almost nothing now";
+        static bool NearPotential(ClubPlayer p) => p.Potential - p.Skill <= 5f;
+        static bool NearCeiling(ClubPlayer p, PlayerAttribute a) { var who = Athlete.Of(p); return who.Ceiling(a) - who[a] <= 3f; }
 
         internal bool TryStart(ClubPlayer p, TrainingExercise e, Coach c, int day, Ledger ledger, out string reason)
         {

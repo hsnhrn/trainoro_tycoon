@@ -9,6 +9,7 @@ Scout a player, see what they can do, train a weakness, win matches, sell at a p
 - `Skill` is still the overall rating. An attribute is stored as its distance from it; the weighted distances add up to 0. Whatever changes the skill moves all attributes along.
 - Natural strengths come from `ProfileId`, playing style and age and are never saved. Only trained distances are. A player keeps both when changing clubs.
 - Ceiling: potential plus natural talent, at most 100. One point raises the overall rating by the attribute's weight (0.06 to 0.09).
+- Near the limit a session brings almost nothing (below 0.05 no lesson is sold). The page then says why: rating and potential (within 5), this attribute's own limit (within 3), or another exercise.
 
 ## Lessons with a coach
 - 52 exercises, four per attribute, each with a drill of the coaching catalog (`Simulation/TrainingExercises.cs`). 1 to 3 days, easy to hard, paid at the start.
@@ -28,7 +29,7 @@ Scout a player, see what they can do, train a weakness, win matches, sell at a p
 | Backhand rally | Backhand | the same |
 | Serve accuracy | Serve | 4 / 7 / 10 of 12 serves, the zone gets smaller |
 | Footwork | Footwork, Speed | 6 / 10 / 13 of 16, left and right in turn |
-| Reflexes | Reflexes, Serve return | 8 / 12 / 14 of 16 quick balls back |
+| Reflexes | Reflexes, Serve return | 8 / 12 / 14 of 16 quick balls hit in time (a swipe too early or too late brings the ball back, but doesn't count) |
 | Hard balls, Targets, Long rally (as before) | Blocking / Tactics / Consistency, Stamina, Mental strength | as before |
 
 The youth group's Lesson brings as much as before, most of it in the child's weakest attribute.

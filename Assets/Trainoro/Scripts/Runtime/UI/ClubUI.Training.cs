@@ -215,7 +215,7 @@ namespace Trainoro
                 if (on) Ring(row);
             }
             bool can = tr.CanStart(p, e, coach, day, _sim.Ledger, out string why);
-            if (can && tr.Gain(p, e, coach, day, quality) < 0.05f) { can = false; why = $"{p.Name} can't get better at this"; } // no money for nothing
+            if (can && tr.Gain(p, e, coach, day, quality) < 0.05f) { can = false; why = PlayerTraining.LittleRoom(p, e.Attribute); } // no money for nothing
             if (!can && coaches.Count > 0)
             {
                 var t = Lines(r, why, 20, Warning, 20f, 0f, right - 40f, 52f, TextAnchor.MiddleCenter);
@@ -243,7 +243,7 @@ namespace Trainoro
             bool play = C.CanTrainWith(p, _sim.Day, out string not);
             float star = _sim.FocusGain(p, a, 1);
             Label(r, ManagerPlayUI.DrillTitle(drill), 20, TextAnchor.MiddleRight, FontStyle.Bold, Color.white, 170f, h - own + 9f, right - 190f, 28f);
-            Label(r, star < 0.05f ? "can hardly get better" : $"free  ·  each star +{star:0.0}", 20, TextAnchor.MiddleLeft, FontStyle.Normal, star < 0.05f ? Warning : Positive, 20f, h - own + 42f, right - 40f, 28f);
+            Label(r, star < 0.05f ? PlayerTraining.LittleRoomShort(p, a) : $"free  ·  each star +{star:0.0}", 20, TextAnchor.MiddleLeft, FontStyle.Normal, star < 0.05f ? Warning : Positive, 20f, h - own + 42f, right - 40f, 28f);
             CardButton(r, play ? "Train it yourself" : p.LastSessionDay >= _sim.Day ? "Trained today" : "Too tired to train", "play_tt", ButtonBlue, play, () => TrainTogether(new Trainee(p), a), 18f, right - 36f).name = "TrainYourself";
         }
 

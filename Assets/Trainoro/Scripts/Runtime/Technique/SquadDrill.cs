@@ -44,7 +44,7 @@ namespace Trainoro
     {
         public DrillKind Kind { get; }
         public DrillRules Rules { get; }
-        /// <summary>Best rally (all hits, or those onto the star), stars hit, or balls brought back.</summary>
+        /// <summary>Best rally (all hits, or those onto the star), stars hit, balls brought back, or balls hit in time.</summary>
         public int Score { get; private set; }
         /// <summary>Tries (rally) or balls played so far.</summary>
         public int Used { get; private set; }
@@ -72,14 +72,14 @@ namespace Trainoro
                 paceRange = Kind == DrillKind.Reflexes ? s.reflexPaceRange : 0f, feint = Kind == DrillKind.Reflexes ? s.reflexFeint : 0f,
             }, Kind);
 
-        /// <summary>You hit the ball: it went over (or not), and onto the star. <paramref name="length"/>: hits of this rally.</summary>
-        public void Struck(bool over, bool onTarget, int length)
+        /// <summary>You hit the ball: it went over (or not), and onto the star. <paramref name="length"/>: hits of this rally. <paramref name="timed"/>: neither too early nor too late.</summary>
+        public void Struck(bool over, bool onTarget, int length, bool timed = true)
         {
             if (Over) return;
             if (Kind == DrillKind.Rally) { if (over) Score = Mathf.Max(Score, length); return; }
             if (OneSide) { if (over && onTarget) Score = Mathf.Max(Score, ++Run); return; } // a ball beside it doesn't count, the rally goes on
             Used++;
-            if (over && (Kind == DrillKind.HardBalls || Kind == DrillKind.Reflexes || onTarget)) Score++;
+            if (over && (Kind == DrillKind.HardBalls || (Kind == DrillKind.Reflexes ? timed : onTarget))) Score++; // reflexes: swiping blindly brings balls back too
         }
 
         /// <summary>The rally ended. <paramref name="missed"/>: the ball went past you (a ball you hit is counted already).</summary>

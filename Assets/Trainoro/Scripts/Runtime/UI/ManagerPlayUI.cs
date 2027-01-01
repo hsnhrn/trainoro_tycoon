@@ -188,13 +188,13 @@ namespace Trainoro
         static string DrillTask(DrillKind k, bool machine) => k == DrillKind.ForehandRally || k == DrillKind.BackhandRally ? "Keep the rally on the side with the star. Your best rally counts."
             : k == DrillKind.ServeAccuracy ? "Swipe exactly at the star: every serve has another place."
             : k == DrillKind.Footwork ? "Place the balls left and right in turn, onto the star."
-            : k == DrillKind.Reflexes ? "Quick balls to random places: bring them back."
+            : k == DrillKind.Reflexes ? "Quick balls to random places: swipe at the right moment."
             : k == DrillKind.Targets ? machine ? "Swipe towards the star on the other half." : "Swipe towards the star on their half."
             : k == DrillKind.HardBalls ? machine ? "The machine shoots fast: bring the balls back." : "They attack: bring the fast balls back."
             : machine ? "Hit ball after ball over the net. It gets faster." : "Keep the ball in play. Your best rally counts.";
         static string DrillGoals(DrillKind k, DrillRules r) => k == DrillKind.ForehandRally || k == DrillKind.BackhandRally ? $"{r.star1} / {r.star2} / {r.star3} on the star"
             : k == DrillKind.Targets || k == DrillKind.ServeAccuracy || k == DrillKind.Footwork ? $"{r.star1} / {r.star2} / {r.star3} stars hit"
-            : k == DrillKind.HardBalls || k == DrillKind.Reflexes ? $"{r.star1} / {r.star2} / {r.star3} balls back" : $"{r.star1} / {r.star2} / {r.star3} hits";
+            : k == DrillKind.Reflexes ? $"{r.star1} / {r.star2} / {r.star3} hit in time" : k == DrillKind.HardBalls ? $"{r.star1} / {r.star2} / {r.star3} balls back" : $"{r.star1} / {r.star2} / {r.star3} hits";
 
         /// <summary>PLAY-002: the drill card, and in a drill the counter, its goals and the stars so far.</summary>
         void ShowDrill(ClubLifeDirector d, Simulation.Trainee who)
@@ -208,7 +208,7 @@ namespace Trainoro
                 _drillAbout.text = machine ? "Practise alone: pick a drill. Just for fun, as often as you like." : d.MpGainPerStar < 0.005f ? $"Skill {who.Skill:0.0}{fresh}  ·  at full potential" + (who.Squad != null ? ": each star lifts the mood" : "")
                     : $"Skill {who.Skill:0.0}{fresh}  ·  each star: +{d.MpGainPerStar:0.00} skill";
                 var focus = d.MpFocus; // TRAIN-001: one attribute, and so one drill
-                if (focus.HasValue) _drillAbout.text = d.MpGainPerStar < 0.05f ? $"{Loc.T(Simulation.Attributes.Name(focus.Value))} {Simulation.Athlete.Of(who.Squad)[focus.Value]:0}{fresh}  ·  can hardly get better"
+                if (focus.HasValue) _drillAbout.text = d.MpGainPerStar < 0.05f ? $"{Loc.T(Simulation.Attributes.Name(focus.Value))} {Simulation.Athlete.Of(who.Squad)[focus.Value]:0}{fresh}  ·  almost at the limit"
                     : $"{Loc.T(Simulation.Attributes.Name(focus.Value))} {Simulation.Athlete.Of(who.Squad)[focus.Value]:0}{fresh}  ·  each star: +{d.MpGainPerStar:0.0}";
                 for (int i = 0; i < Drills.Length; i++)
                 {
@@ -233,7 +233,7 @@ namespace Trainoro
                 _shownScore = drill.Score; _shownLeft = drill.Left;
                 _points.text = drill.Score.ToString();
                 _counter = drill.Kind == DrillKind.Rally ? $"Best rally  ·  tries left: {drill.Left}" : drill.InTries ? $"On the star  ·  tries left: {drill.Left}"
-                    : drill.Kind == DrillKind.ServeAccuracy ? $"Stars hit  ·  serves left: {drill.Left}" : drill.Kind == DrillKind.Targets || drill.Kind == DrillKind.Footwork ? $"Stars hit  ·  balls left: {drill.Left}" : $"Balls back  ·  balls left: {drill.Left}";
+                    : drill.Kind == DrillKind.ServeAccuracy ? $"Stars hit  ·  serves left: {drill.Left}" : drill.Kind == DrillKind.Targets || drill.Kind == DrillKind.Footwork ? $"Stars hit  ·  balls left: {drill.Left}" : drill.Kind == DrillKind.Reflexes ? $"Hit in time  ·  balls left: {drill.Left}" : $"Balls back  ·  balls left: {drill.Left}";
                 _shownYou = _shownThem = -1; // a match writes its own score again
                 _cardAbout.text = DrillGoals(drill.Kind, drill.Rules);
                 Light(_cardStars, drill.Stars);

@@ -67,7 +67,8 @@ namespace Trainoro
             if (none != null) return none;
             var m = FigureOf(p);
             var old = m != null ? (Pair)m.Owner : null;
-            if (m != null && old.table != null && !old.leaving && !old.robotDrill && m.HasStrokes)
+            // Only a game that runs: waiting for a partner who is still changing can take minutes.
+            if (m != null && old.table != null && !old.leaving && !old.robotDrill && m.HasStrokes && old.arrivedA && old.arrivedB)
             {
                 _trPlayer = p; _trFigure = m; _trJoin = old; _trFocus = focus; _trOut = false; _trGoal = null; _trGoalCheck = 0f;
                 _mpInviter = manager; _mpInviteSince = Time.time;
@@ -151,6 +152,7 @@ namespace Trainoro
                 || ManagerPlaying || Time.time - _mpInviteSince > InviteGiveUp)
             { CancelInvite(); return; }
             if (pair.playUntil > 0f && pair.playUntil < Time.time + 10f) pair.playUntil = Time.time + 10f; // they play until you are there
+            if (t.coaching != null && walk.AtGoal && !WindowOverHall) MakeWay(t);
             if (!Playable(t)) return;
             var d = t.centre - man.transform.position; d.y = 0f;
             var p = (pair.b == _trFigure ? t.spotA : t.spotB) - man.transform.position; p.y = 0f; // the partner's place
@@ -161,6 +163,15 @@ namespace Trainoro
             if (StartManagerPlay(man, man.transform.position, 99f, partner) != null) { ResetTraining(); return; }
             BeginTraining();
             walk.PlayStarted();
+        }
+
+        /// <summary>You stand there to train: a coach who explains something lets you go first, and both are back in their places.</summary>
+        void MakeWay(TableSlot t)
+        {
+            var c = t.coaching;
+            AbortCoaching(t);
+            Say(c.coach, "Go ahead, boss!", 2.5f);
+            if (c.target.Current != Person.State.Playing) { c.target.ArriveAt(c.targetSpot); c.target.PlayFacing(t.centre); }
         }
 
         /// <summary>You are both at the table: the drill is picked first.</summary>
@@ -189,7 +200,7 @@ namespace Trainoro
         void TrainStruck(in RallyBall ball)
         {
             if (_trDrill == null || _trDrill.Over) return;
-            _trDrill.Struck(ball.outcome == ShotOutcome.In, ball.hit != BonusTarget.None, MpMachine ? _bmStreak : _mpRally.Length);
+            _trDrill.Struck(ball.outcome == ShotOutcome.In, ball.hit != BonusTarget.None, MpMachine ? _bmStreak : _mpRally.Length, !ball.soft);
             if (_trDrill.Over) TrainingDone();
         }
 

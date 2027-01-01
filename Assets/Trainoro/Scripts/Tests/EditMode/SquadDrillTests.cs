@@ -52,7 +52,7 @@ namespace Trainoro.Tests
                     used = b.seconds;
                     if (rng.NextFloat() < forget * quick || e > g.LateLimit) { missed = true; break; }
                     b = g.ByYou(Pick(), g.Judge(e));
-                    d.Struck(b.outcome == ShotOutcome.In, b.hit != BonusTarget.None, g.Length);
+                    d.Struck(b.outcome == ShotOutcome.In, b.hit != BonusTarget.None, g.Length, !b.soft);
                     if (b.outcome != ShotOutcome.In) break;
                 }
                 d.RallyEnded(missed);
@@ -92,6 +92,49 @@ namespace Trainoro.Tests
                 Check(got[2], 2.3f, 3f, $"{kind} good");
             }
             CollectionAssert.IsEmpty(wrong);
+        }
+
+        /// <summary>Somebody who swipes every so many seconds without looking: the first swipe at a ball counts.</summary>
+        static float BlindStars(DrillKind kind, float every, float playerSkill)
+        {
+            var rng = new SimRandom(5); float stars = 0f; const int n = 400;
+            for (int i = 0; i < n; i++)
+            {
+                var d = new SquadDrill(kind, S); var g = d.NewRally(S, rng.NextUInt(), playerSkill);
+                while (!d.Over)
+                {
+                    g.ServeByYou(new Swipe()); bool missed = false;
+                    while (!d.Over)
+                    {
+                        var b = g.ByThem();
+                        float e = rng.NextFloat() * every - b.seconds;
+                        if (e > g.LateLimit) { missed = true; break; }
+                        b = g.ByYou(new Swipe { aim = rng.Range(-0.6f, 0.6f), power = 0.5f }, g.Judge(e));
+                        d.Struck(b.outcome == ShotOutcome.In, b.hit != BonusTarget.None, g.Length, !b.soft);
+                        if (b.outcome != ShotOutcome.In) break;
+                    }
+                    d.RallyEnded(missed); g.Point(false);
+                }
+                stars += d.Stars / (float)n;
+            }
+            return stars;
+        }
+
+        [Test]
+        public void Reflexes_SwipingBlindly_BringsNextToNothing()
+        {
+            // Fast: hardly a star. About once a ball is a beginner's rhythm, so it may bring a beginner's star, never more.
+            float fast = 0f, worst = 0f;
+            foreach (float skill in new[] { 20f, 45f, 75f, 95f })
+                foreach (float every in new[] { 0.2f, 0.25f, 0.3f, 0.35f, 0.5f, 0.7f, 0.9f, 1.1f })
+                {
+                    float got = BlindStars(DrillKind.Reflexes, every, skill); worst = Mathf.Max(worst, got); if (every <= 0.35f) fast = Mathf.Max(fast, got);
+                    TestContext.WriteLine($"player {skill}, a swipe every {every:0.00} s: {got:0.00} stars");
+                }
+            Assert.Less(fast, 0.4f); Assert.Less(worst, 1.5f);
+            var d = new SquadDrill(DrillKind.Reflexes, S);
+            d.Struck(true, false, 1, false); Assert.AreEqual(0, d.Score, "too early: it goes over, but doesn't count");
+            d.Struck(true, false, 2); Assert.AreEqual(1, d.Score); Assert.AreEqual(S.drillReflexes.balls - 2, d.Left);
         }
 
         [Test]

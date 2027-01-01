@@ -3796,7 +3796,15 @@ Lesson: {0}	Stunde: {0}
 {0} has a lesson until day {1}	{0} hat eine Stunde bis Tag {1}
 {0} is about to stop playing	{0} hört bald auf
 {0} is too tired for a lesson: a rest helps	{0} ist zu müde für eine Stunde: Eine Pause hilft
-{0} can't get better at this	{0} kann hierin nicht besser werden
+{0}: {1} of {2} at most. Train a player with more room to grow.	{0}: {1} von höchstens {2}. Trainiere jemanden, der noch mehr lernen kann.
+{0}: at most {1} here. Train another skill.	{0}: hier höchstens {1}. Trainiere etwas anderes.
+{0}: this brings almost nothing now. Try another exercise or skill.	{0}: Das bringt jetzt fast nichts. Versuche eine andere Übung oder Fähigkeit.
+almost nothing  ·  {0} of {1} at most	fast nichts  ·  {0} von höchstens {1}
+almost nothing  ·  at most {0} here	fast nichts  ·  hier höchstens {0}
+almost nothing now	jetzt fast nichts
+Go ahead, boss!	Bitte, Chef!
+{0} / {1} / {2} hit in time	{0} / {1} / {2} rechtzeitig getroffen
+Hit in time  ·  balls left: {0}	Rechtzeitig  ·  Bälle übrig: {0}
 No coach for this exercise	Kein Trainer für diese Übung
 {0} is busy with {1}	{0} ist mit {1} beschäftigt
 Lesson for {0}	Stunde für {0}
@@ -3822,15 +3830,14 @@ Long rally	Langer Ballwechsel
 Keep the rally on the side with the star. Your best rally counts.	Halte den Ballwechsel auf der Seite mit dem Stern. Dein bester zählt.
 Swipe exactly at the star: every serve has another place.	Wische genau zum Stern: Jeder Aufschlag hat eine andere Stelle.
 Place the balls left and right in turn, onto the star.	Spiel die Bälle abwechselnd links und rechts auf den Stern.
-Quick balls to random places: bring them back.	Schnelle Bälle auf zufällige Stellen: Bring sie zurück.
+Quick balls to random places: swipe at the right moment.	Schnelle Bälle auf zufällige Stellen: Wische im richtigen Moment.
 {0} / {1} / {2} on the star	{0} / {1} / {2} auf den Stern
 On the star  ·  tries left: {0}	Auf dem Stern  ·  Versuche übrig: {0}
 Stars hit  ·  serves left: {0}	Sterne getroffen  ·  Aufschläge übrig: {0}
 Swipe exactly at the star	Wische genau zum Stern
 BESIDE IT	DANEBEN
 {0}  ·  Fresh {1}  ·  each star: +{2}	{0}  ·  Frische {1}  ·  je Stern: +{2}
-{0}  ·  Fresh {1}  ·  can hardly get better	{0}  ·  Frische {1}  ·  kann kaum besser werden
-can hardly get better	kann kaum besser werden
+{0}  ·  Fresh {1}  ·  almost at the limit	{0}  ·  Frische {1}  ·  fast am Limit
 {0}: {1} {2} → {3}  ·  again tomorrow	{0}: {1} {2} → {3}  ·  morgen wieder
 WITH YOU	MIT DIR
 free  ·  each star +{0}	gratis  ·  je Stern +{0}
