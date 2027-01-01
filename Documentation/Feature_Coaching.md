@@ -1,6 +1,8 @@
 # Feature: Varied training, faults and coaching (TECH-001…006)
 _Spec written 2026-12-16 · Decision: DR-065 · Plan approved by the user 2026-12-16_
 
+> Lessons for one attribute, coach specialities and the five training challenges: `Feature_Training.md` (TRAIN-001).
+
 ## Why
 Every rally in the hall used to look the same: one pendulum serve, then random forehand drive / backhand / smash. The user asked for:
 - players who train different drills, serves and receives, using the Trainoro app's knowledge;

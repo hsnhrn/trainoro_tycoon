@@ -242,8 +242,10 @@ namespace Trainoro
         void MpServeHit(TableSlot t)
         {
             bool yours = t.towardsB == _mpIsA;
-            Launch(t, yours ? _mpRally.ServeByYou(_mpSwipe) : _mpRally.ServeByThem(), t.shot);
+            var ball = yours ? _mpRally.ServeByYou(_mpSwipe) : _mpRally.ServeByThem();
+            Launch(t, ball, t.shot);
             _mpServing = false;
+            if (yours) TrainServed(ball); // TRAIN-001
             if (_mpTrail != null) _mpTrail.Clear();
         }
 
@@ -438,7 +440,7 @@ namespace Trainoro
             bool yours = !_mpIncoming;
             t.phase = RallyPhase.Missed; t.phaseT = 0f;
             t.missFrom = t.ball.transform.position;
-            if (yours) Word("WINNER!", true);
+            if (yours) { if (!_mpRally.ServeDrill) Word("WINNER!", true); }
             else if (!MpTrainOver) // after a drill the last ball just flies by
             {
                 _trMissed = MpDrill != null;
@@ -546,7 +548,7 @@ namespace Trainoro
             }
             if (_mpBonus == null) MakeBonus();
             var f = FrameFor(t, _mpIsA);
-            _mpBonusAt = f.World(BonusX * _mpRally.BonusSide, BonusY, 0f);
+            _mpBonusAt = f.World(_mpRally.ServeDrill ? 0.55f * _mpRally.ServeStar : BonusX * _mpRally.BonusSide, BonusY, 0f);
             var tr = _mpBonus.transform;
             if (!_mpBonus.gameObject.activeSelf)
             {

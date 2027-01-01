@@ -243,7 +243,7 @@ namespace Trainoro.Simulation
         public LiveMatchSaveData liveMatch;
     }
 
-    [Serializable] public class LiveFighterSaveData { public int id; public string name; public float skill; public int style; }
+    [Serializable] public class LiveFighterSaveData { public int id; public string name; public float skill; public int style; public float[] profile; }
     [Serializable] public class LiveGameSaveData { public string us, them; public int pointsUs, pointsThem; }
 
     [Serializable]
@@ -258,7 +258,7 @@ namespace Trainoro.Simulation
         public List<int> form = new List<int>();
     }
 
-    [Serializable] public class RivalPlayerSaveData { public int id, potential, age, birthDay = -1, lastSessionDay = -1; public string name; public float skill; }
+    [Serializable] public class RivalPlayerSaveData { public int id, potential, age, birthDay = -1, lastSessionDay = -1, profileId; public string name, singles; public float skill; public float[] trained; }
     /// <summary>REGION-001 (v11): the transfer market.</summary>
     [Serializable]
     public class TransferSaveData
@@ -352,6 +352,14 @@ namespace Trainoro.Simulation
         /// <summary>YOUTH-001: grew up in our youth group.</summary>
         public bool homeGrown;
         public float freshness;
+        /// <summary>TRAIN-001 (no version bump): whose natural strengths (0: the own id), and the trained distances (empty: none).</summary>
+        public int profileId;
+        public float[] trained;
+        /// <summary>TRAIN-001: the last singles in the league ('1' won, '0' lost).</summary>
+        public string singles;
+        /// <summary>TRAIN-001: the training history and the running lesson (no exercise: none).</summary>
+        public TrainingLog log = new TrainingLog();
+        public TrainingLesson lesson = new TrainingLesson();
     }
 
     [Serializable]

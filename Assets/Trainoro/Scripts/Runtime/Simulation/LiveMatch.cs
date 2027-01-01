@@ -54,7 +54,7 @@ namespace Trainoro.Simulation
     /// </summary>
     public sealed class LiveMatch
     {
-        public sealed class Fighter { public int Id; public string Name; public float Skill; public PlayStyle Style; }
+        public sealed class Fighter { public int Id; public string Name; public float Skill; public PlayStyle Style; /** TRAIN-001: distances from the overall rating; null: they don't count. */ public float[] Profile; }
         public enum Hit { Perfect, Good, Miss }
 
         /// <summary>MATCH-010: skill points in the first point after the time-out, for the sentence that fits / another one; gone after <see cref="TalkPoints"/> points.</summary>
@@ -147,8 +147,8 @@ namespace Trainoro.Simulation
             UpdateChance();
         }
 
-        static Fighter Load(LiveFighterSaveData f) => new Fighter { Id = f.id, Name = f.name, Skill = f.skill, Style = (PlayStyle)f.style };
-        static LiveFighterSaveData Save(Fighter f) => new LiveFighterSaveData { id = f.Id, name = f.Name, skill = f.Skill, style = (int)f.Style };
+        static Fighter Load(LiveFighterSaveData f) => new Fighter { Id = f.id, Name = f.name, Skill = f.skill, Style = (PlayStyle)f.style, Profile = MatchProfile.Checked(f.profile) };
+        static LiveFighterSaveData Save(Fighter f) => new LiveFighterSaveData { id = f.Id, name = f.Name, skill = f.Skill, style = (int)f.Style, profile = f.Profile };
 
         internal LiveMatchSaveData Save() => new LiveMatchSaveData
         {
@@ -220,9 +220,12 @@ namespace Trainoro.Simulation
         {
             if (Us == null) { _chance = 0f; return; }
             if (Them == null) { _chance = 1f; return; }
-            float d = Us.Skill + _bonus + _form + _boost + TacticEffect - Them.Skill;
+            float d = Us.Skill + _bonus + _form + _boost + TacticEffect + ProfileEffect - Them.Skill;
             _chance = MatchTactics.PointChance(League.WinChance(d, 0f, _league.Settings.gameK));
         }
+
+        /// <summary>TRAIN-001: skill points the players' strengths and weaknesses bring in the next point.</summary>
+        public float ProfileEffect => Us == null || Them == null ? 0f : MatchProfile.Point(Us.Profile, Them.Profile, Tactic, WeServe, PointsUs, PointsThem, GameNumber);
 
         /// <summary>Our chance to win the running game from 0–0, for display and tests.</summary>
         public float WinChance => MatchTactics.GameChance(_chance);
@@ -295,7 +298,7 @@ namespace Trainoro.Simulation
             if (won) { PointsUs++; _lostRun = 0; } else { PointsThem++; _lostRun++; }
             if (_boostStep > 0f) { _boost = _boost < _boostStep * 1.01f ? 0f : _boost - _boostStep; if (_boost <= 0f) _boostStep = 0f; UpdateChance(); }
             GameJustEnded = Ended(PointsUs, PointsThem);
-            if (!GameJustEnded) { React(); return won; }
+            if (!GameJustEnded) { if (Us?.Profile != null) UpdateChance(); React(); return won; } // who serves, and how close it is
             AddGame((Us?.Name ?? "Nobody", Them?.Name ?? "Nobody", PointsUs, PointsThem));
             if (!Over) NextGame();
             return won;

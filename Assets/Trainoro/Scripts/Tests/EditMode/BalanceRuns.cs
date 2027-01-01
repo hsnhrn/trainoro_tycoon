@@ -55,6 +55,10 @@ namespace Trainoro.Tests
             public bool Finished;
             /// <summary>Takes good bids for its players (keeps four).</summary>
             public bool Sells;
+            /// <summary>TRAIN-001: every free performance coach gives a lesson for the player's weakest (or strongest) attribute.</summary>
+            public bool Lessons, OnlyBest;
+            public long LessonMoney;
+            public int LessonCount;
             public TrainingProgram Program = TrainingProgram.Balanced;
             public long Sold;
             public int Day => Sim.Day;
@@ -195,6 +199,17 @@ namespace Trainoro.Tests
                     if (Can(club.PlayerSigningFee(p) * 2)) { Sim.TrySignPlayer(p.Id, out _); Once("player", "first squad player"); }
                 }
                 foreach (var p in club.Players) if (club.CanTalk(p, Day, out _) && p.Morale < 50f) Sim.TryTalkToPlayer(p.Id, out _);
+                if (Lessons) foreach (var p in club.Players.OrderByDescending(x => x.Potential - x.Skill).ToList())
+                {
+                    if (p.Lesson != null || p.Freshness < 45f) continue;
+                    var who = Athlete.Of(p);
+                    foreach (var e in TrainingExercises.For(OnlyBest ? who.Strongest : who.Weakest).OrderByDescending(x => x.Difficulty).OrderBy(x => p.Log.entries.Count(y => y.exercise == x.Id && y.day > Day - 14)))
+                    {
+                        var c = club.Training.CoachesFor(e).FirstOrDefault(x => club.Training.BusyWith(x) == null);
+                        if (c == null || !Can(club.Training.Cost(p, e, c) * 3) || !Sim.TryStartLesson(p.Id, e.Id, c.Id, out _)) continue;
+                        LessonMoney += p.Lesson.cost; LessonCount++; break;
+                    }
+                }
                 if (club.SquadProgram != Program) club.SetSquadProgram(Program);
                 if (!Sim.Transfers.IsOpen) return;
                 if (Sells)
@@ -365,7 +380,7 @@ namespace Trainoro.Tests
             sim.Ledger.Add(20000000, "test");
             b.Run(200);
             var club = sim.MapClubById(id);
-            log.AppendLine($"{club.Name}: price ${club.Price:N0}, its players are worth ${club.Team.Players.Sum(p => (long)TransferMarket.ValueOf(p)):N0}");
+            log.AppendLine($"{club.Name}: price ${club.Price:N0}, its players are worth ${club.Team.Players.Sum(p => (long)sim.Transfers.ValueOf(p)):N0}");
             foreach (var p in sim.Club.Players.ToList()) sim.TryReleasePlayer(p.Id); // only the bought club's players are counted
             Assert.IsTrue(sim.TryBuyClub(id, out _, out string why), why);
             long sold = 0; int moved = 0, last = sim.Day, start = sim.Day;
@@ -373,7 +388,7 @@ namespace Trainoro.Tests
             {
                 sim.AdvanceDay();
                 if (!sim.Transfers.IsOpen) continue;
-                foreach (var p in club.Team.Players.OrderByDescending(TransferMarket.ValueOf).ToList())
+                foreach (var p in club.Team.Players.OrderByDescending(x => sim.Transfers.ValueOf(x)).ToList())
                 {
                     if (sim.Club.Players.Count >= sim.Club.Settings.maxPlayers) break;
                     if (sim.Transfers.TryBuy(p.Id, false, sim.Day, out _)) moved++;
@@ -384,6 +399,29 @@ namespace Trainoro.Tests
             }
             log.AppendLine($"moved {moved} players, sold for ${sold:N0} in {last - start} days = {100.0 * sold / club.Price:0} % of the club's price");
             Report("check_loophole_" + id, log.ToString());
+        }
+
+        /// <summary>TRAIN-001: what attributes, lessons and selling do to one club in four years.</summary>
+        [Test] public void Check_Lessons([Values(7u, 11u)] uint seed)
+        {
+            var log = new StringBuilder($"one club, 1500 days, seed {seed}\n");
+            void One(string name, Action<Bot> set)
+            {
+                var b = new Bot(1000, seed); b.BuysClubs = false; set(b);
+                b.Run(150); float at150 = b.Sim.Club.BestSquadAverage();
+                b.Run(250); float at400 = b.Sim.Club.BestSquadAverage();
+                b.Run(300); float at700 = b.Sim.Club.BestSquadAverage();
+                b.Run(800);
+                log.AppendLine($"  {name,-26} money ${b.Sim.Ledger.Money,11:N0}  sold ${b.Sold,10:N0}  lessons {b.LessonCount,5} for ${b.LessonMoney,9:N0}  best four: day 150 {at150:0.0}, 400 {at400:0.0}, 700 {at700:0.0}, 1500 {b.Sim.Club.BestSquadAverage():0.0}  division {b.Sim.League.Division}{(b.Sim.Bankrupt ? " BANKRUPT" : "")}");
+                log.AppendLine("      rivals' best three by division: " + string.Join("  ", Enumerable.Range(0, 4).Select(d => b.Sim.League.Clubs.Where(c => c.Division == d).Select(c => c.Players.OrderByDescending(p => p.Skill).Take(3).Average(p => p.Skill)).Average().ToString("0.0"))));
+            }
+            One("without attributes", b => { });
+            One("with attributes", b => b.Sim.Club.AttributesEnabled = true);
+            One("lessons", b => { b.Sim.Club.AttributesEnabled = true; b.Lessons = true; });
+            One("sells, without", b => b.Sells = true);
+            One("sells, lessons", b => { b.Sim.Club.AttributesEnabled = true; b.Sells = b.Lessons = true; });
+            One("sells, lessons for best", b => { b.Sim.Club.AttributesEnabled = true; b.Sells = b.Lessons = b.OnlyBest = true; });
+            Report("check_lessons_" + seed, log.ToString());
         }
 
         /// <summary>One club for four years: with and without selling players, and each training program.</summary>

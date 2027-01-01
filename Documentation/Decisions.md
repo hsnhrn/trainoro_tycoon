@@ -1,5 +1,14 @@
 # Decision Records
 
+## DR-141: TRAIN-001 — 13 attributes around the unchanged skill, lessons, own challenges
+- **Date:** 2027-01-01 (user's wish, plan approved; look of the player's page approved).
+- **The skill stays the overall rating.** Attributes are distances from it, so wages, growth, decline and old saves need no change.
+- **User's choices:** coaches get specialities; attributes also count directly in matches (small, at most 3 skill points); lessons are shown in the hall; the squad trains, everybody else shows the chart.
+- **A lesson can bring nothing**, and loading again doesn't change it.
+- **Own training shares the one session a day** with "Train together".
+- **Saves:** optional fields, no version change.
+- **Rejected:** 13 separately saved values (every change of skill would need new code); a higher wage for specialities.
+
 ## DR-140: UI-022 — CLUB window in five groups, picture home page, people as cards
 - **Date:** 2027-01-01 (user's wish, plan approved; style approved on the HOME and Squad pictures).
 - **Groups:** HOME · TEAM (Squad, Youth, Transfers) · MATCHES (League, Clubs) · STAFF (Coaches, Hall staff) · MONEY (Finance, Sponsors) · FAME (Goals, Trophies, Reputation, Trends). Each group remembers its last page; a red dot marks what waits. Scouted players moved from Squad to Transfers; Honours split into Goals and Trophies.

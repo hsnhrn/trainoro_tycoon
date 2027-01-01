@@ -35,6 +35,7 @@ namespace Trainoro
         /// <summary>The hall drawn in 3D and shown in the hall panel.</summary>
         public FacilityState ShownHall => F;
         /// <summary>PLAY-002: nobody comes to a table while the club stands still.</summary>
+        public void Pause() { if (_clock != null) _clock.SetSpeed(0f); }
         public void Unpause() { if (_clock != null && _clock.IsPaused) _clock.SetSpeed(1f); }
         public void ShowHall(FacilityState f) => showHall?.Invoke(f);
 

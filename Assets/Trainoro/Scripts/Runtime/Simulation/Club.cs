@@ -75,6 +75,16 @@ namespace Trainoro.Simulation
         public bool FromAcademy { get; internal set; }
         /// <summary>YOUTH-001: grew up in our youth group.</summary>
         public bool HomeGrown { get; internal set; }
+
+        /// <summary>TRAIN-001: whose natural strengths they have (their own id, or the one they came with), and what was trained (null: nothing).</summary>
+        public int ProfileId { get => _profileId != 0 ? _profileId : Id; internal set => _profileId = value; }
+        int _profileId;
+        /// <summary>The last singles in the league, the newest last: '1' won, '0' lost.</summary>
+        public string Singles { get; internal set; } = "";
+        public float[] Trained { get; internal set; }
+        /// <summary>TRAIN-001: the lesson they are having (null: none), and their training history.</summary>
+        public TrainingLesson Lesson { get; internal set; }
+        public TrainingLog Log { get; internal set; } = new TrainingLog();
     }
 
     /// <summary>How the club (reputation, coaches) changes a facility's numbers. All neutral by default.</summary>
@@ -700,6 +710,7 @@ namespace Trainoro.Simulation
             ledger.Add(-pay, $"Severance for {c.Name}", FinanceCategory.Signings, HallOf(c));
             _coaches.Remove(c);
             AssignTraining();
+            Training.CheckCoaches(ledger); // TRAIN-001: a lesson they were giving is paid back
             reason = null;
             Changed?.Invoke();
             return true;
@@ -799,12 +810,12 @@ namespace Trainoro.Simulation
             Changed?.Invoke();
         }
 
-        internal ClubPlayer AddPlayer(string name, int age, float skill, int potential, int wage, int birthDay, int day, int lockedUntil)
+        internal ClubPlayer AddPlayer(string name, int age, float skill, int potential, int wage, int birthDay, int day, int lockedUntil, int profileId = 0, float[] trained = null)
         {
             var p = new ClubPlayer
             {
                 Id = _nextId++, Name = name, Age = age, Skill = skill, Potential = potential, Wage = wage, BirthDay = birthDay, SignedDay = day,
-                ContractEndDay = day + Math.Max(1, Settings.contractDays), Morale = Career.start, LockedUntilDay = lockedUntil,
+                ContractEndDay = day + Math.Max(1, Settings.contractDays), Morale = Career.start, LockedUntilDay = lockedUntil, ProfileId = profileId, Trained = trained,
             };
             TechniqueFaults.Roll(p.Faults, p.Id, p.Skill);
             _players.Add(p);
@@ -991,6 +1002,14 @@ namespace Trainoro.Simulation
 
         /// <summary>STORY-001: players' traits count. Off by default (tests); the game turns them on.</summary>
         public bool TraitsEnabled { get; set; }
+        /// <summary>TRAIN-001: the 13 attributes are shown, trained and count in matches. Off by default (tests).</summary>
+        public bool AttributesEnabled { get; set; }
+        PlayerTraining _training;
+        /// <summary>TRAIN-001: lessons with a coach.</summary>
+        public PlayerTraining Training => _training ?? (_training = new PlayerTraining(this));
+        internal bool Touch() { Changed?.Invoke(); return true; }
+        internal bool InMainHall(Coach c) => HallOf(c) == MainHallId;
+        internal bool Has(ClubPlayer p) => _players.Contains(p);
         public PlayerTrait TraitOf(ClubPlayer p) => TraitsEnabled ? PlayerTraits.Of(p.Id) : PlayerTrait.None;
 
         float TraitGain(ClubPlayer p) { var t = TraitOf(p); return t == PlayerTrait.TrainsHard ? PlayerTraits.HardGain : t == PlayerTrait.EasyGoing ? PlayerTraits.EasyGain : 1f; }
@@ -1021,7 +1040,7 @@ namespace Trainoro.Simulation
         /// <summary>YOUTH-001: a child of the youth group joins the squad: same person, a first wage below the market.</summary>
         internal ClubPlayer TakeHomeGrown(YouthChild c, int day)
         {
-            var p = new ClubPlayer { Id = c.id, Name = c.name, Age = c.age, Skill = c.skill, Potential = c.potential, SignedDay = day, ContractEndDay = day + Math.Max(1, Settings.contractDays), Morale = 90f, HomeGrown = true };
+            var p = new ClubPlayer { Id = c.id, Name = c.name, Age = c.age, Skill = c.skill, Potential = c.potential, Trained = Attributes.Checked(c.trained), SignedDay = day, ContractEndDay = day + Math.Max(1, Settings.contractDays), Morale = 90f, HomeGrown = true };
             p.Wage = Math.Max(1, Mathf.RoundToInt(MarketWage(c.skill) * 0.6f));
             TechniqueFaults.Roll(p.Faults, p.Id, p.Skill);
             p.BirthDay = BirthDayOf(p.Id);
@@ -1094,16 +1113,27 @@ namespace Trainoro.Simulation
             Mathf.Clamp(DailyGain(p, hallQuality) * Settings.managerTraining.daysPerStar * stars, 0f, Mathf.Max(0f, p.Potential - p.Skill));
 
         /// <summary>PLAY-002: a finished session with <paramref name="stars"/> 0–3. <paramref name="gained"/>: skill points.</summary>
-        internal bool TrainWith(int playerId, int day, int stars, float hallQuality, out float gained, out string reason)
+        /// <remarks>TRAIN-001: with a <paramref name="focus"/> that attribute gets better instead, and <paramref name="gained"/> are its points.</remarks>
+        internal bool TrainWith(int playerId, int day, int stars, float hallQuality, out float gained, out string reason, PlayerAttribute? focus = null)
         {
             gained = 0f;
             var p = InSquad(playerId);
             if (!CanTrainWith(p, day, out reason)) return false;
             var t = Settings.managerTraining;
             stars = Mathf.Clamp(stars, 0, 3);
-            float before = p.Skill;
-            p.Skill += SessionGain(p, stars, hallQuality);
-            gained = p.Skill - before;
+            if (!AttributesEnabled) focus = null;
+            float before = focus.HasValue ? Athlete.Of(p)[focus.Value] : p.Skill;
+            if (focus.HasValue)
+            {
+                gained = PlayerTraining.Improve(p, focus.Value, Training.YouGain(p, focus.Value, stars, day, hallQuality));
+                p.Log.Add(new TrainingEntry { day = day, method = TrainingMethod.You, attribute = (int)focus.Value, before = before, after = before + gained });
+            }
+            else
+            {
+                p.Skill += SessionGain(p, stars, hallQuality);
+                gained = p.Skill - before;
+            }
+            if (AttributesEnabled && !focus.HasValue) p.Log.Add(new TrainingEntry { day = day, method = TrainingMethod.Together, before = before, after = p.Skill }); // TRAIN-001
             p.Morale = Mathf.Clamp(p.Morale + t.moralePerStar * stars, 0f, 100f);
             p.Freshness = TrainingPrograms.Clamp(p.Freshness - t.freshness);
             p.LastSessionDay = day;
@@ -1299,6 +1329,7 @@ namespace Trainoro.Simulation
                 NewHabit(p, day);
                 ProgramDay(p, day);
             }
+            Training.AdvanceDay(day, ledger, quality); // TRAIN-001
 
             var b = EvaluateReputation(hall);
             Reputation = Mathf.Clamp(Reputation + (b.target - Reputation) * Settings.reputationDrift, 0f, 100f);
@@ -1418,7 +1449,7 @@ namespace Trainoro.Simulation
         };
         static PlayerSaveData Save(ClubPlayer p) => new PlayerSaveData
         {
-            id = p.Id, name = p.Name, age = p.Age, skill = p.Skill, potential = p.Potential, wage = p.Wage, signedDay = p.SignedDay, lastGain = p.LastGain, contractEndDay = p.ContractEndDay,
+            id = p.Id, profileId = p.ProfileId, trained = p.Trained, singles = p.Singles, log = p.Log, lesson = p.Lesson ?? new TrainingLesson(), name = p.Name, age = p.Age, skill = p.Skill, potential = p.Potential, wage = p.Wage, signedDay = p.SignedDay, lastGain = p.LastGain, contractEndDay = p.ContractEndDay,
             faults = new List<FaultState>(p.Faults.list), faultsRolled = true, recentDrills = new List<string>(p.RecentDrills),
             careerSet = true, morale = p.Morale, birthDay = p.BirthDay, quitDay = p.QuitDay, retireDay = p.RetireDay, // PLAYER-002
             lastTalkDay = p.LastTalkDay, lastSessionDay = p.LastSessionDay, watchDay = Math.Max(0, p.LastWatchDay), benchRun = p.BenchRun, lastPlayedDay = p.LastPlayedDay,
@@ -1428,7 +1459,7 @@ namespace Trainoro.Simulation
         {
             var c = new ClubPlayer
             {
-                Id = p.id, Name = p.name ?? "Player", Age = Mathf.Clamp(p.age, 8, 60), Potential = Mathf.Clamp(p.potential, 1, 100),
+                Id = p.id, ProfileId = p.profileId, Trained = Attributes.Checked(p.trained), Singles = MatchProfile.Checked(p.singles), Log = TrainingLog.Checked(p.log), Lesson = TrainingLesson.Checked(p.lesson), Name = p.name ?? "Player", Age = Mathf.Clamp(p.age, 8, 60), Potential = Mathf.Clamp(p.potential, 1, 100),
                 Skill = Mathf.Clamp(p.skill, 0f, Mathf.Clamp(p.potential, 1, 100)), Wage = Math.Max(0, p.wage), SignedDay = p.signedDay, LastGain = p.lastGain, ContractEndDay = p.contractEndDay,
             };
             // TECH-003: saves from before faults roll the player's habits once (seeded by id, so always the same).

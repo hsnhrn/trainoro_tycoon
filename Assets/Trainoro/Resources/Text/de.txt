@@ -3688,3 +3688,156 @@ home vs {0}	zu Hause gegen {0}
 away at {0}	auswärts bei {0}
 Goals	Ziele
 NET	ERGEBNIS
+Topspin	Topspin
+Serve return	Rückschlag
+Blocking	Block
+Footwork	Beinarbeit
+Speed	Schnelligkeit
+Reflexes	Reflexe
+Consistency	Sicherheit
+Tactics	Taktik
+Stamina	Ausdauer
+Mental strength	Mentale Stärke
+Overall rating	Gesamtstärke
+Strongest	Stärkste
+Weakest	Schwächste
+Market value	Marktwert
+SKILLS	FÄHIGKEITEN
+Skills & training	Fähigkeiten & Training
+The large number is the overall rating: the average of all skills. It decides matches, wage and most of the value.\n\nThe pale area of the chart is what the player can still learn. Everybody has natural strengths; the young are quick, the experienced play cleverly and keep their nerve.\n\nIn matches strengths count a little on top: serve against serve return, nerves when it is close, stamina late, and how the tactic suits the player. Outstanding skills and won games raise the market value.	Die große Zahl ist die Gesamtstärke: der Durchschnitt aller Fähigkeiten. Sie entscheidet über Spiele, Gehalt und den größten Teil des Werts.\n\nDie helle Fläche im Diagramm zeigt, was noch gelernt werden kann. Alle haben natürliche Stärken: Junge sind schnell, Erfahrene spielen klug und behalten die Nerven.\n\nIn Spielen zählen Stärken ein wenig zusätzlich: Aufschlag gegen Rückschlag, Nerven, wenn es knapp ist, Ausdauer am Ende und ob die Taktik passt. Herausragende Fähigkeiten und gewonnene Spiele erhöhen den Marktwert.
+Back	Zurück
+Forehand drive	Vorhandkonter
+Rapid-fire forehand	Vorhand im Schnellfeuer
+Pivot and attack	Umspringen und angreifen
+Smash the high ball	Hohen Ball schmettern
+Backhand counterhit	Rückhandkonter
+Backhand topspin	Rückhand-Topspin
+Backhand block	Rückhandblock
+Backhand flick	Rückhandflip
+Topspin in a diagonal rally	Topspin in der Diagonale
+Topspin against backspin	Topspin auf Unterschnitt
+Open up against heavy backspin	Eröffnen auf starken Unterschnitt
+Topspin against topspin	Topspin gegen Topspin
+Short and long serves	Kurze und lange Aufschläge
+Topspin serve	Aufschlag mit Oberschnitt
+Sidespin serve with placement	Platzierter Seitschnitt-Aufschlag
+Disguised serves	Getarnte Aufschläge
+Push the serve back	Aufschlag zurückschupfen
+Push or flick short serves	Kurze Aufschläge schupfen oder flippen
+Attack the long serve	Langen Aufschlag angreifen
+Half-long serves: attack or push	Halblange Aufschläge: Angriff oder Schupf
+Block in the diagonal	Block in der Diagonale
+Block and counter	Blocken und kontern
+Soft hands at the net	Gefühl am Netz
+Block, lob and come back	Block, Ballonabwehr und zurück
+Steps without a ball	Schritte ohne Ball
+Two forehands, one backhand	Zweimal Vorhand, einmal Rückhand
+Falkenberg footwork	Falkenberg-Beinarbeit
+Wide balls over the whole table	Weite Bälle über den ganzen Tisch
+Quick change of sides	Schneller Seitenwechsel
+In and out	Vor und zurück
+Fast multiball	Schnelles Balleimertraining
+Sprints to the corners	Sprints in die Ecken
+Ball control	Ballkontrolle
+Decide on the middle ball	Entscheiden beim Ball in die Mitte
+One or two backhands, then forehand	Ein- oder zweimal Rückhand, dann Vorhand
+Balls to random places	Bälle auf zufällige Stellen
+Long push rally	Langer Schupfball-Wechsel
+Rally without a mistake	Ballwechsel ohne Fehler
+100 forehands	100 Vorhandbälle
+Steady in both diagonals	Sicher in beiden Diagonalen
+Talk through the last match	Das letzte Spiel besprechen
+Short serve, then attack	Kurzer Aufschlag, dann Angriff
+Find the opponent's pattern	Das Muster des Gegners finden
+Plan the third and fifth ball	Den dritten und fünften Ball planen
+Long rallies	Lange Ballwechsel
+Training in blocks	Training in Blöcken
+Match simulation	Spiel unter Wettkampfbedingungen
+Play on when tired	Müde weiterspielen
+A routine between points	Ein Ritual zwischen den Punkten
+Games from deuce	Sätze ab 10:10
+Pressure points	Punkte unter Druck
+Stay calm after mistakes	Nach Fehlern ruhig bleiben
+Serve and return	Aufschlag und Rückschlag
+Block and control	Block und Ballkontrolle
+Legs and reflexes	Beine und Reflexe
+Head and stamina	Kopf und Ausdauer
+Easy	Leicht
+Hard	Schwer
+Overview	Übersicht
+Done lately: brings less	Erst kürzlich gemacht: bringt weniger
+chance {0} %	Chance {0} %
+No coach	Kein Trainer
+WITH A COACH	MIT TRAINER
+Hire a coach for your main club: club coaches give the easy exercises, performance coaches all of them.	Stell Trainer für deinen Hauptverein ein: Vereinstrainer geben die leichten Übungen, Leistungstrainer alle.
+Only a performance coach of your main club can give this exercise.	Diese Übung geben nur Leistungstrainer deines Hauptvereins.
+busy with {0}	beschäftigt mit {0}
+easy exercises only	nur leichte Übungen
+Start lesson  ${0}	Stunde starten  ${0}
+LESSON RUNNING	STUNDE LÄUFT
+The result comes at the end. Not every lesson brings something new.	Das Ergebnis kommt am Ende. Nicht jede Stunde bringt etwas Neues.
+{0}'s coach is gone: the lesson is paid back	{0}: Der Trainer ist weg, das Geld für die Stunde kommt zurück
+{0}: nothing new this time ({1})	{0}: diesmal nichts Neues ({1})
+{0}: {1} {2} → {3}. Great lesson!	{0}: {1} {2} → {3}. Tolle Stunde!
+{0}: {1} {2} → {3}	{0}: {1} {2} → {3}
+Good at	Stark in
+{0}'s lesson with {1} has begun	Die Stunde von {0} mit {1} hat begonnen
+Skip	Überspringen
+sessions	Einheiten
+invested	investiert
+OVERALL RATING	GESAMTSTÄRKE
+No training yet	Noch kein Training
+Lessons with a coach and training with you are listed here.	Hier stehen Stunden mit Trainern und Training mit dir.
+Trained with you	Mit dir trainiert
+with a coach	mit Trainer
+with you	mit dir
+nothing new	nichts Neues
+Lesson: {0}	Stunde: {0}
+{0} has a lesson until day {1}	{0} hat eine Stunde bis Tag {1}
+{0} is about to stop playing	{0} hört bald auf
+{0} is too tired for a lesson: a rest helps	{0} ist zu müde für eine Stunde: Eine Pause hilft
+{0} can't get better at this	{0} kann hierin nicht besser werden
+No coach for this exercise	Kein Trainer für diese Übung
+{0} is busy with {1}	{0} ist mit {1} beschäftigt
+Lesson for {0}	Stunde für {0}
+Lesson for {0} paid back	Stunde für {0} zurückgezahlt
+Turn from the hips, then let it go!	Aus der Hüfte drehen, dann durchziehen!
+Elbow in front, short and quick.	Ellbogen nach vorn, kurz und schnell.
+Watch the racket, then decide.	Schau auf den Schläger, dann entscheide.
+Soft hand. Let the ball come to you.	Lockere Hand. Lass den Ball kommen.
+Small steps. Feet first, then the stroke.	Kleine Schritte. Erst die Füße, dann der Schlag.
+Breathe. One point after the other.	Durchatmen. Ein Punkt nach dem anderen.
+Good. Again, until it sits!	Gut. Noch mal, bis es sitzt!
+FOREHAND RALLY	VORHAND-BALLWECHSEL
+BACKHAND RALLY	RÜCKHAND-BALLWECHSEL
+SERVE ACCURACY	AUFSCHLAG-GENAUIGKEIT
+FOOTWORK	BEINARBEIT
+REFLEXES	REFLEXE
+Targets	Ziele
+Hard balls	Harte Bälle
+Forehand rally	Vorhand-Ballwechsel
+Backhand rally	Rückhand-Ballwechsel
+Serve accuracy	Aufschlag-Genauigkeit
+Long rally	Langer Ballwechsel
+Keep the rally on the side with the star. Your best rally counts.	Halte den Ballwechsel auf der Seite mit dem Stern. Dein bester zählt.
+Swipe exactly at the star: every serve has another place.	Wische genau zum Stern: Jeder Aufschlag hat eine andere Stelle.
+Place the balls left and right in turn, onto the star.	Spiel die Bälle abwechselnd links und rechts auf den Stern.
+Quick balls to random places: bring them back.	Schnelle Bälle auf zufällige Stellen: Bring sie zurück.
+{0} / {1} / {2} on the star	{0} / {1} / {2} auf den Stern
+On the star  ·  tries left: {0}	Auf dem Stern  ·  Versuche übrig: {0}
+Stars hit  ·  serves left: {0}	Sterne getroffen  ·  Aufschläge übrig: {0}
+Swipe exactly at the star	Wische genau zum Stern
+BESIDE IT	DANEBEN
+{0}  ·  Fresh {1}  ·  each star: +{2}	{0}  ·  Frische {1}  ·  je Stern: +{2}
+{0}  ·  Fresh {1}  ·  can hardly get better	{0}  ·  Frische {1}  ·  kann kaum besser werden
+can hardly get better	kann kaum besser werden
+{0}: {1} {2} → {3}  ·  again tomorrow	{0}: {1} {2} → {3}  ·  morgen wieder
+WITH YOU	MIT DIR
+free  ·  each star +{0}	gratis  ·  je Stern +{0}
+Train it yourself	Selbst trainieren
+good at this	stark darin
+You play with {0}: {1} gets better	Du spielst mit {0}: {1} wird besser
+Market value  ·  won {0} of {1} games	Marktwert  ·  {0} von {1} Spielen gewonnen
+SELL PLAYER	SPIELER VERKAUFEN
+{0} is having a lesson: the ${1} for it are lost.	{0} hat gerade eine Stunde: Die ${1} dafür sind verloren.
+{0} leaves the club at once. You get no money for it, and the running lesson is lost.	{0} verlässt den Verein sofort. Du bekommst kein Geld dafür, und die laufende Stunde ist verloren.

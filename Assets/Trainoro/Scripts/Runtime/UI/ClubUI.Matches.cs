@@ -88,8 +88,8 @@ namespace Trainoro
             var lg = _sim.League; var r = clubId == League.Us ? null : lg.Rival(clubId);
             Label(card, title, 20, TextAnchor.MiddleLeft, FontStyle.Bold, Accent, 18f, 12f, w - 36f, 28f);
             var all = new List<(PictureActor who, string name, float skill, int id)>();
-            if (r == null) foreach (var p in lg.OurLineup(C)) all.Add((Actor(p), p.Name, p.Skill, p.Id));
-            else foreach (var p in lg.LineupOf(r)) all.Add((Actor(p, r), p.Name, p.Skill, p.Id));
+            if (r == null) foreach (var p in lg.OurLineup(C)) all.Add((Actor(p), p.Name, p.Skill, p.ProfileId));
+            else foreach (var p in lg.LineupOf(r)) all.Add((Actor(p, r), p.Name, p.Skill, p.ProfileId));
             int n = lg.Settings.teamSize; float step = (w - 24f) / n, fw = Mathf.Min(step - 12f, 128f);
             for (int i = 0; i < n; i++)
             {

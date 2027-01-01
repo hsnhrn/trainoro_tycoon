@@ -99,13 +99,13 @@ namespace Trainoro
         }
 
         /// <summary>PLAY-002: closes the window, goes to the player's hall in walk mode, and calls the player to a table.</summary>
-        void TrainTogether(Trainee p)
+        void TrainTogether(Trainee p, PlayerAttribute? focus = null)
         {
             Close();
-            StartCoroutine(GoTraining(p));
+            StartCoroutine(GoTraining(p, focus));
         }
 
-        System.Collections.IEnumerator GoTraining(Trainee p)
+        System.Collections.IEnumerator GoTraining(Trainee p, PlayerAttribute? focus)
         {
             var hall = _sim.MainFacility;
             if (p.Squad == null && _sim.TryGetFacility(p.Club.HallId, out var own)) hall = own; // MATCH-009
@@ -124,7 +124,7 @@ namespace Trainoro
             if (why != null) { Toast(why); yield break; }
             yield return null;
             if (_hud != null) _hud.Unpause();
-            walk.Train(p);
+            walk.Train(p, focus);
         }
 
         void SetPrice(int playerId, float price)

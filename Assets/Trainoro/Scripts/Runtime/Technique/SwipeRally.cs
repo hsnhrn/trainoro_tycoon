@@ -62,8 +62,24 @@ namespace Trainoro
         public SwipeRally(PlaySettings s, uint seed, OpponentStyle them, DrillKind drill)
         {
             _s = s; _rng = new SimRandom(seed); _them = them; _drill = drill;
+            NextServeStar();
         }
         readonly DrillKind _drill;
+        int _turn = 1;   // footwork: the side of the next ball
+        int _serves;
+
+        /// <summary>Where the star of a serve is: −1 … 1 of a full sideways swipe (TRAIN-001).</summary>
+        public float ServeStar { get; private set; }
+        public bool ServeDrill => _drill == DrillKind.ServeAccuracy;
+
+        /// <summary>TRAIN-001, serve accuracy: a star for the next serve, never where the last one was.</summary>
+        public void NextServeStar()
+        {
+            if (!ServeDrill) return;
+            float last = ServeStar;
+            do ServeStar = _rng.Range(-0.9f, 0.9f); while (Mathf.Abs(ServeStar - last) < 0.35f);
+            Bonus = BonusTarget.Flames;
+        }
 
         /// <summary>CAM-006: what you used in the club today: stronger shots, more time, a flame to start with.</summary>
         public void SetForm(bool stronger, bool moreTime, bool headStart)
@@ -117,6 +133,13 @@ namespace Trainoro
             Begin();
             float target = s.aim * _s.aimWidth;
             var b = new RallyBall { target = target, seconds = _s.serveFlight, reached = true };
+            if (ServeDrill) // only the place counts: they let it go by
+            {
+                float zone = Mathf.Lerp(_s.serveZone, _s.serveZoneLast, _serves++ / (float)Mathf.Max(1, _s.drillServe.balls - 1));
+                if (Mathf.Abs(s.aim - ServeStar) <= zone) b.hit = BonusTarget.Flames;
+                b.reached = false;
+                return b;
+            }
             Answer(ref b, 0f, 0.5f);
             return b;
         }
@@ -216,6 +239,7 @@ namespace Trainoro
                 seconds = Mathf.Max(_s.smashFlight, Flight * (hard ? _s.hardShare : 1f) * Pace()) * _time,
             };
             if (b.outcome != ShotOutcome.In) return b;
+            if (_drill >= DrillKind.ForehandRally) PlaceForDrill(ref b);
             if (_them.feint > 0f && _rng.NextFloat() < _them.feint)
             {
                 b.feint = true;
@@ -235,6 +259,21 @@ namespace Trainoro
                 _bonusLeft = _s.targetHits;
             }
             return b;
+        }
+
+        /// <summary>TRAIN-001: where the ball of an attribute's drill comes, and the side on which yours counts.</summary>
+        void PlaceForDrill(ref RallyBall b)
+        {
+            int side; // the star, from your view
+            switch (_drill)
+            {
+                // Diagonal: always to your forehand (their left, your right), and back to theirs; the backhand the other way round.
+                case DrillKind.ForehandRally: b.target = -_rng.Range(0.5f, 1f) * _s.aimWidth; side = -1; break;
+                case DrillKind.BackhandRally: b.target = _rng.Range(0.1f, 0.8f) * _s.aimWidth; side = 1; break;
+                case DrillKind.Footwork: b.target = -_turn * _rng.Range(0.75f, 1f) * _s.aimWidth; side = _turn; _turn = -_turn; break;
+                default: return;
+            }
+            Bonus = BonusTarget.Flames; BonusSide = side; _bonusLeft = 1;
         }
 
         /// <summary>The rally is over. Returns how many points it is worth, and whether it was a long one you won (more flames).</summary>

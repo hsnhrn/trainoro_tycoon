@@ -12,6 +12,7 @@ namespace Trainoro.Simulation
         public string name;
         public float skill, joinedSkill;
         public int potential, joinedDay, lastLessonDay = -9999;
+        public float[] trained; // TRAIN-001
         public PlayerTrait Trait => PlayerTraits.Of(id);
     }
 
@@ -24,7 +25,7 @@ namespace Trainoro.Simulation
     {
         public const int Places = 6, OpenPrice = 1500, CostPerChild = 4, YearDays = 60, CupEvery = 60, CupClubs = 8;
         public const int SquadAge = 13, LeaveAge = 17, LessonEvery = 5;
-        public const float BaseGain = 0.115f, MentorGain = 1.35f, MentorSlowdown = 0.85f, LessonSkill = 1f;
+        public const float BaseGain = 0.115f, MentorGain = 1.35f, MentorSlowdown = 0.85f, LessonSkill = 1f, LessonPoints = 4f;
 
         readonly ClubSimulation _sim;
         readonly SimRandom _rng;
@@ -88,7 +89,13 @@ namespace Trainoro.Simulation
             var c = Find(id);
             if (c == null || LessonWait(c) > 0 || c.skill >= c.potential) return false;
             c.lastLessonDay = _sim.Day;
-            c.skill = Mathf.Min(c.potential, c.skill + LessonSkill);
+            float goal = Mathf.Min(c.potential, c.skill + LessonSkill);
+            if (_sim.Club.AttributesEnabled) // TRAIN-001: what they can least gets the most of it; the overall rating rises as ever
+            {
+                var who = Athlete.Of(c); var a = who.Weakest;
+                if (who.Improve(a, LessonPoints) > 0f) { c.skill = Mathf.Min(goal, who.Skill); c.trained = who.Trained; }
+            }
+            c.skill = goal;
             Changed?.Invoke();
             return true;
         }

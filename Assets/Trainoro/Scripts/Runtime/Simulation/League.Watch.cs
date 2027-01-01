@@ -99,7 +99,7 @@ namespace Trainoro.Simulation
         }
 
         List<LiveMatch.Fighter> Fighters(RivalClub r) =>
-            LineupOf(r).ConvertAll(p => new LiveMatch.Fighter { Id = p.Id, Name = p.Name, Skill = p.Skill, Style = MatchTactics.StyleOf(p.Id) });
+            LineupOf(r).ConvertAll(p => new LiveMatch.Fighter { Id = p.Id, Name = p.Name, Skill = p.Skill, Style = MatchTactics.StyleOf(p.ProfileId), Profile = Profile(Athlete.Of(p)) });
 
         /// <summary>
         /// The match of a ticket, always the same one, from its first point or from where we left it (MATCH-008): the home team in the place of "ours", and no one

@@ -53,6 +53,7 @@ namespace Trainoro
             FaceAt(card, Actor(p), null, 14f, 14f, _cardWidth - 28f, 178f);
             if (p.QuitDay >= 0) Badge(card, $"Leaves day {p.QuitDay}!", Negative, 20f, 20f, 176f);
             else if (p.RetireDay >= 0) Badge(card, $"Retires day {p.RetireDay}", Warning, 20f, 20f, 186f);
+            else if (p.Lesson != null) Badge(card, $"Lesson: {Days(Math.Max(0, p.Lesson.endDay - _sim.Day))}", Accent, 20f, 20f, 160f); // TRAIN-001
             else if (p.Freshness < ClubPages.TiredBelow) Badge(card, "Tired", Warning, 20f, 20f, 110f);
             else if (p.AskPrice > 0) Badge(card, "For sale", Gold, 20f, 20f, 126f);
             else if (_sim.League.OurLineup(C).Contains(p)) Badge(card, "In the team", Positive, 20f, 20f, 146f);
@@ -114,6 +115,7 @@ namespace Trainoro
                 if (_sim.TryTalkToPlayer(id, out string r)) Toast($"You talk with {p.Name}: morale {p.Morale:0}");
                 else { ClubAudio.Ui(Sfx.UiError); Toast(r); }
             });
+            SkillsRow(p); // TRAIN-001
 
             row = ButtonRow();
             bool picking = _programFor == id;
@@ -138,7 +140,7 @@ namespace Trainoro
                 WideButton(row, "List for transfer", "transfer", ButtonDark, can, () => SetPrice(id, Market.ValueOf(p)));
                 if (!can) Note(why);
             }
-            WideButton(row, "Release", "close", ButtonDark, true, () => AskOver("RELEASE PLAYER", $"{p.Name} leaves the club at once. You get no money for it.", "Stay", "Release", ArcadeKit.CloseRed * 0.9f, true, () => _sim.TryReleasePlayer(id)));
+            WideButton(row, "Release", "close", ButtonDark, true, () => AskOver("RELEASE PLAYER", p.Lesson != null ? $"{p.Name} leaves the club at once. You get no money for it, and the running lesson is lost." : $"{p.Name} leaves the club at once. You get no money for it.", "Stay", "Release", ArcadeKit.CloseRed * 0.9f, true, () => _sim.TryReleasePlayer(id)));
         }
     }
 }

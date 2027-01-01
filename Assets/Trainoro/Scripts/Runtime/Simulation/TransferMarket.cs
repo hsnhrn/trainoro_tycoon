@@ -98,19 +98,19 @@ namespace Trainoro.Simulation
             return Mathf.Pow(10f, ValueLog[ValueLog.Length - 1]);
         }
 
-        /// <summary>Market value from skill, the room a young player still has, and age. A contract about to end costs a little.</summary>
-        public static int Value(float skill, int potential, int age, int contractDaysLeft = 90)
+        /// <summary>Market value from skill, the room a young player still has, and age. A contract about to end costs a little. <paramref name="factor"/>: strengths, weaknesses and results (TRAIN-001).</summary>
+        public static int Value(float skill, int potential, int age, int contractDaysLeft = 90, float factor = 1f)
         {
             float room = Mathf.Max(0f, potential - skill);
             float hope = age <= 17 ? 0.35f : age <= 20 ? 0.3f : age <= 23 ? 0.2f : age <= 26 ? 0.1f : 0f;
             float old = age <= 28 ? 1f : Mathf.Max(0.12f, 1f - 0.14f * (age - 28));
-            float v = SkillValue(skill + room * hope) * old * Mathf.Lerp(0.85f, 1f, contractDaysLeft / 45f);
+            float v = SkillValue(skill + room * hope) * old * Mathf.Lerp(0.85f, 1f, contractDaysLeft / 45f) * factor;
             float step = v >= 100000f ? 5000f : v >= 10000f ? 500f : 50f;
             return Mathf.Max(50, Mathf.RoundToInt(v / step) * (int)step);
         }
 
-        public int ValueOf(ClubPlayer p) => Value(p.Skill, p.Potential, p.Age, Math.Max(0, p.ContractEndDay - _day));
-        public static int ValueOf(RivalPlayer p) => Value(p.Skill, p.Potential, p.Age);
+        public int ValueOf(ClubPlayer p) => Value(p.Skill, p.Potential, p.Age, Math.Max(0, p.ContractEndDay - _day), _club.AttributesEnabled ? MatchProfile.ValueFactor(Athlete.Of(p), p.Singles) : 1f);
+        public int ValueOf(RivalPlayer p) => Value(p.Skill, p.Potential, p.Age, 90, _club.AttributesEnabled ? MatchProfile.ValueFactor(Athlete.Of(p), p.Singles) : 1f);
 
         // ---------------------------------------------------------------- Selling
 
@@ -149,7 +149,7 @@ namespace Trainoro.Simulation
             buyer.Money -= o.Amount;
             _ledger.Add(o.Amount, $"Sold {p.Name} to {buyer.Name}", FinanceCategory.Transfers);
             _club.RemovePlayer(p);
-            Join(buyer, new RivalPlayer { Id = _league.NewId(), Name = p.Name, Skill = p.Skill, Potential = p.Potential, Age = p.Age, BirthDay = p.BirthDay });
+            Join(buyer, RivalPlayer.From(p, _league.NewId()));
             _offers.RemoveAll(x => x.PlayerId == p.Id);
             CountDeal(buyer);
             Tell(day, $"{p.Name} ({p.Skill:0}) moves from {_club.Name} to {buyer.Name} for ${o.Amount:N0}");
@@ -261,7 +261,8 @@ namespace Trainoro.Simulation
             Interested(p, from, out int wage, out _);
             if (free) _free.Remove(p);
             else { from.Players.Remove(p); if (!from.OwnedByUs) from.Money += price; Refill(from); }
-            _club.AddPlayer(p.Name, p.Age, p.Skill, p.Potential, wage, p.BirthDayOrDefault, day, from != null && from.OwnedByUs ? day + Settings.ownClubLockDays : 0);
+            var ours = _club.AddPlayer(p.Name, p.Age, p.Skill, p.Potential, wage, p.BirthDayOrDefault, day, from != null && from.OwnedByUs ? day + Settings.ownClubLockDays : 0, p.ProfileId, p.Trained);
+            if (ours != null) ours.Singles = p.Singles; // TRAIN-001
             Tell(day, free ? $"{_club.Name} signs {p.Name} ({p.Skill:0})" : $"{p.Name} ({p.Skill:0}) moves from {from.Name} to {_club.Name}{(price > 0 ? $" for ${price:N0}" : "")}");
             reason = null;
             Raise();
@@ -276,7 +277,7 @@ namespace Trainoro.Simulation
             if (to.Players.Count >= Settings.maxClubPlayers) { reason = $"{to.Name} is full"; return false; }
             _club.RemovePlayer(p);
             _offers.RemoveAll(x => x.PlayerId == p.Id);
-            to.Players.Add(new RivalPlayer { Id = _league.NewId(), Name = p.Name, Skill = p.Skill, Potential = p.Potential, Age = p.Age, BirthDay = p.BirthDay });
+            to.Players.Add(RivalPlayer.From(p, _league.NewId()));
             Tell(day, $"{p.Name} ({p.Skill:0}) moves from {_club.Name} to {to.Name}");
             reason = null;
             Raise();
@@ -287,7 +288,7 @@ namespace Trainoro.Simulation
         internal void Released(ClubPlayer p)
         {
             if (!_league.Started || p.Age >= _league.Settings.rivalRetireAge) return;
-            AddFree(new RivalPlayer { Id = _league.NewId(), Name = p.Name, Skill = p.Skill, Potential = p.Potential, Age = p.Age, BirthDay = p.BirthDay });
+            AddFree(RivalPlayer.From(p, _league.NewId()));
         }
 
         // ---------------------------------------------------------------- Daily

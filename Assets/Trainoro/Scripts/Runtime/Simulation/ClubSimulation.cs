@@ -96,6 +96,7 @@ namespace Trainoro.Simulation
             Club = new Club(clubSettings, seed);
             Club.BindHalls(_facilities);
             League = new League(Club.Settings.league ?? (Club.Settings.league = new LeagueSettings()), seed ^ 0x5EA5u);
+            League.AttributesOn = () => Club.AttributesEnabled; // TRAIN-001
             Club.HasTeam = id => _byId.TryGetValue(id, out var h) && TeamIn(h) != null; // MATCH-009
             League.TeamCoaching = (r, p) =>
             {
@@ -357,8 +358,17 @@ namespace Trainoro.Simulation
         /// <summary>PLAYER-002: talk to a squad player (+morale, once in 14 days).</summary>
         public bool TryTalkToPlayer(int playerId, out string reason) => Club.TryTalk(playerId, Day, out reason);
         /// <summary>PLAY-002: the manager finished a training session with a squad player.</summary>
-        public bool TryTrainWithPlayer(int playerId, int stars, out float gained, out string reason) =>
-            Club.TrainWith(playerId, Day, stars, MainFacility?.TrainingQuality ?? 1f, out gained, out reason);
+        public bool TryTrainWithPlayer(int playerId, int stars, out float gained, out string reason, PlayerAttribute? focus = null) =>
+            Club.TrainWith(playerId, Day, stars, MainFacility?.TrainingQuality ?? 1f, out gained, out reason, focus);
+        /// <summary>TRAIN-001: the points one attribute would rise by in a session with this many stars.</summary>
+        public float FocusGain(ClubPlayer p, PlayerAttribute a, int stars) => Club.Training.YouGain(p, a, stars, Day, MainFacility?.TrainingQuality ?? 1f);
+        /// <summary>TRAIN-001: starts a lesson with a coach for one attribute.</summary>
+        public bool TryStartLesson(int playerId, string exercise, int coachId, out string reason)
+        {
+            ClubPlayer who = null;
+            foreach (var p in Club.Players) if (p.Id == playerId) who = p;
+            return Club.Training.TryStart(who, TrainingExercises.Get(exercise), Club.FindCoach(coachId), Day, Ledger, out reason) && Club.Touch();
+        }
         public bool TrySignSponsor(int offerId, out string reason) => Club.TrySignSponsor(offerId, Day, Ledger, out reason);
         public bool TryLeaveSponsor(int id, out string reason) => Club.TryLeaveSponsor(id, Ledger, out reason);
         public void DeclineSponsor(int offerId) => Club.DeclineSponsor(offerId);

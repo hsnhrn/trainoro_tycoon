@@ -530,11 +530,11 @@ namespace Trainoro
         }
 
         /// <summary>TRAIN: the player and you go to a table for a session.</summary>
-        public void Train(Simulation.Trainee p)
+        public void Train(Simulation.Trainee p, Simulation.PlayerAttribute? focus = null)
         {
             var d = ClubLifeDirector.Instance;
             if (!Active || d == null || _manager == null || p == null || Busy != Job.None || UiOpen) return;
-            var why = d.StartTraining(p, _manager);
+            var why = d.StartTraining(p, _manager, focus);
             if (why != null) { ClubAudio.Ui(Sfx.UiError); Message?.Invoke(why); return; }
             WalkAlong();
             Message?.Invoke(d.MpInviteStatus + ".");

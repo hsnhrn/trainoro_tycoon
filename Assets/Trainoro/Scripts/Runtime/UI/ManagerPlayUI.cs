@@ -24,6 +24,10 @@ namespace Trainoro
         TMP_Text _drillTitle, _drillAbout;
         readonly TMP_Text[] _drillGoals = new TMP_Text[3], _drillTasks = new TMP_Text[3];
         static readonly DrillKind[] Drills = { DrillKind.Rally, DrillKind.Targets, DrillKind.HardBalls };
+        readonly DrillKind[] _offered = { DrillKind.Rally, DrillKind.Targets, DrillKind.HardBalls }; // TRAIN-001: the middle one changes
+        readonly GameObject[] _drillButtons = new GameObject[3];
+        readonly Image[] _drillIcons = new Image[3];
+        readonly TMP_Text[] _drillNames = new TMP_Text[3];
         int _shownScore = -1, _shownLeft = -1;
         string _counter = "";
         TMP_Text _cardName, _cardAbout, _rally;
@@ -132,15 +136,15 @@ namespace Trainoro
             Band(_drillAbout, 0.74f, 0.84f);
             for (int i = 0; i < Drills.Length; i++)
             {
-                var kind = Drills[i];
-                var b = Btn("Drill" + kind, box.transform, "", 24, ButtonBlue, () => ClubLifeDirector.Instance?.MpChooseDrill(kind), out var label);
+                int k = i;
+                var b = Btn("Drill" + Drills[i], box.transform, "", 24, ButtonBlue, () => ClubLifeDirector.Instance?.MpChooseDrill(_offered[k]), out var label);
+                _drillButtons[i] = b.gameObject;
                 label.gameObject.SetActive(false);
                 Place((RectTransform)b.transform, new Vector2(0.5f, 0f), new Vector2(0.5f, 0f), new Vector2((i - 1) * 380f, 28f), new Vector2(360f, 325f));
-                var icon = IconAt(b.transform, i == 0 ? "play_tt" : i == 1 ? "star" : "flame", new Vector2(0f, 105f), 74f);
-                icon.color = i == 0 ? Color.white : i == 1 ? Gold : Fire;
+                _drillIcons[i] = IconAt(b.transform, "play_tt", new Vector2(0f, 105f), 74f);
                 var name = Txt("Name", b.transform, 30, TextAnchor.MiddleCenter, FontStyle.Bold, Color.white);
                 Band(name, 0.5f, 0.66f);
-                name.text = DrillName(kind);
+                _drillNames[i] = name;
                 var task = Txt("Task", b.transform, 22, TextAnchor.MiddleCenter, FontStyle.Normal, Color.white);
                 Band(task, 0.24f, 0.5f);
                 task.textWrappingMode = TextWrappingModes.Normal;
@@ -151,12 +155,46 @@ namespace Trainoro
             _drills.SetActive(false);
         }
 
-        static string DrillName(DrillKind k) => k == DrillKind.Targets ? "TARGETS" : k == DrillKind.HardBalls ? "HARD BALLS" : "LONG RALLY";
-        static string DrillTask(DrillKind k, bool machine) => k == DrillKind.Targets ? machine ? "Swipe towards the star on the other half." : "Swipe towards the star on their half."
+        static string DrillName(DrillKind k)
+        {
+            switch (k)
+            {
+                case DrillKind.Targets: return "TARGETS";
+                case DrillKind.HardBalls: return "HARD BALLS";
+                case DrillKind.ForehandRally: return "FOREHAND RALLY";
+                case DrillKind.BackhandRally: return "BACKHAND RALLY";
+                case DrillKind.ServeAccuracy: return "SERVE ACCURACY";
+                case DrillKind.Footwork: return "FOOTWORK";
+                case DrillKind.Reflexes: return "REFLEXES";
+                default: return "LONG RALLY";
+            }
+        }
+        static (string, Color) DrillIcon(DrillKind k) => k == DrillKind.Targets || k == DrillKind.ServeAccuracy ? ("star", Gold) : k == DrillKind.HardBalls || k == DrillKind.Reflexes ? ("flame", Fire) : ("play_tt", Color.white);
+        /// <summary>The name of a drill as a text in a sentence or on a button.</summary>
+        public static string DrillTitle(DrillKind k)
+        {
+            switch (k)
+            {
+                case DrillKind.Targets: return "Targets";
+                case DrillKind.HardBalls: return "Hard balls";
+                case DrillKind.ForehandRally: return "Forehand rally";
+                case DrillKind.BackhandRally: return "Backhand rally";
+                case DrillKind.ServeAccuracy: return "Serve accuracy";
+                case DrillKind.Footwork: return "Footwork";
+                case DrillKind.Reflexes: return "Reflexes";
+                default: return "Long rally";
+            }
+        }
+        static string DrillTask(DrillKind k, bool machine) => k == DrillKind.ForehandRally || k == DrillKind.BackhandRally ? "Keep the rally on the side with the star. Your best rally counts."
+            : k == DrillKind.ServeAccuracy ? "Swipe exactly at the star: every serve has another place."
+            : k == DrillKind.Footwork ? "Place the balls left and right in turn, onto the star."
+            : k == DrillKind.Reflexes ? "Quick balls to random places: bring them back."
+            : k == DrillKind.Targets ? machine ? "Swipe towards the star on the other half." : "Swipe towards the star on their half."
             : k == DrillKind.HardBalls ? machine ? "The machine shoots fast: bring the balls back." : "They attack: bring the fast balls back."
             : machine ? "Hit ball after ball over the net. It gets faster." : "Keep the ball in play. Your best rally counts.";
-        static string DrillGoals(DrillKind k, DrillRules r) => k == DrillKind.Targets ? $"{r.star1} / {r.star2} / {r.star3} stars hit"
-            : k == DrillKind.HardBalls ? $"{r.star1} / {r.star2} / {r.star3} balls back" : $"{r.star1} / {r.star2} / {r.star3} hits";
+        static string DrillGoals(DrillKind k, DrillRules r) => k == DrillKind.ForehandRally || k == DrillKind.BackhandRally ? $"{r.star1} / {r.star2} / {r.star3} on the star"
+            : k == DrillKind.Targets || k == DrillKind.ServeAccuracy || k == DrillKind.Footwork ? $"{r.star1} / {r.star2} / {r.star3} stars hit"
+            : k == DrillKind.HardBalls || k == DrillKind.Reflexes ? $"{r.star1} / {r.star2} / {r.star3} balls back" : $"{r.star1} / {r.star2} / {r.star3} hits";
 
         /// <summary>PLAY-002: the drill card, and in a drill the counter, its goals and the stars so far.</summary>
         void ShowDrill(ClubLifeDirector d, Simulation.Trainee who)
@@ -169,10 +207,19 @@ namespace Trainoro
                 string fresh = who?.Squad != null ? $"  ·  Fresh {who.Squad.Freshness:0}" : "";
                 _drillAbout.text = machine ? "Practise alone: pick a drill. Just for fun, as often as you like." : d.MpGainPerStar < 0.005f ? $"Skill {who.Skill:0.0}{fresh}  ·  at full potential" + (who.Squad != null ? ": each star lifts the mood" : "")
                     : $"Skill {who.Skill:0.0}{fresh}  ·  each star: +{d.MpGainPerStar:0.00} skill";
+                var focus = d.MpFocus; // TRAIN-001: one attribute, and so one drill
+                if (focus.HasValue) _drillAbout.text = d.MpGainPerStar < 0.05f ? $"{Loc.T(Simulation.Attributes.Name(focus.Value))} {Simulation.Athlete.Of(who.Squad)[focus.Value]:0}{fresh}  ·  can hardly get better"
+                    : $"{Loc.T(Simulation.Attributes.Name(focus.Value))} {Simulation.Athlete.Of(who.Squad)[focus.Value]:0}{fresh}  ·  each star: +{d.MpGainPerStar:0.0}";
                 for (int i = 0; i < Drills.Length; i++)
                 {
-                    _drillTasks[i].text = DrillTask(Drills[i], machine);
-                    _drillGoals[i].text = DrillGoals(Drills[i], machine ? SquadDrill.WithMachine(Drills[i], d.PlayRules).Rules : d.PlayRules.Drill(Drills[i]));
+                    var kind = _offered[i] = focus.HasValue ? AttributeDrills.For(focus.Value) : Drills[i];
+                    _drillButtons[i].SetActive(!focus.HasValue || i == 1);
+                    ((RectTransform)_drillButtons[i].transform).sizeDelta = new Vector2(focus.HasValue ? 620f : 360f, 325f);
+                    var (icon, color) = DrillIcon(kind);
+                    _drillIcons[i].sprite = Icon(icon); _drillIcons[i].color = color;
+                    _drillNames[i].text = DrillName(kind);
+                    _drillTasks[i].text = DrillTask(kind, machine);
+                    _drillGoals[i].text = DrillGoals(kind, machine ? SquadDrill.WithMachine(kind, d.PlayRules).Rules : d.PlayRules.Drill(kind));
                 }
             }
             Show(_drills, choose);
@@ -185,7 +232,8 @@ namespace Trainoro
             {
                 _shownScore = drill.Score; _shownLeft = drill.Left;
                 _points.text = drill.Score.ToString();
-                _counter = drill.Kind == DrillKind.Rally ? $"Best rally  ·  tries left: {drill.Left}" : drill.Kind == DrillKind.Targets ? $"Stars hit  ·  balls left: {drill.Left}" : $"Balls back  ·  balls left: {drill.Left}";
+                _counter = drill.Kind == DrillKind.Rally ? $"Best rally  ·  tries left: {drill.Left}" : drill.InTries ? $"On the star  ·  tries left: {drill.Left}"
+                    : drill.Kind == DrillKind.ServeAccuracy ? $"Stars hit  ·  serves left: {drill.Left}" : drill.Kind == DrillKind.Targets || drill.Kind == DrillKind.Footwork ? $"Stars hit  ·  balls left: {drill.Left}" : $"Balls back  ·  balls left: {drill.Left}";
                 _shownYou = _shownThem = -1; // a match writes its own score again
                 _cardAbout.text = DrillGoals(drill.Kind, drill.Rules);
                 Light(_cardStars, drill.Stars);
@@ -288,9 +336,9 @@ namespace Trainoro
             ShowExtras(d, m, over, training);
 
             bool serve = d.MpCanServe;
-            string help = serve ? "Swipe to serve: up, left or right" : d.MpNewcomer && d.MpHits < HelpHits && !over && !training ? "Swipe when the ball bounces on your side"
+            string help = serve ? d.MpDrill?.Kind == DrillKind.ServeAccuracy ? "Swipe exactly at the star" : "Swipe to serve: up, left or right" : d.MpNewcomer && d.MpHits < HelpHits && !over && !training ? "Swipe when the ball bounces on your side"
                 : over || d.MpTrainOver || d.MpChoosingDrill ? null
-                : training ? d.MpMachine && d.MpHits < HelpHits && d.MpDrill?.Kind != DrillKind.Targets ? "Swipe when the ball bounces on your side" : (d.MpDrill?.Kind == DrillKind.Targets && d.MpHits < HelpHits ? "Swipe towards the star" : null)
+                : training ? d.MpMachine && d.MpHits < HelpHits && d.MpDrill?.Kind != DrillKind.Targets ? "Swipe when the ball bounces on your side" : (d.MpDrill != null && d.MpBonus != BonusTarget.None && d.MpHits < HelpHits ? "Swipe towards the star" : null)
                 : d.MpBonus == BonusTarget.Double ? "Aim at the golden star: this point counts double"
                 : d.MpBonus == BonusTarget.Flames ? "Aim at the star: more flames"
                 : d.MpPowerReady ? "POWER SHOT ready: hit the next ball well!"

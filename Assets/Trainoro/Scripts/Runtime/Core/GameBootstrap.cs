@@ -126,7 +126,7 @@ namespace Trainoro
             Simulation.BankEnabled = true; // ECO-004: money warnings and bankruptcy
             Simulation.League.PassesOn = true; // MATCH-008: free passes
             Simulation.LeagueEnabled = true; // SYS-004 / DR-035: league, rivals, results-driven sponsors
-            Simulation.Youth.Enabled = Simulation.Stories.Enabled = Simulation.Club.TraitsEnabled = true; // STORY-001
+            Simulation.Youth.Enabled = Simulation.Stories.Enabled = Simulation.Club.TraitsEnabled = Simulation.Club.AttributesEnabled = true; // STORY-001
             Simulation.CheckGoals();
 
             Simulation.DayAdvanced += OnDayAdvanced;

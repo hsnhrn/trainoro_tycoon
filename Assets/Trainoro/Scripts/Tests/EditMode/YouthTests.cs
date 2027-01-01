@@ -70,6 +70,12 @@ namespace Trainoro.Tests
             float skill = c.skill;
             Assert.IsTrue(y.TryLesson(c.id)); Assert.IsFalse(y.TryLesson(c.id), "only every few days");
             Assert.AreEqual(skill + Youth.LessonSkill, c.skill, 1e-3f);
+            sim.Club.AttributesEnabled = true; // TRAIN-001: the weakest attribute gets the most of it, the rest as ever
+            var old = y.Children[1]; var was = Athlete.Of(old); var weak = was.Weakest;
+            Assert.IsTrue(y.TryLesson(old.id));
+            var now = Athlete.Of(old);
+            Assert.AreEqual(was.Skill + Youth.LessonSkill, old.skill, 1e-3f);
+            Assert.Greater(now[weak] - was[weak], 3f); Assert.Less(now[was.Strongest] - was[was.Strongest], 2f);
             sim.TryReleasePlayer(900); sim.AdvanceDay();
             Assert.AreEqual(0, y.MentorId);
         }

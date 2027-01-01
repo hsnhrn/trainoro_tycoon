@@ -123,6 +123,14 @@ namespace Trainoro.Simulation
         public int BirthDay { get; internal set; } = -1;
         /// <summary>MATCH-009: the day the manager last trained with them (in a bought club's team).</summary>
         public int LastSessionDay { get; internal set; } = -1;
+        /// <summary>TRAIN-001: whose natural strengths they have (their own id, or the one they came with), and what was trained (null: nothing).</summary>
+        public int ProfileId { get => _profileId != 0 ? _profileId : Id; internal set => _profileId = value; }
+        int _profileId;
+        public float[] Trained { get; internal set; }
+        /// <summary>TRAIN-001: the last singles in the league, the newest last: '1' won, '0' lost.</summary>
+        public string Singles { get; internal set; } = "";
+        /// <summary>The same person in a computer club's or a bought club's team.</summary>
+        internal static RivalPlayer From(ClubPlayer p, int id) => new RivalPlayer { Id = id, ProfileId = p.ProfileId, Trained = p.Trained, Singles = p.Singles, Name = p.Name, Skill = p.Skill, Potential = p.Potential, Age = p.Age, BirthDay = p.BirthDay };
         public int BirthDayOrDefault => BirthDay >= 0 ? BirthDay : Club.BirthDayOf(Id, 365);
     }
 
@@ -341,8 +349,8 @@ namespace Trainoro.Simulation
             bool home = pairing.Value.home == Us;
             var r = Rival(home ? pairing.Value.away : pairing.Value.home);
             if (r == null) return null;
-            var ours = OurLineup(club).ConvertAll(p => new LiveMatch.Fighter { Id = p.Id, Name = p.Name, Skill = club.MatchSkill(p, IsBigMatch(r.Id)), Style = MatchTactics.StyleOf(p.Id) });
-            var theirs = LineupOf(r).ConvertAll(p => new LiveMatch.Fighter { Id = p.Id, Name = p.Name, Skill = p.Skill, Style = MatchTactics.StyleOf(p.Id) });
+            var ours = OurLineup(club).ConvertAll(p => new LiveMatch.Fighter { Id = p.Id, Name = p.Name, Skill = club.MatchSkill(p, IsBigMatch(r.Id)), Style = MatchTactics.StyleOf(p.ProfileId), Profile = Profile(Athlete.Of(p)) });
+            var theirs = LineupOf(r).ConvertAll(p => new LiveMatch.Fighter { Id = p.Id, Name = p.Name, Skill = p.Skill, Style = MatchTactics.StyleOf(p.ProfileId), Profile = Profile(Athlete.Of(p)) });
             float bonus = OurBonus(club) + (home ? club.VenueHomeBonus + club.FanBonus : 0f) - RivalBonus(r);
             // Its own luck, fixed for this round: closing the app and trying again deals the same cards.
             return new LiveMatch(this, home, r.Name, ours, theirs, bonus, Tactic, Rng.State ^ (uint)(Season * 7919 + RoundsPlayed * 104729 + 1));
@@ -522,10 +530,10 @@ namespace Trainoro.Simulation
         internal void SeenId(int id) => _nextId = Math.Max(_nextId, id + 1);
         internal static RivalPlayer Load(RivalPlayerSaveData p) => new RivalPlayer
         {
-            Id = p.id, Name = p.name, Skill = Mathf.Clamp(p.skill, 0f, 100f), Potential = Mathf.Clamp(p.potential, 0, 100), BirthDay = p.birthDay, LastSessionDay = p.lastSessionDay,
+            Id = p.id, ProfileId = p.profileId, Trained = Attributes.Checked(p.trained), Singles = MatchProfile.Checked(p.singles), Name = p.name, Skill = Mathf.Clamp(p.skill, 0f, 100f), Potential = Mathf.Clamp(p.potential, 0, 100), BirthDay = p.birthDay, LastSessionDay = p.lastSessionDay,
             Age = p.age > 0 ? p.age : 17 + (int)((uint)p.id * 7u % 13u), // older saves: an age from the id
         };
-        internal static RivalPlayerSaveData Save(RivalPlayer p) => new RivalPlayerSaveData { id = p.Id, name = p.Name, skill = p.Skill, potential = p.Potential, age = p.Age, birthDay = p.BirthDay, lastSessionDay = p.LastSessionDay };
+        internal static RivalPlayerSaveData Save(RivalPlayer p) => new RivalPlayerSaveData { id = p.Id, profileId = p.ProfileId, trained = p.Trained, singles = p.Singles, name = p.Name, skill = p.Skill, potential = p.Potential, age = p.Age, birthDay = p.BirthDay, lastSessionDay = p.LastSessionDay };
 
         /// <summary>
         /// Fills every division to its size (ours has one place less for the others). Clubs in <paramref name="keep"/>
@@ -719,6 +727,7 @@ namespace Trainoro.Simulation
             {
                 var res = Watched(Coached(Play(home, away, null, day)));
                 Book(res);
+                NoteSingles(res, null);
                 AfterRivals(res, division, ledger);
             }
         }
@@ -752,6 +761,7 @@ namespace Trainoro.Simulation
                 res.Round = RoundsPlayed;
                 _results.Add(res);
                 Book(res);
+                NoteSingles(res, club);
                 if (res.Involves(Us))
                 {
                     bool won = res.Won(Us);
@@ -815,6 +825,7 @@ namespace Trainoro.Simulation
             var hs = Skills(home, club, big, out float hb);
             var aw = Skills(away, club, big, out float ab);
             if (home == Us) hb += club.VenueHomeBonus + club.FanBonus; // ROOM-001 step 6: home advantage in the tournament hall
+            var hp = Profiles(home, club); var ap = Profiles(away, club); // TRAIN-001
             int hg = 0, ag = 0, need = (Settings.teamSize * Settings.teamSize) / 2 + 1;
             if ((home == Us || away == Us) && !LiveDone && RunningMatch != null) // KI-179: the team finished it alone
             {
@@ -830,7 +841,7 @@ namespace Trainoro.Simulation
             int ours = CoachedTeam(home, away); // MATCH-009: the main squad's or a bought team's tactic
             var tactic = ours < 0 ? MatchTactic.Balanced : TacticOf(ours);
             var styles = tactic == MatchTactic.Balanced ? null : LineupOf(Rival(home == ours ? away : home));
-            float Plan(int i) => styles == null || i >= styles.Count ? 0f : MatchTactics.Bonus(tactic, MatchTactics.StyleOf(styles[i].Id));
+            float Plan(int i) => styles == null || i >= styles.Count ? 0f : MatchTactics.Bonus(tactic, MatchTactics.StyleOf(styles[i].ProfileId));
             var games = new System.Text.StringBuilder(9);
             for (int i = 0; i < Settings.teamSize && hg < need && ag < need; i++)
                 for (int j = 0; j < Settings.teamSize && hg < need && ag < need; j++)
@@ -838,9 +849,43 @@ namespace Trainoro.Simulation
                     float a = (i < hs.Count ? hs[i] + hb : -999f) + Noise();
                     float b = (j < aw.Count ? aw[j] + ab : -999f) + Noise();
                     if (home == ours) a += Plan(j); else if (away == ours) b += Plan(i);
+                    if (hp != null && i < hp.Count && j < ap.Count) // TRAIN-001: serve against return, nerves, legs, and how the tactic suits
+                    {
+                        if (away == ours) b += MatchProfile.Game(ap[j], hp[i], tactic, hg + ag); else a += MatchProfile.Game(hp[i], ap[j], home == ours ? tactic : MatchTactic.Balanced, hg + ag);
+                    }
                     if (Rng.NextFloat() < WinChance(a, b, Settings.gameK)) { hg++; games.Append('H'); } else { ag++; games.Append('A'); }
                 }
             return new MatchResult { Day = day, HomeId = home, AwayId = away, HomeGames = hg, AwayGames = ag, Games = games.ToString() };
+        }
+
+        /// <summary>TRAIN-001: do attributes count in matches? (The club's switch.)</summary>
+        internal Func<bool> AttributesOn;
+        bool WithAttributes => AttributesOn != null && AttributesOn();
+        float[] Profile(Athlete a) => WithAttributes ? MatchProfile.Of(a) : null;
+
+        /// <summary>The line-up's strengths and weaknesses (null: they don't count).</summary>
+        List<float[]> Profiles(int id, Club club)
+        {
+            if (!WithAttributes) return null;
+            return id == Us ? OurLineup(club).ConvertAll(p => MatchProfile.Of(Athlete.Of(p))) : LineupOf(Rival(id)).ConvertAll(p => MatchProfile.Of(Athlete.Of(p)));
+        }
+
+        /// <summary>Everybody who played remembers their singles: they count in the market value.</summary>
+        void NoteSingles(MatchResult res, Club club)
+        {
+            if (!WithAttributes || string.IsNullOrEmpty(res.Games)) return;
+            int size = Settings.teamSize;
+            void Note(int id, int i, bool won)
+            {
+                if (id == Us) { var l = OurLineup(club); if (i < l.Count) l[i].Singles = MatchProfile.Add(l[i].Singles, won); }
+                else { var l = LineupOf(Rival(id)); if (i < l.Count) l[i].Singles = MatchProfile.Add(l[i].Singles, won); }
+            }
+            for (int k = 0; k < res.Games.Length && k < size * size; k++)
+            {
+                var (h, a) = res.Live || TicketFor(res.HomeId, res.AwayId) != null ? MatchDayModel.Pairing(k, size) : (k / size, k % size);
+                bool home = res.Games[k] == 'H';
+                Note(res.HomeId, h, home); Note(res.AwayId, a, !home);
+            }
         }
 
         float Noise() => Settings.formNoise <= 0f ? 0f : Rng.Range(-Settings.formNoise, Settings.formNoise);
@@ -863,14 +908,14 @@ namespace Trainoro.Simulation
         /// <summary>16 entries (our 2 best + the best of each rival), knockout, single games.</summary>
         void PlayTournament(int day, Club club, Ledger ledger)
         {
-            var entries = new List<(string name, int clubId, float skill)>();
+            var entries = new List<(string name, int clubId, float skill, float[] at)>();
             var ours = OurLineup(club);
             float ourBonus = OurBonus(club);
-            for (int i = 0; i < Math.Min(Settings.tournamentEntriesPerClub, ours.Count); i++) entries.Add((ours[i].Name, Us, club.MatchSkill(ours[i]) + ourBonus));
+            for (int i = 0; i < Math.Min(Settings.tournamentEntriesPerClub, ours.Count); i++) entries.Add((ours[i].Name, Us, club.MatchSkill(ours[i]) + ourBonus, Profile(Athlete.Of(ours[i]))));
             foreach (var r in _rivals)
             {
                 var best = Best(r, Settings.tournamentEntriesPerClub);
-                foreach (var p in best) entries.Add((p.Name, r.Id, p.Skill + RivalBonus(r)));
+                foreach (var p in best) entries.Add((p.Name, r.Id, p.Skill + RivalBonus(r), Profile(Athlete.Of(p))));
             }
             if (entries.Count < 2) return;
             // Shuffle, trim to a power of two.
@@ -905,21 +950,21 @@ namespace Trainoro.Simulation
         }
 
         /// <summary>Plays the entries (a power of two) down to the winner.</summary>
-        List<List<TournamentMatch>> Knockout(List<(string name, int clubId, float skill)> entries, out (string name, int clubId, float skill) winner,
-                                             out (string name, int clubId, float skill) runnerUp, out int ourBest)
+        List<List<TournamentMatch>> Knockout(List<(string name, int clubId, float skill, float[] at)> entries, out (string name, int clubId, float skill, float[] at) winner,
+                                             out (string name, int clubId, float skill, float[] at) runnerUp, out int ourBest)
         {
             ourBest = -1; int round = 0;
             runnerUp = default;
             var rounds = new List<List<TournamentMatch>>();
             while (entries.Count > 1)
             {
-                var next = new List<(string, int, float)>();
+                var next = new List<(string, int, float, float[])>();
                 var games = new List<TournamentMatch>();
                 rounds.Add(games);
                 for (int i = 0; i + 1 < entries.Count; i += 2)
                 {
                     var a = entries[i]; var b = entries[i + 1];
-                    bool aWins = Rng.NextFloat() < WinChance(a.skill + Noise(), b.skill + Noise(), Settings.gameK);
+                    bool aWins = Rng.NextFloat() < WinChance(a.skill + MatchProfile.Game(a.at, b.at, MatchTactic.Balanced, 0) + Noise(), b.skill + Noise(), Settings.gameK);
                     if (a.clubId == Us || b.clubId == Us) ourBest = Math.Max(ourBest, round);
                     if (entries.Count == 2) runnerUp = aWins ? b : a;
                     next.Add(aWins ? a : b);
@@ -937,11 +982,11 @@ namespace Trainoro.Simulation
         {
             var k = Settings;
             int perClub = Math.Max(1, k.grandMastersPerClub);
-            var entries = new List<(string name, int clubId, float skill)>();
+            var entries = new List<(string name, int clubId, float skill, float[] at)>();
             var ours = OurLineup(club);
-            for (int i = 0; i < Math.Min(perClub, ours.Count); i++) entries.Add((ours[i].Name, Us, club.MatchSkill(ours[i]) + OurBonus(club)));
-            var field = new List<(string name, int clubId, float skill)>();
-            foreach (var r in _clubs) foreach (var p in Best(r, perClub)) field.Add((p.Name, r.Id, p.Skill + RivalBonus(r)));
+            for (int i = 0; i < Math.Min(perClub, ours.Count); i++) entries.Add((ours[i].Name, Us, club.MatchSkill(ours[i]) + OurBonus(club), Profile(Athlete.Of(ours[i]))));
+            var field = new List<(string name, int clubId, float skill, float[] at)>();
+            foreach (var r in _clubs) foreach (var p in Best(r, perClub)) field.Add((p.Name, r.Id, p.Skill + RivalBonus(r), Profile(Athlete.Of(p))));
             field.Sort((x, y) => y.skill.CompareTo(x.skill));
             for (int i = 0; i < field.Count && entries.Count < k.grandMastersPlayers; i++) entries.Add(field[i]);
             int size = 1; while (size * 2 <= entries.Count) size *= 2;

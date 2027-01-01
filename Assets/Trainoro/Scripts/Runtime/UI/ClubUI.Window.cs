@@ -30,6 +30,7 @@ namespace Trainoro
 
         void Go(ClubPage page)
         {
+            _skillsOf = null; // TRAIN-001
             _tab = page; _lastPage[(int)ClubPages.GroupOf(page)] = page;
             _clubPage = -1; _division = -1; _programFor = NoPicker;
             _dirty = true;
@@ -193,6 +194,7 @@ namespace Trainoro
             SetSubtitle();
             bool side = false;
             if (_hall == null) Note("Loading the club…");
+            else if (BuildSkills()) { } // TRAIN-001: one player's page
             else switch (_tab)
             {
                 case ClubPage.Home: BuildHome(); break;

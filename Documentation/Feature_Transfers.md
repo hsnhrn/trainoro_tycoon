@@ -8,6 +8,7 @@ Build a squad that wins matches, or train players and sell them at a profit.
 - No transfer windows any more: once the league has started you can buy, list and sell on any day. Older saves with a closed window are open at once.
 - Computer clubs trade once a week; every 14 days some free agents leave and new ones come; every 49 days prices a club refused and the limits on its deals start afresh (`roundDays`, `tradeEveryDays`, `freeAgentDays`).
 - **Value** comes from skill, potential, age and contract (`TransferMarket.Value`).
+- **Since TRAIN-001** the value also counts an outstanding attribute (up to +8 %), a clear weakness (down to -5 %) and the last 10 singles in the league (7 % either way). See `Feature_Training.md`.
 - **Sell:** Squad tab → List for transfer, with a price. Clubs that need and can afford the player bid. Bigger clubs also ask for your best players without being asked; refusing an ambitious player lowers their morale.
 - **Buy:** Transfers tab → filter (would join you, talents, no club, everybody; players you can buy right now come first, except under Everybody) → Buy at the asking price, or offer 85 %. The club must accept and the player must want to come.
 - Computer clubs trade among themselves; notable moves are news.

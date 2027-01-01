@@ -340,6 +340,21 @@ Every change: update this table, run EditMode balance simulation (M1+), note rea
 - Free passes (MATCH-008): worth $15 to $240 each, 3 to 5 in a season of 14 weeks. *Simulated*, every pass used: 12.3 instead of 12.0 skill points for three players together (+2 %), money practically the same.
 - The guess has no stake and no reward.
 
+## Player training (TRAIN-001, 2027-01-01)
+One club, 1500 days, two seeds, *simulated* (`BalanceRuns.Check_Lessons`, lessons for everybody without a break):
+
+| | money, seed 7 | money, seed 11 |
+|---|---|---|
+| without attributes | $3.97M | $3.47M |
+| with attributes, no lessons | $4.27M | $3.71M |
+| lessons, nobody sold | $2.66M | $2.80M |
+| selling, without attributes | $4.24M | $4.38M |
+| selling and lessons | $4.24M | $3.89M |
+
+- No easy money: selling with lessons earns 0.99 to 1.05 times as much as keeping everybody without lessons (limit 1.6).
+- Lessons for top players are the expensive ones: $1.0M to 1.4M in four years when nobody is sold, $0.15M when players are sold young.
+- Strength of the other clubs per division stays in the same range as before.
+
 ## Second team and time-out talk (MATCH-009 / MATCH-010, 2027-01-01)
 - Prizes of a coached match are the normal ones of that league. A performance coach costs the same as in the main club.
 - *Simulated*, 4 seasons each (56 matches), win bonus per season: Crown Bay wins 49 alone and 54 coached, $18,375 against $20,250. A weak bought team wins 2 alone and 15 coached, $750 against $5,625.

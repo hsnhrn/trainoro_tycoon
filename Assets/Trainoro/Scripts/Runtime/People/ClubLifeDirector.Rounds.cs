@@ -183,7 +183,7 @@ namespace Trainoro
 
         /// <summary>People are playing here (club members or the squad).</summary>
         static bool GameOn(TableSlot t) =>
-            t.pair != null && !t.pair.leaving && !t.pair.robots && !t.pair.robotDrill && t.pair.arrivedA && t.pair.arrivedB && t.pair.playUntil > 0f;
+            t.pair != null && !t.pair.lesson && !t.pair.leaving && !t.pair.robots && !t.pair.robotDrill && t.pair.arrivedA && t.pair.arrivedB && t.pair.playUntil > 0f;
 
         TableSlot TableToHelp(out Vector3 at)
         {

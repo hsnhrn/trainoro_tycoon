@@ -90,6 +90,8 @@ namespace Trainoro
             public bool leaving;
             /// <summary>Squad training session (no moods, longer play, optional coach beside the table).</summary>
             public bool squad;
+            /// <summary>TRAIN-001: a player's lesson with a coach (not one of the squad's own sessions).</summary>
+            public bool lesson;
             public Person coach;
             /// <summary>Squad session with a performance coach who comes in once both players are at the table (KI-051).</summary>
             public bool coachDue;
@@ -960,6 +962,7 @@ namespace Trainoro
             }
             AnimateRallies(speed);
             UpdateCoaching(); // TECH-003
+            UpdateLesson(); // TRAIN-001
             UpdateCoachCalls(); UpdateRounds(); // STAFF-007
             UpdateQuestions(); // TECH-005
             UpdateChallenges(); // TECH-014
@@ -1975,12 +1978,12 @@ namespace Trainoro
             var club = _sim.Club;
             int perf = 0;
             foreach (var c in CoachesHere) if (c.Role == CoachRole.Performance && WorksHere(c)) perf++;
-            int squad = _guests != null ? _guests.Players.Count : (TeamHere != null ? TeamHere.Players.Count : club.Players.Count) - TraineesOut; // PLAY-002: one trains with you
+            int squad = _guests != null ? _guests.Players.Count : (TeamHere != null ? TeamHere.Players.Count : club.Players.Count) - TraineesOut - LearnersOut; // PLAY-002: one trains with you
             int wanted = AtHome || TeamHere != null ? ClubLifeModel.SquadSessions(squad, perf > 0) : 0;
             int active = 0;
-            foreach (var pr in _pairs) if (pr.squad && !pr.leaving) active++;
+            foreach (var pr in _pairs) if (pr.squad && !pr.lesson && !pr.leaving) active++;
             for (int i = _pairs.Count - 1; i >= 0 && active > wanted; i--) // squad shrank: end sessions
-                if (_pairs[i].squad && !_pairs[i].leaving && _pairs[i] != _mpPair) { SendHome(_pairs[i]); active--; } // KI-191: not your own game
+                if (_pairs[i].squad && !_pairs[i].lesson && !_pairs[i].leaving && _pairs[i] != _mpPair) { SendHome(_pairs[i]); active--; } // KI-191: not your own game
             if (active >= wanted || Time.time < _nextSquadSpawn) return;
             _nextSquadSpawn = Time.time + spawnInterval * 2f / Mathf.Max(0.01f, speed);
             int coachesShown = 0;

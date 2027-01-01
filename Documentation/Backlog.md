@@ -168,6 +168,7 @@ _Last updated: 2026-11-27 · P0 = MVP-critical · P1 = MVP-nice / vertical slice
 | MATCH-009 | Coach the team of a bought club: training in its hall, performance coaches, line-up, tactic, live matches (user, DR-138) | M7 | P1 | done 2027-01-01 `be3172c`, dev build on the phone; open: the user's verdict |
 | MATCH-010 | Time-out: choose one of four sentences, the fitting one helps most (user, DR-138) | M7 | P1 | done 2027-01-01 `be3172c`, dev build on the phone; open: the user's verdict |
 | UI-021 | Club pictures with the real kit, logo, players and manager; posters SMASH and TEAM (user, DR-139) | M7 | P1 | done 2027-01-01 `f480aa2`, dev build on the phone; open: the user's verdict |
+| TRAIN-001 | Player training: 13 attributes, chart, coach lessons with specialities, five challenges, history, match effect, market value (user, DR-141) | M7 | P1 | built 2027-01-01, not committed; open: the user's verdict, phone |
 | UI-022 | CLUB window in five groups, picture home page, people as cards (user, DR-140) | M7 | P1 | done 2027-01-01 `5ec057e`, dev build on the phone; open: the user's verdict |
 | CLUB-LOGO | Design your club's logo and flag; flags in the hall, outside, in arenas, on shirts and in menus; modern posters; Trainoro as poster and sponsor (user, DR-133) | M7 | P1 | done 2026-12-31 `3462325`, dev build on the phone; open: the user's verdict |
 | TEST-001 | Test club in development builds: money, everything unlocked, matches in every league (user, DR-132) | M7 | P1 | done 2026-12-31 `bc40bc1`, dev build on the phone; open: the user's verdict |

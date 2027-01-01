@@ -239,9 +239,9 @@ namespace Trainoro.Simulation
         }
 
         /// <summary>A finished session with 0–3 stars.</summary>
-        public bool TryTrainWith(Trainee t, int stars, out float gained, out string reason)
+        public bool TryTrainWith(Trainee t, int stars, out float gained, out string reason, PlayerAttribute? focus = null)
         {
-            if (t?.Squad != null) return TryTrainWithPlayer(t.Id, stars, out gained, out reason);
+            if (t?.Squad != null) return TryTrainWithPlayer(t.Id, stars, out gained, out reason, focus);
             gained = 0f;
             if (!CanTrainWith(t, out reason)) return false;
             gained = SessionGain(t, Mathf.Clamp(stars, 0, 3));

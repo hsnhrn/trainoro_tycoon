@@ -108,7 +108,27 @@ namespace Trainoro
         public DrillRules machineRally = new DrillRules(3, 4, 8, 12);
         public float machineSkill = 45f;
 
-        public DrillRules Drill(DrillKind k) => k == DrillKind.Targets ? drillTargets : k == DrillKind.HardBalls ? drillHard : drillRally;
+        [Header("Training one attribute (TRAIN-001; balls or tries; results for 1, 2, 3 stars)")]
+        public DrillRules drillSide = new DrillRules(3, 2, 6, 11);
+        public DrillRules drillServe = new DrillRules(12, 4, 7, 10), drillFootwork = new DrillRules(16, 6, 10, 13), drillReflexes = new DrillRules(16, 8, 12, 14);
+        [Tooltip("How near the swipe must be to the star of a serve (share of a full sideways swipe): the first serve / the last.")]
+        public float serveZone = 0.24f, serveZoneLast = 0.14f;
+        [Tooltip("Times the flight time of their balls: placing left and right in turn / quick balls to random places, up to this share slower or faster; and how often one changes its side.")]
+        public float footworkPace = 0.9f, reflexPace = 0.72f, reflexPaceRange = 0.2f, reflexFeint = 0.15f;
+
+        public DrillRules Drill(DrillKind k)
+        {
+            switch (k)
+            {
+                case DrillKind.Targets: return drillTargets;
+                case DrillKind.HardBalls: return drillHard;
+                case DrillKind.ForehandRally: case DrillKind.BackhandRally: return drillSide;
+                case DrillKind.ServeAccuracy: return drillServe;
+                case DrillKind.Footwork: return drillFootwork;
+                case DrillKind.Reflexes: return drillReflexes;
+                default: return drillRally;
+            }
+        }
 
         public OpponentStyle Style(OpponentKind k) => styles != null && (int)k < styles.Length ? styles[(int)k] : new OpponentStyle();
     }

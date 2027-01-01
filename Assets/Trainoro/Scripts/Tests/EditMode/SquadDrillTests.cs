@@ -11,6 +11,7 @@ namespace Trainoro.Tests
     {
         static readonly PlaySettings S = new PlaySettings();
         static readonly DrillKind[] Kinds = { DrillKind.Rally, DrillKind.Targets, DrillKind.HardBalls };
+        static readonly DrillKind[] Focused = { DrillKind.ForehandRally, DrillKind.BackhandRally, DrillKind.ServeAccuracy, DrillKind.Footwork, DrillKind.Reflexes }; // TRAIN-001
 
         /// <summary>Plays a drill with swipes that scatter by <paramref name="scatter"/> seconds, some forgotten.</summary>
         static SquadDrill Session(DrillKind kind, float playerSkill, SimRandom rng, float scatter, float forget, float aim, out float seconds)
@@ -22,6 +23,16 @@ namespace Trainoro.Tests
             {
                 seconds += 3.2f;
                 Swipe Pick() => new Swipe { aim = rng.NextFloat() < aim && g.Bonus != BonusTarget.None ? g.BonusSide : rng.Range(-0.6f, 0.6f), power = rng.Range(0.1f, 0.7f) };
+                if (kind == DrillKind.ServeAccuracy)
+                {
+                    Assert.AreEqual(BonusTarget.Flames, g.Bonus, "a star for every serve");
+                    float off = (rng.NextFloat() + rng.NextFloat() + rng.NextFloat() - 1.5f) * 2f * (1.15f - aim);
+                    var serve = g.ServeByYou(new Swipe { aim = Mathf.Clamp(g.ServeStar + off * 0.62f, -1f, 1f), power = 0.4f });
+                    Assert.IsFalse(serve.reached);
+                    d.Struck(true, serve.hit != BonusTarget.None, 1); g.Point(true); d.RallyEnded(false); g.NextServeStar();
+                    seconds += 0.7f;
+                    continue;
+                }
                 var b = g.ServeByYou(Pick());
                 float used = S.startFlight;
                 bool missed = false;
@@ -32,7 +43,9 @@ namespace Trainoro.Tests
                     b = g.ByThem();
                     Assert.AreEqual(ShotOutcome.In, b.outcome);
                     Assert.AreEqual(kind == DrillKind.HardBalls, b.hard);
-                    Assert.AreEqual(kind == DrillKind.Targets, g.Bonus != BonusTarget.None);
+                    Assert.AreEqual(kind != DrillKind.Rally && kind != DrillKind.HardBalls && kind != DrillKind.Reflexes, g.Bonus != BonusTarget.None);
+                    if (kind == DrillKind.ForehandRally) Assert.IsTrue(SwipeRally.Forehand(-b.target) && g.BonusSide == -1);
+                    if (kind == DrillKind.BackhandRally) Assert.IsTrue(!SwipeRally.Forehand(-b.target) && g.BonusSide == 1);
                     seconds += b.seconds;
                     float quick = S.startFlight / b.seconds;
                     float e = S.bestMoment + scatter * quick * (rng.NextFloat() + rng.NextFloat() + rng.NextFloat() - 1.5f) * 2f + (used - b.seconds) * 0.25f;
@@ -61,7 +74,9 @@ namespace Trainoro.Tests
         [Test]
         public void BeginnersGetAStar_GoodPlayersThree_InAboutAMinute()
         {
-            foreach (var kind in Kinds)
+            var wrong = new System.Collections.Generic.List<string>(); // all drills are reported, then judged
+            void Check(float v, float lo, float hi, string what) { if (v < lo || v > hi) wrong.Add($"{what} {v:0.00}, not {lo}-{hi}"); }
+            foreach (var kind in Kinds.Concat(Focused))
             {
                 var got = new float[3];
                 for (int who = 0; who < 3; who++)
@@ -69,13 +84,14 @@ namespace Trainoro.Tests
                     got[who] = Stars(kind, who, 45f, out float t);
                     float strong = Stars(kind, who, 95f, out _);
                     TestContext.WriteLine($"{kind} {new[] { "beginner", "average", "good" }[who]}: {got[who]:0.0} stars, {t:0} s; with a top player {strong:0.0}");
-                    Assert.LessOrEqual(strong, got[who] + 0.05f, "a better player is harder to train with");
-                    Assert.That(t, Is.InRange(8f, 75f));
+                    Check(strong, 0f, got[who] + 0.05f, $"{kind}: a better player is harder to train with");
+                    Check(t, 8f, 75f, $"{kind} seconds");
                 }
-                Assert.That(got[0], Is.InRange(0.5f, 1.6f), $"{kind} beginner");
-                Assert.That(got[1], Is.InRange(1.3f, 2.5f), $"{kind} average");
-                Assert.That(got[2], Is.InRange(2.3f, 3f), $"{kind} good");
+                Check(got[0], 0.5f, 1.6f, $"{kind} beginner");
+                Check(got[1], 1.3f, 2.5f, $"{kind} average");
+                Check(got[2], 2.3f, 3f, $"{kind} good");
             }
+            CollectionAssert.IsEmpty(wrong);
         }
 
         [Test]
@@ -100,6 +116,33 @@ namespace Trainoro.Tests
             var h = new SquadDrill(DrillKind.HardBalls, S);
             for (int i = 0; i < S.drillHard.star3; i++) { Assert.IsFalse(h.Over); h.Struck(true, false, i); }
             Assert.IsTrue(h.Over, "three stars are reached"); Assert.AreEqual(3, h.Stars);
+        }
+
+        [Test]
+        public void ARallyOnTheLitSide_CountsTheBallsOntoTheStar()
+        {
+            var d = new SquadDrill(DrillKind.ForehandRally, S);
+            for (int i = 0; i < 5; i++) d.Struck(true, true, i);
+            d.Struck(true, false, 6);
+            Assert.AreEqual(5, d.Score, "a ball beside it doesn't count"); Assert.AreEqual(S.drillSide.balls, d.Left);
+            d.RallyEnded(true);
+            for (int i = 0; i < 2; i++) { d.Struck(true, true, i); d.Struck(false, false, 1); d.RallyEnded(false); }
+            Assert.AreEqual(5, d.Score); Assert.IsTrue(d.Over); Assert.AreEqual(1, d.Stars);
+        }
+
+        [Test]
+        public void Footwork_GoesLeftAndRightInTurn_AndEveryAttributeHasADrill()
+        {
+            var g = new SquadDrill(DrillKind.Footwork, S).NewRally(S, 3u, 50f);
+            g.ServeByYou(new Swipe());
+            int last = 0;
+            for (int i = 0; i < 8; i++)
+            {
+                var b = g.ByThem(); int side = b.target < 0f ? 1 : -1;
+                Assert.AreNotEqual(last, side); Assert.AreEqual(side, g.BonusSide); last = side;
+                g.ByYou(new Swipe { aim = side }, HitTiming.Good);
+            }
+            for (int i = 0; i < Attributes.Count; i++) Assert.AreNotEqual(DrillKind.None, AttributeDrills.For((PlayerAttribute)i));
         }
 
         /// <summary>PLAY-003: alone with the ball machine. Every ball is fed; a long rally counts your own hits in a row.</summary>
@@ -182,6 +225,25 @@ namespace Trainoro.Tests
             float before = p.Skill;
             Assert.IsTrue(sim.TryTrainWithPlayer(p.Id, 0, out gained, out why), why);
             Assert.AreEqual(before, p.Skill, "no star, no skill");
+        }
+
+        [Test]
+        public void ASessionForOneAttribute_RaisesThatOne_SharesTheDay_AndBringsLessEachTime()
+        {
+            var sim = ClubWithPlayer(out var p); sim.Club.AttributesEnabled = true;
+            var a = PlayerAttribute.Backhand; var old = Athlete.Of(p);
+            float one = sim.FocusGain(p, a, 1), three = sim.FocusGain(p, a, 3);
+            Assert.Greater(one, 0.05f); Assert.AreEqual(3f * one, three, 0.02f);
+            Assert.Less(three * Attributes.Weight(a), sim.Club.SessionGain(p, 3, sim.MainFacility.TrainingQuality), "all of them together brings more overall");
+            Assert.IsTrue(sim.TryTrainWithPlayer(p.Id, 3, out float gained, out string why, a), why);
+            var now = Athlete.Of(p);
+            Assert.AreEqual(three, gained, 1e-3f); Assert.AreEqual(old[a] + gained, now[a], 1e-2f); Assert.AreEqual(old[PlayerAttribute.Serve], now[PlayerAttribute.Serve], 0.05f);
+            Assert.IsFalse(sim.TryTrainWithPlayer(p.Id, 3, out _, out _), "one session a day, either kind");
+            Assert.AreEqual(TrainingMethod.You, p.Log.entries.Last().method); Assert.AreEqual((int)a, p.Log.entries.Last().attribute);
+            Assert.AreEqual(0.8f * three, sim.FocusGain(p, a, 3), 0.1f * three);
+            sim.AdvanceDay(); float skill = p.Skill;
+            Assert.IsTrue(sim.TryTrainWithPlayer(p.Id, 0, out gained, out why, a), why);
+            Assert.AreEqual(0f, gained); Assert.AreEqual(skill, p.Skill);
         }
 
         [Test]

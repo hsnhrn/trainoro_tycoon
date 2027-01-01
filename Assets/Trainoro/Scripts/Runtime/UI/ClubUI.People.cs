@@ -82,6 +82,7 @@ namespace Trainoro
             {
                 int id = child.id; var k = child;
                 var card = PersonCard(grid, k.name, new PictureActor { Id = k.id, Name = k.name, Wear = PictureWear.Ours }, null);
+                SkillsButton(card, new SkillsOf { child = k });
                 if (k.age >= Youth.LeaveAge - 1) Badge(card, "Leaves soon", Warning, 20f, 20f, 146f);
                 SkillPart(card, k.skill, k.potential, k.age);
                 Label(card, $"<color=#{Hex(Positive)}>+{y.DailyGain(k):0.00}</color>/day", 18, TextAnchor.MiddleLeft, FontStyle.Normal, Color.white, 16f, 282f, _cardWidth - 32f, 24f);
@@ -89,7 +90,8 @@ namespace Trainoro
                 int wait = y.LessonWait(k);
                 CardButton(card, wait > 0 ? $"Lesson {wait}d" : "Lesson", "play_tt", ButtonBlue, wait == 0 && k.skill < k.potential, () =>
                 {
-                    if (y.TryLesson(id)) { ClubAudio.Ui(Sfx.UiConfirm); Toast($"You play with {k.name}: skill {k.skill:0}"); }
+                    string weak = Loc.T(Attributes.Name(Athlete.Of(k).Weakest));
+                    if (y.TryLesson(id)) { ClubAudio.Ui(Sfx.UiConfirm); Toast(C.AttributesEnabled ? $"You play with {k.name}: {weak} gets better" : $"You play with {k.name}: skill {k.skill:0}"); }
                 }, 14f, _cardWidth - 28f, 70f);
                 bool can = y.CanMoveUp(k, out string reason);
                 CardButton(card, can ? "To the squad" : reason, can ? "upgrade" : null, Accent, can, () =>
@@ -172,10 +174,15 @@ namespace Trainoro
                 float b = (half - 20f) / 3f;
                 CardButton(card, "Refuse", null, ButtonDark, true, () => Market.Refuse(id), x, b, 16f, Sfx.UiBack);
                 CardButton(card, "Ask more", null, ButtonDark, !o.Countered, () => { Market.TryAskMore(id, out string answer); Toast(answer); }, x + b + 10f, b);
-                CardButton(card, "Sell", "sell", Accent, true, () =>
+                void Sell()
                 {
                     if (Market.TryAccept(id, _sim.Day, out string r)) { ClubAudio.Ui(Sfx.UiCash); Toast($"{p.Name} sold for ${o.Amount:N0}"); }
                     else { ClubAudio.Ui(Sfx.UiError); Toast(r); }
+                }
+                CardButton(card, "Sell", "sell", Accent, true, () =>
+                {
+                    if (p.Lesson == null) { Sell(); return; }
+                    AskOver("SELL PLAYER", $"{p.Name} is having a lesson: the ${p.Lesson.cost:N0} for it are lost.", "Keep", "Sell", Accent, true, Sell); // TRAIN-001
                 }, x + (b + 10f) * 2f, b);
             }
             if (grid == null) Note("No offers.");
@@ -195,6 +202,7 @@ namespace Trainoro
             foreach (var p in C.PlayerCandidates)
             {
                 var card = PersonCard(grid, p.Name, new PictureActor { Id = p.Id, Name = p.Name, Wear = PictureWear.Member }, null);
+                SkillsButton(card, new SkillsOf { squad = p });
                 if (p.FromAcademy) Badge(card, "Star academy trial", Positive, 20f, 20f, _cardWidth - 40f);
                 SkillPart(card, p.Skill, p.Potential, p.Age);
                 bool can = C.CanSign(p, _sim.Ledger, out string reason);
@@ -259,6 +267,7 @@ namespace Trainoro
             bool own = c != null && c.OwnedByUs, can = Market.CanBuy(c, p, day, out string why);
             Market.Interested(p, c, out int wage, out _);
             var card = PersonCard(grid, p.Name, Actor(p, c), c);
+            SkillsButton(card, new SkillsOf { player = p, club = c });
             if (c != null && showClub) LogoAt(card, _sim.EmblemOf(c), _cardWidth - 68f, 20f, 48f);
             SkillPart(card, p.Skill, p.Potential, p.Age);
             if (showClub) Label(card, c == null ? "No club" : $"{c.Name}  ·  {_sim.League.Settings.divisions[c.Division].title}", 18, TextAnchor.MiddleLeft, FontStyle.Normal, ArcadeKit.OnBlue, 16f, 284f, _cardWidth - 32f, 24f);
@@ -403,16 +412,18 @@ namespace Trainoro
         {
             int id = c.Id;
             var card = PersonCard(grid, c.Name, Actor(c), null, tap ? () => { _chosenCoach = id; _sideContent.anchoredPosition = Vector2.zero; _dirty = true; } : (Action)null);
-            StaffPart(card, C.Role(c.Role).title, c.Stars, c.Wage);
+            bool field = C.AttributesEnabled && c.Role == CoachRole.Performance; // TRAIN-001: a third line, so the others move up a little
+            StaffPart(card, C.Role(c.Role).title, c.Stars, c.Wage, field ? 8f : 0f);
+            if (field) Label(card, FieldsOf(c), 18, TextAnchor.MiddleLeft, FontStyle.Bold, Gold, 16f, 280f, _cardWidth - 32f, 24f);
             if (chosen) Ring(card);
             return card;
         }
 
-        void StaffPart(Transform card, string job, int stars, int wage)
+        void StaffPart(Transform card, string job, int stars, int wage, float up = 0f)
         {
-            Label(card, job, 20, TextAnchor.MiddleLeft, FontStyle.Normal, ArcadeKit.OnBlue, 16f, 230f, _cardWidth - 32f, 28f);
-            StarsAt(card, stars, 16f, 264f, 26f);
-            Label(card, $"${wage:N0}/day", 18, TextAnchor.MiddleRight, FontStyle.Bold, Gold, 166f, 262f, _cardWidth - 182f, 30f);
+            Label(card, job, 20, TextAnchor.MiddleLeft, FontStyle.Normal, ArcadeKit.OnBlue, 16f, 230f - up * 0.5f, _cardWidth - 32f, 28f);
+            StarsAt(card, stars, 16f, 264f - up, 26f - up * 0.5f);
+            Label(card, $"${wage:N0}/day", 18, TextAnchor.MiddleRight, FontStyle.Bold, Gold, 166f, 262f - up, _cardWidth - 182f, 30f);
         }
 
         void HireCoach(RectTransform card, Coach c, FacilityState hall)
@@ -443,6 +454,7 @@ namespace Trainoro
             PersonHead(c.Name, Actor(c), C.Role(c.Role).title, c.Stars);
             ValueRow("money", "Wage", hired ? WageText(c.Wage, C.MarketWage(c), c.ContractEndDay) : $"${c.Wage:N0}/day", -1f, Gold);
             Note(C.Role(c.Role).description);
+            CoachLessons(c, hired); // TRAIN-001
             if (!hired)
             {
                 bool can = C.CanHire(c, hall, _sim.Ledger, out string reason);

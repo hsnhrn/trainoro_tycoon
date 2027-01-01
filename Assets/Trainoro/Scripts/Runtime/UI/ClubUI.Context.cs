@@ -39,7 +39,7 @@ namespace Trainoro
         void Pick(string hallId)
         {
             _picked = hallId;
-            _clubPage = -1; _division = -1; _programFor = NoPicker;
+            _clubPage = -1; _division = -1; _programFor = NoPicker; _skillsOf = null;
             _scrolledTab = (ClubPage)(-1); // from the top
             _dirty = true;
         }

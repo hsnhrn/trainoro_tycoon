@@ -16,6 +16,7 @@ namespace Trainoro
         bool _trOut;              // they left the squad's own session for you (or came in for you)
         SquadDrill _trDrill;
         bool _trChoosing, _trMissed;
+        PlayerAttribute? _trFocus; // TRAIN-001: the attribute you train with them
         const float TrainResultSeconds = 7f;
 
         /// <summary>The squad player you train with at the table (null: a match, a demonstration, or no game).</summary>
@@ -29,7 +30,9 @@ namespace Trainoro
         /// <summary>The drill is over and its result shows.</summary>
         public bool MpTrainOver => MpDrill != null && _mpStopAt > 0f;
         /// <summary>Skill points one star would bring now.</summary>
-        public float MpGainPerStar => _trPlayer == null ? 0f : _sim.SessionGain(_trPlayer, 1);
+        public float MpGainPerStar => _trPlayer == null ? 0f : _trFocus.HasValue ? _sim.FocusGain(_trPlayer.Squad, _trFocus.Value, 1) : _sim.SessionGain(_trPlayer, 1);
+        /// <summary>TRAIN-001: the attribute this session is for (null: all of them, and you pick a drill).</summary>
+        public PlayerAttribute? MpFocus => MpTrainee != null ? _trFocus : null;
 
         /// <summary>Why you can't train with <paramref name="p"/> right now (null: you can).</summary>
         public string TrainingBlocked(Trainee p)
@@ -54,10 +57,11 @@ namespace Trainoro
         }
 
         /// <summary>TRAIN: they and you go to a table. Null when agreed, else why not.</summary>
-        public string StartTraining(Trainee p, Person manager)
+        public string StartTraining(Trainee p, Person manager, PlayerAttribute? focus = null)
         {
             var why = TrainingBlocked(p);
             if (why != null) return why;
+            if (p.Squad == null || !_sim.Club.AttributesEnabled) focus = null;
             if (manager == null || !manager.PlayerDriven || !manager.HasStrokes) return "You can't play here.";
             var none = NoTableReason(); // KI-208
             if (none != null) return none;
@@ -65,7 +69,7 @@ namespace Trainoro
             var old = m != null ? (Pair)m.Owner : null;
             if (m != null && old.table != null && !old.leaving && !old.robotDrill && m.HasStrokes)
             {
-                _trPlayer = p; _trFigure = m; _trJoin = old; _trOut = false; _trGoal = null; _trGoalCheck = 0f;
+                _trPlayer = p; _trFigure = m; _trJoin = old; _trFocus = focus; _trOut = false; _trGoal = null; _trGoalCheck = 0f;
                 _mpInviter = manager; _mpInviteSince = Time.time;
                 Say(m, "Training with you? Come over!", 3f);
                 return null;
@@ -81,7 +85,7 @@ namespace Trainoro
             var inv = new Pair { a = m, b = manager, since = Time.time };
             m.Owner = inv; // out of their session (on the robot, or on the way home): the others of it go home
             if (old != null && !old.leaving) SendHome(old);
-            _trPlayer = p; _trFigure = m; _trJoin = null; _trOut = true;
+            _trPlayer = p; _trFigure = m; _trJoin = null; _trFocus = focus; _trOut = true;
             _mpInvite = inv; _mpInvitee = m; _mpInviter = manager; _mpInviteSince = Time.time;
             m.StandUp();
             ComeTo(m, manager.transform.position);
@@ -188,25 +192,38 @@ namespace Trainoro
             if (_trDrill.Over) TrainingDone();
         }
 
+        /// <summary>TRAIN-001, serve accuracy: your serve counts at once, and they let it go by.</summary>
+        void TrainServed(in RallyBall ball)
+        {
+            if (!_mpRally.ServeDrill) return;
+            bool on = ball.hit != BonusTarget.None;
+            Word(on ? "ON TARGET!" : "BESIDE IT", on);
+            ClubAudio.Ui(on ? Sfx.UiGoal : Sfx.PlayMiss);
+            _mpHits++;
+            TrainStruck(ball);
+        }
+
         /// <summary>The rally ended (no points are counted here).</summary>
         void TrainRallyEnded()
         {
             bool missed = _trMissed; _trMissed = false;
             if (_trDrill == null || _trDrill.Over) return;
             _trDrill.RallyEnded(missed);
-            if (_trDrill.Over) TrainingDone();
+            if (_trDrill.Over) TrainingDone(); else _mpRally.NextServeStar();
         }
 
         void TrainingDone()
         {
             if (MpMachine) { MachineDone(); return; }
             int stars = _trDrill.Stars;
-            float before = _trPlayer.Skill;
+            var focus = _trFocus;
+            float before = focus.HasValue ? Athlete.Of(_trPlayer.Squad)[focus.Value] : _trPlayer.Skill;
             _mpStopAt = Time.time + TrainResultSeconds; // the result shows, then you hand the bat back
-            if (!_sim.TryTrainWith(_trPlayer, stars, out float gained, out string reason)) { Banner(reason, false, TrainResultSeconds); return; }
+            if (!_sim.TryTrainWith(_trPlayer, stars, out float gained, out string reason, focus)) { Banner(reason, false, TrainResultSeconds); return; }
             MpStars = stars;
             Banner(stars == 3 ? "Great session!" : stars == 2 ? "Good session!" : stars == 1 ? "A start!" : "Not enough for a star", stars > 0, TrainResultSeconds);
             Feedback(stars > 0 && gained < 0.005f ? (_trPlayer.Squad != null ? $"{_trPlayer.Name} is at full potential: the session lifted the mood  ·  again tomorrow" : $"{_trPlayer.Name} is at full potential and can't get better")
+                : stars > 0 && focus.HasValue ? $"{_trPlayer.Name}: {Loc.T(Attributes.Name(focus.Value))} {before:0.0} → {before + gained:0.0}  ·  again tomorrow"
                 : stars > 0 ? $"{_trPlayer.Name}: skill {before:0.00} → {_trPlayer.Skill:0.00}  ·  like {stars * _sim.Club.Settings.managerTraining.daysPerStar:0.0} days of training  ·  again tomorrow"
                 : $"{_trPlayer.Name} learned nothing new today  ·  again tomorrow", stars > 0);
             MatchSfx(stars > 0 ? Sfx.MatchWon : Sfx.MatchLost, 0.5f);
@@ -218,7 +235,7 @@ namespace Trainoro
 
         void ResetTraining()
         {
-            _trPlayer = null; _trFigure = null; _trJoin = null; _trDrill = null;
+            _trPlayer = null; _trFigure = null; _trJoin = null; _trDrill = null; _trFocus = null;
             _trOut = _trChoosing = _trMissed = false;
         }
     }
