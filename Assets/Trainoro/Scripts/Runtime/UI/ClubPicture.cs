@@ -39,13 +39,33 @@ namespace Trainoro
         public static ClubPicture Poster(ClubSimulation sim, RivalClub club, bool team, Transform owner) =>
             Make(PictureCast.Poster(sim, club, team), owner, PosterMask.Width, PosterMask.Height, team ? 1.475f : 1.53f, 1.35f, true, team ? 1 : 0);
 
+        /// <summary>UI-022: head and shoulders of one person on a plain blue ground (<paramref name="kit"/>: shared, the caller releases it).</summary>
+        public static ClubPicture Portrait(PictureActor who, int body, PictureKit kit, Transform owner, int width, int height)
+        {
+            var d = ClubLifeDirector.Instance;
+            if (d == null || !d.CanMakePictures || body < 0) return null;
+            var cast = new PictureCast { Mood = PictureMood.Calm };
+            cast.Actors.Add(who);
+            var p = New(owner);
+            p._frames = 3; p._alone = body; p._kit = kit;
+            p.Build(d, cast, width, height, 1.56f, 0.60f);
+            return p;
+        }
+        int _alone = -1; // a portrait: the person's body
+
+        static ClubPicture New(Transform owner)
+        {
+            var p = new GameObject("ClubPicture").AddComponent<ClubPicture>();
+            p.transform.SetParent(owner, false);
+            p.transform.SetPositionAndRotation(StageAt + Vector3.right * (40f * (_count++ % 8)), Quaternion.identity); // one may still be closing while the next opens
+            return p;
+        }
+
         static ClubPicture Make(PictureCast cast, Transform owner, int width, int height, float eye, float high, bool photo, int poster = -1)
         {
             var d = ClubLifeDirector.Instance;
             if (cast == null || cast.Actors.Count == 0 || d == null || !d.CanMakePictures) return null;
-            var p = new GameObject("ClubPicture").AddComponent<ClubPicture>();
-            p.transform.SetParent(owner, false);
-            p.transform.SetPositionAndRotation(StageAt + Vector3.right * (40f * (_count++ % 8)), Quaternion.identity); // one may still be closing while the next opens
+            var p = New(owner);
             p._frames = photo ? 3 : 0; p._poster = poster;
             p.Build(d, cast, width, height, eye, high);
             return p;
@@ -56,29 +76,31 @@ namespace Trainoro
             float aspect = (float)width / height, widest = 0f;
             foreach (var a in cast.Actors) widest = Mathf.Max(widest, Mathf.Abs(a.X) + 0.36f);
             float need = 2f * widest / aspect; // everybody is in the picture
-            if (need > high && cast.Thing != PictureThing.Barrier && _poster < 0) { eye -= (need - high) * 0.35f; high = need; }
+            bool alone = _alone >= 0;
+            if (!alone && need > high && cast.Thing != PictureThing.Barrier && _poster < 0) { eye -= (need - high) * 0.35f; high = need; }
             float fov = 2f * Mathf.Atan(high * 0.5f / Distance) * Mathf.Rad2Deg;
 
-            _kit = d.MakePictureKit(cast.Team);
+            if (!alone) _kit = d.MakePictureKit(cast.Team);
             if (cast.Other != null) _other = d.MakePictureKit(cast.Other);
             _props = new PictureProps(transform);
-            var bodies = cast.Bodies(d.PictureBodies(), d.PictureManagerBody());
+            var bodies = alone ? new[] { _alone } : cast.Bodies(d.PictureBodies(), d.PictureManagerBody());
             float tallest = 0f;
             for (int i = 0; i < bodies.Length; i++)
             {
                 var a = cast.Actors[i];
-                var f = d.BuildPictureFigure(a, bodies[i], a.Wear == PictureWear.Theirs && _other != null ? _other : _kit, transform);
+                var f = d.BuildPictureFigure(a, bodies[i], a.Wear == PictureWear.Theirs && _other != null ? _other : _kit, transform, alone);
                 f.transform.localPosition = new Vector3(-a.X, 0f, a.Z); // the camera looks along -z: its right is -x
                 f.transform.localRotation = Quaternion.Euler(0f, a.Turn, 0f);
                 f.Play(a.Pose, i * 0.13f, a.Pose == PicturePose.Cup ? _props.Cup() : a.Pose == PicturePose.Key ? _props.Key() : null);
                 tallest = Mathf.Max(tallest, f.HeadY);
                 if (a.Pose == PicturePose.Wrist) _props.Bandage(f.LeftForearm);
             }
-            if (_frames > 0 && _poster < 0) eye += Mathf.Clamp(tallest - 1.62f, -0.25f, 0.1f); // small people are not at the foot of a photo
-            if (_poster >= 0) Sheet(eye, high); else Backdrop(aspect, cast.Mood, eye, high);
+            if (alone) eye = tallest + 0.005f; // the head bone: a little above the middle of the picture
+            else if (_frames > 0 && _poster < 0) eye += Mathf.Clamp(tallest - 1.62f, -0.25f, 0.1f); // small people are not at the foot of a photo
+            if (_poster >= 0) Sheet(eye, high); else if (alone) Plain(aspect, eye, high); else Backdrop(aspect, cast.Mood, eye, high);
             float edge = (Distance + 1f) / Distance * high * 0.5f * aspect; // half the picture's width, a metre behind the people
-            _props.Around(cast.Thing, edge, _kit.Logo);
-            if (_poster < 0 && edge > 0.75f)
+            if (!alone) _props.Around(cast.Thing, edge, _kit.Logo);
+            if (!alone && _poster < 0 && edge > 0.75f)
             {
                 float beside = Mathf.Min(cast.Thing == PictureThing.Boxes ? 2.6f : 1.80f, edge - 0.38f), top = eye + high * 0.24f;
                 foreach (float side in cast.Thing == PictureThing.Barrier ? new[] { -1f } : new[] { -1f, 1f }) // ours on the left; the other club's on the right
@@ -124,7 +146,26 @@ namespace Trainoro
         void Backdrop(float aspect, PictureMood mood, float eye, float high)
         {
             var (deep, ray) = Colours(ClubLifeDirector.KitColour(_kit.Logo.Main), ClubLifeDirector.KitColour(_kit.Logo.Second), mood);
-            _rays = Rays(deep, ray);
+            Ground(Rays(deep, ray), aspect, eye, high);
+        }
+
+        static readonly Color PortraitBlue = new Color(0.10f, 0.22f, 0.52f);
+        void Plain(float aspect, float eye, float high)
+        {
+            const int n = 64; var px = new Color32[n * n];
+            for (int i = 0; i < px.Length; i++)
+            {
+                float x = (i % n + 0.5f) / n - 0.5f, y = (i / n + 0.5f) / n - 0.55f;
+                px[i] = Color.Lerp(new Color(0.36f, 0.58f, 0.95f), PortraitBlue, Mathf.Clamp01((x * x + y * y) * 4.5f));
+            }
+            var t = new Texture2D(n, n, TextureFormat.RGBA32, false) { name = "PictureRays", wrapMode = TextureWrapMode.Clamp };
+            t.SetPixels32(px); t.Apply(false, true);
+            Ground(t, aspect, eye, high);
+        }
+
+        void Ground(Texture2D picture, float aspect, float eye, float high)
+        {
+            _rays = picture;
             _back = SponsorVisibility.NewUnlit("PictureRays");
             if (_back == null) return;
             _back.SetTexture("_BaseMap", _rays);
@@ -134,7 +175,7 @@ namespace Trainoro
             float h = (Distance - BackZ) / Distance * high * 1.02f;
             q.transform.localPosition = new Vector3(0f, eye, BackZ);
             q.transform.localRotation = Quaternion.Euler(0f, 180f, 0f);
-            q.transform.localScale = new Vector3(h * Mathf.Max(aspect, 2f), h, 1f);
+            q.transform.localScale = new Vector3(h * (_alone >= 0 ? aspect : Mathf.Max(aspect, 2f)), h, 1f);
             var r = q.GetComponent<MeshRenderer>();
             r.sharedMaterial = _back; r.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
         }
@@ -222,7 +263,8 @@ namespace Trainoro
         {
             Graphics.Blit(_rt, _photo);
             foreach (Transform t in transform) Destroy(t.gameObject);
-            _kit?.Release(); _other?.Release(); _props?.Release();
+            if (_alone < 0) _kit?.Release();
+            _other?.Release(); _props?.Release();
             _kit = _other = null; _props = null;
             _rt.Release(); Destroy(_rt); _rt = null;
             if (_rays != null) Destroy(_rays);
@@ -233,7 +275,8 @@ namespace Trainoro
 
         void OnDestroy()
         {
-            _kit?.Release(); _other?.Release(); _props?.Release();
+            if (_alone < 0) _kit?.Release();
+            _other?.Release(); _props?.Release();
             if (_rt != null) { _rt.Release(); Destroy(_rt); }
             if (_photo != null) { _photo.Release(); Destroy(_photo); }
             if (_rays != null) Destroy(_rays);

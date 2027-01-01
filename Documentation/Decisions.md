@@ -1,5 +1,14 @@
 # Decision Records
 
+## DR-140: UI-022 — CLUB window in five groups, picture home page, people as cards
+- **Date:** 2027-01-01 (user's wish, plan approved; style approved on the HOME and Squad pictures).
+- **Groups:** HOME · TEAM (Squad, Youth, Transfers) · MATCHES (League, Clubs) · STAFF (Coaches, Hall staff) · MONEY (Finance, Sponsors) · FAME (Goals, Trophies, Reputation, Trends). Each group remembers its last page; a red dot marks what waits. Scouted players moved from Squad to Transfers; Honours split into Goals and Trophies.
+- **People** are cards with a portrait in their real clothes; a tap opens the details at the side with every button of before.
+- **No rule, price or save change.** New: "Let go" asks first, because the button is now near other large ones.
+- **Portraits** are kept by body, clothes and kit, not by person; taken one after the other, only for the open page. Same faces can repeat (five player bodies).
+- **Long notes** stand behind an "i" button or became one line.
+- **Rejected:** ten tabs with better icons only; a constant animation on the cards.
+
 ## DR-139: UI-021 — club pictures with the real kit, logo, players and manager
 - **Date:** 2027-01-01 (user's wish, plan approved; style approved on the VICTORY picture). Changes DR-111: the big moments no longer show finished drawings of invented people.
 - **What is real:** kit (colours, pattern, cut, logo, sponsor names), flag and background colours, the people by name (woman or man), the manager's look from walk mode. A bought club's team wears its own colours. See the table in UIDesign.

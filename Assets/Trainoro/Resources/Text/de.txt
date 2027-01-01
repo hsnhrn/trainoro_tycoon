@@ -476,7 +476,7 @@ Season over: {0} place.{1}	Saison vorbei: Platz {0}.{1}
 {0}: {1} reached the final  +${2}	{0}: {1} im Finale  +${2}
 {0} won by {1} ({2})	{0}: {1} gewinnt ({2})
 Hosted in your tournament hall: {0} spectators, +${1} tickets and fee	In deiner Turnierhalle: {0} Zuschauer, +${1} Eintritt und Gebühr
-{0}'s contract ended: renewal offer in CLUB → Sponsors	Vertrag mit {0} beendet: Verlängerung unter VEREIN → Sponsoren
+{0}'s contract ended: renewal offer in CLUB → MONEY → Sponsors	Vertrag mit {0} beendet: Verlängerung unter VEREIN → GELD → Sponsoren
 {0}'s contract ended	Vertrag mit {0} beendet
 {0}: target reached  +${1}	{0}: Ziel erreicht  +${1}
 New contract: {0}  ${1} → ${2} / day	Neuer Vertrag: {0}  ${1} → ${2} / Tag
@@ -604,7 +604,7 @@ Pay	Bezahlung
 Signing bonus	Bonus beim Unterschreiben
 Contract	Vertrag
 As long as you want	Solange du willst
-The offers are in CLUB → Sponsors. Win league matches: sponsors follow results.	Die Angebote stehen in VEREIN → Sponsoren. Gewinne Ligaspiele: Sponsoren folgen den Ergebnissen.
+The offers are in CLUB → MONEY → Sponsors. Win league matches: sponsors follow results.	Die Angebote stehen in VEREIN → GELD → Sponsoren. Gewinne Ligaspiele: Sponsoren folgen den Ergebnissen.
 Your halls and extras bring +{0} % sponsor pay. It is included here.	Deine Hallen und Extras bringen +{0} % Sponsorengeld. Das ist hier schon dabei.
 Trainoro is your first sponsor: ${0}/day  +${1} now	Trainoro ist dein erster Sponsor: ${0}/Tag  +${1} sofort
 Sponsors come with league results.	Sponsoren kommen mit guten Ligaergebnissen.
@@ -1066,7 +1066,7 @@ Grow to 30 members	Wachse auf 30 Mitglieder
 Members join when they are happy. Keep the fee fair.	Zufriedene Mitglieder bringen neue. Halte den Beitrag fair.
 Place a second table	Stelle einen zweiten Tisch auf
 SHOP → choose a table → tap a green spot in the hall.	SHOP → Tisch wählen → einen grünen Platz in der Halle antippen.
-CLUB → Squad. A team needs three players for a league match.	VEREIN → Kader. Ein Team braucht drei Spieler für ein Ligaspiel.
+CLUB → TEAM → Transfers. A team needs three players for a league match.	VEREIN → TEAM → Transfers. Ein Team braucht drei Spieler für ein Ligaspiel.
 Play a match yourself	Spiele selbst ein Spiel
 Walk into the hall and press PLAY at a table. Winning isn't needed.	Geh in die Halle und drücke SPIELEN an einem Tisch. Du musst nicht gewinnen.
 Place a third table	Stelle einen dritten Tisch auf
@@ -1075,7 +1075,7 @@ Add a sofa and a water cooler	Stelle ein Sofa und einen Wasserspender auf
 SHOP → Seating and Café & shop. A place to rest draws more members.	SHOP → Sitzplätze und Café & Shop. Ein Platz zum Ausruhen zieht mehr Mitglieder an.
 Every table gives room for more members.	Jeder Tisch schafft Platz für mehr Mitglieder.
 Train with a squad player	Trainiere mit einem Kaderspieler
-CLUB → Squad → Train together. It makes the player better.	VEREIN → Kader → Zusammen trainieren. Das macht den Spieler besser.
+CLUB → TEAM → Train together. It makes the player better.	VEREIN → TEAM → Zusammen trainieren. Das macht den Spieler besser.
 The hall panel says what would bring more members.	Das Hallenfenster sagt, was mehr Mitglieder bringt.
 Enclose two courts with separators	Umgib zwei Tische mit Trennwänden
 SHOP → Barriers. Put them round a table, so that balls stay on the court.	SHOP → Umrandungen. Stelle sie um einen Tisch, damit die Bälle auf dem Feld bleiben.
@@ -1093,7 +1093,7 @@ Train a player to skill 40	Bring einen Spieler auf Können 40
 Grow to 40 members	Wachse auf 40 Mitglieder
 More tables, a bigger hall and a good reputation bring more members.	Mehr Tische, eine größere Halle und gutes Ansehen bringen mehr Mitglieder.
 Sign your first sponsor	Gewinne deinen ersten Sponsor
-Win league matches: sponsors follow results. Then CLUB → Sponsors.	Gewinne Ligaspiele: Sponsoren folgen den Ergebnissen. Dann VEREIN → Sponsoren.
+Win league matches: sponsors follow results. Then CLUB → MONEY → Sponsors.	Gewinne Ligaspiele: Sponsoren folgen den Ergebnissen. Dann VEREIN → GELD → Sponsoren.
 Full detail: sharpest image, shadows, all lights	Volle Details: schärfstes Bild, Schatten, alle Lichter
 Slightly softer image, shorter shadows	Etwas weicheres Bild, kürzere Schatten
 Softest image, no shadows or extra lights. Best battery and heat	Weichstes Bild, keine Schatten und Zusatzlichter. Am besten für Akku und Wärme
@@ -1149,7 +1149,7 @@ No changing room that works: a room named Changing room, with lockers and a door
 {0} won by {1}	{0}: Sieg für {1}
 {0} tournament	Turnier: {0}
 Win {0} league matches	{0} Ligasiege
-A good tactic and coaching live help: CLUB → League.	Eine gute Taktik und Live-Coaching helfen: VEREIN → Liga.
+A good tactic and coaching live help: CLUB → MATCHES.	Eine gute Taktik und Live-Coaching helfen: VEREIN → SPIELE.
 Grow to {0} members	Wachse auf {0} Mitglieder
 Happy members, more tables and a good reputation bring more.	Zufriedene Mitglieder, mehr Tische und gutes Ansehen bringen mehr.
 Train a player to skill {0}	Bring einen Spieler auf Können {0}
@@ -1171,7 +1171,7 @@ REGION shows the clubs and their prices.	REGION zeigt die Vereine und ihre Preis
 Pay the next part of Crown Bay	Bezahle die nächste Rate für Crown Bay
 REGION → Crown Bay: each part also brings a benefit.	REGION → Crown Bay: jede Rate bringt auch einen Vorteil.
 Sign another sponsor	Gewinne noch einen Sponsor
-Win matches, then look in CLUB → Sponsors.	Gewinne Spiele, dann schau unter VEREIN → Sponsoren.
+Win matches, then look in CLUB → MONEY → Sponsors.	Gewinne Spiele, dann schau unter VEREIN → GELD → Sponsoren.
 Win {0} tournaments	Gewinne {0} Turniere
 Your best two players enter every four weeks.	Deine besten zwei Spieler treten alle vier Wochen an.
 Finish a season in the top 3	Beende eine Saison unter den ersten 3
@@ -2427,7 +2427,7 @@ You can pay a club coach now. Coaches make members happier. They cost wages ever
 Your hall can grow	Deine Halle kann wachsen
 You have the money for a better hall. It allows better tables and higher prices. Press Upgrade at the bottom of the hall panel.	Du hast das Geld für eine bessere Halle. Sie erlaubt bessere Tische und höhere Preise. Drücke unten im Hallenfenster Ausbauen.
 A sponsor is interested	Ein Sponsor hat Interesse
-Sponsors pay you every day. Compare the offers in CLUB, Sponsors. An offer goes away after some days.	Sponsoren zahlen dir jeden Tag. Vergleiche die Angebote unter VEREIN, Sponsoren. Ein Angebot verschwindet nach einigen Tagen.
+Sponsors pay you every day. Compare the offers in CLUB, MONEY, Sponsors. An offer goes away after some days.	Sponsoren zahlen dir jeden Tag. Vergleiche die Angebote unter VEREIN, GELD, Sponsoren. Ein Angebot verschwindet nach einigen Tagen.
 Build rooms	Baue Räume
 A café or showers bring more members. Press EDIT HALL, then ROOMS, and pick a ready-made room.	Ein Café oder Duschen bringen mehr Mitglieder. Drücke EINRICHTEN, dann RÄUME, und wähle einen fertigen Raum.
 Buy another club	Kaufe noch einen Verein
@@ -3114,9 +3114,9 @@ TRAIN (T)  ·  {0}	TRAINIEREN (T)  ·  {0}
 You called the training off.	Du hast das Training abgesagt.
 Can't get better	Kann nicht besser werden
 Win a league match	Gewinne ein Ligaspiel
-CLUB → Squad. Stronger players win more: look at the scouted players every week.	VEREIN → Kader. Stärkere Spieler gewinnen öfter: Sieh dir jede Woche die gesichteten Spieler an.
+CLUB → TEAM → Transfers. Stronger players win more: look at the scouted players every week.	VEREIN → TEAM → Transfers. Stärkere Spieler gewinnen öfter: Sieh dir jede Woche die gesichteten Spieler an.
 Sign a player who can reach skill 45	Verpflichte jemanden, der Können 45 erreichen kann
-CLUB → Squad → Scouted players. "Up to" shows how good they can get.	VEREIN → Kader → Gesichtete Spieler. „Bis“ zeigt, wie gut sie werden können.
+CLUB → TEAM → Transfers. "Up to" shows how good they can get.	VEREIN → TEAM → Transfers. „Bis“ zeigt, wie gut sie werden können.
 Sign players who can get that far. Coaches and better tables speed up training.	Verpflichte Spieler, die so weit kommen können. Trainer und bessere Tische beschleunigen das Training.
 Reach 10 goals of your own	Erreiche 10 eigene Ziele
 Reach 50 goals of your own	Erreiche 50 eigene Ziele
@@ -3331,7 +3331,7 @@ The next tournament is tomorrow	Morgen ist das nächste Turnier
 THIS TEST CLUB	DIESER TESTVEREIN
 New copy of my club	Neue Kopie meines Vereins
 Back to my own club	Zurück zu meinem Verein
-You need a player first (CLUB → Squad)	Du brauchst zuerst einen Spieler (VEREIN → Kader)
+You need a player first (CLUB → TEAM → Transfers)	Du brauchst zuerst einen Spieler (VEREIN → TEAM → Transfers)
 No match can be played now	Jetzt kann kein Spiel gespielt werden
 Closed: {0}	Geschlossen: {0}
 {0} closed	{0} geschlossen
@@ -3509,3 +3509,182 @@ They play: {0}	Sie spielen: {0}
 Defend beats attackers, the backhand beats defenders, Attack beats all-rounders	Abwehr schlägt Angreifer, die Rückhand schlägt Abwehrspieler, Angriff schlägt Allrounder
 {0} (here)	{0} (hier)
 age {0}	{0} Jahre alt
+HOME	ÜBERSICHT
+TEAM	TEAM
+MATCHES	SPIELE
+MONEY	GELD
+FAME	RUHM
+Youth	Jugend
+Hall staff	Hallenpersonal
+HALL STAFF	HALLENPERSONAL
+Happiness	Zufriedenheit
+All clubs	Alle Vereine
+Purchases count on the day they are made.	Käufe zählen an dem Tag, an dem du sie machst.
+Purchases count on the day they are made.\n\nThe squad, sponsor contracts, prizes, transfers and goal rewards are booked on your main club.	Käufe zählen an dem Tag, an dem du sie machst.\n\nKader, Sponsorenverträge, Preisgelder, Transfers und Zielprämien werden beim Hauptverein gebucht.
+RUNNING COSTS NOW	LAUFENDE KOSTEN JETZT
+upkeep a day	Unterhalt pro Tag
+wages a day	Gehälter pro Tag
+rent a day	Miete pro Tag
+together a day	zusammen pro Tag
+all clubs a day	alle Vereine pro Tag
+NET PER DAY  ·  last 30 days	GEWINN PRO TAG  ·  letzte 30 Tage
+The chart starts with the next days	Das Diagramm beginnt mit den nächsten Tagen
+Nothing yet	Noch nichts
+INCOME	EINNAHMEN
+COSTS	KOSTEN
+Estimate per day at its members now, without visitors	Schätzung pro Tag mit den jetzigen Mitgliedern, ohne Besucher
+YOUR SPONSORS  {0} / {1}	DEINE SPONSOREN  {0} / {1}
+Sponsors follow your squad's results. Win league matches and tournaments: companies notice clubs that do well, and some leave rivals for you. They react every week.	Sponsoren folgen den Ergebnissen deines Kaders. Gewinne Ligaspiele und Turniere: Firmen achten auf erfolgreiche Vereine, und manche verlassen Rivalen für dich. Sie reagieren jede Woche.
+1 free place	1 freier Platz
+{0} free places	{0} freie Plätze
+Good results bring offers	Gute Ergebnisse bringen Angebote
+OFFERS	ANGEBOTE
+renewal	Verlängerung
+SQUAD  {0} / {1}	KADER  {0} / {1}
+hall training quality ×{0}	Trainingsqualität der Halle ×{0}
+Tired	Müde
+For sale	Zu verkaufen
+In the team	Im Team
+up to {0}  ·  age {1}	bis {0}  ·  {1} Jahre
+Find a player	Spieler suchen
+own youth	eigene Jugend
+Training	Training
+with {0}	mit {0}
+Mood	Laune
+Freshness	Frische
+Program: {0}	Programm: {0}
+RELEASE PLAYER	SPIELER ENTLASSEN
+{0} leaves the club at once. You get no money for it.	{0} verlässt den Verein sofort. Du bekommst kein Geld dafür.
+NEXT MATCH	NÄCHSTES SPIEL
+MONEY OF ALL CLUBS	GELD ALLER VEREINE
+GOALS & TROPHIES	ZIELE & POKALE
+You are visiting this club	Du besuchst diesen Verein
+One of your clubs	Einer deiner Vereine
+You are the favourites	Ihr seid Favorit
+You are the underdogs	Ihr seid Außenseiter
+1 player	1 Spieler
+{0} players	{0} Spieler
+average skill {0}	Spielstärke im Schnitt {0}
+{0} wants to leave!	{0} will gehen!
+{0} is unhappy	{0} ist unzufrieden
+{0} is tired	{0} ist müde
+A team needs three players	Ein Team braucht drei Spieler
+{0} in the {1} league	{0} in der {1}-Liga
+Everybody is fit and happy	Alle sind fit und zufrieden
+{0} / day	{0} / Tag
+{0} of {1} coaches	{0} von {1} Trainern
+{0} hall staff	{0} Hallenpersonal
+Nobody does this job: {0}	Niemand macht diese Arbeit: {0}
+No sponsors yet	Noch keine Sponsoren
+1 new offer	1 neues Angebot
+{0} new offers	{0} neue Angebote
+On the team's shirts	Auf den Trikots des Teams
+fees of its members	Beiträge der Mitglieder
+{0} coaches	{0} Trainer
+{0} of {1} members	{0} von {1} Mitgliedern
+What this club is known for	Wofür dieser Verein bekannt ist
+happiness {0}	Zufriedenheit {0}
+Members and team	Mitglieder und Team
+FIRST GOALS	ERSTE ZIELE
+YOUR GOALS	DEINE ZIELE
+League titles	Meistertitel
+Top 3 seasons	Saisons in den Top 3
+Best winning run	Längste Siegesserie
+{0} trophies in all	{0} Pokale insgesamt
+Reputation moves {0}% of the way to its target each day. All your clubs share it.	Das Ansehen rückt jeden Tag {0} % näher an sein Ziel. Alle deine Vereine teilen es.
+new members per day	neue Mitglieder pro Tag
+fair fee and visit price: you can ask for more	fairer Beitrag und Eintritt: du kannst mehr verlangen
+stars of coaches on the market, and better scouted players	Sterne der Trainer auf dem Markt, und bessere Talente
+average of your best {0} players	Schnitt deiner besten {0} Spieler
+average of its best {0} players	Schnitt der besten {0} Spieler
+your division and your last results	deine Liga und deine letzten Ergebnisse
+optimal {0} (line)	optimal {0} (Linie)
+last 7 days {0}	letzte 7 Tage {0}
+below 50 members start leaving	unter 50 gehen Mitglieder weg
+REPUTATION OF ALL YOUR CLUBS	ANSEHEN ALLER DEINER VEREINE
+This club has no youth group.	Dieser Verein hat keine Jugendgruppe.
+{0} of {1} children	{0} von {1} Kindern
+Grown up into the squad: {0}	In den Kader aufgestiegen: {0}
+Youth cup tomorrow	Jugendpokal morgen
+Youth cup in {0} days	Jugendpokal in {0} Tagen
+Your best three play against seven other clubs	Deine besten drei spielen gegen sieben andere Vereine
+Last time: place {0}  ·  Won: {1}	Letztes Mal: Platz {0}  ·  Gewonnen: {1}
+Last time: place {0}	Letztes Mal: Platz {0}
+Mentor: {0}	Mentor: {0}
+No mentor	Kein Mentor
+A squad player can look after the children	Ein Kaderspieler kann sich um die Kinder kümmern
+Another mentor	Anderer Mentor
+Choose a mentor	Mentor wählen
+Leaves soon	Geht bald
+New children come by themselves	Neue Kinder kommen von selbst
+OFFERS FOR YOUR PLAYERS	ANGEBOTE FÜR DEINE SPIELER
+skill {0}/{1}, age {2}	Stärke {0}/{1}, {2} Jahre
+SCOUTED PLAYERS	GESICHTETE SPIELER
+new in {0}	neue in {0}
+new in 1 day	neue in 1 Tag
+new in {0} days	neue in {0} Tagen
+The light part of a bar is what a player can still learn. Replace players who can't get better: sign a stronger one, then release the weakest.\n\nThe scout finds better prospects when your reputation grows.	Der helle Teil des Balkens zeigt, was ein Spieler noch lernen kann. Ersetze Spieler, die nicht mehr besser werden: einen stärkeren verpflichten, dann den schwächsten entlassen.\n\nDer Scout findet bessere Talente, wenn dein Ansehen wächst.
+Star academy trial	Probetraining
+wage ${0}/day	Gehalt ${0}/Tag
+The market is open every day. Clubs bid for the players you list on the Squad page, and bigger clubs may ask for your best ones.	Der Markt ist jeden Tag offen. Vereine bieten für Spieler, die du im Kader zum Verkauf stellst, und größere Vereine fragen nach deinen besten.
+COACHES  {0} / {1}	TRAINER  {0} / {1}
+A club coach makes this club's members happier; a performance coach trains your squad.\n\nClub coaches visit member tables; performance coaches stand beside the squad's table.	Ein Vereinstrainer macht die Mitglieder dieses Vereins zufriedener; ein Leistungstrainer trainiert deinen Kader.\n\nVereinstrainer gehen zu den Tischen der Mitglieder; Leistungstrainer stehen am Tisch des Kaders.
+A club coach makes this club's members happier; a performance coach trains the team of {0}.\n\nClub coaches visit member tables; performance coaches stand beside the squad's table.	Ein Vereinstrainer macht die Mitglieder dieses Vereins zufriedener; ein Leistungstrainer trainiert das Team von {0}.\n\nVereinstrainer gehen zu den Tischen der Mitglieder; Leistungstrainer stehen am Tisch des Kaders.
+A club coach makes this club's members happier; a performance coach trains your squad.\n\nClub coaches visit member tables; performance coaches stand beside the squad's table.\n\nA larger hall has room for more coaches.	Ein Vereinstrainer macht die Mitglieder dieses Vereins zufriedener; ein Leistungstrainer trainiert deinen Kader.\n\nVereinstrainer gehen zu den Tischen der Mitglieder; Leistungstrainer stehen am Tisch des Kaders.\n\nEine größere Halle hat Platz für mehr Trainer.
+A club coach makes this club's members happier; a performance coach trains the team of {0}.\n\nClub coaches visit member tables; performance coaches stand beside the squad's table.\n\nA larger hall has room for more coaches.	Ein Vereinstrainer macht die Mitglieder dieses Vereins zufriedener; ein Leistungstrainer trainiert das Team von {0}.\n\nVereinstrainer gehen zu den Tischen der Mitglieder; Leistungstrainer stehen am Tisch des Kaders.\n\nEine größere Halle hat Platz für mehr Trainer.
+Not needed now	Jetzt nicht nötig
+Hire a coach below	Stelle unten einen Trainer ein
+AVAILABLE COACHES	FREIE TRAINER
+up to 1 star, more with reputation	bis 1 Stern, mehr mit Ansehen
+up to {0} stars, more with reputation	bis {0} Sterne, mehr mit Ansehen
+They start in {0}.	Start in: {0}.
+LET SOMEBODY GO	JEMANDEN ENTLASSEN
+{0} leaves the club at once. You pay ${1}.	{0} verlässt den Verein sofort. Du zahlst ${1}.
+Let go	Entlassen
+Nobody yet	Noch niemand
+AVAILABLE STAFF	FREIES PERSONAL
+Nobody does this job here. Hire somebody from the available staff.	Niemand macht diese Arbeit hier. Stelle jemanden vom freien Personal ein.
+Wish	Wunsch
+SEASON FINISHED	SAISON BEENDET
+The next season starts in {0}.	Die nächste Saison beginnt in {0}.
+The next season starts in {0} days.	Die nächste Saison beginnt in {0} Tagen.
+YOUR LINE-UP	DEINE AUFSTELLUNG
+LINE-UP	AUFSTELLUNG
+THEY PLAY	SIE SPIELEN MIT
+round {0} of {1}	Runde {0} von {1}
+TODAY	HEUTE
+at home	zu Hause
+win bonus ${0}	Siegprämie ${0}
+Your arch-rivals	Eure Erzrivalen
+sign {0} more player(s): empty places lose their games	verpflichte noch {0} Spieler: leere Plätze verlieren ihre Spiele
+match bonus +{0} from your best performance coach	Spielbonus +{0} vom besten Leistungstrainer
+coaches' match bonus +{0}	Spielbonus der Trainer +{0}
+your squad	dein Kader
+yours	deiner
+top 2 go up	Plätze 1 und 2 steigen auf
+bottom 2 go down	die letzten 2 steigen ab
+season {0}	Saison {0}
+{0} LEAGUE	{0}-LIGA
+LAST RESULTS	LETZTE ERGEBNISSE
+SEASON PRIZES	SAISONPREISE
+prize ${0}	Preis ${0}
+your best {0} players enter	deine besten {0} Spieler treten an
+last winner: {0}	letzter Sieger: {0}
+last winner: {0} (yours!)	letzter Sieger: {0} (von dir!)
+the world's best {0} play at Crown Bay, once a season	die besten {0} der Welt spielen einmal pro Saison in Crown Bay
+Tap a club for its squad and sponsors	Tippe auf einen Verein für Kader und Sponsoren
+your performance coaching ${0}/day	deine Leistungstrainer ${0}/Tag
+1 sponsor	1 Sponsor
+{0} sponsors	{0} Sponsoren
+{0} place	{0} Platz
+coach budget ${0}/day (match bonus +{1})	Trainerbudget ${0}/Tag (Spielbonus +{1})
+The youth group belongs to your main club.	Die Jugendgruppe gehört zu deinem Hauptverein.
+Your team needs three players for league matches. Look in CLUB, TEAM, Transfers.	Dein Team braucht drei Spieler für Ligaspiele. Schau in VEREIN, TEAM, Transfers.
+Open Transfers: here you find new players.	Öffne Transfers: hier findest du neue Spieler.
+Open TEAM: these players play for your club in the league.	Öffne TEAM: diese Spieler spielen für deinen Verein in der Liga.
+TACTIC	TAKTIK
+Defend beats attackers, the backhand beats defenders, Attack beats all-rounders.\n\nIn a match you coach live they may change their way: watch the sign and your bench.	Abwehr schlägt Angreifer, die Rückhand schlägt Abwehrspieler, Angriff schlägt Allrounder.\n\nIn einem Spiel, das du live betreust, können sie ihre Art ändern: achte auf das Zeichen und deine Bank.
+home vs {0}	zu Hause gegen {0}
+away at {0}	auswärts bei {0}
+Goals	Ziele
+NET	ERGEBNIS

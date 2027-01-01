@@ -231,7 +231,7 @@ namespace Trainoro.Simulation
 
         public static readonly AmbitionKind[] Kinds =
         {
-            K("wins", (n, t) => $"Win {n} league matches", "A good tactic and coaching live help: CLUB → League.", s => s.League.TotalWins, (s, z) => s.LeagueEnabled ? By(z, 2, 5, 12) : 0),
+            K("wins", (n, t) => $"Win {n} league matches", "A good tactic and coaching live help: CLUB → MATCHES.", s => s.League.TotalWins, (s, z) => s.LeagueEnabled ? By(z, 2, 5, 12) : 0),
             K("members", (n, t) => $"Grow to {t:N0} members", "Happy members, more tables and a good reputation bring more.", Members,
                 (s, z) => { int m = Members(s), n = Math.Max(By(z, 3, 6, 15), m * By(z, 4, 10, 25) / 100); return m + n <= Room(s) || z == AmbitionSize.Large && m + n <= Room(s) * 3 / 2 ? n : 0; }, true),
             K("skill", (n, t) => $"Train a player to skill {t}", "Coaches, a high hall level and good tables speed up training.", BestSkill,
@@ -249,7 +249,7 @@ namespace Trainoro.Simulation
                 (s, z) => { if (z != AmbitionSize.Large) return 0; foreach (var c in s.MapClubs) if (!c.Ours && c.StageCount == 0) return 1; return 0; }, true),
             K("stage", (n, t) => "Pay the next part of Crown Bay", "REGION → Crown Bay: each part also brings a benefit.", s => { int n = 0; foreach (var c in s.MapClubs) if (c.StageCount > 0) n += c.StagesPaid; return n; },
                 (s, z) => { if (z != AmbitionSize.Large) return 0; foreach (var c in s.MapClubs) if (c.StageCount > 0 && !c.Ours && s.Facilities.Count > 2) return 1; return 0; }),
-            K("sponsor", (n, t) => "Sign another sponsor", "Win matches, then look in CLUB → Sponsors.", s => s.Club.Sponsors.OthersCount, (s, z) => z == AmbitionSize.Small && s.Club.Sponsors.OthersCount < 3 && s.Club.Sponsors.AnyOtherOffer ? 1 : 0),
+            K("sponsor", (n, t) => "Sign another sponsor", "Win matches, then look in CLUB → MONEY → Sponsors.", s => s.Club.Sponsors.OthersCount, (s, z) => z == AmbitionSize.Small && s.Club.Sponsors.OthersCount < 3 && s.Club.Sponsors.AnyOtherOffer ? 1 : 0),
             K("tournament", (n, t) => n == 1 ? "Win a tournament" : $"Win {n} tournaments", "Your best two players enter every four weeks.", s => s.Honours.TournamentsWon, (s, z) => s.LeagueEnabled && s.League.TotalWins > 5 ? By(z, 0, 1, 3) : 0),
             K("top3", (n, t) => "Finish a season in the top 3", "Train the squad, choose a tactic, or buy a stronger player.", s => s.Honours.TopThree, (s, z) => s.LeagueEnabled && z == AmbitionSize.Large ? 1 : 0),
             K("promotion", (n, t) => "Get promoted", "The best two of the table go up, with enough reputation.", s => s.Honours.Promotions, (s, z) => s.LeagueEnabled && z == AmbitionSize.Large && s.League.Division + 1 < s.League.Settings.divisions.Length ? 1 : 0),

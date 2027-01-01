@@ -83,55 +83,19 @@ namespace Trainoro
 
         void ChoiceRow(string title, string effect, int cost, bool now, Action choose)
         {
+            if (_into == _sideContent) // UI-022: narrow
+            {
+                var r = NewRow(70f);
+                SmallButton(r, title, 176, now ? Accent : ButtonDark, true, () => { _programFor = NoPicker; _dirty = true; choose(); });
+                var le = Cell(r, $"<b><color=#FFFFFF>{(cost > 0 ? $"${cost:N0}/day" : cost < 0 ? "–" : "free")}</color></b>  {effect}", 0f, 16, FontStyle.Normal, ArcadeKit.OnBlue).GetComponent<LayoutElement>();
+                le.flexibleWidth = 1; le.minWidth = 0;
+                return;
+            }
             var row = NewRow(44f);
             Cell(row, "", 30, 15, FontStyle.Normal, Muted);
             SmallButton(row, title, 170, now ? Accent : ButtonDark, true, () => { _programFor = NoPicker; _dirty = true; choose(); });
             Cell(row, cost > 0 ? $"${cost:N0}/day" : cost < 0 ? "–" : "free", 100, 16, FontStyle.Normal, Color.white);
             Cell(row, effect, 800, 16, FontStyle.Normal, Muted);
-        }
-
-        /// <summary>A squad player's second line: program, freshness, market value, transfer list.</summary>
-        void PlayerSecondRow(ClubPlayer p)
-        {
-            var row = NewRow(44f);
-            Cell(row, "", 14, 15, FontStyle.Normal, Muted);
-            ProgramButton(row, p.Id, p.OwnProgram.HasValue ? TrainingPrograms.Rules(p.OwnProgram.Value).title : $"Squad: {TrainingPrograms.Rules(C.SquadProgram).title}");
-            Cell(row, $"Fresh {p.Freshness:0}", 90, 16, FontStyle.Normal, p.Freshness < 40f ? Negative : p.Freshness < 65f ? Warning : Positive);
-            bool train = C.CanTrainWith(p, _sim.Day, out string later); // PLAY-002
-            SmallButton(row, train ? "Train together" : p.LastSessionDay >= _sim.Day ? "Trained today" : "Too tired to train", 190, Accent, train, () => TrainTogether(new Trainee(p))).name = "Train";
-            if (_sim.LeagueEnabled)
-            {
-                int value = Market.ValueOf(p), id = p.Id;
-                Cell(row, $"Worth ${value:N0}", 150, 16, FontStyle.Normal, Color.white);
-                Flex(row);
-                if (p.AskPrice > 0)
-                {
-                    Cell(row, $"For sale: ${p.AskPrice:N0}", 180, 16, FontStyle.Bold, Gold, TextAnchor.MiddleRight);
-                    SmallButton(row, "-10%", 74, ButtonDark, true, () => SetPrice(id, p.AskPrice * 0.9f));
-                    SmallButton(row, "+10%", 74, ButtonDark, true, () => SetPrice(id, p.AskPrice * 1.1f));
-                    SmallButton(row, "Keep", 90, ButtonBlue, true, () => SetPrice(id, 0f), Sfx.UiBack);
-                }
-                else
-                {
-                    bool can = Market.CanSell(p, _sim.Day, out string why);
-                    if (!can) Cell(row, why, 330, 15, FontStyle.Normal, Muted, TextAnchor.MiddleRight);
-                    SmallButton(row, "List for transfer", 180, ButtonDark, can, () => SetPrice(id, value));
-                }
-            }
-            if (C.ProgramOf(p) == TrainingProgram.TalentCamp && !C.CampWorks(p, out string campOff)) // ECO-008
-            {
-                var off = NewRow(26f);
-                Cell(off, "", 14, 15, FontStyle.Normal, Muted);
-                Cell(off, $"<color=#{Hex(Warning)}>{campOff}</color>  ·  trains normally instead of the talent camp, free", 1000, 16, FontStyle.Normal, Muted);
-            }
-            var trait = C.TraitOf(p); // STORY-001
-            if (trait != PlayerTrait.None)
-            {
-                var about = NewRow(26f);
-                Cell(about, "", 14, 15, FontStyle.Normal, Muted);
-                Cell(about, $"<b><color=#{Hex(Gold)}>{PlayerTraits.Title(trait)}</color></b>  ·  {PlayerTraits.Text(trait)}", 1000, 16, FontStyle.Normal, Muted);
-            }
-            if (_programFor == p.Id) ProgramChoices(p);
         }
 
         /// <summary>PLAY-002: closes the window, goes to the player's hall in walk mode, and calls the player to a table.</summary>
@@ -174,22 +138,6 @@ namespace Trainoro
 
         static string Days(int n) => $"{n} day{(n == 1 ? "" : "s")}";
 
-        void BuildTransfers()
-        {
-            var lg = _sim.League;
-            if (!_sim.LeagueEnabled || !lg.Started) { Heading("TRANSFERS"); Note("Players can be bought and sold once the league has started."); return; }
-            if (NoTeam("TRANSFERS")) return;
-            if (!IsMain) { BuildTeamTransfers(_team); return; }
-            int day = _sim.Day;
-            Heading("TRANSFER MARKET  ·  open every day");
-            Note("Clubs bid for the players you list in the Squad tab, and bigger clubs may ask for your best ones.");
-            Offers(day);
-            Gap(8);
-            PlayersToBuy(day);
-            Gap(8);
-            News(null);
-        }
-
         /// <summary>Transfer news (<paramref name="about"/>: only one club's).</summary>
         void News(string about)
         {
@@ -206,104 +154,6 @@ namespace Trainoro
             if (!any) Note("No transfers yet.");
         }
 
-        void Offers(int day, int from = -1)
-        {
-            var lg = _sim.League;
-            int listed = 0;
-            foreach (var p in C.Players) if (p.AskPrice > 0) listed++;
-            Heading(from < 0 ? $"OFFERS FOR YOUR PLAYERS  ({listed} on the list)" : "ITS OFFERS FOR YOUR PLAYERS");
-            bool any = false;
-            foreach (var o in Market.Offers)
-            {
-                ClubPlayer p = null;
-                foreach (var q in C.Players) if (q.Id == o.PlayerId) p = q;
-                var c = lg.Rival(o.ClubId);
-                if (p == null || c == null || (from >= 0 && c.Id != from)) continue;
-                any = true;
-                int value = Market.ValueOf(p), id = o.Id;
-                var row = NewRow(TwoLineRow);
-                Cell(row, $"{p.Name}\n<size=15><color=#{Hex(Muted)}>skill {p.Skill:0}/{p.Potential}, age {p.Age}</color></size>", 200, 18, FontStyle.Bold, Color.white);
-                Cell(row, $"{c.Name}\n<size=15><color=#{Hex(Muted)}>{lg.Settings.divisions[c.Division].title} league</color></size>", 220, 17, FontStyle.Normal, Color.white);
-                Cell(row, $"${o.Amount:N0}\n<size=15><color=#{Hex(o.Amount >= value ? Positive : Warning)}>{o.Amount * 100f / Math.Max(1, value):0}% of value</color></size>", 130, 18, FontStyle.Bold, Gold);
-                Cell(row, Market.UpsetsPlayer(o) ? $"{Days(Math.Max(0, o.ExpiresDay - day))} left\n<color=#{Hex(Warning)}>wants to go</color>" : $"{Days(Math.Max(0, o.ExpiresDay - day))} left", 120, 15, FontStyle.Normal, Muted);
-                Flex(row);
-                SmallButton(row, "Refuse", 100, ButtonDark, true, () => Market.Refuse(id), Sfx.UiBack);
-                SmallButton(row, "Ask more", 110, ButtonDark, !o.Countered, () => { Market.TryAskMore(id, out string answer); Toast(answer); });
-                SmallButton(row, "Sell", 110, ButtonBlue, true, () =>
-                {
-                    if (Market.TryAccept(id, _sim.Day, out string r)) { ClubAudio.Ui(Sfx.UiCash); Toast($"{p.Name} sold for ${o.Amount:N0}"); }
-                    else { ClubAudio.Ui(Sfx.UiError); Toast(r); }
-                });
-            }
-            if (!any) Note("No offers.");
-        }
-
-        void PlayersToBuy(int day)
-        {
-            Heading($"PLAYERS TO BUY  ·  squad {C.Players.Count}/{C.Settings.maxPlayers}");
-            var tabs = NewRow(44f);
-            string[] names = { "Would join you", "Talents", "No club", "Everybody" };
-            for (int i = 0; i < names.Length; i++)
-            {
-                var f = (MarketFilter)i;
-                SmallButton(tabs, names[i], 170, f == _filter ? Accent : ButtonDark, true, () => { _filter = f; _marketPage = 0; _dirty = true; });
-            }
-            var list = new List<(RivalClub club, RivalPlayer player)>();
-            if (_filter != MarketFilter.FreeAgents)
-                foreach (var c in _sim.League.Clubs)
-                    foreach (var p in c.Players)
-                    {
-                        if (c.OwnedByUs && _filter != MarketFilter.All) continue;
-                        if (_filter == MarketFilter.Talents && (p.Age > 21 || p.Potential < p.Skill + 8f)) continue;
-                        if (_filter != MarketFilter.All && !Market.Interested(p, c, out _, out _)) continue;
-                        list.Add((c, p));
-                    }
-            foreach (var p in Market.FreeAgents) if (_filter != MarketFilter.CanCome || Market.Interested(p, null, out _, out _))
-                if (_filter != MarketFilter.Talents || p.Age <= 21 && p.Potential >= p.Skill + 8f) list.Add((null, p));
-            bool talents = _filter == MarketFilter.Talents;
-            var now = new HashSet<int>(); // DR-129: who can be bought right now comes first
-            if (_filter != MarketFilter.All) foreach (var (c, p) in list) if (Market.CanBuy(c, p, day, out _)) now.Add(p.Id);
-            list.Sort((a, b) =>
-            {
-                int first = now.Contains(b.player.Id).CompareTo(now.Contains(a.player.Id));
-                return first != 0 ? first : talents ? b.player.Potential.CompareTo(a.player.Potential) : b.player.Skill.CompareTo(a.player.Skill);
-            });
-            int pages = Math.Max(1, (list.Count + MarketRows - 1) / MarketRows);
-            _marketPage = Mathf.Clamp(_marketPage, 0, pages - 1);
-            Flex(tabs);
-            Cell(tabs, $"{_marketPage + 1} / {pages}", 70, 16, FontStyle.Normal, Muted, TextAnchor.MiddleRight);
-            SmallButton(tabs, "<", 60, ButtonDark, _marketPage > 0, () => { _marketPage--; _dirty = true; });
-            SmallButton(tabs, ">", 60, ButtonDark, _marketPage < pages - 1, () => { _marketPage++; _dirty = true; });
-            if (list.Count == 0) Note("Nobody here at the moment.");
-            for (int i = _marketPage * MarketRows; i < Math.Min(list.Count, (_marketPage + 1) * MarketRows); i++)
-            {
-                var (c, p) = list[i];
-                var row = NewRow(TwoLineRow);
-                Cell(row, $"{p.Name}\n<size=15><color=#{Hex(Muted)}>age {p.Age}</color></size>", 170, 17, FontStyle.Bold, Color.white);
-                SkillBar(row, p.Skill, p.Potential);
-                Cell(row, c == null ? "No club" : $"{c.Name}\n<size=15><color=#{Hex(Muted)}>{_sim.League.Settings.divisions[c.Division].title}</color></size>", 260, 16, FontStyle.Normal, Color.white);
-                BuyButtons(row, c, p, day);
-            }
-        }
-
-        /// <summary>Price, wage and the buttons to get a player (also on a club's page).</summary>
-        void BuyButtons(HorizontalLayoutGroup row, RivalClub c, RivalPlayer p, int day)
-        {
-            int price = c != null ? Market.AskingPrice(c, p) : Market.FreeAgentFee(p), id = p.Id;
-            bool own = c != null && c.OwnedByUs, can = Market.CanBuy(c, p, day, out string why);
-            Market.Interested(p, c, out int wage, out _);
-            Cell(row, own ? "Your club" : $"${price:N0}\n<size=15><color=#{Hex(Muted)}>wage ${wage:N0}/day</color></size>", 120, 17, FontStyle.Bold, Gold);
-            Flex(row);
-            if (!can) { Cell(row, why, 230, 15, FontStyle.Normal, Warning, TextAnchor.MiddleRight); return; }
-            if (c != null && !own) SmallButton(row, "Offer 85%", 120, ButtonDark, true, () => Buy(id, p.Name, true));
-            bool sure = _buyAsked == id && Time.unscaledTime < _buyAskedUntil; // two taps: it can be a lot of money
-            SmallButton(row, own ? "To my squad" : sure ? "Sure?" : "Buy", own ? 140 : 100, sure ? Accent : ButtonBlue, true, () =>
-            {
-                if (own || sure) { _buyAsked = 0; Buy(id, p.Name, false); }
-                else { _buyAsked = id; _buyAskedUntil = Time.unscaledTime + 5f; _dirty = true; }
-            });
-        }
-
         void Buy(int playerId, string name, bool haggle)
         {
             float best = 0f;
@@ -318,23 +168,5 @@ namespace Trainoro
             else { ClubAudio.Ui(Sfx.UiError); Toast(r); _dirty = true; }
         }
 
-        /// <summary>On the page of a club we own: squad players who could play for it.</summary>
-        void SendPlayers(RivalClub to)
-        {
-            Heading("SEND A SQUAD PLAYER HERE");
-            foreach (var p in C.Players)
-            {
-                int id = p.Id;
-                var row = NewRow();
-                Cell(row, p.Name, 260, 17, FontStyle.Bold, Color.white);
-                SkillBar(row, p.Skill, p.Potential);
-                Flex(row);
-                SmallButton(row, "Send", 110, ButtonBlue, true, () =>
-                {
-                    if (Market.TrySendTo(id, to, _sim.Day, out string r)) Toast($"{p.Name} now plays for {to.Name}");
-                    else { ClubAudio.Ui(Sfx.UiError); Toast(r); }
-                });
-            }
-        }
     }
 }

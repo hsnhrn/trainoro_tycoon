@@ -66,3 +66,11 @@ Runtime-built uGUI (`UIKit`) with **TextMeshPro** text since 2026-12-02 (DR-031)
 Too few players: members in their own clothes fill up. Without character figures the old drawn picture is shown. The letters fee, roof and wallet keep their drawn picture.
 
 SETTINGS → Pictures off: scenes, pages and banners become messages. In a new scene picture keep faces above 60 % of the height: lettering and button cover the rest.
+
+## CLUB window (UI-022, DR-140)
+- **Structure as data:** `ClubPages` (groups, pages, red dots; plain C#, tested). Window and page switch: `ClubUI.Window.cs`.
+- **Pages by file:** `ClubUI.Home` · `.Squad` · `.People` (Youth, Transfers, Coaches, Hall staff) · `.Matches` (League, Clubs) · `.Money` (Finance, Sponsors) · `.Fame` (Goals, Trophies, Reputation, Trends). Shared cards, tiles, bars, gauge: `ClubUI.Cards`.
+- **Cards:** portrait, name, large number or stars, bar, at most one badge, price button on the card. Details in the side panel.
+- **Portraits:** `Portraits.cs`; a silhouette shows until the photo is ready.
+- **A new page** fades in over three frames. Smallest text 18. Long explanations: `InfoButton`.
+- **Tutorial targets:** `ClubCanvas/Group_Team`, `Tab_Transfers`, `Sign`. Keep these names.

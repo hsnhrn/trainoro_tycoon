@@ -143,7 +143,7 @@ One check per player per visit. If the pair leaves anyway (hall closes, broken t
 - Code: `WalkModeController.WalkAlong`, `ClubLifeDirector.MpWalkGoal`.
 
 ## Training with a squad player (PLAY-002)
-- **Start:** CLUB → Squad → Train together (goes to the first hall in walk mode), or TRAIN (T) next to a squad player. Already training at a table: you take their partner's place. Otherwise they come to a free table; someone changing or in another room finishes that first.
+- **Start:** CLUB → TEAM → Squad → Train together (goes to the first hall in walk mode), or TRAIN (T) next to a squad player. Already training at a table: you take their partner's place. Otherwise they come to a free table; someone changing or in another room finishes that first.
 - **Drills:** long rally (best of 3 tries), targets (15 balls, a star every time), hard balls (15 attacks). You always serve. The better the player, the faster their balls.
 - **Result:** 1 to 3 stars, skill per star, mood, a little freshness; once a day per player. Not possible below 20 freshness. STOP before the end changes nothing.
 - Code: rules `SquadDrill`, numbers `PlaySettings.drill…` and `ClubSettings.managerTraining`, hall `ClubLifeDirector.SquadTraining`, display `ManagerPlayUI`, club `Club.TrainWith`.

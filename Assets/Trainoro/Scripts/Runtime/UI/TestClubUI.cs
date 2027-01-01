@@ -107,7 +107,7 @@ namespace Trainoro
 
         string Match(int division)
         {
-            if (Sim.Club.Players.Count == 0) return "You need a player first (CLUB → Squad)";
+            if (Sim.Club.Players.Count == 0) return "You need a player first (CLUB → TEAM → Transfers)";
             if (!TestTools.MatchIn(Sim, division)) return "No match can be played now";
             Close();
             LiveMatchUI.Show(_boot, _hud);

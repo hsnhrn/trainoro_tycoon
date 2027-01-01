@@ -221,7 +221,7 @@ namespace Trainoro
         /// <summary>Back from the hall: the same league's page again.</summary>
         public void OpenLeague(int division)
         {
-            Open(Tab.League);
+            Open(ClubPage.League);
             _division = division; _dirty = true;
         }
     }

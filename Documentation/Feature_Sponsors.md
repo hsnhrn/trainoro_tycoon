@@ -54,7 +54,7 @@ EditMode: offers per tier, slots, signing, daily pay, expiry, warning/leave/reco
   - `Club.Sponsors`; `ClubSimulation.TrySignSponsor` / `DeclineSponsor`.
   - Finance category `Sponsors`; save v8.
   - Goal 10 "Sign your first sponsor" ($300).
-  - UI: CLUB → Sponsors tab; the alert bar; toasts; the hall banner shows the main sponsor (`SponsorBannerView`).
+  - UI: CLUB → MONEY → Sponsors tab; the alert bar; toasts; the hall banner shows the main sponsor (`SponsorBannerView`).
 - **Tests:** 11 new EditMode tests (`SponsorTests`), 215/215 total.
 - **Balance run** (L3 hall, 120 days, sign everything):
   - optimal: $21,360 / 30 days, of which sponsors $6,240 (29 %), reputation 38.6;

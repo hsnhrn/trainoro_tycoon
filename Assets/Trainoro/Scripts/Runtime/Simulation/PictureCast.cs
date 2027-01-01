@@ -12,7 +12,7 @@ namespace Trainoro.Simulation
     }
 
     /// <summary>UI-021: what somebody wears: our team's kit, the other team's, the manager's own look, a member's own clothes.</summary>
-    public enum PictureWear { Ours, Theirs, Manager, Member }
+    public enum PictureWear { Ours, Theirs, Manager, Member, /* UI-022, portraits: */ Coach, Staff }
 
     /// <summary>UI-021: things in a picture besides the people.</summary>
     public enum PictureThing { None, ArrowsUp, ArrowsDown, Star, Bolt, Cake, Press, Film, Heart, Barrier, Boxes }
@@ -27,6 +27,10 @@ namespace Trainoro.Simulation
         public string Name;
         public PicturePose Pose;
         public PictureWear Wear;
+        /// <summary>The job of <see cref="PictureWear.Staff"/>.</summary>
+        public StaffJob Job;
+        /// <summary>The kind of <see cref="PictureWear.Coach"/>.</summary>
+        public CoachRole Coach;
         /// <summary>Metres from the middle (to the viewer's right), metres towards the viewer, degrees turned.</summary>
         public float X, Z, Turn;
     }
@@ -104,6 +108,18 @@ namespace Trainoro.Simulation
         {
             var l = People(sim, null, 3);
             return new PictureCast().Put((l[0], PicturePose.Party), (l[1], PicturePose.Cheer), (l[2], PicturePose.Cheer));
+        }
+
+        /// <summary>UI-022: the wide picture on the CLUB window's home page: the team, with the manager when the club is ours.</summary>
+        public static PictureCast Home(ClubSimulation sim, RivalClub team, bool ours)
+        {
+            int have = team != null ? team.Players.Count : sim.Club.Players.Count;
+            var l = People(sim, team, System.Math.Min(6, System.Math.Max(4, have)));
+            if (ours) l.Insert(1, Boss());
+            var poses = new[] { PicturePose.Cross, PicturePose.Hips, PicturePose.Stand, PicturePose.Hips, PicturePose.ShowBat, PicturePose.Cross, PicturePose.Hips };
+            var c = new PictureCast { Team = team, Mood = PictureMood.Calm };
+            for (int i = 0; i < l.Count; i++) c.Put((l[i], poses[i]));
+            return c;
         }
 
         /// <summary>A tournament won: the winner lifts the cup.</summary>
@@ -231,6 +247,18 @@ namespace Trainoro.Simulation
             return (side * (0.30f + 0.52f * row), 0.35f - 0.35f * row, -side * 9f * row);
         }
 
+        static int Start(int id, int bodies) => ((id % bodies) + bodies) % bodies;
+
+        /// <summary>UI-022: the body of somebody alone in a portrait: always the same one, and the first choice in every other picture too.</summary>
+        public static int BodyOf(int id, string name, IReadOnlyList<bool> female)
+        {
+            if (female.Count == 0) return -1;
+            var want = NameGenerator.IsFemale(name);
+            int start = Start(id, female.Count);
+            for (int k = 0; k < female.Count; k++) if (want == null || female[(start + k) % female.Count] == want) return (start + k) % female.Count;
+            return start;
+        }
+
         /// <summary>
         /// A body for everybody: woman or man as the name says, the same one for the same person, and nobody twice while there
         /// are others. <paramref name="female"/>: the bodies there are; <paramref name="manager"/>: the one the manager chose (not
@@ -244,7 +272,7 @@ namespace Trainoro.Simulation
             {
                 if (Actors[i].Wear == PictureWear.Manager) { got[i] = manager; continue; }
                 var want = NameGenerator.IsFemale(Actors[i].Name);
-                int best = -1, start = ((Actors[i].Id % female.Count) + female.Count) % female.Count;
+                int best = -1, start = Start(Actors[i].Id, female.Count);
                 for (int k = 0; k < female.Count; k++)
                 {
                     int b = (start + k) % female.Count;

@@ -90,11 +90,12 @@ namespace Trainoro.Simulation
                 Id = "squad", Title = "Sign three squad players",
                 // Someone short of money, or with nobody left to sign, is not kept waiting.
                 When = s => s.Club.Players.Count >= s.League.Settings.teamSize || (s.Club.Players.Count > 0 && s.Club.PlayerCandidates.Count == 0),
-                Text = "Your team needs three players for league matches. Look in CLUB, Squad.",
+                Text = "Your team needs three players for league matches. Look in CLUB, TEAM, Transfers.",
                 Targets = new[]
                 {
                     new TutorialTarget("ClubCanvas/Sign", "Sign three players: a team needs three for a league match."),
-                    new TutorialTarget("ClubCanvas/Tab_Squad", "Open Squad: these players play for your club in the league."),
+                    new TutorialTarget("ClubCanvas/Tab_Transfers", "Open Transfers: here you find new players."),
+                    new TutorialTarget("ClubCanvas/Group_Team", "Open TEAM: these players play for your club in the league."),
                     new TutorialTarget("TycoonCanvas/OpenClub", "Your club needs a team. Open CLUB."),
                 },
             },
@@ -164,7 +165,7 @@ namespace Trainoro.Simulation
             new TutorialStep
             {
                 Id = "sponsor", Title = "A sponsor is interested", When = s => s.Club.Sponsors.AnyOtherOffer && s.Club.Sponsors.OthersCount == 0,
-                Text = "Sponsors pay you every day. Compare the offers in CLUB, Sponsors. An offer goes away after some days.",
+                Text = "Sponsors pay you every day. Compare the offers in CLUB, MONEY, Sponsors. An offer goes away after some days.",
                 Targets = new[] { new TutorialTarget("TycoonCanvas/OpenClub", null) },
             },
             new TutorialStep

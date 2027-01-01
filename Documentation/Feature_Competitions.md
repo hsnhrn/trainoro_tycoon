@@ -36,7 +36,7 @@ Give the squad a purpose. Today players train and raise reputation, but never pl
 - **Goal:** a new goal, "Win your first league match" ($300).
 
 ## UI touchpoints
-- **CLUB → League tab:**
+- **CLUB → MATCHES → League tab:**
   - the division and standings table (club highlighted), and the next match (opponent, their strength, home or away, days to go);
   - the lineup (3 of the squad, the best by default) and the last results with game scores;
   - the season prize and promotion line.
@@ -88,7 +88,7 @@ Give the squad a purpose. Today players train and raise reputation, but never pl
 - Shown (`MatchHighlights`): the first two points of a game, two after a new tactic or a time-out, close scores from 8 on (two a game), the deciding point, the last point of a game, and one after six points in a row that only passed. "Shown: little" shows fewer.
 - Tactics in the picture (`RallyPlanner`): Attack = more topspins, flicks and smashes, short rallies; Defend = a step back, chops, blocks, lobs, long rallies; Target the backhand = nine balls in ten to the opponent's backhand corner. Opponents play the way their style says.
 - **Opponents react:** everybody starts a game in their usual way. When your tactic has beaten them for 5 points, or they are 4 points down, they may change (20 % per point, at most twice a game), never into a way your tactic beats too. About 1 change a game. A team that finishes alone meets opponents who keep their way.
-- **You notice:** the next two points are shown, then your bench calls what the opponent does now and the match waits 2.8 s. A sign over the buttons says after two points whether the tactic works, has no effect or doesn't work. The line with the answers is gone; the rules stand in CLUB → League.
+- **You notice:** the next two points are shown, then your bench calls what the opponent does now and the match waits 2.8 s. A sign over the buttons says after two points whether the tactic works, has no effect or doesn't work. The line with the answers is gone; the rules stand in CLUB → MATCHES → League.
 - **What coaching is worth** (*simulated*, 3000 matches between equal teams, no time-out, no deciding point by hand): always wrong 38 %, always Balanced 49 %, right at the start and never changed 50 %, only following the sign 61 %, reacting to the bench 62 %, always right at once 66 %.
 - Camera: turns to the table again 2.5 s after you have looked round.
 - The match counts in the league as before; leaving early lets the team finish without you.
@@ -116,7 +116,7 @@ Give the squad a purpose. Today players train and raise reputation, but never pl
 - **Code:** `League.Teams.cs` (record per team, `Trainee`), `LiveMatchUI.cs`, `ClubLifeDirector.SquadTraining.cs`, `.Kits.cs`, `.Arena.cs`. Tests: `TeamCoachingTests`, `LiveMatchTests`.
 
 ## Watching other leagues (MATCH-007, DR-134)
-- **Where:** CLUB → League → another league. Leagues above yours show WHAT WAITS FOR YOU HERE; every other league shows its four next matches.
+- **Where:** CLUB → MATCHES → League → another league. Leagues above yours show WHAT WAITS FOR YOU HERE; every other league shows its four next matches.
 - **Ticket:** for one match until its match day; one per match. Seat, team to cheer for, guess, squad (the line-up, one seat each).
 - **Arena:** the same three as for coached matches. Stand: your seat, from above. Court: your seat, behind the table, from above. A drag looks round. No coaching, no deciding point by hand.
 - **Mood** (`CrowdMood`): starts at 0.3; clap +0.09, cheer +0.13, flag +0.11, × 1.5 for your team's point, × 1.5 at the end of a game; within 3 s after a point; noise in a rally −0.15; full = wave, back to 0.4. It changes how many join in and how loud the hall is, nothing else.

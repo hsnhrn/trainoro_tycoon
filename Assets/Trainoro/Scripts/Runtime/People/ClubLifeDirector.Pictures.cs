@@ -30,6 +30,34 @@ namespace Trainoro
         /// <summary>Which of the player bodies are women.</summary>
         public List<bool> PictureBodies() => _kit.members.ConvertAll(b => b.female);
 
+        static KitRole RoleOf(PictureActor who) => who.Wear == PictureWear.Coach ? KitRole.Coach : ClubKits.RoleOf(who.Job);
+
+        /// <summary>UI-022: the body of somebody alone in a portrait, and a key that is the same for everybody who would look the same.</summary>
+        public int PortraitBody(PictureActor who, RivalClub team, out string key)
+        {
+            int body; string wears;
+            switch (who.Wear)
+            {
+                case PictureWear.Manager:
+                    var look = CurrentLook; body = PictureManagerBody();
+                    wears = $"{look.Body} {look.Kit} {look.Street} {look.Outfit}"; break;
+                case PictureWear.Coach: case PictureWear.Staff:
+                    var role = RoleOf(who); var k = _sim.Club.Kits[role];
+                    var bodies = KitBodies(role);
+                    body = who.Wear == PictureWear.Coach ? bodies.FindIndex(b => b.coach && b.coachRole == who.Coach) : -1; // as in the hall: each kind of coach has its own
+                    if (body < 0) body = PictureCast.BodyOf(who.Id, who.Name, bodies.ConvertAll(b => b.female));
+                    wears = $"{role} {k.Main} {k.Second} {k.Design} {k.Pattern}"; break;
+                case PictureWear.Member:
+                    body = PictureCast.BodyOf(who.Id, who.Name, PictureBodies());
+                    wears = $"{((who.Id / 5 % 3) + 3) % 3}"; break; // three colours of clothes are enough
+                default:
+                    body = PictureCast.BodyOf(who.Id, who.Name, PictureBodies());
+                    wears = PictureKitKey(team); break;
+            }
+            key = $"{who.Wear} {body} {wears}";
+            return body;
+        }
+
         /// <summary>Changes when that team's shirts, logo or sponsor names change.</summary>
         public string PictureKitKey(RivalClub team)
         {
@@ -67,10 +95,17 @@ namespace Trainoro
 
         /// <summary>A figure for a picture, dressed as <paramref name="who"/> says (<paramref name="member"/>: the player body,
         /// <paramref name="kit"/>: that team's shirts); the caller owns it.</summary>
-        public PictureFigure BuildPictureFigure(PictureActor who, int member, PictureKit kit, Transform parent)
+        public PictureFigure BuildPictureFigure(PictureActor who, int member, PictureKit kit, Transform parent, bool portrait = false)
         {
             CharacterBody body; Material mat = null; string wears;
-            if (who.Wear == PictureWear.Manager)
+            bool works = who.Wear == PictureWear.Coach || who.Wear == PictureWear.Staff;
+            if (works) // UI-022, as BuildKitFigure
+            {
+                body = KitBodies(RoleOf(who))[member];
+                mat = body.For(who.Wear == PictureWear.Coach ? _coachShirt : StaffShirt);
+                wears = "_Outfit_Sport1";
+            }
+            else if (who.Wear == PictureWear.Manager)
             {
                 var look = CurrentLook; // as DressManager
                 body = ManagerBody(ManagerLook.BodyIndex(look.Body, ManagerBodyNames));
@@ -93,16 +128,19 @@ namespace Trainoro
             anim.applyRootMotion = false;
             anim.cullingMode = AnimatorCullingMode.AlwaysAnimate;
             anim.updateMode = AnimatorUpdateMode.UnscaledTime;
+            Renderer single = null; bool outfits = false;
             foreach (var r in go.GetComponentsInChildren<Renderer>(true))
             {
                 r.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
                 r.receiveShadows = false;
-                if (!r.name.Contains("_Outfit_")) continue;
+                if (!r.name.Contains("_Outfit_")) { if (r is SkinnedMeshRenderer && !r.name.EndsWith("_Body")) single = r; continue; }
+                outfits = true;
                 r.enabled = r.name.EndsWith(wears);
                 if (r.enabled && mat != null) r.sharedMaterial = mat;
             }
+            if (works && !outfits && single != null && mat != null) single.sharedMaterial = mat;
             var f = go.AddComponent<PictureFigure>();
-            f.Init(anim, bat && PictureFigure.HoldsBat(who.Pose) ? batModel : null);
+            f.Init(anim, bat && !portrait && PictureFigure.HoldsBat(who.Pose) ? batModel : null);
             return f;
         }
     }

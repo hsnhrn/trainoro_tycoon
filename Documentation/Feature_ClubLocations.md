@@ -74,7 +74,7 @@ Grow the club from one hall into a network of halls across the region. Each loca
 ## UI touchpoints
 - **REGION map** (new top-bar button): localities as pins or tiles showing population, potential members, the club's members there, rivals and price level. Tapping a locality shows its listings with **Buy**, and the halls you own there with **Go to hall**.
 - **Hall switcher:** the top bar shows which hall you are looking at (e.g. "Home · Riverside Hall ▾"). Tap it to switch: the 3D view loads that hall, and SHOP, EDIT HALL and the hall panel act on it.
-- **CLUB → Finance:** income and costs per hall plus the club total. A new **Halls** overview lists every hall's members, happiness, net per day and potential.
+- **CLUB → MONEY → Finance:** income and costs per hall plus the club total. A new **Halls** overview lists every hall's members, happiness, net per day and potential.
 - **Alerts** name the hall ("Village Hall: members are leaving …").
 
 ## Tech approach

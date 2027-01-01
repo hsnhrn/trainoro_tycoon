@@ -7,7 +7,7 @@ using static Trainoro.UIKit;
 
 namespace Trainoro
 {
-    /// <summary>GOAL-002: CLUB → Honours (goals, trophies, achievements) and the small box with the three goals in the hall view.</summary>
+    /// <summary>GOAL-002: CLUB → FAME (goals, trophies, achievements) and the small box with the three goals in the hall view.</summary>
     public partial class ClubUI
     {
         static readonly string[] SizeNames = { "Small", "Medium", "Large" };
@@ -59,7 +59,7 @@ namespace Trainoro
             if (news.still == null || news.still()) NewsDesk.Show(FindAnyObjectByType<GameBootstrap>(), news);
         }
 
-        /// <summary>The three rows under the goal box; the whole box opens the Honours tab.</summary>
+        /// <summary>The three rows under the goal box; the whole box opens the Goals page.</summary>
         void BuildAmbitionRows(RectTransform box, GameObject head)
         {
             _goalHead = head;
@@ -74,7 +74,7 @@ namespace Trainoro
             }
             var b = box.gameObject.AddComponent<Button>();
             b.transition = Selectable.Transition.None;
-            b.onClick.AddListener(() => { ClubAudio.Ui(Sfx.UiClick); Open(Tab.Honours); });
+            b.onClick.AddListener(() => { ClubAudio.Ui(Sfx.UiClick); Open(ClubPage.Goals); });
         }
 
         readonly System.Collections.Generic.List<Goal> _openGoals = new System.Collections.Generic.List<Goal>();
@@ -109,84 +109,5 @@ namespace Trainoro
             }
         }
 
-        void BuildHonours()
-        {
-            Heading("GOALS");
-            var current = _sim.CurrentGoal;
-            if (current != null) // PACE-002: the current first goal and the open ones beside it
-            {
-                Note($"{C.GoalsDone} of {Goals.All.Count} first goals done.");
-                _sim.OpenGoals(_openGoals);
-                _openGoals.Insert(0, current);
-                foreach (var g in _openGoals)
-                {
-                    var row = NewRow(52f);
-                    Cell(row, "Goal", 80, 17, FontStyle.Bold, Accent);
-                    Cell(row, $"{g.Title}\n<size=16><color=#{Hex(Muted)}>{g.Hint}</color></size>", 800, 18, FontStyle.Bold, Color.white);
-                    Cell(row, g.Status(_sim), 110, 17, FontStyle.Bold, Gold, TextAnchor.MiddleRight);
-                    Cell(row, $"+${g.Reward:N0}", 120, 17, FontStyle.Bold, Positive, TextAnchor.MiddleRight);
-                }
-                Gap(6);
-            }
-            if (!AnyAmbition) Note(_sim.RunningGoalsStarted ? "New goals come with the next day." : "From the third hall level on, three goals of your own run beside them.");
-            else
-                for (int i = 0; i < 3; i++)
-                {
-                    var a = H.Ambitions[i];
-                    if (a == null) continue;
-                    var row = NewRow(52f);
-                    var size = (AmbitionSize)i;
-                    Cell(row, SizeNames[i], 80, 17, FontStyle.Bold, SizeColors[i]);
-                    Cell(row, $"{a.Title}\n<size=16><color=#{Hex(Muted)}>{a.Hint}</color></size>", 560, 18, FontStyle.Bold, Color.white);
-                    Cell(row, a.Status, 230, 17, FontStyle.Bold, Gold, TextAnchor.MiddleRight);
-                    Cell(row, $"+${a.Reward:N0}", 120, 17, FontStyle.Bold, Positive, TextAnchor.MiddleRight);
-                    SmallButton(row, "Another", 120, ButtonDark, H.CanSwap, () => { H.Swap(size); _dirty = true; });
-                }
-
-            Gap(6);
-            Heading($"TROPHIES  ·  {H.Trophies.Count}");
-            if (H.Trophies.Count == 0) Note("Win a tournament or finish a season in the top 3: the trophy goes on the shelf in your hall.");
-            else
-            {
-                Note($"League titles {H.Titles}  ·  tournaments {H.TournamentsWon}  ·  top 3 seasons {H.TopThree}  ·  best winning run {H.BestStreak} matches");
-                var best = TrophyShelf.Best(H.Trophies, 6);
-                foreach (var t in best)
-                {
-                    var row = NewRow(28f);
-                    Cell(row, $"<color=#{Hex(t.Kind == TrophyKind.League2 ? Muted : t.Kind == TrophyKind.League3 ? Orange : Gold)}>●</color>  {t.Text}", 900, 17, FontStyle.Normal, Color.white);
-                    Cell(row, $"day {t.Day:N0}", 160, 17, FontStyle.Normal, Muted, TextAnchor.MiddleRight);
-                }
-            }
-
-            Gap(6);
-            Heading("CLUB RECORDS");
-            var book = _sim.SeasonBook;
-            if (book.Last == null) Note("The first finished season sets the records.");
-            else
-            {
-                var values = new string[SeasonBook.RecordNames.Length];
-                for (int i = 0; i < values.Length; i++) values[i] = $"{SeasonBook.RecordNames[i]}: <b>{(i == 4 ? TrainingHallUI.MoneyText(book.Record(i)) : book.Record(i).ToString("N0"))}</b>";
-                Note(string.Join("  ·  ", values));
-                var row = NewRow(48f);
-                Cell(row, "Season reviews", 170, 17, FontStyle.Bold, Muted);
-                for (int i = book.Reviews.Count - 1; i >= Math.Max(0, book.Reviews.Count - 6); i--)
-                {
-                    var r = book.Reviews[i];
-                    SmallButton(row, $"Season {r.season}", 140, ButtonDark, true, () => { Close(); NewspaperUI.Show(FindAnyObjectByType<GameBootstrap>(), NewsDesk.SeasonPage(_sim, r)); });
-                }
-            }
-
-            Gap(6);
-            Heading($"ACHIEVEMENTS  ·  {H.AchievementsDone} of {Honours.Achievements.Length}");
-            HorizontalLayoutGroup line = null;
-            for (int i = 0; i < Honours.Achievements.Length; i++)
-            {
-                var a = Honours.Achievements[i];
-                if (i % 3 == 0) line = NewRow(50f);
-                bool done = H.Has(a.Id);
-                int now = done ? a.Target : Math.Max(0, a.Value(_sim));
-                Cell(line, $"<b>{a.Title}</b>\n<size=16>{a.Text}{(done || a.Target <= 1 ? "" : $"  ({now:N0} / {a.Target:N0})")}</size>", 366, 17, FontStyle.Normal, done ? Gold : Muted);
-            }
-        }
     }
 }
