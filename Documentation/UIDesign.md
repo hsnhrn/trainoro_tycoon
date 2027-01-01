@@ -46,4 +46,23 @@ Runtime-built uGUI (`UIKit`) with **TextMeshPro** text since 2026-12-02 (DR-031)
 | Letter | Paper on a desk, choices as buttons below |
 | Everything else | Message |
 
+**Who is in the pictures (UI-021, DR-139; `PictureCast`):**
+
+| Picture | People | Things |
+|---|---|---|
+| VICTORY / NEXT TIME | the players who played, in their team's kit | – |
+| MATCH WON strip | line-up | – |
+| TOURNAMENT WON and front page | the winner, four teammates | cup |
+| Promotion, relegation, season over | four players and the manager | arrow up / down |
+| Club bought | manager, two players | key; flag of the other club |
+| New star | the new player, two teammates | star |
+| Trainoro wants to support | one player | barrier |
+| Letters wrist, early, advert, quarrel | the player(s) of the letter | bandage, key, cameras, lightning |
+| Letters tempt, mock | our players, theirs in their kit | flag of the other club |
+| Letters press, film, birthday, school, charity | manager, members in their own clothes | microphones, cameras, cake, heart |
+| NEW IN THE SHOP | two players | boxes with the club's logo |
+| Posters SMASH, TEAM | one / two players | – |
+
+Too few players: members in their own clothes fill up. Without character figures the old drawn picture is shown. The letters fee, roof and wallet keep their drawn picture.
+
 SETTINGS → Pictures off: scenes, pages and banners become messages. In a new scene picture keep faces above 60 % of the height: lettering and button cover the rest.

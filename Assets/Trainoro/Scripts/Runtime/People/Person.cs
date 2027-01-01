@@ -2036,7 +2036,7 @@ namespace Trainoro
         /// the forehand (red, +Z) face is on the palm side. The fingers get a fixed curled pose, made once from the
         /// bind pose and set after the animation each frame (idempotent, so culled animators don't accumulate it).
         /// </summary>
-        sealed class Grip
+        internal sealed class Grip
         {
             /// <summary>Handle angle from the finger direction towards the index side, degrees.</summary>
             const float HandleAngle = 50f;

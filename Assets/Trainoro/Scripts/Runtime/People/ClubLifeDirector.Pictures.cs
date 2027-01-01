@@ -1,0 +1,109 @@
+using System.Collections.Generic;
+using Trainoro.Simulation;
+using UnityEngine;
+
+namespace Trainoro
+{
+    /// <summary>UI-021: one team's shirts for a club picture. Own materials, so the hall and the arena keep what they wear.</summary>
+    public sealed class PictureKit
+    {
+        internal readonly Dictionary<CharacterBody, Material> shirts = new Dictionary<CharacterBody, Material>();
+        internal readonly ShirtPrints prints = new ShirtPrints("picture");
+        internal ClubEmblemDesign logo;
+        internal int design = 1;
+        public ClubEmblemDesign Logo => logo;
+        public int Design => design;
+        public IEnumerable<Material> Shirts => shirts.Values;
+        public void Release()
+        {
+            foreach (var m in shirts.Values) if (m != null) Object.Destroy(m);
+            shirts.Clear();
+            prints.Release();
+        }
+    }
+
+    public partial class ClubLifeDirector
+    {
+        /// <summary>UI-021: there are bodies to make pictures with (not the capsule figures).</summary>
+        public bool CanMakePictures => _kit != null && _kit.members.Count > 0 && _sim != null;
+
+        /// <summary>Which of the player bodies are women.</summary>
+        public List<bool> PictureBodies() => _kit.members.ConvertAll(b => b.female);
+
+        /// <summary>Changes when that team's shirts, logo or sponsor names change.</summary>
+        public string PictureKitKey(RivalClub team)
+        {
+            var k = _sim.Club.Kits[KitRole.Squad]; var logo = team != null ? _sim.EmblemOf(team) : _sim.Club.Emblem.Design;
+            return $"{team?.Id ?? 0} {k.Main} {k.Second} {k.Design} {k.Pattern} {logo.Shape} {logo.Symbol} {logo.Letters} {logo.Pattern} {logo.Main} {logo.Second} {logo.Ink} {string.Join("|", NamesOf(team?.Id ?? League.Us) ?? new string[0])}";
+        }
+
+        /// <summary>The kit of the main squad (null) or a bought club's team, exactly as they play in it.</summary>
+        public PictureKit MakePictureKit(RivalClub team)
+        {
+            var k = _sim.Club.Kits[KitRole.Squad];
+            var kit = new PictureKit { logo = team != null ? _sim.EmblemOf(team) : _sim.Club.Emblem.Design, design = k.Design };
+            Color main = KitColour(team != null ? kit.logo.Main : k.Main), second = KitColour(team != null ? kit.logo.Second : k.Second);
+            kit.prints.Show(NamesOf(team?.Id ?? League.Us));
+            foreach (var b in _kit.members)
+            {
+                var source = b.For(_squadShirt);
+                if (source == null) continue;
+                var m = new Material(source) { name = source.name + " (picture)" };
+                m.SetColor(ClothColorId, main); m.SetColor(ClothColor2Id, second);
+                SetPattern(m, team != null ? 0 : k.Pattern, _kitBody.TryGetValue(source, out var body) ? body : null);
+                SetBadge(m, kit.logo);
+                kit.prints.PutOn(m, main, second);
+                kit.shirts[b] = m;
+            }
+            return kit;
+        }
+
+        /// <summary>Which of these bodies the manager has chosen (−1: a coach's).</summary>
+        public int PictureManagerBody()
+        {
+            int i = ManagerLook.BodyIndex(CurrentLook.Body, ManagerBodyNames);
+            return i < _kit.members.Count ? i : -1;
+        }
+
+        /// <summary>A figure for a picture, dressed as <paramref name="who"/> says (<paramref name="member"/>: the player body,
+        /// <paramref name="kit"/>: that team's shirts); the caller owns it.</summary>
+        public PictureFigure BuildPictureFigure(PictureActor who, int member, PictureKit kit, Transform parent)
+        {
+            CharacterBody body; Material mat = null; string wears;
+            if (who.Wear == PictureWear.Manager)
+            {
+                var look = CurrentLook; // as DressManager
+                body = ManagerBody(ManagerLook.BodyIndex(look.Body, ManagerBodyNames));
+                mat = body.coach ? body.For(_coachShirt) : body.Resolve(memberShirt, look.Kit);
+                wears = look.Street && !body.coach ? "_Outfit_Street" : "_Outfit_Sport" + Mathf.Max(1, look.Outfit);
+            }
+            else
+            {
+                body = _kit.members[member];
+                if (who.Wear == PictureWear.Member) { mat = body.Resolve(memberShirt, who.Id); wears = "_Outfit_Street"; }
+                else { kit.shirts.TryGetValue(body, out mat); wears = "_Outfit_Sport" + kit.design; }
+            }
+            bool bat = who.Wear == PictureWear.Ours || who.Wear == PictureWear.Theirs;
+            var go = Instantiate(body.prefab, parent, false);
+            go.name = "PictureFigure";
+            foreach (var c in go.GetComponentsInChildren<Collider>(true)) Destroy(c);
+            var anim = go.GetComponent<Animator>();
+            if (anim == null) anim = go.AddComponent<Animator>();
+            anim.runtimeAnimatorController = _kit.controller;
+            anim.applyRootMotion = false;
+            anim.cullingMode = AnimatorCullingMode.AlwaysAnimate;
+            anim.updateMode = AnimatorUpdateMode.UnscaledTime;
+            foreach (var r in go.GetComponentsInChildren<Renderer>(true))
+            {
+                r.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
+                r.receiveShadows = false;
+                if (!r.name.Contains("_Outfit_")) continue;
+                r.enabled = r.name.EndsWith(wears);
+                if (r.enabled && mat != null) r.sharedMaterial = mat;
+            }
+            var f = go.AddComponent<PictureFigure>();
+            f.Init(anim, bat && PictureFigure.HoldsBat(who.Pose) ? batModel : null);
+            return f;
+        }
+    }
+}

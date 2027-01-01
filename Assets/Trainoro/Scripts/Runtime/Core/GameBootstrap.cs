@@ -313,6 +313,9 @@ namespace Trainoro
         /// <summary>CLUB-LOGO: the logo of the club whose hall is shown (the visited one while visiting).</summary>
         public static ClubEmblemDesign EmblemHere => _current == null || _current.Simulation == null ? default
             : _current.Visited != null ? _current.Simulation.EmblemOf(_current.Visited) : _current.Simulation.Club.Emblem.Design;
+        /// <summary>UI-021: who plays in the shown hall (null: our main squad), for its posters.</summary>
+        public static (ClubSimulation sim, RivalClub team) TeamHere => _current == null || _current.Simulation == null ? (null, null)
+            : (_current.Simulation, _current.Visited != null ? _current.Visited.Team : _current.ActiveHall != null ? _current.Simulation.TeamIn(_current.ActiveHall) : null);
         /// <summary>The club being visited (null: none).</summary>
         public MapClub Visited { get; private set; }
         FacilityState _visitHall;

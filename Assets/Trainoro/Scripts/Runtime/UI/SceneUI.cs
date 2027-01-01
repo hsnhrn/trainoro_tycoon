@@ -1,4 +1,5 @@
 using System;
+using Trainoro.Simulation;
 using UnityEngine;
 using UnityEngine.InputSystem;
 using UnityEngine.UI;
@@ -17,7 +18,7 @@ namespace Trainoro
         Sprite _picture;
         Action _then;
 
-        public static void Show(GameBootstrap boot, string picture, string title, string line, string button, Action then = null, TitleLook look = TitleLook.Gold)
+        public static void Show(GameBootstrap boot, string picture, string title, string line, string button, Action then = null, TitleLook look = TitleLook.Gold, PictureCast cast = null)
         {
             if (_open != null || boot == null || boot.Simulation == null) return;
             _open = new GameObject("SceneUI").AddComponent<SceneUI>();
@@ -25,16 +26,19 @@ namespace Trainoro
             _open._then = then;
             _open._speedBefore = boot.Clock.Speed;
             boot.Clock.SetSpeed(0f);
-            _open.Build(picture, title, line, button, look);
+            _open.Build(picture, title, line, button, look, cast);
         }
 
-        void Build(string picture, string title, string line, string button, TitleLook look)
+        void Build(string picture, string title, string line, string button, TitleLook look, PictureCast cast)
         {
             EnsureEventSystem();
             var canvas = CreateCanvas("SceneCanvas", transform, 50);
             var back = Img("Back", canvas.transform, ArcadeKit.Navy).rectTransform; // the whole screen, also beside the camera hole
             back.anchorMin = Vector2.zero; back.anchorMax = Vector2.one; back.offsetMin = back.offsetMax = Vector2.zero;
-            ArcadeKit.Cover(back, _picture = ArcadeKit.Scene(picture));
+            var (w, h) = ArcadeKit.ScreenPicture();
+            var live = ClubPicture.Make(cast, transform, w, h); // UI-021: the real team
+            if (live != null) ArcadeKit.Live(back, live.Picture);
+            else ArcadeKit.Cover(back, _picture = ArcadeKit.Scene(picture));
             canvas.gameObject.AddComponent<HallHidden>();
             var root = SafeRoot(canvas);
 

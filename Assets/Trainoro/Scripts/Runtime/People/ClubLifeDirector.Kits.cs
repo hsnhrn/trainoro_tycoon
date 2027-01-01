@@ -220,10 +220,12 @@ namespace Trainoro
         /// ART-022: pattern 1–4 = channel R/G/B/A of <c>&lt;Body&gt;_Patterns</c>, 5–8 of <c>_Patterns2</c>; 0 = plain (no texture
         /// loaded). Masks load from Resources only when a pattern is chosen, so plain kits cost no memory.
         /// </summary>
-        void SetPattern(Material m, int pattern)
+        void SetPattern(Material m, int pattern) => SetPattern(m, pattern, _kitBody.TryGetValue(m, out var body) ? body : null);
+
+        void SetPattern(Material m, int pattern, string body)
         {
             Texture2D map = null;
-            if (pattern > 0 && _kitBody.TryGetValue(m, out var body))
+            if (pattern > 0 && body != null)
             {
                 string key = $"KitPatterns/{body}_Patterns{(pattern > 4 ? "2" : "")}";
                 if (!_patternMaps.TryGetValue(key, out map)) _patternMaps[key] = map = Resources.Load<Texture2D>(key);

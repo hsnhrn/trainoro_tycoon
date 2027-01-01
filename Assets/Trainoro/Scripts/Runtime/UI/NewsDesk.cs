@@ -11,6 +11,8 @@ namespace Trainoro
     {
         public NewsForm form;
         public string picture, title, line;
+        /// <summary>UI-021: the real people for the scene.</summary>
+        public PictureCast cast;
         /// <summary>The front page (for a scene: the page that follows it).</summary>
         public FrontPage page;
         public int from, to;
@@ -62,7 +64,7 @@ namespace Trainoro
         {
             switch (n.form)
             {
-                case NewsForm.Scene: SceneUI.Show(boot, n.picture, n.title, n.line, "CONTINUE", n.page == null ? null : () => NewspaperUI.Show(boot, n.page)); break;
+                case NewsForm.Scene: SceneUI.Show(boot, n.picture, n.title, n.line, "CONTINUE", n.page == null ? null : () => NewspaperUI.Show(boot, n.page), cast: n.cast); break;
                 case NewsForm.Paper: NewspaperUI.Show(boot, n.page); break;
                 default: ShopStepUI.ShowNew(boot, n.from, n.to); return; // brings its own confetti
             }
@@ -78,7 +80,7 @@ namespace Trainoro
         {
             var p = new FrontPage
             {
-                picture = "win", date = Date(sim), headline = t.Grand ? "GRAND MASTERS WON!" : "THE CUP COMES HOME!", caption = "The whole team celebrates",
+                picture = "win", cast = PictureCast.Cup(sim, t.WinnerName), date = Date(sim), headline = t.Grand ? "GRAND MASTERS WON!" : "THE CUP COMES HOME!", caption = "The whole team celebrates",
                 story = $"{t.WinnerName} wins the final against {t.RunnerUpName}.\nThe hall was so loud that the referee needed a second whistle.\nThe cup goes to {sim.Club.Name}.",
             };
             p.results.Add(("Winner", t.WinnerName));
@@ -87,7 +89,7 @@ namespace Trainoro
             if (t.Hosted) { p.results.Add(("Spectators", $"{t.Spectators:N0}")); p.results.Add(("Tickets and fee", $"${t.HostingIncome:N0}")); }
             return new NewsItem
             {
-                form = NewsForm.Scene, party = true, picture = "trophy", title = t.Grand ? "GRAND MASTERS!" : "TOURNAMENT WON!",
+                form = NewsForm.Scene, party = true, picture = "trophy", cast = p.cast, title = t.Grand ? "GRAND MASTERS!" : "TOURNAMENT WON!",
                 line = $"{t.WinnerName}  ·  +${prize:N0}", page = p,
             };
         }
@@ -98,7 +100,7 @@ namespace Trainoro
             bool crown = c != null && c.Definition.tier == ClubTier.Crown;
             var p = new FrontPage
             {
-                picture = "club", date = Date(sim), headline = crown ? "A DREAM COMES TRUE!" : $"{sim.Club.Name.ToUpperInvariant()} IS GROWING!", caption = "The keys change hands",
+                picture = "club", cast = PictureCast.Bought(sim, c?.Team), date = Date(sim), headline = crown ? "A DREAM COMES TRUE!" : $"{sim.Club.Name.ToUpperInvariant()} IS GROWING!", caption = "The keys change hands",
                 story = (crown ? "The most beautiful hall of the region has a new owner. People came from far away to see the key." : "A new owner, the same tables, and a lot of new ideas. The first members came with cake.")
                         + $"\n{hall.DisplayName} belongs to {sim.Club.Name} from today.",
             };
@@ -113,7 +115,7 @@ namespace Trainoro
         {
             var p = new FrontPage
             {
-                picture = "player", date = Date(sim), headline = "A NEW STAR IS HERE!", caption = "First day in the new hall",
+                picture = "player", cast = PictureCast.NewStar(sim, who), date = Date(sim), headline = "A NEW STAR IS HERE!", caption = "First day in the new hall",
                 story = $"{who.Name} plays for {sim.Club.Name} now.\nNobody in the squad is stronger. The first training was so full that the coach had to stand on a chair.",
             };
             p.results.Add(("New player", who.Name));
@@ -128,7 +130,7 @@ namespace Trainoro
         {
             var p = new FrontPage
             {
-                picture = "trainoro", date = Date(sim), headline = $"TRAINORO WANTS TO SUPPORT {sim.Club.Name.ToUpperInvariant()}!", caption = "New talents of the region",
+                picture = "trainoro", cast = PictureCast.Talent(sim), date = Date(sim), headline = $"TRAINORO WANTS TO SUPPORT {sim.Club.Name.ToUpperInvariant()}!", caption = "New talents of the region",
                 story = $"Trainoro wants to support new talents and clubs of the region. The first choice is {sim.Club.Name}.\n{(sim.Day <= 60 ? "\"This club has just started, and you can already see how much they love the game.\"" : "\"We have watched this club for a while, and you can see how much they love the game.\"")}\nThe offer is on the table.",
                 button = "SEE THE OFFER", then = seeOffer,
             };
@@ -146,7 +148,7 @@ namespace Trainoro
         {
             var divs = sim.League.Settings.divisions;
             string club = sim.Club.Name, league = divs[Mathf.Clamp(r.division, 0, divs.Length - 1)].title;
-            var p = new FrontPage { date = $"Season {r.season}  ·  {league} league", caption = "The team after the last match" };
+            var p = new FrontPage { cast = PictureCast.Season(sim, r.change, r.position), date = $"Season {r.season}  ·  {league} league", caption = "The team after the last match" };
             if (r.change > 0)
             {
                 p.picture = "promotion"; p.headline = $"{club.ToUpperInvariant()} GOES UP!";

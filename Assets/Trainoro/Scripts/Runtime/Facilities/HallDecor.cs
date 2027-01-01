@@ -50,11 +50,12 @@ namespace Trainoro
             int key = (_hall.State.LookKey * 16 + PreviewFloor + 1) * 2 + (_bannerShown ? 1 : 0);
             var emblem = GameBootstrap.EmblemHere; // CLUB-LOGO
             if (key != _shown || !emblem.Equals(_emblem)) { _shown = key; _emblem = emblem; Build(_hall.State); }
+            OwnPosters();
             var cam = Camera.main;
             GalleryVisible = FanSeats.Count > 0 && cam != null && Vector3.Dot(cam.transform.position - _galleryWall, FanFacing) > 0f;
         }
 
-        void OnDestroy() => Clear();
+        void OnDestroy() { Clear(); DropPosters(); }
 
         void Clear()
         {
@@ -66,6 +67,64 @@ namespace Trainoro
             FanSeats.Clear();
         }
 
+        // ---------------------------------------------------------------- UI-021: the club's own players on SMASH and TEAM
+
+        readonly ClubPicture[] _posters = new ClubPicture[2], _nextPosters = new ClubPicture[2];
+        readonly Renderer[] _posterOnWall = new Renderer[2];
+        readonly Material[] _posterMats = new Material[2];
+        string _posterKey;
+        float _nextPosterLook;
+
+        /// <summary>About once a second: made when they hang and the people are there, made anew when the kit, the logo or the team changes.</summary>
+        void OwnPosters()
+        {
+            if (Time.unscaledTime < _nextPosterLook || !Application.isPlaying) return;
+            _nextPosterLook = Time.unscaledTime + 1f;
+            if (_posterOnWall[0] == null) { if (_posterKey != null) DropPosters(); return; }
+            var d = ClubLifeDirector.Instance; var (sim, team) = GameBootstrap.TeamHere;
+            if (d == null || sim == null || !d.CanMakePictures) return;
+            string key = d.PictureKitKey(team);
+            if (key != _posterKey || (_posters[0] != null && _posters[0].Lost) || (_posters[1] != null && _posters[1].Lost))
+            {
+                _posterKey = key;
+                for (int i = 0; i < 2; i++)
+                {
+                    if (_nextPosters[i] != null) Destroy(_nextPosters[i].gameObject);
+                    _nextPosters[i] = ClubPicture.Poster(sim, team, i == 1, transform);
+                }
+            }
+            for (int i = 0; i < 2; i++)
+            {
+                if (_nextPosters[i] != null)
+                {
+                    if (!_nextPosters[i].Ready) { _nextPosterLook = 0f; continue; } // the old one hangs until then
+                    if (_posters[i] != null) Destroy(_posters[i].gameObject);
+                    _posters[i] = _nextPosters[i]; _nextPosters[i] = null;
+                    if (_posterMats[i] == null)
+                    {
+                        _posterMats[i] = new Material(Resources.Load<Material>("SponsorUnlit")) { name = "ClubPoster" };
+                        _posterMats[i].SetColor("_BaseColor", new Color(0.92f, 0.92f, 0.92f));
+                    }
+                    _posterMats[i].SetTexture("_BaseMap", _posters[i].Picture);
+                }
+                if (_posters[i] == null || _posterOnWall[i].sharedMaterial == _posterMats[i]) continue;
+                _posterOnWall[i].sharedMaterial = _posterMats[i];
+                _posterOnWall[i].GetComponent<MeshFilter>().sharedMesh.SetUVs(0, new List<Vector2> { new Vector2(0f, 0f), new Vector2(0f, 1f), new Vector2(1f, 1f), new Vector2(1f, 0f) });
+            }
+        }
+
+        void DropPosters()
+        {
+            _posterKey = null;
+            for (int i = 0; i < 2; i++)
+            {
+                if (_posters[i] != null) Destroy(_posters[i].gameObject);
+                if (_nextPosters[i] != null) Destroy(_nextPosters[i].gameObject);
+                if (_posterMats[i] != null) Destroy(_posterMats[i]);
+                _posters[i] = _nextPosters[i] = null; _posterMats[i] = null;
+            }
+        }
+
         // ---------------------------------------------------------------- Build
 
         float _hx, _hz;
@@ -73,6 +132,8 @@ namespace Trainoro
         void Build(FacilityState s)
         {
             Clear();
+            _posterOnWall[0] = _posterOnWall[1] = null;
+            _nextPosterLook = 0f;
             _hx = _hall.gridSize.x * HallLayout.CellSize / 2f + 0.5f; _hz = _hall.gridSize.y * HallLayout.CellSize / 2f + 0.5f; // the walls stand half a metre outside the grid
             _root = new GameObject("HallDecor");
             _root.transform.SetParent(_hall.transform, false);
@@ -121,6 +182,7 @@ namespace Trainoro
         {
             const float w = 1.25f, h = 1.88f, y = 3.82f; // clear of the hall door's arch (2.8 m)
             var v = new List<Vector3>(); var uv = new List<Vector2>(); var t = new List<int>();
+            var parts = new List<Renderer>();
             var inward = new Vector3(-side, 0f, 0f);
             var right = Vector3.Cross(Vector3.up, -inward); // the viewer's right
             for (int i = 0; i < 3; i++)
@@ -130,10 +192,13 @@ namespace Trainoro
                 if (!besideGallery && i == 1 && side > 0f && _bannerShown) z = -(_hz - 1f); // the banner is in the middle
                 int p = side < 0f ? (i == 1 ? 4 : i) : i == 1 ? 1 : 3 + i; // trainoro.com (1) on the east wall: the normal view looks there, also with the gallery
                 float u0 = (p % 3) / 3f + 0.002f, v0 = p < 3 ? 0.501f : 0.001f;
-                Face(v, uv, t, new Vector3(side * (_hx - 0.06f), y, z), right * (w / 2f), Vector3.up * (h / 2f), new Rect(u0, v0, 0.329f, 0.498f));
+                bool people = p == 0 || p == 4; // an own sheet each: the club's players come on it (OwnPosters)
+                var (pv, pu, pt) = people ? (new List<Vector3>(), new List<Vector2>(), new List<int>()) : (v, uv, t);
+                Face(pv, pu, pt, new Vector3(side * (_hx - 0.06f), y, z), right * (w / 2f), Vector3.up * (h / 2f), new Rect(u0, v0, 0.329f, 0.498f));
+                if (people) parts.Add(_posterOnWall[p == 0 ? 0 : 1] = Part("ClubPoster", pv, pu, pt, Sheet()));
             }
-            var r = Part("Posters", v, uv, t, Sheet());
-            r.gameObject.AddComponent<HallWallDetail>().Init(new[] { r }, _hall.transform.TransformPoint(_root.transform.localPosition + new Vector3(side * _hx, 0f, 0f)), _hall.transform.TransformDirection(inward));
+            if (v.Count > 0) parts.Add(Part("Posters", v, uv, t, Sheet()));
+            parts[0].gameObject.AddComponent<HallWallDetail>().Init(parts.ToArray(), _hall.transform.TransformPoint(_root.transform.localPosition + new Vector3(side * _hx, 0f, 0f)), _hall.transform.TransformDirection(inward));
         }
 
         static void Face(List<Vector3> v, List<Vector2> uv, List<int> t, Vector3 c, Vector3 right, Vector3 up, Rect r)

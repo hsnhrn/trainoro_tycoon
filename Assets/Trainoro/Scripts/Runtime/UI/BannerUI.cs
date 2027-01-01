@@ -13,14 +13,14 @@ namespace Trainoro
         CanvasGroup _group;
         float _time;
 
-        public static void Show(string picture, string title, string line)
+        public static void Show(string picture, string title, string line, Simulation.PictureCast cast = null)
         {
             if (_open != null) Destroy(_open.gameObject);
             _open = new GameObject("BannerUI").AddComponent<BannerUI>();
-            _open.Build(picture, title, line);
+            _open.Build(picture, title, line, cast);
         }
 
-        void Build(string picture, string title, string line)
+        void Build(string picture, string title, string line, Simulation.PictureCast cast)
         {
             var canvas = CreateCanvas("BannerCanvas", transform, 19); // under the club window
             Destroy(canvas.GetComponent<UnityEngine.UI.GraphicRaycaster>());
@@ -30,9 +30,10 @@ namespace Trainoro
             // Below the place of the messages, so that a derby's message stays readable.
             Place(p.rectTransform, new Vector2(0.5f, 1f), new Vector2(0.5f, 1f), new Vector2(0f, ClubUI.MessageY(-240f, ClubUI.BarsBottom) - 84f), new Vector2(Width, Height));
             const float photoW = 330f, edge = 14f;
-            var photo = ArcadeKit.Crop(p.transform, _picture = ArcadeKit.Scene(picture), photoW, Height - 2f * edge);
+            var club = ClubPicture.Photo(cast, transform, photoW / (Height - 2f * edge), 240, true); // UI-021
+            var photo = club != null ? ArcadeKit.Photo(p.transform, club.Picture) : ArcadeKit.Crop(p.transform, _picture = ArcadeKit.Scene(picture), photoW, Height - 2f * edge);
             Place(photo.rectTransform, new Vector2(0f, 0.5f), new Vector2(0f, 0.5f), new Vector2(edge, 0f), new Vector2(photoW, Height - 2f * edge));
-            photo.uvRect = new Rect(photo.uvRect.x, Mathf.Min(1f - photo.uvRect.height, 0.42f), photo.uvRect.width, photo.uvRect.height); // the faces
+            if (club == null) photo.uvRect = new Rect(photo.uvRect.x, Mathf.Min(1f - photo.uvRect.height, 0.42f), photo.uvRect.width, photo.uvRect.height); // the faces
             var t = Title3D.Create(p.transform, title, 54, TitleLook.Gold);
             Place((RectTransform)t.transform, new Vector2(0f, 1f), new Vector2(0f, 1f), new Vector2(photoW + 30f, -20f), new Vector2(Width - photoW - 56f, 72f));
             var l = SingleLine(Txt("Line", p.transform, 24, TextAnchor.MiddleCenter, FontStyle.Bold, Color.white), 0.6f);

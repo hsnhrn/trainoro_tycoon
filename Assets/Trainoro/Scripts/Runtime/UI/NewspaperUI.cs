@@ -12,6 +12,8 @@ namespace Trainoro
     public sealed class FrontPage
     {
         public string picture, date, headline, caption, story;
+        /// <summary>UI-021: the real people for the photo (null: only the drawn picture).</summary>
+        public Simulation.PictureCast cast;
         /// <summary>The results column on the right: what, value.</summary>
         public readonly List<(string what, string value)> results = new List<(string, string)>();
         /// <summary>BRAND-003: what the button says and opens (null: CONTINUE, just closes).</summary>
@@ -83,7 +85,8 @@ namespace Trainoro
             float photoW = 720f, photoH = rows == 2 ? 316f : 400f, top = 288f, line = top + photoH + 46f;
             var frame = Img("Photo", t, ink);
             At(frame.rectTransform, L, top, photoW, photoH);
-            var photo = ArcadeKit.Crop(frame.transform, _photo = ArcadeKit.Scene(p.picture), photoW - 6f, photoH - 6f);
+            var club = ClubPicture.Photo(p.cast, transform, (photoW - 6f) / (photoH - 6f), 480); // UI-021
+            var photo = club != null ? ArcadeKit.Photo(frame.transform, club.Picture) : ArcadeKit.Crop(frame.transform, _photo = ArcadeKit.Scene(p.picture), photoW - 6f, photoH - 6f);
             photo.color = new Color(1f, 0.97f, 0.9f);
             photo.rectTransform.anchorMin = Vector2.zero; photo.rectTransform.anchorMax = Vector2.one;
             photo.rectTransform.offsetMin = new Vector2(3f, 3f); photo.rectTransform.offsetMax = new Vector2(-3f, -3f);

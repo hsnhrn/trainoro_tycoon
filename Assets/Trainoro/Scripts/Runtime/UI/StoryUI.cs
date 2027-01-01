@@ -73,7 +73,8 @@ namespace Trainoro
             var frame = Img("Photo", t, new Color(1f, 1f, 1f, 1f)); // a photo with a white edge, held by the paper
             At(frame.rectTransform, L, top, photoW, photoH);
             frame.rectTransform.localRotation = Quaternion.Euler(0f, 0f, 2.2f);
-            var photo = ArcadeKit.Crop(frame.transform, _photo = ArcadeKit.Scene(Picture(s.Open.Id)), photoW - 20f, photoH - 20f);
+            var club = ClubPicture.Photo(PictureCast.Letter(_boot.Simulation, s.Open), transform, (photoW - 20f) / (photoH - 20f), 480); // UI-021
+            var photo = club != null ? ArcadeKit.Photo(frame.transform, club.Picture) : ArcadeKit.Crop(frame.transform, _photo = ArcadeKit.Scene(Picture(s.Open.Id)), photoW - 20f, photoH - 20f);
             photo.rectTransform.anchorMin = Vector2.zero; photo.rectTransform.anchorMax = Vector2.one;
             photo.rectTransform.offsetMin = new Vector2(10f, 10f); photo.rectTransform.offsetMax = new Vector2(-10f, -10f);
 

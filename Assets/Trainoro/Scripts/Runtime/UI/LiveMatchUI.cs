@@ -486,8 +486,8 @@ namespace Trainoro
             if (_m.Won) Celebrate.Win(); // FX-001
             Refresh();
             if (!NewsDesk.PicturesOn) return;
-            if (_m.Won) SceneUI.Show(_boot, "win", "VICTORY!", $"{_m.GamesUs} : {_m.GamesThem} against {_m.Opponent}", "CONTINUE", Close); // UI-018
-            else SceneUI.Show(_boot, "lose", "NEXT TIME!", $"{_m.GamesUs} : {_m.GamesThem} against {_m.Opponent}", "CONTINUE", Close, TitleLook.White);
+            if (_m.Won) SceneUI.Show(_boot, "win", "VICTORY!", $"{_m.GamesUs} : {_m.GamesThem} against {_m.Opponent}", "CONTINUE", Close, cast: PictureCast.Match(_m, _boot.Simulation.League.OwnTeam(_team))); // UI-018, UI-021
+            else SceneUI.Show(_boot, "lose", "NEXT TIME!", $"{_m.GamesUs} : {_m.GamesThem} against {_m.Opponent}", "CONTINUE", Close, TitleLook.White, PictureCast.Match(_m, _boot.Simulation.League.OwnTeam(_team)));
         }
 
         void Close()

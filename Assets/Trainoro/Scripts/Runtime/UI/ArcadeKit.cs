@@ -99,6 +99,46 @@ namespace Trainoro
             return img;
         }
 
+        /// <summary>UI-021: a finished club photo.</summary>
+        public static RawImage Photo(Transform parent, Texture picture)
+        {
+            var img = NewRect("Picture", parent).gameObject.AddComponent<RawImage>();
+            img.texture = picture; img.raycastTarget = false;
+            return img;
+        }
+
+        /// <summary>UI-021: pixels for a picture over the whole screen: its shape, at most 1600 wide.</summary>
+        public static (int w, int h) ScreenPicture()
+        {
+            float k = Mathf.Min(1f, 1600f / Mathf.Max(1, Screen.width));
+            return (Mathf.Max(16, Mathf.RoundToInt(Screen.width * k)), Mathf.Max(16, Mathf.RoundToInt(Screen.height * k)));
+        }
+
+        /// <summary>UI-021: a live picture over the whole parent, darker at the foot for the lettering and the button.</summary>
+        public static void Live(Transform parent, Texture picture)
+        {
+            var img = NewRect("Picture", parent).gameObject.AddComponent<RawImage>();
+            img.texture = picture; img.raycastTarget = false;
+            Fill(img.rectTransform);
+            var foot = NewRect("Foot", parent).gameObject.AddComponent<RawImage>();
+            foot.texture = Foot(); foot.raycastTarget = false; foot.color = new Color(0.02f, 0.05f, 0.17f);
+            Fill(foot.rectTransform);
+            foot.rectTransform.anchorMax = new Vector2(1f, 0.42f);
+        }
+
+        static void Fill(RectTransform rt) { rt.anchorMin = Vector2.zero; rt.anchorMax = Vector2.one; rt.offsetMin = rt.offsetMax = Vector2.zero; }
+
+        static Texture2D _foot;
+        static Texture2D Foot()
+        {
+            if (_foot != null) return _foot;
+            const int n = 32; var px = new Color32[n];
+            for (int i = 0; i < n; i++) px[i] = new Color32(255, 255, 255, (byte)(215f * Mathf.Pow(1f - i / (n - 1f), 1.2f)));
+            _foot = new Texture2D(1, n, TextureFormat.RGBA32, false) { name = "PictureFoot", wrapMode = TextureWrapMode.Clamp, hideFlags = HideFlags.HideAndDontSave };
+            _foot.SetPixels32(px); _foot.Apply(false, true);
+            return _foot;
+        }
+
         /// <summary>A large picture of Resources/UI/Scenes. Give it back with <see cref="Drop"/> when it is no longer shown.</summary>
         public static Sprite Scene(string name) => Resources.Load<Sprite>("UI/Scenes/" + name);
         public static void Drop(Sprite s) { if (s != null) Resources.UnloadAsset(s.texture); }

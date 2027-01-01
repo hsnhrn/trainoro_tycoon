@@ -69,7 +69,20 @@ def pingpong():
     for i in range(12): x=48+i*50; yy=612-abs(math.sin(i*.52+.3))*120; disc(im,x,yy,6+i*2.1,(255,92,40))
     text(im,'ONE TABLE  ·  TWO BATS  ·  ALL IN',341,965,40,INK,'ms',fit=560); return im
 
+def club_masks():
+    """UI-021: SMASH and TEAM without people, for the game to colour and put the club's own players on: red = second club colour,
+    green = light lettering and lines, blue = dark plates (the lower one is drawn in front of the players, see ClubPicture)."""
+    R,G,B=(255,0,0),(0,255,0),(0,0,255); a=new((0,0,0)); poly(a,[(0,640),(682,250),(682,1024),(0,1024)],R); poly(a,[(0,560),(682,170),(682,212),(0,602)],G)
+    poly(a,[(0,905),(682,840),(682,1024),(0,1024)],B); text(a,'SMASH',335,182,200,G,'ms',True,fit=500); text(a,'HIT IT LIKE YOU MEAN IT',341,975,40,G,'ms',fit=560)
+    b=new(R); poly(b,[(0,0),(420,0),(180,1024),(0,1024)],(0,0,0)); poly(b,[(420,0),(448,0),(208,1024),(180,1024)],G); poly(b,[(0,0),(682,0),(682,250),(0,320)],B)
+    poly(b,[(0,880),(682,800),(682,1024),(0,1024)],B); text(b,'TEAM',341,236,190,G,'ms',True,fit=540); text(b,'WIN TOGETHER',341,962,60,G,'ms',fit=520)
+    m=Image.new('RGB',(768,576))
+    for i,im in enumerate((a,b)):
+        ImageDraw.Draw(im).rectangle((0,0,W*Z-1,T*Z-1),outline=G,width=9*Z); m.paste(im.resize((384,576),Image.LANCZOS),(i*384,0))
+    m.save(OUT+'ClubPosters.png')
+
 if __name__=='__main__':
+    club_masks()
     sheet=Image.new('RGB',(2048,2048),INK)
     for i,p in enumerate([smash,trainoro,spin,score,team,pingpong]):
         im=p().resize((W,T),Image.LANCZOS); ImageDraw.Draw(im).rectangle((0,0,W-1,T-1),outline=(250,250,250),width=9); sheet.paste(im,((i%3)*W,(i//3)*T))

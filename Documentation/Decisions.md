@@ -1,5 +1,17 @@
 # Decision Records
 
+## DR-139: UI-021 — club pictures with the real kit, logo, players and manager
+- **Date:** 2027-01-01 (user's wish, plan approved; style approved on the VICTORY picture). Changes DR-111: the big moments no longer show finished drawings of invented people.
+- **What is real:** kit (colours, pattern, cut, logo, sponsor names), flag and background colours, the people by name (woman or man), the manager's look from walk mode. A bought club's team wears its own colours. See the table in UIDesign.
+- **Background** in club colours; promotion green, relegation red, defeat darker.
+- **The manager** only in fitting pictures, not after matches and tournaments.
+- **Faces** stay as they are: five bodies, so two people can share a face; no fixed face per player.
+- **How:** one small stage far below the hall (`ClubPicture`), people and shirts built for the picture only, so the hall's shirts never change. Full scenes are live; photos are taken once, then only the picture is left.
+- **Different from the plan:** the new poses (cup, key, arms crossed, sore wrist, wave …) are not Blender clips. `PictureFigure` places the arms, so the hands meet the cup on every body. The props are built in code (`PictureProps`), no model files.
+- **Posters SMASH and TEAM** show our players; made anew when kit, logo, sponsors or team change. While visiting another club: its players.
+- **Old seasons** show today's squad and kit; the save doesn't keep old kits.
+- **Rejected:** facial expressions, kits kept per season.
+
 ## DR-138: MATCH-009 / MATCH-010 — coach the team of your second club; choose what to say in the time-out
 - **Date:** 2027-01-01 (user's wish, plan approved). Changes REGION-001: the team of a bought club no longer only trains and plays by itself.
 - **Coaching a bought club's team:** its players train in its hall, you train with them in walk mode (once a day each, never past their potential), performance coaches can be hired there, you pick line-up and tactic and coach its league matches live, with its own name, logo and shirts. Every team you own can be coached in the same round. Your teams against each other: you coach the main squad; between two bought clubs, the home team.

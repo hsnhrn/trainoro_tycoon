@@ -274,7 +274,7 @@ namespace Trainoro
             if (won && !m.Live && NewsDesk.PicturesOn && NewsMayOpen) // UI-018: a picture instead of the message
             {
                 Celebrate.Win();
-                BannerUI.Show("win", $"MATCH WON {us} : {them}", $"against {opp}{(money != 0 ? $"  ·  {(money > 0 ? "+" : "−")}${Math.Abs(money):N0}" : "")}  ·  Place {lg.Position(League.Us)}{(m.Spectators > 0 ? $"  ·  {m.Spectators} spectators" : "")}");
+                BannerUI.Show("win", $"MATCH WON {us} : {them}", $"against {opp}{(money != 0 ? $"  ·  {(money > 0 ? "+" : "−")}${Math.Abs(money):N0}" : "")}  ·  Place {lg.Position(League.Us)}{(m.Spectators > 0 ? $"  ·  {m.Spectators} spectators" : "")}", PictureCast.Won(_sim));
                 MarkDirty();
                 return;
             }

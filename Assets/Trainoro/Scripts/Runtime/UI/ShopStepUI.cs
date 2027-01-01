@@ -68,8 +68,8 @@ namespace Trainoro
             var t = w.Window();
             var strip = NewRect("Delivery", t); // UI-018: the van has been here
             strip.gameObject.AddComponent<LayoutElement>().preferredHeight = 204f;
-            var pic = Img("Picture", strip, Color.white);
-            pic.sprite = w._picture = ArcadeKit.Scene("delivery"); pic.raycastTarget = false;
+            var club = ClubPicture.Photo(PictureCast.Delivery(boot.Simulation), w.transform, 1176f / 204f, 306); // UI-021
+            var pic = club != null ? ArcadeKit.Photo(strip, club.Picture) : ArcadeKit.Crop(strip, w._picture = ArcadeKit.Scene("delivery"), 1176f, 204f);
             Place(pic.rectTransform, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(1176f, 204f));
             Line(t, $"STEP {to} OF {ShopSteps.Count}  ·  {ShopSteps.Name(to).ToUpperInvariant()}", 24, Muted, 34f);
             Title3D.Create(t, "NEW IN THE SHOP", 60, TitleLook.Gold).gameObject.AddComponent<LayoutElement>().preferredHeight = 74f;
