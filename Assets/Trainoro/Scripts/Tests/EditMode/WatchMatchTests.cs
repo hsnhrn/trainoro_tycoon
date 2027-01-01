@@ -438,6 +438,15 @@ namespace Trainoro.Tests
         }
 
         [Test]
+        public void OnlyPlayersWhoGotBetterAreNamed() // KI-222
+        {
+            var r = new WatchReport();
+            Assert.IsNull(WatchMatchUI.Learned(r));
+            r.Learned.Add(("Ann", 0f)); Assert.AreEqual("Your players enjoyed the match.", WatchMatchUI.Learned(r));
+            r.Learned.Add(("Ben", 0.04f)); Assert.AreEqual($"Your players learned: Ben +{0.04f:0.00}", WatchMatchUI.Learned(r));
+        }
+
+        [Test]
         public void ThePassTextsAreGerman()
         {
             var de = new LocTable(System.IO.File.ReadAllText("Assets/Trainoro/Resources/Text/de.txt"));

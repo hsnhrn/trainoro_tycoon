@@ -317,10 +317,13 @@ namespace Trainoro
             Refresh();
         }
 
-        static string Learned(WatchReport r)
+        /// <summary>KI-222: who can't get any better only enjoyed it ("+0.00" said nothing).</summary>
+        public static string Learned(WatchReport r)
         {
             if (r == null || r.Learned.Count == 0) return null;
-            return $"Your players learned: {string.Join(", ", r.Learned.ConvertAll(l => $"{l.name} +{l.skill:0.00}"))}";
+            var better = r.Learned.FindAll(l => l.skill >= 0.005f);
+            if (better.Count == 0) return "Your players enjoyed the match.";
+            return $"Your players learned: {string.Join(", ", better.ConvertAll(l => $"{l.name} +{l.skill:0.00}"))}";
         }
 
         void Close()
