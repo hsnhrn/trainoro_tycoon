@@ -12,8 +12,8 @@ namespace Trainoro
     public sealed class ShirtPrints
     {
         const int W = 384, H = 128, Layer = 31;
-        const float Wide = 3f;
-        static readonly int TexId = Shader.PropertyToID("_PrintTex"), OnId = Shader.PropertyToID("_PrintOn"), ColorId = Shader.PropertyToID("_PrintColor");
+        const float Wide = 3f, ChestWide = 2.7f; // width : height on the shirt; the chest place is taller (its strip is stretched to fit)
+        static readonly int TexId = Shader.PropertyToID("_PrintTex"), OnId = Shader.PropertyToID("_PrintOn"), ColorId = Shader.PropertyToID("_PrintColor"), Color2Id = Shader.PropertyToID("_PrintColor2");
 
         readonly string _name;
         RenderTexture _tex;
@@ -35,13 +35,14 @@ namespace Trainoro
             return true;
         }
 
-        /// <summary>Puts the picture on a shirt material; the ink is white or dark, whichever can be read on <paramref name="cloth"/>.</summary>
-        public void PutOn(Material m, Color cloth)
+        /// <summary>Puts the picture on a shirt material; the ink is white or dark, whichever can be read on <paramref name="cloth"/>, and on parts in the <paramref name="second"/> colour.</summary>
+        public void PutOn(Material m, Color cloth, Color second)
         {
             if (!m.HasProperty(OnId)) return;
             m.SetTexture(TexId, _tex);
             m.SetVector(OnId, _tex != null ? _on : Vector4.zero);
             m.SetColor(ColorId, Ink(cloth));
+            m.SetColor(Color2Id, Ink(second));
         }
 
         public static Color Ink(Color cloth) => 0.299f * cloth.r + 0.587f * cloth.g + 0.114f * cloth.b > 0.62f ? new Color(0.07f, 0.07f, 0.12f) : Color.white;
@@ -63,6 +64,7 @@ namespace Trainoro
             {
                 if (_on[i] == 0f) continue;
                 float y = i - 1.5f; // place 0 is the lowest strip
+                float wide = i == 0 ? ChestWide : Wide, stretch = Wide / wide;
                 if (places[i] == SponsorBook.Trainoro)
                 {
                     if (logo == null)
@@ -76,7 +78,7 @@ namespace Trainoro
                     q.layer = Layer;
                     q.transform.SetParent(root.transform, false);
                     q.transform.localPosition = new Vector3(0f, y, 1f);
-                    q.transform.localScale = new Vector3(Wide, 1f, 1f);
+                    q.transform.localScale = new Vector3(Wide, wide / Wide, 1f);
                     q.GetComponent<MeshRenderer>().sharedMaterial = logo;
                     continue;
                 }
@@ -84,8 +86,9 @@ namespace Trainoro
                 go.transform.SetParent(root.transform, false);
                 go.transform.localPosition = new Vector3(0f, y, 0.5f);
                 var t = go.AddComponent<TextMeshPro>();
-                t.rectTransform.sizeDelta = new Vector2(Wide * 0.9f, 0.84f);
-                t.text = TwoLines(places[i].ToUpperInvariant());
+                t.rectTransform.sizeDelta = new Vector2(wide * 0.9f, i == 0 ? 0.9f : 0.84f);
+                t.transform.localScale = new Vector3(stretch, 1f, 1f);
+                t.text = TwoLines(places[i].ToUpperInvariant(), i == 0 ? 7 : 13); // the chest has room for two lines
                 t.fontStyle = FontStyles.Bold;
                 t.alignment = TextAlignmentOptions.Center;
                 t.color = Color.white;
@@ -115,9 +118,9 @@ namespace Trainoro
         }
 
         /// <summary>A long name in two lines of about the same length: bigger letters on the same strip.</summary>
-        public static string TwoLines(string name)
+        public static string TwoLines(string name, int from = 13)
         {
-            if (name.Length < 13) return name;
+            if (name.Length < from) return name;
             int best = -1;
             for (int i = 0; i < name.Length; i++)
                 if (name[i] == ' ' && (best < 0 || Mathf.Abs(i * 2 - name.Length) < Mathf.Abs(best * 2 - name.Length))) best = i;

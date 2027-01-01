@@ -27,6 +27,8 @@ Shader "Trainoro/Character"
         [NoScaleOffset] _PrintTex("The team's names (ShirtPrints)", 2D) = "black" {}
         _PrintRot("Sponsor print quarter turns CCW", Float) = 0
         _PrintColor("Sponsor print colour", Color) = (1, 1, 1, 1)
+        _PrintColor2("Sponsor print colour on the second cloth colour", Color) = (1, 1, 1, 1)
+        _BadgePlace("The badge's place (read by the game, not by the shader)", Vector) = (0, 0, 0, 0)
         [NoScaleOffset] _PatternMap("Kit pattern masks (ART-022, linear RGBA)", 2D) = "black" {}
         _PatternSelect("Kit pattern channel (one 1, rest 0; all 0 = plain)", Vector) = (0, 0, 0, 0)
         [NoScaleOffset] _BadgeTex("Club badge (EmblemArt, logo in the lower left quarter)", 2D) = "black" {}
@@ -56,7 +58,7 @@ Shader "Trainoro/Character"
             float4 _PrintRect, _PrintRect1, _PrintRect2, _PrintRect3;
             half4 _PrintOn;
             float _PrintRot;
-            half4 _PrintColor;
+            half4 _PrintColor, _PrintColor2;
             half4 _PatternSelect;
             float4 _BadgeRect;
         CBUFFER_END
@@ -169,7 +171,8 @@ Shader "Trainoro/Character"
                 half ink = 0.0h;
                 if (dot(_PrintOn, 1.0h) > 0.5h) ink = SponsorPrint(i.uv, 1.0);
                 // Dark ink on light cloth looks thinner than white on dark (the blend is linear): make its edges fuller.
-                if (_PrintColor.g < 0.5h) { half gap = 1.0h - ink; ink = 1.0h - gap * gap * gap; }
+                half3 inkColor = lerp(_PrintColor.rgb, _PrintColor2.rgb, step(0.5h, m.g)); // the chest name can lie on a band of the second colour
+                if (inkColor.g < 0.5h) { half gap = 1.0h - ink; ink = 1.0h - gap * gap * gap; }
                 // CHAR-010: a kit pattern shows the second colour on the main cloth (uniform condition: plain kits skip the sample).
                 half pattern = 0.0h;
                 if (dot(_PatternSelect, 1.0h) > 0.5h) pattern = dot(SAMPLE_TEXTURE2D(_PatternMap, sampler_PatternMap, i.uv), _PatternSelect);
@@ -183,7 +186,7 @@ Shader "Trainoro/Character"
                     c.rgb = SRGBToLinear(srgb);
                 }
                 // Ink replaces the fabric colour; lighting below still shades the folds.
-                c.rgb = lerp(c.rgb, _PrintColor.rgb * 0.85h, ink * step(0.5h, m.r + m.g));
+                c.rgb = lerp(c.rgb, inkColor * 0.85h, ink * step(0.5h, m.r + m.g));
                 if (_BadgeRect.z > _BadgeRect.x) { half4 badge = Badge(i.uv); c.rgb = lerp(c.rgb, badge.rgb * 0.9h, badge.a * step(0.5h, m.r + m.g)); }
 
                 half3 n = normalize(i.normalWS) * (IS_FRONT_VFACE(face, 1.0h, -1.0h));

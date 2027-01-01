@@ -6,6 +6,7 @@
 - **Trainoro as a sponsor (replaces the offer rules of DR-133):** signs itself on the league's first day, in older clubs on the next game day. Partner pay of the current league, signing bonus once, no end, no target, can't be declined. It has its own place, so the three Partner places stay free. It doesn't count for the goal "Sign your first sponsor", the tutorial tip or the ambition. It uses no luck, so the sponsor market goes on as before.
 - **Shirt places:** chest = Title sponsor, until then Trainoro; front below = best-paying other; back top = Trainoro always; back below = next best. Print is white on dark and dark on light shirts.
 - **Other clubs:** never Trainoro. Clubs in leagues you only watch have no sponsors in the rules; they get invented names fixed by their club id, not saved.
+- **Chest name bigger (user, 2027-01-01, BRAND-002):** as large as the body, the badge and the band of cut 3 allow. 30 × 12 cm was tried and rejected: on slim bodies the name ran round the side, on cut 3 into the band.
 - **Barriers:** two violet prints. In the club about every fourth separator before the league, every third while Trainoro is alone, then each sponsor's normal share.
 - **Technical:** one small picture per team in the team's material, still one print texture read per pixel. Arena barriers are one added object per scene (props are lit by probes), so no new light bake.
 - **Not included:** app icon, a shop item, coaches' and staff clothes, shirts while visiting another hall, new store screenshots.

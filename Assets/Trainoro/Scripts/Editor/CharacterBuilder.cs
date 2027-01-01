@@ -389,7 +389,7 @@ namespace Trainoro.EditorTools
 
         [System.Serializable] public class PrintDesign { public float[] rect; public int rotation; public string upright; }
         [System.Serializable] public class PrintDesigns { public PrintDesign Sport1, Sport2, Sport3; }
-        [System.Serializable] public class PrintPlaces { public PrintDesign belly, back, backlow; }
+        [System.Serializable] public class PrintPlaces { public PrintDesign chest, belly, back, backlow; }
         [System.Serializable] public class PrintRects { public string body; public int texture; public PrintDesigns designs; public PrintPlaces places; }
 
         /// <summary>CHAR-006: (u0, v0, u1, v1) and quarter turns CCW of one design's chest print area, or null.</summary>
@@ -410,12 +410,12 @@ namespace Trainoro.EditorTools
             return r;
         }
 
-        /// <summary>BRAND-001: the places besides the chest (front below it, back, back below), written by brand001_print_places.py.</summary>
+        /// <summary>BRAND-001: the places (chest, front below it, back, back below), written by brand001_print_places.py.</summary>
         public static Vector4[] PrintPlacesOf(string path)
         {
             var d = File.Exists(path) ? JsonUtility.FromJson<PrintRects>(File.ReadAllText(path))?.places : null;
             Vector4 R(PrintDesign p) => p?.rect != null && p.rect.Length == 4 ? new Vector4(p.rect[0], p.rect[1], p.rect[2], p.rect[3]) : Vector4.zero;
-            return d == null ? null : new[] { R(d.belly), R(d.back), R(d.backlow) };
+            return d == null ? null : new[] { R(d.chest), R(d.belly), R(d.back), R(d.backlow) };
         }
 
         /// <summary>BRAND-001: only the print places of the squad materials (no new import of the people).</summary>
@@ -427,15 +427,17 @@ namespace Trainoro.EditorTools
                 string path = AssetDatabase.GUIDToAssetPath(guid), json = path.Replace("_Squad.mat", "_PrintRects.json");
                 if (!path.EndsWith("_Squad.mat") || !File.Exists(json)) continue;
                 SetPrint(AssetDatabase.LoadAssetAtPath<Material>(path), LoadPrintRect(json, "Sport1"), PrintPlacesOf(json));
-                var q = PrintPlacesOf(json); Debug.Log($"[Trainoro] Print places: {path} {q[0]} {q[1]} {q[2]}");
+                var q = PrintPlacesOf(json); Debug.Log($"[Trainoro] Print places: {path} {q[0]} {q[1]} {q[2]} {q[3]}");
             }
             AssetDatabase.SaveAssets();
         }
 
         static void SetPrint(Material mat, (Vector4 rect, int quarterTurns)? print, Vector4[] more = null)
         {
-            for (int i = 0; i < 3; i++) mat.SetVector("_PrintRect" + (i + 1), more != null ? more[i] : Vector4.zero);
-            mat.SetVector("_PrintRect", print?.rect ?? Vector4.zero);
+            for (int i = 1; i < 4; i++) mat.SetVector("_PrintRect" + i, more != null ? more[i] : Vector4.zero);
+            var first = print?.rect ?? Vector4.zero;
+            mat.SetVector("_PrintRect", more != null && more[0] != Vector4.zero ? more[0] : first); // BRAND-002: larger than CHAR-006's
+            mat.SetVector("_BadgePlace", ClubLifeDirector.BadgeRect(first, print?.quarterTurns ?? 0));
             mat.SetFloat("_PrintRot", print?.quarterTurns ?? 0);
             mat.SetColor("_PrintColor", Color.white);
             EditorUtility.SetDirty(mat);

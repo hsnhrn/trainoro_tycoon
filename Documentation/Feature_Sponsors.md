@@ -95,4 +95,5 @@ The user asked: show every sponsor (walls, separators, squad shirts), more pay =
 | Back, below | next best-paying sponsor |
 
 - Code: `SponsorBook.ShirtNames(clubId, league)` → `UI/ShirtPrints.cs` (one picture per team) → `Shaders/Character.shader`. Places per body: `*_PrintRects.json` (`ArtSource/Characters/scripts/brand001_print_places.py`), into the materials with `CharacterBuilder`.
+- **Chest (BRAND-002, 2027-01-01):** 25 to 28 cm wide and 9 to 10 cm high depending on the body (before 24 × 8), every name of two words in two lines. It ends below the badge and above the band of shirt cut 3. The badge keeps its place (`_BadgePlace`, from the first CHAR-006 rectangle).
 - Other clubs wear their own sponsors; clubs in leagues you only watch get invented names fixed by club id.

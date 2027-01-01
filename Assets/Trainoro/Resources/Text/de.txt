@@ -579,6 +579,7 @@ SPONSORS	SPONSOREN
 YOUR SPONSORS  ({0}/{1})   ·   ${2}/day   ·   sponsors follow your squad's results	DEINE SPONSOREN  ({0}/{1})   ·   ${2}/Tag   ·   Sponsoren folgen den Ergebnissen deines Kaders
 Win league matches and tournaments: companies notice clubs that do well, and some leave rivals for you.	Gewinne Ligaspiele und Turniere: Firmen achten auf erfolgreiche Vereine, und manche verlassen Rivalen für dich.
 Always with you	Immer dabei
+Your halls and extras bring +{0} % sponsor pay. It is included here.	Deine Hallen und Extras bringen +{0} % Sponsorengeld. Das ist hier schon dabei.
 Trainoro is your first sponsor: ${0}/day  +${1} now	Trainoro ist dein erster Sponsor: ${0}/Tag  +${1} sofort
 Sponsors come with league results.	Sponsoren kommen mit guten Ligaergebnissen.
 {0} days left	noch {0} Tage

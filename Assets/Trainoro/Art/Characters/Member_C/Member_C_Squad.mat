@@ -132,6 +132,7 @@ Material:
     - _XRMotionVectorsPass: 1
     - _ZWrite: 1
     m_Colors:
+    - _BadgePlace: {r: 0.6052734, g: 0.45714843, b: 0.62402344, a: 0.46857423}
     - _BadgeRect: {r: 0, g: 0, b: 0, a: 0}
     - _BaseColor: {r: 1, g: 1, b: 1, a: 1}
     - _ClothColor: {r: 0.2, g: 0.45, b: 0.95, a: 1}
@@ -140,8 +141,9 @@ Material:
     - _EmissionColor: {r: 0, g: 0, b: 0, a: 1}
     - _PatternSelect: {r: 0, g: 0, b: 0, a: 0}
     - _PrintColor: {r: 1, g: 1, b: 1, a: 1}
+    - _PrintColor2: {r: 1, g: 1, b: 1, a: 1}
     - _PrintOn: {r: 0, g: 0, b: 0, a: 0}
-    - _PrintRect: {r: 0.56152344, g: 0.44140625, b: 0.62402344, a: 0.45410156}
+    - _PrintRect: {r: 0.5576172, g: 0.44140625, b: 0.6279297, a: 0.45703125}
     - _PrintRect1: {r: 0.56640625, g: 0.41796875, b: 0.6201172, a: 0.43066406}
     - _PrintRect2: {r: 0.73535156, g: 0.44433594, b: 0.80078125, a: 0.45898438}
     - _PrintRect3: {r: 0.74121094, g: 0.41210938, b: 0.79589844, a: 0.4248047}

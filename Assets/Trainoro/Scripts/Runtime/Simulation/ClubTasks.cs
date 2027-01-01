@@ -183,7 +183,7 @@ namespace Trainoro.Simulation
                 {
                     Kind = ClubTaskKind.Sponsor, Key = $"sponsor:{o.Id}", Id = o.Id, Blocked = can ? null : reason,
                     Title = o.Renewal ? $"{o.Name} wants to stay your sponsor." : $"{o.Name} wants to be your sponsor.",
-                    Detail = $"${o.Pay:N0}/day · {o.ContractDays} days" + (o.SigningBonus > 0 ? $" · +${o.SigningBonus:N0} now" : ""),
+                    Detail = $"${club.Sponsors.PaidBy(o):N0}/day · {o.ContractDays} days" + (o.SigningBonus > 0 ? $" · +${o.SigningBonus:N0} now" : ""),
                     Action = "Sign", Decline = "No thanks",
                 });
             }

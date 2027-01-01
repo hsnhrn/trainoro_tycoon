@@ -262,6 +262,9 @@ namespace Trainoro.Tests
                     Assert.IsTrue(r[i].x > 0.5f && r[i].w < 0.5f, $"{body} place {i}: in cut 1's quarter");
                     for (int k = 0; k < i; k++) Assert.IsTrue(r[i].x >= r[k].z || r[k].x >= r[i].z || r[i].y >= r[k].w || r[k].y >= r[i].w, $"{body}: places {k} and {i} overlap");
                 }
+                var b = m.GetVector("_BadgePlace"); // the badge stays over the heart, clear of the (since BRAND-002 larger) chest name
+                Assert.Greater(b.z, b.x, $"{body} badge");
+                for (int i = 0; i < 2; i++) Assert.IsTrue(b.x >= r[i].z || r[i].x >= b.z || b.y >= r[i].w || r[i].y >= b.w, $"{body}: badge on place {i}");
             }
         }
 
@@ -276,6 +279,21 @@ namespace Trainoro.Tests
             }
             Assert.AreEqual("RIVERSIDE TABLE\nTENNIS GEAR", ShirtPrints.TwoLines("RIVERSIDE TABLE TENNIS GEAR"));
             Assert.AreEqual("VOLT WATER", ShirtPrints.TwoLines("VOLT WATER"));
+            Assert.AreEqual("VOLT\nWATER", ShirtPrints.TwoLines("VOLT WATER", 7), "on the chest in two lines");
+        }
+
+        [Test]
+        public void SponsorPage_RowsAddUpToTheTotal() // KI-224
+        {
+            var sim = Club(80); for (int d = 0; d < 21; d++) sim.AdvanceDay(); // then there are companies
+            Give(sim, SponsorCategory.Title, SponsorCategory.Premium, SponsorCategory.Partner);
+            var book = sim.Club.Sponsors;
+            foreach (float factor in new[] { 1f, 1.07f, 1.5f })
+            {
+                book.PayFactor = factor;
+                Assert.AreEqual(book.DailyIncome, book.Active.Sum(s => book.PaidBy(s)));
+            }
+            Assert.Greater(book.PaidBy(book.Active[0]), book.Active[0].Pay);
         }
 
         [Test]

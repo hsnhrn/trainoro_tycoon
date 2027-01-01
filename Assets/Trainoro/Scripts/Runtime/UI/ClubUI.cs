@@ -227,7 +227,7 @@ namespace Trainoro
         void OnSponsorSigned(Sponsor s, int bonus)
         {
             ClubAudio.Ui(Sfx.UiCash);
-            Toast(s.IsTrainoro ? $"Trainoro is your first sponsor: ${s.Pay}/day  +${bonus:N0} now" : bonus > 0 ? $"Signed {s.Name}: ${s.Pay}/day  +${bonus:N0} now" : $"Renewed {s.Name}: ${s.Pay}/day");
+            Toast(s.IsTrainoro ? $"Trainoro is your first sponsor: ${C.Sponsors.PaidBy(s)}/day  +${bonus:N0} now" : bonus > 0 ? $"Signed {s.Name}: ${C.Sponsors.PaidBy(s)}/day  +${bonus:N0} now" : $"Renewed {s.Name}: ${C.Sponsors.PaidBy(s)}/day");
             MarkDirty();
         }
 
@@ -247,7 +247,7 @@ namespace Trainoro
             MarkDirty();
         }
 
-        void OnSponsorOffered(Sponsor s) { Toast($"Sponsor offer: {s.Name} ({C.Sponsors.CategoryName(s.Category)}, ${s.Pay}/day): {s.Reason}"); MarkDirty(); }
+        void OnSponsorOffered(Sponsor s) { Toast($"Sponsor offer: {s.Name} ({C.Sponsors.CategoryName(s.Category)}, ${C.Sponsors.PaidBy(s)}/day): {s.Reason}"); MarkDirty(); }
 
         // ------------------------------------------------------------------ League news (SYS-004)
 
@@ -1286,6 +1286,8 @@ namespace Trainoro
             if (book.SignedCount == 0)
                 Note(_sim.LeagueEnabled ? "Win league matches and tournaments: companies notice clubs that do well, and some leave rivals for you."
                                         : "Sponsors come with league results.");
+            int extra = Mathf.RoundToInt((book.PayFactor - 1f) * 100f); // KI-224
+            if (extra > 0) Note($"Your halls and extras bring +{extra} % sponsor pay. It is included here.");
             var shares = book.BoardShares();
             var onShirts = book.ShirtNames(League.Us, lg); // BRAND-001
             foreach (SponsorCategory cat in new[] { SponsorCategory.Title, SponsorCategory.Premium, SponsorCategory.Partner, SponsorCategory.Supporter })
@@ -1296,7 +1298,7 @@ namespace Trainoro
                     var row = NewRow();
                     Cell(row, s.Name, 250, 18, FontStyle.Bold, Color.white);
                     Cell(row, $"{book.CategoryName(s.Category)}  <size=16><color=#{Hex(Muted)}>{VisibilityText(s.Category, share, Array.IndexOf(onShirts, s.Name) >= 0)}</color></size>", 250, 17, FontStyle.Normal, Accent);
-                    Cell(row, $"${s.Pay}/day", 90, 17, FontStyle.Normal, Color.white);
+                    Cell(row, $"${book.PaidBy(s)}/day", 90, 17, FontStyle.Normal, Color.white);
                     Cell(row, s.IsTrainoro ? "Always with you" : $"{Math.Max(0, s.EndDay - _sim.Day)} days left", 120, 17, FontStyle.Normal, Muted);
                     Cell(row, TargetText(s, ctx), 220, 16, FontStyle.Normal, s.TargetDone && s.TargetKind != SponsorTargetKind.None ? Positive : Muted);
                     Flex(row);
@@ -1314,7 +1316,7 @@ namespace Trainoro
                 var row = NewRow(66f);
                 Cell(row, o.Renewal ? $"{o.Name}  <size=16><color=#{Hex(Muted)}>renewal</color></size>" : o.Name, 230, 18, FontStyle.Bold, Color.white);
                 Cell(row, book.CategoryName(o.Category), 100, 17, FontStyle.Normal, Accent);
-                Cell(row, $"${o.Pay}/day · {o.ContractDays} days", 170, 17, FontStyle.Normal, Color.white);
+                Cell(row, $"${book.PaidBy(o)}/day · {o.ContractDays} days", 170, 17, FontStyle.Normal, Color.white);
                 bool can = book.CanSign(o, _sim.Day, C.Reputation, out string reason);
                 Cell(row, can ? (o.Reason ?? "") : reason, 300, 16, FontStyle.Normal, can ? Muted : Warning);
                 Flex(row);

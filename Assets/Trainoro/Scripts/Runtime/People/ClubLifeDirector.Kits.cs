@@ -65,7 +65,6 @@ namespace Trainoro
             _kitCopies.Clear();
             _kitBody.Clear();
             _patternMaps.Clear();
-            _badgeRects.Clear();
         }
 
         public static Color KitColour(int paletteIndex)
@@ -85,7 +84,7 @@ namespace Trainoro
                 var k = _watchedKits[role];
                 m.SetColor(ClothColorId, KitColour(k.Main));
                 m.SetColor(ClothColor2Id, KitColour(k.Second));
-                if (role == KitRole.Squad) { SetPattern(m, k.Pattern); SetBadge(m, _guests != null ? GameBootstrap.EmblemHere : _sim.Club.Emblem.Design); _ourPrints.PutOn(m, KitColour(k.Main)); }
+                if (role == KitRole.Squad) { SetPattern(m, k.Pattern); SetBadge(m, _guests != null ? GameBootstrap.EmblemHere : _sim.Club.Emblem.Design); _ourPrints.PutOn(m, KitColour(k.Main), KitColour(k.Second)); }
             }
             var squad = _watchedKits[KitRole.Squad];
             if (_squadShirt != null) _squadShirt.color = KitColour(squad.Main); // capsule figures (no character art)
@@ -100,9 +99,8 @@ namespace Trainoro
 
         // ---------------------------------------------------------------- CLUB-LOGO: the badge on the chest, the opponents' kit
 
-        static readonly int BadgeTexId = Shader.PropertyToID("_BadgeTex"), BadgeRectId = Shader.PropertyToID("_BadgeRect"), PrintRectId = Shader.PropertyToID("_PrintRect"), PrintRotId = Shader.PropertyToID("_PrintRot");
+        static readonly int BadgeTexId = Shader.PropertyToID("_BadgeTex"), BadgeRectId = Shader.PropertyToID("_BadgeRect"), BadgePlaceId = Shader.PropertyToID("_BadgePlace");
         readonly List<Material> _rivalMats = new List<Material>(), _hostMats = new List<Material>();
-        readonly Dictionary<Material, Vector4> _badgeRects = new Dictionary<Material, Vector4>();
         Material _rivalShirtMade, _hostShirtMade;
         /// <summary>The role "opponents in a coached match" (a key only: every body has its own material for it).</summary>
         Material _rivalShirt => _rivalShirtMade != null ? _rivalShirtMade : _rivalShirtMade = Tinted(visitorShirt, Color.red, "RivalShirt");
@@ -110,8 +108,8 @@ namespace Trainoro
         Material _hostShirt => _hostShirtMade != null ? _hostShirtMade : _hostShirtMade = Tinted(visitorShirt, Color.blue, "HostShirt");
 
         /// <summary>
-        /// Where the badge goes on the sport shirt's texture: over the heart, just above the sponsor's name. Worked out from that
-        /// name's measured place (<paramref name="print"/>, turned <paramref name="turns"/> quarters), so it needs no new art data.
+        /// Where the badge goes on the sport shirt's texture: over the heart, just above the sponsor's name. Worked out from the
+        /// name's first measured place (CHAR-006) (<paramref name="print"/>, turned <paramref name="turns"/> quarters), so it needs no new art data.
         /// </summary>
         public static Vector4 BadgeRect(Vector4 print, int turns)
         {
@@ -132,9 +130,8 @@ namespace Trainoro
         void SetBadge(Material m, ClubEmblemDesign design)
         {
             if (!m.HasProperty(BadgeRectId)) return;
-            if (!_badgeRects.TryGetValue(m, out var rect)) _badgeRects[m] = rect = BadgeRect(m.GetVector(PrintRectId), Mathf.RoundToInt(m.GetFloat(PrintRotId)));
             m.SetTexture(BadgeTexId, EmblemArt.Get(design, true));
-            m.SetVector(BadgeRectId, rect);
+            m.SetVector(BadgeRectId, m.GetVector(BadgePlaceId)); // worked out by CharacterBuilder
         }
 
         Material RivalKit(Material squad, List<Material> into)
@@ -203,7 +200,7 @@ namespace Trainoro
                 m.SetColor(ClothColorId, KitColour(main));
                 m.SetColor(ClothColor2Id, KitColour(second));
                 SetBadge(m, e);
-                prints.PutOn(m, KitColour(main));
+                prints.PutOn(m, KitColour(main), KitColour(second));
             }
         }
 
