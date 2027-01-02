@@ -48,9 +48,30 @@ namespace Trainoro
             var b = spot - from; b.y = 0f;
             float d = Mathf.Min(a.magnitude, b.magnitude);
             if (b.sqrMagnitude > 0.25f && Vector3.Dot(b.normalized, forward) < 0f) d += 0.6f; // behind you: rather another one
-            if (d >= best || !InSight(from, approach)) return false;
+            if (d >= best || Blocked(from, approach, true)) return false;
             best = d;
             return true;
+        }
+
+        /// <summary>KI-235, KI-236: the colliders' names: the rooms' walls, the hall's own walls (start) and the rooms' furniture (start).</summary>
+        public const string WallName = "Col_Wall", HallWallName = "Wall_", FurnitureName = "Col_room.";
+
+        /// <summary>KI-235, KI-236: what stands between you and a place in reach. Furniture doesn't count: the bike itself stood between
+        /// the manager and its step-up side, and no button came. <paramref name="strict"/>: everything else does; else only
+        /// walls (one talks across a counter or a barrier, not through a wall). Public for tests.</summary>
+        public static bool Blocks(string collider, bool strict) =>
+            strict ? !collider.StartsWith(FurnitureName, System.StringComparison.Ordinal)
+                   : collider == WallName || collider.StartsWith(HallWallName, System.StringComparison.Ordinal);
+
+        static bool Blocked(Vector3 from, Vector3 to, bool strict)
+        {
+            var d = to - from; d.y = 0f;
+            float len = d.magnitude;
+            if (len < 0.01f) return false;
+            int n = Physics.RaycastNonAlloc(new Vector3(from.x, to.y + 0.9f, from.z), d / len, _sightHits, len, ~0, QueryTriggerInteraction.Ignore);
+            for (int i = 0; i < n; i++)
+                if (_sightHits[i].collider.GetComponentInParent<Person>() == null && Blocks(_sightHits[i].collider.name, strict)) return true;
+            return false;
         }
 
         /// <summary>The manager uses <paramref name="place"/>. False when somebody was quicker.</summary>

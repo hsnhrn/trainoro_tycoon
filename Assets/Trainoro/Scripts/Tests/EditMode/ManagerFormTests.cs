@@ -12,6 +12,18 @@ namespace Trainoro.Tests
     {
         static ClubService[] All => ((ClubService[])Enum.GetValues(typeof(ClubService))).Where(s => s != ClubService.None).ToArray();
 
+        /// <summary>KI-235, KI-236: the bike hid its own button; people could be spoken to through a wall.</summary>
+        [TestCase("Col_Wall", true, true)]
+        [TestCase("Wall_North", true, true)]
+        [TestCase("Col_room.bike_12", false, false)]
+        [TestCase("Col_room.cafecounter_3", false, false)]
+        [TestCase("Separator_7", true, false)]
+        public void WhatStandsInTheWay(string collider, bool ofAService, bool ofATalk)
+        {
+            Assert.AreEqual(ofAService, ClubLifeDirector.Blocks(collider, true));
+            Assert.AreEqual(ofATalk, ClubLifeDirector.Blocks(collider, false));
+        }
+
         [Test]
         public void EachEffectOnceADay_AndGoneTheNextDay()
         {

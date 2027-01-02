@@ -1040,8 +1040,8 @@ namespace Trainoro
             }
             var green = Positive * 0.8f + Color.black * 0.2f;
             // Their request. "Play": the tutorial's ring looks for that name, and yes is what starts the game.
-            _acceptButton = Action(_askCard, "Play", green, () => { if (_walk != null) _walk.Accept(); }, out _acceptLabel, "play_tt", 310); // TECH-014
-            _declineButton = Action(_askCard, "Decline", ButtonDark, () => { if (_walk != null) _walk.Decline(); }, out _declineLabel, "close", 240); // TECH-015
+            _acceptButton = Action(_askCard, "Play", green, () => { if (_walk != null && AskSettled) _walk.Accept(); }, out _acceptLabel, "play_tt", 310); // TECH-014
+            _declineButton = Action(_askCard, "Decline", ButtonDark, () => { if (_walk != null && AskSettled) _walk.Decline(); }, out _declineLabel, "close", 240); // TECH-015
             _talkButton = Action(_personCard, "Talk", Accent, () => { if (_walk != null) _walk.Talk(); }, out _talkLabel, "talk", 230);
             _trainButton = Action(_personCard, "Train", ButtonBlue, () => { if (_walk != null) { Unpause(); _walk.Train(_walk.TrainTarget); } }, out _trainLabel, "star", 230); // PLAY-002
             _alongButton = Action(_playCard, "Walk there", green, () => { if (_walk != null) _walk.WalkAlong(); }, out var alongLabel, "walk", 260); // PLAY-002
@@ -1063,6 +1063,10 @@ namespace Trainoro
             _formLine.text = "";
         }
 
+        /// <summary>KI-234: a tap meant for the button that stood here a moment ago is no answer to a request that has just come up.</summary>
+        bool AskSettled => Time.unscaledTime - _askSince > 0.35f;
+        float _askSince;
+
         const string PlayTitle = "PLAY AND COACH";
 
         /// <summary>UI-020: a titled group of buttons that belong together; shown while one of them is.</summary>
@@ -1074,17 +1078,21 @@ namespace Trainoro
 
             public void Title(string text) { if (title.text != text) title.text = text; }
 
-            public void Refresh()
+            public void Refresh(bool wait = false)
             {
                 bool any = false;
-                for (int i = 0; i < buttons.childCount && !any; i++) any = buttons.GetChild(i).gameObject.activeSelf;
+                for (int i = 0; i < buttons.childCount && !any && !wait; i++) any = buttons.GetChild(i).gameObject.activeSelf;
                 if (root.activeSelf != any) root.SetActive(any);
             }
         }
 
         void RefreshCards()
         {
-            _askCard.Refresh(); _personCard.Refresh(); _playCard.Refresh(); _itemCard.Refresh(); _placeCard.Refresh();
+            // KI-234: a request stands alone in the middle: a card coming or going beside it moved YES under the finger on NOT NOW.
+            _askCard.Refresh();
+            bool asked = _askCard.root.activeSelf;
+            _personCard.Refresh(asked); _playCard.Refresh(asked);
+            _itemCard.Refresh(); _placeCard.Refresh();
             foreach (var row in _cardRows) // very much at once: a little smaller rather than off the screen
             {
                 var rt = (RectTransform)row.transform;
@@ -1239,6 +1247,7 @@ namespace Trainoro
                 _acceptLabel.text = touch || !askNear ? "YES, LET'S PLAY" : "YES, LET'S PLAY (P)";
                 _declineLabel.text = touch ? "NOT NOW" : "NOT NOW (N)";
             }
+            if (asking != _askShown) _askSince = Time.unscaledTime;
             _askShown = asking;
             var pupil = on && busy == WalkModeController.Job.None && !CoachingUI.IsOpen ? _walk.TrainTarget : null; // PLAY-002
             if (_trainButton != null && _trainButton.activeSelf != (pupil != null)) _trainButton.SetActive(pupil != null);

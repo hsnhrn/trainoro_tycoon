@@ -511,6 +511,7 @@ namespace Trainoro
                 float sq = d.sqrMagnitude;
                 if (sq > bestD) continue;
                 if (sq > 0.01f && Vector3.Dot(d.normalized, forward) < 0.2f) continue; // behind or beside: not a chat
+                if (Blocked(from, p.transform.position, false)) continue; // KI-236: in the next room
                 bestD = sq;
                 best = p;
             }
@@ -1290,6 +1291,9 @@ namespace Trainoro
         }
 
         /// <summary>KI-101: a maintenance worker is on the way to this table or waiting for its game to end: no new game.</summary>
+        /// <summary>KI-237: a maintenance worker is at work on this item.</summary>
+        public bool StaffRepairing(PlacedItem item) => _crew != null && _crew.Repairing(item);
+
         bool Reserved(TableSlot t) => _crew != null && t.item != null && _crew.Reserved(t.item);
 
         /// <summary>

@@ -713,6 +713,7 @@ namespace Trainoro
             FixSpent = hall != null && hall.ManagerRepairToday >= Upkeep(director).managerFixMaxPerDay;
             CallTarget = worn != null && hall.MaintenanceStaff > 0 && !hall.IsReplaceCalled(worn) ? worn : null;
             CallReplaces = CallTarget != null && (hall.WornOut(worn) || hall.IsCalled(worn));
+            if (CallTarget != null && !CallReplaces && director.StaffRepairing(worn)) CallTarget = null; // KI-237: they are at it already
         }
         Vector3 _wornAt;
         float _nextCall;
