@@ -186,5 +186,5 @@ _Last updated: 2026-11-27 · P0 = MVP-critical · P1 = MVP-nice / vertical slice
 | UI-017 | New items first in the shop; long hall names on two lines; start screen club line (user) | M7 | P2 | done 2026-12-27; checked on the phone |
 | CHAR-012 | More coach faces: four of the five coaches in the test club look the same | M7 | P2 | done 2027-01-02, in the game (six looks, `Feature_PlayerLooks.md`), on the phone |
 | CHAR-013 | Scouted players avoid faces already in the squad (Mia and Sofia looked the same in a squad of four; two scouted boys too: a teenage boy's body is missing) | M7 | P2 | rule and four young looks done 2027-01-02, committed, installed on the phone; later idea: a real boy's body |
-| ECO-010 | Mid-game money: the game says what the money can do; hall level 3 in stages (`Feature_MidGameMoney.md`; open point of PACE-002) | M7 | P1 | steps 1 and 2 built 2027-01-02, checked on the PC, not committed, not on the phone; step 3 (new spending) only if still needed |
+| ECO-010 | Mid-game money: the game says what the money can do; hall level 3 in stages (`Feature_MidGameMoney.md`; open point of PACE-002) | M7 | P1 | steps 1 and 2 built 2027-01-02, committed, installed on the phone; open: the user's verdict; step 3 (new spending) only if still needed |
 | CAM-007 | A gym mat that is out of use still offers WARM UP | M7 | P2 | idea, found 2027-01-02 |

@@ -1,6 +1,6 @@
 # Mid-game money (ECO-010), 2027-01-02
 
-**Status:** steps 1 and 2 built 2027-01-02 (user approved both; DR-144), checked on the PC, not committed, not on the phone. Step 3 is not planned.
+**Status:** steps 1 and 2 built 2027-01-02 (user approved both; DR-144), committed (`ba94b59`), installed on the phone. Step 3 is not planned.
 
 ## What I found
 The idea was "days 40-150 have nothing worth buying". That was true on 2026-12-29. Since ECO-007 (hall levels 4 and 5 paid in stages, advice for better tables) it is only partly true. Checked again with today's rules:
@@ -61,7 +61,9 @@ For example a season project with a choice (a youth camp, a town tournament, a b
 
   With stages but without better tables one of four clubs still waits 21 days (target 20). Nobody went bankrupt.
 - Running game on the PC, copies of the user's clubs: day 421 names Video analysis ($10,000) in English and German; an early club at level 2 sees "Another table, pays off in 14 days" and the three stages; a club that loses money sees nothing. 0 exceptions. Working out the list takes about 1 ms (*measured*, PC).
-- Not checked: phone; several halls; the card for buying a club; the better tables card on screen (tests only).
+- Phone (SM-A376B, 2027-01-02): in the user's club the message came on day 421, the tap went to the button, stage 1 paid, the club and money pages followed, "Show me" opened the lesson. In the test club: better tables (pays off in 8 days) and a club to buy, both opened the right place. Hall 59.9 fps, 820 MB (*measured*), 0 exceptions; saves restored with equal checksums.
+- Not checked on screen: the reminder after 15 days and the message for a second hall (the reminder is covered by a test).
+- Known: the club card names the cheapest club, so a very rich club is shown a tiny one.
 
 ## Not included
 No new income, no changed prices or wages, no new models, nothing for real money.
