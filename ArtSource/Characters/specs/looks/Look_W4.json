@@ -1,0 +1,42 @@
+{
+ "name": "Look_W4",
+ "base": "Member_D",
+ "about": "girl, about 14, Black, black hair tied back",
+ "race": {
+  "african": 1,
+  "asian": 0,
+  "caucasian": 0
+ },
+ "age": 0.27,
+ "targets": {
+  "head-round": 0.3,
+  "eye-scale-incr": 0.3,
+  "cheek-bones-incr": 0.1,
+  "eyebrows-angle-up": 0.4
+ },
+ "skin": "young_african_female",
+ "skin_gain": [
+  1.1,
+  1.07,
+  1.05
+ ],
+ "hair": "ponytail01",
+ "eyebrows": "eyebrow010",
+ "scalp_root_rgb": [
+  26,
+  22,
+  22
+ ],
+ "hair_rgb": [
+  34,
+  28,
+  28
+ ],
+ "hair_contrast": 0.35,
+ "hair_hangs": true,
+ "lip_gain": [
+  1.08,
+  1,
+  0.98
+ ]
+}

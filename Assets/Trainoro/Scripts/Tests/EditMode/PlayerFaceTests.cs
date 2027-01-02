@@ -8,7 +8,7 @@ using UnityEngine;
 
 namespace Trainoro.Tests
 {
-    /// <summary>CHAR-011: 14 player looks, each player's own one saved with them.</summary>
+    /// <summary>CHAR-011, CHAR-013: 18 player looks, each player's own one saved with them.</summary>
     public class PlayerFaceTests
     {
         TestData _data;
@@ -180,8 +180,11 @@ namespace Trainoro.Tests
         [Test]
         public void EveryFace_HasItsBody_AndNewHeadsWearTheBaseBodysClothes()
         {
-            Assert.AreEqual(14, PlayerFaces.All.Select(l => l.Body).Distinct().Count());
-            Assert.AreEqual(8, PlayerFaces.All.Count(l => !l.Female));
+            Assert.AreEqual(18, PlayerFaces.All.Select(l => l.Body).Distinct().Count());
+            Assert.AreEqual(10, PlayerFaces.All.Count(l => !l.Female));
+            int Fit(string name, int age) => Enumerable.Range(1, PlayerFaces.All.Length).Count(f => PlayerFaces.Fits(f, name, age));
+            Assert.AreEqual(6, Fit("Mia Kim", 14)); Assert.AreEqual(5, Fit("Kenji Kim", 12)); Assert.AreEqual(6, Fit("Kenji Kim", 16)); // CHAR-013
+            Assert.AreEqual(0, PlayerFaces.All.Count(l => l.Body == "Look_M8" && 22 <= l.To), "a teenager's head is nobody's from 22");
             foreach (var look in PlayerFaces.All)
             {
                 var go = AssetDatabase.LoadAssetAtPath<GameObject>($"Assets/Trainoro/Prefabs/Characters/{look.Body}.prefab");

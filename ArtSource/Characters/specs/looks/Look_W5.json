@@ -1,0 +1,49 @@
+{
+ "name": "Look_W5",
+ "base": "Member_D",
+ "about": "girl, about 14, light skin, blond plait",
+ "race": {
+  "african": 0,
+  "asian": 0,
+  "caucasian": 1
+ },
+ "age": 0.27,
+ "targets": {
+  "head-round": 0.35,
+  "nose-scale-vert-decr": 0.25,
+  "nose-point-up": 0.25,
+  "eye-scale-incr": 0.25
+ },
+ "skin": "young_caucasian_female2",
+ "skin_gain": [
+  1.02,
+  1.0,
+  0.98
+ ],
+ "hair": "braid01",
+ "eyebrows": "eyebrow010",
+ "scalp_root_rgb": [
+  150,
+  116,
+  74
+ ],
+ "hair_rgb": [
+  178,
+  146,
+  100
+ ],
+ "brow_rgb": [
+  138,
+  106,
+  70
+ ],
+ "eye_colour": "blue",
+ "hair_hangs": true,
+ "hair_budget": 1400,
+ "hair_contrast": 0.12,
+ "fringe_clear_m": 0.022,
+ "hair_most_m": [
+  0.016,
+  0.3
+ ]
+}

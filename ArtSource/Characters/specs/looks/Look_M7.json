@@ -1,0 +1,45 @@
+{
+ "name": "Look_M7",
+ "base": "Member_B",
+ "about": "boy, about 14, South Asian, black hair",
+ "race": {
+  "african": 0.1,
+  "asian": 0.2,
+  "caucasian": 0.7
+ },
+ "age": 0.24,
+ "targets": {
+  "head-round": 0.45,
+  "eye-scale-incr": 0.4,
+  "chin-height-decr": 0.3,
+  "head-fat-incr": 0.25
+ },
+ "skin": "young_caucasian_male",
+ "skin_gain": [
+  0.67,
+  0.56,
+  0.48
+ ],
+ "hair": "short02",
+ "eyebrows": "eyebrow010",
+ "scalp_root_rgb": [
+  28,
+  23,
+  22
+ ],
+ "hair_rgb": [
+  36,
+  29,
+  27
+ ],
+ "brow_rgb": [
+  40,
+  30,
+  26
+ ],
+ "hair_contrast": 0.55,
+ "hair_most_m": [
+  0.02,
+  0.008
+ ]
+}

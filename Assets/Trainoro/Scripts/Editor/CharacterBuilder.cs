@@ -25,6 +25,7 @@ namespace Trainoro.EditorTools
         /// <summary>Bodies used in the hall (CHAR-002). "Coach…" bodies are reserved for coaches. Member_A (crop top) is retired.</summary>
         public static readonly string[] Bodies = { "Member_A_v2", "Member_B", "Member_C", "Member_D", "Member_E",
             "Look_M1", "Look_M2", "Look_M3", "Look_M4", "Look_M5", "Look_M6", "Look_W1", "Look_W2", "Look_W3", // CHAR-011
+            "Look_W4", "Look_W5", "Look_M7", "Look_M8", // CHAR-013: teenagers
             "Coach_A", "Coach_B", "Coach_C", "Coach_D", "Coach_E", "Coach_F", "Coach_G", "Coach_H", "Staff_A", "Staff_B",
             "Staff_Reception", "Staff_Cleaner", "Staff_Cafe", "Staff_Physio" }; // CHAR-008 / SYS-002 hall staff
 
@@ -33,10 +34,10 @@ namespace Trainoro.EditorTools
         {
             switch (name)
             {
-                case "Look_M1": case "Look_M2": case "Look_M3": case "Look_M4": case "Look_M5": return "Member_B";
+                case "Look_M1": case "Look_M2": case "Look_M3": case "Look_M4": case "Look_M5": case "Look_M7": case "Look_M8": return "Member_B";
                 case "Look_M6": return "Member_C";
                 case "Look_W1": return "Member_A_v2";
-                case "Look_W2": return "Member_D";
+                case "Look_W2": case "Look_W4": case "Look_W5": return "Member_D";
                 case "Look_W3": return "Member_E";
                 case "Coach_C": case "Coach_D": case "Coach_E": return "Coach_B";
                 case "Coach_F": case "Coach_G": case "Coach_H": return "Coach_A";

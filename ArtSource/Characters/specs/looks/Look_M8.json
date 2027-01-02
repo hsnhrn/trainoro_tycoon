@@ -1,0 +1,47 @@
+{
+ "name": "Look_M8",
+ "base": "Member_B",
+ "about": "boy, about 14, Black, short natural hair",
+ "race": {
+  "african": 1,
+  "asian": 0,
+  "caucasian": 0
+ },
+ "age": 0.24,
+ "targets": {
+  "head-round": 0.45,
+  "eye-scale-incr": 0.35,
+  "chin-height-decr": 0.3,
+  "head-fat-incr": 0.25,
+  "eyebrows-angle-up": 0.6
+ },
+ "skin": "young_african_male",
+ "skin_gain": [
+  1.35,
+  1.27,
+  1.2
+ ],
+ "hair": "afro01",
+ "eyebrows": "eyebrow010",
+ "scalp_root_rgb": [
+  32,
+  27,
+  26
+ ],
+ "root_fade": 3,
+ "hair_budget": 1300,
+ "lip_gain": [
+  1.08,
+  1,
+  0.98
+ ],
+ "hair_most_m": [
+  0.045,
+  0.016
+ ],
+ "hair_gain": [
+  1.25,
+  1.2,
+  1.2
+ ]
+}

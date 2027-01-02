@@ -25,6 +25,7 @@ namespace Trainoro.Simulation
             new Look("Member_A_v2", true), new Look("Member_B", false), new Look("Member_C", false, 40), new Look("Member_D", true, 0, 34), new Look("Member_E", true, 22),
             new Look("Look_M1", false), new Look("Look_M2", false, 14), new Look("Look_M3", false, 0, 34), new Look("Look_M4", false, 22), new Look("Look_M5", false, 22), new Look("Look_M6", false, 24),
             new Look("Look_W1", true), new Look("Look_W2", true, 0, 34), new Look("Look_W3", true, 22),
+            new Look("Look_W4", true, 0, 21), new Look("Look_W5", true, 0, 21), new Look("Look_M7", false, 0, 21), new Look("Look_M8", false, 0, 21), // CHAR-013: teenagers
         };
 
         /// <summary>The first five: what players looked like before there were more.</summary>
