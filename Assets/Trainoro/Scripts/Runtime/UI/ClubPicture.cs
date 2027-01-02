@@ -83,7 +83,7 @@ namespace Trainoro
             if (!alone) _kit = d.MakePictureKit(cast.Team);
             if (cast.Other != null) _other = d.MakePictureKit(cast.Other);
             _props = new PictureProps(transform);
-            var bodies = alone ? new[] { _alone } : cast.Bodies(d.PictureBodies(), d.PictureManagerBody());
+            var bodies = alone ? new[] { _alone } : cast.Bodies(d.PictureBodies(), d.PictureManagerBody(), d.FaceBody);
             float tallest = 0f;
             for (int i = 0; i < bodies.Length; i++)
             {

@@ -13,6 +13,7 @@ namespace Trainoro.Simulation
         public float skill, joinedSkill;
         public int potential, joinedDay, lastLessonDay = -9999;
         public float[] trained; // TRAIN-001
+        public int face; // CHAR-011
         public PlayerTrait Trait => PlayerTraits.Of(id);
     }
 
@@ -228,6 +229,7 @@ namespace Trainoro.Simulation
                     if (float.IsNaN(c.skill)) c.skill = 5f;
                     c.potential = Mathf.Clamp(c.potential, 10, 98); c.skill = Mathf.Clamp(c.skill, 1f, c.potential); c.age = Mathf.Clamp(c.age, 8, LeaveAge - 1);
                     c.birthDay = Mathf.Clamp(c.birthDay, _sim.Day, _sim.Day + YearDays);
+                    c.face = PlayerFaces.Checked(c.face);
                     _children.Add(c);
                 }
             Changed?.Invoke();

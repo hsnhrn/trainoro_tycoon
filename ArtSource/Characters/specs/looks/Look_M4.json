@@ -1,0 +1,49 @@
+{
+ "name": "Look_M4",
+ "base": "Member_B",
+ "about": "man, about 28, Mediterranean, dark brown hair, stubble",
+ "race": {
+  "african": 0.1,
+  "asian": 0,
+  "caucasian": 0.9
+ },
+ "age": 0.53,
+ "targets": {
+  "head-square": 0.35,
+  "nose-hump-incr": 0.4,
+  "chin-width-incr": 0.25,
+  "chin-cleft-incr": 0.3,
+  "eye-trans-in": 0.1
+ },
+ "skin": "young_caucasian_male2",
+ "skin_gain": [
+  0.97,
+  0.91,
+  0.85
+ ],
+ "hair": "short01",
+ "eyebrows": "eyebrow001",
+ "scalp_root_rgb": [
+  40,
+  30,
+  25
+ ],
+ "hair_rgb": [
+  52,
+  38,
+  30
+ ],
+ "beard": {
+  "strength": 0.42,
+  "rgb": [
+   60,
+   46,
+   40
+  ],
+  "grain": 0.6
+ },
+ "hair_most_m": [
+  0.02,
+  0.008
+ ]
+}

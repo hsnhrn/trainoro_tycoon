@@ -30,6 +30,11 @@ namespace Trainoro
         /// <summary>Which of the player bodies are women.</summary>
         public List<bool> PictureBodies() => _kit.members.ConvertAll(b => b.female);
 
+        /// <summary>CHAR-011: a player's own body (−1: somebody who isn't a player).</summary>
+        public int FaceBody(PictureActor who) => who.Wear == PictureWear.Coach || who.Wear == PictureWear.Staff || who.Name == null ? -1 : _kit.BodyOfFace(_sim.FaceOf(who.Id, who.Name));
+
+        int PlayerBodyIndex(int id, string name) => _kit.PlayerBodyOf(id, name, _sim != null && name != null ? _sim.FaceOf(id, name) : -1);
+
         static KitRole RoleOf(PictureActor who) => who.Wear == PictureWear.Coach ? KitRole.Coach : ClubKits.RoleOf(who.Job);
 
         /// <summary>UI-022: the body of somebody alone in a portrait, and a key that is the same for everybody who would look the same.</summary>
@@ -48,10 +53,10 @@ namespace Trainoro
                     if (body < 0) body = PictureCast.BodyOf(who.Id, who.Name, bodies.ConvertAll(b => b.female));
                     wears = $"{role} {k.Main} {k.Second} {k.Design} {k.Pattern}"; break;
                 case PictureWear.Member:
-                    body = _kit.PlayerBodyOf(who.Id, who.Name);
+                    body = PlayerBodyIndex(who.Id, who.Name);
                     wears = $"{((who.Id / 5 % 3) + 3) % 3}"; break; // three colours of clothes are enough
                 default:
-                    body = _kit.PlayerBodyOf(who.Id, who.Name);
+                    body = PlayerBodyIndex(who.Id, who.Name);
                     wears = PictureKitKey(team); break;
             }
             key = $"{who.Wear} {body} {wears}";
@@ -75,16 +80,18 @@ namespace Trainoro
             var kit = new PictureKit { logo = team != null ? _sim.EmblemOf(team) : _sim.Club.Emblem.Design, design = k.Design };
             Color main = KitColour(team != null ? kit.logo.Main : k.Main), second = KitColour(team != null ? kit.logo.Second : k.Second);
             kit.prints.Show(NamesOf(team?.Id ?? League.Us));
+            var made = new Dictionary<Material, Material>(); // CHAR-011: bodies that share their clothes share the shirt
             foreach (var b in _kit.members)
             {
                 var source = b.For(_squadShirt);
                 if (source == null) continue;
+                if (made.TryGetValue(source, out var same)) { kit.shirts[b] = same; continue; }
                 var m = new Material(source) { name = source.name + " (picture)" };
                 m.SetColor(ClothColorId, main); m.SetColor(ClothColor2Id, second);
                 SetPattern(m, team != null ? 0 : k.Pattern, _kitBody.TryGetValue(source, out var body) ? body : null);
                 SetBadge(m, kit.logo);
                 kit.prints.PutOn(m, main, second);
-                kit.shirts[b] = m;
+                kit.shirts[b] = made[source] = m;
             }
             return kit;
         }

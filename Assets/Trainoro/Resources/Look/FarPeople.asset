@@ -33,6 +33,15 @@ MonoBehaviour:
   - Member_E_Outfit_Sport1
   - Member_E_Outfit_Sport2
   - Member_E_Outfit_Sport3
+  - Look_M1_Body
+  - Look_M2_Body
+  - Look_M3_Body
+  - Look_M4_Body
+  - Look_M5_Body
+  - Look_M6_Body
+  - Look_W1_Body
+  - Look_W2_Body
+  - Look_W3_Body
   - Coach_A_Mesh
   - Coach_B_Mesh
   - Staff_A_Mesh
@@ -41,7 +50,7 @@ MonoBehaviour:
   - Staff_Cleaner_Mesh
   - Staff_Physio_Mesh
   - Staff_Reception_Mesh
-  madeFrom: 8f13000093040000a30400009304000000110000410400005104000041040000a6130000eb030000fb030000eb030000d1120000b1040000c1040000b1040000cf140000d4030000e4030000d4030000c3130000361800000e180000b1190000f51500004c15000008180000f2130000
+  madeFrom: 8f13000093040000a30400009304000000110000410400005104000041040000a6130000eb030000fb030000eb030000d1120000b1040000c1040000b1040000cf140000d4030000e4030000d4030000ed110000120e0000df10000015140000110e00007b110000a812000058130000ce160000c3130000361800000e180000b1190000f51500004c15000008180000f2130000
   meshes:
   - {fileID: 4300000, guid: e102ca4a1aeb7aa63b17719f330bf894, type: 2}
   - {fileID: 4300000, guid: 5d424714c4c37c7a8a1c285b817caf81, type: 2}
@@ -63,6 +72,15 @@ MonoBehaviour:
   - {fileID: 4300000, guid: 562b2a9ecbc0a1780b083b544838434c, type: 2}
   - {fileID: 4300000, guid: 191b4a3155554302aa565517a3117d03, type: 2}
   - {fileID: 4300000, guid: d42b33227842b365b89f45a73e4bde82, type: 2}
+  - {fileID: 4300000, guid: 70b18d50db0f32264bc790ccc5547a51, type: 2}
+  - {fileID: 4300000, guid: 881169ff8a45854ddbaa616dfc1b3887, type: 2}
+  - {fileID: 4300000, guid: 1ed39d581bb30105086ff3efdc5c2314, type: 2}
+  - {fileID: 4300000, guid: 7497ac2435c3aa18481d975674664809, type: 2}
+  - {fileID: 4300000, guid: 5185419659248762fbaed9fc7b7ab51c, type: 2}
+  - {fileID: 4300000, guid: 27db094afbf3c52c5aaf8a9af641cc2e, type: 2}
+  - {fileID: 4300000, guid: 9c2b5150afd14e0629918354e7cfaa1e, type: 2}
+  - {fileID: 4300000, guid: c16f14eb89df682c38dbd000653a8379, type: 2}
+  - {fileID: 4300000, guid: 24d7a3c5b8a8550f89e43773b79e5575, type: 2}
   - {fileID: 4300000, guid: 422dd8871949ea38fb3338b42ce6a8b7, type: 2}
   - {fileID: 4300000, guid: 68498d7b5399242dd8a015d5ad178045, type: 2}
   - {fileID: 4300000, guid: 75b2c92cb9b53b3cb97421ed2f6ec473, type: 2}

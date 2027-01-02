@@ -127,10 +127,12 @@ namespace Trainoro.Simulation
         public int ProfileId { get => _profileId != 0 ? _profileId : Id; internal set => _profileId = value; }
         int _profileId;
         public float[] Trained { get; internal set; }
+        /// <summary>CHAR-011: how they look, a place in <see cref="PlayerFaces.All"/> + 1 (0: not chosen yet).</summary>
+        public int Face { get; internal set; }
         /// <summary>TRAIN-001: the last singles in the league, the newest last: '1' won, '0' lost.</summary>
         public string Singles { get; internal set; } = "";
         /// <summary>The same person in a computer club's or a bought club's team.</summary>
-        internal static RivalPlayer From(ClubPlayer p, int id) => new RivalPlayer { Id = id, ProfileId = p.ProfileId, Trained = p.Trained, Singles = p.Singles, Name = p.Name, Skill = p.Skill, Potential = p.Potential, Age = p.Age, BirthDay = p.BirthDay };
+        internal static RivalPlayer From(ClubPlayer p, int id) => new RivalPlayer { Id = id, ProfileId = p.ProfileId, Face = p.Face, Trained = p.Trained, Singles = p.Singles, Name = p.Name, Skill = p.Skill, Potential = p.Potential, Age = p.Age, BirthDay = p.BirthDay };
         public int BirthDayOrDefault => BirthDay >= 0 ? BirthDay : Club.BirthDayOf(Id, 365);
     }
 
@@ -530,10 +532,10 @@ namespace Trainoro.Simulation
         internal void SeenId(int id) => _nextId = Math.Max(_nextId, id + 1);
         internal static RivalPlayer Load(RivalPlayerSaveData p) => new RivalPlayer
         {
-            Id = p.id, ProfileId = p.profileId, Trained = Attributes.Checked(p.trained), Singles = MatchProfile.Checked(p.singles), Name = p.name, Skill = Mathf.Clamp(p.skill, 0f, 100f), Potential = Mathf.Clamp(p.potential, 0, 100), BirthDay = p.birthDay, LastSessionDay = p.lastSessionDay,
+            Id = p.id, ProfileId = p.profileId, Face = PlayerFaces.Checked(p.face), Trained = Attributes.Checked(p.trained), Singles = MatchProfile.Checked(p.singles), Name = p.name, Skill = Mathf.Clamp(p.skill, 0f, 100f), Potential = Mathf.Clamp(p.potential, 0, 100), BirthDay = p.birthDay, LastSessionDay = p.lastSessionDay,
             Age = p.age > 0 ? p.age : 17 + (int)((uint)p.id * 7u % 13u), // older saves: an age from the id
         };
-        internal static RivalPlayerSaveData Save(RivalPlayer p) => new RivalPlayerSaveData { id = p.Id, profileId = p.ProfileId, trained = p.Trained, singles = p.Singles, name = p.Name, skill = p.Skill, potential = p.Potential, age = p.Age, birthDay = p.BirthDay, lastSessionDay = p.LastSessionDay };
+        internal static RivalPlayerSaveData Save(RivalPlayer p) => new RivalPlayerSaveData { id = p.Id, profileId = p.ProfileId, face = p.Face, trained = p.Trained, singles = p.Singles, name = p.Name, skill = p.Skill, potential = p.Potential, age = p.Age, birthDay = p.BirthDay, lastSessionDay = p.LastSessionDay };
 
         /// <summary>
         /// Fills every division to its size (ours has one place less for the others). Clubs in <paramref name="keep"/>

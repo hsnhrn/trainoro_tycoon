@@ -117,8 +117,21 @@ namespace Trainoro
             return best;
         }
 
-        /// <summary>KI-230: the one body of a player (squad, own team, opponents), in the hall, the arena and every portrait. -1 without bodies.</summary>
-        public int PlayerBodyOf(int id, string name) => Trainoro.Simulation.PictureCast.BodyOf(id, name, members.ConvertAll(b => b.female));
+        /// <summary>KI-230, CHAR-011: the one body of a player (squad, own team, opponents), in the hall, the arena and every portrait: the one
+        /// of their saved <paramref name="face"/>, or one from their number for people who aren't players. -1 without bodies.</summary>
+        public int PlayerBodyOf(int id, string name, int face = -1)
+        {
+            int own = BodyOfFace(face);
+            return own >= 0 ? own : Trainoro.Simulation.PictureCast.BodyOf(id, name, members.ConvertAll(b => b.female));
+        }
+
+        /// <summary>CHAR-011: where the body of a place in <see cref="Trainoro.Simulation.PlayerFaces.All"/> is (-1: not in this kit).</summary>
+        public int BodyOfFace(int face)
+        {
+            if (face < 0 || face >= Trainoro.Simulation.PlayerFaces.All.Length) return -1;
+            var want = Trainoro.Simulation.PlayerFaces.All[face].Body;
+            return members.FindIndex(b => b.prefab != null && b.prefab.name == want);
+        }
 
         // Animator state names (People.controller, CharacterBuilder).
         public static readonly int Idle = Animator.StringToHash("Idle");

@@ -1750,7 +1750,7 @@ namespace Trainoro
             return best;
         }
 
-        const int MostExtraCoaches = 6, MostExtraPlayers = 8;
+        const int MostExtraCoaches = 6, MostExtraPlayers = 12;
         int _extraCoaches, _extraPlayers;
 
         /// <summary>A free figure with exactly this body; when all of them are out, one more is made, up to <paramref name="most"/>.</summary>
@@ -1767,7 +1767,7 @@ namespace Trainoro
         /// <summary>The body on this player's portrait (null: no character art, or nobody in particular).</summary>
         CharacterBody PlayerBody(int? id, string name)
         {
-            int i = id.HasValue && _kit != null ? _kit.PlayerBodyOf(id.Value, name) : -1;
+            int i = id.HasValue && _kit != null ? PlayerBodyIndex(id.Value, name) : -1;
             return i >= 0 ? _kit.members[i] : null;
         }
 

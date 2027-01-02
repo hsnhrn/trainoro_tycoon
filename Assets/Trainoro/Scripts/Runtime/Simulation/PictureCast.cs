@@ -270,13 +270,20 @@ namespace Trainoro.Simulation
         /// are others. <paramref name="female"/>: the bodies there are; <paramref name="manager"/>: the one the manager chose (not
         /// one of these: −1).
         /// </summary>
-        public int[] Bodies(IReadOnlyList<bool> female, int manager = -1)
+        /// <param name="known">CHAR-011: the body of somebody who has one of their own (−1: nobody in particular); it never changes.</param>
+        public int[] Bodies(IReadOnlyList<bool> female, int manager = -1, System.Func<PictureActor, int> known = null)
         {
             var got = new int[Actors.Count]; var used = new int[female.Count];
             if (manager >= 0 && manager < used.Length && Actors.Exists(a => a.Wear == PictureWear.Manager)) used[manager]++;
             for (int i = 0; i < got.Length; i++)
             {
+                got[i] = known != null && Actors[i].Wear != PictureWear.Manager ? known(Actors[i]) : -1;
+                if (got[i] >= 0) used[got[i]]++;
+            }
+            for (int i = 0; i < got.Length; i++)
+            {
                 if (Actors[i].Wear == PictureWear.Manager) { got[i] = manager; continue; }
+                if (got[i] >= 0) continue;
                 var want = NameGenerator.IsFemale(Actors[i].Name);
                 int best = -1, start = BodyOf(Actors[i].Id, Actors[i].Name, female);
                 for (int k = 0; k < female.Count; k++)

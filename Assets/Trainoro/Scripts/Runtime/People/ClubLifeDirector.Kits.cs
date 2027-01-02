@@ -149,7 +149,9 @@ namespace Trainoro
         Material RivalKit(Material squad, List<Material> into)
         {
             if (squad == null) return null;
-            var copy = new Material(squad) { name = squad.name + " (opponents)" };
+            string name = squad.name + " (opponents)";
+            foreach (var m in into) if (m.name == name) return m; // CHAR-011: bodies that share their clothes share the shirt
+            var copy = new Material(squad) { name = name };
             into.Add(copy);
             return copy;
         }

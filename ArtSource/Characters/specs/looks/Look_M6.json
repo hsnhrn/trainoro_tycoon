@@ -1,0 +1,48 @@
+{
+ "name": "Look_M6",
+ "base": "Member_C",
+ "about": "man, about 35, Middle Eastern, dark brown hair, beard",
+ "race": {
+  "african": 0.1,
+  "asian": 0.1,
+  "caucasian": 0.8
+ },
+ "age": 0.6,
+ "targets": {
+  "head-rectangular": 0.3,
+  "nose-hump-incr": 0.5,
+  "nose-scale-vert-incr": 0.2,
+  "head-fat-decr": 0.3
+ },
+ "skin": "young_caucasian_male2",
+ "skin_gain": [
+  0.9,
+  0.81,
+  0.73
+ ],
+ "hair": "short04",
+ "eyebrows": "eyebrow009",
+ "scalp_root_rgb": [
+  34,
+  25,
+  22
+ ],
+ "hair_rgb": [
+  46,
+  34,
+  28
+ ],
+ "beard": {
+  "strength": 0.86,
+  "rgb": [
+   40,
+   29,
+   25
+  ],
+  "grain": 0.25
+ },
+ "hair_most_m": [
+  0.014,
+  0.006
+ ]
+}

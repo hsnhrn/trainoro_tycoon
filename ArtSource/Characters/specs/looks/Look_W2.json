@@ -1,0 +1,53 @@
+{
+ "name": "Look_W2",
+ "base": "Member_D",
+ "about": "woman, about 18, light skin with freckles, red ponytail",
+ "race": {
+  "african": 0,
+  "asian": 0,
+  "caucasian": 1
+ },
+ "age": 0.44,
+ "targets": {
+  "head-invertedtriangular": 0.3,
+  "nose-point-up": 0.45,
+  "nose-scale-vert-decr": 0.2,
+  "eye-scale-incr": 0.25,
+  "mouth-scale-horiz-incr": 0.2
+ },
+ "skin": "young_caucasian_female",
+ "skin_gain": [
+  1.01,
+  1.0,
+  1.0
+ ],
+ "hair": "ponytail01",
+ "eyebrows": "eyebrow010",
+ "scalp_root_rgb": [
+  120,
+  55,
+  30
+ ],
+ "hair_rgb": [
+  138,
+  70,
+  42
+ ],
+ "brow_rgb": [
+  116,
+  62,
+  38
+ ],
+ "eye_colour": "green",
+ "freckles": {
+  "count": 200,
+  "strength": 0.42,
+  "rgb": [
+   170,
+   98,
+   62
+  ]
+ },
+ "hair_hangs": true,
+ "hair_contrast": 0.45
+}

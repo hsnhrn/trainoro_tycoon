@@ -1,0 +1,37 @@
+{
+ "name": "Look_W1",
+ "base": "Member_A_v2",
+ "about": "woman, about 20, East Asian, black bob",
+ "race": {
+  "african": 0,
+  "asian": 1,
+  "caucasian": 0
+ },
+ "age": 0.48,
+ "targets": {
+  "head-oval": 0.2,
+  "eye-scale-incr": 0.25,
+  "eye-height2-incr": 0.3,
+  "chin-jaw-drop-decr": 0.1
+ },
+ "skin": "young_asian_female",
+ "skin_gain": [
+  1,
+  1.02,
+  1.04
+ ],
+ "hair": "bob02",
+ "eyebrows": "eyebrow010",
+ "scalp_root_rgb": [
+  28,
+  25,
+  26
+ ],
+ "hair_rgb": [
+  32,
+  29,
+  31
+ ],
+ "hair_contrast": 0.3,
+ "fringe_clear_m": 0.02
+}

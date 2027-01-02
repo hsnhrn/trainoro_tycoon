@@ -1,5 +1,12 @@
 # Decision Records
 
+## DR-143: CHAR-011 — new heads on existing bodies, a face saved with each player
+- **Date:** 2027-01-02 · **Status:** plan, trial head and the nine heads approved by the user; in the game on the PC
+- **Heads, not bodies:** a look is its base body's prefab with another body mesh and picture. Clothes, kit patterns and print places are the base body's own, so they can't differ.
+- **Saved, not counted out:** the face is a place in `PlayerFaces.All`, saved with the player (optional field, no new save version). Adding looks later changes nobody; the list may only grow at its end.
+- **Who gets which:** man or woman by first name, age range per look, the one fewest teammates have; whoever fits the fewest looks chooses first. In old saves the own squad keeps its faces where possible, other clubs get new ones.
+- **Rejected:** whole new bodies (4 to 5 MB each and new clothes work), a face from the player's number (changes with every transfer and every added body).
+
 ## DR-142: WARN-001 — a warning sign at every place that doesn't work
 - **Date:** 2027-01-01 · **Status:** asked for by the user ("always warn user when there is something not accessible … clicking on it tells what's the problem and how to fix it")
 - **One list:** `ClubProblems.Find` (plain C#) collects what the hall's own rules already know; signs never have rules of their own, so they can't disagree with the game. Each entry has a place, what is wrong, how to put it right and the tool for it.

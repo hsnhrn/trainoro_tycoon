@@ -258,7 +258,7 @@ namespace Trainoro.Simulation
         public List<int> form = new List<int>();
     }
 
-    [Serializable] public class RivalPlayerSaveData { public int id, potential, age, birthDay = -1, lastSessionDay = -1, profileId; public string name, singles; public float skill; public float[] trained; }
+    [Serializable] public class RivalPlayerSaveData { public int id, potential, age, birthDay = -1, lastSessionDay = -1, profileId, face; public string name, singles; public float skill; public float[] trained; }
     /// <summary>REGION-001 (v11): the transfer market.</summary>
     [Serializable]
     public class TransferSaveData
@@ -354,6 +354,8 @@ namespace Trainoro.Simulation
         public float freshness;
         /// <summary>TRAIN-001 (no version bump): whose natural strengths (0: the own id), and the trained distances (empty: none).</summary>
         public int profileId;
+        /// <summary>CHAR-011 (no version bump): how they look (0: older save, chosen on load).</summary>
+        public int face;
         public float[] trained;
         /// <summary>TRAIN-001: the last singles in the league ('1' won, '0' lost).</summary>
         public string singles;

@@ -23,8 +23,24 @@ namespace Trainoro.EditorTools
         const string ControllerPath = "Assets/Trainoro/Art/Animations/People.controller";
 
         /// <summary>Bodies used in the hall (CHAR-002). "Coach…" bodies are reserved for coaches. Member_A (crop top) is retired.</summary>
-        public static readonly string[] Bodies = { "Member_A_v2", "Member_B", "Member_C", "Member_D", "Member_E", "Coach_A", "Coach_B", "Staff_A", "Staff_B",
+        public static readonly string[] Bodies = { "Member_A_v2", "Member_B", "Member_C", "Member_D", "Member_E",
+            "Look_M1", "Look_M2", "Look_M3", "Look_M4", "Look_M5", "Look_M6", "Look_W1", "Look_W2", "Look_W3", // CHAR-011
+            "Coach_A", "Coach_B", "Staff_A", "Staff_B",
             "Staff_Reception", "Staff_Cleaner", "Staff_Cafe", "Staff_Physio" }; // CHAR-008 / SYS-002 hall staff
+
+        /// <summary>CHAR-011: a new head on this finished body, in its clothes (null: a body of its own).</summary>
+        public static string BaseOf(string name)
+        {
+            switch (name)
+            {
+                case "Look_M1": case "Look_M2": case "Look_M3": case "Look_M4": case "Look_M5": return "Member_B";
+                case "Look_M6": return "Member_C";
+                case "Look_W1": return "Member_A_v2";
+                case "Look_W2": return "Member_D";
+                case "Look_W3": return "Member_E";
+            }
+            return null;
+        }
 
         public static bool IsCoachBody(string name) => name.StartsWith("Coach");
 
@@ -58,7 +74,7 @@ namespace Trainoro.EditorTools
 
         /// <summary>Women's bodies (CHAR-002 / CHAR-003 / CHAR-007), for names that fit.</summary>
         public static bool IsFemaleBody(string name) =>
-            name == "Member_A_v2" || name == "Member_D" || name == "Member_E" || name == "Coach_B" || name == "Staff_B"
+            name.StartsWith("Look_W") || name == "Member_A_v2" || name == "Member_D" || name == "Member_E" || name == "Coach_B" || name == "Staff_B"
             || name == "Staff_Reception" || name == "Staff_Physio";
 
         /// <summary>CHAR-003: Coach_A wears the tracksuit (performance coach), Coach_B the polo (club coach).</summary>
@@ -93,6 +109,7 @@ namespace Trainoro.EditorTools
 
         static void BuildBody(string name)
         {
+            if (BaseOf(name) != null) { BuildLook(name); return; }
             {
                 if (!File.Exists($"{CharacterFolder}/{name}/{name}.fbx")) { Debug.LogWarning($"[Trainoro] {name}.fbx missing, skipped"); return; }
                 PrepareAtlas($"{CharacterFolder}/{name}/{name}_Atlas.png");
@@ -101,6 +118,63 @@ namespace Trainoro.EditorTools
                 if (HasOutfits(name)) BuildOutfitMaterials(name); else BuildRoleMaterials(name);
                 BuildPrefab(name);
             }
+        }
+
+        /// <summary>CHAR-011: builds only the new heads, their light meshes, and puts them into the hall's scene.</summary>
+        [MenuItem("Trainoro/Build Player Looks")]
+        public static void BuildLooks()
+        {
+            ImportExports();
+            foreach (var name in Bodies) if (BaseOf(name) != null) BuildLook(name);
+            AssetDatabase.SaveAssets();
+            FarPeopleBuilder.Build();
+            var life = Object.FindFirstObjectByType<ClubLifeDirector>();
+            if (life == null) { Debug.LogWarning("[Trainoro] Player looks: open the hall scene to put them in."); return; }
+            TrainingHallBuilder.AssignCharacters(life);
+            EditorUtility.SetDirty(life);
+            UnityEditor.SceneManagement.EditorSceneManager.MarkSceneDirty(life.gameObject.scene);
+            Debug.Log("[Trainoro] Player looks built.");
+        }
+
+        /// <summary>The base body's prefab with another body mesh (head, hair, skin) on its own skeleton.</summary>
+        static void BuildLook(string name)
+        {
+            string dir = $"{CharacterFolder}/{name}", wears = BaseOf(name);
+            var model = AssetDatabase.LoadAssetAtPath<GameObject>($"{dir}/{name}.fbx");
+            var source = AssetDatabase.LoadAssetAtPath<GameObject>($"{PrefabFolder}/{wears}.prefab");
+            if (model == null || source == null) { Debug.LogError($"[Trainoro] {name}: model or {wears} missing"); return; }
+            PrepareAtlas($"{dir}/{name}_Atlas.png");
+            string path = $"{dir}/{name}_Body.mat";
+            var mat = AssetDatabase.LoadAssetAtPath<Material>(path);
+            var like = AssetDatabase.LoadAssetAtPath<Material>($"{CharacterFolder}/{wears}/{wears}_Body.mat");
+            if (mat == null) { mat = new Material(like); AssetDatabase.CreateAsset(mat, path); }
+            mat.SetTexture("_BaseMap", AssetDatabase.LoadAssetAtPath<Texture2D>($"{dir}/{name}_Atlas.png"));
+            EditorUtility.SetDirty(mat);
+
+            var go = (GameObject)PrefabUtility.InstantiatePrefab(source);
+            var from = model.GetComponentsInChildren<SkinnedMeshRenderer>(true).First(r => r.name.EndsWith("_Body"));
+            var to = go.GetComponentsInChildren<SkinnedMeshRenderer>(true).First(r => r.name.EndsWith("_Body"));
+            var bones = new Dictionary<string, Transform>();
+            foreach (var t in go.GetComponentsInChildren<Transform>(true)) bones[t.name] = t;
+            var rest = new Dictionary<string, Matrix4x4>();
+            for (int i = 0; i < to.bones.Length; i++) rest[to.bones[i].name] = to.sharedMesh.bindposes[i];
+            float off = 0f; var skeleton = new Transform[from.bones.Length];
+            for (int i = 0; i < skeleton.Length; i++)
+            {
+                string bone = from.bones[i].name;
+                if (!bones.TryGetValue(bone, out skeleton[i])) { Debug.LogError($"[Trainoro] {name}: {wears} has no bone {bone}"); Object.DestroyImmediate(go); return; }
+                if (rest.TryGetValue(bone, out var m)) for (int k = 0; k < 16; k++) off = Mathf.Max(off, Mathf.Abs(m[k] - from.sharedMesh.bindposes[i][k]));
+            }
+            if (off > 0.002f) { Debug.LogError($"[Trainoro] {name}: rests differently from {wears} ({off:0.0000})"); Object.DestroyImmediate(go); return; }
+            to.sharedMesh = from.sharedMesh;
+            to.bones = skeleton;
+            to.rootBone = bones[from.rootBone.name];
+            to.localBounds = from.localBounds;
+            to.sharedMaterial = mat;
+            go.name = name;
+            PrefabUtility.SaveAsPrefabAsset(go, $"{PrefabFolder}/{name}.prefab");
+            Object.DestroyImmediate(go);
+            Debug.Log($"[Trainoro] {name}: {from.sharedMesh.triangles.Length / 3} triangles on {wears}, rest pose within {off:0.000000}");
         }
 
         static void FinishBuild()

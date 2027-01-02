@@ -1,0 +1,57 @@
+{
+ "name": "Look_M3",
+ "base": "Member_B",
+ "about": "man, about 18, light skin with freckles, blond",
+ "race": {
+  "african": 0,
+  "asian": 0.05,
+  "caucasian": 0.95
+ },
+ "age": 0.46,
+ "targets": {
+  "head-round": 0.35,
+  "nose-point-up": 0.4,
+  "nose-scale-vert-decr": 0.25,
+  "eye-scale-incr": 0.3,
+  "chin-height-decr": 0.2
+ },
+ "skin": "young_caucasian_male",
+ "skin_gain": [
+  1.02,
+  1.03,
+  1.05
+ ],
+ "hair": "short03",
+ "eyebrows": "eyebrow012",
+ "scalp_root_rgb": [
+  168,
+  130,
+  84
+ ],
+ "hair_rgb": [
+  176,
+  142,
+  96
+ ],
+ "brow_rgb": [
+  130,
+  98,
+  62
+ ],
+ "eye_colour": "blue",
+ "freckles": {
+  "count": 170,
+  "strength": 0.42,
+  "rgb": [
+   165,
+   100,
+   65
+  ]
+ },
+ "hair_most_m": [
+  0.02,
+  0.008
+ ],
+ "hair_contrast": 0.4,
+ "fringe_clear_m": 0.022
+}

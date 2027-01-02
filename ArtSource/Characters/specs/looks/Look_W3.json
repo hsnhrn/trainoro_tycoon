@@ -1,0 +1,39 @@
+{
+ "name": "Look_W3",
+ "base": "Member_E",
+ "about": "woman, about 28, South Asian, dark brown plait",
+ "race": {
+  "african": 0.1,
+  "asian": 0.2,
+  "caucasian": 0.7
+ },
+ "age": 0.53,
+ "targets": {
+  "head-oval": 0.4,
+  "eye-scale-incr": 0.35,
+  "mouth-lowerlip-volume-incr": 0.25,
+  "nose-point-width-decr": 0.2
+ },
+ "skin": "young_asian_female",
+ "skin_gain": [
+  0.72,
+  0.62,
+  0.55
+ ],
+ "hair": "braid01",
+ "eyebrows": "eyebrow001",
+ "scalp_root_rgb": [
+  30,
+  22,
+  20
+ ],
+ "hair_rgb": [
+  44,
+  31,
+  26
+ ],
+ "hair_hangs": true,
+ "hair_budget": 2000,
+ "hair_contrast": 0.35,
+ "fringe_clear_m": 0.02
+}

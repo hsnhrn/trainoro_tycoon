@@ -885,6 +885,7 @@ namespace Trainoro.Simulation
 
         public SaveData CreateSaveData()
         {
+            GiveFaces(); // CHAR-011
             var data = new SaveData
             {
                 version = SaveData.CurrentVersion,
@@ -986,6 +987,7 @@ namespace Trainoro.Simulation
             SeasonBook.Restore(data.seasonBook);
             Youth.Restore(data.youth);
             ShopRestored(data.shop);
+            GiveFaces(); // CHAR-011: older saves have none
         }
 
         /// <summary>FIN-001: each hall's own money and trend days. Older saves only have the main hall's trends; the rest starts now.</summary>

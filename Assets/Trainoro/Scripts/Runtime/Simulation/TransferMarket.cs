@@ -261,7 +261,7 @@ namespace Trainoro.Simulation
             Interested(p, from, out int wage, out _);
             if (free) _free.Remove(p);
             else { from.Players.Remove(p); if (!from.OwnedByUs) from.Money += price; Refill(from); }
-            var ours = _club.AddPlayer(p.Name, p.Age, p.Skill, p.Potential, wage, p.BirthDayOrDefault, day, from != null && from.OwnedByUs ? day + Settings.ownClubLockDays : 0, p.ProfileId, p.Trained);
+            var ours = _club.AddPlayer(p.Name, p.Age, p.Skill, p.Potential, wage, p.BirthDayOrDefault, day, from != null && from.OwnedByUs ? day + Settings.ownClubLockDays : 0, p.ProfileId, p.Trained, p.Face);
             if (ours != null) ours.Singles = p.Singles; // TRAIN-001
             Tell(day, free ? $"{_club.Name} signs {p.Name} ({p.Skill:0})" : $"{p.Name} ({p.Skill:0}) moves from {from.Name} to {_club.Name}{(price > 0 ? $" for ${price:N0}" : "")}");
             reason = null;
