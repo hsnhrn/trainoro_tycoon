@@ -73,13 +73,13 @@ namespace Trainoro.Simulation
 
         // ---------------------------------------------------------------- Better tables
 
-        static readonly string[] BetterTables = { "table_competition", "table_training" }; // best first
+        static readonly string[] TableRanks = { "table_competition", "table_training" }; // best first
 
         /// <summary>The best table the shop sells this hall that is better than this one and stands in the same place; null: none.</summary>
         public EquipmentDefinition BetterTableFor(PlacedItem table)
         {
             if (table == null || !table.Definition.isTable || Layout.Find(table.Id) != table) return null;
-            foreach (var id in BetterTables)
+            foreach (var id in TableRanks)
             {
                 var d = RoomRules.FindItem(id);
                 if (d != null && Unlocked(d) && d.quality > table.Definition.quality + 0.01f && d.footprint == table.Definition.footprint) return d;
@@ -111,22 +111,29 @@ namespace Trainoro.Simulation
         /// <summary>Within how many days new tables must have earned their price for the hall panel to advise them.</summary>
         const int TablesPayBackDays = 45;
 
-        /// <summary>"Better tables pay off": all old tables on the hall floor swapped for the best ones; null when there are none or they would not pay soon.</summary>
-        public string BetterTablesAdvice()
+        /// <summary>Old tables on the hall floor swapped for the best ones, as many as <paramref name="money"/> buys; false when there are none or they would not pay soon.</summary>
+        public bool BetterTables(int money, out EquipmentDefinition better, out int n, out int cost, out int gain)
         {
-            float before = 0f, after = 0f; int cost = 0, n = 0; EquipmentDefinition better = null;
+            float before = 0f, after = 0f; cost = n = gain = 0; better = null;
             foreach (var t in TrainingTables())
             {
                 int c = CapacityOf(t);
                 var d = BetterTableFor(t);
+                int price = SwapCost(t, d);
                 before += c * t.Definition.quality;
-                after += c * (d ?? t.Definition).quality;
-                if (d == null) continue;
-                better = d; n++; cost += SwapCost(t, d);
+                if (d == null || cost + price > money) { after += c * t.Definition.quality; continue; }
+                after += c * d.quality;
+                better = d; n++; cost += price;
             }
-            if (n == 0 || before <= 0f) return null;
-            int gain = Mathf.FloorToInt((MemberIncomePerDay + LastDayVisitors * VisitPrice) * (after / before - 1f));
-            if (gain <= 0 || cost > gain * TablesPayBackDays) return null;
+            if (n == 0 || before <= 0f) return false;
+            gain = Mathf.FloorToInt((MemberIncomePerDay + LastDayVisitors * VisitPrice) * (after / before - 1f));
+            return gain > 0 && cost <= gain * TablesPayBackDays;
+        }
+
+        /// <summary>"Better tables pay off" for all of them, for the hall panel; null when they would not pay soon.</summary>
+        public string BetterTablesAdvice()
+        {
+            if (!BetterTables(int.MaxValue / 2, out var better, out int n, out int cost, out int gain)) return null;
             string which = better.displayName.ToLowerInvariant();
             return n == 1
                 ? $"A better table pays off: swap 1 for a {which} (${cost:N0}, about +${gain:N0} a day). EDIT HALL → tap the table"

@@ -26,6 +26,8 @@ namespace Trainoro.Simulation
         /// <summary>ROOM-001 step 6 / MATCH-001: the hall whose tournament hall the club plays its home matches in (null = none).</summary>
         public FacilityState Venue { get; private set; }
         /// <summary>The main club: the hall the squad trains in (always the first facility; REGION-001: the player picks it).</summary>
+        /// <summary>ECO-010: what the money can do.</summary>
+        public MoneyAdvice MoneyAdvice { get; }
         public FacilityState MainFacility => _facilities.Count > 0 ? _facilities[0] : null;
 
         /// <summary>Raised after all facilities have processed a new day (argument: new day).</summary>
@@ -108,6 +110,7 @@ namespace Trainoro.Simulation
             Stories = new Stories(this, seed ^ 0x51C7u);
             SeasonBook = new SeasonBook(this);
             Youth = new Youth(this, seed ^ 0x7A3Du);
+            MoneyAdvice = new MoneyAdvice(this);
             Club.YouthFactor = Youth.SquadFactor;
             Club.PlayerReleased += Transfers.Released;
             var defs = Region.clubs ?? Array.Empty<MapClubDefinition>();
@@ -184,6 +187,7 @@ namespace Trainoro.Simulation
             if (GameOver) return;
             Ledger.Finance.CloseDay(Day);
             CheckGoals();
+            MoneyAdvice.AdvanceDay(); // ECO-010
             t = DayCost.Begin();
             DayAdvanced?.Invoke(Day);
             DayCost.End("listeners", t);
@@ -905,6 +909,7 @@ namespace Trainoro.Simulation
                 seasonBook = SeasonBook.ToSaveData(),
                 youth = Youth.ToSaveData(),
                 shop = ShopToSaveData(),
+                moneyNews = MoneyAdvice.ToSaveData(),
                 finance = Ledger.Finance.ToSaveData(),
                 history = History.ToSaveData(),
             };
@@ -987,6 +992,7 @@ namespace Trainoro.Simulation
             SeasonBook.Restore(data.seasonBook);
             Youth.Restore(data.youth);
             ShopRestored(data.shop);
+            MoneyAdvice.Restore(data.moneyNews);
             GiveFaces(); // CHAR-011: older saves have none
         }
 

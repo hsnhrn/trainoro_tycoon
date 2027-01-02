@@ -3895,3 +3895,24 @@ Nobody can walk to its door: something closes the way.	Niemand kann zur Tür geh
 Leave a gap of 1 m in the separators or furniture around it.	Lass zwischen den Trennwänden oder Möbeln ringsum eine Lücke von 1 m.
 Leave a gap of 1 m in the separators or furniture on the way to the door.	Lass auf dem Weg zur Tür eine Lücke von 1 m zwischen Trennwänden oder Möbeln.
 Next	Weiter
+Try-out evenings	Schnupperabende
+Bring-a-friend weeks	Freundewochen
+WHAT YOUR MONEY CAN DO	WAS DEIN GELD KANN
+<b>You can pay for {0}</b> (${1}): {2}. Tap to see.	<b>Du kannst bezahlen: {0}</b> (${1}): {2}. Tippe hier.
+<b>{0}: You can pay for {1}</b> (${2}): {3}. Tap to see.	<b>{0}: Du kannst bezahlen: {1}</b> (${2}): {3}. Tippe hier.
+Worth saving for: {0}, ${1}. Five days of costs should stay in the bank.	Darauf lohnt es sich zu sparen: {0}, ${1}. Kosten für fünf Tage sollten auf der Bank bleiben.
+You can afford: {0}	Du kannst dir leisten: {0}
+the building work for the next hall level starts	der Umbau zur nächsten Hallenstufe beginnt
+A better table	Ein besserer Tisch
+{0} better tables	{0} bessere Tische
+{0}: about +${1} a day	{0}: etwa +${1} am Tag
+Another table	Noch ein Tisch
+{0}: room for about {1} more members	{0}: Platz für etwa {1} Mitglieder mehr
+Skill {0}, up to {1}: better than {2}	Können {0}, bis {1}: besser als {2}
+Skill {0}, up to {1}: makes your squad stronger	Können {0}, bis {1}: macht deinen Kader stärker
+{0} with {1}: {2}% chance to get better	{0} mit {1}: {2} % Chance auf Verbesserung
+One more club, with its own members and team	Ein weiterer Verein mit eigenen Mitgliedern und eigener Mannschaft
+pays off in a day	lohnt sich nach einem Tag
+pays off in {0} days	lohnt sich nach {0} Tagen
+Show me	Zeig es mir
+Sign {0}	{0} verpflichten

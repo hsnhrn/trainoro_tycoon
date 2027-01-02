@@ -1,5 +1,12 @@
 # Decision Records
 
+## DR-144: ECO-010 — the game says what the money can do; hall level 3 in stages
+- **Date:** 2027-01-02 · **Status:** built (user approved the plan; the details are Claude's)
+- **Why:** the user's own club could pay level 4 from about day 307 (*calculated*) and started it on day 370. Nothing announced it, and the button sits at the end of a long panel.
+- **Advice, not automation:** `MoneyAdvice` lists only what can be paid with five days of costs left, and never buys. Silent in debt or while every day loses money. A payback is named only for tables, where the game can calculate it.
+- **Once and one reminder** per stage; the days count from when it was on screen. Saved in `moneyNews`, empty in older saves.
+- **Level 3 in three stages** ($1,500, $2,500, $4,000; still $8,000) with 5 % benefits. Halls already upgraded get them too, as in DR-120.
+
 ## DR-143: CHAR-011 — new heads on existing bodies, a face saved with each player
 - **Date:** 2027-01-02 · **Status:** plan, trial head and the nine heads approved by the user; in the game and on the phone
 - **Heads, not bodies:** a look is its base body's prefab with another body mesh and picture. Clothes, kit patterns and print places are the base body's own, so they can't differ.

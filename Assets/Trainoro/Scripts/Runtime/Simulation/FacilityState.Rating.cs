@@ -132,6 +132,20 @@ namespace Trainoro.Simulation
             return 0f;
         }
 
+        /// <summary>ECO-010: members another table would bring now; 0 while the hall isn't full for its rating, something else helps more, or there is no good place.</summary>
+        public int MembersWithAnotherTable
+        {
+            get
+            {
+                if (Members < RatedMemberLimit || TableTrouble.Urgent) return 0;
+                var b = EvaluateHappiness();
+                float more = MembersFromTable(b);
+                var hints = HintsFor(b);
+                if (more < 1f || hints.Count > 0 && !TooEarly(hints[0].part, hints[0].points) && MembersFrom(hints[0].points) >= more || !RoomForTable) return 0;
+                return Mathf.FloorToInt(more);
+            }
+        }
+
         /// <summary>Someone on a wage whose members would not pay for them: good advice for a bigger club, a trap for a small one.</summary>
         bool TooEarly(RatingPart part, float points)
         {

@@ -394,6 +394,9 @@ namespace Trainoro.Tests
                 first ??= b.Log.ToString();
                 int l3 = b.First.Where(k => k.Key == "UPGRADE to level 3").Select(k => k.Value).FirstOrDefault(), l4 = b.First.Where(k => k.Key == "UPGRADE to level 4").Select(k => k.Value).DefaultIfEmpty(until).First();
                 var days = b.Big.Select(x => x.day).Where(d => d > l3 && d <= l4).Prepend(l3).Append(l4).ToList();
+                var early = b.Big.Select(x => x.day).Where(d => d > MidFrom && d <= l3).Prepend(MidFrom).Append(l3).ToList(); // ECO-010
+                var late = b.Big.Select(x => x.day).Where(d => d > l4).Prepend(l4).Append(until).ToList();
+                log.AppendLine($"   longest without one: day {MidFrom} to level 3 {early.Zip(early.Skip(1), (x, y) => y - x).Max()}, level 4 to the end {late.Zip(late.Skip(1), (x, y) => y - x).Max()}");
                 log.AppendLine($"seed {seed}: level 3 day {l3}, level 4 day {l4}, longest without a purchase of $300 between them {days.Zip(days.Skip(1), (x, y) => y - x).Max()} days, purchases {days.Count - 2}; {b.Pace()}; over {b.Sim.GameOver}");
                 foreach (var kv in b.At.Where(k => k.Key >= 80)) log.AppendLine($"   day {kv.Key}: {kv.Value}");
                 log.AppendLine("   did: " + string.Join(", ", b.First.Where(k => k.Value >= MidFrom && (k.Key.StartsWith("UPGR") || k.Key.StartsWith("BOUGHT") || k.Key.StartsWith("STAGE") || k.Key.StartsWith("better") || k.Key.StartsWith("room"))).Select(k => $"{k.Value} {k.Key}")));

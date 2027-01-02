@@ -33,11 +33,11 @@ namespace Trainoro.Tests
             for (int l = 1; l <= 5; l++)
             {
                 var real = RealHall.levels[l - 1]; var plain = _data.Hall.levels[l - 1];
-                Assert.AreEqual(l >= 4 ? 5 : 0, real.stages.Length, $"level {l}");
-                if (l < 4) continue;
+                Assert.AreEqual(l >= 4 ? 5 : l == 3 ? 3 : 0, real.stages.Length, $"level {l}"); // level 3: ECO-010
+                if (l < 3) continue;
                 Assert.AreEqual(real.upgradeCost, real.stages.Sum(s => s.price));
                 Assert.AreEqual(ClubStageBenefit.None, real.stages.Last().benefit);
-                for (int i = 0; i < 5; i++)
+                for (int i = 0; i < real.stages.Length; i++)
                 {
                     Assert.AreEqual(plain.stages[i].title, real.stages[i].title);
                     Assert.AreEqual(plain.stages[i].price, real.stages[i].price);
@@ -60,8 +60,8 @@ namespace Trainoro.Tests
             Assert.AreEqual(training * 1.1f, h.TrainingQuality, 1e-3f);
             Assert.AreEqual(visitors, h.Effects.visitorMultiplier, 1e-4f, "not before it is paid");
             for (int i = 0; i < 3; i++) Assert.IsTrue(h.TryPayUpgradeStage(sim.Ledger));
-            Assert.AreEqual(visitors * 1.15f, h.Effects.visitorMultiplier, 1e-3f);
-            Assert.AreEqual(joins * 1.2f, h.Effects.joinMultiplier, 1e-3f);
+            Assert.AreEqual(visitors * 1.2f / 1.05f, h.Effects.visitorMultiplier, 1e-3f);
+            Assert.AreEqual(joins * 1.25f / 1.05f, h.Effects.joinMultiplier, 1e-3f); // the 5 % of level 3 are in both (ECO-010)
             Assert.AreEqual(sponsors + 0.15f, sim.Club.Sponsors.PayFactor, 1e-3f);
             Assert.IsFalse(h.IsUpgrading);
             Assert.AreEqual(3, h.Level);
@@ -69,11 +69,11 @@ namespace Trainoro.Tests
             Assert.AreEqual(0, sim.Ledger.Money);
             Assert.IsTrue(h.IsUpgrading);
             Assert.IsNull(h.NextUpgradeStage);
-            Assert.AreEqual(0.15f, h.StageBonus(ClubStageBenefit.Visitors), 1e-5f, "stays during the work");
+            Assert.AreEqual(0.2f, h.StageBonus(ClubStageBenefit.Visitors), 1e-5f, "stays during the work");
             Assert.AreEqual(40000, h.UpgradesPaid, "with the two upgrades before it");
             for (int i = 0; i < 8; i++) sim.AdvanceDay();
             Assert.AreEqual(4, h.Level);
-            Assert.AreEqual(0.15f, h.StageBonus(ClubStageBenefit.Visitors), 1e-5f, "and after it");
+            Assert.AreEqual(0.2f, h.StageBonus(ClubStageBenefit.Visitors), 1e-5f, "and after it");
             Assert.AreEqual(0, h.UpgradeStagesPaid, "the next level starts with its own first stage");
             Assert.AreEqual(100000, h.UpgradeLeftToPay);
         }
@@ -88,8 +88,8 @@ namespace Trainoro.Tests
             foreach (var s in new[] { a, b })
             {
                 Assert.AreEqual(0, s.Ledger.Money);
-                Assert.AreEqual(0.15f, s.MainFacility.StageBonus(ClubStageBenefit.Visitors), 1e-5f);
-                Assert.AreEqual(0.2f, s.MainFacility.StageBonus(ClubStageBenefit.Joins), 1e-5f);
+                Assert.AreEqual(0.2f, s.MainFacility.StageBonus(ClubStageBenefit.Visitors), 1e-5f);
+                Assert.AreEqual(0.25f, s.MainFacility.StageBonus(ClubStageBenefit.Joins), 1e-5f);
             }
             Assert.AreEqual(a.MainFacility.Effects.visitorMultiplier, b.MainFacility.Effects.visitorMultiplier, 1e-4f);
         }

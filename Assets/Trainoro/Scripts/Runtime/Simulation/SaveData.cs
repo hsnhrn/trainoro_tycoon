@@ -46,6 +46,8 @@ namespace Trainoro.Simulation
         public YouthSaveData youth = new YouthSaveData();
         /// <summary>SHOP-001 (no version bump): the shop's step; 0 in older saves (worked out from the halls).</summary>
         public ShopSaveData shop = new ShopSaveData();
+        /// <summary>ECO-010 (no version bump): hall upgrades the player was told about; empty in older saves.</summary>
+        public List<MoneyNews> moneyNews = new List<MoneyNews>();
     }
 
     /// <summary>SHOP-001: the highest step reached, the step before the last rise, and what of it was already looked at.</summary>

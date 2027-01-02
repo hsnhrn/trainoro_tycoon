@@ -69,6 +69,7 @@ namespace Trainoro
             InfoButton(pick, "FINANCE", "Purchases count on the day they are made." + (clubs ? "\n\nThe squad, sponsor contracts, prizes, transfers and goal rewards are booked on your main club." : ""));
             if (clubs && !own) Note("Each club's own books start with the next day; until then only the total of all clubs is known.");
 
+            MoneyUses();
             NetBoard(day.Net, day.Income, day.Expenses, shown);
             var income = new List<(string, string, int)>(); var costs = new List<(string, string, int)>();
             foreach (var cats in new[] { FinanceHistory.IncomeCategories, FinanceHistory.ExpenseCategories })

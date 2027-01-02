@@ -317,6 +317,7 @@ Every change: update this table, run EditMode balance simulation (M1+), note rea
 ## Change log
 | Date | Change | Reason |
 |---|---|---|
+| 2027-01-02 | Hall level 3 paid in three stages (5 % more visitors, 5 % faster joining); money advice (ECO-010, `Feature_MidGameMoney.md`) | DR-144: 20-42 days without a bigger purchase before level 3 |
 | 2026-12-30 | Hall levels 4 and 5 paid in stages with lasting benefits; advice, goal and one-tap swap for better tables (ECO-007) | DR-120: 24-49 days with nothing to buy before the $30,000 hall |
 | 2026-12-27 | The shop opens in nine steps; 12 new items (SHOP-001) | DR-110: upgrading the hall offered little |
 | 2026-12-26 | Crown Bay is paid in six stages with small benefits (ECO-006) | DR-092: about 680 days with nothing to buy |

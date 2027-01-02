@@ -354,6 +354,7 @@ namespace Trainoro
             if (show != _goalShown) { _goalShown = show; _goal.SetActive(show); }
             bool alert = _alertWanted && !TutorialUI.Active && !IsOpen && !playing && (_hud == null || ((_hud.build == null || !_hud.build.IsActive) && (!_hud.IsPanelOpen || _alertBg.color != AlertRed)));
             if (alert != _alertShown) { _alertShown = alert; _alert.SetActive(alert); }
+            if (alert && _alertMoney != null) _sim.MoneyAdvice.Shown(_alertMoney); // ECO-010: its days count once it is seen
             if (alert) // sit just below the goal widget (its height changes with the hint text)
             {
                 var g = (RectTransform)_goal.transform;
@@ -750,6 +751,7 @@ namespace Trainoro
         void RefreshAlert()
         {
             _alertBg.color = AlertRed;
+            _alertMoney = null;
             var tables = TableTrouble.Worst(_sim.Facilities, out var tableHall); // MAINT-010
             // MAINT-011: members without a table come first, by turns with a match or a letter that waits for an answer.
             bool shut = tables.level == TableLevel.NoneLeft && tableHall == _sim.MainFacility || tables.Urgent && tableHall.ShutOut > 0;
@@ -833,6 +835,7 @@ namespace Trainoro
             _alertWanted = soonest != null;
             if (soonest == null)
             {
+                if (MoneyAlert()) return; // ECO-010
                 // PACE-002: on the first four days of a new scout report (the match alert can take two of them every week), someone who would strengthen the squad.
                 var tip = C.NextRefreshDay - _sim.Day > C.Settings.candidateRefreshDays - 4 ? C.ScoutTip(_sim.Ledger.Money, out _) : null;
                 if (tip != null)

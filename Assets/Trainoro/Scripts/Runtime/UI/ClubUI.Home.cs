@@ -197,9 +197,12 @@ namespace Trainoro
             Label(card, $"{Signed(net)} / day", 34, TextAnchor.MiddleLeft, FontStyle.Bold, net >= 0 ? Positive : Negative, 20f, 50f, w - 40f, 46f);
             var days = _sim.Ledger.Finance.Days;
             if (days.Count < 2) { Foot(card, "The chart starts with the next days", ArcadeKit.OnBlue, w); return; }
+            var use = IsMain ? _sim.MoneyAdvice.List(_hall) : null; // ECO-010
+            bool ready = use != null && use.Count > 0;
+            if (ready) Label(card, $"You can afford: {use[0].Title}", 20, TextAnchor.MiddleLeft, FontStyle.Bold, Gold, 20f, 96f, w - 40f, 28f);
             var chart = NewRect("Chart", card);
             chart.anchorMin = Vector2.zero; chart.anchorMax = new Vector2(1f, 0f); chart.pivot = new Vector2(0.5f, 0f);
-            chart.offsetMin = new Vector2(20f, 20f); chart.offsetMax = new Vector2(-20f, Mathf.Max(60f, h - 104f));
+            chart.offsetMin = new Vector2(20f, 20f); chart.offsetMax = new Vector2(-20f, Mathf.Max(ready ? 40f : 60f, h - (ready ? 134f : 104f)));
             NetBars(chart, _sim.Ledger.Finance, days.Count);
         }
 

@@ -48,6 +48,14 @@ namespace Trainoro.Simulation
             }
         }
 
+        /// <summary>ECO-010: the $8,000 hall in three payments, with small benefits.</summary>
+        public static ClubStage[] TrainingCenter() => new[]
+        {
+            new ClubStage { title = "Try-out evenings", price = 1500, benefit = ClubStageBenefit.Visitors, amount = 0.05f },
+            new ClubStage { title = "Bring-a-friend weeks", price = 2500, benefit = ClubStageBenefit.Joins, amount = 0.05f },
+            new ClubStage { title = "Building work", price = 4000 },
+        };
+
         /// <summary>ECO-007: the $30,000 hall in five payments. The benefits bring about $20-55 a day (simulated).</summary>
         public static ClubStage[] PerformanceCenter() => new[]
         {

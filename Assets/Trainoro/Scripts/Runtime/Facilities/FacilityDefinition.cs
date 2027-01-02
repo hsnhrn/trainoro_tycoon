@@ -79,7 +79,7 @@ namespace Trainoro
                 new FacilityLevel
                 {
                     title = "Training Center", description = "Proper training equipment and more members per table.",
-                    upgradeCost = 8000, constructionDays = 4, membersPerTable = 12,
+                    upgradeCost = 8000, constructionDays = 4, stages = Trainoro.Simulation.ClubStage.TrainingCenter(), membersPerTable = 12,
                     feePerMemberPerDay = 12, visitPricePerVisit = 18, visitorDemand = 0.7f, upkeepPerDay = 150, trainingQuality = 1.25f, lightingMultiplier = 1f,
                     unlocks = "+2 members per table, competition tables, ball baskets"
                 },

@@ -45,7 +45,19 @@ MonoBehaviour:
     description: Proper training equipment and more members per table.
     upgradeCost: 8000
     constructionDays: 4
-    stages: []
+    stages:
+    - title: Try-out evenings
+      price: 1500
+      benefit: 1
+      amount: 0.05
+    - title: Bring-a-friend weeks
+      price: 2500
+      benefit: 2
+      amount: 0.05
+    - title: Building work
+      price: 4000
+      benefit: 0
+      amount: 0
     membersPerTable: 12
     feePerMemberPerDay: 12
     visitPricePerVisit: 18

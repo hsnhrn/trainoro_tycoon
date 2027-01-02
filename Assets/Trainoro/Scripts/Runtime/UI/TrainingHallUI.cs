@@ -53,6 +53,21 @@ namespace Trainoro
             _nextFit = 0f; FitPanel();
         }
 
+        /// <summary>ECO-010: the hall panel at its end, where the upgrade is paid.</summary>
+        public void ShowUpgrade()
+        {
+            ShowPanel();
+            if (_panel != null && _panel.activeSelf) StartCoroutine(ToUpgrade());
+        }
+
+        System.Collections.IEnumerator ToUpgrade()
+        {
+            yield return null; // the texts are laid out and the panel has its height first
+            FitPanel();
+            yield return null;
+            ScrollToUpgrade();
+        }
+
         ClubSimulation _sim;
         SimulationClock _clock;
         FacilityState _watched;
@@ -506,7 +521,7 @@ namespace Trainoro
         }
 
         /// <summary>ECO-007: with money for all that is left the button starts the upgrade as before; otherwise it pays the next stage.</summary>
-        bool PaysByStage => F.NextUpgradeStage != null && !F.CanUpgrade(_sim.Ledger, out _);
+        bool PaysByStage => F.NextUpgradeStage != null && !_sim.MoneyAdvice.CanPayAll(F); // ECO-010: and five days of costs stay
 
         // ------------------------------------------------------------------ Refresh
 
