@@ -87,12 +87,12 @@ Hair, skins and eyebrows come from the MakeHuman pack already on this PC (CC0, f
 - Import: one mesh and one picture per coach, a material per role with the base body's cloth mask (the clothes' place on the picture is the same). Light meshes for far away: 1,919 to 2,495 triangles. New files in the project: 9.6 MB before packing (*measured*).
 - At most 10 extra coach figures (was 6), so that every face can be shown when several coaches look alike.
 - The wardrobe offers the new looks too (22 figures), the kit designer shows all eight.
-- Running game on the PC, copy of the test club: main hall, second hall, a visited club, coaches page, a lesson; every coach shown looks like their portrait, 0 exceptions. EditMode 1238: 1203 passed, 0 failed, 35 long reports skipped. **Not on the phone yet.**
+- Running game on the PC, copy of the test club: main hall, second hall, a visited club, coaches page, a lesson; every coach shown looks like their portrait, 0 exceptions. EditMode 1238: 1203 passed, 0 failed, 35 long reports skipped. On the phone since 2027-01-02: coaches pages, hall and a visited club seen, 0 exceptions.
 - Pictures (not in Git): `ArtSource/Characters/review/looks/Coach_looks_heads.png`, `Coach_looks_bodies.png`.
 
 ## Cost
 - App download: at most about 9 MB more on about 120 MB for the test app (*estimated*; the real number comes after step 3).
-- Speed: no change expected. Each new look has about as many triangles as its body (7,200 to 7,400 without clothes), and no more people are shown. To be *measured* on the phone.
+- Speed: no change expected. Each new look has about as many triangles as its body (7,200 to 7,400 without clothes), and no more people are shown. *Measured* on the SM-A376B: 59-60 fps in the hall, memory 810-880 MB.
 - Memory: about 9 MB more (*estimated*).
 - Money: none.
 
