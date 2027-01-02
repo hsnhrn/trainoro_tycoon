@@ -1750,6 +1750,28 @@ namespace Trainoro
             return best;
         }
 
+        const int MostExtraCoaches = 6;
+        int _extraCoaches;
+
+        /// <summary>KI-228: a free figure with this coach's own body, the one on their portrait. When all of them are out, one more is made.</summary>
+        Person CoachPerson(Coach c, CoachRole role)
+        {
+            int i = c != null && _kit != null ? _kit.CoachBodyOf(c.Name, role) : -1;
+            if (i >= 0)
+            {
+                var body = _kit.coaches[i];
+                foreach (var p in _pool) if (p.Current == Person.State.Pooled && p.Body == body) return p;
+                if (_extraCoaches < MostExtraCoaches)
+                {
+                    _extraCoaches++;
+                    var made = Person.Create(_peopleRoot, skinMaterial, memberShirt, batMaterial, _pool.Count, _kit, batModel, body);
+                    _pool.Add(made);
+                    return made;
+                }
+            }
+            return FreePerson(true, role, NameGenerator.IsFemale(c?.Name));
+        }
+
         void GoToTable(Pair pair, TableSlot table)
         {
             ReleaseSeats(pair);
@@ -1982,6 +2004,8 @@ namespace Trainoro
             foreach (var c in CoachesHere) if (c.Role == CoachRole.Performance && WorksHere(c)) perf++;
             int squad = _guests != null ? _guests.Players.Count : (TeamHere != null ? TeamHere.Players.Count : club.Players.Count) - TraineesOut - LearnersOut; // PLAY-002: one trains with you
             int wanted = AtHome || TeamHere != null ? ClubLifeModel.SquadSessions(squad, perf > 0) : 0;
+            for (int i = _pairs.Count - 1; i >= 0; i--) // KI-229: sold, sent away or let go: they leave the hall
+                if (_pairs[i].squad && !_pairs[i].leaving && _pairs[i] != _mpPair && (LeftClub(_pairs[i].a) || LeftClub(_pairs[i].b) || LeftClub(_pairs[i].coach))) SendHome(_pairs[i]);
             int active = 0;
             foreach (var pr in _pairs) if (pr.squad && !pr.lesson && !pr.leaving) active++;
             for (int i = _pairs.Count - 1; i >= 0 && active > wanted; i--) // squad shrank: end sessions
@@ -1993,6 +2017,22 @@ namespace Trainoro
             SpawnSquadSession(lone: squad == 1, coachAvailable: coachesShown < perf);
         }
 
+        bool AnyWalkerLeft()
+        {
+            foreach (var w in _walkers) if (!w.leaving && LeftClub(w.p)) return true;
+            return false;
+        }
+
+        /// <summary>A figure of a squad player or coach who isn't in the club any more.</summary>
+        bool LeftClub(Person p)
+        {
+            if (p == null || _guests != null || p.Current == Person.State.Pooled) return false;
+            if (p.Coach != null) return _sim.Club.FindCoach(p.Coach.Id) == null;
+            if (p.Trainee?.Squad == null) return false;
+            foreach (var q in _sim.Club.Players) if (q.Id == p.Trainee.Squad.Id) return false;
+            return true;
+        }
+
         /// <param name="coachAvailable">A performance coach is not yet shown at another session (one figure per real coach).</param>
         void SpawnSquadSession(bool lone, bool coachAvailable)
         {
@@ -2002,7 +2042,7 @@ namespace Trainoro
             var a = FreePerson(female: NameGenerator.IsFemale(NextSquad(out _))); if (a == null) return;
             a.Spawn(_entrance, false, _squadShirt);
             AssignSquad(a); // before the partner is picked: the next name is somebody else's
-            var b = lone ? FreePerson(true, CoachRole.Performance, NameGenerator.IsFemale(NextCoach(CoachRole.Performance)?.Name))
+            var b = lone ? CoachPerson(NextCoach(CoachRole.Performance), CoachRole.Performance)
                          : FreePerson(female: NameGenerator.IsFemale(NextSquad(out _)));
             if (b == null) { a.Despawn(); return; }
             b.Spawn(_entrance, false, lone ? _coachShirt : _squadShirt); // a lone player trains with the coach
@@ -2022,7 +2062,7 @@ namespace Trainoro
             pair.coachDue = false;
             var table = pair.table;
             if (table == null) return;
-            var c = FreePerson(true, CoachRole.Performance, NameGenerator.IsFemale(NextCoach(CoachRole.Performance)?.Name));
+            var c = CoachPerson(NextCoach(CoachRole.Performance), CoachRole.Performance);
             if (c == null) return;
             ReleaseCoachSpot(table);
             c.Spawn(_entrance, false, _coachShirt);
@@ -2117,10 +2157,10 @@ namespace Trainoro
                 if (w.leaving) { if (Gone(w.p, w)) _walkers.RemoveAt(i); continue; }
                 active++;
             }
-            for (int i = _walkers.Count - 1; i >= 0 && active > wanted; i--) // a coach was let go
+            for (int i = _walkers.Count - 1; i >= 0; i--) // a coach was let go (KI-229: that one leaves, not another)
             {
                 var w = _walkers[i];
-                if (w.leaving) continue;
+                if (w.leaving || !(LeftClub(w.p) || active > wanted && !AnyWalkerLeft())) continue;
                 LeaveTable(w);
                 EndIdle(w);
                 w.leaving = true;
@@ -2130,7 +2170,7 @@ namespace Trainoro
             }
             if (active < wanted)
             {
-                var p = FreePerson(true, CoachRole.Club, NameGenerator.IsFemale(NextCoach(CoachRole.Club)?.Name));
+                var p = CoachPerson(NextCoach(CoachRole.Club), CoachRole.Club);
                 if (p != null)
                 {
                     p.Spawn(_entrance, false, _coachShirt);

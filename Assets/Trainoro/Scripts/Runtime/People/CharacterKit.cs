@@ -103,6 +103,20 @@ namespace Trainoro
             return members[memberSlot % members.Count];
         }
 
+        /// <summary>KI-228: the one body of a coach, in the hall and in every picture: a man or woman as the name says, then the
+        /// clothes of their coach type. -1 without coach bodies.</summary>
+        public int CoachBodyOf(string name, Trainoro.Simulation.CoachRole role)
+        {
+            var woman = Trainoro.Simulation.NameGenerator.IsFemale(name);
+            int best = -1, bestScore = -1;
+            for (int i = 0; i < coaches.Count; i++)
+            {
+                int score = (woman == null || coaches[i].female == woman ? 2 : 0) + (coaches[i].coachRole == role ? 1 : 0);
+                if (score > bestScore) { best = i; bestScore = score; }
+            }
+            return best;
+        }
+
         // Animator state names (People.controller, CharacterBuilder).
         public static readonly int Idle = Animator.StringToHash("Idle");
         public static readonly int Walk = Animator.StringToHash("Walk");

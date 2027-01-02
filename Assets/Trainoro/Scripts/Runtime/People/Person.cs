@@ -154,6 +154,8 @@ namespace Trainoro
         public bool? Female => _character != null ? _character.female : (bool?)null;
         /// <summary>This figure wears the coach look (track jacket); the director prefers it for coaches.</summary>
         public bool IsCoachBody => _character != null && _character.coach;
+        /// <summary>The body this figure keeps for its lifetime (null: capsule).</summary>
+        internal CharacterBody Body => _character;
         /// <summary>Coach type this body is dressed for (meaningful only when <see cref="IsCoachBody"/>).</summary>
         public Trainoro.Simulation.CoachRole CoachBodyRole => _character != null ? _character.coachRole : default;
 

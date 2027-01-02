@@ -3851,6 +3851,7 @@ good at this	stark darin
 You play with {0}: {1} gets better	Du spielst mit {0}: {1} wird besser
 Market value  ·  won {0} of {1} games	Marktwert  ·  {0} von {1} Spielen gewonnen
 SELL PLAYER	SPIELER VERKAUFEN
+SEND PLAYER	SPIELER SCHICKEN
 {0} is having a lesson: the ${1} for it are lost.	{0} hat gerade eine Stunde: Die ${1} dafür sind verloren.
 {0} leaves the club at once. You get no money for it, and the running lesson is lost.	{0} verlässt den Verein sofort. Du bekommst kein Geld dafür, und die laufende Stunde ist verloren.
 WHAT IS WRONG	WAS IST LOS?

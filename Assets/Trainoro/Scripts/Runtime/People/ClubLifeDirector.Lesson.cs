@@ -47,7 +47,7 @@ namespace Trainoro
             if (player == null) { player = FreePerson(female: NameGenerator.IsFemale(p.Name)); if (player == null) return false; player.Spawn(table.spotA, false, _squadShirt); }
             if (coach == null)
             {
-                coach = FreePerson(true, c.Role, NameGenerator.IsFemale(c.Name));
+                coach = CoachPerson(c, c.Role);
                 if (coach == null) { if (with == null) player.Despawn(); return false; }
                 coach.Spawn(table.spotB, false, _coachShirt);
             }

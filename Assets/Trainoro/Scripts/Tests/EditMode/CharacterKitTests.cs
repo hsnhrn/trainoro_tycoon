@@ -52,6 +52,27 @@ namespace Trainoro.Tests
             Assert.LessOrEqual(max - min, 1);
         }
 
+        /// <summary>KI-228: the name decides first, then the coach type; the hall and the portraits ask the same question.</summary>
+        [Test]
+        public void CoachBody_FitsTheName_ThenTheCoachType()
+        {
+            const Simulation.CoachRole perf = Simulation.CoachRole.Performance, club = Simulation.CoachRole.Club;
+            string woman = null, man = null;
+            for (int i = 0; i < 200 && (woman == null || man == null); i++)
+            {
+                woman = woman ?? Simulation.NameGenerator.FirstName(i, true); man = man ?? Simulation.NameGenerator.FirstName(i, false);
+            }
+            Assert.AreEqual(true, Simulation.NameGenerator.IsFemale(woman)); Assert.AreEqual(false, Simulation.NameGenerator.IsFemale(man));
+            var kit = new CharacterKit();
+            Assert.AreEqual(-1, kit.CoachBodyOf(woman, perf), "no coach bodies");
+            kit.coaches.Add(new CharacterBody { coach = true, coachRole = perf, female = false });
+            kit.coaches.Add(new CharacterBody { coach = true, coachRole = club, female = true });
+            foreach (var role in new[] { perf, club }) { Assert.AreEqual(1, kit.CoachBodyOf(woman, role)); Assert.AreEqual(0, kit.CoachBodyOf(man, role)); }
+            Assert.AreEqual(0, kit.CoachBodyOf(null, perf)); Assert.AreEqual(1, kit.CoachBodyOf(null, club));
+            kit.coaches.Add(new CharacterBody { coach = true, coachRole = perf, female = true });
+            Assert.AreEqual(2, kit.CoachBodyOf(woman, perf)); Assert.AreEqual(1, kit.CoachBodyOf(woman, club));
+        }
+
         [Test]
         public void TwoCoachBodies_ShareTheCoachSlotsEvenly()
         {

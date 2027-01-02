@@ -71,7 +71,7 @@ namespace Trainoro
             if (Time.unscaledTime >= _next) { _next = Time.unscaledTime + Every; Look(hall); }
 
             // While you edit, signs only show: the finger belongs to what you move.
-            _signGroup.blocksRaycasts = !editing; _signGroup.alpha = editing ? 0.75f : 1f;
+            _signGroup.blocksRaycasts = !editing;
             if (editing && _card.activeSelf) Close();
             Show(_counter, !editing && _all.Count > 0);
             PlaceSigns();
@@ -164,7 +164,8 @@ namespace Trainoro
             var cam = Camera.main;
             if (cam == null) return;
             if (Time.unscaledTime >= _nextGroups) Group();
-            float beat = 1f + 0.06f * Mathf.Sin(Time.unscaledTime * 4f);
+            bool editing = !_signGroup.blocksRaycasts;
+            float size = editing ? 0.75f : 1f, beat = size * (1f + 0.06f * Mathf.Sin(Time.unscaledTime * 4f)); // KI-227: smaller while editing, never see-through
             for (int i = 0; i < _used; i++)
             {
                 var s = _signs[i];
@@ -173,7 +174,7 @@ namespace Trainoro
                 Show(s.go, seen);
                 if (!seen) continue;
                 s.rt.anchoredPosition = s.pos;
-                s.rt.localScale = s.about[0].Stops ? new Vector3(beat, beat, 1f) : Vector3.one;
+                s.rt.localScale = s.about[0].Stops ? new Vector3(beat, beat, 1f) : new Vector3(size, size, 1f);
             }
         }
 

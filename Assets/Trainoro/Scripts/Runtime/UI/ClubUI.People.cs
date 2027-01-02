@@ -308,10 +308,15 @@ namespace Trainoro
                 int id = p.Id;
                 var card = PersonCard(grid, p.Name, Actor(p), null);
                 SkillPart(card, p.Skill, p.Potential, p.Age);
-                CardButton(card, "Send", "transfer", ButtonBlue, true, () =>
+                void Send()
                 {
                     if (Market.TrySendTo(id, to, _sim.Day, out string r)) Toast($"{p.Name} now plays for {to.Name}");
                     else { ClubAudio.Ui(Sfx.UiError); Toast(r); }
+                }
+                CardButton(card, "Send", "transfer", ButtonBlue, true, () =>
+                {
+                    if (p.Lesson == null) { Send(); return; }
+                    AskOver("SEND PLAYER", $"{p.Name} is having a lesson: the ${p.Lesson.cost:N0} for it are lost.", "Keep", "Send", Accent, true, Send); // KI-229
                 }, 14f, _cardWidth - 28f);
             }
         }
