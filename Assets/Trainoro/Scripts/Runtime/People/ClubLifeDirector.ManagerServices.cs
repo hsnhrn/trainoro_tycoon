@@ -25,29 +25,33 @@ namespace Trainoro
         public bool NearestService(Vector3 from, Vector3 forward, float range, out ServicePlace place)
         {
             place = default;
-            float best = range;
+            float best = range + BehindYou;
             forward.y = 0f;
             forward = forward.sqrMagnitude > 1e-6f ? forward.normalized : Vector3.forward;
             foreach (var s in _visitSpots)
             {
-                if (s.service == ClubService.None || s.taken != null || !Nearer(from, forward, s.approach, s.spot, ref best)) continue;
+                if (s.service == ClubService.None || s.taken != null || !Nearer(from, forward, s.approach, s.spot, range, ref best)) continue;
                 place = new ServicePlace { service = s.service, approach = s.approach, spot = s.spot, facing = s.facing, visit = s };
             }
             foreach (var s in _changeSpots)
             {
-                if (s.taken != null || !Nearer(from, forward, s.approach, s.spot, ref best)) continue;
+                if (s.taken != null || !Nearer(from, forward, s.approach, s.spot, range, ref best)) continue;
                 place = new ServicePlace { service = s.bench ? ClubService.Shoes : ClubService.Locker, approach = s.approach, spot = s.spot, facing = s.facing, change = s };
             }
             return place.service != ClubService.None;
         }
 
+        /// <summary>How much farther a place behind you counts (m).</summary>
+        const float BehindYou = 0.6f;
+
         /// <summary>Within reach of the place (or of where one steps up to it), looking about there, no wall between.</summary>
-        static bool Nearer(Vector3 from, Vector3 forward, Vector3 approach, Vector3 spot, ref float best)
+        static bool Nearer(Vector3 from, Vector3 forward, Vector3 approach, Vector3 spot, float range, ref float best)
         {
             var a = approach - from; a.y = 0f;
             var b = spot - from; b.y = 0f;
             float d = Mathf.Min(a.magnitude, b.magnitude);
-            if (b.sqrMagnitude > 0.25f && Vector3.Dot(b.normalized, forward) < 0f) d += 0.6f; // behind you: rather another one
+            if (d >= range) return false;
+            if (b.sqrMagnitude > 0.25f && Vector3.Dot(b.normalized, forward) < 0f) d += BehindYou; // rather another one (KI-235: but not none)
             if (d >= best || Blocked(from, approach, true)) return false;
             best = d;
             return true;

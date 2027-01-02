@@ -29,17 +29,17 @@ namespace Trainoro
         public bool NearestComputer(Vector3 from, Vector3 forward, float range, out ComputerPlace place)
         {
             place = default;
-            float best = range;
+            float best = range + BehindYou;
             forward.y = 0f;
             forward = forward.sqrMagnitude > 1e-6f ? forward.normalized : Vector3.forward;
             foreach (var s in _visitSpots)
-                if (s.computer && Nearer(from, forward, s.approach, s.spot, ref best))
+                if (s.computer && Nearer(from, forward, s.approach, s.spot, range, ref best))
                     place = new ComputerPlace { found = true, visit = s, approach = s.approach, spot = s.spot, facing = s.facing };
             foreach (var s in _staffSpots)
-                if (s.computer && Nearer(from, forward, s.approach, s.activity.pos, ref best))
+                if (s.computer && Nearer(from, forward, s.approach, s.activity.pos, range, ref best))
                     place = new ComputerPlace { found = true, work = s, approach = s.approach, spot = s.approach, facing = s.activity.rot * Vector3.forward };
             foreach (var s in _staffIdle)
-                if (s.computer && Nearer(from, forward, s.approach, s.activity.pos, ref best))
+                if (s.computer && Nearer(from, forward, s.approach, s.activity.pos, range, ref best))
                     place = new ComputerPlace { found = true, idle = s, approach = s.approach, spot = s.approach, facing = s.activity.rot * Vector3.forward };
             return place.found;
         }
