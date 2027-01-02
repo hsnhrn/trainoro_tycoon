@@ -94,7 +94,8 @@ namespace Trainoro.Simulation
             PlayerFaces.Share(Club.Players, Ours, (p, f) => p.Face = f, true);
             var squad = new int[PlayerFaces.All.Length + 1]; // whoever could join us looks different from the squad
             foreach (var p in Club.Players) squad[p.Face]++;
-            PlayerFaces.Share(Club.PlayerCandidates, Ours, (p, f) => p.Face = f, false, squad);
+            var first = System.Array.ConvertAll(squad, n => n * 100); // CHAR-013: that counts more than looking like another scouted player
+            PlayerFaces.Share(Club.PlayerCandidates, Ours, (p, f) => p.Face = f, false, first);
             PlayerFaces.Share(Youth.Children, c => (c.face, c.id, c.id, c.name, c.age), (c, f) => c.face = f, false, squad);
             foreach (var r in League.Clubs) PlayerFaces.Share(r.Players, Theirs, (p, f) => p.Face = f);
             PlayerFaces.Share(Transfers.FreeAgents, Theirs, (p, f) => p.Face = f);

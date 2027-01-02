@@ -43,6 +43,7 @@ Hair, skins and eyebrows come from the MakeHuman pack already on this PC (CC0, f
 - It fits man or woman, and the age: the grey-haired man only from 40, heads for about 28 and older not below 22.
 - Nobody twice in a team while there are others.
 - **Your squad:** whoever has a fitting face keeps it, unless a teammate has the same one. Players of other clubs get new ones.
+- **Scouted players (CHAR-013):** a face of the squad only when every fitting one is in the squad; this counts more than looking like another scouted player. Test: 630 scouted players, squad double with a free face 7 before, 0 after; like another scouted one 24 before, 38 after. Not covered: players bought from other clubs and youth children keep the face they have.
 - Hall members and visitors use the new looks too, and the wardrobe offers them for your own figure.
 
 ## Steps

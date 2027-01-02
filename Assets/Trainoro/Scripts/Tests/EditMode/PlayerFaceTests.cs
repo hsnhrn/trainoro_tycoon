@@ -57,6 +57,34 @@ namespace Trainoro.Tests
             }
         }
 
+        /// <summary>CHAR-013: who can be signed has a face of the squad only when every fitting one is in the squad; faces already given stay.</summary>
+        [Test]
+        public void ScoutedPlayers_LookLikeNobodyInTheSquad_WhileThereAreOtherFaces()
+        {
+            int seen = 0, doubles = 0, twins = 0;
+            for (uint seed = 1; seed < 8; seed++)
+            {
+                var sim = NewSim(seed);
+                string[] names = { "Mia Kowalski", "Lena Haddad", "Kenji Moreau", "Daniel Rossi" };
+                for (int i = 0; i < names.Length; i++) Give(sim, names[i], 18 + i);
+                sim.GiveFaces(); var before = sim.Club.Players.Select(p => p.Face).ToList();
+                for (int week = 0; week < 30; week++)
+                {
+                    sim.Club.RefreshCandidates(sim.Day); sim.GiveFaces();
+                    foreach (var p in sim.Club.PlayerCandidates)
+                    {
+                        seen++; Assert.IsTrue(PlayerFaces.Fits(p.Face, p.Name, p.Age), p.Name);
+                        if (sim.Club.PlayerCandidates.Count(x => x.Face == p.Face) > 1) twins++;
+                        if (!before.Contains(p.Face)) continue;
+                        if (Enumerable.Range(1, PlayerFaces.All.Length).Any(f => PlayerFaces.Fits(f, p.Name, p.Age) && !before.Contains(f))) doubles++;
+                    }
+                }
+                CollectionAssert.AreEqual(before, sim.Club.Players.Select(p => p.Face), "the squad keeps its faces");
+            }
+            string what = $"{seen} scouted players, {doubles} like somebody in the squad though another face was free, {twins} like another scouted one";
+            Debug.Log("[Faces] " + what); Assert.Greater(seen, 200); Assert.AreEqual(0, doubles, what);
+        }
+
         /// <summary>KI-233.</summary>
         [Test]
         public void GreyHairedMan_IsNobodyUnder40()
