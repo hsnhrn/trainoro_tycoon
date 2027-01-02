@@ -255,7 +255,13 @@ namespace Trainoro.Simulation
             if (female.Count == 0) return -1;
             var want = NameGenerator.IsFemale(name);
             int start = Start(id, female.Count);
-            for (int k = 0; k < female.Count; k++) if (want == null || female[(start + k) % female.Count] == want) return (start + k) % female.Count;
+            if (want == null || female[start] == want) return start;
+            // KI-231: the others are shared out evenly. Taking the next body that fits gave 80 % of the men the same one.
+            int fitting = 0;
+            foreach (bool w in female) if (w == want) fitting++;
+            if (fitting == 0) return start;
+            int nth = Start(start + UnityEngine.Mathf.FloorToInt(id / (2f * female.Count)), fitting);
+            for (int i = 0; i < female.Count; i++) if (female[i] == want && nth-- == 0) return i;
             return start;
         }
 
@@ -272,7 +278,7 @@ namespace Trainoro.Simulation
             {
                 if (Actors[i].Wear == PictureWear.Manager) { got[i] = manager; continue; }
                 var want = NameGenerator.IsFemale(Actors[i].Name);
-                int best = -1, start = Start(Actors[i].Id, female.Count);
+                int best = -1, start = BodyOf(Actors[i].Id, Actors[i].Name, female);
                 for (int k = 0; k < female.Count; k++)
                 {
                     int b = (start + k) % female.Count;

@@ -538,7 +538,7 @@ namespace Trainoro.Simulation
             if (c == null || hall == null) return p;
             int id = 900000;
             if (c.Sold == null) Club.People(hall, Blueprint(c), () => id++, Day, p.Staff, p.Coaches);
-            if (c.Team != null) foreach (var x in League.Best(c.Team, Math.Min(6, c.Team.Players.Count))) p.Players.Add(x.Name);
+            if (c.Team != null) foreach (var x in League.Best(c.Team, Math.Min(6, c.Team.Players.Count))) { p.Players.Add(x.Name); p.PlayerIds[x.Name] = x.Id; }
             int main = c.Definition.colour * 2 + 1, second = main == 7 ? 9 : 7; // white, or navy on white
             p.Kits.Set(KitRole.Squad, new KitDesign(main, second, 1 + c.Definition.colour % KitDesign.Designs, 1 + c.Definition.colour % (KitDesign.Patterns - 1)));
             p.Kits.Set(KitRole.Coach, new KitDesign(9, main));

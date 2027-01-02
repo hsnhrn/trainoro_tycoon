@@ -117,6 +117,9 @@ namespace Trainoro
             return best;
         }
 
+        /// <summary>KI-230: the one body of a player (squad, own team, opponents), in the hall, the arena and every portrait. -1 without bodies.</summary>
+        public int PlayerBodyOf(int id, string name) => Trainoro.Simulation.PictureCast.BodyOf(id, name, members.ConvertAll(b => b.female));
+
         // Animator state names (People.controller, CharacterBuilder).
         public static readonly int Idle = Animator.StringToHash("Idle");
         public static readonly int Walk = Animator.StringToHash("Walk");

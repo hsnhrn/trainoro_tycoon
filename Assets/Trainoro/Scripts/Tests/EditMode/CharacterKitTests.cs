@@ -73,6 +73,45 @@ namespace Trainoro.Tests
             Assert.AreEqual(2, kit.CoachBodyOf(woman, perf)); Assert.AreEqual(1, kit.CoachBodyOf(woman, club));
         }
 
+        /// <summary>KI-230: hall, arena and portraits give a player the same body, and it is always the same one.</summary>
+        [Test]
+        public void PlayerBody_IsTheOneOnThePortrait()
+        {
+            var kit = new CharacterKit();
+            Assert.AreEqual(-1, kit.PlayerBodyOf(3, "Mia Kowalski"), "no bodies");
+            foreach (var woman in new[] { false, true, false, true, false }) kit.members.Add(new CharacterBody { female = woman });
+            var seen = new System.Collections.Generic.HashSet<int>();
+            for (int id = 1; id < 40; id++)
+                foreach (var name in new[] { "Mia Kowalski", "Arjun Ito" })
+                {
+                    int body = kit.PlayerBodyOf(id, name); seen.Add(body);
+                    Assert.AreEqual(Simulation.PictureCast.BodyOf(id, name, new[] { false, true, false, true, false }), body);
+                    Assert.AreEqual(Simulation.NameGenerator.IsFemale(name), kit.members[body].female, name);
+                }
+            Assert.AreEqual(5, seen.Count, "every body is used");
+        }
+
+        /// <summary>KI-231: no body for most of the men, over many players and within a handful who came one after the other.</summary>
+        [Test]
+        public void PlayerBodies_AreSharedOutEvenly()
+        {
+            var female = new[] { true, false, false, true, true }; // the club's five
+            foreach (var name in new[] { "Mia Kowalski", "Arjun Ito" })
+            {
+                bool woman = name[0] == 'M'; int bodies = woman ? 3 : 2;
+                var count = new int[5];
+                for (int id = 0; id < 3000; id++) count[Simulation.PictureCast.BodyOf(id, name, female)]++;
+                for (int b = 0; b < 5; b++)
+                    if (female[b] == woman) Assert.That(count[b], Is.InRange(3000 / bodies * 0.9f, 3000 / bodies * 1.1f), $"{name} {b}"); else Assert.AreEqual(0, count[b]);
+                for (int from = -20; from < 200; from++)
+                {
+                    var near = new int[5];
+                    for (int id = from; id < from + 6; id++) near[Simulation.PictureCast.BodyOf(id, name, female)]++;
+                    Assert.LessOrEqual(Mathf.Max(near), 5, $"{name}, six from {from}: not all alike");
+                }
+            }
+        }
+
         [Test]
         public void TwoCoachBodies_ShareTheCoachSlotsEvenly()
         {

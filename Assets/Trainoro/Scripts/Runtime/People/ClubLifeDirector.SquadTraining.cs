@@ -77,7 +77,7 @@ namespace Trainoro
             }
             if (m == null)
             {
-                m = FreePerson(female: NameGenerator.IsFemale(p.Name));
+                m = PlayerPerson(p.Id, p.Name);
                 if (m == null) return "Nobody is free for a game right now.";
                 m.Spawn(_insideDoor, false, _squadShirt);
                 m.Role = MoodRole.Squad;

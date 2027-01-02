@@ -128,18 +128,19 @@ namespace Trainoro
             _visit = null; _fanFlag = null; _waving.Clear(); ArenaMood = 0f;
         }
 
-        Person ArenaPerson(string name, Material shirt)
+        Person ArenaPerson(string name, Material shirt, int? id = null)
         {
             bool? female = name != null ? NameGenerator.IsFemale(name) : (bool?)null;
             int index = _arena.next;
-            if (_kit != null)
+            var own = PlayerBody(id, name); // KI-230: as on their portrait
+            if (_kit != null && own == null)
                 for (int i = 0; i < 60; i++)
                 {
                     var body = _kit.BodyFor(index + i);
                     if (body != null && !body.coach && (female == null || body.female == female)) { index += i; break; }
                 }
             _arena.next = index + 1;
-            var p = Person.Create(_arena.root, skinMaterial, memberShirt, batMaterial, index, _kit, batModel);
+            var p = Person.Create(_arena.root, skinMaterial, memberShirt, batMaterial, index, _kit, batModel, own);
             p.Spawn(Snap(_arena.info.coach.position), false, shirt);
             p.SetBatVisible(false);
             p.SetSpeedFactor(1f);
@@ -149,7 +150,7 @@ namespace Trainoro
 
         Person ArenaPlayer(LiveMatch.Fighter f, Material shirt)
         {
-            var p = ArenaPerson(f.Name, shirt);
+            var p = ArenaPerson(f.Name, shirt, f.Id);
             var t = new TechniqueParticipant { name = f.Name, level = f.Skill < 30f ? SkillLevel.Intermediate : SkillLevel.Advanced };
             SessionPlanner.Repertoire(TechCat, t.level, true, new SimRandom((uint)(f.Name.GetHashCode() | 1)), t.serves);
             p.Technique = t;

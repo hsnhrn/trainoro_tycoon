@@ -32,7 +32,7 @@ namespace Trainoro
             }
             for (int i = 0; i < visit.squad.Count && i + 1 < seats.mine.Count; i++)
             {
-                var p = ArenaPerson(visit.squad[i], _squadShirt);
+                var p = ArenaPerson(visit.squad[i], _squadShirt, PlayerId(visit.squad[i], League.Us));
                 SeatAt(p, seats.mine[i + 1]);
                 show.friends.Add(p);
             }

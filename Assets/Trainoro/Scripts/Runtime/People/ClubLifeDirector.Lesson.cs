@@ -44,7 +44,7 @@ namespace Trainoro
 
             var table = with != null && !with.table.robot && !with.table.outOfOrder ? with.table : LessonTable();
             if (table == null) return false;
-            if (player == null) { player = FreePerson(female: NameGenerator.IsFemale(p.Name)); if (player == null) return false; player.Spawn(table.spotA, false, _squadShirt); }
+            if (player == null) { player = PlayerPerson(p.Id, p.Name); if (player == null) return false; player.Spawn(table.spotA, false, _squadShirt); }
             if (coach == null)
             {
                 coach = CoachPerson(c, c.Role);

@@ -1750,26 +1750,55 @@ namespace Trainoro
             return best;
         }
 
-        const int MostExtraCoaches = 6;
-        int _extraCoaches;
+        const int MostExtraCoaches = 6, MostExtraPlayers = 8;
+        int _extraCoaches, _extraPlayers;
+
+        /// <summary>A free figure with exactly this body; when all of them are out, one more is made, up to <paramref name="most"/>.</summary>
+        Person WithBody(CharacterBody body, ref int extra, int most)
+        {
+            foreach (var p in _pool) if (p.Current == Person.State.Pooled && p.Body == body) return p;
+            if (extra >= most) return null;
+            extra++;
+            var made = Person.Create(_peopleRoot, skinMaterial, memberShirt, batMaterial, _pool.Count, _kit, batModel, body);
+            _pool.Add(made);
+            return made;
+        }
+
+        /// <summary>The body on this player's portrait (null: no character art, or nobody in particular).</summary>
+        CharacterBody PlayerBody(int? id, string name)
+        {
+            int i = id.HasValue && _kit != null ? _kit.PlayerBodyOf(id.Value, name) : -1;
+            return i >= 0 ? _kit.members[i] : null;
+        }
+
+        /// <summary>The player of that name in our squad or a league club (null: nobody we know).</summary>
+        int? PlayerId(string name, int clubId)
+        {
+            if (clubId == League.Us) { foreach (var p in _sim.Club.Players) if (p.Name == name) return p.Id; return null; }
+            var club = _sim.League.Rival(clubId);
+            if (club != null) foreach (var p in club.Players) if (p.Name == name) return p.Id;
+            return null;
+        }
+
+        /// <summary>KI-230: a free figure that looks like this player's portrait.</summary>
+        Person PlayerPerson(int? id, string name)
+        {
+            var body = PlayerBody(id, name);
+            return (body != null ? WithBody(body, ref _extraPlayers, MostExtraPlayers) : null) ?? FreePerson(female: NameGenerator.IsFemale(name));
+        }
+
+        /// <summary>The figure for the squad player who comes next.</summary>
+        Person NextSquadPerson()
+        {
+            var name = NextSquad(out var player);
+            return PlayerPerson(player?.Id ?? (name != null && _guests != null && _guests.PlayerIds.TryGetValue(name, out int id) ? id : (int?)null), name);
+        }
 
         /// <summary>KI-228: a free figure with this coach's own body, the one on their portrait. When all of them are out, one more is made.</summary>
         Person CoachPerson(Coach c, CoachRole role)
         {
             int i = c != null && _kit != null ? _kit.CoachBodyOf(c.Name, role) : -1;
-            if (i >= 0)
-            {
-                var body = _kit.coaches[i];
-                foreach (var p in _pool) if (p.Current == Person.State.Pooled && p.Body == body) return p;
-                if (_extraCoaches < MostExtraCoaches)
-                {
-                    _extraCoaches++;
-                    var made = Person.Create(_peopleRoot, skinMaterial, memberShirt, batMaterial, _pool.Count, _kit, batModel, body);
-                    _pool.Add(made);
-                    return made;
-                }
-            }
-            return FreePerson(true, role, NameGenerator.IsFemale(c?.Name));
+            return (i >= 0 ? WithBody(_kit.coaches[i], ref _extraCoaches, MostExtraCoaches) : null) ?? FreePerson(true, role, NameGenerator.IsFemale(c?.Name));
         }
 
         void GoToTable(Pair pair, TableSlot table)
@@ -2039,11 +2068,11 @@ namespace Trainoro
             var table = FreeTable();
             if (table == null) return; // squad doesn't queue on benches
             if (!ChangingRoomAdmits(2)) return;
-            var a = FreePerson(female: NameGenerator.IsFemale(NextSquad(out _))); if (a == null) return;
+            var a = NextSquadPerson(); if (a == null) return;
             a.Spawn(_entrance, false, _squadShirt);
             AssignSquad(a); // before the partner is picked: the next name is somebody else's
             var b = lone ? CoachPerson(NextCoach(CoachRole.Performance), CoachRole.Performance)
-                         : FreePerson(female: NameGenerator.IsFemale(NextSquad(out _)));
+                         : NextSquadPerson();
             if (b == null) { a.Despawn(); return; }
             b.Spawn(_entrance, false, lone ? _coachShirt : _squadShirt); // a lone player trains with the coach
             var pair = new Pair { a = a, b = b, since = Time.time, squad = true };

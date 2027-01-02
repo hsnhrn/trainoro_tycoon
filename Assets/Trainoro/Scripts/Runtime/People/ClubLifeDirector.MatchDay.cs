@@ -311,11 +311,12 @@ namespace Trainoro
             while (home.Count < 3) home.Add(NameGenerator.FirstName(_nameSeed++));
             while (away.Count < 3) away.Add(NameGenerator.FirstName(_nameSeed++));
             _homeNames = home.ToArray(); _awayNames = away.ToArray();
+            int awayId = rival != null ? rival.Id : -1;
             _rivalName = rival != null ? rival.Name : "Visitors";
 
-            var a = CrowdPerson(NameGenerator.IsFemale(home[0])); if (a == null) return;
+            var a = CrowdPlayer(home[0], League.Us); if (a == null) return;
             a.Spawn(WayIn(_matchSlot.spotA), false, _squadShirt);
-            var b = CrowdPerson(NameGenerator.IsFemale(away[0]));
+            var b = CrowdPlayer(away[0], awayId);
             if (b == null) { a.Despawn(); return; }
             b.Spawn(WayIn(_matchSlot.spotB), true, visitorShirt);
             a.DisplayName = home[0]; b.DisplayName = away[0];
@@ -331,15 +332,15 @@ namespace Trainoro
 
             for (int i = 1; i < 3; i++)
             {
-                _homePeople[i] = BenchPlayer(home[i], _squadShirt, false);
-                _awayPeople[i] = BenchPlayer(away[i], visitorShirt, true);
+                _homePeople[i] = BenchPlayer(home[i], League.Us, _squadShirt, false);
+                _awayPeople[i] = BenchPlayer(away[i], awayId, visitorShirt, true);
             }
         }
 
         /// <summary>A match player who isn't at the table: comes in and sits on the team bench (or waits beside it).</summary>
-        Person BenchPlayer(string name, Material shirt, bool visitor, float wayIn = WayInMetres)
+        Person BenchPlayer(string name, int clubId, Material shirt, bool visitor, float wayIn = WayInMetres)
         {
-            var p = CrowdPerson(NameGenerator.IsFemale(name)); if (p == null) return null;
+            var p = CrowdPlayer(name, clubId); if (p == null) return null;
             p.Spawn(WayIn(OffTableSpot(p, peek: true), wayIn), visitor, shirt);
             p.DisplayName = name;
             SendOff(p);
@@ -541,24 +542,28 @@ namespace Trainoro
 
         /// <summary>A free match-day figure (a member body, never a coach's), made on demand.</summary>
         /// <param name="female">KI-181: a player with a name already: the figure fits it (a few more may be made for that).</param>
-        Person CrowdPerson(bool? female = null)
+        /// <summary>KI-230: a match player with the body of their portrait.</summary>
+        Person CrowdPlayer(string name, int clubId) => CrowdPerson(NameGenerator.IsFemale(name), PlayerBody(PlayerId(name, clubId), name));
+
+        Person CrowdPerson(bool? female = null, CharacterBody want = null)
         {
-            Person free = null;
+            Person free = null, fits = null;
             foreach (var p in _crowdPool)
             {
                 if (p.Current != Person.State.Pooled) continue;
-                if (Fits(p, female)) return p;
+                if (want != null ? p.Body == want : Fits(p, female)) return p;
+                if (fits == null && Fits(p, female)) fits = p;
                 if (free == null) free = p;
             }
-            if (_crowdPool.Count >= maxSpectatorsShown + (female == null ? 8 : 14)) return free;
+            if (_crowdPool.Count >= maxSpectatorsShown + (want != null ? 20 : female == null ? 8 : 14)) return fits != null ? fits : free;
             int n = _crowdPool.Count, index = 2000 + n * 7;
-            if (_kit != null)
+            if (_kit != null && want == null)
                 for (int i = 0; i < 60; i++)
                 {
                     var body = _kit.BodyFor(2000 + n * 7 + i);
                     if (body != null && !body.coach && (female == null || body.female == female)) { index = 2000 + n * 7 + i; break; }
                 }
-            var created = Person.Create(_peopleRoot, skinMaterial, memberShirt, batMaterial, index, _kit, batModel);
+            var created = Person.Create(_peopleRoot, skinMaterial, memberShirt, batMaterial, index, _kit, batModel, want);
             created.name = $"MatchDay_{n}";
             _crowdPool.Add(created);
             return created;
@@ -617,7 +622,7 @@ namespace Trainoro
             if (_matchPair != null && _matchPair.a != null && _matchPair.a.DisplayName == name) return _matchPair.a;
             if (_matchPair != null && _matchPair.b != null && _matchPair.b.DisplayName == name) return _matchPair.b;
             foreach (var x in _benchPlayers) if (x.DisplayName == name && Alive(x)) { x.SetShirt(Shirt(clubId)); return x; }
-            var p = CrowdPerson(NameGenerator.IsFemale(name)); if (p == null) return null;
+            var p = CrowdPlayer(name, clubId); if (p == null) return null;
             p.Spawn(WayIn(spot, SwapInMetres), clubId != League.Us, Shirt(clubId));
             p.DisplayName = name;
             if (stage) { p.Owner = _crowdTag; _benchPlayers.Add(p); }

@@ -101,6 +101,8 @@ namespace Trainoro.Simulation
         public readonly List<StaffMember> Staff = new List<StaffMember>();
         public readonly List<Coach> Coaches = new List<Coach>();
         public readonly List<string> Players = new List<string>();
+        /// <summary>KI-230: who they are, so the figures look like their portraits.</summary>
+        public readonly Dictionary<string, int> PlayerIds = new Dictionary<string, int>();
         public readonly ClubKits Kits = new ClubKits();
     }
 

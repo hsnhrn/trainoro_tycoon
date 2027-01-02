@@ -48,10 +48,10 @@ namespace Trainoro
                     if (body < 0) body = PictureCast.BodyOf(who.Id, who.Name, bodies.ConvertAll(b => b.female));
                     wears = $"{role} {k.Main} {k.Second} {k.Design} {k.Pattern}"; break;
                 case PictureWear.Member:
-                    body = PictureCast.BodyOf(who.Id, who.Name, PictureBodies());
+                    body = _kit.PlayerBodyOf(who.Id, who.Name);
                     wears = $"{((who.Id / 5 % 3) + 3) % 3}"; break; // three colours of clothes are enough
                 default:
-                    body = PictureCast.BodyOf(who.Id, who.Name, PictureBodies());
+                    body = _kit.PlayerBodyOf(who.Id, who.Name);
                     wears = PictureKitKey(team); break;
             }
             key = $"{who.Wear} {body} {wears}";
