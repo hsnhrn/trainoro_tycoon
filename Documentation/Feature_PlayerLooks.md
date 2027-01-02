@@ -91,13 +91,13 @@ Hair, skins and eyebrows come from the MakeHuman pack already on this PC (CC0, f
 - Running game on the PC, copy of the test club: main hall, second hall, a visited club, coaches page, a lesson; every coach shown looks like their portrait, 0 exceptions. EditMode 1238: 1203 passed, 0 failed, 35 long reports skipped. On the phone since 2027-01-02: coaches pages, hall and a visited club seen, 0 exceptions.
 - Pictures (not in Git): `ArtSource/Characters/review/looks/Coach_looks_heads.png`, `Coach_looks_bodies.png`.
 
-## Young looks (CHAR-013, 2027-01-02): approved, in the game on the PC
+## Young looks (CHAR-013, 2027-01-02): approved, in the game, installed on the phone
 - Four new heads for about 14, all invented. On Member_D: W4 girl, Black, black ponytail; W5 girl, light, blond plait. On Member_B: M7 boy, South Asian, black hair; M8 boy, Black, short natural hair.
 - Triangles without clothes 7,269 to 7,457; below the neck nothing moved more than 0.07 mm (*measured*). Built side by side and one by one: same picture files.
 - Looked at in Blender: heads from the front, three-quarter and side; whole body standing, walking, playing (girls Sport1, boys Street); the girls' hair from behind and the side in the street jacket.
 - In the game (`PlayerFaces.cs`, given up to age 21, kept when they get older): six looks for a girl under 22, five for a boy under 14, six for a boy of 14 to 21. Light meshes 1,918 to 1,920 triangles; new files 5.9 MB before packing (*measured*).
 - Running game on the PC, copy of the test club: club colours, logo and print front and back, light meshes, squad cards, scout reports (the report that had two pairs now has five different faces); figures in the hall like their cards (6 of 6, the two new girls among them; the new boys not met in the hall); wardrobe lists 26 figures. Faces given before stay. 0 exceptions in the game.
-- Not checked: phone. Known: the boys have a grown man's body; M8's hair shows faint grid lines close up.
+- Phone (SM-A376B, test club): all four right on the squad page, hall at 59.9 fps with 859 MB (*measured*), 0 exceptions. Not checked there: the new figures close up in the hall, the wardrobe, the user's own club. Known: the boys have a grown man's body; M8's hair shows faint grid lines close up.
 - Pictures (not in Git): `ArtSource/Characters/review/looks/Young_looks_heads.png`, `Young_looks_bodies.png`, `Young_looks_in_game.png`.
 
 ## Cost
