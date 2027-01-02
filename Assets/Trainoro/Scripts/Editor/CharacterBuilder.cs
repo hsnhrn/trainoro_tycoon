@@ -25,10 +25,10 @@ namespace Trainoro.EditorTools
         /// <summary>Bodies used in the hall (CHAR-002). "Coach…" bodies are reserved for coaches. Member_A (crop top) is retired.</summary>
         public static readonly string[] Bodies = { "Member_A_v2", "Member_B", "Member_C", "Member_D", "Member_E",
             "Look_M1", "Look_M2", "Look_M3", "Look_M4", "Look_M5", "Look_M6", "Look_W1", "Look_W2", "Look_W3", // CHAR-011
-            "Coach_A", "Coach_B", "Staff_A", "Staff_B",
+            "Coach_A", "Coach_B", "Coach_C", "Coach_D", "Coach_E", "Coach_F", "Coach_G", "Coach_H", "Staff_A", "Staff_B",
             "Staff_Reception", "Staff_Cleaner", "Staff_Cafe", "Staff_Physio" }; // CHAR-008 / SYS-002 hall staff
 
-        /// <summary>CHAR-011: a new head on this finished body, in its clothes (null: a body of its own).</summary>
+        /// <summary>CHAR-011, CHAR-012: a new head on this finished body, in its clothes (null: a body of its own).</summary>
         public static string BaseOf(string name)
         {
             switch (name)
@@ -38,6 +38,8 @@ namespace Trainoro.EditorTools
                 case "Look_W1": return "Member_A_v2";
                 case "Look_W2": return "Member_D";
                 case "Look_W3": return "Member_E";
+                case "Coach_C": case "Coach_D": case "Coach_E": return "Coach_B";
+                case "Coach_F": case "Coach_G": case "Coach_H": return "Coach_A";
             }
             return null;
         }
@@ -74,12 +76,12 @@ namespace Trainoro.EditorTools
 
         /// <summary>Women's bodies (CHAR-002 / CHAR-003 / CHAR-007), for names that fit.</summary>
         public static bool IsFemaleBody(string name) =>
-            name.StartsWith("Look_W") || name == "Member_A_v2" || name == "Member_D" || name == "Member_E" || name == "Coach_B" || name == "Staff_B"
+            name.StartsWith("Look_W") || BaseOf(name) == "Coach_B" || name == "Member_A_v2" || name == "Member_D" || name == "Member_E" || name == "Coach_B" || name == "Staff_B"
             || name == "Staff_Reception" || name == "Staff_Physio";
 
         /// <summary>CHAR-003: Coach_A wears the tracksuit (performance coach), Coach_B the polo (club coach).</summary>
         public static Trainoro.Simulation.CoachRole CoachRoleOf(string name) =>
-            name == "Coach_B" ? Trainoro.Simulation.CoachRole.Club : Trainoro.Simulation.CoachRole.Performance;
+            (BaseOf(name) ?? name) == "Coach_B" ? Trainoro.Simulation.CoachRole.Club : Trainoro.Simulation.CoachRole.Performance;
 
         public static readonly (string role, Color colour, Color second)[] Roles =
         {
@@ -121,7 +123,7 @@ namespace Trainoro.EditorTools
         }
 
         /// <summary>CHAR-011: builds only the new heads, their light meshes, and puts them into the hall's scene.</summary>
-        [MenuItem("Trainoro/Build Player Looks")]
+        [MenuItem("Trainoro/Build Player and Coach Looks")]
         public static void BuildLooks()
         {
             ImportExports();
@@ -144,16 +146,23 @@ namespace Trainoro.EditorTools
             var source = AssetDatabase.LoadAssetAtPath<GameObject>($"{PrefabFolder}/{wears}.prefab");
             if (model == null || source == null) { Debug.LogError($"[Trainoro] {name}: model or {wears} missing"); return; }
             PrepareAtlas($"{dir}/{name}_Atlas.png");
-            string path = $"{dir}/{name}_Body.mat";
-            var mat = AssetDatabase.LoadAssetAtPath<Material>(path);
-            var like = AssetDatabase.LoadAssetAtPath<Material>($"{CharacterFolder}/{wears}/{wears}_Body.mat");
-            if (mat == null) { mat = new Material(like); AssetDatabase.CreateAsset(mat, path); }
-            mat.SetTexture("_BaseMap", AssetDatabase.LoadAssetAtPath<Texture2D>($"{dir}/{name}_Atlas.png"));
-            EditorUtility.SetDirty(mat);
+            bool coach = IsCoachBody(name); // a coach's clothes are part of the body: one mesh, one picture, one material per role
+            Material Like(string suffix)
+            {
+                string path = $"{dir}/{name}{suffix}.mat";
+                var m = AssetDatabase.LoadAssetAtPath<Material>(path);
+                var like = AssetDatabase.LoadAssetAtPath<Material>($"{CharacterFolder}/{wears}/{wears}{suffix}.mat");
+                if (m == null) { m = new Material(like); AssetDatabase.CreateAsset(m, path); }
+                SetAtlas(m, AssetDatabase.LoadAssetAtPath<Texture2D>($"{dir}/{name}_Atlas.png"));
+                return m;
+            }
+            var mat = Like(coach ? "" : "_Body");
+            if (coach) foreach (var (role, _, _) in Roles) Like("_" + role); // the base body's cloth mask fits: the clothes are its own
+            string part = coach ? "_Mesh" : "_Body";
 
             var go = (GameObject)PrefabUtility.InstantiatePrefab(source);
-            var from = model.GetComponentsInChildren<SkinnedMeshRenderer>(true).First(r => r.name.EndsWith("_Body"));
-            var to = go.GetComponentsInChildren<SkinnedMeshRenderer>(true).First(r => r.name.EndsWith("_Body"));
+            var from = model.GetComponentsInChildren<SkinnedMeshRenderer>(true).First(r => r.name.EndsWith(part));
+            var to = go.GetComponentsInChildren<SkinnedMeshRenderer>(true).First(r => r.name.EndsWith(part));
             var bones = new Dictionary<string, Transform>();
             foreach (var t in go.GetComponentsInChildren<Transform>(true)) bones[t.name] = t;
             var rest = new Dictionary<string, Matrix4x4>();

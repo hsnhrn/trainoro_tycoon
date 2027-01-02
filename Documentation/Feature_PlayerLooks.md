@@ -77,6 +77,19 @@ Hair, skins and eyebrows come from the MakeHuman pack already on this PC (CC0, f
 - New pictures and models in the project: 10.6 MB before packing (*measured*).
 - Checked on the SM-A376B 2027-01-02: 0 exceptions, 59.9 fps in the hall and in the International arena, 514 MB used there, packed content 5.5 MB more (*measured*). Seen there: squad portraits, hall, a coached match. Transfers and the other pages only on the PC.
 
+## Coach looks (CHAR-012, 2027-01-02): in the game
+- Six new heads on the two coach bodies. On Coach_B (polo): C woman about 45, Black, short natural hair; D woman about 57, silver blond bob; E woman about 35, East Asian, ponytail. On Coach_A (jacket): F man about 60, grey hair and short beard; G man about 45, Black, shaved head, beard; H man about 42, South Asian, dark hair and full beard.
+- Triangles (*measured*): C, D, E about 9,030; F 8,024; G 6,974; H 8,273. Below the neck nothing moved more than 0.1 mm, except skin behind the collar on F, G, H (up to 11.5 mm): on Coach_A skin shows through the inner collar, on the new men it doesn't.
+- Looked at in Blender: heads from four sides, whole body standing, walking and playing from the front. Look_W2 rebuilt with the changed script: same picture file.
+- Known: C's hair shows faint grid lines close up.
+- **Who gets which face:** `CoachFaces.cs` (add at the end only, the place is saved as `face` with the coach). It fits the name; in one hall nobody looks like a colleague while there are others (four men, four women). Older saves: the first man and the first woman of a hall keep their look, the others get a new one, once. New coaches on offer avoid the faces of ours. A computer club's coaches look the same on a visit and after buying the club.
+- Clothes go by man or woman as before (polo or jacket), not by coach type.
+- Import: one mesh and one picture per coach, a material per role with the base body's cloth mask (the clothes' place on the picture is the same). Light meshes for far away: 1,919 to 2,495 triangles. New files in the project: 9.6 MB before packing (*measured*).
+- At most 10 extra coach figures (was 6), so that every face can be shown when several coaches look alike.
+- The wardrobe offers the new looks too (22 figures), the kit designer shows all eight.
+- Running game on the PC, copy of the test club: main hall, second hall, a visited club, coaches page, a lesson; every coach shown looks like their portrait, 0 exceptions. EditMode 1238: 1203 passed, 0 failed, 35 long reports skipped. **Not on the phone yet.**
+- Pictures (not in Git): `ArtSource/Characters/review/looks/Coach_looks_heads.png`, `Coach_looks_bodies.png`.
+
 ## Cost
 - App download: at most about 9 MB more on about 120 MB for the test app (*estimated*; the real number comes after step 3).
 - Speed: no change expected. Each new look has about as many triangles as its body (7,200 to 7,400 without clothes), and no more people are shown. To be *measured* on the phone.
@@ -92,13 +105,13 @@ Hair, skins and eyebrows come from the MakeHuman pack already on this PC (CC0, f
 - All tests pass, 0 exceptions, and the phone still holds about 60 fps in the hall.
 
 ## Not included
-New clothes or animations, new coach or staff faces, choosing a player's face yourself, faces that age.
+New clothes or animations, new staff faces, choosing a player's face yourself, faces that age.
 
 ## For the builder
 - A look: `blender -b -P scripts/build_look.py -- specs/looks/<Name>.json`; pictures: `scripts/render_look.py` (`OUTFIT=Sport1|Sport2|Sport3|Street`).
 - `write_png` in `build_character.py` brightens see-through pixels (pale hair edges). `build_look.py` has its own writer that doesn't. The existing bodies were written with the old one; Member_C's hair edges are the palest.
 - Sources: `ArtSource/Characters/` (`scripts/build_character.py`, `specs/*.json`, `<Name>.blend`). Keep the base body's macro values and change face targets only, so the vertices below the neck stay equal; check that by comparing them. Start from the finished `.blend`, because CHAR-004 and CHAR-005 fixes are in it.
 - `CharacterBuilder.Bodies` and its list of women, `FarPeopleBuilder.Bodies`, `KitPatterns/<Body>` and `<Body>_PrintRects.json` go by body name: a look needs its base body's name for these. The badge and print tests list the bodies too.
-- Who gets which face: `PlayerFaces.cs` (list with man or woman and ages; add at the end only, the place is saved). After a changed export: menu Trainoro → Build Player Looks with the hall scene open, then save the scene. Copying a picture by hand skips the edge filling.
+- Who gets which face: `PlayerFaces.cs` (list with man or woman and ages; add at the end only, the place is saved). After a changed export: menu Trainoro → Build Player and Coach Looks with the hall scene open, then save the scene. Copying a picture by hand skips the edge filling.
 - `PictureCast.BodyOf` counts with the number of bodies, so adding one reshuffles every face. The saved look has to come first. `ProfileId` stays the same in a transfer, `Id` does not.
 - `WithBody` makes at most 8 extra figures. With 14 looks there are fewer figures of each: check the pool.

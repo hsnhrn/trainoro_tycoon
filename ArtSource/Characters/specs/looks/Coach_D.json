@@ -1,0 +1,43 @@
+{
+ "name": "Coach_D",
+ "base": "Coach_B",
+ "about": "woman, about 57, light skin, silver blond bob",
+ "race": {
+  "african": 0,
+  "asian": 0,
+  "caucasian": 1
+ },
+ "age": 0.74,
+ "targets": {
+  "head-round": 0.25,
+  "nose-point-up": 0.2,
+  "eye-scale-incr": 0.2,
+  "mouth-scale-horiz-incr": 0.15
+ },
+ "skin": "middleage_caucasian_female",
+ "skin_gain": [
+  1.03,
+  1.03,
+  1.03
+ ],
+ "hair": "bob02",
+ "eyebrows": "eyebrow010",
+ "scalp_root_rgb": [
+  168,
+  156,
+  138
+ ],
+ "hair_rgb": [
+  186,
+  175,
+  156
+ ],
+ "brow_rgb": [
+  128,
+  112,
+  94
+ ],
+ "hair_contrast": 0.25,
+ "eye_colour": "blue",
+ "fringe_clear_m": 0.02
+}

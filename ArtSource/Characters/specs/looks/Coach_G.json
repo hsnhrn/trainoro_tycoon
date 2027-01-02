@@ -1,0 +1,46 @@
+{
+ "name": "Coach_G",
+ "base": "Coach_A",
+ "about": "man, about 45, Black, shaved head, trimmed beard",
+ "race": {
+  "african": 1,
+  "asian": 0,
+  "caucasian": 0
+ },
+ "age": 0.66,
+ "targets": {
+  "head-rectangular": 0.3,
+  "chin-width-incr": 0.25,
+  "cheek-bones-incr": 0.25
+ },
+ "skin": "middleage_african_male",
+ "skin_gain": [
+  1.12,
+  1.08,
+  1.06
+ ],
+ "eyebrows": "eyebrow001",
+ "scalp_root_rgb": [
+  22,
+  19,
+  19
+ ],
+ "shaved": {
+  "strength": 0.4,
+  "rgb": [
+   30,
+   25,
+   24
+  ]
+ },
+ "beard": {
+  "strength": 0.7,
+  "rgb": [
+   26,
+   22,
+   21
+  ],
+  "grain": 0.35
+ },
+ "tuck_skin_m": 0.003
+}

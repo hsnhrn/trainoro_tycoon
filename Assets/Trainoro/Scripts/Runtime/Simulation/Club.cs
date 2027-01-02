@@ -17,6 +17,8 @@ namespace Trainoro.Simulation
         public int ContractEndDay { get; internal set; }
         /// <summary>STAFF-006: the hall this coach works in, like the hall staff (null = goes with the squad: the main hall).</summary>
         public string HallId { get; internal set; }
+        /// <summary>CHAR-012: the place of their look in <see cref="CoachFaces.All"/> + 1 (0: none yet).</summary>
+        public int Face { get; internal set; }
     }
 
     public sealed class ClubPlayer
@@ -352,6 +354,7 @@ namespace Trainoro.Simulation
         {
             // STAFF-006: every club coach belongs to one hall (older saves: none named = the main hall).
             foreach (var c in _coaches) if (c.Role == CoachRole.Club && c.HallId == null) c.HallId = MainHallId;
+            CoachFaces.Share(_coaches, HallOf, true); CoachFaces.Share(_coachCandidates, HallOf, false, _coaches); // CHAR-012: older saves have none; only now it is known who works in the same hall
             AssignTraining();
             Changed?.Invoke();
         }
@@ -380,9 +383,12 @@ namespace Trainoro.Simulation
                 for (int i = 0; i < Math.Min(count, Math.Max(0, StaffRules.Job(job).maxPerHall)); i++)
                     staff.Add(new StaffMember { Id = nextId(), Name = NameGenerator.Fit(NameGenerator.Next(rng), HallStaff.FigureFemale(job)), Job = job, Stars = stars, Wage = StaffRules.Job(job).WageFor(stars), HiredDay = day, HallId = hall.Id });
             }
+            var came = new List<Coach>(); // CHAR-012: faces shared out among themselves, so a visit and the bought club show the same
             foreach (var (role, stars) in b.Coaches)
-                coaches.Add(new Coach { Id = nextId(), Name = NameGenerator.Next(rng), Role = role, Stars = stars, Wage = MarketWage(role, stars), HiredDay = day,
+                came.Add(new Coach { Id = nextId(), Name = NameGenerator.Next(rng), Role = role, Stars = stars, Wage = MarketWage(role, stars), HiredDay = day,
                                         ContractEndDay = day + Math.Max(1, Settings.contractDays), HallId = hall.Id });
+            CoachFaces.Share(came, HallOf);
+            coaches.AddRange(came);
         }
 
         static uint NameSeed(FacilityState hall)
@@ -1235,6 +1241,7 @@ namespace Trainoro.Simulation
             _playerCandidates.Clear();
             for (int i = 0; i < s.clubCoachCandidates; i++) _coachCandidates.Add(NewCoach(CoachRole.Club));
             for (int i = 0; i < s.performanceCoachCandidates; i++) _coachCandidates.Add(NewCoach(CoachRole.Performance));
+            CoachFaces.Share(_coachCandidates, HallOf, false, _coaches); // CHAR-012
             int talents = Math.Max(_academy != null ? _academy.academyTalents : 0, _partnerTalents); // REGION-001, ECO-006: listed first
             for (int i = 0; i < talents; i++) _playerCandidates.Add(NewTalent(_academy ?? _partnerRules));
             for (int i = 0; i < s.playerCandidates; i++) _playerCandidates.Add(NewPlayer());
@@ -1435,7 +1442,7 @@ namespace Trainoro.Simulation
         static CoachSaveData Save(Coach c) => new CoachSaveData
         {
             id = c.Id, name = c.Name, role = (int)c.Role, stars = c.Stars, wage = c.Wage, hiredDay = c.HiredDay, contractEndDay = c.ContractEndDay,
-            homeHallId = c.HallId,
+            homeHallId = c.HallId, face = c.Face,
         };
         bool KnownHall(string id)
         {
@@ -1448,6 +1455,7 @@ namespace Trainoro.Simulation
             Stars = Mathf.Clamp(c.stars, 1, 5), Wage = Math.Max(0, c.wage), HiredDay = c.hiredDay, ContractEndDay = c.contractEndDay,
             // STAFF-006: a club coach who was lent out belongs to the hall they were working in.
             HallId = c.role != 1 && KnownHall(c.workHallId) ? c.workHallId : string.IsNullOrEmpty(c.homeHallId) ? null : c.homeHallId,
+            Face = CoachFaces.Checked(c.face),
         };
         static PlayerSaveData Save(ClubPlayer p) => new PlayerSaveData
         {

@@ -1754,7 +1754,7 @@ namespace Trainoro
             return best;
         }
 
-        const int MostExtraCoaches = 6, MostExtraPlayers = 12;
+        const int MostExtraCoaches = 10, MostExtraPlayers = 12;
         int _extraCoaches, _extraPlayers;
 
         /// <summary>A free figure with exactly this body; when all of them are out, one more is made, up to <paramref name="most"/>.</summary>
@@ -1801,7 +1801,7 @@ namespace Trainoro
         /// <summary>KI-228: a free figure with this coach's own body, the one on their portrait. When all of them are out, one more is made.</summary>
         Person CoachPerson(Coach c, CoachRole role)
         {
-            int i = c != null && _kit != null ? _kit.CoachBodyOf(c.Name, role) : -1;
+            int i = c != null && _kit != null ? _kit.CoachBodyOf(c.Name, role, c.Face) : -1;
             return (i >= 0 ? WithBody(_kit.coaches[i], ref _extraCoaches, MostExtraCoaches) : null) ?? FreePerson(true, role, NameGenerator.IsFemale(c?.Name));
         }
 

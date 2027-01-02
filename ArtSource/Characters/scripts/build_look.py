@@ -80,7 +80,8 @@ up = np.clip((B[:, 2] - neck_z) / .03, 0, 1)     # nothing under the collar
 D = (T - B) * (head * head * (3 - 2 * head) * up)[:, None]
 print("LOOK neck shift", shift.round(4), "largest head move", np.abs(D[bodygroup]).max(0).round(4))
 
-mesh_obj = bpy.data.objects[BASE + "_Body"]; me = mesh_obj.data
+PART = "_Body" if BASE + "_Body" in bpy.data.objects else "_Mesh"   # coaches: clothes and body are one mesh
+mesh_obj = bpy.data.objects[BASE + PART]; me = mesh_obj.data
 before = np.array([v.co[:] for v in me.vertices]); uv = me.uv_layers[0]
 def part_of(p):
     x, y = np.mean([uv.data[i].uv[:] for i in p.loop_indices], axis=0) * 1024
@@ -107,11 +108,30 @@ me.update()
 # Hair and brows: out with the old, in with the new.
 bm = bmesh.new(); bm.from_mesh(me); bm.faces.ensure_lookup_table()
 bmesh.ops.delete(bm, geom=[bm.faces[i] for i, k in enumerate(kind) if k in ("hair", "eyebrows")], context="FACES")
-bm.to_mesh(me); bm.free()
+bm.to_mesh(me); bm.free(); uv = me.uv_layers[0]   # the old one is gone with the old faces
 faces = [tuple(p.vertices) for p in me.polygons]
-surface = BVHTree.FromPolygons([v.co.copy() for v in me.vertices], faces)
+surface = BVHTree.FromPolygons([v.co.copy() for v in me.vertices], [f for f, p in zip(faces, me.polygons) if PART == "_Body" or part_of(p) == "skin"])   # a collar lifted the hair at the nape
 clothes = [BVHTree.FromPolygons([v.co.copy() for v in c.data.vertices], [tuple(p.vertices) for p in c.data.polygons]) for c in bpy.data.objects if c.name.startswith(BASE + "_Outfit_")]
+if not clothes: clothes = [BVHTree.FromPolygons([v.co.copy() for v in me.vertices], [f for f, k in zip(faces, [part_of(p) for p in me.polygons]) if k == "other"])]
 head_z = bpy.data.objects[BASE].data.bones["head"].head_local.z
+if "tuck_skin_m" in look:   # skin bridging the hollows of the inner collar goes back behind the cloth just behind it
+    kinds = [part_of(p) for p in me.polygons]; cloth = clothes[0]; gone = {}
+    for step in range(12):
+        co = [v.co.copy() for v in me.vertices]; flesh = BVHTree.FromPolygons(co, [f for f, k in zip(faces, kinds) if k == "skin"]); own = [f for f, k in zip(faces, kinds) if k == "skin"]; push = {}; seen = 0
+        for turn in (-35, 0, 35):
+            d = Vector((np.sin(np.radians(turn)), np.cos(np.radians(turn)), 0))
+            for xi in range(-45, 46):
+                for zi in range(70):
+                    o = Vector((xi * .002, -.06, neck_z - .115 + zi * .002)) - d * .5; a = flesh.ray_cast(o, d); b = cloth.ray_cast(o, d)
+                    if a[0] is None or b[0] is None or not 0 <= b[3] - a[3] < .009: continue
+                    seen += 1
+                    for i in own[a[2]]: push[i] = max(push.get(i, 0), b[3] - a[3] + look["tuck_skin_m"])
+        if step == 0: first = seen
+        for i, much in push.items():
+            much = min(much * .6, .014 - gone.get(i, 0))
+            if much > 0: me.vertices[i].co.y += much; gone[i] = gone.get(i, 0) + much
+        if not push: break
+    me.update(); print("LOOK skin over the collar, rays", first, "->", seen, "vertices", len(gone))
 added = []
 for part in ("hair", "eyebrows"):
     if part not in new: continue
@@ -130,6 +150,8 @@ for part in ("hair", "eyebrows"):
         for v in o.data.vertices:
             limit = low - max(0, abs(v.co.x) - .046) * 5
             if v.co.y < front + .012 and v.co.z < limit: v.co.z = limit + (v.co.z - limit) * .12
+    if part == "hair" and "hair_ends_m" in look:   # above the collar
+        for v in o.data.vertices: v.co.z = max(v.co.z, neck_z + look["hair_ends_m"])
     gap = look.get("hair_clearance_m", .004) if part == "hair" else .0008
     for v in o.data.vertices:
         at, n, _, dist = surface.find_nearest(v.co); signed = (v.co - at).dot(n)
@@ -254,6 +276,7 @@ def dyed(img, rgb, contrast):
 if "hair" in new:
     img = picture(diffuse("hair", look["hair"]), (504, 504)); img[:, :, :3] = np.clip(img[:, :, :3] * look.get("hair_gain", [1, 1, 1]), 0, 1)
     if "hair_rgb" in look: img = dyed(img, look["hair_rgb"], look.get("hair_contrast", .8))
+    img[:, :, 3] = np.clip(img[:, :, 3] * look.get("hair_solid", 1), 0, 1)
     put("hair", img)
 img = picture(diffuse("eyebrows", look["eyebrows"]), (120, 120)); put("eyebrows", dyed(img, look["brow_rgb"], .5) if "brow_rgb" in look else img)
 if "eye_colour" in look: img = picture(ASSETS / "eyes/materials" / (look["eye_colour"] + "_eye.png"), (120, 120)); img[:, :, 3] = 1; put("eyes", img)
@@ -290,7 +313,7 @@ write_png(out / (NAME + "_Atlas.png"), np.uint8(np.rint(np.clip(atlas, 0, 1) * 2
 after = {tuple(np.round(v.co, 6)) for v in me.vertices}; neck = neck_z
 kept = [i for i in verts["skin"] | verts.get("other", set()) if before[i][2] < neck]
 now = np.array([v.co[:] for v in me.vertices]); far_moved = max((np.sqrt(((now - before[i]) ** 2).sum(1)).min() for i in kept if tuple(np.round(Vector(before[i]), 6)) not in after), default=0)
-moved = int(far_moved > 1e-4)
+moved = int(far_moved > (.016 if "tuck_skin_m" in look else 1e-4))
 for o in list(bpy.data.objects):
     if not (o.name == BASE or o.name.startswith(BASE + "_")): bpy.data.objects.remove(o, do_unlink=True)
 mat = me.materials[0]
@@ -310,6 +333,6 @@ bpy.ops.wm.save_as_mainfile(filepath=str(ROOT / (NAME + ".blend")), compress=Tru
 # For the game: the skeleton and the body only. The clothes are the base body's own.
 bpy.ops.object.select_all(action="DESELECT")
 for o in bpy.data.objects:
-    if o.type == "ARMATURE" or o.name == NAME + "_Body": o.hide_set(False); o.hide_viewport = False; o.select_set(True); bpy.context.view_layer.objects.active = o
+    if o.type == "ARMATURE" or o.name == NAME + PART: o.hide_set(False); o.hide_viewport = False; o.select_set(True); bpy.context.view_layer.objects.active = o
 bpy.ops.export_scene.fbx(filepath=str(out / (NAME + ".fbx")), use_selection=True, object_types={"ARMATURE", "MESH"}, apply_scale_options="FBX_SCALE_ALL",
     bake_space_transform=False, axis_forward="-Z", axis_up="Y", add_leaf_bones=False, mesh_smooth_type="FACE", use_mesh_modifiers=True, bake_anim=False, path_mode="AUTO")

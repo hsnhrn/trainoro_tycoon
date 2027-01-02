@@ -580,6 +580,7 @@ namespace Trainoro.EditorTools
             foreach (var name in CharacterBuilder.Bodies)
             {
                 string wears = CharacterBuilder.BaseOf(name) ?? name; // CHAR-011: a look wears its base body's clothes
+                if (CharacterBuilder.IsCoachBody(name)) wears = name; // CHAR-012: ... a coach's are in their own picture
                 string dir = $"Assets/Trainoro/Art/Characters/{wears}/{wears}_";
                 var prefab = AssetDatabase.LoadAssetAtPath<GameObject>($"Assets/Trainoro/Prefabs/Characters/{name}.prefab");
                 if (prefab == null) continue;

@@ -31,6 +31,8 @@ namespace Trainoro.Simulation
         public StaffJob Job;
         /// <summary>The kind of <see cref="PictureWear.Coach"/>.</summary>
         public CoachRole Coach;
+        /// <summary>CHAR-012: that coach's own look (<see cref="Coach.Face"/>).</summary>
+        public int CoachFace;
         /// <summary>Metres from the middle (to the viewer's right), metres towards the viewer, degrees turned.</summary>
         public float X, Z, Turn;
     }

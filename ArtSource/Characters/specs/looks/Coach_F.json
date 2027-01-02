@@ -1,0 +1,56 @@
+{
+ "name": "Coach_F",
+ "base": "Coach_A",
+ "about": "man, about 60, light skin, grey hair combed back, short grey beard",
+ "race": {
+  "african": 0,
+  "asian": 0,
+  "caucasian": 1
+ },
+ "age": 0.76,
+ "targets": {
+  "head-square": 0.3,
+  "nose-scale-vert-incr": 0.2,
+  "chin-width-incr": 0.2
+ },
+ "skin": "middleage_caucasian_male",
+ "skin_gain": [
+  0.98,
+  1.0,
+  1.03
+ ],
+ "hair": "short04",
+ "eyebrows": "eyebrow001",
+ "scalp_root_rgb": [
+  128,
+  124,
+  118
+ ],
+ "hair_rgb": [
+  150,
+  146,
+  140
+ ],
+ "brow_rgb": [
+  104,
+  98,
+  92
+ ],
+ "hair_contrast": 0.5,
+ "eye_colour": "blue",
+ "beard": {
+  "strength": 0.72,
+  "rgb": [
+   172,
+   168,
+   162
+  ],
+  "grain": 0.55
+ },
+ "hair_most_m": [
+  0.014,
+  0.006
+ ],
+ "tuck_skin_m": 0.003,
+ "hair_ends_m": 0.055
+}

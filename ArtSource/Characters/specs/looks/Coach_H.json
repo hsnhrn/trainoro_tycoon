@@ -1,0 +1,48 @@
+{
+ "name": "Coach_H",
+ "base": "Coach_A",
+ "about": "man, about 42, South Asian, black hair, full dark beard",
+ "race": {
+  "african": 0.15,
+  "asian": 0.15,
+  "caucasian": 0.7
+ },
+ "age": 0.64,
+ "targets": {
+  "head-oval": 0.35,
+  "nose-hump-incr": 0.35,
+  "eye-scale-incr": 0.2
+ },
+ "skin": "middleage_caucasian_male",
+ "skin_gain": [
+  0.76,
+  0.66,
+  0.58
+ ],
+ "hair": "short02",
+ "eyebrows": "eyebrow009",
+ "scalp_root_rgb": [
+  32,
+  26,
+  25
+ ],
+ "hair_rgb": [
+  42,
+  34,
+  31
+ ],
+ "beard": {
+  "strength": 0.8,
+  "rgb": [
+   38,
+   29,
+   26
+  ],
+  "grain": 0.25
+ },
+ "hair_most_m": [
+  0.014,
+  0.006
+ ],
+ "tuck_skin_m": 0.003
+}

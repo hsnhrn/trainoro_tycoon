@@ -13,7 +13,7 @@ namespace Trainoro
         const float Face = 178f, CandidateHeight = 384f;
 
         static PictureActor Actor(RivalPlayer p, RivalClub r) => new PictureActor { Id = p.Id, Name = p.Name, Wear = r == null ? PictureWear.Member : r.OwnedByUs ? PictureWear.Ours : PictureWear.Theirs };
-        static PictureActor Actor(Coach c) => new PictureActor { Id = c.Id, Name = c.Name, Wear = PictureWear.Coach, Coach = c.Role };
+        static PictureActor Actor(Coach c) => new PictureActor { Id = c.Id, Name = c.Name, Wear = PictureWear.Coach, Coach = c.Role, CoachFace = c.Face };
         static PictureActor Actor(StaffMember s) => new PictureActor { Id = s.Id, Name = s.Name, Wear = PictureWear.Staff, Job = s.Job };
 
         Transform PeopleGrid(float height, bool side = false)

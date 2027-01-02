@@ -1,0 +1,40 @@
+{
+ "name": "Coach_C",
+ "base": "Coach_B",
+ "about": "woman, about 45, Black, short natural hair",
+ "race": {
+  "african": 1,
+  "asian": 0,
+  "caucasian": 0
+ },
+ "age": 0.65,
+ "targets": {
+  "head-oval": 0.25,
+  "cheek-bones-incr": 0.3,
+  "eye-scale-incr": 0.2
+ },
+ "skin": "middleage_african_female",
+ "skin_gain": [
+  1.0,
+  1.08,
+  1.08
+ ],
+ "hair": "afro01",
+ "eyebrows": "eyebrow007",
+ "scalp_root_rgb": [
+  44,
+  38,
+  36
+ ],
+ "hair_most_m": [
+  0.035,
+  0.02
+ ],
+ "root_fade": 3,
+ "hair_gain": [
+  1,
+  1,
+  1
+ ],
+ "hair_budget": 1300
+}

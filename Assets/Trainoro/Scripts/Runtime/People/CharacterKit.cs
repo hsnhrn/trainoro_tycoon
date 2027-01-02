@@ -103,10 +103,16 @@ namespace Trainoro
             return members[memberSlot % members.Count];
         }
 
-        /// <summary>KI-228: the one body of a coach, in the hall and in every picture: a man or woman as the name says, then the
-        /// clothes of their coach type. -1 without coach bodies.</summary>
-        public int CoachBodyOf(string name, Trainoro.Simulation.CoachRole role)
+        /// <summary>KI-228, CHAR-012: the one body of a coach, in the hall and in every picture: the one of their saved <paramref name="face"/>;
+        /// without one a man or woman as the name says, then the clothes of their coach type. -1 without coach bodies.</summary>
+        public int CoachBodyOf(string name, Trainoro.Simulation.CoachRole role, int face = 0)
         {
+            if (Trainoro.Simulation.CoachFaces.Checked(face) != 0)
+            {
+                var want = Trainoro.Simulation.CoachFaces.All[face - 1].Body;
+                int own = coaches.FindIndex(b => b.prefab != null && b.prefab.name == want);
+                if (own >= 0) return own;
+            }
             var woman = Trainoro.Simulation.NameGenerator.IsFemale(name);
             int best = -1, bestScore = -1;
             for (int i = 0; i < coaches.Count; i++)

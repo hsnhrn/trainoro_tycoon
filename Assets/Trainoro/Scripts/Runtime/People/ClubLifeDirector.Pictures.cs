@@ -49,7 +49,7 @@ namespace Trainoro
                 case PictureWear.Coach: case PictureWear.Staff:
                     var role = RoleOf(who); var k = _sim.Club.Kits[role];
                     var bodies = KitBodies(role);
-                    body = who.Wear == PictureWear.Coach ? _kit.CoachBodyOf(who.Name, who.Coach) : -1; // KI-228: as in the hall
+                    body = who.Wear == PictureWear.Coach ? _kit.CoachBodyOf(who.Name, who.Coach, who.CoachFace) : -1; // KI-228: as in the hall
                     if (body < 0) body = PictureCast.BodyOf(who.Id, who.Name, bodies.ConvertAll(b => b.female));
                     wears = $"{role} {k.Main} {k.Second} {k.Design} {k.Pattern}"; break;
                 case PictureWear.Member:

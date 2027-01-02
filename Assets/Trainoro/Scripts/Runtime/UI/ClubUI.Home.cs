@@ -206,7 +206,7 @@ namespace Trainoro
         void StaffTile(RectTransform card, float w)
         {
             var faces = new List<PictureActor>(); int coaches = 0, staff = 0;
-            foreach (var c in C.Coaches) if (C.HallOf(c) == _hall.Id) { coaches++; faces.Add(new PictureActor { Id = c.Id, Name = c.Name, Wear = PictureWear.Coach, Coach = c.Role }); }
+            foreach (var c in C.Coaches) if (C.HallOf(c) == _hall.Id) { coaches++; faces.Add(new PictureActor { Id = c.Id, Name = c.Name, Wear = PictureWear.Coach, Coach = c.Role, CoachFace = c.Face }); }
             if (faces.Count > 2) faces.RemoveRange(2, faces.Count - 2);
             foreach (var s in C.Staff.All) if (s.HallId == _hall.Id) { staff++; if (!faces.Exists(f => f.Wear == PictureWear.Staff && f.Job == s.Job)) faces.Add(new PictureActor { Id = s.Id, Name = s.Name, Wear = PictureWear.Staff, Job = s.Job }); }
             Faces(card, faces, null);

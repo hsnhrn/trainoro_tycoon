@@ -29,7 +29,7 @@ def walk_pose(rig, label):
 OUTFIT = os.environ.get('OUTFIT', 'Sport1')   # Sport1 Sport2 Sport3 Street
 tiles = []; tmp = tempfile.mkdtemp(dir=str(ROOT / "work"))
 for n in names:
-    with bpy.data.libraries.load(str(ROOT / (n + ".blend"))) as (src, dst): dst.objects = [o for o in src.objects if o == n or o in (n + "_Body", n + "_Outfit_" + OUTFIT)]
+    with bpy.data.libraries.load(str(ROOT / (n + ".blend"))) as (src, dst): dst.objects = [o for o in src.objects if o == n or o in (n + "_Body", n + "_Mesh", n + "_Outfit_" + OUTFIT)]
     obs = list(dst.objects); rig = next(o for o in obs if o.type == "ARMATURE")
     for o in obs: sc.collection.objects.link(o); o.hide_render = False
     act = None

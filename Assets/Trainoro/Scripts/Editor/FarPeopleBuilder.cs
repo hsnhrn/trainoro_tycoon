@@ -12,6 +12,7 @@ namespace Trainoro.EditorTools
         /// <summary>The bodies in use (Member_A was replaced by Member_A_v2).</summary>
         public static readonly string[] Bodies = { "Member_A_v2", "Member_B", "Member_C", "Member_D", "Member_E",
             "Look_M1", "Look_M2", "Look_M3", "Look_M4", "Look_M5", "Look_M6", "Look_W1", "Look_W2", "Look_W3", "Coach_A", "Coach_B",
+            "Coach_C", "Coach_D", "Coach_E", "Coach_F", "Coach_G", "Coach_H",
             "Staff_A", "Staff_B", "Staff_Cafe", "Staff_Cleaner", "Staff_Physio", "Staff_Reception" };
 
         [MenuItem("Trainoro/Build Far People")]

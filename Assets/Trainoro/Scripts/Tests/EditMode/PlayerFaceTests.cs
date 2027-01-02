@@ -176,7 +176,7 @@ namespace Trainoro.Tests
         {
             string scene = System.IO.File.ReadAllText("Assets/Trainoro/Scenes/TrainingHall.unity");
             foreach (var look in PlayerFaces.All)
-                StringAssert.Contains(AssetDatabase.AssetPathToGUID($"Assets/Trainoro/Prefabs/Characters/{look.Body}.prefab"), scene, look.Body + ": Trainoro → Build Player Looks, save the scene");
+                StringAssert.Contains(AssetDatabase.AssetPathToGUID($"Assets/Trainoro/Prefabs/Characters/{look.Body}.prefab"), scene, look.Body + ": Trainoro → Build Player and Coach Looks, save the scene");
         }
     }
 }

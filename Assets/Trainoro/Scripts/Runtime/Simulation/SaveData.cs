@@ -320,6 +320,8 @@ namespace Trainoro.Simulation
         public int contractEndDay;
         /// <summary>Hall the coach works in ("" = the main hall). workHallId: where older saves had lent them (read only, STAFF-006).</summary>
         public string homeHallId, workHallId;
+        /// <summary>CHAR-012 (0 in older saves).</summary>
+        public int face;
     }
 
     [Serializable]
