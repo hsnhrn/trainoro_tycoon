@@ -97,7 +97,13 @@ namespace Trainoro
             return img;
         }
 
-        /// <summary>A coloured tag over a card's picture ("Tired").</summary>
+        /// <summary>KI-238: a tag on a person's picture ("Tired"): at its lower edge, over the shirt and never over the face.</summary>
+        void FaceBadge(Transform card, string text, Color color, float w) =>
+            Badge(card, text, color, 20f, FaceBadgeY, Mathf.Min(w, _cardWidth - 40f - (card.Find("Skills") != null ? 72f : 0f))); // the skills button is in the right corner
+
+        internal const float FaceBadgeY = 14f + Face - 32f - 6f;
+
+        /// <summary>A coloured tag over a card's picture.</summary>
         static void Badge(Transform card, string text, Color color, float x, float y, float w)
         {
             var p = Skin(Img("Badge", card, color), "pill", 0.7f);

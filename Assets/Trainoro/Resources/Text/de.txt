@@ -569,7 +569,7 @@ You talk with {0}: morale {1}	Du redest mit {0}: Stimmung {1}
 Release	Entlassen
 SCOUTED PLAYERS  (new in {0} day{1} · better prospects with reputation)	GESICHTETE SPIELER  (neue in {0} Tag{1?en:} · bessere mit mehr Ansehen)
 All prospects signed. The scout reports again next week.	Alle verpflichtet. Der Scout meldet sich nächste Woche wieder.
-<color=#{0}>Star academy trial</color>	<color=#{0}>Probetraining der Star-Akademie</color>
+<color=#{0}>Star academy trial</color>	<color=#{0}>Star-Akademie</color>
 Sign  ${0}	Holen  ${0}
 Signed {0}	Verpflichtet: {0}
 Retires day {0}	Hört am Tag {0} auf
@@ -3629,7 +3629,7 @@ new in {0}	neue in {0}
 new in 1 day	neue in 1 Tag
 new in {0} days	neue in {0} Tagen
 The light part of a bar is what a player can still learn. Replace players who can't get better: sign a stronger one, then release the weakest.\n\nThe scout finds better prospects when your reputation grows.	Der helle Teil des Balkens zeigt, was ein Spieler noch lernen kann. Ersetze Spieler, die nicht mehr besser werden: einen stärkeren verpflichten, dann den schwächsten entlassen.\n\nDer Scout findet bessere Talente, wenn dein Ansehen wächst.
-Star academy trial	Probetraining
+Star academy trial	Star-Akademie
 wage ${0}/day	Gehalt ${0}/Tag
 The market is open every day. Clubs bid for the players you list on the Squad page, and bigger clubs may ask for your best ones.	Der Markt ist jeden Tag offen. Vereine bieten für Spieler, die du im Kader zum Verkauf stellst, und größere Vereine fragen nach deinen besten.
 COACHES  {0} / {1}	TRAINER  {0} / {1}

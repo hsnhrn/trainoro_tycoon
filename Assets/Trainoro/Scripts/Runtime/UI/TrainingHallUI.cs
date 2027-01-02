@@ -78,12 +78,13 @@ namespace Trainoro
         Image[] _speedImages;
         float _toastUntil;
         float _toastClock;
+        Canvas _toastCanvas;
 
         /// <summary>
         /// KI-174: the messages' own clock. On a phone <see cref="Time.unscaledTime"/> jumps by the whole time spent in another
-        /// app, and a message raised on the way back was over before its first frame.
+        /// app, and a message raised on the way back was over before its first frame. KI-239: it stands still while messages wait.
         /// </summary>
-        internal static float ToastTick(float clock, float frameSeconds) => clock + Mathf.Clamp(frameSeconds, 0f, 0.1f);
+        internal static float ToastTick(float clock, float frameSeconds, bool waits = false) => waits ? clock : clock + Mathf.Clamp(frameSeconds, 0f, 0.1f);
 
         // ECO-005: a bank message stays its full time; other messages meanwhile go on a line below it.
         string _bankToast;
@@ -199,7 +200,9 @@ namespace Trainoro
                 SetFill(_buildFill, (total - f.UpgradeDaysLeft + _clock.DayProgress) / total);
             }
 
-            _toastClock = ToastTick(_toastClock, Time.unscaledDeltaTime);
+            bool waits = WardrobeUI.IsOpen; // KI-239: a message lay over the clothes window and your figure; it comes when you are done
+            _toastClock = ToastTick(_toastClock, Time.unscaledDeltaTime, waits);
+            if (_toastCanvas.enabled == waits) _toastCanvas.enabled = !waits;
             if (_toast.enabled)
             {
                 float a = Mathf.Clamp01(_toastUntil - _toastClock);
@@ -784,7 +787,8 @@ namespace Trainoro
             BuildSettings(root);
 
             // UI-003: toasts on their own canvas, above the club / shop windows (they were hidden behind them).
-            var toastRoot = SafeRoot(CreateCanvas("ToastCanvas", transform, 45));
+            _toastCanvas = CreateCanvas("ToastCanvas", transform, 45);
+            var toastRoot = SafeRoot(_toastCanvas);
             _toastBg = Skin(Img("ToastBg", toastRoot, new Color(0.05f, 0.105f, 0.27f, 0.95f)), "toast"); // UI-003
             _toastBg.raycastTarget = false;
             Place(_toastBg.rectTransform, new Vector2(0.5f, 1f), new Vector2(0.5f, 1f), new Vector2(0, -240), new Vector2(1000, 60)); // below the goal widget and the alert bar

@@ -83,7 +83,7 @@ namespace Trainoro
                 int id = child.id; var k = child;
                 var card = PersonCard(grid, k.name, new PictureActor { Id = k.id, Name = k.name, Wear = PictureWear.Ours }, null);
                 SkillsButton(card, new SkillsOf { child = k });
-                if (k.age >= Youth.LeaveAge - 1) Badge(card, "Leaves soon", Warning, 20f, 20f, 146f);
+                if (k.age >= Youth.LeaveAge - 1) FaceBadge(card, "Leaves soon", Warning, 146f);
                 SkillPart(card, k.skill, k.potential, k.age);
                 Label(card, $"<color=#{Hex(Positive)}>+{y.DailyGain(k):0.00}</color>/day", 18, TextAnchor.MiddleLeft, FontStyle.Normal, Color.white, 16f, 282f, _cardWidth - 32f, 24f);
                 if (C.TraitsEnabled) Label(card, PlayerTraits.Title(k.Trait), 18, TextAnchor.MiddleLeft, FontStyle.Bold, Gold, 16f, 304f, _cardWidth - 32f, 24f);
@@ -203,7 +203,7 @@ namespace Trainoro
             {
                 var card = PersonCard(grid, p.Name, new PictureActor { Id = p.Id, Name = p.Name, Wear = PictureWear.Member }, null);
                 SkillsButton(card, new SkillsOf { squad = p });
-                if (p.FromAcademy) Badge(card, "Star academy trial", Positive, 20f, 20f, _cardWidth - 40f);
+                if (p.FromAcademy) FaceBadge(card, "Star academy trial", Positive, _cardWidth - 40f);
                 SkillPart(card, p.Skill, p.Potential, p.Age);
                 bool can = C.CanSign(p, _sim.Ledger, out string reason);
                 Lines(card, can ? $"wage ${p.Wage}/day" : reason, 18, can ? ArcadeKit.OnBlue : Warning, 16f, 282f, _cardWidth - 32f, 32f, TextAnchor.MiddleLeft);
@@ -345,7 +345,7 @@ namespace Trainoro
                     }
                     if (lineup == null) return;
                     int place = lineup.IndexOf(p);
-                    if (place >= 0) { Badge(card, $"Plays as no. {place + 1}", Positive, 20f, 20f, 176f); return; }
+                    if (place >= 0) { FaceBadge(card, $"Plays as no. {place + 1}", Positive, 176f); return; }
                     CardButton(card, "Let play", "play", ButtonDark, true, () => LetPlay(r, lineup, p), 14f, w, 72f);
                 }, showClub: false);
         }
@@ -391,7 +391,7 @@ namespace Trainoro
             foreach (var c in here)
             {
                 var card = CoachCard(grid, c, c == chosen);
-                if (NotNeeded(CoachEffect(c, hall))) Badge(card, "Not needed now", Warning, 20f, 20f, 170f);
+                if (NotNeeded(CoachEffect(c, hall))) FaceBadge(card, "Not needed now", Warning, 170f);
             }
             int free = slots - here.Count;
             if (free > 0) EmptyCard(grid, CardHeight, "coach", free == 1 ? "1 free place" : $"{free} free places", "Hire a coach below");
@@ -436,7 +436,7 @@ namespace Trainoro
             int id = c.Id;
             bool can = C.CanHire(c, hall, _sim.Ledger, out string reason);
             bool spare = can && C.AddsNothing(c, hall); // HAP-008
-            if (!can || spare) Badge(card, can ? "Not needed now" : reason, Warning, 20f, 20f, can ? 170f : _cardWidth - 40f);
+            if (!can || spare) FaceBadge(card, can ? "Not needed now" : reason, Warning, can ? 170f : _cardWidth - 40f);
             CardButton(card, $"Hire  ${C.CoachSigningFee(c):N0}", "plus", Accent, can, () =>
             {
                 if (_sim.TryHireCoach(id, hall, out string r)) { ClubAudio.Ui(Sfx.UiCash); Toast($"Hired {c.Name}"); }
@@ -539,7 +539,7 @@ namespace Trainoro
                     bool can = C.CanHireStaff(c, hall, _sim.Ledger, out string reason);
                     var room = StaffSettings.RoomFor(c.Job);
                     if (!can && room.HasValue && (hall.Rooms == null || !hall.HasWorkingRoom(room.Value))) reason = RoomMissing(hall, room.Value, brief: true);
-                    if (!can) Badge(card, reason, Warning, 20f, 20f, _cardWidth - 40f);
+                    if (!can) FaceBadge(card, reason, Warning, _cardWidth - 40f);
                     CardButton(card, $"Hire  ${C.StaffSigningFee(c):N0}", "plus", Accent, can, () =>
                     {
                         if (_sim.TryHireStaff(id, hall, out string r)) { ClubAudio.Ui(Sfx.UiCash); Toast($"Hired {c.Name}"); }

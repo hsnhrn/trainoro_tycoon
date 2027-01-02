@@ -180,6 +180,7 @@ namespace Trainoro.Tests
         {
             Assert.LessOrEqual(TrainingHallUI.ToastTick(10f, 1800f), 10.1f + 1e-4f);
             Assert.AreEqual(10.016f, TrainingHallUI.ToastTick(10f, 0.016f), 1e-4f);
+            Assert.AreEqual(10f, TrainingHallUI.ToastTick(10f, 0.016f, waits: true), "KI-239: no time is lost behind the clothes window");
         }
 
         /// <summary>KI-175: messages and speech stay clear of the goal and alert bars.</summary>

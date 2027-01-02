@@ -51,12 +51,12 @@ namespace Trainoro
             int id = p.Id;
             var card = Card("Player", grid, () => { if (_chosen != id) { _chosen = id; _programFor = NoPicker; _sideContent.anchoredPosition = Vector2.zero; } _dirty = true; });
             FaceAt(card, Actor(p), null, 14f, 14f, _cardWidth - 28f, 178f);
-            if (p.QuitDay >= 0) Badge(card, $"Leaves day {p.QuitDay}!", Negative, 20f, 20f, 176f);
-            else if (p.RetireDay >= 0) Badge(card, $"Retires day {p.RetireDay}", Warning, 20f, 20f, 186f);
-            else if (p.Lesson != null) Badge(card, $"Lesson: {Days(Math.Max(0, p.Lesson.endDay - _sim.Day))}", Accent, 20f, 20f, 160f); // TRAIN-001
-            else if (p.Freshness < ClubPages.TiredBelow) Badge(card, "Tired", Warning, 20f, 20f, 110f);
-            else if (p.AskPrice > 0) Badge(card, "For sale", Gold, 20f, 20f, 126f);
-            else if (_sim.League.OurLineup(C).Contains(p)) Badge(card, "In the team", Positive, 20f, 20f, 146f);
+            if (p.QuitDay >= 0) FaceBadge(card, $"Leaves day {p.QuitDay}!", Negative, 176f);
+            else if (p.RetireDay >= 0) FaceBadge(card, $"Retires day {p.RetireDay}", Warning, 186f);
+            else if (p.Lesson != null) FaceBadge(card, $"Lesson: {Days(Math.Max(0, p.Lesson.endDay - _sim.Day))}", Accent, 160f); // TRAIN-001
+            else if (p.Freshness < ClubPages.TiredBelow) FaceBadge(card, "Tired", Warning, 110f);
+            else if (p.AskPrice > 0) FaceBadge(card, "For sale", Gold, 126f);
+            else if (_sim.League.OurLineup(C).Contains(p)) FaceBadge(card, "In the team", Positive, 146f);
             IconAt(card, MoodIcon(p.Morale, C.Settings), MoraleColour(p) == Color.white ? Warning : MoraleColour(p), _cardWidth - 62f, 20f, 42f);
             Label(card, p.Name, 22, TextAnchor.MiddleLeft, FontStyle.Bold, Color.white, 16f, 198f, _cardWidth - 32f, 32f);
             Label(card, $"{p.Skill:0}", 42, TextAnchor.MiddleLeft, FontStyle.Bold, Gold, 16f, 230f, 76f, 50f);
