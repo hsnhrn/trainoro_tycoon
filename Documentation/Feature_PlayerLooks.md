@@ -1,5 +1,5 @@
 # Feature: More player faces (CHAR-011)
-_Last updated: 2027-01-02 · Status: steps 1 and 2 approved · Step 3 done on the PC · Open: phone_
+_Last updated: 2027-01-02 · Status: steps 1 and 2 approved · Step 3 done, on the phone_
 
 ## Goal
 Players look like different people. No more near-twins in the squad, in other clubs or at matches.
@@ -67,7 +67,7 @@ Hair, skins and eyebrows come from the MakeHuman pack already on this PC (CC0, f
 - Not checked: Unity, phone, hall light, kit patterns and print, light meshes, the head turned far to the side with a plait.
 - Pictures (not in Git): `ArtSource/Characters/review/looks/All_looks_heads.png`, `All_looks_bodies.png`.
 
-## Result of step 3 (into the game, 2027-01-02, PC only)
+## Result of step 3 (into the game, 2027-01-02)
 - All nine are in the game, with a light mesh each for people far away. Kit colours, patterns, logo and sponsor print sit right on all 14 (line-up from the front and behind in the game).
 - Faces are saved. User's club: Tomás Haddad and Nora Silva keep theirs; Kenji Moreau (14) and Daniel Dubois get new ones. League: 184 players, nobody twice in a team. Test club: 186 players, the same. Saved, closed and loaded again: the same faces.
 - Names that fit both (Alex, Sam): in an old save they stay the man or the woman they were.
@@ -75,7 +75,7 @@ Hair, skins and eyebrows come from the MakeHuman pack already on this PC (CC0, f
 - Found in the game's light and corrected: a light line along the texture seam on both cropped heads (M2, M5). The finished colours now go on beyond the seams, on all nine.
 - Spectators and hall members use the new looks too; the wardrobe offers them (16 figures), the kit designer shows all 14.
 - New pictures and models in the project: 10.6 MB before packing (*measured*).
-- Not checked: phone, frame rate, memory, app size.
+- Checked on the SM-A376B 2027-01-02: 0 exceptions, 59.9 fps in the hall and in the International arena, 514 MB used there, packed content 5.5 MB more (*measured*). Seen there: squad portraits, hall, a coached match. Transfers and the other pages only on the PC.
 
 ## Cost
 - App download: at most about 9 MB more on about 120 MB for the test app (*estimated*; the real number comes after step 3).

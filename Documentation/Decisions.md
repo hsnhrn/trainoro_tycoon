@@ -1,7 +1,7 @@
 # Decision Records
 
 ## DR-143: CHAR-011 — new heads on existing bodies, a face saved with each player
-- **Date:** 2027-01-02 · **Status:** plan, trial head and the nine heads approved by the user; in the game on the PC
+- **Date:** 2027-01-02 · **Status:** plan, trial head and the nine heads approved by the user; in the game and on the phone
 - **Heads, not bodies:** a look is its base body's prefab with another body mesh and picture. Clothes, kit patterns and print places are the base body's own, so they can't differ.
 - **Saved, not counted out:** the face is a place in `PlayerFaces.All`, saved with the player (optional field, no new save version). Adding looks later changes nobody; the list may only grow at its end.
 - **Who gets which:** man or woman by first name, age range per look, the one fewest teammates have; whoever fits the fewest looks chooses first. In old saves the own squad keeps its faces where possible, other clubs get new ones.
